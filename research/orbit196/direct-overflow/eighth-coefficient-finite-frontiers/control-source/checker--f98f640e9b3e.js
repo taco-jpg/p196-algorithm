@@ -1,0 +1,45 @@
+return function audit(I,H){
+ const tests=[],failed=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const check=(name,pass)=>{tests.push({name,pass:!!pass});if(!pass)failed.push(name);};
+ const S=I.source,F=I.full,A=I.imported,P=JSON.parse(I.plan),old=JSON.parse(I.firstPlan),C=JSON.parse(I.contracts)[0],D=JSON.parse(I.slice),T=P.targets[0];
+ for(const k of Object.keys(I.pins))check("pin "+k,eq(H.pin(I[k]),I.pins[k]));
+ check("whole source contract",S.includes("theorem actual_middle_k_ancestors\n    "+C.header+" := by"));
+ check("whole full contract",F.includes("example "+C.header+" :=\n  "+C.name+" "+C.arguments));
+ check("actual caller only",C.arguments==="t n d can head");
+ check("three SAME canons",["Canonical (orbit 196 (t-1)) l L","Canonical (orbit 196 (t-2)) m M","Canonical (orbit 196 (t-3)) v V"].every(x=>C.header.includes(x)));
+ check("three full maps",["∀ i,i<n → nextColumns (columnSum l L) L i=columnSum d n i","∀ i,i<L → nextColumns (columnSum m M) M i=columnSum l L i","∀ i,i<M → nextColumns (columnSum v V) V i=columnSum m M i"].every(x=>C.header.includes(x)));
+ check("widths and modes",C.header.includes("L=n ∧ M+1=L ∧ V=M")&&["carry (columnSum l L) L=0","carry (columnSum m M) M=1","carry (columnSum v V) V=0"].every(x=>C.header.includes(x)));
+ check("four complete raw rows",D.records.length===4);
+ const normalized=S.replace(/\s+/g,"");
+ for(const [i,r]of D.records.entries()){
+  check("exact raw Lean equation "+i,normalized.includes("fastPrefixPredecessors"+JSON.stringify(r.record.word)+"="+JSON.stringify(r.record.all)));
+  check("original locator "+i,/^[a-f0-9]{40}$/.test(r.source)&&Number.isInteger(r.local_index)&&Number.isInteger(r.global_index));
+ }
+ check("all3 alternatives",D.records[1].record.all.length===3&&D.records[1].record.blocked.length===1&&D.records[3].record.all.length===0);
+ check("actual old forbidden arm",S.includes("reuseG42MiddleFactory[one_fifteen_five_absent] invariant")&&S.includes("(t-2) M m canM (by omega)"));
+ check("actual empty arm",S.includes("rw [empty,raw_rows_checked.2.2.2] at memberV")&&S.includes("simpa only [List.not_mem_nil] using memberV"));
+ check("nil normalized",[...S.matchAll(/simpa only \[List.mem_cons[^\]]+\]/g)].every(m=>m[0].includes("List.not_mem_nil,or_false")));
+ check("three SAME predecessors",(S.match(/reuseG42MiddleFactory\[previous_raw\]/g)||[]).length===3&&S.includes("(t-1) L l")&&S.includes("(t-2) M m"));
+ check("earlier actual clocks",S.includes("rw [show t-1-1=t-2 by omega] at canM")&&S.includes("rw [show t-2-1=t-3 by omega] at canV"));
+ check("derived10/13",S.includes("have room : 10≤n := room_of_head")&&S.includes("have clock : 13≤t := by omega"));
+ check("smallwidths3..9",S.includes("n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=7 ∨ n=8 ∨ n=9"));
+ check("Nearlier OPEN",!S.includes("fastPrefixPredecessors [6,3,12,4,5,9,9]"));
+ check("whole returned same tuple",S.includes("mapL,mapM,mapV,exactL,exactM,exactV,headL,headM,headV,zeroL,oneM,zeroV"));
+ check("kernel without escapes",S.includes("decide +kernel")&&!(/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(S)));
+ for(const [m,r]of Object.entries(old.providers))check("literal qualified "+m,eq(P.providers[m],r));
+ check("literal pending factory",eq(P.pending_providers[old.targets[0].module],old.targets[0]));
+ check("factory peer closed",P.parents.first_live_peer==="a231bada3830c0502a3b345b04b0cd29cf808a24");
+ const all={...P.providers,...P.pending_providers,[T.module]:T},mods=Object.keys(all),seen=new Set();
+ function visit(m){if(seen.has(m)||!all[m])return;seen.add(m);for(const d of P.graph[m])visit(d);}visit(T.module);
+ check("86 reachable",mods.length===86&&seen.size===86&&P.node_count===86&&P.reachable_node_count===86);
+ check("148project edges",mods.reduce((n,m)=>n+P.graph[m].filter(d=>all[d]).length,0)===148&&P.project_import_edges===148);
+ check("literal imports",mods.every(m=>eq(all[m].imports,P.graph[m])));
+ const pos=new Map(P.topological_order.map((m,i)=>[m,i]));
+ check("topological",mods.every(m=>P.graph[m].every(d=>!all[d]||pos.get(d)<pos.get(m))));
+ check("84qualified1pending",Object.keys(P.providers).length===84&&Object.keys(P.pending_providers).length===1&&P.provider_count===84&&P.pending_provider_count===1);
+ check("83original1accepted",P.original_provider_count===83&&P.accepted_followon_provider_count===1);
+ check("one actual import",eq(T.imports,[old.targets[0].module])&&eq([...S.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),T.imports));
+ check("events1/0/2/1",eq([(S.match(/^#print axioms /gm)||[]).length,0,(A.match(/^#(?:check|print axioms) /gm)||[]).length,(F.match(/^#print axioms /gm)||[]).length],[1,0,2,1])&&eq(P.ordered_native_events,[1,0,2,1]));
+ check("one public theorem",(S.match(/^theorem /gm)||[]).length===1&&(S.match(/^def /gm)||[]).length===0);
+ return{schema:"P196_G42_MIDDLE_K_AUTHOR_RESULT_V1",status:failed.length?"FINDINGS_OPEN":"PASS_SOURCE_ONLY",checks:tests.length,failures:failed.length,failed,comparisons:tests,native_calls:0,provider_replays:0,inverse_calls:0,pruning_calls:0};
+};

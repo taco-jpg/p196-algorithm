@@ -1,0 +1,97 @@
+def restore_run_normalize(m, imports, ready):
+    component=m["copy_only_run_normalize"]
+    helper=get_blob(component["helper"])
+    helper_path=OUT/"COPY1_HELPER.py";helper_path.write_bytes(helper)
+    descriptor_raw=get_blob(component["descriptor"]);descriptor=json.loads(descriptor_raw)
+    scope={"__name__":"p196_guard23_run_normalize_copy1","__file__":str(helper_path)}
+    exec(compile(helper,str(helper_path),"exec"),scope)
+    row,result,counts=scope["restore_original_normalize"](
+        descriptor,imports,OUT/component["evidence_directory"],ready,get_blob,api_json,download)
+    p=descriptor["provider"]
+    require(row["module"]==p["module"] and row["source"]==p["source"] and row["object"]==p["object"] and
+        row["module"] not in ready and result["status"]=="COMPLETE_EXACT_COPY_ONLY" and
+        result["copies"]==[row] and result["counts"]==counts and
+        counts["new_external_archive_acquisitions"]==counts["providers_installed"]==1 and
+        all(counts[k]==0 for k in ("source_compiler_invocations","provider_compiler_invocations",
+            "imported_type_audit_invocations","official_checker_invocations",
+            "existing_guard_1_through_22_endpoint_rereads","new_full_public_type_credit")),
+        "One exact original external copy, zero old source or audit execution")
+    check((imports/(row["module"].replace(".","/")+".olean")).read_bytes(),row["object"],
+        "Exact installed original RunNormalize object")
+    ready[row["module"]]={"source":row["source"],"object":row["object"],
+        "origin":"ORIGINAL_RUN_NORMALIZE_OBJECT_COPIED_WITHOUT_REPLAY"}
+    emit_cloud_files(OUT/component["evidence_directory"])
+    return ready,[row],result,counts
+
+def finalize_prior_cloud_inventory():
+    expected=[{"path":name,"pin":pin} for name,pin in sorted(PRIOR_CARRIER_ALLOWLIST.items())]
+    retained=[]
+    for name,pin in sorted(OMITTED_PRIOR_CLOUD_FILES.items()):
+        require(name in PRIOR_CARRIER_ALLOWLIST and PRIOR_CARRIER_ALLOWLIST[name]==pin and
+            name not in EMITTED_CLOUD_FILES,"Only exact prior binary payloads are omitted")
+        path=OUT/name
+        require(path.is_file(),"Omitted prior payload remains in the artifact")
+        check(path.read_bytes(),pin,"Final retained prior payload")
+        retained.append({"path":name,"pin":pin})
+    catalogue=None
+    if PRIOR_CARRIER_CATALOG_PIN is not None:
+        path=OUT/"prior_object_carriers/CARRIER_CATALOG.json"
+        check(path.read_bytes(),PRIOR_CARRIER_CATALOG_PIN,"Exact emitted saved37 catalogue")
+        require("prior_object_carriers/CARRIER_CATALOG.json" in EMITTED_CLOUD_FILES,
+            "Prior catalogue is emitted in full")
+        catalogue={"path":"prior_object_carriers/CARRIER_CATALOG.json","pin":PRIOR_CARRIER_CATALOG_PIN}
+    missing=[r["path"] for r in expected if r["path"] not in OMITTED_PRIOR_CLOUD_FILES]
+    first_copy={"configured":CURRENT_MANIFEST is not None,"complete":False,
+        "expected_new_objects":1,"retained_and_fully_emitted":[],"retained_archives":[],
+        "object_count":0,"object_bytes":0,"result":None,
+        "scope":"ORIGINAL_RUN_NORMALIZE_OBJECT_AND_ARCHIVES_FULL_CLOUD_BYTES"}
+    result_path=OUT/"COPY_ONLY_RUN_NORMALIZE/COPY_ONLY_RUN_NORMALIZE_RESULT.json"
+    if result_path.is_file():
+        result_raw=result_path.read_bytes();result=json.loads(result_raw)
+        require(result["schema"]=="P196_GUARD23_RUN_NORMALIZE_COPY_RESULT_V1" and
+            len(result["copies"])==1,"Exact original COPY1 result schema")
+        name=str(result_path.relative_to(OUT))
+        first_copy["result"]={"path":name,
+            "pin":{"git_blob":blobsha(result_raw),"bytes":len(result_raw),"sha256":sha(result_raw)}}
+        require(name in EMITTED_CLOUD_FILES,"COPY1 accounting is fully emitted")
+        for row in result["copies"]:
+            path=OUT/"COPY_ONLY_RUN_NORMALIZE"/row["retained_object_path"]
+            name=str(path.relative_to(OUT))
+            require(path.is_relative_to(OUT/"COPY_ONLY_RUN_NORMALIZE/objects") and
+                name not in PRIOR_CARRIER_ALLOWLIST and name not in OMITTED_PRIOR_CLOUD_FILES and
+                name in EMITTED_CLOUD_FILES,"New copied original object is never omitted")
+            check(path.read_bytes(),row["object"],"Final full-emitted original RunNormalize object")
+            first_copy["retained_and_fully_emitted"].append(
+                {"module":row["module"],"path":name,"pin":row["object"]})
+            for field in ("exact_original_outer_archive","exact_original_inner_archive"):
+                item=row[field];path=OUT/"COPY_ONLY_RUN_NORMALIZE"/item["path"]
+                name=str(path.relative_to(OUT))
+                require(path.is_relative_to(OUT/"COPY_ONLY_RUN_NORMALIZE") and
+                    name not in PRIOR_CARRIER_ALLOWLIST and name not in OMITTED_PRIOR_CLOUD_FILES and
+                    name in EMITTED_CLOUD_FILES,"Both newly acquired original archives are fully emitted")
+                check(path.read_bytes(),item["pin"],"Exact retained original archive")
+                first_copy["retained_archives"].append({"path":name,"pin":item["pin"]})
+        first_copy["object_count"]=len(first_copy["retained_and_fully_emitted"])
+        first_copy["object_bytes"]=sum(x["pin"]["bytes"] for x in first_copy["retained_and_fully_emitted"])
+        first_copy["archive_acquisitions"]=result["counts"]["new_external_archive_acquisitions"]
+        first_copy["complete"]=(result["status"]=="COMPLETE_EXACT_COPY_ONLY" and
+            first_copy["object_count"]==1 and first_copy["object_bytes"]==488872 and
+            len(first_copy["retained_archives"])==2 and first_copy["archive_acquisitions"]==1)
+        if result["status"]=="COMPLETE_EXACT_COPY_ONLY":
+            require(first_copy["complete"],"Completed COPY1 object and both archive carriers retained")
+    save(OUT/"CLOUD_CARRIER_INVENTORY.json",{
+        "schema":"P196_GUARD23_ARTIFACT_RETAINED_CLOUD_OMISSION_INVENTORY_V1",
+        "task":TASK,"run_id":int(os.environ["GITHUB_RUN_ID"]),"head":os.environ["GITHUB_SHA"],
+        "scope":"PRIOR37_PROVIDER_PAYLOADS_ONLY","catalogue":catalogue,
+        "configured":PRIOR_CARRIER_CATALOG_PIN is not None,
+        "complete":PRIOR_CARRIER_CATALOG_PIN is not None and not missing,
+        "expected":expected,"retained_and_omitted":retained,"missing":missing,
+        "expected_count":len(expected),"omitted_count":len(retained),
+        "omitted_payload_bytes":sum(r["pin"]["bytes"] for r in retained),
+        "artifact_retention":True,"new_source_type_object_payloads_omitted":0,
+        "new_normalize_object_or_archive_payloads_omitted":0,
+        "first_carrier_import":first_copy,"source_or_provider_or_type_execution":0})
+    evidence=OUT/"control_evidence";evidence.mkdir(exist_ok=True)
+    shutil.copyfile(OUT/"CLOUD_CARRIER_INVENTORY.json",evidence/"CLOUD_CARRIER_INVENTORY.json")
+    emit_cloud_files(evidence)
+

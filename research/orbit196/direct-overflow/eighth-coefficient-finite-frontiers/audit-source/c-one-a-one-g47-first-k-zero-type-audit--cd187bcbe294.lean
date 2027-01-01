@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneG47FirstKZero
+#check Direct196Overflow.COneAOneG47FirstKZero.actual_first_k_zero_ninth_le_twelve
+#print axioms Direct196Overflow.COneAOneG47FirstKZero.actual_first_k_zero_ninth_le_twelve

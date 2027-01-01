@@ -1,0 +1,27 @@
+function checkGuard20Freeze(I,H){
+ const C=[],ok=(n,p)=>C.push({name:n,pass:!!p}),eq=(n,a,b)=>ok(n,H.equal(a,b));
+ const V=I.inverse,Q=I.interface;
+ eq("Freeze exact interface",V.interface,I.interfacePin);eq("Five prescribed fields",V.fields,Q.root_freeze.operations);
+ ok("Exactly3 whole before/after pairs",V.pairs.length===3);
+ const names=["authority","controller","workflow"],files=["AUTHORITY.json","CONTROLLER.py","WORKFLOW.yml"];
+ for(let i=0;i<3;i++){const p=V.pairs[i],k=names[i];eq("Pair file "+k,p.file,files[i]);eq("Before exact text "+k,p.before.text,I.before[k]);eq("After exact text "+k,p.after.text,I.after[k]);eq("Before exact identity "+k,H.textPin(p.before.text),p.before.pin);eq("After exact identity "+k,H.textPin(p.after.text),p.after.pin);}
+ const A=JSON.parse(I.before.authority),AF=JSON.parse(I.after.authority),expectedA={...A,status:"ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE",execution_authorized:true};
+ eq("Authority only2 field changes",AF,expectedA);
+ const authorityForward=I.before.authority.replace('"status": "DISABLED_PREPARATION"','"status": "ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"').replace('"execution_authorized": false','"execution_authorized": true');
+ eq("Authority whole forward",authorityForward,I.after.authority);
+ eq("Authority whole reverse",I.after.authority.replace('"status": "ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"','"status": "DISABLED_PREPARATION"').replace('"execution_authorized": true','"execution_authorized": false'),I.before.authority);
+ const oldAuthority=I.before.controller.match(/^AUTHORITY_PIN=(\{[^\n]+\})$/m)[0],newAuthority="AUTHORITY_PIN="+JSON.stringify(H.textPin(I.after.authority));
+ const cf=I.before.controller.replace('PLAN_STATUS="DISABLED_PREPARATION"','PLAN_STATUS="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"').replace(oldAuthority,newAuthority);
+ eq("Controller whole2-field forward",cf,I.after.controller);
+ eq("Controller whole reverse",I.after.controller.replace('PLAN_STATUS="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"','PLAN_STATUS="DISABLED_PREPARATION"').replace(newAuthority,oldAuthority),I.before.controller);
+ const oldController=I.before.workflow.match(/^\s*CONTROLLER_PIN=(\{[^\n]+\})$/m)[0],newController=oldController.replace(/\{[^\n]+\}/,JSON.stringify(H.textPin(I.after.controller)));
+ eq("Workflow whole1-field forward",I.before.workflow.replace(oldController,newController),I.after.workflow);
+ eq("Workflow whole reverse",I.after.workflow.replace(newController,oldController),I.before.workflow);
+ eq("Frozen workflow controller linkage",JSON.parse(I.after.workflow.match(/^\s*CONTROLLER_PIN=(\{[^\n]+\})$/m)[1]),H.textPin(I.after.controller));
+ eq("Frozen controller authority linkage",JSON.parse(I.after.controller.match(/^AUTHORITY_PIN=(\{[^\n]+\})$/m)[1]),H.textPin(I.after.authority));
+ for(const k of ["manifest","selection","source_bundle","public_types","counts"])eq("Unchanged "+k,V.unchanged[k],Q[k]);
+ eq("Frozen authority manifest",AF.manifest,Q.manifest);eq("Frozen authority selection",AF.selection,Q.selection);eq("Frozen authority counts",AF.counts,Q.counts);
+ ok("No activation created by freeze",V.activation_file_created===false);ok("No source/provider/driver execution",V.source_or_provider_or_driver_execution===0);
+ eq("Inert author template remains null",I.template.stage_commit,null);
+ return{schema:"P196_GUARD20_FIVE_FIELD_FREEZE_CHECKS_V1",comparisons:C.length,checks:C,findings:C.filter(r=>!r.pass),execution:false};
+}

@@ -1,0 +1,26 @@
+function bindSixTypes(items,texts,H){
+ const norm=s=>s.replace(/\s+/g,""),checks=[],rows=[],modules=[];
+ const ck=(name,pass)=>checks.push({name,pass:!!pass});
+ for(const [si,x]of items.entries()){
+  const src=texts[x.key].source,drv=texts[x.key].driver;
+  const marks=[...drv.matchAll(/^(?:example\b|#print\b|end\b)/gm)].map(m=>({at:m.index,kind:m[0]}));
+  const ex=marks.filter(m=>m.kind==="example").map(m=>{const end=marks.find(t=>t.at>m.at)?.at??drv.length;return {start:m.at,end,text:drv.slice(m.at,end)};});
+  const pubs=x.public_types||x.public_order.map(n=>({declaration:n}));
+  const qa=x.audits.map(a=>typeof a==="string"?a:(a.qualified_name||a.expected_declaration));
+  const sa=[...src.matchAll(/^#print axioms ([^\r\n]+)$/gm)].map(m=>m[1]),da=[...drv.matchAll(/^#print axioms ([^\r\n]+)$/gm)].map(m=>m[1]);
+  const qn=n=>n.includes(".")?n:x.namespace+"."+n;
+  ck(x.key+" example count",pubs.length===ex.length);ck(x.key+" source audit order",H.equal(sa.map(qn),qa));ck(x.key+" driver audit order",H.equal(da.map(qn),qa));
+  const ps=H.textPin(src),pd=H.textPin(drv);ck(x.key+" source byte identity",ps.git_blob===x.source.git_blob&&ps.bytes===x.source.bytes&&ps.sha256===x.source.sha256);ck(x.key+" driver byte identity",pd.git_blob===x.driver.git_blob&&pd.bytes===x.driver.bytes&&pd.sha256===x.driver.sha256);
+  modules.push({source_index:si,module:x.module,namespace:x.namespace,source:x.source,driver:x.driver,api:x.api,public_type_count:pubs.length,source_literal_audits:sa,driver_literal_audits:da,ordered_qualified_audits:qa,driver_unchanged:true});
+  for(let ti=0;ti<pubs.length;ti++){
+   const p=pubs[ti],name=p.qualified_name||p.declaration||p.name,di=x.declarations.findIndex(d=>d.qualified_name===name||d.name===name),d=x.declarations[di];if(!d)throw Error("missing "+name);
+   const e=ex[ti],end=[...e.text.matchAll(/:=/g)].at(-1)?.index;if(end===undefined)throw Error("proof marker "+name);
+   const hdr=e.text.slice(0,end).trimEnd(),eh=d.full_header.replace(/^(?:theorem|def|abbrev)\s+\S+/,"example"),et="example : "+d.full_type;
+   ck(d.qualified_name+" full source header",src.includes(d.full_header));ck(d.qualified_name+" full defining extent",src.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);ck(d.qualified_name+" full public type",!p.full_type||p.full_type===d.full_type);
+   ck(d.qualified_name+" full imported header",norm(hdr)===norm(eh)||norm(hdr)===norm(et));ck(d.qualified_name+" exact imported target",new RegExp("(?:@|exact\\s+|:=\\s*)"+d.qualified_name.split(".").join("\\.")+"(?=\\s|$)").test(e.text));ck(d.qualified_name+" exact imported extent",drv.slice(e.start,e.end)===e.text);
+   rows.push({source_index:si,type_index:ti,module:x.module,namespace:x.namespace,qualified_name:d.qualified_name,source:x.source,driver:x.driver,api:x.api,api_declaration_locator:x.declaration_key+"["+di+"]",api_public_type_locator:x.public_types?(x.key==="alllabel"?"subject.public_types":"public_types")+"["+ti+"]":"public_type_order["+ti+"]",kind:d.kind,complete_source_header:d.full_header,complete_source_type:d.full_type,source_header_identity:d.header_identity,source_start_utf16:d.source_start_utf16,source_end_utf16:d.source_end_utf16,complete_imported_example:e.text,imported_example_header:hdr,imported_example_identity:H.textPin(e.text),driver_example_start_utf16:e.start,driver_example_end_utf16:e.end});
+  }
+ }
+ ck("six sources",modules.length===6);ck("48 full types",rows.length===48);ck("38 ordered audits",modules.reduce((n,m)=>n+m.ordered_qualified_audits.length,0)===38);ck("68110 source bytes",modules.reduce((n,m)=>n+m.source.bytes,0)===68110);ck("31094 literal driver bytes",modules.reduce((n,m)=>n+m.driver.bytes,0)===31094);
+ return {modules,rows,checks:{checks:checks.length,passed:checks.filter(c=>c.pass).length,failures:checks.filter(c=>!c.pass),detail:checks}};
+}

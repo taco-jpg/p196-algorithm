@@ -1,0 +1,82 @@
+function checkFiniteCoveragePeer(I,H) {
+ const out=[],eq=(name,a,b)=>out.push({name,pass:JSON.stringify(a)===JSON.stringify(b)}),yes=(name,b)=>out.push({name,pass:!!b});
+ const pin=(name,raw,p)=>{const g=H.textPin(raw);for(const k of ["git_blob","bytes","sha256"])eq(name+"."+k,g[k],p[k]);};
+ const A=I.api,S=I.source,D=I.driver,ns="P196.OriginalArithmeticGuard.FinitePredecessorCoverage";
+ pin("source",S,A.subject.source);pin("driver",D,A.driver.source);pin("api",I.apiRaw,I.index.full_api);
+ eq("exact-source-dictionary",A.subject.source,I.index.subject.source);
+ eq("subject-module",A.subject.module,ns);eq("subject-object",A.subject.object,null);eq("subject-status",A.subject.native_status,"UNINVOKED");
+ eq("source-imports",[...S.matchAll(/^import (.*)$/gm)].map(x=>x[1]),["P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"]);
+ eq("all-declaration-names",[...S.matchAll(/^(?:def|theorem) ([A-Za-z0-9_]+)/gm)].map(x=>x[1]),A.declarations.map(x=>x.name));
+ eq("public-types",A.public_types.length,10);eq("declarations",A.declarations.length,10);
+ const normalize=s=>s.replace(/\s+/g," ").trim();
+ const examples=[...D.matchAll(/^example ([\s\S]*?)(?=\n\n(?:example |end ))/gm)].map(x=>x[0]);
+ eq("driver-examples",examples.length,10);
+ for(let i=0;i<A.declarations.length;i++) {
+  const d=A.declarations[i],p=A.public_types[i];
+  eq(d.name+".body-span",S.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);
+  yes(d.name+".header-prefix",d.full_declaration.startsWith(d.full_header));
+  pin(d.name+".header",d.full_header,d.header_identity);pin(d.name+".body",d.full_declaration,d.declaration_identity);
+  eq(d.name+".qualified",d.qualified_name,ns+"."+d.name);
+  eq(d.name+".complete-type",d.full_type,d.binders?"∀ "+d.binders+",\n  "+d.return_type:d.return_type);
+  eq(d.name+".type-row-name",p.name,d.qualified_name);eq(d.name+".type-row-header",p.full_header,d.full_header);eq(d.name+".type-row-type",p.full_type,d.full_type);
+  const expected="example "+d.binders+" : "+d.return_type+" := "+d.qualified_name+(d.explicit_arguments.length?" "+d.explicit_arguments.join(" "):"");
+  eq(d.name+".literal-driver-type",normalize(examples[i]),normalize(expected));
+ }
+ const sa=[...S.matchAll(/^#print axioms (.*)$/gm)].map(x=>x[1]),da=[...D.matchAll(/^#print axioms (.*)$/gm)].map(x=>x[1]);
+ eq("source-audits",sa,A.ordered_audits);eq("driver-audits",da,sa);eq("audit-count",sa.length,9);
+ eq("driver-names",A.driver.public_type_names,A.declarations.map(x=>x.qualified_name));
+ yes("universe-source",S.includes("universe u\n"));yes("universe-driver",D.includes("universe u\n"));
+ yes("noncomputable-driver",D.includes("noncomputable section\n"));yes("child-driver-namespace",D.includes("namespace "+ns+".ImportedTypeAudit\n"));
+ yes("no-unchecked-terms",!(/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(S)));
+ const endpoints=["predecessor_coverage_permutation","outgoing_closed","restriction_injective","bounded_period","finite_predecessor_coverage"];
+ for(const name of endpoints) {
+  const d=A.declarations.find(x=>x.name===name);
+  yes(name+".injective-points",d.binders.includes("(hpoints : ∀ i j, points i = points j → i = j)"));
+  yes(name+".exact-incoming-cover",d.binders.includes("(hcover : ∀ j, ∃ i, F (points i) = points j)"));
+  yes(name+".no-extra-outgoing-or-rank-hypothesis",!(/hstep|hclosed|rank|Profile|Closed|Safe|Ready|Admissible/.test(d.binders)));
+ }
+ const b=A.declarations.find(x=>x.name==="bounded_finite_return").full_declaration;
+ yes("ordered-repetition",b.includes("a.val < b.val ∧"));
+ yes("qualified-injection-bound",b.includes("Agent104.DFASafety.FinitePrefixCertificate.fin_injective_le"));
+ yes("positive-difference-period",b.includes("⟨b.val - a.val, by omega, by omega,"));
+ yes("cancel-injective-prefix",b.includes("iterate_injective f hf a.val _ _ hcancel"));
+ const p=A.declarations.find(x=>x.name==="predecessor_coverage_permutation").return_type;
+ yes("forward-equation",p.includes("F (points i) = points (forward i)"));
+ yes("backward-equation",p.includes("F (points (back j)) = points j"));
+ yes("left-inverse",p.includes("back (forward i) = i"));
+ yes("right-inverse",p.includes("forward (back j) = j"));
+ const f=A.declarations.find(x=>x.name==="finite_predecessor_coverage").return_type;
+ eq("final-exact-conclusion",normalize(f),normalize("(∀ i, ∃ j, F (points i) = points j) ∧ (∀ i j, F (points i) = F (points j) → i = j) ∧ (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧ iterate F p (points i) = points i)"));
+ eq("only-direct-contract",I.contracts.contracts.length,1);
+ const c=I.contracts.contracts[0];
+ eq("core-exact-span",I.core.slice(c.source_start_utf16,c.source_end_utf16),c.full_declaration);
+ pin("core-source",I.core,c.source);pin("core-header",c.full_header,c.header_identity);pin("core-declaration",c.full_declaration,c.declaration_identity);
+ eq("core-qualified-name",c.qualified_name,"Agent104.DFASafety.FinitePrefixCertificate.fin_injective_le");
+ eq("core-type",c.return_type,"k ≤ N");
+ pin("original-source-receipt",I.sourceReceiptRaw,I.contracts.original_source_receipt);
+ pin("qualified-source-receipt",I.qualifiedReceiptRaw,I.contracts.original_qualified_receipt);
+ pin("original-stdout",I.stdout,I.contracts.original_stdout);
+ eq("core-source-receipt-PASS",I.sourceReceipt.status,"PASS");eq("core-source-exit",I.sourceReceipt.exit_code,0);
+ eq("core-qualification-PASS",I.qualifiedReceipt.status,"PASS");eq("same-original-receipt",I.qualifiedReceipt.original,I.sourceReceipt);
+ for(const k of ["git_blob","bytes","sha256"])eq("core-object."+k,I.sourceReceipt.candidate_object[k],I.contracts.original_object[k]);
+ eq("core-type-audit-PASS",I.qualifiedReceipt.imported_type_audit.status,"PASS");
+ eq("core-type-audit-exit",I.qualifiedReceipt.imported_type_audit.exit_code,0);
+ eq("core-nineteen-types",I.qualifiedReceipt.imported_type_audit.public_type_count,19);
+ eq("core-selected-audit-name",I.sourceReceipt.printed_axioms.find(x=>x.declaration===c.qualified_name).declaration,I.contracts.selected_contract_audit.declaration);eq("core-selected-audit-axioms",I.sourceReceipt.printed_axioms.find(x=>x.declaration===c.qualified_name).axioms,I.contracts.selected_contract_audit.axioms);
+ yes("core-stdout-audit",I.stdout.includes("'"+c.qualified_name+"' depends on axioms: [propext, Classical.choice, Quot.sound]"));
+ const rows=I.readiness.providers;eq("seven-qualified",rows.length,7);const seen=new Set(["Std"]);
+ const prior=new Map(I.authority.rows.map(x=>[x.module,x]));
+ for(const r of rows) {
+  const q=prior.get(r.module);yes(r.module+".in-current-authority",!!q);
+  for(const k of ["git_blob","bytes","sha256"]){eq(r.module+".source."+k,r.source[k],q.source[k]);eq(r.module+".object."+k,r.object[k],q.object[k]);}
+  eq(r.module+".imports",r.imports,q.imports);eq(r.module+".status",r.status,"ACTUAL_QUALIFIED_PROVIDER");
+  for(const m of r.imports)yes(r.module+".prior-import."+m,seen.has(m));
+  eq(r.module+".scope-preserved",r.original_verification_scope_preserved,true);seen.add(r.module);
+ }
+ eq("qualified-object-bytes",rows.reduce((s,r)=>s+r.object.bytes,0),I.readiness.counts.qualified_object_bytes);
+ eq("minimal-order",I.readiness.topological_order,[...rows.map(x=>x.module),ns]);
+ for(const e of I.map.entries){const raw=I.delivery[e.git_blob];yes(e.path+".fetched",typeof raw==="string");if(typeof raw==="string")pin(e.path,raw,e);}
+ eq("delivery-count",I.map.entries.length,13);
+ eq("no-actual-execution",A.execution,{source:0,driver:0,providers:0,original_endpoints:0,refs:0});
+ return {schema:"DISTINCT_FINITE_COVERAGE_STATIC_CHECKS_V1",checks:out.length,passed:out.filter(x=>x.pass).length,failures:out.filter(x=>!x.pass),checks_detail:out,scope:"Independent source/driver/metadata comparisons only; no compilation, provider replay, original endpoint acquisition or ref action."};
+}

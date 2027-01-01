@@ -1,0 +1,33 @@
+return function(X){
+const H=new Function(X.integrity)(),C=[],check=(name,ok)=>C.push({name,pass:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const P=JSON.parse(X.plan.body),old=JSON.parse(X.actual5_plan.body),S=X.source.body,F=X.full.body,I=X.imported.body,T=P.targets[0];
+for(const k of ["source","full","imported","plan"])check(k+"_whole_pin",eq(H.pin(X[k].body),X[k].pin));
+check("target_source_pin",eq(T.source,X.source.pin));check("full_pin",eq(T.audit,X.full.pin));check("imported_pin",eq(T.imported_audit,X.imported.pin));
+check("original84literal",Object.entries(old.providers).every(([k,v])=>eq(P.providers[k],v)));
+check("accepted_lift_literal",eq(P.providers["P196.Direct196Overflow.EighthBoundaryLift"],X.lift));
+check("all85qualified_no_pending",Object.keys(P.providers).length===85&&Object.keys(P.pending_providers).length===0&&Object.values(P.providers).every(v=>v.object&&v.authority&&/^[a-f0-9]{40}$/.test(v.object.git_blob)&&/^[a-f0-9]{64}$/.test(v.object.sha256)));
+check("source_imports_exact",eq(S.split("\n").filter(l=>l.startsWith("import ")).map(l=>l.slice(7)),T.imports));
+const header=S.split("theorem actual_g46_eighth_bound\n")[1].split(" := by")[0].trim();
+check("literal_theorem_contract",T.contracts.length===1&&T.contracts[0].header===header);
+check("literal_full_header",F.includes("example "+header+" :="));
+check("exact_public_query",S.split("#print axioms ").length===2&&I.includes("#check "+T.theorem_endpoints[0])&&I.includes("#print axioms "+T.theorem_endpoints[0]));
+check("only_one_public_theorem",(S.match(/^theorem /gm)||[]).length===1);
+check("no_forbidden_proofs",!/(^|\s)(sorry|admit|axiom|native_decide)(\s|$)/m.test(S));
+check("two_kernel_finite_certificates",(S.match(/decide \+kernel/g)||[]).length===2);
+check("complete_original_raw_inverse",S.includes("fastPrefixPredecessors [10,15,1,16,16,16,2] =\n      [[5,7,10,17,17,17,10]]"));
+check("original_filter_literal",S.includes('(Agent124.CodeCert.lookupC Agent124.FwdW3.fset\n      (SevenColumn.Certificate.wordCode (v.take 3))).isSome'));
+check("whole_filtered_J_constraint",S.includes('(filteredPredecessors [5,7,10,17,17,17,10]).all (fun w =>\n      decide (w.getD 0 0=14 ∧ (w.getD 6 0=1 ∨ w.getD 6 0=10)))'));
+const helper=s=>s.slice(s.indexOf("private theorem previous_filtered"),s.indexOf("/--",s.indexOf("private theorem previous_filtered")));
+check("same_actual_predecessor_helper_literal",helper(S).replaceAll("reuseG46Original","reuseFiveParentOriginal")===helper(X.actual5_source.body));
+check("width13_clock19_derived",S.includes(": 13≤n := by")&&S.includes("have clock : 19≤t := by omega")&&!header.includes("13")&&!header.includes("19≤"));
+check("no_future_or_nine_premise",header==="(t n : Nat) (d : Nat → Nat)\n    (can : Canonical (orbit 196 t) d n)\n    (head : wordPrefix (columnSum d n) 7=[10,15,1,16,16,16,2]) :\n    columnSum d n 7≤4");
+check("same_JH_map_for_cap",S.includes("reuseG46Lift[growing_emission]")&&S.includes("mapB 7")&&S.includes("have capA : columnSum a A 7≤11"));
+check("exact_H_reverse_and_emission",S.includes("have reverse7 := (folded_carry_transition (columnSum a A) A 7")&&S.includes("have far7A : carry (columnSum a A) (A-7)=1")&&S.includes("rw [mapA 7"));
+const names=new Set([...Object.keys(P.providers),T.module]),seen=new Set(),visiting=new Set();let acyclic=true,missing=[],edges=0;
+function dfs(n){if(seen.has(n))return;if(visiting.has(n)){acyclic=false;return;}visiting.add(n);for(const j of P.graph[n]||[]){if(!j.startsWith("P196."))continue;edges++;if(!names.has(j))missing.push(j);else dfs(j);}visiting.delete(n);seen.add(n);}
+dfs(T.module);check("complete_minimal_graph",acyclic&&missing.length===0&&seen.size===86&&names.size===86&&edges===149&&P.node_count===86&&P.reachable_node_count===86&&P.project_import_edges===149);
+check("exact_graph_imports",Object.entries(P.providers).every(([k,v])=>eq(P.graph[k],v.imports))&&eq(P.graph[T.module],T.imports));
+check("topological_order",P.topological_order.length===86&&new Set(P.topological_order).size===86&&P.topological_order.every((n,i)=>names.has(n)&&(P.graph[n]||[]).filter(j=>j.startsWith("P196.")).every(j=>P.topological_order.indexOf(j)<i)));
+check("source_only_native_zero",P.status==="SOURCE_ONLY_UNCOMPILED"&&T.object===null&&P.native_actions===0&&P.provider_replays===0&&P.object_acquisitions===0&&eq(P.ordered_native_events,[1,0,2,1]));
+return {schema:"p196.root972.g46-author-source-checks.v1",checks:C,passed:C.filter(x=>x.pass).length,failed:C.filter(x=>!x.pass).length,lean_status:"NOT_RUN",native_actions:0};
+};

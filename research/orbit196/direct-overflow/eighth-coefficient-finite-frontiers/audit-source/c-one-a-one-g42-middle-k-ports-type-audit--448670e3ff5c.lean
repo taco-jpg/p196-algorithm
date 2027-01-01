@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.COneAOneG42MiddleKPorts
+#check Direct196Overflow.COneAOneG42MiddleKPorts.MiddlePortCases
+#print axioms Direct196Overflow.COneAOneG42MiddleKPorts.MiddlePortCases
+#check Direct196Overflow.COneAOneG42MiddleKPorts.MiddlePortsAt
+#print axioms Direct196Overflow.COneAOneG42MiddleKPorts.MiddlePortsAt
+#check Direct196Overflow.COneAOneG42MiddleKPorts.actual_middle_k_ports
+#print axioms Direct196Overflow.COneAOneG42MiddleKPorts.actual_middle_k_ports

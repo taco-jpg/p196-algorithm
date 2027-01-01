@@ -1,0 +1,697 @@
+{
+  "schema": "P196_GUARD20_HISTORICAL_BOOTSTRAP_PROGRESS_V1",
+  "status": "HELD_FOR_ROOT_REPORTED_VALIDATOR_CORRECTION",
+  "controller": {
+    "git_blob": "0e43d00cfe672de45f275c750205467653baa3f0",
+    "bytes": 69209,
+    "sha256": "1d63d3b45eb6254ec01a4579bcecb51ee48edf4bfcb2575ed9328697fd32ccdb"
+  },
+  "workflow": {
+    "git_blob": "508be170cce8deccd58b095623246eb8526efd05",
+    "bytes": 3886,
+    "sha256": "e483b0647200424dd325ba55b82a0b3c1d7698bd2939117e7550f8aa66c23d05"
+  },
+  "interface": {
+    "git_blob": "2bc5a531293b6fbe810cf2d0a9f695d5268271ee",
+    "bytes": 25416,
+    "sha256": "4452dd5d37d740088d0063d6b832e3529525b9306f910badf0953d718f9470cc"
+  },
+  "completed_scope": "Bounded workflow/bootstrap/failure-tail/omission integration only; does not close the whole validator.",
+  "static_checker": "function checkGuard20Bootstrap(I,H){\nconst C=[],ok=(n,p)=>C.push({name:n,pass:!!p}),eq=(n,a,b)=>ok(n,H.equal(a,b));\nconst W=I.workflow,P=I.controller,M=I.manifest,A=I.authority,S=I.selection,D=I.omissionDelta;\nconst once=(s,t)=>s.split(t).length===2;\nfunction roundtrip(v,label,expected){\n eq(label+\" before identity\",H.textPin(v.before.text),v.before.pin);eq(label+\" after identity\",H.textPin(v.after.text),v.after.pin);eq(label+\" after\",v.after.text,expected);\n let f=v.before.text;\n for(const[i,e]of v.operations.entries()){ok(label+\" forward span\"+i,f.slice(e.offset_utf16,e.offset_utf16+e.old.length)===e.old);f=f.slice(0,e.offset_utf16)+e.new+f.slice(e.offset_utf16+e.old.length);}\n eq(label+\" whole forward\",f,v.after.text);\n let b=v.after.text;\n for(const[i,e]of [...v.operations].reverse().entries()){ok(label+\" reverse span\"+i,b.slice(e.offset_utf16,e.offset_utf16+e.new.length)===e.new);b=b.slice(0,e.offset_utf16)+e.old+b.slice(e.offset_utf16+e.new.length);}\n eq(label+\" whole reverse\",b,v.before.text);\n}\nroundtrip(I.workflowInverse,\"Workflow\",W);roundtrip(I.controllerInverse,\"Controller\",P);\neq(\"Executed19 workflow\",I.workflowInverse.before.pin.git_blob,\"2f4f57390c2458f018a55f1570fbd61151678610\");eq(\"Executed19 controller\",I.controllerInverse.before.text,I.parent);\neq(\"Workflow controller pin\",JSON.parse(W.match(/^\\s*CONTROLLER_PIN=(\\{[^\\n]+\\})$/m)[1]),H.textPin(P));\neq(\"Controller manifest pin\",JSON.parse(P.match(/^MANIFEST_PIN=(\\{[^\\n]+\\})$/m)[1]),H.textPin(I.manifestRaw));\neq(\"Controller authority pin\",JSON.parse(P.match(/^AUTHORITY_PIN=(\\{[^\\n]+\\})$/m)[1]),H.textPin(I.authorityRaw));\neq(\"Authority selection\",A.selection,H.textPin(I.selectionRaw));eq(\"Authority manifest\",A.manifest,H.textPin(I.manifestRaw));eq(\"Manifest selection\",M.selection,H.textPin(I.selectionRaw));\neq(\"Build order preserved\",M.build_order,S.build_order);eq(\"Authority counts\",A.counts,M.counts);eq(\"Selection counts\",S.counts,M.counts);\neq(\"Limits\",M.limits,{timeout_seconds:1200,address_space_bytes:6442450944,jobs:1});eq(\"Authority limits\",A.limits,M.limits);\nok(\"Disabled authority\",A.status===\"DISABLED_PREPARATION\"&&A.execution_authorized===false);ok(\"Disabled controller\",P.includes('PLAN_STATUS=\"DISABLED_PREPARATION\"'));\nconst wf=[\n['Sole push/main/path','on:\\n  push:\\n    branches: [main]\\n    paths:\\n      - research/checkpoints/494839-original-guard20/ACTIVATE.json\\n'],\n['Read-only permissions','permissions:\\n  contents: read\\n  actions: read\\n'],\n['No cancellation','group: p196-root494839-original-guard20-original1\\n  cancel-in-progress: false'],\n['Attempt1 job','if: github.run_attempt == 1'],\n['Runner','runs-on: ubuntu-24.04'],['Timeout','timeout-minutes: 360'],\n['Repo assertion','assert os.environ[\"GITHUB_REPOSITORY\"]==REPO'],\n['Push assertion','assert os.environ[\"GITHUB_EVENT_NAME\"]==\"push\"'],\n['Main assertion','assert os.environ[\"GITHUB_REF\"]==\"refs/heads/main\"'],\n['Attempt assertion','assert os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"'],\n['HTTPS redirect','if not newurl.startswith(\"https://\"): raise RuntimeError(\"HTTPS redirect required\")'],\n['Strip redirect token','if nxt is not None: nxt.remove_header(\"Authorization\")'],\n['Read bound','raw=response.read(maximum+1)'],['Enforce read bound','assert len(raw)<=maximum'],\n['Strict activation base64','activation_raw=base64.b64decode(\"\".join(act[\"content\"].split()),validate=True)'],\n['Activation Git pin','assert identity(activation_raw)[\"git_blob\"]==act[\"sha\"]'],\n['Activation controller pin','assert activation[\"controller\"]==CONTROLLER_PIN'],\n['Strict controller base64','raw=base64.b64decode(\"\".join(doc[\"content\"].split()),validate=True)'],\n['Controller exact triple','assert identity(raw)==CONTROLLER_PIN'],\n['Activation local filename','(root/\"original-guard20-ACTIVATE.json\").write_bytes(activation_raw)'],\n['Controller local filename','(root/\"original-guard20-controller.py\").write_bytes(raw)'],\n['One controller command','run: python3 \"$RUNNER_TEMP/original-guard20-controller.py\"'],\n['Always upload','if: always()\\n        uses: actions/upload-artifact@v4'],\n['All OUT artifact','path: ${{ runner.temp }}/p196-original-guard20-${{ github.run_id }}/'],\n['Missing artifact error','if-no-files-found: error'],['Retention','retention-days: 30']];\nfor(const[n,s]of wf)ok(n,W.includes(s));\nok(\"No checkout/manual trigger\",!W.includes(\"actions/checkout\")&&!W.includes(\"workflow_dispatch\"));ok(\"Single controller command\",(W.match(/run: python3 /g)||[]).length===1);\nconst def=(s,n)=>{const at=s.indexOf(\"def \"+n+\"(\");if(at<0)return null;const end=s.indexOf(\"\\ndef \",at+4);return s.slice(at,end<0?s.length:end+1);};\nfor(const n of [\"require\",\"sha\",\"blobsha\",\"check\",\"save\",\"strings\",\"transport_event\",\"request\",\"download\",\"imports_of\",\"install_runtime\",\"audits\",\"api_json\",\"get_blob\",\"content_at\",\"select_path\",\"invoke_original_guard\",\"import_type_audit\",\"install_fresh_object\"])eq(\"Literal retained helper \"+n,def(P,n),def(I.parent,n));\neq(\"Generation-only activation guard\",def(P,\"activation_guard\"),def(I.parent,\"activation_guard\").replaceAll(\"original-guard19\",\"original-guard20\"));\nfor(const[n,s]of [[\"emitter\",I.emitter],[\"finalizer\",I.finalizer],[\"restorer\",I.restorer],[\"main\",I.main]])ok(\"Exact complete \"+n+\" integration\",once(P,s));\nok(\"Initialized omission globals\",once(P,D.additive_globals));ok(\"Finalizer after complete directory emission\",I.main.includes(D.final_tail_addition.after+D.final_tail_addition.append));\nconst tail=I.main.slice(I.main.indexOf('if __name__==\"__main__\":')),oldTail=I.parent.slice(I.parent.indexOf('if __name__==\"__main__\":'));\neq(\"Whole failure tail only adds finalizer\",tail.replace(D.final_tail_addition.append,\"\"),oldTail);\nok(\"Omission globals precede emitter\",P.indexOf(D.additive_globals)<P.indexOf(\"def emit_cloud_files(\"));\nok(\"Required imports present\",P.includes(\"import base64, gzip, hashlib, json, os, re, resource, shutil, signal\"));\nok(\"First-run activation controls retained\",P.includes('require(PLAN_STATUS==\"ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE\"')&&P.includes('files[0][\"status\"]==\"added\"')&&P.includes('run[\"run_number\"]==a[\"workflow_run_number\"]==1'));\neq(\"Closed omission catalogue\",M.prior_carrier_catalog,I.cataloguePin);eq(\"Closed omission restorer\",M.restoration_helper,I.restorerPin);eq(\"Closed omission descriptor\",M.guard19_snapshot,I.descriptorPin);\nok(\"Six/48types/38audits\",M.build_order.length===6&&M.build_order.reduce((s,t)=>s+t.public_type_count,0)===48&&M.build_order.reduce((s,t)=>s+t.audits.length,0)===38);\nok(\"68,110 source bytes\",M.build_order.reduce((s,t)=>s+t.source.bytes,0)===68110);\nok(\"No prior sources selected\",M.build_order.every(t=>t.role===\"new_guard_source\")&&A.dependency_cache_rebuild_authorized===false);\nok(\"41 exact copies\",M.counts.restored_qualified_objects===41&&M.counts.native_qualified_objects===20&&M.counts.external_original_objects===21&&M.counts.restored_object_bytes===37121016);\nok(\"No replay/held/computational scope\",M.counts.old_source_or_type_replays===0&&M.counts.quarantined_objects===0&&M.counts.quarantined_type_audits===0&&M.counts.bounded_computational_sources===0&&M.counts.external_new_full_public_type_credit===0);\nconst expected=[\"5517601da334a7003684cad522b376161355afa3\",\"eb8371bf62d466c2fe87ce9e34d22ae184d82300\",\"47fc40f4583221285b16323a96bb438d5bda28a6\",\"a7f4b79505d2f1e890231da441592c3abbc48319\",\"bb89f4a54487d837dc231e0c95331ec7520792f7\",\"6805bda4070ed8f77c6a62b1c15354e26d2ecf03\"];\neq(\"Exact six source IDs\",M.build_order.map(t=>t.source.git_blob),expected);\nok(\"Consumed markers never relabelled uninvoked\",tail.includes('if not (folder/\"SOURCE_CONSUMED.json\").exists() and not (folder/\"UNINVOKED.json\").exists():'));\nfor(const[k,raw]of Object.entries({controller:P,workflow:W,manifest:I.manifestRaw,selection:I.selectionRaw,authority:I.authorityRaw}))eq(\"Interface \"+k,I.interface[k],H.textPin(raw));\neq(\"Interface omission components\",I.interface.components.emit_cloud_files,H.textPin(I.emitter));eq(\"Interface finalizer\",I.interface.components.finalize_prior_cloud_inventory,H.textPin(I.finalizer));\neq(\"Interface current main\",I.interface.components.main,H.textPin(I.main));eq(\"Interface counts\",I.interface.counts,M.counts);eq(\"Interface limits\",I.interface.limits,M.limits);\nfor(const k of [\"controller\",\"workflow\",\"manifest\",\"selection\",\"authority\"])eq(\"Inert template \"+k,I.template[k],I.interface[k]);\nok(\"Template inactive\",I.template.status===\"DISABLED_TEMPLATE_NOT_AN_ACTIVATION\"&&I.template.stage_commit===null&&I.template.automatic_retry_allowed===false);\neq(\"Exactly5 permitted freeze edits\",I.interface.root_freeze.operations.map(x=>[x.file,x.field||x.assignment]),[[\"AUTHORITY.json\",\"status\"],[\"AUTHORITY.json\",\"execution_authorized\"],[\"CONTROLLER.py\",\"PLAN_STATUS\"],[\"CONTROLLER.py\",\"AUTHORITY_PIN\"],[\"WORKFLOW.yml\",\"CONTROLLER_PIN\"]]);\nreturn{schema:\"P196_GUARD20_BOOTSTRAP_OMISSION_INTEGRATION_CHECKS_V1\",scope:\"DISABLED_AUTHOR_BOOTSTRAP_FAILURE_TAIL_AND_OMISSION_INTEGRATION\",comparisons:C.length,checks:C,findings:C.filter(x=>!x.pass),source_controller_workflow_execution:false};\n}",
+  "static_result": {
+    "schema": "P196_GUARD20_BOOTSTRAP_OMISSION_INTEGRATION_CHECKS_V1",
+    "scope": "DISABLED_AUTHOR_BOOTSTRAP_FAILURE_TAIL_AND_OMISSION_INTEGRATION",
+    "comparisons": 164,
+    "checks": [
+      {
+        "name": "Workflow before identity",
+        "pass": true
+      },
+      {
+        "name": "Workflow after identity",
+        "pass": true
+      },
+      {
+        "name": "Workflow after",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span0",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span1",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span2",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span3",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span4",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span5",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span6",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span7",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span8",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span9",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span10",
+        "pass": true
+      },
+      {
+        "name": "Workflow forward span11",
+        "pass": true
+      },
+      {
+        "name": "Workflow whole forward",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span0",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span1",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span2",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span3",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span4",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span5",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span6",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span7",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span8",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span9",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span10",
+        "pass": true
+      },
+      {
+        "name": "Workflow reverse span11",
+        "pass": true
+      },
+      {
+        "name": "Workflow whole reverse",
+        "pass": true
+      },
+      {
+        "name": "Controller before identity",
+        "pass": true
+      },
+      {
+        "name": "Controller after identity",
+        "pass": true
+      },
+      {
+        "name": "Controller after",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span0",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span1",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span2",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span3",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span4",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span5",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span6",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span7",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span8",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span9",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span10",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span11",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span12",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span13",
+        "pass": true
+      },
+      {
+        "name": "Controller forward span14",
+        "pass": true
+      },
+      {
+        "name": "Controller whole forward",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span0",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span1",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span2",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span3",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span4",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span5",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span6",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span7",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span8",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span9",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span10",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span11",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span12",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span13",
+        "pass": true
+      },
+      {
+        "name": "Controller reverse span14",
+        "pass": true
+      },
+      {
+        "name": "Controller whole reverse",
+        "pass": true
+      },
+      {
+        "name": "Executed19 workflow",
+        "pass": true
+      },
+      {
+        "name": "Executed19 controller",
+        "pass": true
+      },
+      {
+        "name": "Workflow controller pin",
+        "pass": true
+      },
+      {
+        "name": "Controller manifest pin",
+        "pass": true
+      },
+      {
+        "name": "Controller authority pin",
+        "pass": true
+      },
+      {
+        "name": "Authority selection",
+        "pass": true
+      },
+      {
+        "name": "Authority manifest",
+        "pass": true
+      },
+      {
+        "name": "Manifest selection",
+        "pass": true
+      },
+      {
+        "name": "Build order preserved",
+        "pass": true
+      },
+      {
+        "name": "Authority counts",
+        "pass": true
+      },
+      {
+        "name": "Selection counts",
+        "pass": true
+      },
+      {
+        "name": "Limits",
+        "pass": true
+      },
+      {
+        "name": "Authority limits",
+        "pass": true
+      },
+      {
+        "name": "Disabled authority",
+        "pass": true
+      },
+      {
+        "name": "Disabled controller",
+        "pass": true
+      },
+      {
+        "name": "Sole push/main/path",
+        "pass": true
+      },
+      {
+        "name": "Read-only permissions",
+        "pass": true
+      },
+      {
+        "name": "No cancellation",
+        "pass": true
+      },
+      {
+        "name": "Attempt1 job",
+        "pass": true
+      },
+      {
+        "name": "Runner",
+        "pass": true
+      },
+      {
+        "name": "Timeout",
+        "pass": true
+      },
+      {
+        "name": "Repo assertion",
+        "pass": true
+      },
+      {
+        "name": "Push assertion",
+        "pass": true
+      },
+      {
+        "name": "Main assertion",
+        "pass": true
+      },
+      {
+        "name": "Attempt assertion",
+        "pass": true
+      },
+      {
+        "name": "HTTPS redirect",
+        "pass": true
+      },
+      {
+        "name": "Strip redirect token",
+        "pass": true
+      },
+      {
+        "name": "Read bound",
+        "pass": true
+      },
+      {
+        "name": "Enforce read bound",
+        "pass": true
+      },
+      {
+        "name": "Strict activation base64",
+        "pass": true
+      },
+      {
+        "name": "Activation Git pin",
+        "pass": true
+      },
+      {
+        "name": "Activation controller pin",
+        "pass": true
+      },
+      {
+        "name": "Strict controller base64",
+        "pass": true
+      },
+      {
+        "name": "Controller exact triple",
+        "pass": true
+      },
+      {
+        "name": "Activation local filename",
+        "pass": true
+      },
+      {
+        "name": "Controller local filename",
+        "pass": true
+      },
+      {
+        "name": "One controller command",
+        "pass": true
+      },
+      {
+        "name": "Always upload",
+        "pass": true
+      },
+      {
+        "name": "All OUT artifact",
+        "pass": true
+      },
+      {
+        "name": "Missing artifact error",
+        "pass": true
+      },
+      {
+        "name": "Retention",
+        "pass": true
+      },
+      {
+        "name": "No checkout/manual trigger",
+        "pass": true
+      },
+      {
+        "name": "Single controller command",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper require",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper sha",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper blobsha",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper check",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper save",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper strings",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper transport_event",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper request",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper download",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper imports_of",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper install_runtime",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper audits",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper api_json",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper get_blob",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper content_at",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper select_path",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper invoke_original_guard",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper import_type_audit",
+        "pass": true
+      },
+      {
+        "name": "Literal retained helper install_fresh_object",
+        "pass": true
+      },
+      {
+        "name": "Generation-only activation guard",
+        "pass": true
+      },
+      {
+        "name": "Exact complete emitter integration",
+        "pass": true
+      },
+      {
+        "name": "Exact complete finalizer integration",
+        "pass": true
+      },
+      {
+        "name": "Exact complete restorer integration",
+        "pass": true
+      },
+      {
+        "name": "Exact complete main integration",
+        "pass": true
+      },
+      {
+        "name": "Initialized omission globals",
+        "pass": true
+      },
+      {
+        "name": "Finalizer after complete directory emission",
+        "pass": true
+      },
+      {
+        "name": "Whole failure tail only adds finalizer",
+        "pass": true
+      },
+      {
+        "name": "Omission globals precede emitter",
+        "pass": true
+      },
+      {
+        "name": "Required imports present",
+        "pass": true
+      },
+      {
+        "name": "First-run activation controls retained",
+        "pass": true
+      },
+      {
+        "name": "Closed omission catalogue",
+        "pass": true
+      },
+      {
+        "name": "Closed omission restorer",
+        "pass": true
+      },
+      {
+        "name": "Closed omission descriptor",
+        "pass": true
+      },
+      {
+        "name": "Six/48types/38audits",
+        "pass": true
+      },
+      {
+        "name": "68,110 source bytes",
+        "pass": true
+      },
+      {
+        "name": "No prior sources selected",
+        "pass": true
+      },
+      {
+        "name": "41 exact copies",
+        "pass": true
+      },
+      {
+        "name": "No replay/held/computational scope",
+        "pass": true
+      },
+      {
+        "name": "Exact six source IDs",
+        "pass": true
+      },
+      {
+        "name": "Consumed markers never relabelled uninvoked",
+        "pass": true
+      },
+      {
+        "name": "Interface controller",
+        "pass": true
+      },
+      {
+        "name": "Interface workflow",
+        "pass": true
+      },
+      {
+        "name": "Interface manifest",
+        "pass": true
+      },
+      {
+        "name": "Interface selection",
+        "pass": true
+      },
+      {
+        "name": "Interface authority",
+        "pass": true
+      },
+      {
+        "name": "Interface omission components",
+        "pass": true
+      },
+      {
+        "name": "Interface finalizer",
+        "pass": true
+      },
+      {
+        "name": "Interface current main",
+        "pass": true
+      },
+      {
+        "name": "Interface counts",
+        "pass": true
+      },
+      {
+        "name": "Interface limits",
+        "pass": true
+      },
+      {
+        "name": "Inert template controller",
+        "pass": true
+      },
+      {
+        "name": "Inert template workflow",
+        "pass": true
+      },
+      {
+        "name": "Inert template manifest",
+        "pass": true
+      },
+      {
+        "name": "Inert template selection",
+        "pass": true
+      },
+      {
+        "name": "Inert template authority",
+        "pass": true
+      },
+      {
+        "name": "Template inactive",
+        "pass": true
+      },
+      {
+        "name": "Exactly5 permitted freeze edits",
+        "pass": true
+      }
+    ],
+    "findings": [],
+    "source_controller_workflow_execution": false
+  },
+  "open_whole_control_finding": "Root found four validate_inputs comparisons using full #print axioms command lines against NAME-only metadata. Frontier owns the exact narrow repair.",
+  "unchanged_scopes": {
+    "omission_component_index": {
+      "git_blob": "fead4a393c9447dcb3518521c781d723e5ed67ab",
+      "bytes": 2683,
+      "sha256": "9407caf8e651cdae1cdd6d78a0310ed41595628e1c8563dfa1eb499dfd93328b"
+    },
+    "source_driver_data": true
+  },
+  "whole_controller_release": false,
+  "execution": false
+}

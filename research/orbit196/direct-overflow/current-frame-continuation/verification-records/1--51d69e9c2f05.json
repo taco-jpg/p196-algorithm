@@ -1,0 +1,174 @@
+return function build(I,H){
+"use strict";
+const names=["Four","Two","First","Last","Low"];
+const pin=(a)=>({bytes:a.bytes,sha256:a.sha256,git_blob:a.git_blob});
+const parse=(a)=>JSON.parse(a.body);
+const artifact=(x)=>{const body=JSON.stringify(x,null,2)+"\n";return{body,pin:H.pin(body)};};
+const plans=Object.fromEntries(names.map(n=>[n,parse(I.plans[n])]));
+const providers=plans.Four.providers;
+const original=plans.Two.providers;
+const targets=names.map(n=>plans[n].targets[0]);
+const targetByModule=Object.fromEntries(targets.map(t=>[t.module,t]));
+const graph={};
+for(const n of names)for(const[m,deps]of Object.entries(plans[n].graph)){
+ if(graph[m]&&JSON.stringify(graph[m])!==JSON.stringify(deps))throw Error("graph conflict "+m);
+ graph[m]=deps;
+}
+const topology=[],seen=new Set(),visiting=new Set();
+function visit(m){
+ if(seen.has(m))return;
+ if(visiting.has(m))throw Error("cycle "+m);
+ if(!graph[m])throw Error("missing graph node "+m);
+ visiting.add(m);
+ for(const d of graph[m])if(d.startsWith("P196."))visit(d);
+ visiting.delete(m);seen.add(m);topology.push(m);
+}
+for(const t of targets)visit(t.module);
+const internal=targets.flatMap(t=>graph[t.module].filter(m=>targetByModule[m]).map(m=>({
+ dependent_module:t.module,dependent_source:t.source.git_blob,
+ prerequisite_module:m,prerequisite_source:targetByModule[m].source.git_blob,
+ required_status:"PASS_LOCAL_ALL_FOUR_GATES_WITH_FINAL_INTEGRITY",
+ on_failure:"SKIP_DEPENDENT_WITHOUT_CONSUMPTION_OR_RETRY"
+})));
+const overlays=[];
+for(const[m,row]of Object.entries(plans.Two.pending_providers)){
+ const selected=providers[m];if(!selected)throw Error("missing accepted overlay "+m);
+ overlays.push({kind:"HISTORICAL_PENDING_TO_EXISTING_ORIGINAL_ACCEPTANCE",module:m,
+ original_plan:I.plans.Two.pin,original_row:row,selected_row:selected,
+ changed_fields:[...new Set([...Object.keys(row),...Object.keys(selected)])].filter(k=>JSON.stringify(row[k])!==JSON.stringify(selected[k])),
+ qualification:"Only recorded status, original compiled object and original authority are added. Source, audits, imports and public declarations remain literal."});
+}
+for(const n of ["First","Last"])for(const[m,row]of Object.entries(plans[n].providers)){
+ if(JSON.stringify(row)!==JSON.stringify(providers[m]))overlays.push({
+ kind:"EXISTING_ACCEPTANCE_METADATA_REPRESENTATION",module:m,original_plan:I.plans[n].pin,
+ original_row:row,selected_row:providers[m],
+ changed_fields:[...new Set([...Object.keys(row),...Object.keys(providers[m])])].filter(k=>JSON.stringify(row[k])!==JSON.stringify(providers[m][k])),
+ qualification:"Both rows bind the same original accepted source/object. The selected row is literal from the already-qualified FourConditionalNineCaps plan; no new admission is asserted."});
+}
+const events=Object.fromEntries(names.map(n=>[plans[n].targets[0].module,plans[n].ordered_native_events]));
+const sourcePlan={
+ schema:"p196.next-five-cap-exact-source-closure.v1",
+ status:"DISABLED_SOURCE_CLOSURE_ONLY_QUEUE3_OUTCOME_AND_CONTROL_REVIEW_REQUIRED",
+ execution_authorized:false,authority_frozen:false,
+ providers,pending_providers:{},targets,graph,topological_order:topology,
+ standard_roots:["Lean","Std"],provider_count:Object.keys(providers).length,
+ original_provider_count:Object.keys(original).length,
+ accepted_followon_provider_count:Object.keys(providers).length-Object.keys(original).length,
+ target_count:targets.length,pending_external_provider_count:0,
+ node_count:Object.keys(graph).length,reachable_node_count:seen.size,
+ project_import_edges:Object.values(graph).reduce((s,a)=>s+a.filter(d=>d.startsWith("P196.")).length,0),
+ internal_target_edges:internal,ordered_native_events:events,
+ parents:Object.fromEntries(names.map(n=>[n,I.plans[n].pin])),
+ source_reviews:Object.fromEntries(names.map(n=>[plans[n].targets[0].module,{packet:I.peers[n].packet.pin,report:I.peers[n].report.pin,status:parse(I.peers[n].packet).status}])),
+ historical_pending_plan:I.plans.Two.pin,
+ historical_first_cap_pending_row:plans.Last.pending_providers[targets[2].module],
+ native_calls:0,provider_replays:0,inverse_evaluations:0,object_acquisitions:0,
+ qualification:"All 89 external provider rows are literal from edf3dcb3. The five target sources and audits are unchanged and remain unentered as recorded; the last G47 target requires the first G47 target's future actual four-gate result. This metadata is not an activation, reservation, source acceptance, canonical-registry promotion or a completed queue3 outcome."
+};
+function cmds(body){return body.split("\n").filter(s=>/^#(?:check|print axioms)\b/.test(s)).map(s=>s.trim());}
+function imps(body){return body.split("\n").filter(s=>/^import /.test(s)).map(s=>s.slice(7).trim());}
+const specs={};
+for(const n of names){
+ const t=plans[n].targets[0],text=I.texts[n],base=t.module.split(".").at(-1);
+ const sourceCommands=cmds(text.source.body),fullCommands=cmds(text.full.body),importCommands=cmds(text.imported.body);
+ specs[n]=artifact({
+ module:t.module,enabled:false,
+ activation_authority:"ONLY_FUTURE_EXACT_ROOT_SELECTION_AFTER_QUEUE3_OUTCOME_AND_CONTROL_REVIEW",
+ source_status:"SOURCE_ONLY_UNCOMPILED",
+ object_relative_path:t.module.replaceAll(".","/")+".olean",
+ public_theorem_declarations:t.full_theorem_count,predicate_declarations:t.predicate_bodies,
+ literal_declarations:t.full_literal_declarations,
+ required_leaf_stage_count:4,
+ required_leaf_stage_order:["compile","default_replay","imported_axiom_audit","full_literal_audit"],
+ source_plan_git_sha1:I.plans[n].pin.git_blob,source_review_packet:I.peers[n].packet.pin.git_blob,
+ source_review_report:I.peers[n].report.pin.git_blob,source_review_status:parse(I.peers[n].packet).status,
+ source_path:t.module.replaceAll(".","/")+".lean",
+ source_relative_path:t.module.replaceAll(".","/")+".lean",
+ source_pin:[t.source.bytes,t.source.sha256],source_git_sha1:t.source.git_blob,
+ source_commands:sourceCommands,source_queries:t.query_names.map(x=>["axioms",x]),source_imports:imps(text.source.body),
+ imported_axiom_path:"audits/"+base+"ImportedAxioms.lean",
+ imported_axiom_relative_path:"audits/"+base+"ImportedAxioms.lean",
+ imported_axiom_pin:[t.imported_audit.bytes,t.imported_audit.sha256],
+ imported_axiom_git_sha1:t.imported_audit.git_blob,
+ imported_axiom_commands:importCommands,
+ imported_axiom_queries:t.query_names.flatMap(x=>[["check",x],["axioms",x]]),
+ imported_axiom_imports:imps(text.imported.body),
+ audit_path:"audits/"+base+"FullAudit.lean",audit_relative_path:"audits/"+base+"FullAudit.lean",
+ audit_pin:[t.audit.bytes,t.audit.sha256],audit_git_sha1:t.audit.git_blob,
+ audit_commands:fullCommands,audit_queries:t.query_names.map(x=>["axioms",x]),audit_imports:imps(text.full.body),
+ ordered_native_events:plans[n].ordered_native_events,
+ dependencies:internal.filter(x=>x.dependent_module===t.module).map(x=>({module:x.prerequisite_module,source:x.prerequisite_source})),
+ automatic_retry:false
+ });
+}
+const basis=parse(I.basis_ready),context=[],routes=[];
+for(const[m,r]of Object.entries(providers)){
+ const originalRow=original[m];
+ const pair={};
+ for(const[k,dir,ext]of [["source","source",".lean"],["object","objects",".olean"]]){
+  const path="work/"+dir+"/"+m.replaceAll(".","/")+ext,p=pin(r[k]);
+  context.push({module:m,kind:k,path,permissions:292,...p});
+  if(originalRow){
+   const found=basis.context_files.find(x=>x.path===path);
+   if(!found||JSON.stringify(pin(found))!==JSON.stringify(p))throw Error("basis pair "+m+" "+k);
+   pair[k]={route:"EXACT_EXISTING_PREPARATION2_READY_MEMBER",basis_ready:I.basis_ready.pin,original_ready_row:found,selected_pin:p};
+  }else pair[k]={route:"EXACT_ALREADY_PUBLISHED_GIT_BLOB_COPY_ONLY",selected_pin:p,raw_bytes_acquired_here:false};
+ }
+ const a=I.authority[m];
+ const proof=a?{original_report:a.report.pin,original_completion:a.completion.pin,
+  original_consumption:a.consumption.pin,original_copy_only_publication_manifest:a.manifest.pin,
+  original_acceptance_status:parse(a.report).status,
+  provider_replay_allowed:false}:null;
+ routes.push({module:m,source:r.source,object:r.object,pair,
+  original_authority:r.authority,local_original_evidence:proof,
+  provider_recompile:false,provider_checker_replay:false});
+}
+for(const n of names){
+ const t=plans[n].targets[0],s=parse(specs[n]);
+ for(const[k,path,p]of [["source",s.source_relative_path,t.source],["full",s.audit_relative_path,t.audit],["imported",s.imported_axiom_relative_path,t.imported_audit]]){
+  context.push({module:t.module,kind:"target_"+k,path:"work/source/"+path,permissions:292,...pin(p)});
+ }
+}
+const copyIndex={schema:"p196.next-five-cap-copy-only-context-index.v1",
+ status:"DISABLED_NOT_HYDRATED",execution_authorized:false,
+ source_plan_status:sourcePlan.status,basis_ready:I.basis_ready.pin,
+ provider_count:routes.length,original_provider_count:Object.keys(original).length,
+ local_accepted_provider_count:Object.keys(I.authority).length,
+ initial_context_file_count:context.length,context_files:context,provider_routes:routes,
+ raw_object_reads:0,provider_runs:0,qualification:"Original READY identities and published original object identities only. No archive, binary object, job log or native endpoint was acquired. A later reviewed runner must hash copied bytes before use and retain the exact original authority."};
+const guard=parse(I.guard);
+const historical={
+ schema:"p196.next-five-cap-historical-plan-joins.v1",
+ selected_provider_basis:I.plans.Four.pin,
+ original83_basis:I.plans.Two.pin,
+ overlays,
+ original_two_caps_actual_overlay:plans.Two.actual_status_overlay,
+ original_two_caps_pending_rows:plans.Two.pending_providers,
+ original_last_cap_pending_first_row:plans.Last.pending_providers[targets[2].module],
+ all_original_plans:Object.fromEntries(names.map(n=>[n,I.plans[n].pin])),
+ qualification:"All original metadata bodies remain immutable. These joins reuse existing acceptance, not proof evaluation or a registry update."
+};
+const coordination={
+ schema:"p196.next-five-cap-source-closure-status.v1",
+ status:"SOURCE_CLOSURE_READY_ALL_FIVE_PEERS_CLOSED_NATIVE_AUTHORITY_NOT_FROZEN",
+ execution_authorized:false,
+ prior_queue3_author_packet:I.queue3_author_packet,prior_queue3_control_handoff:I.queue3_control_handoff,prior_queue3_actual_outcome:null,
+ required_before_native_freeze:[
+ "Root must supply the actual queue3 terminal outcome and all resulting source-consumption records.",
+ "The next exact hosted control tuple, per-source declaration queries, copy-only provider validation and one internal dependency must receive independent review.",
+ "The last G47 source may run only after the first G47 source passes all four original gates and final integrity in that selected execution."
+ ],
+ historical_consumption_snapshot:{pin:I.guard.pin,consumed_count:guard.consumed_source_ids.length,external_reserved_count:guard.reserved_source_ids.length,
+ qualifier:"Historical bounded queue3 preparation snapshot only; not current global authority."},
+ recorded_target_status:targets.map(t=>({module:t.module,source:t.source.git_blob,status:"UNENTERED_AS_RECORDED",
+ present_in_historical_consumed:guard.consumed_source_ids.includes(t.source.git_blob),
+ object:null,receipt:null})),
+ issue:506,root_comment_id:8214384023,parent_comment_id:8248740192,child_comment_id:8250190112,
+ source_changes:0,inverse_runs:0,native_runs:0,provider_runs:0,artifact_requests:0,job_log_requests:0,ref_mutations:0,
+ mathematical_scope:"Reuse-only exact closure of five existing caps. No new mathematical theorem, inverse search, broader cap, actual occurrence, or P196 conclusion."
+};
+return {source_plan:artifact(sourcePlan),copy_index:artifact(copyIndex),historical:artifact(historical),
+ status:artifact(coordination),specs,statistics:{providers:routes.length,originals:Object.keys(original).length,
+ local_providers:Object.keys(I.authority).length,targets:targets.length,nodes:seen.size,
+ project_edges:sourcePlan.project_import_edges,internal_edges:internal.length,initial_context_files:context.length}};
+};

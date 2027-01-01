@@ -1,0 +1,34 @@
+function checkGuard20ObserverAuthor(X,H){
+ const checks=[],ok=(name,pass)=>checks.push({name,pass:!!pass}),eq=(name,a,b)=>ok(name,H.equal(a,b)),pin=H.textPin;
+ const inv=X.inverse,old=X.parentRaw,now=X.currentRaw,P=X.plan;
+ eq("Whole parent pin",pin(old),inv.parent);eq("Whole current pin",pin(now),inv.current);
+ let f=old;inv.operations.forEach((e,i)=>{ok("Forward exact span "+i,f.slice(e.offset,e.offset+e.before.length)===e.before);f=f.slice(0,e.offset)+e.after+f.slice(e.offset+e.before.length);});eq("Whole forward bytes",f,now);
+ let r=now;[...inv.operations].reverse().forEach((e,i)=>{ok("Reverse exact span "+i,r.slice(e.offset,e.offset+e.after.length)===e.after);r=r.slice(0,e.offset)+e.before+r.slice(e.offset+e.after.length);});eq("Whole reverse bytes",r,old);
+ eq("Hash/pin/UTF8 helper prefix literal",old.slice(0,old.indexOf("async function observe")),now.slice(0,now.indexOf("async function observe")));
+ const span=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+ eq("Exact original readers and ordered axiom parser",span(old," async function bytes(","\n\n\n"),span(now," async function bytes(","\n\n\n"));
+ eq("Whole disposition/admission loop unchanged except two current labels",span(old," for(const t of P.targets){","\n if(!complete){").replace("p196-original-guard19-","p196-original-guard20-").replace("ORIGINAL_GUARD19_SOURCE_BUILD","ORIGINAL_GUARD20_SOURCE_BUILD"),span(now," for(const t of P.targets){","\n if(!complete){"));
+ const rebuilt=Function(X.builderRaw+";return buildGuard20ObserverPlan;")()(X.builderInputs,H);
+ eq("Whole expected plan reproducible",rebuilt.plan,P);eq("Exact prior receipt dictionaries reproducible",rebuilt.records,X.restoreRecords);
+ ok("Exact six targets",P.targets.length===6);ok("Exact41 unique prior modules",P.providers.length===41&&new Set(P.providers.map(p=>p.module)).size===41);
+ ok("Exact20 native and21 retained external scopes",P.providers.filter(p=>p.kind==="ROOT361_ORIGINAL_NAMED_AUDITS").length===21&&P.providers.filter(p=>p.kind!=="ROOT361_ORIGINAL_NAMED_AUDITS").length===20);
+ ok("Exact prior object bytes",P.providers.reduce((n,p)=>n+p.object.bytes,0)===37121016);
+ ok("Exact retained payload bytes",P.providers.reduce((n,p)=>n+p.transport.payload.bytes,0)===27821393);
+ ok("Exact48 public types and38 ordered source audits",P.targets.reduce((n,t)=>n+t.driver.public_type_count,0)===48&&P.targets.reduce((n,t)=>n+t.ordered_audits.length,0)===38);
+ ok("Exact68110 fresh source bytes",P.targets.reduce((n,t)=>n+t.source.bytes,0)===68110);
+ const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+ P.providers.forEach((p,i)=>{const d=pin(canonical(rebuilt.records[i]));eq("Exact whole copy qualification digest "+i,{bytes:d.bytes,sha256:d.sha256},p.expected_restore_record_digest);eq("Exact catalogue row "+i,p.catalogue_row,X.catalogue.rows[i]);});
+ eq("Whole catalogue reconstruction",{...P.prior_catalogue_metadata,rows:P.providers.map(p=>p.catalogue_row)},X.catalogue);
+ const bundle=X.sourceBundle.rows;
+ P.targets.forEach((t,i)=>{eq("Exact selected source "+i,pin(bundle[i].full_source),t.source);eq("Exact imported driver "+i,pin(bundle[i].full_driver),t.driver.source);eq("Exact target dictionary "+i,{bytes:pin(canonical(X.manifest.build_order[i])).bytes,sha256:pin(canonical(X.manifest.build_order[i])).sha256},t.whole_target_digest);});
+ eq("Schema exact current source",X.schema.observer,pin(now));eq("Schema exact plan",X.schema.expected_plan,pin(X.planRaw));
+ ok("Observer binds exact expected plan pin",now.includes(" const pp="+JSON.stringify(pin(X.planRaw))+";"));
+ ok("Both actual inventory and catalogue require original bytes",now.includes('await json("prior_object_carriers/CARRIER_CATALOG.json",P.prior_carrier_catalog,false)')&&now.includes("await json(P.omission_inventory_path,null,false)"));
+ ok("Only41 explicit prior markers",now.includes("Array.isArray(markers)&&markers.length===41")&&now.includes('reason:"EXACT_PRIOR_PROVIDER_DUPLICATE"'));
+ ok("No old artifact recovery mode",!now.includes("artifactMode")&&!now.includes("PINNED_ARTIFACT_DUPLICATE_CARRIERS_OMITTED"));
+ ok("Actual original-log custody required in omission mode",now.includes("(!omissionMode||O.original_decoded_log_acquired===true)"));
+ ok("Final complete partition six sources",now.includes("entered.length+uninvoked.length===6"));
+ ok("Only complete no-finding candidates adopted",now.includes("adoptable_new_sources:complete&&findings.length===0?candidates:[]"));
+ ok("All23 synthetic cases pass with no actual execution",X.testResults.tests===23&&X.testResults.passed===23&&X.testResults.findings.length===0&&X.testResults.source_provider_controller_audit_execution===0&&X.testResults.original_endpoint_requests===0);
+ return{schema:"P196_GUARD20_OBSERVER_AUTHOR_STATIC_CHECKS_V1",comparisons:checks.length,findings:checks.filter(x=>!x.pass),checks,qualification:"Static exact-source and expected-contract checks only; synthetic tests are not actual native results.",source_provider_controller_audit_execution:0,original_endpoint_requests:0};
+}

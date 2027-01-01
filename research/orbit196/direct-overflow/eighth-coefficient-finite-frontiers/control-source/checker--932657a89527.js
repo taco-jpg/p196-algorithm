@@ -1,0 +1,18 @@
+return function(X){const H=new Function(X.integrity)(),ck=[],check=(n,p)=>ck.push({name:n,pass:!!p}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),S=X.source,C=X.contracts,P=X.plan;
+for(const[k,v]of Object.entries(X.files))check("whole_selected_"+k,eq(H.pin(v.body),v.pin));
+const pre=(s,n)=>s.split("theorem "+n+"\n")[1].split(") :\n")[0]+")";
+check("same_G42_supplied_interface",pre(S,"actual_g47_paired_history")===pre(X.g42,"actual_g42_paired_history").replace("[10,15,1,16,7,16,2]","[10,15,1,16,16,16,11]"));
+check("same_actual_rows",["Canonical (orbit 196 t) d n","Canonical (orbit 196 (t-1)) h H","Canonical (orbit 196 (t-2)) j J"].every(s=>C[0].body.includes(s)));
+check("same_full_maps",["∀ k,k<n → nextColumns (columnSum h H) H k=columnSum d n k","∀ k,k<H → nextColumns (columnSum j J) J k=columnSum h H k"].every(s=>C[0].body.includes(s)));
+check("both_J6_cases_retained",C[0].body.includes("columnSum j J 6=6 ∧")&&C[0].body.includes("columnSum j J 6=15 ∧"));
+check("ten_case_requires_next_emission",S.includes("(x=10 ∧ nextLow=1 ∧ high=1)")&&S.includes("(outCases : out=11 ∨ out=15)")&&S.includes("growing_after_seven_state\n      (columnSum j J 7)"));
+check("sharp_next_state",["columnSum j J 7=1","columnSum j J 8=9","columnSum h H 8=11","columnSum d n 8=2"].every(s=>C[0].body.includes(s)));
+check("entire_same_history_and_R9",C[2].header.includes("G47PairedHistoryAt t n H J d h j ∧")&&C[2].header.includes("(r 9=3 ∨ r 9=4 ∨ r 9=9)"));
+check("no_caller_room_clock",C.slice(1).every(c=>!c.header.includes("(room :")&&!c.header.includes("(clock :")));
+check("free_G_far9_current",!C[0].body.includes("carry (columnSum d n) (n-9)=")&&!C[2].header.includes("carry current"));
+check("no_holes_new_axioms_or_factory",!(/\b(sorry|admit|axiom|native_decide)\b/.test(S))&&!S.includes("previous_filtered]")&&!S.includes("previous_columns")&&!S.includes("decide +kernel"));
+check("all85_qualified_literal",eq(P.providers,X.lowerPlan.providers)&&P.provider_count===85);
+check("two_pending_targets_literal",Object.keys(P.pending_providers).length===2&&X.lowerPlan.targets.concat(X.pairedPlan.targets).every(r=>eq(r,P.pending_providers[r.module])));
+check("source_only_repaired_identity",P.pending_providers["P196.Direct196Overflow.COneOnePairedNine"].source.git_blob==="ffb9d481a4a38ec010b4ca9f1a6ea017118062f0"&&P.targets[0].object===null);
+check("original_author168_reproduced",X.authorReplay.checks===168&&X.authorReplay.failed===0&&X.authorReplay.native_executions===0);
+const failed=ck.filter(r=>!r.pass);return{schema:"p196.g47.root-distinct-review.v1",status:failed.length?"FAIL":"PASS_SOURCE_API_ONLY",passed:ck.length-failed.length,failed:failed.length,checks:ck,author_checks_reproduced:168,native_calls:0,provider_calls:0,inverse_calls:0};};

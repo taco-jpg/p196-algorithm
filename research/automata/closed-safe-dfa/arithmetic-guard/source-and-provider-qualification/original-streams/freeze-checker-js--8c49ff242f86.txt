@@ -1,0 +1,29 @@
+function checkFreeze(I,H){
+const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),inv=I.inverse;
+ck("Exact original interface",H.equal(inv.interface,I.interfacePin));
+ck("Exactly three whole files",inv.files.length===3);
+ck("Exactly five assignments",inv.operations.length===5);
+const expected=[
+["AUTHORITY.json","\"status\": \"DISABLED_PREPARATION\"","\"status\": \"ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE\""],
+["AUTHORITY.json","\"execution_authorized\": false","\"execution_authorized\": true"],
+["CONTROLLER.py",'PLAN_STATUS="DISABLED_PREPARATION"','PLAN_STATUS="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"'],
+["CONTROLLER.py","AUTHORITY_PIN="+JSON.stringify(I.pins.authorityBefore),"AUTHORITY_PIN="+JSON.stringify(I.pins.authorityAfter)],
+["WORKFLOW.yml","CONTROLLER_PIN="+JSON.stringify(I.pins.controllerBefore),"CONTROLLER_PIN="+JSON.stringify(I.pins.controllerAfter)]];
+for(let i=0;i<5;i++){const o=inv.operations[i],e=expected[i];ck("Prescribed exact assignment "+i,o.file===e[0]&&o.before===e[1]&&o.after===e[2]);}
+for(const f of inv.files){const r=I.files[f.file];
+ck("Whole before pin "+f.file,H.equal(H.textPin(r.before),f.before));ck("Whole after pin "+f.file,H.equal(H.textPin(r.after),f.after));
+ck("Whole before inverse "+f.file,r.before===f.before_source);ck("Whole after inverse "+f.file,r.after===f.after_source);
+const ops=inv.operations.filter(o=>o.file===f.file);let s=r.before;
+for(let i=0;i<ops.length;i++){const o=ops[i];ck("Forward region "+f.file+i,s.slice(o.offset,o.offset+o.before.length)===o.before);s=s.slice(0,o.offset)+o.after+s.slice(o.offset+o.before.length);}
+ck("Whole forward "+f.file,s===r.after);
+for(let i=ops.length-1;i>=0;i--){const o=ops[i];ck("Reverse region "+f.file+i,s.slice(o.offset,o.offset+o.after.length)===o.after);s=s.slice(0,o.offset)+o.before+s.slice(o.offset+o.after.length);}
+ck("Whole reverse "+f.file,s===r.before);}
+const before=JSON.parse(I.files["AUTHORITY.json"].before),after=JSON.parse(I.files["AUTHORITY.json"].after);
+ck("Exact same authority keys",JSON.stringify(Object.keys(before))===JSON.stringify(Object.keys(after)));
+for(const k of Object.keys(before).filter(k=>!["status","execution_authorized"].includes(k)))ck("Unchanged authority "+k,JSON.stringify(before[k])===JSON.stringify(after[k]));
+ck("Frozen status and authorization",after.status==="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"&&after.execution_authorized===true);
+ck("Current controller binds frozen authority",I.files["CONTROLLER.py"].after.includes("AUTHORITY_PIN="+JSON.stringify(I.pins.authorityAfter)));
+ck("Current workflow binds frozen controller",I.files["WORKFLOW.yml"].after.includes("CONTROLLER_PIN="+JSON.stringify(I.pins.controllerAfter)));
+ck("Historical template remains inert",I.template.status==="DISABLED_TEMPLATE_NOT_AN_ACTIVATION"&&I.template.stage_commit===null);
+return{comparisons:checks.length,checks,findings:checks.filter(x=>!x.pass)};
+}

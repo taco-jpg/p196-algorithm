@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneG47WidthTwenty
+#check Direct196Overflow.COneAOneG47WidthTwenty.actual_g47_width_clock
+#print axioms Direct196Overflow.COneAOneG47WidthTwenty.actual_g47_width_clock

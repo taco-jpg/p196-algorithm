@@ -1,0 +1,191 @@
+return function check(I,O,H,builder){
+"use strict";
+const checks=[];
+function ok(name,pass,detail){checks.push({name,pass:!!pass,...(!pass?{detail}: {})});}
+function eq(name,a,b){ok(name,JSON.stringify(a)===JSON.stringify(b),{actual:a,expected:b});}
+function pin(p){return{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob};}
+function pinEq(name,a,b){eq(name,pin(a),pin(b));}
+function verify(name,a){pinEq(name,H.pin(a.body),a.pin);}
+function parse(a){return JSON.parse(a.body);}
+const names=["Four","Two","First","Last","Low"];
+const expectedSources=["58c3e67027b8d8d69b2b145c344c428b8ad236c1","f9f5620e824293c164cfd44d2a981e62059ddefd","aaa7ab06133679fb256099f5fc4a21eb1324c5bd","16422e69f0822a7499c2984e4151aedc07a31d27","e4d955538e00b1e4865aab7ea369b4d3a8fc05b7"];
+const expectedCounts=[[5,0,10,5],[6,0,12,6],[1,0,2,1],[1,0,2,1],[2,0,4,2]];
+const historicalCounts=[[89,0,90,155],[83,5,89,153],[84,0,85,147],[85,1,87,150],[85,0,86,149]];
+const plans=Object.fromEntries(names.map(n=>[n,parse(I.plans[n])]));
+const selected=parse(O.source_plan),copies=parse(O.copy_index),history=parse(O.historical),status=parse(O.status);
+const targets=names.map(n=>plans[n].targets[0]);
+const targetNames=targets.map(t=>t.module);
+const original=plans.Two.providers;
+const ready=parse(I.basis_ready),guard=parse(I.guard);
+verify("original READY whole pin",I.basis_ready);verify("historical bounded guard pin",I.guard);
+for(const n of names){
+ verify(n+" original source plan",I.plans[n]);
+ for(const[k,a]of Object.entries(I.texts[n]))verify(n+" "+k+" original whole identity",a);
+ verify(n+" existing peer packet",I.peers[n].packet);verify(n+" existing peer report",I.peers[n].report);
+}
+for(const[m,a]of Object.entries(I.authority))for(const[k,v]of Object.entries(a))verify(m+" original "+k,v);
+for(const k of["source_plan","copy_index","historical","status"])verify("selected "+k,O[k]);
+for(const[n,s]of Object.entries(O.specs))verify("disabled native spec "+n,s);
+const rebuilt=new Function(builder)()(I,H);
+for(const k of["source_plan","copy_index","historical","status"])eq("reproducible "+k,rebuilt[k],O[k]);
+for(const n of names)eq("reproducible spec "+n,rebuilt.specs[n],O.specs[n]);
+eq("selected 89 original provider rows literal",selected.providers,plans.Four.providers);
+eq("external pending empty",selected.pending_providers,{});
+eq("five source identities",targets.map(t=>t.source.git_blob),expectedSources);
+eq("five target rows literal",selected.targets,targets);
+eq("source order retained",selected.targets.map(t=>t.module),targetNames);
+eq("source plan disabled",selected.execution_authorized,false);
+eq("source authority not frozen",selected.authority_frozen,false);
+eq("metadata status disabled",status.execution_authorized,false);
+eq("queue3 actual outcome remains unknown",status.prior_queue3_actual_outcome,null);
+eq("exact Root queue3 activation handoff",status.prior_queue3_control_handoff,I.queue3_control_handoff);
+eq("queue3 actual handoff outcome unknown",status.prior_queue3_control_handoff.actual_run_outcome,null);
+eq("recorded target objects are null",status.recorded_target_status.map(t=>t.object),[null,null,null,null,null]);
+eq("recorded target receipts are null",status.recorded_target_status.map(t=>t.receipt),[null,null,null,null,null]);
+eq("historical consumption snapshot exact",status.historical_consumption_snapshot.consumed_count,guard.consumed_source_ids.length);
+eq("historical bounded count",guard.consumed_source_ids.length,873);
+for(const t of targets)ok("source absent from historical consumed "+t.module,!guard.consumed_source_ids.includes(t.source.git_blob));
+const expectedGraph={};
+for(const[m,r]of Object.entries(selected.providers))expectedGraph[m]=r.imports;
+for(const t of targets)expectedGraph[t.module]=t.imports;
+eq("graph uses exact row imports",selected.graph,expectedGraph);
+eq("89 providers",Object.keys(selected.providers).length,89);
+eq("83 original providers",Object.keys(original).length,83);
+eq("six original local accepted suppliers",Object.keys(I.authority).length,6);
+eq("94 graph nodes",Object.keys(selected.graph).length,94);
+const projectEdges=Object.entries(selected.graph).flatMap(([m,ds])=>ds.filter(d=>d.startsWith("P196.")).map(d=>[m,d]));
+eq("164 project edges",projectEdges.length,164);
+eq("9 standard-root edges",Object.values(selected.graph).flat().filter(d=>!d.startsWith("P196.")).length,9);
+const position=Object.fromEntries(selected.topological_order.map((m,i)=>[m,i]));
+eq("topology covers exactly graph",Object.keys(position).sort(),Object.keys(selected.graph).sort());
+for(const[a,b]of projectEdges)ok("exact topology "+a+" imports "+b,position[b]<position[a]);
+const internal=projectEdges.filter(([a,b])=>targetNames.includes(a)&&targetNames.includes(b));
+eq("sole first-to-last target dependency",internal,[[targets[3].module,targets[2].module]]);
+eq("internal dependency pins",selected.internal_target_edges.map(x=>[x.dependent_source,x.prerequisite_source]),[[expectedSources[3],expectedSources[2]]]);
+eq("failure skip is explicit",selected.internal_target_edges[0].on_failure,"SKIP_DEPENDENT_WITHOUT_CONSUMPTION_OR_RETRY");
+eq("future first cap requires all four gates",selected.internal_target_edges[0].required_status,"PASS_LOCAL_ALL_FOUR_GATES_WITH_FINAL_INTEGRITY");
+const allReach=new Set();
+function visit(m,set){if(set.has(m))return;set.add(m);for(const d of selected.graph[m])if(d.startsWith("P196."))visit(d,set);}
+const leafSizes=[[90,89,1],[89,88,1],[85,84,1],[87,85,2],[86,85,1]];
+for(let i=0;i<names.length;i++){
+ const n=names[i],p=plans[n],t=targets[i],spec=parse(O.specs[n]),peer=parse(I.peers[n].packet);
+ visit(t.module,allReach);const reach=new Set();visit(t.module,reach);
+ eq(n+" exact reachable leaf closure",[reach.size,[...reach].filter(m=>selected.providers[m]).length,[...reach].filter(m=>targetNames.includes(m)).length],leafSizes[i]);
+ eq(n+" original plan counts",[p.provider_count,p.pending_provider_count,p.node_count,p.project_import_edges],historicalCounts[i]);
+ eq(n+" native event contract",p.ordered_native_events,expectedCounts[i]);
+ eq(n+" selected event contract",spec.ordered_native_events,expectedCounts[i]);
+ eq(n+" disabled spec",spec.enabled,false);eq(n+" retry disabled",spec.automatic_retry,false);
+ eq(n+" exact source spec",spec.source_git_sha1,t.source.git_blob);
+ eq(n+" exact full spec",spec.audit_git_sha1,t.audit.git_blob);
+ eq(n+" exact imported spec",spec.imported_axiom_git_sha1,t.imported_audit.git_blob);
+ eq(n+" four original stage order",spec.required_leaf_stage_order,["compile","default_replay","imported_axiom_audit","full_literal_audit"]);
+ eq(n+" source commands count",spec.source_commands.length,expectedCounts[i][0]);
+ eq(n+" imported commands count",spec.imported_axiom_commands.length,expectedCounts[i][2]);
+ eq(n+" full commands count",spec.audit_commands.length,expectedCounts[i][3]);
+ eq(n+" source normalized query names",spec.source_queries,t.query_names.map(x=>["axioms",x]));
+ eq(n+" imported normalized query names",spec.imported_axiom_queries,t.query_names.flatMap(x=>[["check",x],["axioms",x]]));
+ eq(n+" source short names resolve in original namespace",spec.source_commands.map(x=>x.replace(/^#print axioms /,"")),t.query_names.map(x=>x.split(".").at(-1)));
+ eq(n+" imported literal command names",spec.imported_axiom_commands,t.query_names.flatMap(x=>["#check "+x,"#print axioms "+x]));
+ eq(n+" full literal command names",spec.audit_commands,t.query_names.map(x=>"#print axioms "+x));
+ eq(n+" source imports literal",spec.source_imports,t.imports);
+ eq(n+" full imported module",spec.audit_imports,[t.module]);
+ eq(n+" imported audit imported module",spec.imported_axiom_imports,[t.module]);
+ eq(n+" full audit example count",(I.texts[n].full.body.match(/^example\b/gm)||[]).length,t.full_literal_declarations);
+ eq(n+" definition plus theorem count",t.full_theorem_count+t.predicate_bodies,t.full_literal_declarations);
+ eq(n+" existing peer zero findings",peer.failed??peer.failures,0);
+ for(const[k,pv]of Object.entries({source:t.source,full:t.audit,imported:t.imported_audit,plan:I.plans[n].pin})){
+  const got=peer.selected[k];eq(n+" peer selected "+k,typeof got==="string"?got:got.git_blob,pv.git_blob);
+ }
+ eq(n+" literal selected peer packet",spec.source_review_packet,I.peers[n].packet.pin.git_blob);
+ eq(n+" exact dependency list",spec.dependencies,i===3?[{module:targets[2].module,source:expectedSources[2]}]:[]);
+}
+eq("all 94 nodes reachable",allReach.size,94);
+eq("initial context 193 files",copies.context_files.length,193);
+eq("178 provider source/object files",copies.context_files.filter(x=>x.kind==="source"||x.kind==="object").length,178);
+eq("15 target source/audit files",copies.context_files.filter(x=>x.kind.startsWith("target_")).length,15);
+eq("no path collision",new Set(copies.context_files.map(x=>x.path)).size,193);
+eq("all copied files planned read-only",copies.context_files.every(x=>x.permissions===292),true);
+eq("copy-only no hydration",copies.status,"DISABLED_NOT_HYDRATED");
+for(const[m,row]of Object.entries(selected.providers)){
+ const route=copies.provider_routes.find(r=>r.module===m);
+ ok("provider route exists "+m,!!route);
+ eq("literal provider source "+m,route.source,row.source);
+ eq("literal provider object "+m,route.object,row.object);
+ eq("literal provider authority "+m,route.original_authority,row.authority);
+ eq("provider no compile "+m,route.provider_recompile,false);
+ eq("provider no replay "+m,route.provider_checker_replay,false);
+ for(const[k,dir,ext]of[["source","source",".lean"],["object","objects",".olean"]]){
+  const path="work/"+dir+"/"+m.replaceAll(".","/")+ext,found=copies.context_files.find(x=>x.path===path);
+  ok("provider context member "+m+" "+k,!!found);if(found)pinEq("provider context pin "+m+" "+k,found,row[k]);
+  if(original[m]){
+   eq("83 original row literal "+m,original[m],row);
+   const old=ready.context_files.find(x=>x.path===path);
+   ok("original READY member "+m+" "+k,!!old);
+   if(old)pinEq("original READY identity "+m+" "+k,old,row[k]);
+   eq("literal original READY row in route "+m+" "+k,route.pair[k].original_ready_row,old);
+  }else{
+   eq("local provider uses existing published blob "+m+" "+k,route.pair[k].route,"EXACT_ALREADY_PUBLISHED_GIT_BLOB_COPY_ONLY");
+   eq("local provider raw bytes not fetched "+m+" "+k,route.pair[k].raw_bytes_acquired_here,false);
+  }
+ }
+}
+for(const[m,arts]of Object.entries(I.authority)){
+ const row=selected.providers[m],r=parse(arts.report),c=parse(arts.completion),s=parse(arts.consumption),man=parse(arts.manifest);
+ const moduleRow=r.modules.find(x=>x.module===m),obj=r.generated_objects_preserved.find(x=>x.module===m);
+ eq(m+" original report PASS",r.status,"PASS_LOCAL_ALL_FOUR_GATES");
+ eq(m+" original accepted module",r.accepted_modules,[m]);
+ ok(m+" module accepted",moduleRow?.accepted===true);
+ eq(m+" exactly four original stages",r.stages.length,4);
+ eq(m+" original stage order",r.stages.map(x=>x.kind),["compile","default_replay","imported_axiom_audit","full_literal_audit"]);
+ for(const stage of r.stages){eq(m+" actual "+stage.kind+" exit",stage.returncode,0);eq(m+" actual "+stage.kind+" status",stage.status,"PASS");}
+ eq(m+" final integrity clear",r.final_input_integrity_errors,[]);
+ eq(m+" local integrity clear",r.local_final_integrity_errors,[]);
+ eq(m+" runtime unchanged",r.runtime_inputs_unchanged,true);
+ for(const key of["accepted_provider_replays_started","accepted_provider_stage_reruns_started","accepted_source_recompilations_started","provider_reconstruction_attempts"])eq(m+" zero "+key,r[key],0);
+ eq(m+" original source consumption",s.source,row.source.git_blob);
+ eq(m+" consumption module",s.module,m);
+ eq(m+" consumed no retry",s.automatic_reentry_allowed,false);
+ pinEq(m+" report consumption binding",r.source_consumption.pin,arts.consumption.pin);
+ eq(m+" completion accepted",c.accepted,true);
+ eq(m+" completion four stages",c.actual_stages,4);
+ eq(m+" completion no provider executions",c.provider_executions,0);
+ eq(m+" completion source",c.source,row.source.git_blob);
+ pinEq(m+" completion complete report",c.result,arts.report.pin);
+ pinEq(m+" completion consumption",c.source_consumption,arts.consumption.pin);
+ ok(m+" original generated object accepted",obj?.component_accepted===true);
+ if(obj)pinEq(m+" original generated object triple",{bytes:obj.bytes,sha256:obj.sha256,git_blob:obj.logical_git_blob},row.object);
+ eq(m+" manifest target source",man.target_source,row.source.git_blob);
+ eq(m+" manifest target module",man.target_module,m);
+ const roles=Object.fromEntries(man.selected.map(x=>[x.role,x.original]));
+ pinEq(m+" manifest complete report",roles.report,arts.report.pin);
+ pinEq(m+" manifest completion",roles.completion,arts.completion.pin);
+ pinEq(m+" manifest consumption",roles.source_consumption,arts.consumption.pin);
+ pinEq(m+" manifest accepted object",roles.accepted_object,row.object);
+ pinEq(m+" manifest matching work object",roles.work_object,row.object);
+ pinEq(m+" manifest original source",man.original_links.source_audits.source,row.source);
+ pinEq(m+" manifest original full audit",man.original_links.source_audits.audit,row.audit);
+ pinEq(m+" manifest original imported audit",man.original_links.source_audits.imported_axiom,row.imported_audit);
+ const route=copies.provider_routes.find(x=>x.module===m).local_original_evidence;
+ pinEq(m+" copy route report",route.original_report,arts.report.pin);
+ pinEq(m+" copy route manifest",route.original_copy_only_publication_manifest,arts.manifest.pin);
+ eq(m+" copy route no replay",route.provider_replay_allowed,false);
+}
+eq("five original pending rows preserved",history.original_two_caps_pending_rows,plans.Two.pending_providers);
+eq("historical pending first cap retained",history.original_last_cap_pending_first_row,plans.Last.pending_providers[targets[2].module]);
+eq("old pending first cap is same selected target",history.original_last_cap_pending_first_row,targets[2]);
+eq("seven exact metadata overlays",history.overlays.length,7);
+for(const o of history.overlays){
+ eq("overlay selected row "+o.kind+" "+o.module,o.selected_row,selected.providers[o.module]);
+ pinEq("overlay source immutable "+o.kind+" "+o.module,o.original_row.source,o.selected_row.source);
+ pinEq("overlay full immutable "+o.kind+" "+o.module,o.original_row.audit,o.selected_row.audit);
+ pinEq("overlay imported immutable "+o.kind+" "+o.module,o.original_row.imported_audit,o.selected_row.imported_audit);
+ eq("overlay imports immutable "+o.kind+" "+o.module,o.original_row.imports,o.selected_row.imports);
+ const allowed=o.kind==="HISTORICAL_PENDING_TO_EXISTING_ORIGINAL_ACCEPTANCE"?["status","object","authority"]:["status","authority","query_names"];
+ eq("exact declared overlay fields "+o.kind+" "+o.module,o.changed_fields,allowed);
+}
+const failed=checks.filter(x=>!x.pass);
+return{schema:"p196.next-five-cap-exact-closure-checks.v1",status:failed.length?"FAIL":"PASS_STATIC_IDENTITY_CLOSURE_AND_ORIGINAL_EVIDENCE_JOIN",
+ passed:checks.length-failed.length,failed:failed.length,checks,failures:failed,
+ source_changes:0,native_calls:0,provider_replays:0,inverse_evaluations:0,object_fetches:0,
+ observed_original_acceptance_only:true,queue3_outcome_unasserted:true};
+};

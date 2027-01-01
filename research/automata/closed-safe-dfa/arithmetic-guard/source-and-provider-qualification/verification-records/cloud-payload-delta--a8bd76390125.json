@@ -1,0 +1,53 @@
+{
+  "schema": "P196_GUARD20_PRIOR_CARRIER_CLOUD_DELTA_V1",
+  "status": "DISABLED_TEXT_ONLY",
+  "parent_controller": {
+    "git_blob": "aad7314696c8885d9c20a2639e3674b177639254",
+    "bytes": 56362,
+    "sha256": "28ec295f76c6cd3478b1b04bdc17f05391bda4e7d1dc05c1bab5b09baff8bd53"
+  },
+  "emitter": {
+    "before": {
+      "pin": {
+        "git_blob": "15b919caebb0e2395853b5d8349cadfa90ea5073",
+        "bytes": 939,
+        "sha256": "44ec1a3be32ad5f770e74bde4ac6707ff7eb26ac5f54d25e94b09666b177dabf"
+      },
+      "text": "def emit_cloud_files(folder):\n    import zlib\n    for path in sorted(folder.rglob(\"*\")):\n        if not path.is_file(): continue\n        name=str(path.relative_to(OUT))\n        if name in EMITTED_CLOUD_FILES: continue\n        raw=path.read_bytes()\n        compressed=zlib.compress(raw,9)\n        encoded=base64.b64encode(compressed).decode(\"ascii\")\n        parts=[encoded[i:i+12000] for i in range(0,len(encoded),12000)]\n        print(\"P196_CLOUD_FILE \"+json.dumps({\"path\":name,\"bytes\":len(raw),\n            \"sha256\":sha(raw),\"git_blob\":blobsha(raw),\"zlib_bytes\":len(compressed),\n            \"zlib_sha256\":sha(compressed),\"parts\":len(parts)},sort_keys=True),flush=True)\n        for index,data in enumerate(parts):\n            print(\"P196_CLOUD_CHUNK \"+json.dumps({\"path\":name,\"index\":index,\"data\":data},\n                sort_keys=True),flush=True)\n        EMITTED_CLOUD_FILES.add(name)\n\nOPENER=urllib.request.build_opener(SafeRedirect())\n\n"
+    },
+    "after": {
+      "pin": {
+        "git_blob": "a669c63b096b77b820f3b10d854e464f384d8370",
+        "bytes": 1830,
+        "sha256": "cc584dde24fe5707e9d6fa1da34cd803431c69a87dbb94487537add019bd527f"
+      },
+      "text": "def emit_cloud_files(folder):\n    import zlib\n    for path in sorted(folder.rglob(\"*\")):\n        if not path.is_file(): continue\n        name=str(path.relative_to(OUT))\n        if name in EMITTED_CLOUD_FILES: continue\n        raw=path.read_bytes()\n        if name in PRIOR_CARRIER_ALLOWLIST:\n            pin=PRIOR_CARRIER_ALLOWLIST[name]\n            check(raw,pin,\"Exact artifact-retained prior carrier \"+name)\n            require(name not in EMITTED_CLOUD_FILES,\"Prior binary never emitted as cloud payload\")\n            if name not in OMITTED_PRIOR_CLOUD_FILES:\n                print(\"P196_CLOUD_OMITTED_PRIOR \"+json.dumps({\n                    \"path\":name,\"pin\":pin,\"artifact_bytes_retained\":True,\n                    \"catalogue\":PRIOR_CARRIER_CATALOG_PIN,\n                    \"reason\":\"EXACT_PRIOR_PROVIDER_DUPLICATE\"},sort_keys=True),flush=True)\n            OMITTED_PRIOR_CLOUD_FILES[name]=pin\n            continue\n        require(not (name.startswith(\"prior_object_carriers/\") and\n                (name.endswith(\".olean\") or name.endswith(\".olean.zlib\"))),\n                \"Prior binary must have an exact omission allowlist entry\")\n        compressed=zlib.compress(raw,9)\n        encoded=base64.b64encode(compressed).decode(\"ascii\")\n        parts=[encoded[i:i+12000] for i in range(0,len(encoded),12000)]\n        print(\"P196_CLOUD_FILE \"+json.dumps({\"path\":name,\"bytes\":len(raw),\n            \"sha256\":sha(raw),\"git_blob\":blobsha(raw),\"zlib_bytes\":len(compressed),\n            \"zlib_sha256\":sha(compressed),\"parts\":len(parts)},sort_keys=True),flush=True)\n        for index,data in enumerate(parts):\n            print(\"P196_CLOUD_CHUNK \"+json.dumps({\"path\":name,\"index\":index,\"data\":data},\n                sort_keys=True),flush=True)\n        EMITTED_CLOUD_FILES.add(name)\n\nOPENER=urllib.request.build_opener(SafeRedirect())\n\n"
+    },
+    "operation": {
+      "old": "        raw=path.read_bytes()\n        compressed=zlib.compress(raw,9)\n",
+      "new": "        raw=path.read_bytes()\n        if name in PRIOR_CARRIER_ALLOWLIST:\n            pin=PRIOR_CARRIER_ALLOWLIST[name]\n            check(raw,pin,\"Exact artifact-retained prior carrier \"+name)\n            require(name not in EMITTED_CLOUD_FILES,\"Prior binary never emitted as cloud payload\")\n            if name not in OMITTED_PRIOR_CLOUD_FILES:\n                print(\"P196_CLOUD_OMITTED_PRIOR \"+json.dumps({\n                    \"path\":name,\"pin\":pin,\"artifact_bytes_retained\":True,\n                    \"catalogue\":PRIOR_CARRIER_CATALOG_PIN,\n                    \"reason\":\"EXACT_PRIOR_PROVIDER_DUPLICATE\"},sort_keys=True),flush=True)\n            OMITTED_PRIOR_CLOUD_FILES[name]=pin\n            continue\n        require(not (name.startswith(\"prior_object_carriers/\") and\n                (name.endswith(\".olean\") or name.endswith(\".olean.zlib\"))),\n                \"Prior binary must have an exact omission allowlist entry\")\n        compressed=zlib.compress(raw,9)\n"
+    }
+  },
+  "additive_globals": "PRIOR_CARRIER_ALLOWLIST={}\nOMITTED_PRIOR_CLOUD_FILES={}\nPRIOR_CARRIER_CATALOG_PIN=None\n",
+  "additive_finalizer": {
+    "pin": {
+      "git_blob": "426cee07b182330196872839e53f89f300a4e66e",
+      "bytes": 2271,
+      "sha256": "0060f51467152f803e5bca2868e112f035e3090788a650f95b2a333bc9154a90"
+    },
+    "text": "def finalize_prior_cloud_inventory():\n    \"\"\"Record only physically retained exact prior payloads; all fresh payloads use the original emitter.\"\"\"\n    expected=[{\"path\":name,\"pin\":pin} for name,pin in sorted(PRIOR_CARRIER_ALLOWLIST.items())]\n    retained=[]\n    for name,pin in sorted(OMITTED_PRIOR_CLOUD_FILES.items()):\n        require(name in PRIOR_CARRIER_ALLOWLIST and\n                PRIOR_CARRIER_ALLOWLIST[name]==pin and name not in EMITTED_CLOUD_FILES,\n                \"Only exact prior payloads are omitted\")\n        path=OUT/name\n        require(path.is_file(),\"Omitted payload remains in the uploaded artifact\")\n        check(path.read_bytes(),pin,\"Final retained prior payload \"+name)\n        retained.append({\"path\":name,\"pin\":pin})\n    catalogue=None\n    if PRIOR_CARRIER_CATALOG_PIN is not None:\n        path=OUT/\"prior_object_carriers/CARRIER_CATALOG.json\"\n        check(path.read_bytes(),PRIOR_CARRIER_CATALOG_PIN,\"Exact emitted carrier catalogue\")\n        require(\"prior_object_carriers/CARRIER_CATALOG.json\" in EMITTED_CLOUD_FILES,\n                \"Catalogue metadata is emitted in full\")\n        catalogue={\"path\":\"prior_object_carriers/CARRIER_CATALOG.json\",\n                   \"pin\":PRIOR_CARRIER_CATALOG_PIN}\n    missing=[row[\"path\"] for row in expected if row[\"path\"] not in OMITTED_PRIOR_CLOUD_FILES]\n    save(OUT/\"CLOUD_CARRIER_INVENTORY.json\",{\n        \"schema\":\"P196_GUARD20_ARTIFACT_RETAINED_CLOUD_OMISSION_INVENTORY_V1\",\n        \"task\":TASK,\"run_id\":int(os.environ[\"GITHUB_RUN_ID\"]),\"head\":os.environ[\"GITHUB_SHA\"],\n        \"scope\":\"PRIOR_PROVIDER_PAYLOADS_ONLY\",\"catalogue\":catalogue,\n        \"configured\":PRIOR_CARRIER_CATALOG_PIN is not None,\n        \"complete\":PRIOR_CARRIER_CATALOG_PIN is not None and not missing,\n        \"expected\":expected,\"retained_and_omitted\":retained,\"missing\":missing,\n        \"expected_count\":len(expected),\"omitted_count\":len(retained),\n        \"omitted_payload_bytes\":sum(row[\"pin\"][\"bytes\"] for row in retained),\n        \"artifact_retention\":True,\"new_source_type_object_payloads_omitted\":0,\n        \"source_or_provider_or_type_execution\":0})\n    evidence=OUT/\"control_evidence\"\n    shutil.copyfile(OUT/\"CLOUD_CARRIER_INVENTORY.json\",evidence/\"CLOUD_CARRIER_INVENTORY.json\")\n    emit_cloud_files(evidence)\n\n"
+  },
+  "final_tail_addition": {
+    "after": "            for folder in sorted(OUT.iterdir()):\n                if folder.is_dir(): emit_cloud_files(folder)\n",
+    "append": "            finalize_prior_cloud_inventory()\n"
+  },
+  "scope": {
+    "expected_prior_payloads": 41,
+    "compressed": 1,
+    "raw": 40,
+    "all_prior_bytes_retained_in_artifact": true,
+    "all_new_source_type_object_cloud_bytes": true,
+    "source_or_provider_or_type_execution": 0
+  },
+  "no_current_native_result_claim": true
+}

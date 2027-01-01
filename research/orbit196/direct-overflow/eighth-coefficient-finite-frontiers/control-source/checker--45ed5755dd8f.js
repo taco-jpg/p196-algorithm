@@ -1,0 +1,12 @@
+return function two(I,H){const out=[],ck=(name,b)=>out.push({name,pass:!!b}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),s=I.build.source,f=I.build.full,cs=JSON.parse(I.build.contracts),p=JSON.parse(I.plan),old=JSON.parse(I.build.parent_plans[0]).targets[0];
+for(const k of ["source","full","imported","contracts"])ck("selected "+k,eq(H.pin(I.build[k]),I.expected[k]));ck("selected plan",eq(H.pin(I.plan),I.expected.plan));
+ck("whole old state first",cs[1].body==="G47ThreeParentHistoryAt t n H J d h j ∧\n  wordPrefix (columnSum j J) 7 ∈ TwoJHeads"&&s.includes("exact ⟨history,remaining⟩"));
+ck("same full wrapper type",cs[3].header===old.contracts[3].header.replace("G47ThreeParentHistoryAt","G47TwoParentHistoryAt")&&cs[3].arguments===old.contracts[3].arguments);
+ck("first two unchanged heads",eq(JSON.parse(cs[0].body),JSON.parse(old.contracts[0].body).slice(0,2)));
+ck("same J actual contradiction",s.includes("(t-2) J j canJ excluded jSeven jEight"));ck("retains complete older history",s.includes("have original := history.1")&&s.includes("have members := history.2.1")&&s.includes("exact ⟨history,remaining⟩"));
+ck("no new predecessor selection",!s.includes("previous_filtered")&&!s.includes("previous_raw")&&!s.includes("previous_columns"));ck("all successor fields returned",s.includes("rEight,pSeven,pEight,cutNine,rCases⟩"));
+ck("all full definition bodies",cs.filter(c=>c.kind==="definition").every(c=>f.includes(c.body)));ck("all full theorem types",cs.filter(c=>c.kind==="theorem").every(c=>f.includes("example "+c.header+" :=\n  "+c.name+"\n    "+c.arguments)));
+ck("all empty tails normalized",s.split("List.not_mem_nil,or_false").length===4);ck("no proof escape",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(s));
+ck("exact custody-qualified rows",I.build.qualified_rows.map(x=>H.pin(x).git_blob).sort().join(",")===["f65ebd4ddf03d5a42c1533881bc376073e9dd720","62df76b06da786842cf4010f39dd5f88829e695e"].sort().join(","));
+ck("exact qualified graph",p.provider_count===87&&p.pending_provider_count===5&&p.node_count===93&&p.reachable_node_count===93&&p.project_import_edges===163);ck("four declaration events",eq(p.ordered_native_events,[4,0,8,4]));
+return{schema:"P196_G47_TWO_ROOT_PEER_RESULT_V1",checks:out,passed:out.filter(x=>x.pass).length,failed:out.filter(x=>!x.pass).length,native_calls:0,provider_replays:0,inverse_calls:0};};

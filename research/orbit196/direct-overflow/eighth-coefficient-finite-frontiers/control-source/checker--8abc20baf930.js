@@ -1,0 +1,31 @@
+function review(I,H){
+const out=[],ck=(n,x)=>out.push({name:n,pass:!!x}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),p=JSON.parse(I.plan),t=p.targets[0],s=I.source,C=t.contracts[0],D=JSON.parse(I.draftPlan),q=I.correction;
+for(const[n,body,pin]of [["source",s,t.source],["full",I.full,t.audit],["imported",I.imported,t.imported_audit]])ck("pin "+n,same(H.pin(body),pin));
+ck("whole source contract",s.includes("theorem actual_first_live_eighth_ne_one\n    "+C.header+" := by"));
+ck("whole typed audit",I.full.includes("example "+C.header+" :=")&&I.full.includes(C.name+" "+C.arguments));
+ck("actual unguarded head",C.header==="(t n : Nat) (d : Nat → Nat)\n    (can : Canonical (orbit 196 t) d n)\n    (head : wordPrefix (columnSum d n) 7=[14,2,8,9,8,9,6]) :\n    columnSum d n 7≠1");
+const compact=x=>x.replace(/\s/g,"");
+for(const r of D.complete_raw_records)ck("whole raw "+r.global_index,compact(s).includes("fastPrefixPredecessors"+JSON.stringify(r.row.word)+"="+JSON.stringify(r.row.all)));
+ck("four unchanged saved records",I.cache_matches.length===4&&I.cache_matches.every(x=>x.raw_matches));
+ck("all five raw edges",D.complete_raw_records.reduce((n,r)=>n+r.row.all.length,0)===5);
+ck("both top alternatives",s.includes("rcases casesA with headA | headA"));
+ck("room10 clock13",s.includes("have room : 10≤n")&&s.includes("have clock : 13≤t"));
+ck("seven in-width exclusions",(s.match(/have symmetric := ad\.2\.2\.2\.1/g)||[]).length===7);
+ck("original predecessor supplier",s.includes("ZeroGapASecondActual.previous_columns t n d clock can"));
+ck("three SAME predecessor applications",(s.match(/previous_raw (t |\(t-1\)|\(t-2\))/g)||[]).length===3);
+ck("same width flat maps",s.includes("have exactA : A=n")&&s.includes("have exactB : B=A"));
+ck("low cut0 and1",s.includes("have low7A : carry (columnSum a A) 7=0")&&s.includes("have low7B : carry (columnSum b B) 7=1"));
+ck("both high cuts0",s.includes("have far7A : carry (columnSum a A) (A-7)=0")&&s.includes("have far7B : carry (columnSum b B) (B-7)=0"));
+ck("same physical scalar calls",s.includes("reverse7A.symm emitted7A")&&s.includes("reverse7B.symm emitted7B"));
+ck("SAME third actual invariant",s.includes("(t-3) C c canC (by omega)")&&s.includes("rw [shortC] at invariant"));
+ck("executable Mem definition",s.includes("change ¬ ((Agent124.CodeCert.lookupC Agent124.FwdW3.fset"));
+ck("source inverse old pin",same(H.pin(s.replace(q.replacement.after,q.replacement.before)),q.original_source));
+const op=JSON.parse(I.old_plan),inv=JSON.parse(I.plan);inv.targets[0].source=op.targets[0].source;delete inv.parents.source_only_membership_normalization;
+ck("whole allowed plan inverse",JSON.stringify(inv,null,2)+"\n"===I.old_plan);
+ck("84 qualified no pending",p.provider_count===84&&p.pending_provider_count===0&&same(op.providers,p.providers));
+ck("original audits unchanged",same(t.audit,q.unchanged.full)&&same(t.imported_audit,q.unchanged.imported));
+ck("no proof escapes",!(/\b(sorry|admit|axiom|native_decide|by_contra)\b/.test(s)));
+ck("event order",same(p.ordered_native_events,[1,0,2,1]));
+ck("author139 reproduced",I.author.checks===139&&I.author.failed===0);
+return{schema:"P196_G47_FIRST_LIVE_DISTINCT_RESULT_V1",status:out.every(x=>x.pass)?"CLOSED_SOURCE_API_ONLY":"FINDING",checks:out.length,failed:out.filter(x=>!x.pass),comparisons:out,native_calls:0,provider_replays:0,inverse_calls:0,pruning_calls:0};
+}

@@ -1,0 +1,855 @@
+{
+  "schema": "P196_BOUNDED_STOCK_DELETION_REPAIR2_COMPLETE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_DISTINCT_PEER_PENDING",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+    "source": {
+      "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+      "bytes": 12100,
+      "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\n/-!\nBounded deletion inside one designated constant block of the SAME original row.\nThe chosen DFA period is reused only through its existing multiple-loop theorem.\nAt least one original coefficient remains on both sides of the removed interval.\nNo maximal-run, edited-orbit, eventual-Bad or stock-extinction claim is made.\n-/\nnamespace P196.OriginalArithmeticGuard.BoundedStockDeletion\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.ActualStockPump\nopen P196.OriginalArithmeticGuard.AllLabelStockPump\nopen P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef removalCopies (R b p : Nat) : Nat := (R - (b + 2)) / p\n\ndef removedPairs (R b p : Nat) : Nat := removalCopies R b p * p\n\ndef residualStock (R b p : Nat) : Nat := R - removedPairs R b p\n\ndef shortenedInput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementInput digit L q (a + b + 1) (removedPairs R b p) 0\n\ndef shortenedOutput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementOutput (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p) 0\n\n/-- The quotient removes a positive multiple and leaves both anchors. -/\ntheorem bounded_stock_arithmetic (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R) :\n    0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R := by\n  have havail : p ≤ R - (b + 2) := by omega\n  have hk := Nat.div_pos havail hp\n  have hremoved := Nat.mul_pos hk hp\n  have hle := Nat.div_mul_le_self (R - (b + 2)) p\n  have hrem := Nat.mod_lt (R - (b + 2)) hp\n  have hsum := Nat.div_add_mod (R - (b + 2)) p\n  rw [Nat.mul_comm p ((R - (b + 2)) / p)] at hsum\n  simp only [removalCopies, removedPairs, residualStock]\n  omega\n\n/- The public zero-insertion endpoint supplies the full-window split.\nThe constant-window proof below is a literal body copy of the qualified\nHomogeneousIntervalReplacement eb8371bf private inputWindow_constant.\nIts public statement is unchanged; no compiler-private identifier is used. -/\nprivate theorem window_split (q : Nat → Nat) (start x y : Nat) :\n    inputWindow q start (x + y) =\n      inputWindow q start x ++ inputWindow q (start + x) y := by\n  have hdiv : (2 * (x + y)) / 2 = x + y :=\n    Nat.mul_div_cancel_left (x + y) (by decide)\n  have htail : x + y - x = y := by omega\n  have h := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs)\n    (cutInput_zero 0 (2 * (x + y)) (fun j => q (start + j)) x (by omega))\n  simp only [cutInput, blockWord, foldPrefix, List.replicate_zero,\n    List.append_nil] at h\n  rw [hdiv, htail] at h\n  simpa only [inputWindow, Nat.zero_add, Nat.add_assoc] using h.symm\n\nprivate theorem window_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_replicate]\n  · intro j hj hk\n    have hjn : j < n := by\n      simpa only [inputWindow, List.length_ofFn] using hj\n    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]\n      using hstock j hjn\n\n/-- The entire exterior of the designated original block is literal.\nThe result is a residual stock in those same outer caps and true center. -/\ntheorem shortened_input_caps (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p) := by\n  have hleft :\n      inputWindow q 0 (a + b + 1) =\n        inputWindow q 0 a ++ List.replicate (b + 1) digit := by\n    have he : a + b + 1 = a + (b + 1) := by omega\n    rw [he, window_split q 0 a (b + 1)]\n    simp only [Nat.zero_add]\n    rw [window_constant q a (b + 1) digit (by\n      intro j hj\n      exact hstock j (by omega))]\n  have hlen :\n      (R - (b + 1 + removedPairs R b p)) + (L / 2 - (a + R)) =\n        L / 2 - (a + b + 1 + removedPairs R b p) := by omega\n  have hend :\n      a + b + 1 + removedPairs R b p +\n        (R - (b + 1 + removedPairs R b p)) = a + R := by omega\n  have hright :\n      inputWindow q (a + b + 1 + removedPairs R b p)\n        (L / 2 - (a + b + 1 + removedPairs R b p)) =\n      List.replicate (R - (b + 1 + removedPairs R b p)) digit ++\n        inputWindow q (a + R) (L / 2 - (a + R)) := by\n    rw [← hlen, window_split, hend]\n    rw [window_constant q (a + b + 1 + removedPairs R b p)\n      (R - (b + 1 + removedPairs R b p)) digit (by\n        intro j hj\n        have he := hstock (b + 1 + removedPairs R b p + j) (by omega)\n        simpa only [Nat.add_assoc] using he)]\n  have hcount :\n      (b + 1) + (R - (b + 1 + removedPairs R b p)) =\n        residualStock R b p := by\n    unfold residualStock\n    omega\n  unfold shortenedInput\n  rw [replacementInput_zero, hleft, hright]\n  simp only [blockWord, List.append_assoc]\n  rw [← List.append_assoc (List.replicate (b + 1) digit)\n    (List.replicate (R - (b + 1 + removedPairs R b p)) digit)\n    (inputWindow q (a + R) (L / 2 - (a + R))),\n    List.replicate_append_replicate, hcount]\n\n/-- All retained output columns and the original terminal are literal. -/\ntheorem shortened_output_literal (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) :\n    shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ := by\n  exact replacementOutput_zero (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p)\n\ntheorem shortened_pair_count (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2 := by\n  have h := replacement_pair_count digit L q (a + b + 1)\n    (removedPairs R b p) 0 hbound\n  simpa only [shortenedInput, Nat.zero_mul, Nat.add_zero] using h\n\n/-- Full physical width loses twice the number of removed folded pairs. -/\ntheorem shortened_width_drop (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hp := shortened_pair_count digit L q a R b p hbound\n  have hc : (shortenedInput digit L q a R b p).center = inputCenter L q := rfl\n  have hw : width (shortenedInput digit L q a R b p) =\n      (shortenedInput digit L q a R b p).pairs.length +\n        (inputCenter L q).toList.length +\n        (shortenedInput digit L q a R b p).pairs.length := by\n    simp only [width, fullCoefficients, List.length_append,\n      List.length_reverse, hc]\n  have hmod := Nat.mod_lt L (by decide : 0 < 2)\n  have hdiv := Nat.mod_add_div L 2\n  rw [hw]\n  by_cases he : L % 2 = 0\n  · have hcenter : (inputCenter L q).toList.length = 0 := by\n      rw [inputCenter, if_pos he]\n      rfl\n    rw [hcenter]\n    omega\n  · have hcenter : (inputCenter L q).toList.length = 1 := by\n      rw [inputCenter, if_neg he]\n      rfl\n    rw [hcenter]\n    omega\n\n/-- A designated actual constant block has a bounded representative in the\nSAME closed DFA. The selected multiple is deleted inside the block, retaining\nits literal caps, its true center, and at least two original stock entries.\nThe full actual row and selected cut states remain explicit. -/\ntheorem actual_bounded_stock_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hprefix : ∀ j : Nat, j < N + 2 → q (a + j) = digit := by\n    intro j hj\n    exact hstock j (by omega)\n  obtain ⟨b, p, hb, hp, hbp, hloops⟩ :=\n    actual_constant_cut_period M digit L q a hprefix\n  obtain ⟨hk, hremoved, hroom, hres, hlo, hhi, htotal⟩ :=\n    bounded_stock_arithmetic N R b p hp hbp hlarge\n  have hlocal : ∀ j : Nat, j < removedPairs R b p + 2 →\n      q (a + b + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (b + j) (by omega)\n  have hfirst : q (a + b) = digit := by\n    simpa only [Nat.add_zero] using hlocal 0 (by omega)\n  have hsegment : ∀ j : Nat, j < removedPairs R b p →\n      q (a + b + 1 + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hlocal (1 + j) (by omega)\n  have hend : a + b + 1 + removedPairs R b p < L / 2 := by omega\n  have hstate :=\n    actual_constant_interval_state L q ha (a + b) (removedPairs R b p)\n      digit hend hlocal\n  have hloop : CutLoop M digit L q (a + b + 1) (removedPairs R b p) := by\n    exact hloops (removalCopies R b p)\n  have hrepeat :\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) := by\n    rw [window_split q 0 (a + b + 1) (removedPairs R b p)]\n    simp only [Nat.zero_add]\n    rw [window_constant q (a + b + 1) (removedPairs R b p) digit hsegment,\n      M.run_append]\n    exact hloop\n  have hclosed :=\n    actual_replacement_closed M hc L q ha haccept\n      (a + b) (removedPairs R b p) digit 0 hremoved (by omega)\n      hfirst hsegment hstate hrepeat\n  exact ⟨b, p, hb, hp, hbp, hk, hremoved, hroom, hres, hlo, hhi,\n    hstate, hrepeat,\n    shortened_input_caps digit L q a R b p hreserve hroom hstock,\n    hclosed.1, hclosed.2.1, hclosed.2.2.1, hclosed.2.2.2,\n    shortened_pair_count digit L q a R b p (by omega),\n    shortened_width_drop digit L q a R b p (by omega)⟩\n\n#print axioms bounded_stock_arithmetic\n#print axioms shortened_input_caps\n#print axioms shortened_output_literal\n#print axioms shortened_pair_count\n#print axioms shortened_width_drop\n#print axioms actual_bounded_stock_deletion\n\nend P196.OriginalArithmeticGuard.BoundedStockDeletion\n",
+    "imports": [
+      "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement"
+    ]
+  },
+  "declarations": [
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "def",
+      "name": "removalCopies",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.removalCopies",
+      "visibility": "public",
+      "source_start_utf16": 1091,
+      "source_end_utf16": 1149,
+      "full_header": "def removalCopies (R b p : Nat) : Nat",
+      "binders": "(R b p : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (R b p : Nat),\n  Nat",
+      "full_declaration": "def removalCopies (R b p : Nat) : Nat := (R - (b + 2)) / p",
+      "header_identity": {
+        "git_blob": "1393244a04b7b2ac5f46efc64c9c247cfd8804c3",
+        "bytes": 37,
+        "sha256": "54f56decf2f3f81e8ef6e69212f7656ad1c16ef55c465b8ab2502fe9ce9609c1"
+      },
+      "declaration_identity": {
+        "git_blob": "cb7e1d8da9e868b1ae30f5df2bae1053d67add02",
+        "bytes": 58,
+        "sha256": "86b501d48a72af8ac5d609ebe2787675909fffa54bc1758c32459e696a88970c"
+      },
+      "explicit_arguments": [
+        "R",
+        "b",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "def",
+      "name": "removedPairs",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.removedPairs",
+      "visibility": "public",
+      "source_start_utf16": 1151,
+      "source_end_utf16": 1214,
+      "full_header": "def removedPairs (R b p : Nat) : Nat",
+      "binders": "(R b p : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (R b p : Nat),\n  Nat",
+      "full_declaration": "def removedPairs (R b p : Nat) : Nat := removalCopies R b p * p",
+      "header_identity": {
+        "git_blob": "1957f4933b518c86b9dbbe39d03a2d2129eb08af",
+        "bytes": 36,
+        "sha256": "ec0610f557721cebc5229e8961a15825bf15bb4f16f71c984bee182c75a9d3d4"
+      },
+      "declaration_identity": {
+        "git_blob": "7ddd99bf3035090678ce33bc87c10e1ef8c57246",
+        "bytes": 63,
+        "sha256": "9ef369c10e19b86982354e13e357594bb0f31f6d41367e342621013b64190f1d"
+      },
+      "explicit_arguments": [
+        "R",
+        "b",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "def",
+      "name": "residualStock",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.residualStock",
+      "visibility": "public",
+      "source_start_utf16": 1216,
+      "source_end_utf16": 1279,
+      "full_header": "def residualStock (R b p : Nat) : Nat",
+      "binders": "(R b p : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (R b p : Nat),\n  Nat",
+      "full_declaration": "def residualStock (R b p : Nat) : Nat := R - removedPairs R b p",
+      "header_identity": {
+        "git_blob": "7eeab40b23651a0147b433613e12e2c3573cd87f",
+        "bytes": 37,
+        "sha256": "b16144b64aff5d52720c8923554f2d37a677bfbbd18e5e89dd35d52e1bbda53c"
+      },
+      "declaration_identity": {
+        "git_blob": "878d15d34e17fd2c559b1651defb09065e346298",
+        "bytes": 63,
+        "sha256": "28c70baff8e5c2cb0d76c685f5f74dca366bd9e06fe4b109e1c74cb2ddc989bb"
+      },
+      "explicit_arguments": [
+        "R",
+        "b",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "def",
+      "name": "shortenedInput",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortenedInput",
+      "visibility": "public",
+      "source_start_utf16": 1281,
+      "source_end_utf16": 1451,
+      "full_header": "def shortenedInput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  Agent107.FoldedTransducer.Word",
+      "full_declaration": "def shortenedInput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementInput digit L q (a + b + 1) (removedPairs R b p) 0",
+      "header_identity": {
+        "git_blob": "9f146825a5a795656e06b98bc9a00ba95c591e4d",
+        "bytes": 105,
+        "sha256": "d5c01c54267493a7fae4795c88c0820b5535a70ac78268151ba760470f5bf29b"
+      },
+      "declaration_identity": {
+        "git_blob": "afcb6248e4d5f3716b23f9c00a4ed71bb32fba16",
+        "bytes": 172,
+        "sha256": "898ea56fe3532772ad5c0bb53eaf427b584740ff89372bbb1b17ddd6a9a99f2f"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "a",
+        "R",
+        "b",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "def",
+      "name": "shortenedOutput",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortenedOutput",
+      "visibility": "public",
+      "source_start_utf16": 1453,
+      "source_end_utf16": 1659,
+      "full_header": "def shortenedOutput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  Agent107.FoldedTransducer.Word",
+      "full_declaration": "def shortenedOutput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementOutput (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p) 0",
+      "header_identity": {
+        "git_blob": "7e1ab2697518311c9f0d86f4a6a3c5a39c435e50",
+        "bytes": 106,
+        "sha256": "ded66d2fa1a3a99561dba4a9c8e8511803e09ddfbdb19c624d6eb9647945ee0a"
+      },
+      "declaration_identity": {
+        "git_blob": "324f4d3ec9da47fd700935774d3924c85aa8b5d6",
+        "bytes": 208,
+        "sha256": "00884d4c9d538cf0884fa4ee876cf6462a78d60d9fbfc40a45b640a14669511a"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "a",
+        "R",
+        "b",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "bounded_stock_arithmetic",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.bounded_stock_arithmetic",
+      "visibility": "public",
+      "source_start_utf16": 1734,
+      "source_end_utf16": 2472,
+      "full_header": "theorem bounded_stock_arithmetic (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R) :\n    0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R",
+      "binders": "(N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R)",
+      "return_type": "0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R",
+      "full_type": "∀ (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R),\n  0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R",
+      "full_declaration": "theorem bounded_stock_arithmetic (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R) :\n    0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R := by\n  have havail : p ≤ R - (b + 2) := by omega\n  have hk := Nat.div_pos havail hp\n  have hremoved := Nat.mul_pos hk hp\n  have hle := Nat.div_mul_le_self (R - (b + 2)) p\n  have hrem := Nat.mod_lt (R - (b + 2)) hp\n  have hsum := Nat.div_add_mod (R - (b + 2)) p\n  rw [Nat.mul_comm p ((R - (b + 2)) / p)] at hsum\n  simp only [removalCopies, removedPairs, residualStock]\n  omega",
+      "header_identity": {
+        "git_blob": "55906eafa35deb6695392a4a53483207f5a55a27",
+        "bytes": 383,
+        "sha256": "5ef7c323bdbf7399e7793b3f0a1984d60b4facafc7a433746d7d33d3d4541977"
+      },
+      "declaration_identity": {
+        "git_blob": "c4a50a1279689a189bc9b4a00b26526d3848953d",
+        "bytes": 762,
+        "sha256": "e79248d8984965daae02f6ed6167f8f930d3fad3d7c215462ffed4b70801c8ec"
+      },
+      "explicit_arguments": [
+        "N",
+        "R",
+        "b",
+        "p",
+        "hp",
+        "hbp",
+        "hR"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "window_split",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.window_split",
+      "visibility": "private",
+      "source_start_utf16": 2764,
+      "source_end_utf16": 3392,
+      "full_header": "private theorem window_split (q : Nat → Nat) (start x y : Nat) :\n    inputWindow q start (x + y) =\n      inputWindow q start x ++ inputWindow q (start + x) y",
+      "binders": "(q : Nat → Nat) (start x y : Nat)",
+      "return_type": "inputWindow q start (x + y) =\n      inputWindow q start x ++ inputWindow q (start + x) y",
+      "full_type": "∀ (q : Nat → Nat) (start x y : Nat),\n  inputWindow q start (x + y) =\n      inputWindow q start x ++ inputWindow q (start + x) y",
+      "full_declaration": "private theorem window_split (q : Nat → Nat) (start x y : Nat) :\n    inputWindow q start (x + y) =\n      inputWindow q start x ++ inputWindow q (start + x) y := by\n  have hdiv : (2 * (x + y)) / 2 = x + y :=\n    Nat.mul_div_cancel_left (x + y) (by decide)\n  have htail : x + y - x = y := by omega\n  have h := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs)\n    (cutInput_zero 0 (2 * (x + y)) (fun j => q (start + j)) x (by omega))\n  simp only [cutInput, blockWord, foldPrefix, List.replicate_zero,\n    List.append_nil] at h\n  rw [hdiv, htail] at h\n  simpa only [inputWindow, Nat.zero_add, Nat.add_assoc] using h.symm",
+      "header_identity": {
+        "git_blob": "aa18b1d6ba8b4eddb48d088067d8865607fca90b",
+        "bytes": 159,
+        "sha256": "681ff755bd73595c149b993c886400b6ce190a39ffb7fb005d7b9b067d07f05c"
+      },
+      "declaration_identity": {
+        "git_blob": "185fcf93bfe666283229e0be81717cbd57f0f35e",
+        "bytes": 630,
+        "sha256": "84a32a26af8c1178e3dcaf4db7a7c0f4c806b3d4d86d5d996b402713cd90117a"
+      },
+      "explicit_arguments": [
+        "q",
+        "start",
+        "x",
+        "y"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "window_constant",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.window_constant",
+      "visibility": "private",
+      "source_start_utf16": 3394,
+      "source_end_utf16": 3872,
+      "full_header": "private theorem window_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit",
+      "binders": "(q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit)",
+      "return_type": "inputWindow q start n = List.replicate n digit",
+      "full_type": "∀ (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit),\n  inputWindow q start n = List.replicate n digit",
+      "full_declaration": "private theorem window_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_replicate]\n  · intro j hj hk\n    have hjn : j < n := by\n      simpa only [inputWindow, List.length_ofFn] using hj\n    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]\n      using hstock j hjn",
+      "header_identity": {
+        "git_blob": "c52c9da4889f9b8b5f78f0561450d49c0470d104",
+        "bytes": 184,
+        "sha256": "7c3495595af399d144d841594c56cfaa9435b139a1740acc58332cc52c83c596"
+      },
+      "declaration_identity": {
+        "git_blob": "8a9766f3a5a5bb0438f349eac539f1d0f7994f47",
+        "bytes": 486,
+        "sha256": "13db67f024f1afae24b332e6d5f263f3905656a52cac53991b12eefbe34e21ba"
+      },
+      "explicit_arguments": [
+        "q",
+        "start",
+        "n",
+        "digit",
+        "hstock"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "shortened_input_caps",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_input_caps",
+      "visibility": "public",
+      "source_start_utf16": 4019,
+      "source_end_utf16": 5977,
+      "full_header": "theorem shortened_input_caps (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p)",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit)",
+      "return_type": "shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p)",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit),\n  shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p)",
+      "full_declaration": "theorem shortened_input_caps (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p) := by\n  have hleft :\n      inputWindow q 0 (a + b + 1) =\n        inputWindow q 0 a ++ List.replicate (b + 1) digit := by\n    have he : a + b + 1 = a + (b + 1) := by omega\n    rw [he, window_split q 0 a (b + 1)]\n    simp only [Nat.zero_add]\n    rw [window_constant q a (b + 1) digit (by\n      intro j hj\n      exact hstock j (by omega))]\n  have hlen :\n      (R - (b + 1 + removedPairs R b p)) + (L / 2 - (a + R)) =\n        L / 2 - (a + b + 1 + removedPairs R b p) := by omega\n  have hend :\n      a + b + 1 + removedPairs R b p +\n        (R - (b + 1 + removedPairs R b p)) = a + R := by omega\n  have hright :\n      inputWindow q (a + b + 1 + removedPairs R b p)\n        (L / 2 - (a + b + 1 + removedPairs R b p)) =\n      List.replicate (R - (b + 1 + removedPairs R b p)) digit ++\n        inputWindow q (a + R) (L / 2 - (a + R)) := by\n    rw [← hlen, window_split, hend]\n    rw [window_constant q (a + b + 1 + removedPairs R b p)\n      (R - (b + 1 + removedPairs R b p)) digit (by\n        intro j hj\n        have he := hstock (b + 1 + removedPairs R b p + j) (by omega)\n        simpa only [Nat.add_assoc] using he)]\n  have hcount :\n      (b + 1) + (R - (b + 1 + removedPairs R b p)) =\n        residualStock R b p := by\n    unfold residualStock\n    omega\n  unfold shortenedInput\n  rw [replacementInput_zero, hleft, hright]\n  simp only [blockWord, List.append_assoc]\n  rw [← List.append_assoc (List.replicate (b + 1) digit)\n    (List.replicate (R - (b + 1 + removedPairs R b p)) digit)\n    (inputWindow q (a + R) (L / 2 - (a + R))),\n    List.replicate_append_replicate, hcount]",
+      "header_identity": {
+        "git_blob": "c245a9ba5ff3dca12186598b7d16a6f143dd27b6",
+        "bytes": 395,
+        "sha256": "dcdf494ed9c00420656729ad1932eff5a4be0588c1c90aa558bf9fe9dd674e86"
+      },
+      "declaration_identity": {
+        "git_blob": "70732418d96676edb4a0d922ca1f1fec03a9232a",
+        "bytes": 1972,
+        "sha256": "85a20232b8d14b118fb0d52e9cb4caf677c89f146a079aee098b902683dc8064"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "a",
+        "R",
+        "b",
+        "p",
+        "hreserve",
+        "hroom",
+        "hstock"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "shortened_output_literal",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_output_literal",
+      "visibility": "public",
+      "source_start_utf16": 6053,
+      "source_end_utf16": 6596,
+      "full_header": "theorem shortened_output_literal (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) :\n    shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)",
+      "return_type": "shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "full_declaration": "theorem shortened_output_literal (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) :\n    shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ := by\n  exact replacementOutput_zero (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p)",
+      "header_identity": {
+        "git_blob": "24674666ad991c654e2cd70d0f5e3ec71b99c137",
+        "bytes": 435,
+        "sha256": "c4c073380fdc4ae226d00eb149774c449bdec2a07a2ab00a7790081b7e507e89"
+      },
+      "declaration_identity": {
+        "git_blob": "0546b5b38c63acc9138fbaaaa5a5f0e32deca7f1",
+        "bytes": 549,
+        "sha256": "24f33443c8a894f2650ddc0112600b758d4344e9e4a8559e4c48309972dec2ed"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "a",
+        "R",
+        "b",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "shortened_pair_count",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_pair_count",
+      "visibility": "public",
+      "source_start_utf16": 6598,
+      "source_end_utf16": 6984,
+      "full_header": "theorem shortened_pair_count (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2)",
+      "return_type": "(shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2),\n  (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2",
+      "full_declaration": "theorem shortened_pair_count (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2 := by\n  have h := replacement_pair_count digit L q (a + b + 1)\n    (removedPairs R b p) 0 hbound\n  simpa only [shortenedInput, Nat.zero_mul, Nat.add_zero] using h",
+      "header_identity": {
+        "git_blob": "ad00fdfa6e6161c9e8ff267fa4e27bf71ac470f1",
+        "bytes": 227,
+        "sha256": "2ea3fa50045a42760ce16f1ebabbb945869151cf8bd08510a4faf7269e5fb451"
+      },
+      "declaration_identity": {
+        "git_blob": "cdbda7a88d3706f539a4536e1816784e76841fd4",
+        "bytes": 390,
+        "sha256": "d41f12202a68ccbc62dcdb6012488a1eb11ad0f112d4cefe304a4b4d619719f0"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "a",
+        "R",
+        "b",
+        "p",
+        "hbound"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "shortened_width_drop",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_width_drop",
+      "visibility": "public",
+      "source_start_utf16": 7061,
+      "source_end_utf16": 8104,
+      "full_header": "theorem shortened_width_drop (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2)",
+      "return_type": "width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2),\n  width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "full_declaration": "theorem shortened_width_drop (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hp := shortened_pair_count digit L q a R b p hbound\n  have hc : (shortenedInput digit L q a R b p).center = inputCenter L q := rfl\n  have hw : width (shortenedInput digit L q a R b p) =\n      (shortenedInput digit L q a R b p).pairs.length +\n        (inputCenter L q).toList.length +\n        (shortenedInput digit L q a R b p).pairs.length := by\n    simp only [width, fullCoefficients, List.length_append,\n      List.length_reverse, hc]\n  have hmod := Nat.mod_lt L (by decide : 0 < 2)\n  have hdiv := Nat.mod_add_div L 2\n  rw [hw]\n  by_cases he : L % 2 = 0\n  · have hcenter : (inputCenter L q).toList.length = 0 := by\n      rw [inputCenter, if_pos he]\n      rfl\n    rw [hcenter]\n    omega\n  · have hcenter : (inputCenter L q).toList.length = 1 := by\n      rw [inputCenter, if_neg he]\n      rfl\n    rw [hcenter]\n    omega",
+      "header_identity": {
+        "git_blob": "d658021875c44e709248b8ee5a39459e36cceb6e",
+        "bytes": 214,
+        "sha256": "b97439224afbb96e9e2de389749c48edb4647b49866dfdf6fc8ac3a1f37a9eb4"
+      },
+      "declaration_identity": {
+        "git_blob": "044e70881714806a714db7c5e27f822fbea3e117",
+        "bytes": 1049,
+        "sha256": "39abcdc8b8d7712ec3990680ba8f9ef3046bc5931e0bc523d1f5d0957dc39877"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "a",
+        "R",
+        "b",
+        "p",
+        "hbound"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "source": {
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0",
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f"
+      },
+      "kind": "theorem",
+      "name": "actual_bounded_stock_deletion",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.actual_bounded_stock_deletion",
+      "visibility": "public",
+      "source_start_utf16": 8399,
+      "source_end_utf16": 11670,
+      "full_header": "theorem actual_bounded_stock_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit)",
+      "return_type": "∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit),\n  ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "full_declaration": "theorem actual_bounded_stock_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hprefix : ∀ j : Nat, j < N + 2 → q (a + j) = digit := by\n    intro j hj\n    exact hstock j (by omega)\n  obtain ⟨b, p, hb, hp, hbp, hloops⟩ :=\n    actual_constant_cut_period M digit L q a hprefix\n  obtain ⟨hk, hremoved, hroom, hres, hlo, hhi, htotal⟩ :=\n    bounded_stock_arithmetic N R b p hp hbp hlarge\n  have hlocal : ∀ j : Nat, j < removedPairs R b p + 2 →\n      q (a + b + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (b + j) (by omega)\n  have hfirst : q (a + b) = digit := by\n    simpa only [Nat.add_zero] using hlocal 0 (by omega)\n  have hsegment : ∀ j : Nat, j < removedPairs R b p →\n      q (a + b + 1 + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hlocal (1 + j) (by omega)\n  have hend : a + b + 1 + removedPairs R b p < L / 2 := by omega\n  have hstate :=\n    actual_constant_interval_state L q ha (a + b) (removedPairs R b p)\n      digit hend hlocal\n  have hloop : CutLoop M digit L q (a + b + 1) (removedPairs R b p) := by\n    exact hloops (removalCopies R b p)\n  have hrepeat :\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) := by\n    rw [window_split q 0 (a + b + 1) (removedPairs R b p)]\n    simp only [Nat.zero_add]\n    rw [window_constant q (a + b + 1) (removedPairs R b p) digit hsegment,\n      M.run_append]\n    exact hloop\n  have hclosed :=\n    actual_replacement_closed M hc L q ha haccept\n      (a + b) (removedPairs R b p) digit 0 hremoved (by omega)\n      hfirst hsegment hstate hrepeat\n  exact ⟨b, p, hb, hp, hbp, hk, hremoved, hroom, hres, hlo, hhi,\n    hstate, hrepeat,\n    shortened_input_caps digit L q a R b p hreserve hroom hstock,\n    hclosed.1, hclosed.2.1, hclosed.2.2.1, hclosed.2.2.2,\n    shortened_pair_count digit L q a R b p (by omega),\n    shortened_width_drop digit L q a R b p (by omega)⟩",
+      "header_identity": {
+        "git_blob": "17aa2f73b5fd5bf6f5e7965c857c88bb3d5d1e4d",
+        "bytes": 1449,
+        "sha256": "902ce72fb1f93b8665ba6eaaf382eebc58cb64e179ba655c12a0d339ffc0dec0"
+      },
+      "declaration_identity": {
+        "git_blob": "f74532b296985bed1804abe3b8031dec7079ad55",
+        "bytes": 3349,
+        "sha256": "94329fdbb81009e9a27a515226e70b070697fb63985df92e89a905299e713de6"
+      },
+      "explicit_arguments": [
+        "M",
+        "hc",
+        "L",
+        "q",
+        "ha",
+        "haccept",
+        "a",
+        "R",
+        "digit",
+        "hreserve",
+        "hlarge",
+        "hstock"
+      ]
+    }
+  ],
+  "public_types": [
+    {
+      "name": "removalCopies",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.removalCopies",
+      "kind": "def",
+      "full_header": "def removalCopies (R b p : Nat) : Nat",
+      "full_type": "∀ (R b p : Nat),\n  Nat",
+      "header_identity": {
+        "git_blob": "1393244a04b7b2ac5f46efc64c9c247cfd8804c3",
+        "bytes": 37,
+        "sha256": "54f56decf2f3f81e8ef6e69212f7656ad1c16ef55c465b8ab2502fe9ce9609c1"
+      }
+    },
+    {
+      "name": "removedPairs",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.removedPairs",
+      "kind": "def",
+      "full_header": "def removedPairs (R b p : Nat) : Nat",
+      "full_type": "∀ (R b p : Nat),\n  Nat",
+      "header_identity": {
+        "git_blob": "1957f4933b518c86b9dbbe39d03a2d2129eb08af",
+        "bytes": 36,
+        "sha256": "ec0610f557721cebc5229e8961a15825bf15bb4f16f71c984bee182c75a9d3d4"
+      }
+    },
+    {
+      "name": "residualStock",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.residualStock",
+      "kind": "def",
+      "full_header": "def residualStock (R b p : Nat) : Nat",
+      "full_type": "∀ (R b p : Nat),\n  Nat",
+      "header_identity": {
+        "git_blob": "7eeab40b23651a0147b433613e12e2c3573cd87f",
+        "bytes": 37,
+        "sha256": "b16144b64aff5d52720c8923554f2d37a677bfbbd18e5e89dd35d52e1bbda53c"
+      }
+    },
+    {
+      "name": "shortenedInput",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortenedInput",
+      "kind": "def",
+      "full_header": "def shortenedInput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  Agent107.FoldedTransducer.Word",
+      "header_identity": {
+        "git_blob": "9f146825a5a795656e06b98bc9a00ba95c591e4d",
+        "bytes": 105,
+        "sha256": "d5c01c54267493a7fae4795c88c0820b5535a70ac78268151ba760470f5bf29b"
+      }
+    },
+    {
+      "name": "shortenedOutput",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortenedOutput",
+      "kind": "def",
+      "full_header": "def shortenedOutput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  Agent107.FoldedTransducer.Word",
+      "header_identity": {
+        "git_blob": "7e1ab2697518311c9f0d86f4a6a3c5a39c435e50",
+        "bytes": 106,
+        "sha256": "ded66d2fa1a3a99561dba4a9c8e8511803e09ddfbdb19c624d6eb9647945ee0a"
+      }
+    },
+    {
+      "name": "bounded_stock_arithmetic",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.bounded_stock_arithmetic",
+      "kind": "theorem",
+      "full_header": "theorem bounded_stock_arithmetic (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R) :\n    0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R",
+      "full_type": "∀ (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R),\n  0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R",
+      "header_identity": {
+        "git_blob": "55906eafa35deb6695392a4a53483207f5a55a27",
+        "bytes": 383,
+        "sha256": "5ef7c323bdbf7399e7793b3f0a1984d60b4facafc7a433746d7d33d3d4541977"
+      }
+    },
+    {
+      "name": "shortened_input_caps",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_input_caps",
+      "kind": "theorem",
+      "full_header": "theorem shortened_input_caps (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p)",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit),\n  shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p)",
+      "header_identity": {
+        "git_blob": "c245a9ba5ff3dca12186598b7d16a6f143dd27b6",
+        "bytes": 395,
+        "sha256": "dcdf494ed9c00420656729ad1932eff5a4be0588c1c90aa558bf9fe9dd674e86"
+      }
+    },
+    {
+      "name": "shortened_output_literal",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_output_literal",
+      "kind": "theorem",
+      "full_header": "theorem shortened_output_literal (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) :\n    shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "header_identity": {
+        "git_blob": "24674666ad991c654e2cd70d0f5e3ec71b99c137",
+        "bytes": 435,
+        "sha256": "c4c073380fdc4ae226d00eb149774c449bdec2a07a2ab00a7790081b7e507e89"
+      }
+    },
+    {
+      "name": "shortened_pair_count",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_pair_count",
+      "kind": "theorem",
+      "full_header": "theorem shortened_pair_count (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2),\n  (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2",
+      "header_identity": {
+        "git_blob": "ad00fdfa6e6161c9e8ff267fa4e27bf71ac470f1",
+        "bytes": 227,
+        "sha256": "2ea3fa50045a42760ce16f1ebabbb945869151cf8bd08510a4faf7269e5fb451"
+      }
+    },
+    {
+      "name": "shortened_width_drop",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_width_drop",
+      "kind": "theorem",
+      "full_header": "theorem shortened_width_drop (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2),\n  width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "header_identity": {
+        "git_blob": "d658021875c44e709248b8ee5a39459e36cceb6e",
+        "bytes": 214,
+        "sha256": "b97439224afbb96e9e2de389749c48edb4647b49866dfdf6fc8ac3a1f37a9eb4"
+      }
+    },
+    {
+      "name": "actual_bounded_stock_deletion",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.actual_bounded_stock_deletion",
+      "kind": "theorem",
+      "full_header": "theorem actual_bounded_stock_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit),\n  ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L",
+      "header_identity": {
+        "git_blob": "17aa2f73b5fd5bf6f5e7965c857c88bb3d5d1e4d",
+        "bytes": 1449,
+        "sha256": "902ce72fb1f93b8665ba6eaaf382eebc58cb64e179ba655c12a0d339ffc0dec0"
+      }
+    }
+  ],
+  "ordered_audits": [
+    {
+      "literal_label": "bounded_stock_arithmetic",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.bounded_stock_arithmetic"
+    },
+    {
+      "literal_label": "shortened_input_caps",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_input_caps"
+    },
+    {
+      "literal_label": "shortened_output_literal",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_output_literal"
+    },
+    {
+      "literal_label": "shortened_pair_count",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_pair_count"
+    },
+    {
+      "literal_label": "shortened_width_drop",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_width_drop"
+    },
+    {
+      "literal_label": "actual_bounded_stock_deletion",
+      "qualified_name": "P196.OriginalArithmeticGuard.BoundedStockDeletion.actual_bounded_stock_deletion"
+    }
+  ],
+  "driver": {
+    "module": "P196.OriginalArithmeticGuard.BoundedStockDeletionTypeAudit",
+    "source": {
+      "git_blob": "f00409d84e7743310eb28c2eb7d21c37e523062e",
+      "bytes": 5573,
+      "sha256": "d021fc6fe9dbdef17e2ef8c718a88e3389a910c370e7ef80ceb4a32452a348d1"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.BoundedStockDeletion\n\nnamespace P196.OriginalArithmeticGuard.BoundedStockDeletionTypeAudit\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.ActualStockPump\nopen P196.OriginalArithmeticGuard.AllLabelStockPump\nopen P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nopen P196.OriginalArithmeticGuard.BoundedStockDeletion\n\nnoncomputable section\n\nexample : ∀ (R b p : Nat),\n  Nat :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.removalCopies\n\nexample : ∀ (R b p : Nat),\n  Nat :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.removedPairs\n\nexample : ∀ (R b p : Nat),\n  Nat :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.residualStock\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  Agent107.FoldedTransducer.Word :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.shortenedInput\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  Agent107.FoldedTransducer.Word :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.shortenedOutput\n\nexample : ∀ (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R),\n  0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.bounded_stock_arithmetic\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit),\n  shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p) :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_input_caps\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat),\n  shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_output_literal\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2),\n  (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2 :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_pair_count\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2),\n  width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_width_drop\n\nexample : ∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit),\n  ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L :=\n  @P196.OriginalArithmeticGuard.BoundedStockDeletion.actual_bounded_stock_deletion\n\n#print axioms P196.OriginalArithmeticGuard.BoundedStockDeletion.bounded_stock_arithmetic\n#print axioms P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_input_caps\n#print axioms P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_output_literal\n#print axioms P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_pair_count\n#print axioms P196.OriginalArithmeticGuard.BoundedStockDeletion.shortened_width_drop\n#print axioms P196.OriginalArithmeticGuard.BoundedStockDeletion.actual_bounded_stock_deletion\n\nend\n\nend P196.OriginalArithmeticGuard.BoundedStockDeletionTypeAudit\n",
+    "public_type_count": 11,
+    "ordered_audit_count": 6,
+    "noncomputable": true
+  },
+  "direct_defining_contracts": {
+    "pin": {
+      "git_blob": "62eda9a7660a674b231872c2fd0c49c69130ffb8",
+      "bytes": 121957,
+      "sha256": "d66b3b7663b797c2f3e77287887c403c9516c4a6a922478328a6b8e81b6e21aa"
+    },
+    "count": 33,
+    "scope": "Full literal defining contracts with exact current source/object ownership. Historical owner overlay is preserved separately."
+  },
+  "official_sdk_contracts": {
+    "pin": {
+      "git_blob": "59f1cc2fbaaad776ed112773f5cb5e9603ab0039",
+      "bytes": 11362,
+      "sha256": "7cd676b16db3667e54055ea04c3c58aeb746ceda68250e1cb5ced2b0c44d3168"
+    },
+    "count": 8
+  },
+  "complete_source_closure": {
+    "pin": {
+      "git_blob": "57a613480672266118a2f8bd56371b87b6203a52",
+      "bytes": 53767,
+      "sha256": "2a6ad1adff2f3f781c40fbb905ab45da46d40b8d6aa7ddb07790ea22bbabf0cf"
+    },
+    "whole_modules": 23,
+    "actual_providers": 22,
+    "pending_suppliers": 0,
+    "own_uncompiled": 1
+  },
+  "current_native_authority": {
+    "git_blob": "6d94e35a8075b9c6da2173af28648d6cd51ef444",
+    "bytes": 37851,
+    "sha256": "ee65e79b41a1107eea7262b457cfd84358d430fd8ce70894128342394a6df6f1"
+  },
+  "current_native_cache": {
+    "git_blob": "15c7d7527dc60498ce8a2d8a12071a938ca0a0e8",
+    "bytes": 257104,
+    "sha256": "acdaf01dcc6215195c4625c73cc049ab8af97e8bdbb409d048adcb0a7c0b9c22"
+  },
+  "whole_measured_inverse": {
+    "git_blob": "3ace1b77aa5d3c04794bb7f9bb5438ed304e6563",
+    "bytes": 28233,
+    "sha256": "8c36d6ba46f2026fbba4af01dcde4743b67f285728e44111d7d3e5320e3fa2da"
+  },
+  "historical": {
+    "previous_api": {
+      "git_blob": "8c6d96cab090fd2f30d4cfcb60c52a372ed0e6d8",
+      "bytes": 73927,
+      "sha256": "145837076ac1b09834e01bac0c41fb5d565d1bb5b34a4aa154335a13111055fc"
+    },
+    "previous_source": {
+      "git_blob": "128e5586aa2363ac1fef2bb6f65ee7fc4a0c5f59",
+      "bytes": 12198,
+      "sha256": "350ac8f588b1757973aa0ec55cc5964820f3a2afa398af3a9c0e0c5466df213b"
+    },
+    "prior_measured_inverse": {
+      "git_blob": "bdbca61b0cafc33a158660347568efef50a4eb12",
+      "bytes": 27480,
+      "sha256": "0b2941471978cc043f4e196be43bb4a285b1343c2340ffb2db1a892cb1f48ee1"
+    },
+    "original21_rejection": {
+      "batch": {
+        "git_blob": "8972812989dffd3a460ad234c619e9d2a4a216ff",
+        "bytes": 101995,
+        "sha256": "0e9ad0c9e772a3b4e12ed9d16f4d82bdd0dc0f2919d66a2dd4b36bab10e99240"
+      },
+      "result_path": [
+        "results",
+        0
+      ],
+      "stdout": {
+        "git_blob": "b9eb5975891f6f755999a0f2e7a7b3acce01382d",
+        "bytes": 1098,
+        "sha256": "1c3fc6e50bf3b45019cb1f7dfdca6e2fd007e9e762b5530fbae4c4232c1f673d"
+      }
+    },
+    "all_prior_original_scope_unchanged": true
+  },
+  "counts": {
+    "source_bytes": 12100,
+    "driver_bytes": 5573,
+    "declarations": 13,
+    "private_helpers": 2,
+    "public_types": 11,
+    "ordered_audits": 6,
+    "direct_contracts": 33,
+    "sdk_contracts": 8,
+    "whole_modules": 23,
+    "actual_providers": 22,
+    "pending_suppliers": 0,
+    "own_uncompiled": 1,
+    "static_comparisons": 68,
+    "semantic_topics": 5,
+    "findings": 0
+  },
+  "mathematical_endpoint": {
+    "theorem": "P196.OriginalArithmeticGuard.BoundedStockDeletion.actual_bounded_stock_deletion",
+    "hypotheses": "Admissible L q, M:DFA N, Closed M, M.accepts(foldPrefix L q), designated constant block[a,a+R), N+2<=R, a+R<=L/2.",
+    "selected_multiple": "b<N,0<p,b+p<=N; k=(R-(b+2))/p>0; removed=k*p; cut=a+b+1.",
+    "residual": "r=R-removed=b+2+(R-(b+2))%p,2<=r<=N+1.",
+    "literal_preservation": "Same original row coordinates; original exterior input/output windows, true center 和 terminal; equal full actual transducer states 和 SAME-DFA prefix states.",
+    "semantic_result": "Ready shortened input, SAME-DFA input acceptance, exact original stepWord output 和 SAME-DFA output acceptance.",
+    "width_result": "new.pairs.length+removed=L/2; width(new)+2*removed=L."
+  },
+  "excluded_claims": [
+    "Edited input is an actual orbit row",
+    "Designated block is maximal",
+    "Eventual Bad",
+    "Whole-stock extinction",
+    "Global regularity or nonregularity",
+    "Kernel/native acceptance"
+  ],
+  "execution": {
+    "source": false,
+    "provider": false,
+    "compiler": false,
+    "native": false,
+    "original_endpoint": false,
+    "ref": false
+  },
+  "work": {
+    "scope": "Same bounded-stock mathematical endpoint; private helper compile repair only",
+    "source_status": "UNCOMPILED",
+    "remaining": "First native compilation of this fresh source plus exact imported-type audit."
+  },
+  "author_review": {
+    "status": "NARROW_MEASURED_REPAIR_REVIEWED_SOURCE_ONLY",
+    "topics": [
+      "whole inverse",
+      "all13 headers and12 other bodies literal",
+      "exact qualified private helper body",
+      "same11 types6 audits driver",
+      "actual21 rejection preserved; no admission or endpoint replay"
+    ],
+    "findings": 0
+  },
+  "checker": {
+    "method": "Explicit reproducible equality checks recorded in CHECKS.json; whole parent/current source and qualified body retained in inverse",
+    "previous_checker_historical_only": {
+      "git_blob": "0ec9adaa58968d1130387152b2a194039eccffdd",
+      "bytes": 6035,
+      "sha256": "65d49b770e7783c4a4e48b17eb40f96939a7c27381c4124ce519cd8128afae7a"
+    }
+  },
+  "checks": {
+    "git_blob": "ccca46b38ed3039fd6cbc3269abfc52326646595",
+    "bytes": 6485,
+    "sha256": "7ff67ff3b03c3e81d6cf7c46c336fc61f99720988642c7381da04eac82fb1f73"
+  },
+  "checker_development": {
+    "parent_records": {
+      "git_blob": "55b8745702f5088bba87f9ce50e1930bd833ba39",
+      "bytes": 8898,
+      "sha256": "300e2cd0e29a33326f593c774efd070e112714e5054fccd0db3337515a98dace"
+    },
+    "source_comparison_comment_trimming": "Only trailing standalone non-doc comments removed from declaration bodies; source bytes retained whole."
+  },
+  "reservation_comment": 8260748387,
+  "distinct_peer": {
+    "status": "PENDING",
+    "owner": "frontier_audit"
+  },
+  "private_helper_reuse": {
+    "owner": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+    "source": {
+      "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+      "bytes": 23729,
+      "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+    },
+    "original20_adoption": {
+      "git_blob": "be667580e33c016b082211c4f7f761c61d84817a",
+      "bytes": 30775,
+      "sha256": "ed3c70a10ea92db9d1faa304f10cf0f402cff6be4e748261ba6a54bd06aa7553"
+    },
+    "full_qualified_private_declaration": "private theorem inputWindow_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_replicate]\n  · intro j hj hk\n    have hjn : j < n := by\n      simpa only [inputWindow, List.length_ofFn] using hj\n    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]\n      using hstock j hjn",
+    "body_literal": true,
+    "header_unchanged": true,
+    "reason": "Measured dependent empty-tail simplification failure. Exact qualified list length/element proof retained in the private helper."
+  }
+}

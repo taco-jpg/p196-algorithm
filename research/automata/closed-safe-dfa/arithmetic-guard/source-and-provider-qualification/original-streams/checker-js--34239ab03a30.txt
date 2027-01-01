@@ -1,0 +1,24 @@
+function checkDecoderRepair(I,H){
+const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const {old,current,inverse,descriptor,plan,observer}=I;
+ck("Exact parent decoder",H.equal(H.textPin(old),inverse.parent));ck("Exact current decoder",H.equal(H.textPin(current),inverse.current));
+ck("Whole before-source",old===inverse.before_source);ck("Whole after-source",current===inverse.after_source);
+ck("Exact old predicate",inverse.before==='const binary=path.endsWith(".olean");');
+ck("Unique old predicate",old.split(inverse.before).length===2);ck("Unique new predicate",current.split(inverse.after).length===2);
+ck("Whole forward inverse",old.replace(inverse.before,inverse.after)===current);ck("Whole reverse inverse",current.replace(inverse.after,inverse.before)===old);
+const expected=descriptor.providers.flatMap(p=>[plan.new_external_carriers.evidence_root+"/archives/donor-"+p.compile_artifact.donor_id+".zip",plan.new_external_carriers.evidence_root+"/archives/"+p.compile_artifact.donor_id+".tar.gz"]);
+const actual=JSON.parse(inverse.after.slice(inverse.after.indexOf("||")+2,inverse.after.indexOf(".includes(path)")));
+ck("Six unique archives",actual.length===6&&new Set(actual).size===6);
+ck("Exact inverse path set",eq(actual,inverse.exact_six_archive_paths));ck("Exact selected path set",eq(actual,expected));
+ck("Only explicit membership added",inverse.after==='const binary=path.endsWith(".olean")||'+JSON.stringify(expected)+'.includes(path);');
+ck("Same original descriptor",H.equal(plan.new_external_carriers.descriptor,I.descriptorPin));
+for(let i=0;i<descriptor.providers.length;i++){const p=descriptor.providers[i],q=plan.new_external_carriers.providers[i];
+ck("Original carrier identity "+i,p.module===q.module&&eq(p.compile_artifact,q.compile_artifact));
+ck("Exact outer path "+i,actual[2*i]===plan.new_external_carriers.evidence_root+"/archives/donor-"+p.compile_artifact.donor_id+".zip");
+ck("Exact inner path "+i,actual[2*i+1]===plan.new_external_carriers.evidence_root+"/archives/"+p.compile_artifact.donor_id+".tar.gz");}
+
+for(const t of ['const outerPath=copyRoot+"/archives/donor-"+donor.donor_id+".zip";','await stream(outerPath,donor.outer_archive);','await bytes(copyRoot+"/archives/"+donor.donor_id+".tar.gz",donor.inner_archive);'])ck("Selected observer path "+t,observer.includes(t));
+for(const t of ['if(headers.has(h.path))throw Error("duplicate header "+h.path)','if(!list||c.index!==list.length)throw Error("chunk sequence "+c.path)','if(parts.length!==h.parts)throw Error("missing chunks "+path)','if(packed.length!==h.zlib_bytes||H.sha256(packed)!==h.zlib_sha256)throw Error("compressed identity "+path)','const raw=inflate(packed,h.bytes);','if(raw.length!==h.bytes||H.sha256(raw)!==h.sha256)throw Error("file identity "+path)','if(H.sha1(all)!==h.git_blob)throw Error("git identity "+path)','const content=binary?encodeBase64(raw):decodeUtf8(raw);','encoding:binary?"base64":"utf-8"','if(files.length===0)throw Error("no cloud files");'])ck("Unchanged decoder guard "+t,old.includes(t)&&current.includes(t));
+ck("Classification follows identity",current.indexOf('const binary=')>current.indexOf('if(H.sha1(all)!==h.git_blob)'));
+ck("No other processing changed",old.replace(inverse.before,"<PREDICATE>")===current.replace(inverse.after,"<PREDICATE>"));
+return{comparisons:checks.length,checks,findings:checks.filter(x=>!x.pass)};}

@@ -1,0 +1,61 @@
+function checkObserver(I,H){
+const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const eq=(x,y)=>JSON.stringify(canon(x))===JSON.stringify(canon(y));
+const dig=x=>{const h=H.textPin(JSON.stringify(canon(x)));return{sha256:h.sha256,bytes:h.bytes}};
+const {plan:P,manifest:M,descriptor:D,catalogue:C,observer:S,oldObserver:O,helper,main,finalizer,controller}=I;
+for(const [k,s] of Object.entries({observer:S,oldObserver:O,helper,main,finalizer,controller}))ck("Whole source identity "+k,H.equal(H.textPin(s),I.pins[k]));
+ck("Manifest exact identity",H.equal(I.pins.manifest,P.manifest));
+for(const k of ["selection","task","checkpoint_root","workflow_path","activation_path","guard20_snapshot","guard21_snapshot","counts","limits","runtime","global_pool_accounting"])ck("Manifest contract "+k,eq(P[k],M[k]));
+ck("Full prior catalogue",{...P.prior_catalogue_metadata}&&eq(C,{...P.prior_catalogue_metadata,rows:P.providers.map(p=>p.catalogue_row)}));
+ck("Catalogue exact descriptor",H.equal(C.descriptor,P.guard20_snapshot));
+ck("Exactly45 prior providers",P.providers.length===45&&D.rows.length===45&&C.rows.length===45);
+ck("Three exact new providers",eq(P.new_external_carriers.providers,I.copyPlan));
+ck("Closed copy region literal",S.includes(I.copyRegion));
+ck("Main literal in selected controller",controller.includes(main.trimEnd()));
+ck("Finalizer literal in selected controller",controller.includes(finalizer.trimEnd()));
+ck("Restorer literal in selected controller",controller.includes(helper.trimEnd()));
+const a=' for(const t of P.targets){',b=' if(!complete){';
+const newGate=S.slice(S.indexOf(a),S.indexOf(b)),oldGate=O.slice(O.indexOf(a),O.indexOf(b)).replaceAll("Guard21","Guard22").replaceAll("GUARD21","GUARD22").replaceAll("guard21","guard22");
+ck("Whole8808-byte source/type outcome gate inherited",newGate===oldGate&&newGate.length===8808);
+const pfx='async function observeOriginalGuard';
+ck("Hash and decoding helpers inherited",S.slice(0,S.indexOf(pfx))===O.slice(0,O.indexOf(pfx)));
+const ready=new Set(P.official_sdk_modules);
+for(let i=0;i<P.providers.length;i++){
+const p=P.providers[i],r=D.rows[i],c=C.rows[i];
+ck("Prior order/index "+i,p.index===i&&r.index===i&&p.module===r.module&&c.module===r.module);
+for(const k of ["source","object","imports","kind","transport"])ck("Prior exact "+i+" "+k,eq(p[k],r[k]));
+ck("Prior record path "+i,p.restore_receipt_path==="restored_"+i+"/RESTORE_RECEIPT.json");
+ck("Prior complete catalogue row "+i,eq(p.catalogue_row,c));
+ck("Prior snapshot locator "+i,eq(p.original_snapshot_locator,r.snapshot_locator));
+ck("Prior qualification locator "+i,eq(p.original_qualification_locator,r.qualification_locator)&&eq(p.original_qualification_digest,r.qualification_digest));
+ck("Prior direct suppliers ready "+i,p.imports.every(n=>ready.has(n)));
+const record={module:r.module,source:r.source,object:r.object,status:"RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",kind:r.kind,original_guard20_cache:D.cache,original_guard20_adoption:D.root_adoption,original_snapshot_locator:r.snapshot_locator,original_snapshot_digest:r.snapshot_digest,original_qualification_locator:r.qualification_locator,original_qualification_digest:r.qualification_digest,retained_carrier:r.transport,original_qualification_scope_unchanged:true,new_full_public_type_credit:0,source_compiler_invocations:0,provider_compiler_invocations:0,imported_type_audit_invocations:0,original_endpoint_requests:0,old_archive_downloads:0,historical_registry_or_ledger_writes:0};
+ck("Complete expected restore-record digest "+i,eq(dig(record),p.expected_restore_record_digest));
+ready.add(p.module);
+}
+
+ck("Unique prior modules",new Set(P.providers.map(p=>p.module)).size===45);
+ck("Exact saved bytes",P.providers.reduce((n,p)=>n+p.object.bytes,0)===38902688&&P.providers.reduce((n,p)=>n+p.transport.payload.bytes,0)===29603065);
+ck("One compressed and44 raw",P.providers.filter(p=>p.transport.kind==="EXACT_ZLIB_ORIGINAL_OBJECT").length===1&&P.providers.filter(p=>p.transport.kind==="EXACT_RAW_GIT_OBJECT").length===44);
+ck("Prior native24/external21",P.providers.filter(p=>p.kind==="ROOT361_ORIGINAL_NAMED_AUDITS").length===21);
+for(const p of P.new_external_carriers.providers){ck("Fresh exact copy "+p.module,!ready.has(p.module)&&p.imports.every(n=>ready.has(n)));ready.add(p.module);}
+ck("48 ready original providers",ready.size-P.official_sdk_modules.length===48);
+ck("Exactly five current targets",P.targets.length===5&&M.build_order.length===5);
+for(let i=0;i<5;i++){const t=P.targets[i],r=M.build_order[i];
+ck("Target complete digest "+i,eq(dig(r),t.whole_target_digest));
+for(const k of ["index","module","source","relative_source","role","imports","evidence_kind"])ck("Target "+i+" "+k,eq(t[k],r[k]));
+ck("Source ordered audits "+i,eq(t.ordered_audits,r.audits)&&eq(t.literal_ordered_audits,r.literal_ordered_audits));
+ck("Whole exact driver "+i,eq(t.driver,r.public_type_audit)&&eq(t.driver,M.public_type_audits_by_module[r.module]));
+ck("Exact source review "+i,eq(t.source_api,r.author_api)&&eq(t.closed_source_peer,r.independent_peer));
+ck("Source preserved paths "+i,t.source_path==="source_"+i+"/SOURCE.lean.txt"&&t.source_object_path==="source_"+i+"/"+r.module.split(".").at(-1)+".olean"&&t.type_folder==="source_"+i+"_public_types");
+ck("Qualified provider/earlier target topology "+i,r.imports.every(n=>ready.has(n)));ready.add(r.module);}
+ck("36 types22 audits",P.targets.reduce((n,t)=>n+t.driver.public_type_count,0)===36&&P.targets.reduce((n,t)=>n+t.ordered_audits.length,0)===22);
+for(const [k,v] of Object.entries({prior_ready_object_count:48,copied_dependency_count:48,native_objects_copied:24,root361_objects_copied:24,saved_git_objects_copied:45,root361_saved_objects_copied:21,first_carrier_objects_copied:3,required_prior_object_bytes:39372480,omitted_qualified_objects:50,available_current_provider_count:50,omitted_available_current:2,historical_qualified_omissions_retained:48})){
+ck("Cache producer "+k,main.includes('"'+k+'":'+v));ck("Cache reader "+k,S.includes("cache."+k+"==="+v));}
+for(const schema of ["P196_ORIGINAL_GUARD22_FRESH_CACHE_V1","P196_ORIGINAL_GUARD22_COMPLETE_BATCH_V1"])ck("Main schema "+schema,main.includes(schema)&&S.includes(schema));
+for(const schema of ["P196_GUARD22_ARTIFACT_RETAINED_CLOUD_OMISSION_INVENTORY_V1","P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_RESULT_V1"])ck("Inventory schema "+schema,finalizer.includes(schema)&&(S.includes(schema)||P.omission_inventory_schema===schema));
+for(const n of ['cloudInventory.expected_count===45','cloudInventory.omitted_count===45','cloudInventory.omitted_payload_bytes===29603065','cloudInventory.new_source_type_object_payloads_omitted===0','configured:true,complete:true,expected_new_objects:3','object_count:3,object_bytes:469792,result:copyResultLocator','eq("Batch exact saved45 originals",batch.saved_git_restored_original_cache,savedRestored)','eq("Cache exact three first-copy originals",cache.first_carrier_import_rows,copyRows)','record.copy_only_carrier_import_result,copyResultLocator','record.copy_only_carrier_import_counts,copyCounts','record.guard21_snapshot,P.guard21_snapshot','batch.global_pool_accounting,P.global_pool_accounting'])ck("Current output join "+n,S.includes(n));
+for(const n of ['complete&&findings.length===0?candidates:[]','"INCOMPLETE_ORIGINAL_EVIDENCE_PRESERVE_ONLY",false','if(findings.length===before){','!q.imported_type_audit&&!exists(t.type_folder+"/AUDIT_ENTRY.json")','q.status==="IMPORT_TYPE_AUDIT_REJECTED"&&q.usable_fresh_object===false','O.original_endpoint_reacquisitions===0','O.root_authenticated_original_custody===true'])ck("Outcome boundary "+n,S.includes(n));
+ck("No observer network or process call",!/(?<![.\w])(?:fetch|exec|spawn|XMLHttpRequest)\s*\(/.test(S));
+return{comparisons:checks.length,checks,findings:checks.filter(x=>!x.pass)};}

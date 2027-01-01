@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneNextStep
+#check Direct196Overflow.COneAOneNextStep.two_growth_next_step
+#print axioms Direct196Overflow.COneAOneNextStep.two_growth_next_step

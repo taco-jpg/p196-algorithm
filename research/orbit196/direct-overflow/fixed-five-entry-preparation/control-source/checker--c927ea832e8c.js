@@ -1,0 +1,43 @@
+return function(X){
+const H=new Function(X.integrity)(),C=[],ck=(name,pass)=>C.push({name,pass:!!pass});
+const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x,eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+const P=JSON.parse(X.frozen.plan.body),D=JSON.parse(X.delta.body),F=X.frozen.script.body,O=X.selected.script.body,oldp=JSON.parse(X.selected.plan.body),R=JSON.parse(X.outcome.body);
+function parts(s){const a=[...s.matchAll(/^(?:def|class) ([^\s(:]+)[(:]/gm)].map(m=>({name:m[1],start:m.index})),out={};for(let i=0;i<a.length;i++)out[a[i].name]=s.slice(a[i].start,a[i+1]?.start||s.length).trimEnd()+"\n";return out;}
+const funcs=parts(F),donor=parts(X.donor.body);
+for(const k of ["script","plan","workflow"])for(const phase of ["selected","frozen"])ck(phase+"_"+k+"_whole_pin",eq(H.pin(X[phase][k].body),X[phase][k].pin));
+ck("donor_whole_identity",eq(H.pin(X.donor.body),X.donor.pin)&&X.donor.pin.git_blob==="02814d46ce66ff6ffa5a1cbbe7788ea582521108");
+for(const row of D.literal_functions)ck("literal_donor_"+row.name,funcs[row.name]===donor[row.name]&&eq(H.pin(funcs[row.name]),row.original));
+ck("all15_donor_functions",D.literal_functions.length===15);
+ck("writer_only15_to99",funcs.publish_one.replace("len(PUBLICATION_QUEUE)<=99","len(PUBLICATION_QUEUE)<=15")===donor.publish_one);
+ck("archive_wrapper_body_literal",funcs.verified_original.replace("Read only the fixed original archive, including partial outcomes; no nested archive.","Read only the fixed successful original archive; no nested recovery archive.")===donor.verified_original);
+let inv=O;for(const e of [...D.code_binding_from_disabled_baseline.patches].reverse()){if(inv.split(e.after).length!==2){inv=null;break;}inv=inv.replace(e.after,e.before);}
+ck("selected_binding_exact_inverse",inv===X.baseline.body);
+const bp=JSON.parse(JSON.stringify(P));bp.status=oldp.status;bp.execution_authorized=false;
+ck("plan_freeze_only2fields",eq(bp,oldp)&&P.status==="ROOT_SELECTED_ORIGINAL_FIXED_FIVE_EVIDENCE"&&P.execution_authorized===true);
+ck("script_freeze_only_plan_pin",F.replace("PLAN_PIN=json.loads("+JSON.stringify(JSON.stringify(X.frozen.plan.pin))+")","PLAN_PIN=json.loads("+JSON.stringify(JSON.stringify(X.selected.plan.pin))+")")===O);
+let bw=X.frozen.workflow.body.replace("EXPECTED="+JSON.stringify(X.frozen.script.pin),"EXPECTED="+JSON.stringify(X.selected.script.pin)).replace("run: python3 -B publish_original_blobs.py "+X.frozen.script.pin.git_blob,"run: python3 -B publish_original_blobs.py "+X.selected.script.pin.git_blob);
+ck("workflow_freeze_only2pins",bw===X.selected.workflow.body);
+const get=k=>{const line=F.split("\n").find(x=>x.startsWith(k+"=json.loads("));return JSON.parse(JSON.parse(line.slice((k+"=json.loads(").length,-1)));};
+for(const[k,field]of [["WRITE_POLICY","write_policy"],["LIMITS","limits"],["IO_POLICY","io_policy"],["FIXED","fixed_sources"],["NATIVE_PROFILE","native_evidence_profile"],["ORIGINAL_PREFLIGHTS","original_preflights"]])ck("literal_code_plan_"+k,eq(get(k),P[field]));
+ck("actual_original_artifact_bound",P.original_artifact.run===R.run_id&&P.original_artifact.job===R.job_id&&P.original_artifact.head===R.head&&P.original_artifact.artifact===R.archive.id&&P.original_artifact.archive_bytes===R.archive.bytes&&P.original_artifact.archive_sha256===R.archive.sha256&&P.original_artifact.expected_file_count===601);
+ck("actual_outcome_map_bound",eq(P.actual_outcome_map,X.outcome.pin));
+ck("actual_aggregate_bound",eq(P.aggregate_expectations.queue_result,R.queue_result)&&eq(P.aggregate_expectations.queue_completion,R.queue_completion)&&eq(P.expected_qualified_sources,R.accepted)&&P.expected_native_processes===13&&P.expected_provider_executions===0&&P.expected_aggregate_status==="PARTIAL_OR_FAILED_QUEUE_PRESERVED");
+ck("actual_source_receipts_bound",P.source_expectations.every((s,i)=>s.source===R.source_outcomes[i].source&&eq(s.expected_report,R.source_outcomes[i].whole_native_report)&&eq(s.expected_completion,R.source_outcomes[i].completion)&&eq(s.expected_consumption,R.source_outcomes[i].consumption)));
+ck("no_guessed_object_hash",P.source_expectations.every(x=>x.expected_object===null));
+const measured=R.diagnostics.filter(x=>!(/\/pure_[^/]+\/STDOUT.txt$/.test(x.path))).map(x=>norm(x.original)).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+const observed=Object.values(P.observed_member_pins).map(norm).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ck("all45_whole_original_diagnostic_pins",observed.length===45&&measured.length===45&&eq(observed,measured));
+ck("nine_original_native_controls",Object.entries(P.native_controls).length===9&&Object.entries(P.native_controls).every(([k,v])=>eq(v.pin,X.native_plan.fresh[k])));
+ck("original_hosted_and_reviews",eq(P.native_hosted_plan,X.native_plan_pin)&&eq(P.native_activation,X.native_activation)&&eq(P.native_final_review,X.native_review)&&eq(P.native_adapter_review,X.native_plan.fresh.independent_adapter_peer));
+ck("fixed_five_order",eq(P.fixed_sources.map(x=>x.source.git_blob),X.native_plan.sources));
+ck("same_source_states",eq(P.source_expectations.map(x=>x.recorded_state),["ACCEPTED_FOUR_GATES","ACCEPTED_FOUR_GATES","ACCEPTED_FOUR_GATES","FAILED_CONSUMED","SKIPPED_DEPENDENCY"]));
+ck("four_native_gates_required",funcs.validate_leaf.includes('done["actual_stages"]==done["started_stages"]==4')&&funcs.validate_leaf.includes('report["final_input_integrity_errors"]==report["local_final_integrity_errors"]==[]'));
+ck("original_aggregate_and_promotion_required",funcs.validate_leaf.includes('source in aggregate_qualified')&&funcs.validate_leaf.includes('promotion["status"]=="FOUR_GATE_OBJECT_REUSED_NO_REPLAY"')&&funcs.validate_leaf.includes('raw("accepted_object")==raw("work_object")'));
+ck("failed_object_not_published",funcs.validate_leaf.includes('verified[prefix+role]["publish"]=False'));
+ck("all_qualification_before_posts",funcs.main.indexOf("verified_original(original_raw,plan)")<funcs.main.indexOf("PREWRITE_AUTHORIZED=True")&&funcs.main.indexOf("PREWRITE_AUTHORIZED=True")<funcs.main.indexOf("publish_one(index)"));
+ck("bounded_archive_and_posts",P.limits.archive_entries===1024&&P.limits.archive_total_raw_bytes===134217728&&P.limits.member_raw_bytes===16777216&&P.write_policy.maximum_post_attempts_including_manifest===99);
+ck("no_native_test_or_retry",["compiler_calls","provider_calls","runtime_calls","test_calls","target_calls","job_log_requests","other_git_writes"].every(k=>P.io_policy[k]===0)&&P.io_policy.automatic_retry===false&&!/\b(?:exec|eval)\(/.test(F)&&!F.includes("import subprocess"));
+ck("sole_writable_endpoint",P.write_policy.endpoint==="https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs"&&(F.match(/method="POST"/g)||[]).length===1);
+ck("activation_guard_first_run_and_exact_parent",funcs.guard.includes('os.environ.get("GITHUB_RUN_NUMBER")=="1"')&&funcs.guard.includes('os.environ.get("GITHUB_RUN_ATTEMPT")=="1"')&&funcs.guard.includes('len(diff["files"])==1')&&funcs.guard.includes('[p["sha"] for p in head["parents"]]==[parent]'));
+return{schema:"P196_ROOT_FIXED_FIVE_PARTIAL_PUBLISHER_SOURCE_CHECKS_V1",checks:C,passed:C.filter(x=>x.pass).length,failed:C.filter(x=>!x.pass).length,native_calls:0,archive_acquisitions:0,python_calls:0};
+};

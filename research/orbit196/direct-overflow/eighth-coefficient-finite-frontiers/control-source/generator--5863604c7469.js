@@ -1,0 +1,8 @@
+function checkSaved(input){
+ const code=w=>w.reduce((a,x,i)=>a+x*19**i,0),raw=new Map(input.records.map(r=>[code(r.word),r]));
+ const low=(w,n)=>{let c=0;for(let i=0;i<n;i++)c=Math.floor((w[i]+c)/10);return c;};
+ const lift=(w,v,allowed)=>{const out=[],mode=w[0]===9?(v[0]===10?1:0):(w[0]>=10?1:0),l6=low(w,6),l7=low(w,7);for(let x=0;x<19;x++)for(let h=0;h<2;h++){let ok=false;for(let k=0;k<2;k++){const seven=mode===1?(w[6]+l6)%10+(w[5]+Math.floor((w[6]+h)/10))%10:(w[6]+l6)%10+(w[6]+h)%10;const eight=mode===1?(x+l7)%10+(w[6]+h)%10:(x+l7)%10+(x+k)%10;if(Math.floor((x+k)/10)===h&&seven===v[6]&&allowed.includes(eight))ok=true;}if(ok)out.push(x);}return out;};
+ const propagate=(hs,allowed)=>{let result=allowed;for(let i=hs.length-2;i>=0;i--)result=lift(hs[i],hs[i+1],result);return result;};
+ const families=input.roots.map(root=>{const blocks=[];for(const a of raw.get(code(root)).all)for(const b of raw.get(code(a)).all)for(const c of raw.get(code(b)).all){const heads=[c,b,a,root],allowed_oldest=propagate(heads,[9]),oldest_retained=raw.get(code(b)).edges.some(w=>code(w)===code(c));blocks.push({heads,oldest_retained,allowed_oldest,closed:!oldest_retained||allowed_oldest.length===0});}return{root,blocks,empty:blocks.filter(x=>!x.allowed_oldest.length).length,rejected:blocks.filter(x=>x.allowed_oldest.length&&!x.oldest_retained).length,open:blocks.filter(x=>!x.closed).length};});
+ return{exact_recorded_families:JSON.stringify(families)===JSON.stringify(input.families),families:families.map(f=>({root:f.root,paths:f.blocks.length,empty:f.empty,rejected:f.rejected,open:f.open})),inverse_calls:0,pruning_calls:0,native_calls:0};
+}

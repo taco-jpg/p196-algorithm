@@ -1,0 +1,35 @@
+function reviewRunOutput(I,H,parse){
+ const C=[];const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+ const eq=(a,b)=>canon(a)===canon(b);const ck=(label,pass)=>C.push({label,pass:!!pass});const pin=x=>H.textPin(x);
+ const api=I.api, s=I.source, driver=I.driver, ns=api.subject.namespace;
+ ck("source exact identity",eq(pin(s),api.subject.source));ck("driver exact identity",eq(pin(driver),api.driver.source));
+ const parsed=parse(s,ns,H),publics=parsed.filter(x=>x.visibility==="public");ck("six own declarations four public",parsed.length===6&&api.declarations.length===6&&api.public_types.length===4);
+ parsed.forEach((d,i)=>ck("complete declaration "+d.name,eq(d,api.declarations[i])));
+ const ex=[...driver.matchAll(/^example\b/gm)];ck("four driver examples",ex.length===4);
+ api.public_types.forEach((p,i)=>{
+ const d=publics[i];ck("full type "+d.name,p.full_type===d.full_type&&p.full_source_header===d.full_header);
+ ck("source ownership "+d.name,eq(p.source,api.subject.source)&&p.qualified_name===d.qualified_name);
+ ck("driver ownership "+d.name,eq(p.driver,api.driver.source));
+ ck("literal whole example "+d.name,driver.slice(p.driver_start_utf16,p.driver_end_utf16)===p.full_imported_example&&eq(pin(p.full_imported_example),p.example_identity));
+ ck("unshortened type "+d.name,p.imported_example_header.replace(/^example\s*/,"").replace(/\s+/g," ")===d.full_header.replace(/^(?:def|theorem)\s+\S+\s*/,"").replace(/\s+/g," "));
+ const term="exact "+d.qualified_name+" "+d.explicit_arguments.join(" ");ck("literal explicit application "+d.name,p.full_imported_example.includes(term));
+ });
+ const ownAud=[...s.matchAll(/^#print axioms (.+)$/gm)].map(x=>ns+"."+x[1]);
+ const drvAud=[...driver.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);
+ ck("three exact ordered source audits",ownAud.length===3&&eq(ownAud,api.ordered_audits));ck("six exact ordered driver audits",eq(drvAud,api.ordered_audits));
+ for(const [k,v] of [["source",s],["driver",driver]])ck(k+" proof bypass absent",!(/\b(?:sorry|admit|native_decide|unsafe)\b|^\s*(?:axiom|#eval)\b/m.test(v)));
+ const seen=new Set(["Std","Init","Lean"]),nodes=new Map();
+ for(const n of I.closure.nodes){ck(n.module+" entire source hash",eq(pin(n.source_text),n.source));ck(n.module+" exact imports",eq([...n.source_text.matchAll(/^import (.+)$/gm)].map(x=>x[1]),n.imports));ck(n.module+" complete ordered imports",n.imports.every(x=>seen.has(x)));ck(n.module+" no duplicate owner",!seen.has(n.module));seen.add(n.module);nodes.set(n.module,n);}
+ ck("exact24-module closure",nodes.size===24&&I.closure.missing.length===0);
+ for(const d of I.contracts.contracts){const n=nodes.get(d.module);ck(d.qualified_name+" source identity",n&&eq(n.source,d.source));ck(d.qualified_name+" full extent",n&&n.source_text.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);ck(d.qualified_name+" full header identity",eq(pin(d.full_header),d.header_identity));ck(d.qualified_name+" full declaration identity",eq(pin(d.full_declaration),d.declaration_identity));ck(d.qualified_name+" header not truncated",d.full_declaration.startsWith(d.full_header));}
+ ck("exact29 complete defining contracts",I.contracts.count===29&&I.contracts.contracts.length===29);
+ const providerMap=new Map(I.providers.map(x=>[x.module,x]));let count=0;
+ for(const n of I.closure.nodes){if(n.status!=="ACTUAL_QUALIFIED_PROVIDER")continue;count++;const q=providerMap.get(n.module);ck(n.module+" current qualified provider",q&&eq(q.source,n.source)&&eq(q.object,n.object));}
+ ck("twenty actual qualified providers",count===20);ck("three pending parents",I.authority.pending_parents.length===3);
+ ck("current Replacement",nodes.get("P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement").source.git_blob==="eb8371bf62d466c2fe87ce9e34d22ae184d82300");
+ ck("current AllLabel",nodes.get("P196.OriginalArithmeticGuard.AllLabelStockPump").source.git_blob==="5517601da334a7003684cad522b376161355afa3");
+ ck("original fold/step semantics used",s.includes("ready_admissible hr")&&s.includes("stepWord_foldPrefix ha")&&s.includes("foldPrefix (nextWidth q L) (nextColumns q L)"));
+ ck("retained original terminal",s.includes("terminalExtra (actualState L q (L / 2)) (inputCenter L q)")&&s.includes("terminalCenter (actualState L q (L / 2)) (inputCenter L q)"));
+ ck("no DFA or cofinal premise",!(/\b(?:DFA|Closed|accepts|Profile|Live)\b/.test(s.slice(s.indexOf("def runOutput")))));
+ return{comparisons:C.length,checks:C,findings:C.filter(x=>!x.pass)};
+}

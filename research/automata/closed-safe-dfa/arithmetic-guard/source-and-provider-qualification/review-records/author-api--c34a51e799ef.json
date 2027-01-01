@@ -1,0 +1,630 @@
+{
+  "schema": "P196_MAXIMAL_CATALOGUE_FULL_API_V1",
+  "status": "COMPLETE_SOURCE_UNCOMPILED",
+  "subject": {
+    "module": "P196.CarrySwitchMaximalCatalogue",
+    "namespace": "N152CarrySeparation.CarrySwitchMaximalCatalogue",
+    "source": {
+      "git_blob": "a75184de8fd301aad93140d51a5bbc8ca6d15631",
+      "bytes": 5606,
+      "sha256": "65ea3a40fd9e093bb1c339b142bbd796fe52f9b87d5c35954a30d10b9ee36589"
+    },
+    "source_text": "import P196.CarrySwitchCofinalMaximal\n\n/-!\nFinite catalogues across all maximal infinite masks, followed by a finite\ndependent family of controls. Existing maximal_profiles_finite supplies\neach fixed-mask catalogue; its coordinate-bound proof is reused unchanged.\nThis file constructs no physical successor, predecessor, cycle, actual\nlow-switch bound, or P196 conclusion. SOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchMaximalCatalogue\n\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nuniverse u\n\nprivate def masks : (d : Nat) → List (Fin d → Bool)\n  | 0 => [fun i => Fin.elim0 i]\n  | d+1 => (masks d).flatMap\n      (fun p => [Fin.cases false p, Fin.cases true p])\n\nprivate theorem mem_masks (d : Nat) (m : Fin d → Bool) :\n    m ∈ masks d := by\n  induction d with\n  | zero =>\n      have hm : m = (fun i : Fin 0 => Fin.elim0 i) := by\n        funext i\n        exact Fin.elim0 i\n      rw [hm]\n      exact List.mem_cons_self\n  | succ d ih =>\n      let tail : Fin d → Bool := fun i => m i.succ\n      have hTail : tail ∈ masks d := ih tail\n      have hEta : Fin.cases (m 0) tail = m := by\n        funext i\n        exact Fin.cases rfl (fun j => rfl) i\n      have hHead : Fin.cases (m 0) tail ∈\n          [Fin.cases false tail, Fin.cases true tail] := by\n        cases h : m 0 with\n        | false => exact List.mem_cons_self\n        | true => exact List.mem_cons_of_mem _ List.mem_cons_self\n      change m ∈ (masks d).flatMap\n        (fun p => ([Fin.cases false p, Fin.cases true p] :\n          List (Fin (d + 1) → Bool)))\n      exact List.mem_flatMap.mpr ⟨tail, hTail, hEta ▸ hHead⟩\n\n/-- The catalogue covers every maximal profile, not only profiles extending\none previously selected mask. Its entries may include unrealized profiles;\nthe exact filtered catalogue below removes them. -/\ntheorem all_maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles := by\n  classical\n  have hBoxes : ∀ m : Fin d → Bool,\n      ∃ profiles : List (Fin d → Option Nat),\n        ∀ q, MaximalProfile R x q →\n          (∀ i, q i = none ↔ m i = true) → q ∈ profiles := by\n    intro m\n    by_cases hSome : ∃ p : Fin d → Option Nat,\n        MaximalProfile R x p ∧\n          ∀ i, p i = none ↔ m i = true\n    · obtain ⟨p, hp, hMask⟩ := hSome\n      obtain ⟨profiles, hProfiles⟩ :=\n        maximal_profiles_finite R x p hDown hp\n      refine ⟨profiles, ?_⟩\n      intro q hq hqMask\n      apply hProfiles q hq.1\n      intro i hpi\n      exact (hqMask i).mpr ((hMask i).mp hpi)\n    · refine ⟨[], ?_⟩\n      intro q hq hqMask\n      exact False.elim (hSome ⟨q, hq, hqMask⟩)\n  let box : (Fin d → Bool) → List (Fin d → Option Nat) :=\n    fun m => Classical.choose (hBoxes m)\n  refine ⟨(masks d).flatMap box, ?_⟩\n  intro q hq\n  let m : Fin d → Bool := fun i => if q i = none then true else false\n  have hMask : ∀ i, q i = none ↔ m i = true := by\n    intro i\n    by_cases hi : q i = none\n    · simp [m, hi]\n    · simp [m, hi]\n  have hqBox : q ∈ box m :=\n    Classical.choose_spec (hBoxes m) q hq hMask\n  exact List.mem_flatMap.mpr ⟨m, mem_masks d m, hqBox⟩\n\n/-- Finite controls may have different dimensions. The dependent catalogue\nkeeps each exact control and its own complete finite/infinite profile. -/\ntheorem maximal_profile_family_finite {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles := by\n  classical\n  have hBoxes := fun a => all_maximal_profiles_finite (R a) (x a) (hDown a)\n  let box : (a : ι) → List (Fin (d a) → Option Nat) :=\n    fun a => Classical.choose (hBoxes a)\n  refine ⟨controls.flatMap\n    (fun a => (box a).map (fun p => Sigma.mk a p)), ?_⟩\n  intro a ha p hp\n  exact List.mem_flatMap.mpr\n    ⟨a, ha, List.mem_map.mpr\n      ⟨p, Classical.choose_spec (hBoxes a) p hp, rfl⟩⟩\n\n/-- Exact membership, including the original control and every finite value.\nNo unrealized catalogue entry is promoted to a profile. -/\ntheorem exact_maximal_profile_catalogue {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2 := by\n  classical\n  obtain ⟨all, hAll⟩ :=\n    maximal_profile_family_finite controls d R x hDown\n  let profiles := all.filter (fun c =>\n    decide (c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2))\n  refine ⟨profiles, ?_⟩\n  intro c\n  constructor\n  · intro hMem\n    exact of_decide_eq_true (List.mem_filter.mp hMem).2\n  · intro hc\n    exact List.mem_filter.mpr\n      ⟨hAll c.1 hc.1 c.2 hc.2, decide_eq_true hc⟩\n\n#print axioms all_maximal_profiles_finite\n#print axioms maximal_profile_family_finite\n#print axioms exact_maximal_profile_catalogue\n\nend N152CarrySeparation.CarrySwitchMaximalCatalogue\n"
+  },
+  "own_declarations": [
+    {
+      "module": "P196.CarrySwitchMaximalCatalogue",
+      "source": {
+        "git_blob": "a75184de8fd301aad93140d51a5bbc8ca6d15631",
+        "bytes": 5606,
+        "sha256": "65ea3a40fd9e093bb1c339b142bbd796fe52f9b87d5c35954a30d10b9ee36589"
+      },
+      "kind": "def",
+      "name": "masks",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalCatalogue.masks",
+      "visibility": "private",
+      "source_start_utf16": 697,
+      "source_end_utf16": 864,
+      "full_header": "private def masks : (d : Nat) → List (Fin d → Bool)",
+      "binders": "",
+      "return_type": "(d : Nat) → List (Fin d → Bool)",
+      "full_type": "(d : Nat) → List (Fin d → Bool)",
+      "full_declaration": "private def masks : (d : Nat) → List (Fin d → Bool)\n  | 0 => [fun i => Fin.elim0 i]\n  | d+1 => (masks d).flatMap\n      (fun p => [Fin.cases false p, Fin.cases true p])",
+      "header_identity": {
+        "git_blob": "4186f1fbb5afa7bc1ea66a26f69627fda63c3bbc",
+        "bytes": 55,
+        "sha256": "d2d7b14e1f751528c1c518ed0ed6463bf2c53d9641fc58786db634c500b92c66"
+      },
+      "declaration_identity": {
+        "git_blob": "a46bdb5f0e1a767f06e3b62fa6ba613b14be1cf3",
+        "bytes": 171,
+        "sha256": "81d3f53a400adafccc03a3b5d489ce71e0f5cbf405ea19c0e3c84e80658ea4b3"
+      },
+      "explicit_arguments": []
+    },
+    {
+      "module": "P196.CarrySwitchMaximalCatalogue",
+      "source": {
+        "git_blob": "a75184de8fd301aad93140d51a5bbc8ca6d15631",
+        "bytes": 5606,
+        "sha256": "65ea3a40fd9e093bb1c339b142bbd796fe52f9b87d5c35954a30d10b9ee36589"
+      },
+      "kind": "theorem",
+      "name": "mem_masks",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalCatalogue.mem_masks",
+      "visibility": "private",
+      "source_start_utf16": 866,
+      "source_end_utf16": 1776,
+      "full_header": "private theorem mem_masks (d : Nat) (m : Fin d → Bool) :\n    m ∈ masks d",
+      "binders": "(d : Nat) (m : Fin d → Bool)",
+      "return_type": "m ∈ masks d",
+      "full_type": "∀ (d : Nat) (m : Fin d → Bool),\n  m ∈ masks d",
+      "full_declaration": "private theorem mem_masks (d : Nat) (m : Fin d → Bool) :\n    m ∈ masks d := by\n  induction d with\n  | zero =>\n      have hm : m = (fun i : Fin 0 => Fin.elim0 i) := by\n        funext i\n        exact Fin.elim0 i\n      rw [hm]\n      exact List.mem_cons_self\n  | succ d ih =>\n      let tail : Fin d → Bool := fun i => m i.succ\n      have hTail : tail ∈ masks d := ih tail\n      have hEta : Fin.cases (m 0) tail = m := by\n        funext i\n        exact Fin.cases rfl (fun j => rfl) i\n      have hHead : Fin.cases (m 0) tail ∈\n          [Fin.cases false tail, Fin.cases true tail] := by\n        cases h : m 0 with\n        | false => exact List.mem_cons_self\n        | true => exact List.mem_cons_of_mem _ List.mem_cons_self\n      change m ∈ (masks d).flatMap\n        (fun p => ([Fin.cases false p, Fin.cases true p] :\n          List (Fin (d + 1) → Bool)))\n      exact List.mem_flatMap.mpr ⟨tail, hTail, hEta ▸ hHead⟩",
+      "header_identity": {
+        "git_blob": "a67cc2c73b569f7bb596c8378842311da551f066",
+        "bytes": 76,
+        "sha256": "d67925d1808b3e347cff71a46ad8c6adfc6c9a94c1d42405e2519be67c1fb088"
+      },
+      "declaration_identity": {
+        "git_blob": "bbcae4bd0feb8cd65f66966f34583aebe8592610",
+        "bytes": 930,
+        "sha256": "f72610c4368dc5ad43acdbd0203001d605e0450c7faefd67684950a8da81202a"
+      },
+      "explicit_arguments": [
+        "d",
+        "m"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchMaximalCatalogue",
+      "source": {
+        "git_blob": "a75184de8fd301aad93140d51a5bbc8ca6d15631",
+        "bytes": 5606,
+        "sha256": "65ea3a40fd9e093bb1c339b142bbd796fe52f9b87d5c35954a30d10b9ee36589"
+      },
+      "kind": "theorem",
+      "name": "all_maximal_profiles_finite",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalCatalogue.all_maximal_profiles_finite",
+      "visibility": "public",
+      "source_start_utf16": 1981,
+      "source_end_utf16": 3361,
+      "full_header": "theorem all_maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles",
+      "binders": "{d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R)",
+      "return_type": "∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles",
+      "full_type": "∀ {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R),\n  ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles",
+      "full_declaration": "theorem all_maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles := by\n  classical\n  have hBoxes : ∀ m : Fin d → Bool,\n      ∃ profiles : List (Fin d → Option Nat),\n        ∀ q, MaximalProfile R x q →\n          (∀ i, q i = none ↔ m i = true) → q ∈ profiles := by\n    intro m\n    by_cases hSome : ∃ p : Fin d → Option Nat,\n        MaximalProfile R x p ∧\n          ∀ i, p i = none ↔ m i = true\n    · obtain ⟨p, hp, hMask⟩ := hSome\n      obtain ⟨profiles, hProfiles⟩ :=\n        maximal_profiles_finite R x p hDown hp\n      refine ⟨profiles, ?_⟩\n      intro q hq hqMask\n      apply hProfiles q hq.1\n      intro i hpi\n      exact (hqMask i).mpr ((hMask i).mp hpi)\n    · refine ⟨[], ?_⟩\n      intro q hq hqMask\n      exact False.elim (hSome ⟨q, hq, hqMask⟩)\n  let box : (Fin d → Bool) → List (Fin d → Option Nat) :=\n    fun m => Classical.choose (hBoxes m)\n  refine ⟨(masks d).flatMap box, ?_⟩\n  intro q hq\n  let m : Fin d → Bool := fun i => if q i = none then true else false\n  have hMask : ∀ i, q i = none ↔ m i = true := by\n    intro i\n    by_cases hi : q i = none\n    · simp [m, hi]\n    · simp [m, hi]\n  have hqBox : q ∈ box m :=\n    Classical.choose_spec (hBoxes m) q hq hMask\n  exact List.mem_flatMap.mpr ⟨m, mem_masks d m, hqBox⟩",
+      "header_identity": {
+        "git_blob": "43102612a4d238fd49cd24cf7a0d0e49e53d5d70",
+        "bytes": 232,
+        "sha256": "f33053d88b4d9ebfb9ddaabc19bcdd0f06b3e474b5bcb79af66306f580777afb"
+      },
+      "declaration_identity": {
+        "git_blob": "6a934c4ac8e061aee62c414926be4c460ada50c0",
+        "bytes": 1474,
+        "sha256": "d562df1f384220a4be70567e9d2217f045d0175ccd9cdb8ca49f35fcb3bc57d6"
+      },
+      "explicit_arguments": [
+        "R",
+        "x",
+        "hDown"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchMaximalCatalogue",
+      "source": {
+        "git_blob": "a75184de8fd301aad93140d51a5bbc8ca6d15631",
+        "bytes": 5606,
+        "sha256": "65ea3a40fd9e093bb1c339b142bbd796fe52f9b87d5c35954a30d10b9ee36589"
+      },
+      "kind": "theorem",
+      "name": "maximal_profile_family_finite",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalCatalogue.maximal_profile_family_finite",
+      "visibility": "public",
+      "source_start_utf16": 3512,
+      "source_end_utf16": 4286,
+      "full_header": "theorem maximal_profile_family_finite {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles",
+      "binders": "{ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a))",
+      "return_type": "∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles",
+      "full_type": "∀ {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)),\n  ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles",
+      "full_declaration": "theorem maximal_profile_family_finite {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles := by\n  classical\n  have hBoxes := fun a => all_maximal_profiles_finite (R a) (x a) (hDown a)\n  let box : (a : ι) → List (Fin (d a) → Option Nat) :=\n    fun a => Classical.choose (hBoxes a)\n  refine ⟨controls.flatMap\n    (fun a => (box a).map (fun p => Sigma.mk a p)), ?_⟩\n  intro a ha p hp\n  exact List.mem_flatMap.mpr\n    ⟨a, ha, List.mem_map.mpr\n      ⟨p, Classical.choose_spec (hBoxes a) p hp, rfl⟩⟩",
+      "header_identity": {
+        "git_blob": "bf327f9158cb15c68b45dd6fd40bd0be3609a403",
+        "bytes": 408,
+        "sha256": "c90ccc44ec06162dd42fb317581d97fc3777e00b340c99412ec971e8b63efb84"
+      },
+      "declaration_identity": {
+        "git_blob": "fb52d5001e5b80ef16638ca04e3347f8deb83baf",
+        "bytes": 829,
+        "sha256": "6432f94cf4f70c0b63c36bb88a455ab598c672c805ca63072f57bbfce75fd0ad"
+      },
+      "explicit_arguments": [
+        "controls",
+        "d",
+        "R",
+        "x",
+        "hDown"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchMaximalCatalogue",
+      "source": {
+        "git_blob": "a75184de8fd301aad93140d51a5bbc8ca6d15631",
+        "bytes": 5606,
+        "sha256": "65ea3a40fd9e093bb1c339b142bbd796fe52f9b87d5c35954a30d10b9ee36589"
+      },
+      "kind": "theorem",
+      "name": "exact_maximal_profile_catalogue",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalCatalogue.exact_maximal_profile_catalogue",
+      "visibility": "public",
+      "source_start_utf16": 4424,
+      "source_end_utf16": 5192,
+      "full_header": "theorem exact_maximal_profile_catalogue {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2",
+      "binders": "{ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a))",
+      "return_type": "∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2",
+      "full_type": "∀ {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)),\n  ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2",
+      "full_declaration": "theorem exact_maximal_profile_catalogue {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2 := by\n  classical\n  obtain ⟨all, hAll⟩ :=\n    maximal_profile_family_finite controls d R x hDown\n  let profiles := all.filter (fun c =>\n    decide (c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2))\n  refine ⟨profiles, ?_⟩\n  intro c\n  constructor\n  · intro hMem\n    exact of_decide_eq_true (List.mem_filter.mp hMem).2\n  · intro hc\n    exact List.mem_filter.mpr\n      ⟨hAll c.1 hc.1 c.2 hc.2, decide_eq_true hc⟩",
+      "header_identity": {
+        "git_blob": "c87c7a6816fa18caf702ea85656cc682fe9eef77",
+        "bytes": 390,
+        "sha256": "8817d5413a0eeae5113c16d6d827a811665bdc281da66060f915726bd9c3c459"
+      },
+      "declaration_identity": {
+        "git_blob": "39951f8fb0fde99ff568da99f61fabd5c381bc0c",
+        "bytes": 822,
+        "sha256": "e7c811ea8438e68bc4278b2133d7b42f2517a5bca7fd42d2fe2bfe4dd29bc330"
+      },
+      "explicit_arguments": [
+        "controls",
+        "d",
+        "R",
+        "x",
+        "hDown"
+      ]
+    }
+  ],
+  "public_types": [
+    {
+      "declaration": "N152CarrySeparation.CarrySwitchMaximalCatalogue.all_maximal_profiles_finite",
+      "full_type": "∀ {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R),\n  ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles",
+      "full_header": "theorem all_maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles",
+      "explicit_arguments": [
+        "R",
+        "x",
+        "hDown"
+      ],
+      "example": "example {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles := by\n  exact N152CarrySeparation.CarrySwitchMaximalCatalogue.all_maximal_profiles_finite R x hDown\n"
+    },
+    {
+      "declaration": "N152CarrySeparation.CarrySwitchMaximalCatalogue.maximal_profile_family_finite",
+      "full_type": "∀ {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)),\n  ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles",
+      "full_header": "theorem maximal_profile_family_finite {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles",
+      "explicit_arguments": [
+        "controls",
+        "d",
+        "R",
+        "x",
+        "hDown"
+      ],
+      "example": "example {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles := by\n  exact N152CarrySeparation.CarrySwitchMaximalCatalogue.maximal_profile_family_finite controls d R x hDown\n"
+    },
+    {
+      "declaration": "N152CarrySeparation.CarrySwitchMaximalCatalogue.exact_maximal_profile_catalogue",
+      "full_type": "∀ {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)),\n  ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2",
+      "full_header": "theorem exact_maximal_profile_catalogue {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2",
+      "explicit_arguments": [
+        "controls",
+        "d",
+        "R",
+        "x",
+        "hDown"
+      ],
+      "example": "example {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2 := by\n  exact N152CarrySeparation.CarrySwitchMaximalCatalogue.exact_maximal_profile_catalogue controls d R x hDown\n"
+    }
+  ],
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchMaximalCatalogue.all_maximal_profiles_finite",
+    "N152CarrySeparation.CarrySwitchMaximalCatalogue.maximal_profile_family_finite",
+    "N152CarrySeparation.CarrySwitchMaximalCatalogue.exact_maximal_profile_catalogue"
+  ],
+  "driver": {
+    "source": {
+      "git_blob": "a576c63007af379319ec7f2706d9da8c1b651a45",
+      "bytes": 1764,
+      "sha256": "671bee3bb1a2b1b8d4940a5ac3abf88c388b860e52936f6b88a06c37978b2240"
+    },
+    "source_text": "import P196.CarrySwitchMaximalCatalogue\n\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\n\nset_option autoImplicit false\nset_option Elab.async false\nuniverse u\n\nexample {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles := by\n  exact N152CarrySeparation.CarrySwitchMaximalCatalogue.all_maximal_profiles_finite R x hDown\n\nexample {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles := by\n  exact N152CarrySeparation.CarrySwitchMaximalCatalogue.maximal_profile_family_finite controls d R x hDown\n\nexample {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2 := by\n  exact N152CarrySeparation.CarrySwitchMaximalCatalogue.exact_maximal_profile_catalogue controls d R x hDown\n\n#print axioms N152CarrySeparation.CarrySwitchMaximalCatalogue.all_maximal_profiles_finite\n#print axioms N152CarrySeparation.CarrySwitchMaximalCatalogue.maximal_profile_family_finite\n#print axioms N152CarrySeparation.CarrySwitchMaximalCatalogue.exact_maximal_profile_catalogue\n",
+    "public_type_count": 3,
+    "ordered_audits": [
+      "N152CarrySeparation.CarrySwitchMaximalCatalogue.all_maximal_profiles_finite",
+      "N152CarrySeparation.CarrySwitchMaximalCatalogue.maximal_profile_family_finite",
+      "N152CarrySeparation.CarrySwitchMaximalCatalogue.exact_maximal_profile_catalogue"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "module": "P196.CarrySwitchCofinalProfile",
+      "source": {
+        "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+        "bytes": 7332,
+        "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+      },
+      "kind": "def",
+      "name": "Live",
+      "qualified_name": "N152CarrySeparation.CarrySwitchCofinalProfile.Live",
+      "visibility": "public",
+      "source_start_utf16": 345,
+      "source_end_utf16": 412,
+      "full_header": "def Live (R : Nat → Nat → Prop) : Prop",
+      "binders": "(R : Nat → Nat → Prop)",
+      "return_type": "Prop",
+      "full_type": "∀ (R : Nat → Nat → Prop),\n  Prop",
+      "full_declaration": "def Live (R : Nat → Nat → Prop) : Prop :=\n  ∀ K, ∃ n, K ≤ n ∧ R K n",
+      "header_identity": {
+        "git_blob": "5c8501fbd7de5a1c2d28904db9ec91eab80796be",
+        "bytes": 42,
+        "sha256": "b4886e4507a9312d0dcb4bcd2e4ffa03261b254a52ea900b0da6e8356393c321"
+      },
+      "declaration_identity": {
+        "git_blob": "3c20ecc22f6f7b857399f5e49f3b9d288bedcc46",
+        "bytes": 79,
+        "sha256": "b1af3e9589b2c37c258203921260bba2d94a812cd6ae177e40dc939d661632ce"
+      },
+      "explicit_arguments": [
+        "R"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchCofinalProfile",
+      "source": {
+        "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+        "bytes": 7332,
+        "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+      },
+      "kind": "def",
+      "name": "Downward",
+      "qualified_name": "N152CarrySeparation.CarrySwitchCofinalProfile.Downward",
+      "visibility": "public",
+      "source_start_utf16": 414,
+      "source_end_utf16": 492,
+      "full_header": "def Downward (R : Nat → Nat → Prop) : Prop",
+      "binders": "(R : Nat → Nat → Prop)",
+      "return_type": "Prop",
+      "full_type": "∀ (R : Nat → Nat → Prop),\n  Prop",
+      "full_declaration": "def Downward (R : Nat → Nat → Prop) : Prop :=\n  ∀ A B n, A ≤ B → R B n → R A n",
+      "header_identity": {
+        "git_blob": "ceda64d47e363ee932411fecc6bb3d665cc37ec2",
+        "bytes": 46,
+        "sha256": "3e7d7d28edd871872481ac1f196fc2afa7c581de887f7e6f6de7d2bdd9597aad"
+      },
+      "declaration_identity": {
+        "git_blob": "5a97bd49ef6f3b2cead015aff926e68630e4091c",
+        "bytes": 90,
+        "sha256": "b7d3e9d1af3699dd759d52b3bbef884cb0ad4b6df091f3df292d0eebdb3f437d"
+      },
+      "explicit_arguments": [
+        "R"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchCofinalMaximal",
+      "source": {
+        "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+        "bytes": 9316,
+        "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+      },
+      "kind": "def",
+      "name": "Profile",
+      "qualified_name": "N152CarrySeparation.CarrySwitchCofinalMaximal.Profile",
+      "visibility": "public",
+      "source_start_utf16": 490,
+      "source_end_utf16": 662,
+      "full_header": "def Profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop",
+      "binders": "{d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat),\n  Prop",
+      "full_declaration": "def Profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop :=\n  Live (fun K n => R K n ∧ ∀ i, coordinateMatch (p i) K (x n i))",
+      "header_identity": {
+        "git_blob": "21973395e4f1461645cb01eeca23d821be2c92a4",
+        "bytes": 114,
+        "sha256": "028cf8d5a01a59b4b2e0e636012caba25082cecdfedaaf867f3b9628538202b7"
+      },
+      "declaration_identity": {
+        "git_blob": "23f4086a24cce3536815ea75795cd8c11aebbc0a",
+        "bytes": 186,
+        "sha256": "2708eadf85e8b708a9beeea1bd74bd081187bb1f63ff9015fec6acde0f45f7a4"
+      },
+      "explicit_arguments": [
+        "R",
+        "x",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchCofinalMaximal",
+      "source": {
+        "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+        "bytes": 9316,
+        "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+      },
+      "kind": "def",
+      "name": "Extends",
+      "qualified_name": "N152CarrySeparation.CarrySwitchCofinalMaximal.Extends",
+      "visibility": "public",
+      "source_start_utf16": 664,
+      "source_end_utf16": 753,
+      "full_header": "def Extends {d : Nat} (p q : Fin d → Option Nat) : Prop",
+      "binders": "{d : Nat} (p q : Fin d → Option Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ {d : Nat} (p q : Fin d → Option Nat),\n  Prop",
+      "full_declaration": "def Extends {d : Nat} (p q : Fin d → Option Nat) : Prop :=\n  ∀ i, p i = none → q i = none",
+      "header_identity": {
+        "git_blob": "2a77651ce290959a80af040cc903dbbca6eb7cf5",
+        "bytes": 57,
+        "sha256": "70dfebb8419a21bd699a576c003e88cddb931a2ee8310da3c7be07e9cc027b97"
+      },
+      "declaration_identity": {
+        "git_blob": "bc4876d1d705492b968b6d546152bd8016aa19b1",
+        "bytes": 95,
+        "sha256": "6644466d3ce439d4c1f66ab5b8af0af4086596e20e7ca3eefcd33c4ea19a5b1d"
+      },
+      "explicit_arguments": [
+        "p",
+        "q"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchCofinalMaximal",
+      "source": {
+        "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+        "bytes": 9316,
+        "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+      },
+      "kind": "def",
+      "name": "MaximalProfile",
+      "qualified_name": "N152CarrySeparation.CarrySwitchCofinalMaximal.MaximalProfile",
+      "visibility": "public",
+      "source_start_utf16": 755,
+      "source_end_utf16": 938,
+      "full_header": "def MaximalProfile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop",
+      "binders": "{d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat),\n  Prop",
+      "full_declaration": "def MaximalProfile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop :=\n  Profile R x p ∧\n    ∀ q, Profile R x q → Extends p q → Extends q p",
+      "header_identity": {
+        "git_blob": "35f16d929534776c7d7bb3ca1e095adb0ebd4f7f",
+        "bytes": 121,
+        "sha256": "a8340271e451ffe0c5fc30988af668d879386f3a733399b7b355e8cdccd96871"
+      },
+      "declaration_identity": {
+        "git_blob": "6695f03d97cffebc46f1196cef461d71987fd254",
+        "bytes": 201,
+        "sha256": "8b86e51029a72c65e1d5ca420c031c98b9422f3dfd91d8d6ce8ec01e2c1c03ce"
+      },
+      "explicit_arguments": [
+        "R",
+        "x",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchCofinalMaximal",
+      "source": {
+        "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+        "bytes": 9316,
+        "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+      },
+      "kind": "theorem",
+      "name": "maximal_profiles_finite",
+      "qualified_name": "N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profiles_finite",
+      "visibility": "public",
+      "source_start_utf16": 8186,
+      "source_end_utf16": 8637,
+      "full_header": "theorem maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, Profile R x q → Extends p q → q ∈ profiles",
+      "binders": "{d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p)",
+      "return_type": "∃ profiles : List (Fin d → Option Nat),\n      ∀ q, Profile R x q → Extends p q → q ∈ profiles",
+      "full_type": "∀ {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p),\n  ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, Profile R x q → Extends p q → q ∈ profiles",
+      "full_declaration": "theorem maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, Profile R x q → Extends p q → q ∈ profiles := by\n  obtain ⟨bounds,hBounds⟩ := maximal_profile_bounds R x p hDown hp\n  refine ⟨profileBox d bounds,?_⟩\n  intro q hq hpq\n  exact mem_profileBox d bounds q (hBounds q hq hpq)",
+      "header_identity": {
+        "git_blob": "e3b9d7651902c8b83e733a28688c98c43af25522",
+        "bytes": 296,
+        "sha256": "29408722e69a1efb8df67b52dff7fa3e7d387570fb311e573b6e43a89eeb25e5"
+      },
+      "declaration_identity": {
+        "git_blob": "e6307fb9430c55c1b344980c75093dfda8712398",
+        "bytes": 481,
+        "sha256": "625dc47d48a2c5dfc172429fcf8a6b3219d994ff4bc8397b1020135129959754"
+      },
+      "explicit_arguments": [
+        "R",
+        "x",
+        "p",
+        "hDown",
+        "hp"
+      ]
+    }
+  ],
+  "complete_source_closure": [
+    {
+      "module": "P196.CarrySwitchCofinalProfile",
+      "namespace": "N152CarrySeparation.CarrySwitchCofinalProfile",
+      "source": {
+        "bytes": 7332,
+        "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+        "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+      },
+      "object": {
+        "bytes": 206216,
+        "git_blob": "9570b91b282805277410d3f89931a0099fe23572",
+        "sha256": "d9bdd20cc466148fea9e489f7e30f1c9e666bbcfe6e4eb83b7800fd1dd6cd907"
+      },
+      "imports": [
+        "Std"
+      ],
+      "original_scope": {
+        "compile_artifact": {
+          "artifact_id": 18327681587,
+          "artifact_name": "ffba-carry-cofinal-fresh-52959706038-target005-compile",
+          "donor_id": "original18a5ec5752959706038",
+          "head": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+          "inner_archive": {
+            "bytes": 73976,
+            "git_blob": "3e3fb8b22ce81aeb34ad212f664c31a4d933e648",
+            "sha256": "fc297787c65cdcfd6d738bbe078199d6fdb51758c865e35d2ca7fe4e8819e816"
+          },
+          "inner_archive_member_suffix": "target005-compile.tar.gz",
+          "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ",
+          "outer_archive": {
+            "bytes": 74138,
+            "sha256": "c3924a8b674a3d84a726675c60bbb8812ec9189e7fb5cfda2c758a52890db5d3"
+          },
+          "run": 52959706038
+        },
+        "full_public_type_audits_granted": 0,
+        "imported_api_type_checks": [],
+        "kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+        "literal_recorded_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+        "no_compile": true,
+        "no_replay": true,
+        "official_checker_claim": "ORIGINAL_EXACT_SAME_OBJECT_CHECKER_EXIT0_PRESERVED",
+        "receipt": {
+          "bytes": 17953,
+          "git_blob": "79576aa682bf324db0066975a8e5d3ff6d39abe1",
+          "sha256": "c81ae7470caaeca3332b139ba1c65f969a3345a5864d2338378c51b5111f4938"
+        },
+        "runtime_receipt": {
+          "bytes": 802,
+          "git_blob": "a981ebf446d053abcc81112d54cfe0aefcc48d2b",
+          "sha256": "0432445155a9d9843d8e3fa1029e062e8fc5b8a391602a060f67f58cac5adcba"
+        },
+        "source_inline_audit_count": 6,
+        "verification_scope": "PUBLIC_THEOREM_AUDITS"
+      },
+      "source_text": "import Std\n\n/-! Finite literal run labels and simultaneous finite/infinite length profiles.\nThis is a cofinal selection theorem, not a dynamical recurrence theorem. -/\nnamespace N152CarrySeparation.CarrySwitchCofinalProfile\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef Live (R : Nat → Nat → Prop) : Prop :=\n  ∀ K, ∃ n, K ≤ n ∧ R K n\n\ndef Downward (R : Nat → Nat → Prop) : Prop :=\n  ∀ A B n, A ≤ B → R B n → R A n\n\ndef coordinateMatch (o : Option Nat) (K x : Nat) : Prop :=\n  match o with\n  | some a => x = a\n  | none => K ≤ x\n\ntheorem coordinateMatch_downward (o : Option Nat) (A B x : Nat)\n    (hAB : A ≤ B) (h : coordinateMatch o B x) :\n    coordinateMatch o A x := by\n  cases o with\n  | none => exact Nat.le_trans hAB h\n  | some a => exact h\n\nprivate theorem live_or (P Q : Nat → Nat → Prop)\n    (hP : Downward P) (hQ : Downward Q)\n    (h : Live (fun K n => P K n ∨ Q K n)) :\n    Live P ∨ Live Q := by\n  classical\n  by_cases hp : Live P\n  · exact Or.inl hp\n  · right\n    change ¬ (∀ K, ∃ n, K ≤ n ∧ P K n) at hp\n    obtain ⟨A,hA⟩ := Classical.not_forall.mp hp\n    intro K\n    obtain ⟨n,hn,hPQ⟩ := h (max K A)\n    have hKn : K ≤ n := Nat.le_trans (Nat.le_max_left K A) hn\n    have hAn : A ≤ n := Nat.le_trans (Nat.le_max_right K A) hn\n    rcases hPQ with hp | hq\n    · exact False.elim (hA ⟨n,hAn,hP A (max K A) n\n        (Nat.le_max_right K A) hp⟩)\n    · exact ⟨n,hKn,hQ K (max K A) n (Nat.le_max_left K A) hq⟩\n\n/-- A finite union with cofinal simultaneous reserves has one cofinal member. -/\ntheorem live_finite_choice {α : Type} (as : List α)\n    (R : α → Nat → Nat → Prop)\n    (hDown : ∀ a, Downward (R a))\n    (hLive : Live (fun K n => ∃ a ∈ as, R a K n)) :\n    ∃ a ∈ as, Live (R a) := by\n  induction as with\n  | nil =>\n      obtain ⟨n,hn,a,ha,hR⟩ := hLive 0\n      exact False.elim (List.not_mem_nil ha)\n  | cons a as ih =>\n      have hSplit : Live (fun K n => R a K n ∨ ∃ b ∈ as, R b K n) := by\n        intro K\n        obtain ⟨n,hn,b,hb,hR⟩ := hLive K\n        rcases List.mem_cons.mp hb with hba | hb\n        · subst b\n          exact ⟨n,hn,Or.inl hR⟩\n        · exact ⟨n,hn,Or.inr ⟨b,hb,hR⟩⟩\n      have hTail : Downward (fun K n => ∃ b ∈ as, R b K n) := by\n        intro A B n hAB h\n        obtain ⟨b,hb,hR⟩ := h\n        exact ⟨b,hb,hDown b A B n hAB hR⟩\n      rcases live_or (R a) (fun K n => ∃ b ∈ as, R b K n)\n        (hDown a) hTail hSplit with ha | hs\n      · exact ⟨a,List.mem_cons_self,ha⟩\n      · obtain ⟨b,hb,hR⟩ := ih hs\n        exact ⟨b,List.mem_cons_of_mem a hb,hR⟩\n\n/-- Either one exact new length survives every reserve, or the new length\ncan be made arbitrarily large jointly with all previous reserves. -/\ntheorem live_coordinate (R : Nat → Nat → Prop) (f : Nat → Nat)\n    (hDown : Downward R) (hLive : Live R) :\n    ∃ o : Option Nat,\n      Live (fun K n => R K n ∧ coordinateMatch o K (f n)) := by\n  classical\n  by_cases hFixed : ∃ a, Live (fun K n => R K n ∧ f n = a)\n  · obtain ⟨a,ha⟩ := hFixed\n    exact ⟨some a,ha⟩\n  · refine ⟨none,?_⟩\n    intro K\n    apply Classical.byContradiction\n    intro hNo\n    have hSmall : Live (fun H n =>\n        ∃ a ∈ List.range K, R H n ∧ f n = a) := by\n      intro H\n      obtain ⟨n,hn,hR⟩ := hLive (max H K)\n      have hHn : H ≤ n := Nat.le_trans (Nat.le_max_left H K) hn\n      have hKn : K ≤ n := Nat.le_trans (Nat.le_max_right H K) hn\n      have hRH : R H n := hDown H (max H K) n (Nat.le_max_left H K) hR\n      have hRK : R K n := hDown K (max H K) n (Nat.le_max_right H K) hR\n      have hSmallN : f n < K := by\n        by_cases hLarge : K ≤ f n\n        · exact False.elim (hNo ⟨n,hKn,hRK,hLarge⟩)\n        · omega\n      exact ⟨n,hHn,f n,List.mem_range.mpr hSmallN,hRH,rfl⟩\n    obtain ⟨a,ha,hA⟩ := live_finite_choice (List.range K)\n      (fun a H n => R H n ∧ f n = a)\n      (fun a A B n hAB h => ⟨hDown A B n hAB h.1,h.2⟩) hSmall\n    exact hFixed ⟨a,hA⟩\n\n/-- One finite/infinite profile works for all coordinates simultaneously.\nThe reserve and actual time are unbounded together. -/\ntheorem live_vector_profile (d : Nat) (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (hDown : Downward R) (hLive : Live R) :\n    ∃ profile : Fin d → Option Nat,\n      Live (fun K n => R K n ∧ ∀ i, coordinateMatch (profile i) K (x n i)) := by\n  induction d generalizing R with\n  | zero =>\n      refine ⟨fun i => Fin.elim0 i,?_⟩\n      intro K\n      obtain ⟨n,hn,hR⟩ := hLive K\n      exact ⟨n,hn,hR,fun i => Fin.elim0 i⟩\n  | succ d ih =>\n      obtain ⟨o,ho⟩ := live_coordinate R (fun n => x n 0) hDown hLive\n      let S : Nat → Nat → Prop :=\n        fun K n => R K n ∧ coordinateMatch o K (x n 0)\n      have hS : Downward S := by\n        intro A B n hAB h\n        exact ⟨hDown A B n hAB h.1,\n          coordinateMatch_downward o A B (x n 0) hAB h.2⟩\n      obtain ⟨p,hp⟩ := ih S (fun n i => x n i.succ) hS ho\n      refine ⟨Fin.cases o p,?_⟩\n      intro K\n      obtain ⟨n,hn,hS,hTail⟩ := hp K\n      refine ⟨n,hn,hS.1,?_⟩\n      intro i\n      exact Fin.cases hS.2 hTail i\n\ndef labelPatterns (A : Nat) : Nat → List (List Nat)\n  | 0 => [[]]\n  | r+1 => [] :: (List.range A).flatMap\n      (fun a => (labelPatterns A r).map (fun xs => a::xs))\n\ntheorem mem_labelPatterns (A r : Nat) (xs : List Nat)\n    (hLen : xs.length ≤ r) (hLetters : ∀ a ∈ xs, a < A) :\n    xs ∈ labelPatterns A r := by\n  induction r generalizing xs with\n  | zero =>\n      have hNil : xs = [] := List.length_eq_zero.mp (by omega)\n      subst xs\n      exact List.mem_cons_self\n  | succ r ih =>\n      cases xs with\n      | nil => exact List.mem_cons_self\n      | cons a xs =>\n          have hTail : xs ∈ labelPatterns A r :=\n            ih xs (by simpa only [List.length_cons] using\n              Nat.le_of_succ_le_succ hLen)\n              (fun b hb => hLetters b (List.mem_cons_of_mem a hb))\n          exact List.mem_cons_of_mem [] (List.mem_flatMap.mpr\n            ⟨a,List.mem_range.mpr (hLetters a List.mem_cons_self),\n              List.mem_map.mpr ⟨xs,hTail,rfl⟩⟩)\n\n/-- Uniformly bounded literal words over a finite alphabet have one\ncofinally recurring exact word, while retaining every prior reserve. -/\ntheorem live_label_pattern (A r : Nat) (R : Nat → Nat → Prop)\n    (labels : Nat → List Nat) (hDown : Downward R) (hLive : Live R)\n    (hLen : ∀ K n, R K n → (labels n).length ≤ r)\n    (hLetters : ∀ K n, R K n → ∀ a ∈ labels n, a < A) :\n    ∃ pattern : List Nat, pattern ∈ labelPatterns A r ∧\n      Live (fun K n => R K n ∧ labels n = pattern) := by\n  apply live_finite_choice (labelPatterns A r)\n    (fun pattern K n => R K n ∧ labels n = pattern)\n    (fun pattern A B n hAB h => ⟨hDown A B n hAB h.1,h.2⟩)\n  intro K\n  obtain ⟨n,hn,hR⟩ := hLive K\n  exact ⟨n,hn,labels n,\n    mem_labelPatterns A r (labels n) (hLen K n hR) (hLetters K n hR),hR,rfl⟩\n\n#print axioms coordinateMatch_downward\n#print axioms live_finite_choice\n#print axioms live_coordinate\n#print axioms live_vector_profile\n#print axioms mem_labelPatterns\n#print axioms live_label_pattern\nend N152CarrySeparation.CarrySwitchCofinalProfile\n"
+    },
+    {
+      "module": "P196.CarrySwitchCofinalMaximal",
+      "namespace": "N152CarrySeparation.CarrySwitchCofinalMaximal",
+      "source": {
+        "bytes": 9316,
+        "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+        "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+      },
+      "object": {
+        "bytes": 265608,
+        "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68",
+        "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f"
+      },
+      "imports": [
+        "P196.CarrySwitchCofinalProfile"
+      ],
+      "original_scope": {
+        "compile_artifact": {
+          "artifact_id": 18328086994,
+          "artifact_name": "ffba-carry-cofinal-fresh-52959706038-target007-compile",
+          "donor_id": "originalfbf74dda52959706038",
+          "head": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+          "inner_archive": {
+            "bytes": 93861,
+            "git_blob": "419fa4d73464b6dbafb0b802a8695cd170f8caa9",
+            "sha256": "1e5a25e1f4919112a077323d37235625cb0068b22e1b4c14f3b8b60cb2c77f28"
+          },
+          "inner_archive_member_suffix": "target007-compile.tar.gz",
+          "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ",
+          "outer_archive": {
+            "bytes": 94023,
+            "sha256": "8cc25d420332aac8948824ab0aa7c187b997e46ca5323f7be6fe99dd6215f324"
+          },
+          "run": 52959706038
+        },
+        "full_public_type_audits_granted": 0,
+        "imported_api_type_checks": [],
+        "kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+        "literal_recorded_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+        "no_compile": true,
+        "no_replay": true,
+        "official_checker_claim": "ORIGINAL_EXACT_SAME_OBJECT_CHECKER_EXIT0_PRESERVED",
+        "receipt": {
+          "bytes": 18673,
+          "git_blob": "fab06b1ebe18926a76d1830193a6a78cc9c3aafc",
+          "sha256": "ca3e0d5a09b49ffd853b237d82153c7f8c5ef1cc12e952fae67815dc8862343a"
+        },
+        "runtime_receipt": {
+          "bytes": 802,
+          "git_blob": "a981ebf446d053abcc81112d54cfe0aefcc48d2b",
+          "sha256": "0432445155a9d9843d8e3fa1029e062e8fc5b8a391602a060f67f58cac5adcba"
+        },
+        "source_inline_audit_count": 5,
+        "verification_scope": "PUBLIC_THEOREM_AUDITS"
+      },
+      "source_text": "import P196.CarrySwitchCofinalProfile\n\n/-! Maximal simultaneous length profiles have a finite family of collars.\nAll profiles below belong to one downward cofinal family. No dynamical\ncontinuity, periodicity, actual carry bound or P196 conclusion is assumed. -/\nnamespace N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef Profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop :=\n  Live (fun K n => R K n ∧ ∀ i, coordinateMatch (p i) K (x n i))\n\ndef Extends {d : Nat} (p q : Fin d → Option Nat) : Prop :=\n  ∀ i, p i = none → q i = none\n\ndef MaximalProfile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop :=\n  Profile R x p ∧\n    ∀ q, Profile R x q → Extends p q → Extends q p\n\nprivate theorem extends_trans {d : Nat} (p q r : Fin d → Option Nat)\n    (hpq : Extends p q) (hqr : Extends q r) : Extends p r := by\n  intro i hi\n  exact hqr i (hpq i hi)\n\nprivate theorem extend_list {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (as : List (Fin d))\n    (p₀ : Fin d → Option Nat) (h₀ : Profile R x p₀) :\n    ∃ p, Profile R x p ∧ Extends p₀ p ∧\n      ∀ i ∈ as, ∀ q, Profile R x q → Extends p q →\n        q i = none → p i = none := by\n  classical\n  induction as generalizing p₀ with\n  | nil =>\n      refine ⟨p₀,h₀,(fun i hi => hi),?_⟩\n      intro i hi\n      exact False.elim (List.not_mem_nil hi)\n  | cons a as ih =>\n      obtain ⟨p,hp,h₀p,hMax⟩ := ih p₀ h₀\n      by_cases hAdd : ∃ q, Profile R x q ∧ Extends p q ∧ q a = none\n      · obtain ⟨q,hq,hpq,hqa⟩ := hAdd\n        refine ⟨q,hq,extends_trans p₀ p q h₀p hpq,?_⟩\n        intro i hi r hr hqr hri\n        rcases List.mem_cons.mp hi with hia | hi\n        · simpa only [hia] using hqa\n        · have hpi : p i = none :=\n            hMax i hi r hr (extends_trans p q r hpq hqr) hri\n          exact hpq i hpi\n      · refine ⟨p,hp,h₀p,?_⟩\n        intro i hi q hq hpq hqi\n        rcases List.mem_cons.mp hi with hia | hi\n        · subst i\n          exact False.elim (hAdd ⟨q,hq,hpq,hqi⟩)\n        · exact hMax i hi q hq hpq hqi\n\n/-- A realized profile extends to one with an inclusion-maximal infinite mask.\nEvery coordinate selected by the original mask is retained. -/\ntheorem extend_to_maximal_profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p₀ : Fin d → Option Nat)\n    (h₀ : Profile R x p₀) :\n    ∃ p, Extends p₀ p ∧ MaximalProfile R x p := by\n  obtain ⟨p,hp,h₀p,hMax⟩ :=\n    extend_list R x (List.ofFn (fun i : Fin d => i)) p₀ h₀\n  refine ⟨p,h₀p,hp,?_⟩\n  intro q hq hpq i hqi\n  exact hMax i (List.mem_ofFn.mpr ⟨i,rfl⟩) q hq hpq hqi\n\n/-- Every downward cofinal family has a maximal simultaneous profile. -/\ntheorem exists_maximal_profile (d : Nat) (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (hDown : Downward R) (hLive : Live R) :\n    ∃ p, MaximalProfile R x p := by\n  obtain ⟨p₀,h₀⟩ := live_vector_profile d R x hDown hLive\n  obtain ⟨p,h₀p,hp⟩ := extend_to_maximal_profile R x p₀ h₀\n  exact ⟨p,hp⟩\n\nprivate theorem profile_forced_none {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) (i : Fin d)\n    (hp : Profile R x p)\n    (hForced : ∀ K n, R K n → K ≤ x n i) : p i = none := by\n  cases hpi : p i with\n  | none => rfl\n  | some a =>\n      obtain ⟨n,hn,hR,hMatch⟩ := hp (a+1)\n      have hFixed : x n i = a := by\n        simpa only [hpi,coordinateMatch] using hMatch i\n      have hLarge : a+1 ≤ x n i := hForced (a+1) n hR\n      omega\n\n/-- Across all realized profiles retaining a maximal infinite mask, every\nfinite value at a fixed coordinate has one uniform bound. -/\ntheorem maximal_profile_coordinate_bound {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) (i : Fin d) :\n    ∃ B, ∀ q, Profile R x q → Extends p q →\n      ∀ a, q i = some a → a ≤ B := by\n  classical\n  by_cases hpi : p i = none\n  · refine ⟨0,?_⟩\n    intro q hq hpq a hqa\n    have hqi : q i = none := hpq i hpi\n    rw [hqa] at hqi\n    contradiction\n  · apply Classical.byContradiction\n    intro hNo\n    have hUnbounded : ∀ K, ∃ q, Profile R x q ∧ Extends p q ∧\n        ∃ a, q i = some a ∧ K < a := by\n      intro K\n      apply Classical.byContradiction\n      intro hBad\n      apply hNo\n      refine ⟨K,?_⟩\n      intro q hq hpq a hqa\n      by_cases hLe : a ≤ K\n      · exact hLe\n      · have hLt : K < a := by omega\n        exact False.elim (hBad ⟨q,hq,hpq,a,hqa,hLt⟩)\n    let S : Nat → Nat → Prop := fun K n =>\n      R K n ∧ (∀ j, p j = none → K ≤ x n j) ∧ K ≤ x n i\n    have hSDown : Downward S := by\n      intro A B n hAB h\n      refine ⟨hDown A B n hAB h.1,?_,Nat.le_trans hAB h.2.2⟩\n      intro j hj\n      exact Nat.le_trans hAB (h.2.1 j hj)\n    have hSLive : Live S := by\n      intro K\n      obtain ⟨q,hq,hpq,a,hqa,hKa⟩ := hUnbounded K\n      obtain ⟨n,hn,hR,hMatch⟩ := hq K\n      refine ⟨n,hn,hR,?_,?_⟩\n      · intro j hj\n        have hqj : q j = none := hpq j hj\n        simpa only [hqj,coordinateMatch] using hMatch j\n      · have hFixed : x n i = a := by\n          simpa only [hqa,coordinateMatch] using hMatch i\n        omega\n    obtain ⟨r,hr⟩ := live_vector_profile d S x hSDown hSLive\n    have hrR : Profile R x r := by\n      intro K\n      obtain ⟨n,hn,hS,hMatch⟩ := hr K\n      exact ⟨n,hn,hS.1,hMatch⟩\n    have hpr : Extends p r := by\n      intro j hj\n      exact profile_forced_none S x r j hr\n        (fun K n h => h.2.1 j hj)\n    have hri : r i = none :=\n      profile_forced_none S x r i hr (fun K n h => h.2.2)\n    exact hpi (hp.2 r hrR hpr i hri)\n\n/-- The finite-coordinate bounds can be chosen jointly for the entire\nfinite coordinate set. The same bounds apply to every compatible profile. -/\ntheorem maximal_profile_bounds {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ bounds : Fin d → Nat, ∀ q, Profile R x q → Extends p q →\n      ∀ i a, q i = some a → a ≤ bounds i := by\n  classical\n  have hBounds := fun i => maximal_profile_coordinate_bound R x p hDown hp i\n  let bounds : Fin d → Nat := fun i => Classical.choose (hBounds i)\n  refine ⟨bounds,?_⟩\n  intro q hq hpq i a hqa\n  exact Classical.choose_spec (hBounds i) q hq hpq a hqa\n\ndef profileBox : (d : Nat) → (Fin d → Nat) → List (Fin d → Option Nat)\n  | 0, _ => [fun i => Fin.elim0 i]\n  | d+1, bounds =>\n      (none :: (List.range (bounds 0+1)).map some).flatMap\n        (fun o => (profileBox d (fun i => bounds i.succ)).map\n          (fun p => Fin.cases o p))\n\nprivate theorem mem_profileBox (d : Nat) (bounds : Fin d → Nat)\n    (q : Fin d → Option Nat)\n    (hq : ∀ i a, q i = some a → a ≤ bounds i) :\n    q ∈ profileBox d bounds := by\n  induction d with\n  | zero =>\n      have hq0 : q = (fun i : Fin 0 => Fin.elim0 i) := by\n        funext i\n        exact Fin.elim0 i\n      rw [hq0]\n      exact List.mem_cons_self\n  | succ d ih =>\n      have hTail : (fun i : Fin d => q i.succ) ∈\n          profileBox d (fun i => bounds i.succ) :=\n        ih (fun i => bounds i.succ) (fun i => q i.succ)\n          (fun i a h => hq i.succ a h)\n      have hHead : q 0 ∈ none :: (List.range (bounds 0+1)).map some := by\n        cases ho : q 0 with\n        | none => exact List.mem_cons_self\n        | some a =>\n            apply List.mem_cons_of_mem\n            apply List.mem_map.mpr\n            refine ⟨a,List.mem_range.mpr ?_,rfl⟩\n            have hBound : a ≤ bounds 0 := hq 0 a ho\n            omega\n      have hEta : Fin.cases (q 0) (fun i : Fin d => q i.succ) = q := by\n        funext i\n        exact Fin.cases rfl (fun j => rfl) i\n      change q ∈ (none :: (List.range (bounds 0+1)).map some).flatMap\n        (fun o => (profileBox d (fun i => bounds i.succ)).map\n          (fun p => Fin.cases o p))\n      exact List.mem_flatMap.mpr\n        ⟨q 0,hHead,List.mem_map.mpr\n          ⟨(fun i : Fin d => q i.succ),hTail,hEta⟩⟩\n\n/-- A maximal infinite mask admits only finitely many realized profiles.\nFinite coordinates and all infinite-coordinate positions are retained. -/\ntheorem maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, Profile R x q → Extends p q → q ∈ profiles := by\n  obtain ⟨bounds,hBounds⟩ := maximal_profile_bounds R x p hDown hp\n  refine ⟨profileBox d bounds,?_⟩\n  intro q hq hpq\n  exact mem_profileBox d bounds q (hBounds q hq hpq)\n\n#print axioms extend_to_maximal_profile\n#print axioms exists_maximal_profile\n#print axioms maximal_profile_coordinate_bound\n#print axioms maximal_profile_bounds\n#print axioms maximal_profiles_finite\nend N152CarrySeparation.CarrySwitchCofinalMaximal\n"
+    }
+  ],
+  "qualification_authority": {
+    "original_guard18_cache": {
+      "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+      "bytes": 388477,
+      "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+    },
+    "original_guard18_adoption": {
+      "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+      "bytes": 27997,
+      "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+    },
+    "external_public_type_credit_added": 0
+  },
+  "checker": {
+    "git_blob": "7d212d36c57629aef87d523622da782148b541c7",
+    "bytes": 3362,
+    "sha256": "fca9925548b98b54a5460648d7b12be9ae83c6c97378e350b45d4eee14dbbbf3"
+  },
+  "checks": {
+    "git_blob": "e8010e7873ae77b5aa02172e71f22939564e7dc9",
+    "bytes": 3865,
+    "sha256": "81ca0da070817b9ba8b49401ec6403d4360f7c857d15bad5a99ddbc5d9e7fa9d"
+  },
+  "scope": {
+    "new": "A finite union over all masks yields a catalogue covering all maximal profiles; a dependent finite control union 和 exact realization filter retain every finite coordinate.",
+    "not_proved": [
+      "Physical successor map",
+      "Actual-profile predecessor lifting",
+      "Rank retention under the original step",
+      "Periodic original controls",
+      "Unconditional low-switch bound",
+      "P196"
+    ]
+  },
+  "counts": {
+    "declarations": 5,
+    "public_types": 3,
+    "private_helpers": 2,
+    "ordered_audits": 3,
+    "provider_modules": 2,
+    "whole_closure_modules": 3,
+    "full_project_contracts": 6
+  },
+  "execution": {
+    "source_invocations": 0,
+    "provider_invocations": 0,
+    "imported_type_invocations": 0
+  },
+  "measured_repair": {
+    "original_api": {
+      "git_blob": "ef09f41b08af2985fb9ed6a418f3473342ea1315"
+    },
+    "inverse": {
+      "git_blob": "a3abffc8a5bf137700a659c2a571fa098ef5924e",
+      "bytes": 1581,
+      "sha256": "26d072474ca4f7dc2c61ebc97966a0d86f811fdc5e3b6ec3c8ecae7127f76ace"
+    },
+    "original_source": {
+      "git_blob": "a7f4b79505d2f1e890231da441592c3abbc48319",
+      "bytes": 5564,
+      "sha256": "812f0fb8619954cfe13494326b93fc27d6c5fc9d365262380d9480ca61320a2a"
+    },
+    "original_result": "WHOLE_SOURCE_REJECTED_NO_OBJECT_OR_TYPE_CREDIT",
+    "original_run": 53028590252,
+    "original_job": 164199125001,
+    "old_driver_was_not_invoked": true,
+    "repair_scope": "Private mem_masks list expected-type annotation only; all statements/public proofs/imports/driver unchanged."
+  }
+}
