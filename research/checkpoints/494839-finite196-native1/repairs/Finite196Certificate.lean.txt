@@ -1,0 +1,132 @@
+import P196.CarrySwitchOriginalSuppliedPeriodicTail
+import P196.CarrySwitchOriginalContactForward
+import P196.CarrySwitchOriginalPeriodicSafety
+
+/-! A finite supplied-period certificate for the original decimal196 definition.
+
+The hypotheses specify one actual starting row, a positive full-Candidate
+return, coordinatewise stock dominance on the finite initial stock list,
+the first p original BadWord tests, and the inclusive numeric prefix through n.
+There is no cofinal actuality, low-switch, greatest-profile, or assumed
+all-coordinate sign premise. No such finite certificate is constructed here.
+
+The finite-dominance argument is a local adaptation of the current
+FinitePeriodCertificate0b28 proof, using the supplied-window theorem without
+its former cofinal premise. The BadWord phase and numeric-index compositions
+are credited adaptations of PeriodicSafety7121's public proof bodies.
+All physical stock-step, reserve induction, and original BadWord equivalence
+are reused through public declarations; no private supplier body is copied.
+SOURCE_ONLY_NOT_COMPILED; outside fixed Guard38. -/
+namespace N152CarrySeparation.CarrySwitchOriginalFinite196Certificate
+
+open N152CarrySeparation.CarrySwitchPhysicalEvolution (rows fullWidth)
+open N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage (stockLengths)
+open N152CarrySeparation.CarrySwitchStockCycleReturns
+  (actualStock cycleStockShift profile_cycle_phase)
+open N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail
+  (supplied_window_stock_phases supplied_nondepleting_tail)
+open N152CarrySeparation.CarrySwitchOriginalContactForward
+  (supplied_reserve_forward_window)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicSafety (realizes_bad_iff)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Finite original-row and finite numeric checks suffice for the unchanged
+literal decimal196 conjecture. Every phase and stock comparison keeps n. -/
+theorem decimal196_of_finite_period_certificate
+    (d q : Nat → Nat) (L threshold : Nat)
+    (hCanonical : DecimalDigits.Canonical 196 d L)
+    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate)
+    (p : Nat) (hp : 0<p)
+    (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)
+    (hDominates : ∀ i : Nat,
+      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →
+      actualStock q L c n 0 i≤actualStock q L c n p i)
+    (hPrefix : ∀ j : Nat, j≤n →
+      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))
+    (hFinite : ∀ r : Nat, r<p →
+      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :
+    Lychrel196.Decimal196Conjecture := by
+  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by
+    change 3+2*p=2*p+3
+    exact Nat.add_comm 3 (2*p)
+  have hWindow :
+      ∀ j, j≤p →
+        Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) :=
+    supplied_reserve_forward_window q L threshold ha c 3 p n
+      (by simpa only [hReserve] using hStart)
+  have hEndpoint (i : Nat) :
+      actualStock q L c n p i =
+        actualStock q L c n 0 i+cycleStockShift c p i := by
+    have h := (supplied_window_stock_phases
+      q L threshold ha c p hp hReturn n p hWindow
+      0 1 (by omega)).2 i
+    simpa only [Nat.mul_one,Nat.zero_add,Int.natCast_one,Int.one_mul] using h
+  have hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i := by
+    intro i
+    have hLe : actualStock q L c n 0 i≤actualStock q L c n p i := by
+      by_cases hi :
+          i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length
+      · exact hDominates i hi
+      · have hZero : actualStock q L c n 0 i=0 := by
+          change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)
+            (actualRuns q L n)).getD i 0)=0
+          simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hi] <;> rfl
+        rw [hZero]
+        unfold actualStock
+        exact Int.ofNat_nonneg _
+    have hStep := hEndpoint i
+    omega
+  obtain ⟨_,hTail,_⟩ := supplied_nondepleting_tail
+    q L threshold ha c p hp hReturn hNonnegative n hStart
+  have hSafeTail (j : Nat) :
+      ¬ FoldedDecimal.BadWord (fullWidth q L (n+j)) (rows q L (n+j)) := by
+    intro hb
+    have hPhase : iterate profileSuccessor j c =
+        iterate profileSuccessor (j%p) c := by
+      have h := profile_cycle_phase c p hReturn (j%p) (j/p)
+      rw [Nat.mod_add_div] at h
+      exact h
+    have hAt := realizes_bad_iff q L threshold ha
+      (iterate profileSuccessor j c) 3 (n+j) (hTail j)
+    have hFirst := realizes_bad_iff q L threshold ha
+      (iterate profileSuccessor (j%p) c) 3 (n+j%p) (hTail (j%p))
+    rw [hPhase] at hAt
+    exact hFinite (j%p) (Nat.mod_lt j hp) ((hAt.trans hFirst.symm).mp hb)
+  change Lychrel196.IsLychrel 196
+  intro k
+  by_cases hk : k≤n
+  · exact hPrefix k hk
+  · cases k with
+    | zero => omega
+    | succ j =>
+        have hnj : n≤j := by omega
+        have hSafe : ¬ FoldedDecimal.BadWord
+            (fullWidth q L j) (rows q L j) := by
+          simpa only [Nat.add_sub_of_le hnj] using hSafeTail (j-n)
+        obtain ⟨e,he,hRep⟩ :=
+          OverflowCarryNormalization.iterPairs_representation
+            196 d q L j hCanonical hColumns
+        have hRepresented : FoldedDecimal.RepresentedBy
+            (fun W Q => ¬ FoldedDecimal.BadWord W Q)
+            (Lychrel196.orbit 196 j) :=
+          ⟨fullWidth q L j,rows q L j,e,he,hRep,hSafe⟩
+        exact FoldedDecimal.representedBy_next_not_palindrome
+          (fun W Q => ¬ FoldedDecimal.BadWord W Q)
+          (fun _ _ h => h) (Lychrel196.orbit 196 j) hRepresented
+
+#print axioms decimal196_of_finite_period_certificate
+
+end N152CarrySeparation.CarrySwitchOriginalFinite196Certificate
