@@ -1,0 +1,6 @@
+import P196.Original196Sample266NoPredecessor
+
+#print axioms Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor
+
+#print axioms Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate
+

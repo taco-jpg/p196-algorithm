@@ -1,0 +1,167 @@
+{
+  "schema": "B581_SAMPLE266_NO_PREDECESSOR_AUTHOR_V1",
+  "selected_source": {
+    "module": "P196.Original196Sample266NoPredecessor",
+    "identity": {
+      "bytes": 6403,
+      "sha256": "a96f08a3f2bf7861e71b0b227cad1b4f1d9062039ae4831361d80f308de314db",
+      "git_blob": "e272cf21ca796d820940b6780064a1cd668880af"
+    },
+    "full_text": "import P196.Agent107FoldedTransducer.Agent107TransducerDefs\n\n/-!\nA concrete saved current-mask alias has no predecessor under the original\nfolded decimal map.  This is the eleven-pair, no-center word from sample 266.\nIt is not an assertion that a selected numeric realization belongs to the\n196 orbit.  The obstruction is the exact mismatch of the two center carries.\n-/\n\nnamespace Agent107.FoldedTransducer.Sample266NoPredecessor\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\n\ndef sample266 : Word :=\n  ⟨[13, 6, 12, 11, 15, 11, 15, 16, 3, 12, 5], none⟩\n\nprivate def forcedLow (i : Nat) : Nat :=\n  [0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0].getD i 0\n\nprivate def forcedHigh (i : Nat) : Nat :=\n  [0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1].getD i 0\n\n/-- All finite scalar assignments for the fixed eleven output symbols. -/\nprivate theorem fixed_inverse_table :\n    ∀ (i : Fin 11) (x : Fin 19) (b : Fin 2),\n      (x.val + b.val) / 10 = forcedHigh i.val →\n      (x.val + forcedLow i.val) % 10 + (x.val + b.val) % 10 =\n        sample266.pairs.getD i.val 0 →\n      (x.val + forcedLow i.val) / 10 = forcedLow (i.val + 1) ∧\n        b.val = forcedHigh (i.val + 1) := by\n  decide\n\nprivate theorem fixed_inverse_step (i x b : Nat)\n    (hi : i < 11) (hx : x ≤ 18) (hb : b ≤ 1)\n    (hHigh : (x + b) / 10 = forcedHigh i)\n    (hEmit : (x + forcedLow i) % 10 + (x + b) % 10 =\n      sample266.pairs.getD i 0) :\n    (x + forcedLow i) / 10 = forcedLow (i + 1) ∧\n      b = forcedHigh (i + 1) := by\n  exact fixed_inverse_table ⟨i, hi⟩ ⟨x, by omega⟩ ⟨b, by omega⟩ hHigh hEmit\n\nprivate theorem fixed_output_width (W : Nat) (r : Nat → Nat)\n    (h : foldPrefix W r = sample266) : W = 22 := by\n  have hp := congrArg (fun w : Word => w.pairs.length) h\n  change (List.ofFn (fun i : Fin (W / 2) => r i.val)).length = 11 at hp\n  simp only [List.length_ofFn] at hp\n  have hc := congrArg Word.center h\n  change inputCenter W r = none at hc\n  have he : W % 2 = 0 := by\n    by_cases he : W % 2 = 0\n    · exact he\n    · have hh : (some (r (W / 2)) : Option Nat) = none := by\n        simpa only [inputCenter, if_neg he] using hc\n      cases hh\n  have hm := Nat.mod_add_div W 2\n  omega\n\nprivate theorem fixed_output_symbol (W : Nat) (r : Nat → Nat)\n    (h : foldPrefix W r = sample266) (i : Nat) (hi : i < 11) :\n    r i = sample266.pairs.getD i 0 := by\n  have hw := fixed_output_width W r h\n  have hi' : i < W / 2 := by omega\n  have hv := congrArg (fun w : Word => w.pairs.getD i 0) h\n  change (List.ofFn (fun j : Fin (W / 2) => r j.val)).getD i 0 =\n    sample266.pairs.getD i 0 at hv\n  simpa only [List.getD_eq_getElem?_getD, List.getElem?_ofFn,\n    dif_pos hi', Option.getD_some] using hv\n\n/-- The literal saved alias is outside the image of every admissible original\nstep, including every possible overflow and every possible source width. -/\ntheorem sample266_no_original_predecessor\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :\n    foldPrefix (nextWidth q L) (nextColumns q L) ≠ sample266 := by\n  intro heq\n  have hBound : ∀ i, i < L → q i ≤ 18 := ha.2.2.1\n  have hSym : ∀ i, i < L → q i = q (L - 1 - i) := ha.2.2.2.1\n  have hWidth := fixed_output_width (nextWidth q L) (nextColumns q L) heq\n  have hHead := fixed_output_symbol (nextWidth q L) (nextColumns q L)\n    heq 0 (by decide)\n  change nextColumns q L 0 = 13 at hHead\n  have hCarryBound : carry q L ≤ 1 := carry_bounded q L hBound L (by omega)\n  have hNoOverflow : carry q L = 0 := by\n    by_cases hZero : carry q L = 0\n    · exact hZero\n    · have hOne : carry q L = 1 := by omega\n      have ho := next_column_overflow_outer q L ha.1 hOne\n      have hcOne : carry q 1 = q 0 / 10 := by\n        simp only [carry, Nat.add_zero]\n      rw [hHead, hcOne] at ho\n      have hm := Nat.mod_lt (q 0) (by decide : 0 < 10)\n      have hd := Nat.mod_add_div (q 0) 10\n      omega\n  have hL : L = 22 := by\n    simpa only [nextWidth, if_pos hNoOverflow] using hWidth\n  subst L\n  have hCarries : ∀ i, i ≤ 11 →\n      carry q i = forcedLow i ∧ carry q (22 - i) = forcedHigh i := by\n    intro i\n    induction i with\n    | zero =>\n        intro _\n        constructor\n        · rfl\n        · change carry q 22 = 0\n          exact hNoOverflow\n    | succ i ih =>\n        intro hi\n        have hi11 : i < 11 := by omega\n        have hi22 : i < 22 := by omega\n        obtain ⟨hLow, hHigh⟩ := ih (by omega)\n        have hb : carry q (22 - 1 - i) ≤ 1 :=\n          carry_bounded q 22 hBound (22 - 1 - i) (by omega)\n        have ht := folded_carry_transition q 22 i hi22 hSym\n        have he := folded_emission_no_overflow q 22 i hi22 hSym hNoOverflow\n        have hy := fixed_output_symbol (nextWidth q 22) (nextColumns q 22)\n          heq i hi11\n        have hRight : (q i + carry q (22 - 1 - i)) / 10 = forcedHigh i :=\n          ht.2.symm.trans hHigh\n        have hOutput :\n            (q i + forcedLow i) % 10 + (q i + carry q (22 - 1 - i)) % 10 =\n              sample266.pairs.getD i 0 := by\n          rw [← hLow]\n          exact he.symm.trans hy\n        have hs := fixed_inverse_step i (q i) (carry q (22 - 1 - i))\n          hi11 (hBound i hi22) hb hRight hOutput\n        constructor\n        · calc\n            carry q (i + 1) = (q i + carry q i) / 10 := ht.1\n            _ = (q i + forcedLow i) / 10 := by rw [hLow]\n            _ = forcedLow (i + 1) := hs.1\n        · have hind : 22 - (i + 1) = 22 - 1 - i := by omega\n          exact (congrArg (carry q) hind).trans hs.2\n  have hm := hCarries 11 (by decide)\n  have hZero : carry q 11 = 0 := hm.1\n  have hOne : carry q 11 = 1 := hm.2\n  omega\n\n/-- No positive exact folded iterate of any admissible source is sample 266.\nThe existing original numeric representation theorem identifies this same\niterPairs trajectory with each canonical decimal orbit. -/\ntheorem sample266_ne_positive_iterate\n    (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    foldPrefix (iterPairs q L (k + 1)).1 (iterPairs q L (k + 1)).2 ≠ sample266 := by\n  change foldPrefix\n    (nextWidth (iterPairs q L k).2 (iterPairs q L k).1)\n    (nextColumns (iterPairs q L k).2 (iterPairs q L k).1) ≠ sample266\n  exact sample266_no_original_predecessor\n    (iterPairs q L k).1 (iterPairs q L k).2\n    (CarryHistory.iterPairs_admissible q L k ha)\n\n#print axioms sample266_no_original_predecessor\n#print axioms sample266_ne_positive_iterate\n\nend Agent107.FoldedTransducer.Sample266NoPredecessor\n",
+    "status": "SOURCE_ONLY; distinct review and native compilation pending",
+    "direct_imports": [
+      "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+    ],
+    "ordered_audits": [
+      "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor",
+      "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate"
+    ]
+  },
+  "complete_api": {
+    "bytes": 1322813,
+    "sha256": "f32e676b4745e58a1dcbdbc2b329a613b8ce0678e241a57af2f1124a0c502966",
+    "git_blob": "ef6c3d365b2f47551c1d0d429e6c87f62b862667"
+  },
+  "mandatory_complete_route": {
+    "bytes": 1449,
+    "sha256": "817a311f70636554d163baae32d3bfc06f06b1d9ba8fe052b48d4f18fb2353f6",
+    "git_blob": "58a7b1366c869615d5ba6b43dd721a8dfe8cb34a"
+  },
+  "checks": {
+    "bytes": 35151,
+    "sha256": "67ab2467d0bb651e0eb09213097829b40d56910baa225a12d411465b5c147edd",
+    "git_blob": "a60198fe97df035356dc8150c0a0882f02286efe"
+  },
+  "finite_diagnostic": {
+    "bytes": 1742,
+    "sha256": "a9b7c8a80eec9c58485115c398e9feebd50d1027fde3fbce674dce6441e3490c",
+    "git_blob": "e9f422b53bece026377b5284317406c5141320c7"
+  },
+  "status": "Source and all packet leaves are immutable/read back; distinct peer and native Lean execution remain pending.",
+  "precise_result": "The fixed saved word is outside the image of every admissible original FoldedDecimal.nextColumns/nextWidth step. Consequently no positive exact iterPairs trajectory from an admissible source equals it.",
+  "proof_review": [
+    {
+      "topic": "Original object",
+      "finding": "sample266 is exactly the saved eleven-pair, no-center word. It is not a freely chosen numeric realization."
+    },
+    {
+      "topic": "All widths",
+      "finding": "Word equality fixes pair count11 and absent center; the output width is22."
+    },
+    {
+      "topic": "Overflow",
+      "finding": "The original outer-column identity with output13 contradicts remainder<10. The original carry bound exhausts overflow0/1; no overflow case is omitted."
+    },
+    {
+      "topic": "Finite local relation",
+      "finding": "Ordinary Lean decide checks the closed Fin11 × Fin19 × Fin2 implication. Independent JavaScript evaluation checks all418 assignments and exactly one consistent local source pair at each cell."
+    },
+    {
+      "topic": "Whole word",
+      "finding": "The induction uses original folded_carry_transition and folded_emission_no_overflow on the SAME q. It does not choose unrelated local representatives between cells."
+    },
+    {
+      "topic": "Literal center",
+      "finding": "At cell11, both sides refer to carry q11. The table forces its values0 and1, so the exact whole source cannot exist."
+    },
+    {
+      "topic": "Positive iterates",
+      "finding": "The second public body applies the concrete nonimage theorem to the exact previous iterPairs state using existing CarryHistory.iterPairs_admissible. No new recurrence or unproved orbit assumption is introduced."
+    },
+    {
+      "topic": "Numeric correspondence",
+      "finding": "The complete existing OverflowCarryNormalization.iterPairs_representation contract is captured. It relates this exact trajectory to a canonical decimal orbit; it is not reproved here."
+    },
+    {
+      "topic": "Finite-image observer boundary",
+      "finding": "A sound exact original-image recognizer must reject this word. No public Image481 acceptance-soundness theorem is held, so no formal Image481 rejection or complete CountEscape result is claimed."
+    },
+    {
+      "topic": "Preentry correction",
+      "finding": "Only an if-reduction tactic name was changed in the unentered predecessor. All public statements, finite data and audits are unchanged. No compiler failure is attributed to either source."
+    }
+  ],
+  "counts": {
+    "new_theorem_bodies": 6,
+    "new_public_theorem_bodies": 2,
+    "definitions": 3,
+    "audits": 2,
+    "project_owners": 2,
+    "project_contracts": 14,
+    "standard_owners": 13,
+    "standard_contracts": 7,
+    "project_nodes": 3,
+    "accepted_prerequisites": 2,
+    "author_checks": 479,
+    "failed_checks": 0
+  },
+  "source_history": {
+    "predecessor": {
+      "bytes": 6405,
+      "sha256": "d127815da101c984bac5efd951b728408c4295a98198459afef8c87fe9962957",
+      "git_blob": "7ab5e25eb05a97b3861ec77fc4351dfbd4fb7166"
+    },
+    "exact_preventive_delta": {
+      "bytes": 866,
+      "sha256": "c9ab555572400fac6a8e7841d32271713bf7a3fd97992c1f7a8223dafead19d9",
+      "git_blob": "33ceda7ed50f33272531cd0c750667e57b6a5e46"
+    }
+  },
+  "dependency_scope": {
+    "direct_imports": [
+      "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+    ],
+    "selected_accepted_pairs": [
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "imports": [
+          "Std"
+        ]
+      },
+      {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      }
+    ],
+    "qualification": "Exact retained77-provider authority is embedded. Raw binary objects were not acquired. Two referenced standalone qualification-digest requests returned404 and were not retried; the full original authority remains intact."
+  },
+  "execution": {
+    "native": 0,
+    "compiler": 0,
+    "checker": 0,
+    "source_entries": 0,
+    "ref_mutations": 0,
+    "original_job_log_requests": 0,
+    "original_artifact_requests": 0,
+    "legacy_provider_replays": 0
+  },
+  "nonclaims": [
+    "No Decimal196Conjecture proof.",
+    "No safe DFA or CountEscape witness.",
+    "No repeated100-step probe.",
+    "No original-orbit membership for the saved alias.",
+    "No empirical performance or native-acceptance claim."
+  ]
+}
