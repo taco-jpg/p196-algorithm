@@ -20,6 +20,7 @@ theorem phase_eq_F (s : Nat) (hn : s≠9) : P196.Agent3.phase s=F s := by
 
 theorem F_regular (s : Nat) (hs : s≤18) (hn : s≠9) :
     F s≤18 ∧ F s≠9 ∧ F s%2=0 := by
+  have _ := hn
   unfold F base kap
   split <;> omega
 
