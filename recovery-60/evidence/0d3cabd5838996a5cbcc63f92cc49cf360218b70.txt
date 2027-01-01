@@ -1,0 +1,216 @@
+return function(H,T,interfaceRaw,rawByRole){
+"use strict";
+const need=(v,m)=>{if(!v)throw Error(m);};
+function strict(raw,maximum=100663296){
+ need(typeof raw==="string"&&raw.length<=maximum,"Bounded complete JSON input");let i=0;
+ const ws=()=>{while(i<raw.length&&/[ \t\r\n]/.test(raw[i]))i++;};
+ function string(){const start=i++;let escaped=false;while(i<raw.length){const c=raw[i++];if(!escaped&&c==='"')return JSON.parse(raw.slice(start,i));if(!escaped&&c==="\\")escaped=true;else escaped=false;}throw Error("Unclosed JSON string");}
+ function value(){ws();const c=raw[i];
+  if(c==='"')return string();
+  if(c==="{"){i++;ws();const o=Object.create(null),keys=new Set();if(raw[i]==="}"){i++;return o;}while(true){ws();need(raw[i]==='"',"JSON object key");const k=string();need(!keys.has(k),"No duplicate JSON key");keys.add(k);ws();need(raw[i++]===":","JSON object colon");o[k]=value();ws();const end=raw[i++];if(end==="}")return o;need(end===",","JSON object separator");}}
+  if(c==="["){i++;ws();const out=[];if(raw[i]==="]"){i++;return out;}while(true){out.push(value());ws();const end=raw[i++];if(end==="]")return out;need(end===",","JSON array separator");}}
+  for(const [word,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+word.length)===word){i+=word.length;return v;}
+  const m=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(i));
+  need(m&&!/[.eE]/.test(m[0])&&m[0]!=="-0"&&Number.isSafeInteger(Number(m[0])),"Finite exact JSON integer");
+  i+=m[0].length;return Number(m[0]);
+ }
+ const result=value();ws();need(i===raw.length,"Whole JSON input without suffix");return result;
+}
+function same(a,b){if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));}
+function pin(v,label){need(v&&typeof v==="object"&&!Array.isArray(v)&&same(Object.keys(v).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&typeof v.git_blob==="string"&&/^[0-9a-f]{40}$/.test(v.git_blob)&&typeof v.sha256==="string"&&/^[0-9a-f]{64}$/.test(v.sha256),label);return v;}
+
+const I=strict(interfaceRaw,8388608);
+need(I.schema==="p196.exact-final-path-capacity.render-interface.v1"&&I.Root_input===null&&I.activation===null,"Inert capacity interface");
+need(I.base.tracked_paths===124129&&I.base.target.commit==="5518c0d50beba086a443b3970cd4ec26315ba402"&&I.base.target.tree==="8455ca0d7d8f756bdab262949eb78062acfc4b47","Exact known adopted base");
+need(I.anchor.tracked_paths===128739&&I.anchor.target.commit==="7aa8aa8d720d118338eb906f74332994728deb3e"&&I.anchor.target.tree==="977fe7611239328561cc9c28f61bb6cc60be4371"&&I.anchor.actual.git_blob==="d301591341758839096fe902ffc826c9c9cdf773","Exact known current anchor");
+const roleNames=Object.keys(I.before_sources).sort();
+need(same(Object.keys(rawByRole).sort(),roleNames),"Exact complete source role domain");
+for(const role of roleNames)need(typeof rawByRole[role]==="string"&&same(H.pin(rawByRole[role]),pin(I.before_sources[role],"Exact before-source pin")),"Whole before-source "+role);
+const profile=strict(rawByRole.profile),config=strict(rawByRole.config),plan=strict(rawByRole.plan);
+need(profile.tracked_paths===124129&&same(profile.target,I.base.target)&&same(profile.physical_adoption,I.base.physical_adoption),"Literal adopted base profile");
+need(same(config.commands,I.original_commands)&&config.commands.length===39&&plan.limits.tracked_paths===124129,"Literal thirty-nine commands and old plan");
+const BLOB=100663296,EVIDENCE=2147483648,DIRS=200000;
+const hex=x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x);
+const integer=(x,label)=>{need(Number.isSafeInteger(x)&&x>=0,label);return x;};
+function keys(x,expected,label){need(x&&typeof x==="object"&&!Array.isArray(x)&&same(Object.keys(x).sort(),expected.slice().sort()),label);}
+function target(x){keys(x,["commit","tree"],"Exact target fields");need(hex(x.commit)&&hex(x.tree),"Exact target identities");return x;}
+function pathName(x){
+ need(typeof x==="string"&&x!==""&&x!=="."&&x!==".."&&!/[\/\\\u0000-\u001f\u007f]/.test(x)&&H.utf8(x).length<=255,"Exact safe native tree name");
+ for(const c of x)need(c.codePointAt(0)<0xd800||c.codePointAt(0)>0xdfff,"Exact Unicode native tree name");
+ return x;
+}
+function nativeDifference(before,after,trees,shared){
+ need((before===null||hex(before))&&(after===null||hex(after)),"Exact native roots");
+ const used=shared||new Set(),verified=new Map(),operations=[],active=new Set();
+ function read(sha){
+  need(Object.prototype.hasOwnProperty.call(trees,sha),"Complete selected native provider");
+  used.add(sha);need(used.size<=DIRS,"Unchanged finite native provider bound");
+  if(verified.has(sha))return verified.get(sha);
+  const entries=trees[sha];need(Array.isArray(entries),"Whole native tree entries");
+  const names=new Set(),map=new Map();
+  for(const e of entries){
+   keys(e,["path","mode","type","sha"],"Exact native tuple fields");pathName(e.path);
+   need(!names.has(e.path)&&hex(e.sha),"Unique complete native tuple");names.add(e.path);
+   need((e.mode==="040000"&&e.type==="tree")||((e.mode==="100644"||e.mode==="100755")&&e.type==="blob"),"Unchanged supported regular-file domain");
+   map.set(e.path,e);
+  }
+  need(T(H,entries).sha===sha,"Native provider hash");verified.set(sha,map);return map;
+ }
+ function walk(a,b,prefix,depth){
+  need(depth<=64,"Unchanged path-depth bound");if(a===b)return;
+  const key=String(a)+"|"+String(b);need(!active.has(key),"Acyclic native tree traversal");active.add(key);
+  const aa=a===null?new Map():read(a),bb=b===null?new Map():read(b);
+  const names=[...new Set([...aa.keys(),...bb.keys()])].sort();
+  for(const name of names){
+   const x=aa.get(name)||null,y=bb.get(name)||null,path=prefix?prefix+"/"+name:name;
+   need(H.utf8(path).length<=4096&&path.split("/").length<=64,"Unchanged full-path byte/depth bound");
+   if(x&&y&&same(x,y))continue;
+   if(x&&x.type==="tree"&&y&&y.type==="tree")walk(x.sha,y.sha,path,depth+1);
+   else{
+    if(x&&x.type==="tree")walk(x.sha,null,path,depth+1);
+    if(y&&y.type==="tree")walk(null,y.sha,path,depth+1);
+    if(x&&x.type==="blob"&&y&&y.type==="blob")operations.push({operation:"M",path,before:{mode:x.mode,type:x.type,git_blob:x.sha},after:{mode:y.mode,type:y.type,git_blob:y.sha}});
+    else{
+     if(x&&x.type==="blob")operations.push({operation:"D",path,before:{mode:x.mode,type:x.type,git_blob:x.sha},after:null});
+     if(y&&y.type==="blob")operations.push({operation:"A",path,before:null,after:{mode:y.mode,type:y.type,git_blob:y.sha}});
+    }
+   }
+  }
+  active.delete(key);
+ }
+ walk(before,after,"",0);
+ operations.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:a.operation.localeCompare(b.operation));
+ const counts={A:0,M:0,D:0};for(const op of operations)counts[op.operation]++;
+ return {counts,delta:counts.A-counts.D,operations,used_trees:[...used].sort()};
+}
+function inspectProof(proofRaw,proofPin,evidence){
+ need(typeof proofRaw==="string"&&same(H.pin(proofRaw),pin(proofPin,"Count proof pin"))&&proofPin.bytes<=BLOB,"Whole bounded count proof");
+ const p=strict(proofRaw);
+ keys(p,["schema","repository","base","anchor","target","tracked_paths","steps","trees"],"Exact count proof fields");
+ need(p.schema==="p196.exact-final-path-capacity.native-count-proof.v1"&&p.repository===I.repository,"Exact count proof schema");
+ need(same(p.base,I.base)&&same(p.anchor,I.anchor),"Exact adopted base and known current anchor");
+ target(p.target);integer(p.tracked_paths,"Exact final path count");
+ need(Array.isArray(p.steps)&&p.steps.length>0,"Nonempty finite physical transition chain");
+ need(p.trees&&typeof p.trees==="object"&&!Array.isArray(p.trees)&&Object.keys(p.trees).length<=DIRS&&Object.keys(p.trees).every(hex),"Bounded exact native provider map");
+ const wanted=new Map(),used=new Set(),steps=[];let previous=I.base.target,count=I.base.tracked_paths,anchorSeen=false;
+ function reference(v,label){pin(v,label);need(v.bytes>0&&v.bytes<=BLOB,"Unchanged evidence object byte bound");const old=wanted.get(v.git_blob);need(!old||same(old,v),"One exact evidence identity");wanted.set(v.git_blob,v);}
+ reference(I.base.physical_adoption,"Base adoption");
+ reference(I.anchor.actual,"Known anchor actual proof");
+ for(let index=0;index<p.steps.length;index++){
+  const step=p.steps[index];keys(step,["source","target","before_count","after_count","counts","actual_proof","physical_adoption","source_proof","absence_proof"],"Exact physical step fields");
+  target(step.source);target(step.target);
+  need(same(step.source,previous)&&step.before_count===count&&Number.isSafeInteger(step.before_count),"Continuous actual source/count");
+  integer(step.after_count,"Exact step after count");keys(step.counts,["A","M","D"],"Exact physical count classes");
+  for(const key of ["A","M","D"])integer(step.counts[key],"Exact physical operation count");
+  for(const name of ["actual_proof","physical_adoption","source_proof","absence_proof"])reference(step[name],"Whole selected "+name);
+  const observed=nativeDifference(step.source.tree,step.target.tree,p.trees,used);
+  need(same(observed.counts,step.counts),"Exact native physical operation counts");
+  const after=count+observed.delta;need(Number.isSafeInteger(after)&&after>=0&&after===step.after_count,"No unmeasured path allowance");
+  steps.push({index:index+1,source:step.source,target:step.target,before_count:count,after_count:after,counts:observed.counts,operation_identity:H.pin(JSON.stringify(observed.operations,null,2)+"\n"),physical_adoption:step.physical_adoption,actual_proof:step.actual_proof,source_proof:step.source_proof,absence_proof:step.absence_proof});
+  previous=step.target;count=after;
+  if(same(previous,I.anchor.target)){need(count===I.anchor.tracked_paths,"Exact known anchor count");anchorSeen=true;}
+ }
+ need(anchorSeen&&same(previous,p.target)&&count===p.tracked_paths&&count>=I.anchor.tracked_paths,"Exact final target after actual anchor");
+ need(same([...used].sort(),Object.keys(p.trees).sort()),"No missing or unused native providers");
+ need(evidence&&typeof evidence==="object"&&!Array.isArray(evidence)&&same(Object.keys(evidence).sort(),[...wanted.keys()].sort()),"Whole exact adoption/source/absence proof domain");
+ let bytes=proofPin.bytes;
+ for(const[sha,expected]of wanted){
+  const raw=evidence[sha];need(typeof raw==="string"&&same(H.pin(raw),expected),"Whole selected provenance proof");
+  bytes+=expected.bytes;need(Number.isSafeInteger(bytes)&&bytes<=EVIDENCE,"Unchanged complete evidence bound");
+ }
+ return {schema:"p196.exact-final-path-capacity.count-result.v1",base:I.base,target:p.target,tracked_paths:count,known_anchor:I.anchor,steps,native_providers:used.size,evidence_bytes:bytes,count_proof:proofPin,last_physical_adoption:p.steps[p.steps.length-1].physical_adoption,full_map_fit:null,formatting_selection:null,origin_selection:null,native_acceptance:null};
+}
+function replace(raw,before,after,label){
+ need(typeof before==="string"&&before!==""&&raw.split(before).length===2,"Unique exact preimage "+label);
+ const at=raw.indexOf(before),value=raw.slice(0,at)+after+raw.slice(at+before.length);
+ need(value.slice(0,at)+before+value.slice(at+after.length)===raw,"Whole exact inverse "+label);
+ return {raw:value,span:{start:at,end:at+before.length,before,after}};
+}
+function replaceList(raw,replacements,label){
+ let value=raw;const spans=[];
+ for(const [before,after]of replacements){const r=replace(value,before,after,label);value=r.raw;spans.push(r.span);}
+ let inverse=value;for(let i=spans.length-1;i>=0;i--){const p=spans[i];need(inverse.slice(p.start,p.start+p.after.length)===p.after,"Inverse current span");inverse=inverse.slice(0,p.start)+p.before+inverse.slice(p.start+p.after.length);}
+ need(inverse===raw,"Complete ordered inverse");
+ return {before:H.pin(raw),after:H.pin(value),before_raw:raw,after_raw:value,spans,whole_inverse:true};
+}
+function lineObject(raw,name){
+ const start=raw.indexOf(name+" = "),end=raw.indexOf("\n",start);
+ need(start>=0&&end>start&&raw.split(name+" = ").length===2,"Unique complete pin-map line");
+ return {before:raw.slice(start,end),object:strict(raw.slice(start+name.length+3,end),8388608)};
+}
+function modelBodies(n){
+ integer(n,"Exact path capacity");need(n>=124129,"No reduction of adopted capacity");
+ const v=String(n),pairs={};
+ pairs.cli=replaceList(rawByRole.cli,[["MAX_PATHS = 124129\n","MAX_PATHS = "+v+"\n"]],"CLI capacity literal");
+ pairs.publisher=replaceList(rawByRole.publisher,[["MAX_PATHS = 124129\n","MAX_PATHS = "+v+"\n"]],"Publisher capacity literal");
+ pairs.tests=replaceList(rawByRole.tests,[["exact proposed 124129-path boundary","exact proposed "+v+"-path boundary"],["SELECTED_COUNT = 124129\n","SELECTED_COUNT = "+v+"\n"]],"Fixture count only");
+ pairs["publisher-tests"]=replaceList(rawByRole["publisher-tests"],[["self.assertEqual(P.MAX_PATHS,124129)","self.assertEqual(P.MAX_PATHS,"+v+")"]],"Publisher case41 literal");
+ return pairs;
+}
+function buildAfterimages(n,r,externallySelectedRootPin,observed){
+ const pairs=modelBodies(n),files={};
+ const names={cli:"public_manifest_binding_cli.py",publisher:"publish_public_outputs.py",tests:"test_public_path_capacity.py","publisher-tests":"test_public_outputs.py",profile:"capacity_profile.json","capacity-runner":"run_public_path_capacity_cases.py","publisher-runner":"run_public_publisher_cases.py","format-profile":"row_format_case_profile.json","format-runner":"run_optional_row_format_cases.py"};
+ for(const role of Object.keys(pairs))files[names[role]]=pairs[role].after_raw;
+ const nextProfile=JSON.parse(rawByRole.profile);
+ nextProfile.target=r.target;nextProfile.tracked_paths=n;nextProfile.previous_tracked_paths=124129;nextProfile.physical_adoption=r.physical_adoption;
+ nextProfile.selection=externallySelectedRootPin;
+ nextProfile.controls=Object.fromEntries(["cli","publisher","tests"].map(role=>[names[role],pairs[role].after]));
+ nextProfile.scope="Exactly the selected actual final count, independently derived from the complete native transition chain with zero future allowance. Both MAX_PATHS literals and existing eight-case/publisher-case41 pin closure only; every byte/process/directory bound is unchanged. No runtime, formatting, origin, publication or native grant.";
+ nextProfile.predecessor_profile=I.before_sources.profile;nextProfile.native_count_proof=r.count_proof;nextProfile.Root_review=r.root_review;
+ const profileRaw=JSON.stringify(nextProfile,null,2)+"\n";
+ pairs.profile={before:I.before_sources.profile,after:H.pin(profileRaw),before_raw:rawByRole.profile,after_raw:profileRaw,spans:[{start:0,end:rawByRole.profile.length,before:rawByRole.profile,after:profileRaw}],whole_inverse:true};
+ files[names.profile]=profileRaw;
+ const cap=lineObject(rawByRole["capacity-runner"],"FILES");
+ for(const role of ["cli","publisher","tests","profile"])cap.object[names[role]]=pairs[role].after;
+ pairs["capacity-runner"]=replaceList(rawByRole["capacity-runner"],[[cap.before,"FILES = "+JSON.stringify(cap.object)]],"Capacity runner pins only");
+ files[names["capacity-runner"]]=pairs["capacity-runner"].after_raw;
+ const pub=lineObject(rawByRole["publisher-runner"],"FILES");
+ for(const role of ["publisher","publisher-tests"])pub.object[names[role]]=pairs[role].after;
+ pairs["publisher-runner"]=replaceList(rawByRole["publisher-runner"],[[pub.before,"FILES = "+JSON.stringify(pub.object)]],"Publisher runner pins only");
+ files[names["publisher-runner"]]=pairs["publisher-runner"].after_raw;
+
+ const format=strict(rawByRole["format-profile"]),formatChanges=[];
+ for(const role of ["cli","publisher"]){
+  const name=names[role],old=format.controls[name],after=pairs[role].after;
+  need(same(old,I.before_sources[role]),"Exact row-format antecedent pin");
+  function nested(value){return JSON.stringify(value,null,2).split("\n").map((s,i)=>i?"    "+s:s).join("\n");}
+  formatChanges.push(['    "'+name+'": '+nested(old),'    "'+name+'": '+nested(after)]);
+ }
+ pairs["format-profile"]=replaceList(rawByRole["format-profile"],formatChanges,"Row-format profile pins only");
+ files[names["format-profile"]]=pairs["format-profile"].after_raw;
+ const formatRunner=lineObject(rawByRole["format-runner"],"FILES");
+ for(const role of ["cli","publisher","format-profile"])formatRunner.object[names[role]]=pairs[role].after;
+ pairs["format-runner"]=replaceList(rawByRole["format-runner"],[[formatRunner.before,"FILES = "+JSON.stringify(formatRunner.object)]],"Row-format runner pins only");
+ files[names["format-runner"]]=pairs["format-runner"].after_raw;
+ const afterPins=Object.fromEntries(Object.entries(files).map(([name,raw])=>[name,H.pin(raw)]));
+ const obligations=[];
+ for(const[name,after]of Object.entries(afterPins))obligations.push({document:"maintenance-configuration",pointer:"/control_pins/"+name,before:config.control_pins[name],after});
+ obligations.push({document:"maintenance-configuration",pointer:"/path_capacity_profile/identity",before:I.before_sources.profile,after:afterPins["capacity_profile.json"]});
+ obligations.push({document:"maintenance-configuration",pointer:"/path_capacity_profile/tracked_paths",before:124129,after:n});
+ obligations.push({document:"maintenance-configuration",pointer:"/row_format_integration/cli",before:I.before_sources.cli,after:afterPins["public_manifest_binding_cli.py"]});
+ for(const name of ["public_manifest_binding_cli.py","capacity_profile.json"])obligations.push({document:"binding-plan",pointer:"/control_pins/"+name,before:plan.control_pins[name],after:afterPins[name]});
+ obligations.push({document:"binding-plan",pointer:"/limits/tracked_paths",before:124129,after:n});
+ return {schema:"p196.exact-final-path-capacity.source-render.v1",status:observed?"SOURCE_ONLY_RUNTIME_AND_FINAL_PLAN_BINDING_PENDING":"MODEL_ONLY_NOT_A_ROOT_SELECTED_CAPACITY",Root_input:externallySelectedRootPin,target:r.target,tracked_paths:n,capacity_allowance:0,native_count:observed,files,pairs,after_pins:afterPins,
+  publisher_five_inputs:pub.object,publisher_five_input_bytes:Object.values(pub.object).reduce((a,p)=>a+p.bytes,0),capacity_seven_inputs:cap.object,capacity_seven_input_bytes:Object.values(cap.object).reduce((a,p)=>a+p.bytes,0),row_format_eighteen_inputs:formatRunner.object,row_format_eighteen_input_bytes:Object.values(formatRunner.object).reduce((a,p)=>a+p.bytes,0),
+  required_dependent_bindings:obligations,
+  deferred_plan_identity_binding:{document:"maintenance-configuration",pointer:"/control_pins/public_binding_plan.json",before:I.before_sources.plan,after:null,required_action:"Root must bind the exact final plan identity after its separately selected target/extensions/capacity pointer updates; no plan is changed here."},
+  receipt_binding_obligations:{publisher:{files:pub.object,bytes:Object.values(pub.object).reduce((a,p)=>a+p.bytes,0)},capacity:{files:cap.object,bytes:Object.values(cap.object).reduce((a,p)=>a+p.bytes,0)},row_format:{files:formatRunner.object,bytes:Object.values(formatRunner.object).reduce((a,p)=>a+p.bytes,0)},qualification:"Rebind any exact same-job inline input/byte receipt assertions to these complete final file maps without weakening the assertions."},
+  original_configuration:I.before_sources.config,original_plan:I.before_sources.plan,configuration_raw_unchanged:rawByRole.config,plan_raw_unchanged:rawByRole.plan,original_commands:I.original_commands,
+  expected_runtime_cases:{capacity:8,publisher:44,row_format:158},runtime_acceptance:null,full_map_fit:null,formatting_selection:null,origin_selection:null,publisher_selection:null,native_acceptance:null,activation:null,ref_updates:0,original_endpoint_requests:0};
+}
+function modelSourceBodies(n){return buildAfterimages(n,{target:null,physical_adoption:null,count_proof:null,root_review:null},null,null);}
+function render(rootRaw,externallySelectedRootPin,proofRaw,evidence){
+ need(typeof rootRaw==="string"&&same(H.pin(rootRaw),pin(externallySelectedRootPin,"Genuine externally selected Root input")),"Whole genuine Root input");
+ const r=strict(rootRaw,8388608);
+ keys(r,["schema","selection_status","repository","render_interface","base_profile","target","tracked_paths","count_proof","physical_adoption","root_review","before_sources","future_allowance","source_only","runtime_acceptance","formatting_selection","origin_selection","publisher_selection","native_acceptance","ref_updates","original_endpoint_requests"],"Exact capacity Root input fields");
+ need(r.schema==="p196.exact-final-path-capacity.root-input.v1"&&r.selection_status==="ROOT_SELECTED_EXACT_FINAL_PATH_CAPACITY_SOURCE_RENDER_ONLY"&&r.repository===I.repository,"Explicit source-only finite capacity selection");
+ need(same(r.render_interface,H.pin(interfaceRaw))&&same(r.base_profile,I.before_sources.profile)&&same(r.before_sources,I.before_sources),"Exact selected interface and antecedent sources");
+ need(r.future_allowance===0&&Number.isSafeInteger(r.future_allowance)&&r.source_only===true&&r.runtime_acceptance===null&&r.formatting_selection===null&&r.origin_selection===null&&r.publisher_selection===null&&r.native_acceptance===null&&r.ref_updates===0&&Number.isSafeInteger(r.ref_updates)&&r.original_endpoint_requests===0&&Number.isSafeInteger(r.original_endpoint_requests),"No runtime/format/origin/publication/native grant or allowance");
+ pin(r.root_review,"Separate genuine Root source review");target(r.target);integer(r.tracked_paths,"Exact Root path count");
+ const observed=inspectProof(proofRaw,r.count_proof,evidence);
+ need(same(r.target,observed.target)&&r.tracked_paths===observed.tracked_paths&&same(r.physical_adoption,observed.last_physical_adoption),"Capacity equals the exact adopted actual final tree");
+ return buildAfterimages(observed.tracked_paths,r,externallySelectedRootPin,observed);
+}
+return {strict,same,nativeDifference,inspectProof,modelBodies,modelSourceBodies,render};
+
+};

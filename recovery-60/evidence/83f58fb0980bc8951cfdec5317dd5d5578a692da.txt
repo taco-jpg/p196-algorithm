@@ -1,0 +1,113 @@
+return function(H,T,inputRaw,raws){
+"use strict";
+let conditions=0;const need=(v,m)=>{conditions++;if(!v)throw Error(m);};
+const stable=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(stable).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";
+const eq=(a,b,m)=>need(stable(a)===stable(b),m);
+const inp=JSON.parse(inputRaw),v={},pins={};
+eq(inp.schema,"p196.Root.retained-custody-closure-input.v1","Input schema");
+eq(Object.keys(raws).sort(),Object.keys(inp.roles).sort(),"All whole input roles");
+for(const [name,p]of Object.entries(inp.roles)){pins[name]=H.pin(raws[name]);eq(pins[name],p,"Whole input "+name);if(name!=="original-log")v[name]=JSON.parse(raws[name]);}
+const C=v.catalogue,R=v.receipt,A=v.assessment,V=v.inventory,M=v["path-map"],J=v.journal,X=v["checkpoint-index"],P=v["checkpoint-publication"],F=v.progress,S=v["source-package"];
+const line=raws["original-log"].split("\n").find(x=>x.includes(" P196_EXECUTION_PREFIX_CUSTODY "));
+need(!!line,"Actual complete original log summary");
+const L=JSON.parse(line.slice(line.indexOf(" P196_EXECUTION_PREFIX_CUSTODY ")+" P196_EXECUTION_PREFIX_CUSTODY ".length));
+for(const [key,role]of [["catalogue","catalogue"],["receipt","receipt"],["inventory","inventory"],["assessment","assessment"],["archive_path_map","path-map"],["journal","journal"]])eq(L[key].whole,pins[role],"Log whole binding "+key);
+eq([L.status,R.status,A.status],Array(3).fill("PASS_EXECUTION_PREFIX_ORIGINAL_PAIR_SEMANTICS_AND_CUSTODY"),"Actual closed collector outcome");
+eq(R.provider,{attempt:"1",head:"aab2fe2be27e2a8dd6116360f872291919d744ea",job:"custody",run_id:"53122418106"},"Exact original provider");
+eq([L.actual_current_cases,L.immutable_blob_creates,L.immutable_blob_readbacks],[76,606,606],"Actual case/write observations");
+eq([L.original_ZIP_requests,L.ref_updates,L.native_acceptance,L.Root_formatting_authority],[0,0,false,null],"Original authority limits");
+eq([R.three_original_archives_exact_inverse,A.original_three_raw_container_inverses,L.original_three_container_inverses],[true,true,true],"Original three raw container inverse evidence");
+eq([R.latest_wrapper_container_inverse_claim,A.latest_wrapper_container_inverse_claim,L.latest_wrapper_container_inverse_claim],[false,false,false],"No outer transport container inverse claim");
+eq(R.assessment.whole,pins.assessment,"Receipt assessment");
+eq(R.catalogue.whole,pins.catalogue,"Receipt catalogue");
+eq(R.complete_inventory.whole,pins.inventory,"Receipt inventory");
+eq(R.actual_path_map.whole,pins["path-map"],"Receipt actual path map");
+eq([J.original_LOG_requests,J.original_inspection_ZIP_requests,J.original_native_product_ZIP_requests,J.remote_ref_writes,J.whole_original_zip_create_requests],[0,0,0,0,0],"Literal original request closure");
+need(J.pending_immutable_write===null&&!R.uncertain765b_whole_CREATE_retried,"No uncertain original retry");
+for(const [name,key]of [["recover_prefix.py","adapter"],["configuration.json","configuration"],["test_recover_prefix.py","tests"]]){eq(H.pin(S.records[key].body),S.records[key].identity,"Complete reviewed source "+key);eq(R.source_files[name],S.records[key].identity,"Actual executed source "+key);}
+eq(P.status,"PUBLISHED_NORMAL_LEASE_AND_NATIVE_READBACK","Actual checkpoint publication");
+eq(P.INDEX,pins["checkpoint-index"],"Exact physical checkpoint INDEX");
+eq(P.current,{commit:"a7ec68a3dbfdd0c274ef8c03f3c69efc374c4673",tree:"739ce3a528216b7d84333351ad15bf99e23f210a",files:15038},"Exact checkpoint tree");
+const dirs={};
+for(const d of P.complete_native_after_directories){eq(H.pin(d.complete_provider_utf8),d.identity,"Complete native provider bytes");const z=JSON.parse(d.complete_provider_utf8);need(z.truncated===false,"Complete native directory");eq(T(H,z.tree).sha,z.sha,"Native raw Git tree identity");dirs[d.path]=z;}
+eq(dirs[""].sha,P.current.tree,"Checkpoint root");
+eq(dirs[""].tree.find(x=>x.path==="recovery-59").sha,dirs["recovery-59"].sha,"Root subtree");
+eq(dirs["recovery-59"].tree.find(x=>x.path==="evidence").sha,dirs["recovery-59/evidence"].sha,"Evidence subtree");
+const indexLeaf=dirs["recovery-59"].tree.find(x=>x.path==="INDEX.json");
+eq([indexLeaf.mode,indexLeaf.type,indexLeaf.sha,indexLeaf.size],["100644","blob",pins["checkpoint-index"].git_blob,pins["checkpoint-index"].bytes],"Physical complete INDEX");
+eq(P.commit_provider.parsed.sha,P.current.commit,"Actual commit");
+eq(P.commit_provider.parsed.tree.sha,P.current.tree,"Actual commit tree");
+eq(JSON.parse(P.fresh_ref_provider.body).object.sha,P.current.commit,"Actual normal ref readback");
+const indexBySha=new Map();for(const r of Object.values(X.records)){const a=indexBySha.get(r.identity.git_blob)||[];a.push(r);indexBySha.set(r.identity.git_blob,a);}
+const evidence=new Map(dirs["recovery-59/evidence"].tree.map(x=>[x.path,x]));
+const refs=[],deliveryRows=[];
+function retained(pin,role){
+ const rows=(indexBySha.get(pin.git_blob)||[]).filter(r=>stable(r.identity)===stable(pin));need(rows.length>0,"Exact retained identity "+role);
+ const r=rows[0];eq(r.path,"recovery-59/evidence/"+pin.git_blob+".txt","Content-preserving retention path");
+ const e=evidence.get(pin.git_blob+".txt");need(!!e,"Actual retained blob leaf");
+ eq([e.mode,e.type,e.sha,e.size],["100644","blob",pin.git_blob,pin.bytes],"Exact retained typed bytes");
+ refs.push({role,path:r.path,identity:pin});
+}
+eq(Object.keys(C.deliveries).length,96,"Exact delivery role count");
+let partCount=0,directCount=0;
+for(const [role,d]of Object.entries(C.deliveries)){
+ need(d.complete_byte_inverse===true,"Complete source-derived inverse descriptor");
+ if(d.whole_hosted){eq(d.direct,d.whole,"Whole direct identity");need(d.whole_readback===true,"Native whole readback");retained(d.direct,role);directCount++;}
+ else{
+ need(Array.isArray(d.parts)&&d.parts.length>0,"Complete ordered carrier list");let end=0;
+ for(let i=0;i<d.parts.length;i++){const p=d.parts[i];eq(p.offset,end,"Exact raw part offset");eq(p.end,p.offset+p.raw_identity.bytes,"Exact raw part end");need(p.whole_readback===true&&p.raw_identity.bytes>0&&p.raw_identity.bytes<=786432,"Bounded native raw part");retained(p.base64_utf8,role+"#"+i);end=p.end;partCount++;}
+ eq(end,d.whole.bytes,"Whole raw byte coverage");
+ }
+ const fresh=F.roles[role]?.status==="CLOSED";
+ if(fresh)eq(F.roles[role].identity,d.whole,"Fresh Root whole role binding");
+ deliveryRows.push({role,whole:d.whole,delivery:d.whole_hosted?"WHOLE_UTF8":"ORDERED_BASE64_PARTS",parts:d.parts?.length||0,Root_whole_bytes_fresh:fresh,original_verified_inverse_reused:!fresh});
+}
+eq([partCount,directCount,refs.length,new Set(refs.map(x=>x.identity.git_blob)).size],[555,60,615,603],"Exact immutable delivery coverage");
+eq(F.complete,false,"Partial fresh ledger remains partial");
+eq([F.parts_verified,F.whole_roles_verified],[284,67],"Fresh Root byte scope");
+eq(F.failures,[],"No fresh byte failure");
+eq(V.original.members.length,2085,"Complete original member inventory");
+need(V.all_member_CRCs_read===true&&A.all_original2085_CRCs_read===true,"Qualified original full CRC evidence");
+eq(M.rows.length,42,"Complete execution prefix map");
+need(M.every_selected_byte_literal===true&&M.physical_inventory_preserved===true,"Literal execution namespace mapping");
+const physical=new Map(V.original.members.map(x=>[x.path,x])),seenLogical=new Set();
+for(const r of M.rows){need(!seenLogical.has(r.logical),"Unique logical role");seenLogical.add(r.logical);eq(r.identity,physical.get(r.physical)?.identity,"Exact original physical member");eq(r.identity,V.selected_logical_original_members[r.logical],"Exact complete selected logical member");}
+eq(V.original25_parts.length,25,"All original pair parts");
+let pairEnd=0;
+for(const p of V.original25_parts){eq(p.offset,pairEnd,"Original pair contiguous offset");const d=C.deliveries["original-members/"+p.path];need(!!d,"Original pair retained role");eq(d.whole,p.identity,"Original pair whole identity");pairEnd+=p.identity.bytes;}
+eq(pairEnd,101369206,"All original pair bytes");
+eq(V.original_logical_pairs,A.semantics.logical_pairs,"Exact full semantic logical pair evidence");
+eq(A.semantics.status,"PASS_COMPLETE_PAIR_SEMANTICS_AND_ORIGINAL_BYTE_INVERSE","Qualified full semantic inverse");
+need(A.semantics.every_untouched_byte_literal===true&&A.semantics.full_original_byte_inverse===true&&A.semantics.literal_parser_renderer===true,"Qualified exact original semantic preservation");
+const O=v.observation,I=v.inspection,Q=v.proposal,SC=v["selector-result"],pc=v["proposal-CLI"],ic=v["inspection-CLI"],ctrl=v.controller;
+eq(O.target,{commit:"5518c0d50beba086a443b3970cd4ec26315ba402",tree:"8455ca0d7d8f756bdab262949eb78062acfc4b47"},"Historical target only");
+eq([O.native_acceptance,O.full39_acceptance,O.map_written,O.candidate_map_emitted,O.Root_format_review],[false,false,false,false,null],"No historical acceptance promotion");
+eq(ctrl.commands.length,16,"All original read-only phases");
+for(const phase of ctrl.commands)eq(phase.status,"PASS","Original complete phase");
+eq(ctrl.changed_paths,[],"Original checkout unchanged");
+eq(ic.inspection.identity,pins.inspection,"Inspection CLI body");
+eq(pc.proposal.identity,pins.proposal,"Proposal CLI body");
+eq(Q.inspection_identity,pins.inspection,"Proposal whole inspection");
+eq(Q.selection_status,"UNSELECTED_EXACT_FORMAT_PROPOSAL","No formatting selection");
+eq(Q.Root_review,null,"No Root formatting grant");
+eq(I.eligible_rows.length,26426,"All original eligible rows");
+eq(v.selectors.length,26426,"All original selectors");
+eq(Q.rows.length,26426,"All original proposed rows");
+let saving=0,lastOffset=-1;
+for(let i=0;i<26426;i++){const r=I.eligible_rows[i];eq(r,Q.rows[i],"Exact proposed whole row");eq(v.selectors[i],{collection:r.collection,index:r.index},"Exact original selector order");need(r.offset>lastOffset,"Strict physical order");lastOffset=r.offset;eq(r.saving,r.before.bytes-r.after.bytes,"Exact row byte saving");saving+=r.saving;}
+eq(saving,7904344,"Original total saving");
+eq([I.unformatted_result_bytes,Q.projected_result_bytes,SC.projected_result_bytes],[101220999,93316655,93316655],"Original measured scope only");
+eq(I.unformatted_result_bytes-saving,Q.projected_result_bytes,"Exact original projection");
+eq(O.proposal_records.pairs.whole,V.original_logical_pairs,"Whole original selected pairs");
+eq(O.proposal_records.pairs.parts,25,"Exact25 part proposal binding");
+const familyPins={capacity:O.case_records.capacity.cases,formatter:O.case_records["format-cases"].cases,origin75:O.case_records["origin75-profile12"].cases,selector:O.case_records["selector-cases"].cases,literal12:A.current_local_cases.literal12,literal20:A.current_local_cases.literal20,resume24:A.current_local_cases.resume24,prefix20:A.current_local_cases.prefix20};
+const totals={capacity:8,formatter:158,origin75:12,selector:12,literal12:12,literal20:20,resume24:24,prefix20:20},caseResults={};
+for(const [name,p]of Object.entries(familyPins)){const key="case/"+p.git_blob;eq(pins[key],p,"Exact case body "+name);const c=v[key],n=totals[name];need(c.status==="PASS"||c.status==="PASSED","Actual case success "+name);
+ if(name==="literal12"){eq(c.ran,n,"Literal12 count");eq(c.expected,n,"Literal12 expectation");eq(c.methods.length,n,"Literal12 names");}
+ else if(name==="origin75"){eq(c.testsRun,n,"Origin75 count");eq(c.passed_ids,c.expected_ids,"Origin75 complete successes");eq(c.started_ids,c.expected_ids,"Origin75 complete entries");for(const k of ["errors","failures","skipped","expected_failures","unexpected_successes"])eq(c[k],0,"Origin75 no ignored result");}
+ else{eq(c.testsRun,n,"Exact case count "+name);eq(c.passed,c.case_names,"All cases passed "+name);eq(c.started,c.case_names,"All cases entered "+name);for(const k of ["expectedFailures","unexpectedSuccesses"])eq(c[k],[],"No soft result "+name);}
+ if(name!=="origin75")for(const k of ["errors","failures","skipped"])eq(c[k],[],"No failed/skipped case "+name);
+ caseResults[name]={identity:p,actual_cases:n,status:c.status};
+}
+return JSON.stringify({schema:"p196.Root.retained-custody-closure-review.v1",status:"PASS_EXACT_RETAINED_CUSTODY_WITH_DISCLOSED_ORIGINAL_EXECUTION_REUSE",INPUT:H.pin(inputRaw),conditions,original_target:O.target,reviewed_source_package:pins["source-package"],actual_original_run:inp.qualified_reuse,actual_log:pins["original-log"],receipt:pins.receipt,assessment:pins.assessment,inventory:pins.inventory,checkpoint:P.current,checkpoint_publication:pins["checkpoint-publication"],checkpoint_INDEX:pins["checkpoint-index"],delivery_coverage:{roles:96,base64_parts:555,direct_wholes:60,typed_references:615,unique_immutable_blobs:603,all_physically_retained:true},fresh_Root_bytes:{ledger:pins.progress,parts:284,whole_roles:67,closed_raw_bytes:F.raw_bytes_verified,all_roles_fresh:false},qualified_reuse:{all_original2085_CRCS:true,all25_pairs_full_semantics:true,logical_pair_bytes:101369206,all_original_three_raw_containers:true,all_source_immutable_CREATE_and_readback_results:606,scope:"Only exact unchanged original byte identities under the reviewed actually executed collector; no new execution is claimed."},case_results:caseResults,original_only_measurements:{eligible_rows:26426,saving:7904344,unformatted_bytes:101220999,projected_bytes:93316655},delivery_rows:deliveryRows,original_endpoint_requests_by_this_review:0,Root_formatting_authority:null,current_native_acceptance:null,current_tree_map_fit:null,latest_wrapper_container_inverse_claim:false,qualification:"Root separately authenticated the eight whole semantic reports, all60 direct records, the small current-prefix case record, two complete raw containers and284 carrier parts. Remaining exact original inverse/CRC/pair-semantics results are qualified reuse of the reviewed successful collector and are joined to every unchanged catalogue identity and the actual reachable checkpoint tree. The partial fresh-byte ledger remains partial. This is a custody review of5518 history, not a current formatting, publisher, native, or main-publication grant."})+"\n";
+};

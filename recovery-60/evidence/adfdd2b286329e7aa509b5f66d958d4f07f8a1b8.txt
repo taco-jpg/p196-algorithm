@@ -1,0 +1,67 @@
+return function(H,interfaceRaw,rawByPath){
+"use strict";
+const need=(v,m)=>{if(!v)throw Error(m);};
+function strict(raw){
+ need(typeof raw==="string"&&raw.length<=1048576,"Bounded complete JSON input");let i=0;
+ const ws=()=>{while(i<raw.length&&/[ \t\r\n]/.test(raw[i]))i++;};
+ function string(){const start=i++;let escaped=false;while(i<raw.length){const c=raw[i++];if(!escaped&&c==='"')return JSON.parse(raw.slice(start,i));if(!escaped&&c==="\\")escaped=true;else escaped=false;}throw Error("Unclosed JSON string");}
+ function value(){ws();const c=raw[i];
+  if(c==='"')return string();
+  if(c==="{"){i++;ws();const o=Object.create(null),keys=new Set();if(raw[i]==="}"){i++;return o;}while(true){ws();need(raw[i]==='"',"JSON object key");const k=string();need(!keys.has(k),"No duplicate JSON key");keys.add(k);ws();need(raw[i++]===":","JSON object colon");o[k]=value();ws();const end=raw[i++];if(end==="}")return o;need(end===",","JSON object separator");}}
+  if(c==="["){i++;ws();const out=[];if(raw[i]==="]"){i++;return out;}while(true){out.push(value());ws();const end=raw[i++];if(end==="]")return out;need(end===",","JSON array separator");}}
+  for(const [word,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+word.length)===word){i+=word.length;return v;}
+  const m=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(i));
+  need(m&&!/[.eE]/.test(m[0])&&m[0]!=="-0"&&Number.isSafeInteger(Number(m[0])),"Finite exact JSON integer");
+  i+=m[0].length;return Number(m[0]);
+ }
+ const result=value();ws();need(i===raw.length,"Whole JSON input without suffix");return result;
+}
+function same(a,b){if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));}
+function pin(v,label){need(v&&typeof v==="object"&&!Array.isArray(v)&&same(Object.keys(v).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&typeof v.git_blob==="string"&&/^[0-9a-f]{40}$/.test(v.git_blob)&&typeof v.sha256==="string"&&/^[0-9a-f]{64}$/.test(v.sha256),label);return v;}
+const I=strict(interfaceRaw);
+need(I.schema==="p196.public-native.current7526-hypothesis-repair-render-interface.v1"&&I.Root_input===null&&I.Root_review===null&&I.activation===null&&I.production_native_acceptance===null,"Inert exact render interface");
+need(I.package_path===".github/public-p196-continued"&&I.workflow_path===".github/workflows/verify-public-p196-continued.yml","Exact additive destinations");
+const roles=[...Object.keys(I.static_files),"workflow-template"];
+need(same(Object.keys(rawByPath).sort(),roles.sort())&&roles.length===31,"Whole seventeen current files, thirteen antecedent files and one workflow template");
+for(const path of Object.keys(I.static_files)){need(typeof rawByPath[path]==="string"&&same(H.pin(rawByPath[path]),pin(I.static_files[path],"Static file pin")),"Complete static "+path);}
+const workflow=rawByPath["workflow-template"];
+need(same(H.pin(workflow),pin(I.workflow_template,"Exact whole workflow template"))&&workflow.split("__ROOT_INPUT_SHA256__").length===2,"Sole Root-only template substitution");
+const cfg=strict(rawByPath[I.package_path+"/configuration.json"]),manifest=strict(rawByPath[I.package_path+"/controls.json"]);
+need(same(H.pin(rawByPath[I.package_path+"/configuration.json"]),I.configuration)&&same(H.pin(rawByPath[I.package_path+"/controls.json"]),I.controls_manifest),"Operative exact configuration and manifest");
+const mainPaths=Object.keys(I.static_files).filter(p=>p.startsWith(I.package_path+"/"));
+need(mainPaths.length===17&&same(Object.keys(manifest.files).sort(),mainPaths.filter(p=>p!==I.package_path+"/controls.json").map(p=>p.slice(I.package_path.length+1)).sort()),"Complete current sixteen-file operative manifest");
+for(const [name,p]of Object.entries(manifest.files))need(same(p,I.static_files[I.package_path+"/"+name]),"Nested complete manifest pin "+name);
+const antecedent=strict(rawByPath[I.package_path+"/antecedent-controls.json"]),priorPath=".github/public-p196-continued-7525";
+need(antecedent.schema==="p196.public-native.literal7525-fixtures.v1"&&antecedent.directory==="public-p196-continued-7525"&&antecedent.owned_methods===56&&antecedent.production_authority===null&&Object.keys(antecedent.files).length===13,"Exact literal antecedent fixture scope");
+need(same(Object.keys(I.static_files).filter(p=>p.startsWith(priorPath+"/")).sort(),Object.keys(antecedent.files).map(n=>priorPath+"/"+n).sort()),"Complete thirteen-file antecedent installation");
+for(const[name,p]of Object.entries(antecedent.files))need(same(p,I.static_files[priorPath+"/"+name]),"Literal antecedent fixture identity "+name);
+need(same(cfg.current,I.current_snapshot)&&same(cfg.current_actual,I.current_actual)&&cfg.Root_acquisition_grant===null&&cfg.Root_native_acceptance===null&&cfg.prior_kernel_replay_credit===0,"Exact unselected current source");
+const keys=["schema","selection_status","repository","branch","current_snapshot","configuration","controls_manifest","original_run","original_jobs","original_artifacts","original_request_counts_before","original_LOG_requests_authorized","original_ZIP_requests_per_artifact_authorized","fresh_suffix_compilations","fresh_same_object_replays","literal_audits","expected_ci_parents","expected_workflow","expected_run_number","expected_attempt","source_actual","root_review","native_acceptance","remote_ref_writes","early_source_precheck","previous_failed_attempt"].sort();
+function validate(rootRaw,trustedPin){
+ pin(trustedPin,"Genuine externally selected Root input identity");need(typeof rootRaw==="string"&&same(H.pin(rootRaw),trustedPin),"Whole externally bound genuine Root input");
+ const root=strict(rootRaw);need(root&&same(Object.keys(root).sort(),keys),"Exact Root input key domain");
+ need(root.schema==="p196.public-native.resume619-current7526-root-input.v1"&&root.selection_status==="ROOT_SELECTED_SIX_ORIGINAL_ARCHIVES_AND_CURRENT_NATIVE_CONTINUATION","Explicit original-acquisition and current-native selection");
+ for(const [name,expected]of Object.entries({configuration:I.configuration,controls_manifest:I.controls_manifest,current_snapshot:cfg.current,source_actual:cfg.current_actual,early_source_precheck:cfg.early_precheck,previous_failed_attempt:cfg.previous_failed_attempt,original_run:{run:cfg.original.run,attempt:cfg.original.attempt,head:cfg.original.head},original_jobs:cfg.original.jobs,original_artifacts:cfg.original.artifacts,original_request_counts_before:Object.fromEntries(cfg.original.artifacts.map(a=>[String(a.id),0]))}))need(same(root[name],expected),"Exact Root binding "+name);
+ for(const [name,expected]of Object.entries({original_LOG_requests_authorized:0,original_ZIP_requests_per_artifact_authorized:1,fresh_suffix_compilations:6907,fresh_same_object_replays:7526,literal_audits:5,expected_run_number:2,expected_attempt:1}))need(Number.isSafeInteger(root[name])&&root[name]===expected,"Exact finite Root scope "+name);
+ need(root.repository===cfg.repository&&root.branch===cfg.branch&&root.expected_workflow===I.workflow_name&&root.native_acceptance===null&&root.remote_ref_writes===false,"Only selected verification and original read");
+ need(Array.isArray(root.expected_ci_parents)&&root.expected_ci_parents.length>=1&&root.expected_ci_parents.length<=2&&new Set(root.expected_ci_parents).size===root.expected_ci_parents.length&&root.expected_ci_parents.every(x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x))&&(root.expected_ci_parents.length===1||root.expected_ci_parents[1]===cfg.current.commit),"Exact actual CI parents");
+ pin(root.root_review,"Genuine separate Root review receipt");return root;
+}
+function render(rootRaw,trustedPin){
+ const root=validate(rootRaw,trustedPin),raws={};for(const path of Object.keys(I.static_files))raws[path]=rawByPath[path];
+ raws[I.package_path+"/Root-INPUT.json"]=rootRaw;
+ raws[I.workflow_path]=workflow.replace("__ROOT_INPUT_SHA256__",trustedPin.sha256);
+ need(same(Object.keys(raws).sort(),Object.keys(I.before_files).sort())&&Object.keys(raws).length===32,"Exact existing thirty-two-file selected domain");
+ need(same(I.before_files[I.package_path+"/Root-INPUT.json"],cfg.previous_failed_attempt.Root_input)
+      &&same(I.previous_failed_attempt,cfg.previous_failed_attempt),"Exact failed first-run control ancestry");
+ const operations=[],files={},literal={};
+ for(const[path,raw]of Object.entries(raws)){
+  const before=pin(I.before_files[path],"Exact current-parent preimage"),after=H.pin(raw);
+  if(same(before,after)){literal[path]=before;continue;}
+  files[path]=raw;operations.push({operation:"M",path,before:{mode:"100644",type:"blob",git_blob:before.git_blob,bytes:before.bytes},after:{mode:"100644",type:"blob",git_blob:after.git_blob,bytes:after.bytes}});
+ }
+ need(operations.length===9&&Object.keys(literal).length===23,"Exactly nine modifications and twenty-three literal selected files");
+ return {schema:"p196.public-native.current7526-hypothesis-repair-rendered-installation.v1",base_commit:root.expected_ci_parents[0],commit_parents:root.expected_ci_parents,Root_input:trustedPin,source:cfg.current,files,operations,literal_selected_files:literal,inverse:operations.map(x=>({operation:"M",path:x.path,before:x.after,after:x.before})),requires_actual_parent_preimage_review:true,remote_ref_writes:false,original_endpoint_requests:0,native_acceptance:null};
+}
+return {strict,same,validate,render};
+};

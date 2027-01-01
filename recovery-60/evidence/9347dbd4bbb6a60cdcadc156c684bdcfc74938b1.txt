@@ -1,0 +1,26 @@
+return async function(H,T,tools,work,state,directoryBudget,save){
+"use strict";
+const order=Object.values(work.directories).sort((a,b)=>b.path.split("/").filter(Boolean).length-a.path.split("/").filter(Boolean).length||b.path.localeCompare(a.path));
+let done=0;
+for(const n of order){
+ if(state.completed_directories[n.path])continue;
+ if(done>=directoryBudget)break;
+ for(const child of Object.values(n.children))if(!state.completed_directories[child])throw Error("CHILD_NOT_MATERIALIZED:"+child);
+ const entries=new Map(n.before_entries.map(e=>[e.path,{...e}]));
+ const changes=[...Object.entries(n.leaves).map(([name,op])=>({path:name,mode:op.after.mode,type:"blob",sha:op.after.git_blob,size:op.after.bytes})),...Object.entries(n.children).map(([name,path])=>({path:name,mode:"040000",type:"tree",sha:work.directories[path].after_sha}))];
+ let current=n.before_sha||null;
+ for(let off=0;off<changes.length;off+=100){
+  const chunk=changes.slice(off,off+100);for(const x of chunk)entries.set(x.path,x);
+  const expected=T(H,[...entries.values()]).sha;
+  const intent={path:n.path,offset:off,entries:chunk.length,base_tree:current,expected_tree:expected,status:"INTENT"};
+  state.writes.push(intent);save(state);
+  const r=await tools.mcp__codex_apps__github_create_tree({repository_full_name:"taco-jpg/p196-algorithm",...(current?{base_tree_sha:current}:{}),tree_elements:chunk.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}))});
+  if(r.isError||r.structuredContent?.sha!==expected){intent.status="FAILED_OR_UNKNOWN";state.failures.push({path:n.path,offset:off,response:r});save(state);throw Error("IMMUTABLE_TREE_WRITE:"+n.path);}
+  intent.status="CREATE_ACKNOWLEDGED";current=expected;save(state);
+ }
+ if(current!==n.after_sha)throw Error("FINAL_DIRECTORY_IDENTITY:"+n.path);
+ state.completed_directories[n.path]={sha:current,changed_direct_entries:changes.length};
+ done++;save(state);
+}
+return {completed:Object.keys(state.completed_directories).length,total:order.length,writes:state.writes.length,complete:Object.keys(state.completed_directories).length===order.length};
+};

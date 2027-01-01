@@ -1,0 +1,94 @@
+return function(H,T,inputRaw,rawByRole){
+"use strict";
+const checks=[];function need(v,m){if(!v)throw Error(m);checks.push(m);}
+function same(a,b){if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));}
+const I=JSON.parse(inputRaw),json=x=>JSON.stringify(x,null,2)+"\n";
+need(same(H.pin(inputRaw),{"bytes":1687,"sha256":"2ff5104f7b1d6931b0b1d9b02a02efad0ea19f4319c4653c98ab91354446497c","git_blob":"2fd30b71831ecb9668e311be01365f0aea41b551"}),"Exact six-role INPUT");
+need(same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"Exact complete external role domain");
+for(const [r,p]of Object.entries(I.roles))need(same(H.pin(rawByRole[r]),p.identity),"Complete role "+r);
+const A=JSON.parse(rawByRole.actual),W=JSON.parse(rawByRole.work),P=JSON.parse(rawByRole.proposal),
+ E=JSON.parse(rawByRole.selected),C=JSON.parse(rawByRole["fresh-commit"]),R=JSON.parse(rawByRole["fresh-root"]);
+const rootBefore="ba9bbf603c19573a72f37bc43175f3077eaf1706",rootAfter="4c4f17914b03a5343d5a1a26a914f5859dbdba62",
+ commit="57b5d2940a4e815bab78cad997e07672b7e5c280",parent="8ce42d5dd01625405aa7a0d6f75fd876789d3fcc";
+need(A.source.commit===parent&&A.source.tree===rootBefore&&A.source.files===131069
+ &&A.target.commit===commit&&A.target.tree===rootAfter&&A.target.files===131089,"Exact actual source/target/count");
+need(C.sha===commit&&C.tree.sha===rootAfter&&same(C.parents.map(x=>x.sha),[parent]),"Fresh complete native commit and sole parent");
+need(same(C,A.commit_provider.parsed)&&same(H.pin(A.commit_provider.complete_provider_utf8),A.commit_provider.identity)
+ &&same(JSON.parse(A.commit_provider.complete_provider_utf8),C),"Whole actual commit provider correspondence");
+need(same(A.proposal,I.roles.proposal.identity)&&same(A.work,I.roles.work.identity),"Exact proposal/work identities");
+need(same(E.operations,A.operations)&&same(W.operations,A.operations)&&same(P.operations,A.operations),"All23 exact operations literal");
+need(E.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"
+ &&same(E.source,{commit:parent,tree:rootBefore})&&same(E.target,{commit,tree:rootAfter})
+ &&same(E.physical_adoption,I.roles.actual.identity),"Exact Root-selected wrapper");
+need(W.expected_tree===rootAfter&&W.expected_files===131089&&P.target.tree===rootAfter
+ &&P.target.files===131089&&P.complete_inverse_root===rootBefore,"Source proposed roots/count/full inverse");
+const counts={A:0,M:0,D:0,R:0},opMap=new Map();
+for(const op of A.operations){
+ need(["A","M"].includes(op.operation)&&!opMap.has(op.path),"Unique supported operation "+op.path);opMap.set(op.path,op);counts[op.operation]++;
+ need(!op.path.startsWith("lean/")&&!op.path.startsWith("tools/")&&!op.path.startsWith(".github/"),"Disjoint protected source "+op.path);
+ if(op.operation==="A")need(op.before===null,"Exact addition absence "+op.path);
+ for(const [side,x]of [["before",op.before],["after",op.after]])if(x!==null)need(same(Object.keys(x).sort(),["bytes","git_blob","mode","type"])
+  &&x.type==="blob"&&x.mode==="100644"&&/^[0-9a-f]{40}$/.test(x.git_blob)&&Number.isSafeInteger(x.bytes)&&x.bytes>0&&x.bytes<100663296,"Exact four-key tuple "+side+" "+op.path);
+}
+need(same(counts,{A:20,M:3,D:0,R:0})&&131069+counts.A===131089,"Exact20A3M arithmetic");
+const names=Object.keys(W.directories).sort(),proposalDirs=new Map(P.directories.map(x=>[x.path,x]));
+need(names.length===24&&same(names,Object.keys(A.after_directories).sort())&&proposalDirs.size===24,"Complete24 actual affected directories");
+function row(e){return{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})};}
+function rows(entries){return entries.map(row).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);}
+function provider(record,expected,label){
+ need(record&&typeof record.complete_provider_utf8==="string"&&same(H.pin(record.complete_provider_utf8),record.identity),"Whole provider pin "+label);
+ const p=JSON.parse(record.complete_provider_utf8);
+ need(p.sha===expected&&p.truncated===false&&Array.isArray(p.tree)&&new Set(p.tree.map(x=>x.path)).size===p.tree.length,"Complete untruncated provider "+label);
+ need(T(H,p.tree).sha===expected,"Native tree identity "+label);
+ if(record.parsed)need(same(record.parsed,p),"Exact provider parsed view "+label);
+ return p;
+}
+let beforeCount=0,literalSiblings=0,edges=0;
+const actualByPath=new Map(),allLeafPaths=new Set();
+for(const path of names){
+ const d=W.directories[path],p=proposalDirs.get(path);
+ need(d.path===path&&p&&same(rows(p.after.entries),rows(d.after_entries))&&p.after.tree===d.after_sha,"Literal proposed after "+path);
+ if(d.before_sha===null)need(d.provider===null&&d.before_entries.length===0&&p.before===null,"Whole newly absent directory "+path);
+ else{beforeCount++;const b=provider(d.provider,d.before_sha,"before:"+path);need(same(rows(b.tree),rows(d.before_entries))&&p.before.tree===d.before_sha
+  &&same(rows(p.before.entries),rows(d.before_entries)),"Whole proposal before "+path);}
+ need(T(H,d.after_entries).sha===d.after_sha,"Computed after native identity "+path);
+ const a=provider(A.after_directories[path],d.after_sha,"actual:"+path);actualByPath.set(path,a);
+ need(same(rows(a.tree),rows(d.after_entries)),"Complete actual after entries "+path);
+ const before=new Map(d.before_entries.map(x=>[x.path,row(x)])),forward=new Map(before),inverse=new Map(a.tree.map(x=>[x.path,row(x)]));
+ const touched=new Set();
+ for(const [leaf,op]of Object.entries(d.leaves)){
+  need(op.path===(path?path+"/":"")+leaf&&same(op,opMap.get(op.path)),"Exact operation location "+op.path);allLeafPaths.add(op.path);touched.add(leaf);
+  const old=op.before===null?null:{path:leaf,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes};
+  need(same(before.get(leaf)||null,old),"Actual typed before/absence "+op.path);
+  const after={path:leaf,mode:op.after.mode,type:op.after.type,sha:op.after.git_blob,size:op.after.bytes};
+  forward.set(leaf,after);need(same(inverse.get(leaf),after),"Actual typed after "+op.path);
+  if(old===null)inverse.delete(leaf);else inverse.set(leaf,old);
+ }
+ for(const [leaf,childPath]of Object.entries(d.children)){
+  const child=W.directories[childPath];need(child&&childPath===(path?path+"/":"")+leaf,"Exact child path "+childPath);edges++;touched.add(leaf);
+  const old=child.before_sha===null?null:{path:leaf,mode:"040000",type:"tree",sha:child.before_sha};
+  need(same(before.get(leaf)||null,old),"Literal old child link "+childPath);
+  const next={path:leaf,mode:"040000",type:"tree",sha:child.after_sha};forward.set(leaf,next);
+  need(same(inverse.get(leaf),next),"Actual new child link "+childPath);
+  if(old===null)inverse.delete(leaf);else inverse.set(leaf,old);
+ }
+ need(same(rows([...forward.values()]),rows(a.tree)),"Complete forward tuple map "+path);
+ need(same(rows([...inverse.values()]),rows(d.before_entries)),"Complete inverse tuple map "+path);
+ if(d.before_sha!==null)need(T(H,[...inverse.values()]).sha===d.before_sha,"Exact native inverse "+path);
+ for(const [name,value]of before)if(!touched.has(name)){need(same(value,row(a.tree.find(x=>x.path===name))),"Literal unaffected sibling "+path+"/"+name);literalSiblings++;}
+}
+need(beforeCount===23&&edges===23&&allLeafPaths.size===23&&same([...allLeafPaths].sort(),[...opMap.keys()].sort()),"Complete finite provider/edge/operation coverage");
+need(R.sha===rootAfter&&R.truncated===false&&T(H,R.tree).sha===rootAfter&&same(R,actualByPath.get("")),"Fresh complete actual root");
+const br=W.directories[""].before_entries,ar=R.tree;
+for(const name of ["lean","tools",".github"])need(same(row(br.find(x=>x.path===name)),row(ar.find(x=>x.path===name))),"Complete selected subtree unchanged "+name);
+need(ar.find(x=>x.path==="lean").sha==="9afa02e5ce9b177c7fb2c5a7a981529be91e927d","Literal active Lean9afa");
+need(A.current_native_acceptance===null&&A.main_publication===false,"No native or main promotion");
+return json({schema:"p196.fixed132.support-actual-independent.result.v1",status:"PASS_ACTUAL_SOURCE_TREE_CORRESPONDENCE_ONLY",
+ source_conditions:checks.length,checks,input:H.pin(inputRaw),target:A.target,counts,
+ complete_before_directories:beforeCount,complete_actual_after_directories:names.length,
+ literal_unaffected_direct_siblings:literalSiblings,complete_parent_child_edges:edges,full_inverse_root:rootBefore,
+ source_proposal:I.roles.proposal.identity,actual:I.roles.actual.identity,
+ historical_semantics:"Root1107 metadata and621 support-source checks are qualified reuse; this supplement does not reread historical payloads or promote their status.",
+ current_native_acceptance:null,Python_execution:null,full39_acceptance:null,current_format_selection:null,
+ original_endpoint_requests:0,ref_writes:0});
+};

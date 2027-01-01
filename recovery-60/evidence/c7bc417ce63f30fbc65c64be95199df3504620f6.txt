@@ -1,0 +1,107 @@
+return function(H,inputRaw,rawByRole,builderRaw){
+"use strict";
+const pins={"input":{"bytes":9597,"sha256":"7885d23f181ef59af8618240bc69800aa832ece6290d0d1d188f25b622b7e3d0","git_blob":"e7239e713097b311a570964923aaf1bdc58c12fd"},"builder":{"bytes":24802,"sha256":"c2ca91114470a987864207743e6db8061734731d700c1066e74ef688e4284697","git_blob":"7faa80df7b2f9bc6f8fb2e5ca0bc51b78dd59948"},"support":{"bytes":96785,"sha256":"47825b62e64e03f52fae64647b66638db32447396eae6894fb2fb5080fba61b9","git_blob":"6c6250898ca8de414ab9b74c0fa1981140fc8bee"}},checks=[],models=[];
+const check=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+function same(a,b){if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));}
+const json=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+check(same(H.pin(inputRaw),pins.input),"Whole exact INPUT");
+check(same(H.pin(builderRaw),pins.builder),"Whole exact builder");
+const I=JSON.parse(inputRaw);
+check(Object.keys(I.roles).length===33&&same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"Exact33 external roles");
+for(const [role,row]of Object.entries(I.roles))check(same(H.pin(rawByRole[role]),row.identity),"Whole role "+role);
+const api=new Function(builderRaw)()(H,inputRaw,rawByRole),raw=api.describe(),S=JSON.parse(raw);
+check(same(H.pin(raw),pins.support),"Exact deterministic complete support");
+const P=JSON.parse(rawByRole["antecedent/plan"]),F=JSON.parse(rawByRole["antecedent/full39"]),
+ C=JSON.parse(rawByRole["antecedent/inspection"]),R=JSON.parse(rawByRole["antecedent/receipt"]),
+ Q=JSON.parse(rawByRole["fixed210/fixtures"]),K=JSON.parse(rawByRole["antecedent/custody"]);
+for(const field of ["final_target","final_tracked_paths","Root_selection","activation","current_map_fit",
+ "publisher_INPUT","full39_acceptance","current_native_acceptance"])check(S[field]===null,"No current selection "+field);
+check(S.original_endpoint_requests===0&&S.ref_writes===0&&S.production_files_written===0,"No external or production action");
+check(P.extensions.length===35&&S.literal_domains.extensions.length===35,"Exact35 retained references");
+for(let i=0;i<35;i++)check(same(P.extensions[i],S.literal_domains.extensions[i]),"Literal prior extension "+i);
+check(F.commands.length===39&&S.literal_domains.full39_commands.length===39,"Exact39 domain");
+for(let i=0;i<39;i++)check(same(F.commands[i],S.literal_domains.full39_commands[i])&&F.commands[i].critical===(i<32),"Literal full argv/gate "+i);
+for(let i=0;i<7;i++)check(same(C.commands[i],S.literal_domains.inspection_commands[i]),"Literal inspection argv "+i);
+check(same(R.expected_outer_labels,S.literal_domains.inspection_outer_labels)&&R.expected_outer_labels.length===16,"Unchanged16 phases");
+check(same(S.original_map,P.context.map_before)&&S.original_map.git_blob==="4d6ef631240fa14c08d230d0050d172d1078f41c","Original raw map");
+check(same(S.literal_domains.original75_profile,P.context.post_baseline_origin_profile)&&P.context.post_baseline_origins.length===75,"Literal75 profile");
+check(same(S.literal_domains.original75_requests_identity,H.pin(JSON.stringify(P.context.post_baseline_origins))),"Exact75 compact no-LF request identity");
+check(S.capacity.manifest_bytes===100663296&&S.capacity.evidence_bytes===2147483648
+ &&S.capacity.future_allowance===0&&S.capacity.final_selected_count===null,"No cap or future-allowance change");
+const expected=[[0,1,124129],[4607,1,128736],[3,0,128739],[0,1,128739],[2330,0,131069],[20,3,131089]];
+check(S.known_physical_chain.length===6&&S.known_selected_extension_count===41&&S.current_tuple_wrappers_missing.length===0,"Exact six current selected transitions");
+for(let i=0;i<6;i++){const s=S.known_physical_chain[i];check(s.counts.A===expected[i][0]&&s.counts.M===expected[i][1]
+ &&s.counts.D===0&&s.counts.R===0&&s.after_files===expected[i][2]&&s.selected_wrapper!==null,"Finite transition "+i);}
+check(S.known_payload_endpoint.files===131089&&S.known_payload_endpoint.final===false,"Known endpoint is not final capacity");
+check(S.custody.current_measurements===null&&S.custody.current_pairs===null&&S.custody.current_custody===null
+ &&S.custody.current_format_selection===null&&same(S.custody.historical_measurements,K.original_measurements)
+ &&same(S.custody.qualified_reuse,K.qualified_reuse),"Historical custody remains qualified and historical");
+check(S.publisher44.required_cases===44&&S.publisher44.publisher_INPUT===null,"Publisher44 remains separately bound");
+const T=S.fixed210_preflight;
+check(T.expected_cases===48&&T.fixture_count===47&&T.fixture_bytes===21461913,"Separate exact48 and47 source fixtures");
+check(T.command.critical&&same(T.command.argv,["python3","-I","-B","tools/tests/test_audit_fixed210_manifests.py","--evidence","<external-evidence>/fixed210-48.json"]),"Literal fixed210 owned main argv");
+check(T.expected_outer_labels.length===10&&T.expected_outer_labels[4]==="005-fixed210-historical-manifest-48-cases","Separate ten-phase controller");
+for(let i=0;i<48;i++)check(T.expected_method_names[i].startsWith("test"+String(i+1).padStart(2,"0")+"_")
+ &&T.expected_case_ids[i]==="__main__.Fixed210ManifestTests."+T.expected_method_names[i],"Exact method/id "+i);
+for(const row of Q.files)check(same(T.fixture_source_pins[row.canonical_path],row.identity),"Complete current fixture pin "+row.canonical_path);
+const ds=rawByRole["antecedent/controller"],ts=rawByRole["fixed210/tests"],cs=rawByRole["antecedent/collector"];
+for(const token of ['MAX_BLOB = 100663296','MAX_EVIDENCE = 2147483648','"cpu_seconds":1200','"wall_seconds":1800',
+ '"address_space_bytes":8589934592','"stack_bytes":67108864','"stream_bytes_combined":67108864',
+ '"max_descendants":128','"max_tracked_processes":1024','"max_proc_entries":65536',
+ 'len(state["commands"]) < 128','config.get("mode") in ("inspect", "final-maintenance")',
+ 'for command in config["commands"]:', 'allowed = set(generated) if config["mode"] == "final-maintenance" else set()'])
+ check(ds.includes(token),"Literal controller guard "+token);
+for(const token of ['result.wasSuccessful() and result.testsRun == 48','result.started_ids == expected and result.passed_ids == expected',
+ 'not result.failures and not result.errors and not result.skipped','not result.expectedFailures and not result.unexpectedSuccesses',
+ '16 * 1024 * 1024','FIXED210_ACTUAL_CASES','"current_authority": None',
+ 'A.B.read_regular(ROOT, row["canonical_path"], row["identity"]["bytes"])'])check(ts.includes(token),"Literal fixture/report guard "+token);
+check(cs.includes('"actual_cases": {"capacity": 8, "formatter": 158, "selector": 12, "origin75": 12}')&&!cs.includes("fixed210-48"),"Existing collector190 stays literal");
+const synth=clone(C);synth.target={commit:"1".repeat(40),tree:"2".repeat(40)};
+for(const [path,p]of Object.entries(T.production_inputs))synth.source_pins[path]=clone(p);
+function invoke(x,p){const raw=typeof x==="string"?x:json(x);return api.preflight(raw,p||H.pin(raw));}
+function model(label,fn,refusal=false){let error=null,result;try{result=fn();}catch(e){error=String(e);}
+ check(refusal?error!==null:error===null,"JS model "+label+(error&&!refusal?": "+error:""));
+ models.push({label,outcome:refusal?"REFUSED":"PASSED",...(refusal?{error}:{result:result??null})});}
+model("separate configuration and whole inverse",()=>{
+ const before=json(synth),r=invoke(before),out=JSON.parse(r.configuration),c=JSON.parse(r.contract);
+ check(r.activation===null&&r.actual48_cases===null&&r.status==="INERT_REQUIRES_ROOT_SELECTION","No synthetic grant");
+ check(same(out.commands,[T.command])&&out.mode==="inspect"&&Object.keys(out.source_pins).length===Object.keys(synth.source_pins).length+47,"Exact command and source additions");
+ for(const [path,p]of Object.entries(T.fixture_source_pins))check(same(out.source_pins[path],p),"Model fixture "+path);
+ const inverse=clone(out);inverse.commands=clone(synth.commands);inverse.source_pins=clone(synth.source_pins);
+ check(same(inverse,synth)&&json(synth)===before&&r.complete_original_configuration===before,"Complete inverse and no mutation");
+ check(same(c.configuration,H.pin(r.configuration))&&same(c.expected_case_ids,T.expected_case_ids),"Exact report/config join");
+ return {candidate:H.pin(r.configuration),contract:H.pin(r.contract),actual_cases:null};
+});
+model("already bound fixture idempotence",()=>{const c=clone(synth);Object.assign(c.source_pins,clone(T.fixture_source_pins));
+ const a=invoke(c),b=invoke(synth);check(a.configuration===b.configuration,"Identical separate candidate");return H.pin(a.configuration);});
+const bad=[
+ ["missing helper",x=>{delete x.source_pins["tools/audit_fixed210_manifests.py"];}],
+ ["wrong table",x=>{x.source_pins["tools/fixed210_manifest_bindings.json"].bytes++;}],
+ ["stale parent",x=>{x.source_pins["tools/audit_fixed176_manifests.py"]=clone(C.source_pins["tools/audit_fixed176_manifests.py"]);}],
+ ["old target",x=>{x.target=clone(C.target);}],
+ ["missing tree",x=>{delete x.target.tree;}],
+ ["extra target field",x=>{x.target.files=1;}],
+ ["wrong mode",x=>{x.mode="final-maintenance";}],
+ ["remote writes",x=>{x.remote_writes=true;}],
+ ["critical guard change",x=>{x.commands[0].critical=false;}],
+ ["reordered commands",x=>{x.commands.reverse();}],
+ ["48 inserted into existing7",x=>{x.commands.push(clone(T.command));}],
+ ["runtime change",x=>{x.control_pins["process_runtime.py"].bytes++;}],
+ ["controller change",x=>{x.control_pins["public_maintenance.py"].bytes++;}],
+ ["old138 change",x=>{x.control_pins["test_public_manifest_rebinding.py"].bytes++;}],
+ ["gzip limit change",x=>{x.catalog_source_encoding.physical_byte_limit++;}],
+ ["fixture conflict",x=>{const [path,p]=Object.entries(T.fixture_source_pins)[0];x.source_pins[path]={...p,bytes:p.bytes+1};}]
+];
+for(const [label,fn]of bad)model(label,()=>{const c=clone(synth);fn(c);invoke(c);},true);
+model("wrong external pin",()=>invoke(synth,{...H.pin(json(synth)),bytes:1}),true);
+model("missing raw configuration",()=>api.preflight(null,H.pin("{}")),true);
+model("duplicate object key",()=>invoke(json(synth).replace('"mode": "inspect"','"mode": "inspect", "mode": "inspect"')),true);
+for(const [label,raw]of [["nonfinite",'{"x":NaN}'],["fraction",'{"x":1.5}'],["unsafe integer",'{"x":9007199254740993}'],["negative zero",'{"x":-0}'],["suffix",'{"x":1} false']])
+ model(label,()=>api.strict(raw),true);
+model("object order",()=>{check(api.same(api.strict('{"a":1,"b":[2,3]}'),api.strict('{"b":[2,3],"a":1}')),"Object order irrelevant");});
+model("array order",()=>{check(!api.same(api.strict('[1,2]'),api.strict('[2,1]')),"Array order material");});
+return json({schema:"p196.preservation-current-support.source-result.v1",status:"PASS_SOURCE_AND_QUALIFIED_JAVASCRIPT_MODELS_ONLY",
+ input:H.pin(inputRaw),builder:H.pin(builderRaw),support:H.pin(raw),source_conditions:checks.length,qualified_models:models.length,checks,models,
+ model_qualification:"Synthetic configuration data only. No genuine Root grant, Python execution, actual target selection or case outcome is supplied.",
+ actual_Python_cases:null,final_target:null,final_count:null,current_map_fit:null,Root_formatting_authority:null,publisher_INPUT:null,native_acceptance:null,endpoint_requests:0,ref_writes:0});
+};

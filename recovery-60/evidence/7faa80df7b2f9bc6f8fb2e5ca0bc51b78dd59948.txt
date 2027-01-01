@@ -1,0 +1,251 @@
+return function(H,inputRaw,rawByRole){
+"use strict";
+const need=(v,m)=>{if(!v)throw Error(m);};
+function strict(raw,maximum=100663296){
+ need(typeof raw==="string"&&raw.length<=maximum,"Bounded complete JSON input");let i=0;
+ const ws=()=>{while(i<raw.length&&/[ \t\r\n]/.test(raw[i]))i++;};
+ function string(){const start=i++;let escaped=false;while(i<raw.length){const c=raw[i++];if(!escaped&&c==='"')return JSON.parse(raw.slice(start,i));if(!escaped&&c==="\\")escaped=true;else escaped=false;}throw Error("Unclosed JSON string");}
+ function value(){ws();const c=raw[i];
+  if(c==='"')return string();
+  if(c==="{"){i++;ws();const o=Object.create(null),keys=new Set();if(raw[i]==="}"){i++;return o;}while(true){ws();need(raw[i]==='"',"JSON object key");const k=string();need(!keys.has(k),"No duplicate JSON key");keys.add(k);ws();need(raw[i++]===":","JSON object colon");o[k]=value();ws();const end=raw[i++];if(end==="}")return o;need(end===",","JSON object separator");}}
+  if(c==="["){i++;ws();const out=[];if(raw[i]==="]"){i++;return out;}while(true){out.push(value());ws();const end=raw[i++];if(end==="]")return out;need(end===",","JSON array separator");}}
+  for(const [word,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+word.length)===word){i+=word.length;return v;}
+  const m=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(i));
+  need(m&&!/[.eE]/.test(m[0])&&m[0]!=="-0"&&Number.isSafeInteger(Number(m[0])),"Finite exact JSON integer");
+  i+=m[0].length;return Number(m[0]);
+ }
+ const result=value();ws();need(i===raw.length,"Whole JSON input without suffix");return result;
+}
+function same(a,b){if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));}
+function pin(v,label){need(v&&typeof v==="object"&&!Array.isArray(v)&&same(Object.keys(v).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&typeof v.git_blob==="string"&&/^[0-9a-f]{40}$/.test(v.git_blob)&&typeof v.sha256==="string"&&/^[0-9a-f]{64}$/.test(v.sha256),label);return v;}
+
+const INPUT_PIN={"bytes":9597,"sha256":"7885d23f181ef59af8618240bc69800aa832ece6290d0d1d188f25b622b7e3d0","git_blob":"e7239e713097b311a570964923aaf1bdc58c12fd"};
+need(same(H.pin(inputRaw),INPUT_PIN),"Exact support INPUT");
+const I=strict(inputRaw,8388608);
+need(I.schema==="p196.preservation-current-support.INPUT.v1"&&I.repository==="taco-jpg/p196-algorithm","Exact support schema");
+for(const name of ["final_target","final_tracked_paths","Root_selection","current_proposal","publisher_INPUT","activation"])need(I[name]===null,"No invented current authority");
+need(same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"Exact complete source role domain");
+for(const [role,record]of Object.entries(I.roles)){
+ need(record.delivery==="WHOLE_GIT_UTF8_BLOB"&&typeof rawByRole[role]==="string"
+      &&same(H.pin(rawByRole[role]),pin(record.identity,"Whole role identity")),"Complete role "+role);
+}
+const parse=role=>strict(rawByRole[role]);
+const identity=role=>I.roles[role].identity;
+const json=x=>JSON.stringify(x,null,2)+"\n";
+const clone=x=>JSON.parse(JSON.stringify(x));
+const target=x=>({commit:x.commit,tree:x.tree});
+const safeTarget=x=>{need(x&&same(Object.keys(x).sort(),["commit","tree"])
+  &&/^[0-9a-f]{40}$/.test(x.commit)&&/^[0-9a-f]{40}$/.test(x.tree),"Exact target tuple");return x;};
+const P=parse("antecedent/plan"),F=parse("antecedent/full39"),C=parse("antecedent/inspection"),
+ R=parse("antecedent/receipt"),M=parse("antecedent/file-map"),J=parse("antecedent/post-interface"),
+ K=parse("antecedent/custody"),U=parse("fixed210/SOURCE"),Q=parse("fixed210/fixtures"),
+ D=parse("fixed210/plan"),A=parse("capacity/interface");
+const BASE={commit:"5518c0d50beba086a443b3970cd4ec26315ba402",tree:"8455ca0d7d8f756bdab262949eb78062acfc4b47"};
+const MAP={git_blob:"4d6ef631240fa14c08d230d0050d172d1078f41c",bytes:55123794,sha256:"582515b8654816193598f11d3854243f49d81ce924ae9e4c5f3e4c8c684c9186"};
+need(same(P.target,BASE)&&same(F.target,BASE)&&same(C.target,BASE)&&same(R.target,BASE),"Exact antecedent target");
+need(P.extensions.length===35&&F.commands.length===39&&C.commands.length===7,"Literal old extension and command domains");
+need(F.commands.every((c,i)=>c.critical===(i<32))&&C.commands.every(c=>c.critical===true),"Unchanged critical and seven final report gates");
+need(P.limits.manifest_bytes===100663296&&P.limits.evidence_bytes===2147483648&&P.limits.tracked_paths===124129,"Unchanged old byte caps and measured old path count");
+need(same(P.context.map_before,MAP)&&same(R.source_map,MAP),"Original raw ownership map remains the start");
+need(P.context.post_baseline_origins.length===75
+ &&same(H.pin(JSON.stringify(P.context.post_baseline_origins)),P.context.post_baseline_origin_profile.request_identity),"Exact seventy-five ordered requests");
+need(!Object.prototype.hasOwnProperty.call(P.context,"row_format_selection"),"No selected formatting inserted");
+need(same(C.commands,R.selected_runtime_commands)&&R.expected_outer_labels.length===16,"Literal seven-command inspection envelope");
+need(same(R.configuration,identity("antecedent/inspection"))&&same(R.plan,identity("antecedent/plan"))
+ &&same(C.control_pins["final39-configuration.json"],identity("antecedent/full39")),"Exact existing receipt and control joins");
+need(same(J.target,BASE)&&same(J.templates["plan.json"],identity("antecedent/plan"))
+ &&same(J.templates["full39.json"],identity("antecedent/full39"))
+ &&J.Root_review.complete_body===null&&J.publisher_Root_INPUT===null,"Old postproposal interface remains inert");
+need(same(target(K.target),BASE)&&K.Root_closed_custody_acknowledgment===true
+ &&K.Root_formatting_authority===null&&K.production_DATA===null&&K.publisher_Root_INPUT===null
+ &&K.current_candidate_acceptance===null,"Historical custody supplies no current selection");
+const PIN_PATHS={
+ "tools/audit_fixed210_manifests.py":identity("fixed210/helper"),
+ "tools/fixed210_manifest_bindings.json":identity("fixed210/table"),
+ "tools/audit_fixed176_manifests.py":identity("fixed210/parent"),
+ "tools/tests/test_audit_fixed210_manifests.py":identity("fixed210/tests")
+};
+need(same(U.source_roles.helper,PIN_PATHS["tools/audit_fixed210_manifests.py"])
+ &&same(U.source_roles.table,PIN_PATHS["tools/fixed210_manifest_bindings.json"])
+ &&same(U.source_roles.parent_after,PIN_PATHS["tools/audit_fixed176_manifests.py"])
+ &&same(U.source_roles.tests,PIN_PATHS["tools/tests/test_audit_fixed210_manifests.py"])
+ &&same(U.fixture_catalogue,identity("fixed210/fixtures")),"Exact new source and separate fixture catalogue");
+const names=[...rawByRole["fixed210/tests"].matchAll(/^    def (test\d\d_[A-Za-z0-9_]+)\(self\):/gm)].map(x=>x[1]);
+need(names.length===48&&new Set(names).size===48&&names.every((s,i)=>s.startsWith("test"+String(i+1).padStart(2,"0")+"_")),"Exact forty-eight method names");
+const ids=names.map(n=>"__main__.Fixed210ManifestTests."+n);
+need(Q.schema==="p196.fixed210.exact-fixtures.v1"&&Q.files.length===47
+ &&Q.files.reduce((s,x)=>s+x.identity.bytes,0)===21461913
+ &&new Set(Q.files.map(x=>x.canonical_path)).size===47
+ &&new Set(Q.files.map(x=>x.identity.git_blob)).size===47,"Exact forty-seven fixture path/identity domain");
+for(const row of Q.files){pin(row.identity,"Fixture whole pin");need(typeof row.canonical_path==="string"
+ &&!row.canonical_path.startsWith("/")&&!row.canonical_path.split("/").some(x=>x==="."||x===".."||x==="")
+ &&!/[\\\u0000-\u001f\u007f]/.test(row.canonical_path),"Safe exact fixture path");}
+need(D.operations.length===4&&D.counts.A===3&&D.counts.M===1&&D.counts.D===0&&D.counts.R===0,"Pending fixed210 three-A/one-M proposal only");
+for(const op of D.operations)need(PIN_PATHS[op.path]&&op.after.git_blob===PIN_PATHS[op.path].git_blob
+ &&op.after.bytes===PIN_PATHS[op.path].bytes,"Exact pending operative source tuple");
+function countOperations(operations){
+ const counts={A:0,M:0,D:0,R:0},names=new Set();
+ for(const op of operations){
+  need(["A","M"].includes(op.operation)&&typeof op.path==="string"&&!names.has(op.path),"Exact selected A/M domain");
+  names.add(op.path);counts[op.operation]++;
+  for(const [side,value]of [["before",op.before],["after",op.after]]){
+   if(side==="before"&&op.operation==="A"){need(value===null,"Actual addition beforeimage");continue;}
+   need(value&&same(Object.keys(value).sort(),["bytes","git_blob","mode","type"])
+    &&["100644","100755"].includes(value.mode)&&value.type==="blob"
+    &&/^[0-9a-f]{40}$/.test(value.git_blob)&&Number.isSafeInteger(value.bytes)&&value.bytes>=0
+    &&value.bytes<=100663296,"Four-key exact typed before/after tuple");
+  }
+  if(op.operation==="M")need(!same(op.before,op.after),"Real selected modification");
+ }
+ return counts;
+}
+const ca=parse("transition/Cores-actual"),tw=parse("transition/fixed210-selected"),
+ ta=parse("transition/fixed210-actual"),na=parse("transition/new-module-actual"),
+ ha=parse("transition/hho-actual"),pw=parse("transition/fixed132-selected"),pa=parse("transition/fixed132-actual"),
+ sw=parse("transition/fixed132-support-selected"),sa=parse("transition/fixed132-support-actual");
+const co=ca.operations.map(x=>({operation:x.op,path:x.path,before:x.before,after:x.after}));
+const stages=[
+ {name:"Cores-proof-reference",source:target(ca.base),target:{commit:ca.commit,tree:ca.tree},before_files:ca.base.files,after_files:ca.files,operations:co,actual:identity("transition/Cores-actual"),selected_wrapper:identity("transition/Cores-selected")},
+ {name:"fixed210-physical-and-navigation",source:tw.source,target:tw.target,before_files:124129,after_files:128736,operations:tw.operations,actual:identity("transition/fixed210-actual"),selected_wrapper:identity("transition/fixed210-selected")},
+ {name:"MovingAntiCopyTransfer-source-registry-paper",source:target(na.base),target:target(na.current),before_files:na.base.files,after_files:na.current.files,operations:na.composition.operations,actual:identity("transition/new-module-actual"),selected_wrapper:identity("transition/new-module-selected")},
+ {name:"MovingAntiCopyTransfer-hypothesis-references",source:target(ha.before),target:target(ha.after),before_files:ha.before.files,after_files:ha.after.files,operations:[ha.operation],actual:identity("transition/hho-actual"),selected_wrapper:identity("transition/hho-selected")},
+ {name:"fixed132-2330-payloads",source:pw.source,target:pw.target,before_files:128739,after_files:131069,operations:pw.operations,actual:identity("transition/fixed132-actual"),selected_wrapper:identity("transition/fixed132-selected")},
+ {name:"fixed132-English-support-metadata",source:sw.source,target:sw.target,before_files:sa.source.files,after_files:sa.target.files,operations:sw.operations,actual:identity("transition/fixed132-support-actual"),selected_wrapper:identity("transition/fixed132-support-selected")}
+];
+need(same(tw.source,target(ta.base))&&same(tw.target,target(ta.current))
+ &&ta.base.files===124129&&ta.current.files===128736
+ &&same(pw.source,target(pa.source))&&same(pw.target,target(pa.target))
+ &&pa.source.files===128739&&pa.target.files===131069,"Actual selected wrapper endpoints");
+need(tw.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"&&pw.selection_status===tw.selection_status
+ &&same(tw.physical_adoption,identity("transition/fixed210-actual"))
+ &&same(pw.physical_adoption,identity("transition/fixed132-actual")),"Two large genuine already supplied physical wrappers");
+for(const [index,role]of [[0,"transition/Cores-selected"],[2,"transition/new-module-selected"],[3,"transition/hho-selected"]]){
+ const wrapper=parse(role),stage=stages[index];
+ need(wrapper.schema==="p196.public-manifest-binding-cli.v1.extension"
+  &&wrapper.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"
+  &&same(wrapper.source,stage.source)&&same(wrapper.target,stage.target)
+  &&same(wrapper.operations,stage.operations)&&same(wrapper.physical_adoption,stage.actual),
+  "Exact already supplied Root-selected transition "+role);
+}
+need(sw.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"&&same(sw.operations,sa.operations)
+ &&same(sw.source,target(sa.source))&&same(sw.target,target(sa.target))
+ &&same(sw.physical_adoption,identity("transition/fixed132-support-actual")),"Exact selected support20A3M wrapper");
+let previous=BASE,count=124129;
+for(const s of stages){safeTarget(s.source);safeTarget(s.target);need(same(s.source,previous)&&s.before_files===count,"Exact contiguous known physical chain");
+ s.counts=countOperations(s.operations);need(s.after_files===count+s.counts.A-s.counts.D,"Exact known source count arithmetic");
+ s.operations_identity=H.pin(json(s.operations));s.operation_count=s.operations.length;delete s.operations;
+ previous=s.target;count=s.after_files;
+}
+need(count===131089&&previous.commit==="57b5d2940a4e815bab78cad997e07672b7e5c280"
+ &&previous.tree==="4c4f17914b03a5343d5a1a26a914f5859dbdba62","Known payload/support endpoint, not final");
+const command={stage:"fixed210-historical-manifest-48-cases",
+ argv:["python3","-I","-B","tools/tests/test_audit_fixed210_manifests.py","--evidence","<external-evidence>/fixed210-48.json"],critical:true};
+const labels=["001-selected-head","002-selected-tree","003-initial-clean","004-before-tree-inventory",
+ "005-fixed210-historical-manifest-48-cases","006-after-private-index","007-after-stage-working-copy",
+ "008-after-write-tree","009-after-exact-diff","010-after-tree-inventory"];
+const fixed210Contract={
+ schema:"p196.fixed210.separate-preservation-preflight.v1",status:"SOURCE_INTERFACE_ONLY",
+ controller:identity("antecedent/controller"),runtime:C.control_pins["process_runtime.py"],
+ source:identity("fixed210/SOURCE"),pending_operations:identity("fixed210/plan"),
+ production_inputs:PIN_PATHS,fixture_catalogue:identity("fixed210/fixtures"),
+ fixture_count:47,fixture_bytes:21461913,fixture_source_pins:Object.fromEntries(Q.files.map(x=>[x.canonical_path,x.identity])),
+ command,expected_outer_labels:labels,evidence:"fixed210-preflight/fixed210-48.json",
+ report_schema:"p196.fixed210-manifest-tests.v1",marker:"FIXED210_ACTUAL_CASES",
+ expected_method_names:names,expected_case_ids:ids,expected_cases:48,
+ report_requirements:{status:"PASS",tests_expected:48,tests_run:48,failures:[],errors:[],skipped:[],
+ expected_failures:[],unexpected_successes:[],whole_original_bodies:47,whole_original_bytes:21461913,
+ automatic_bodies:37,automatic_original_roles:40,nonautomatic_selection_bodies:18,local_dependencies:10,
+ literal_prior_methods:266,native_execution:false,external_payload_acquisition:false,current_authority:null},
+ report_byte_limit:16777216,configuration:null,actual_cases:null,activation:null,
+ qualification:"Run the literal test main once under the unchanged bounded controller in a separate inspect-mode invocation. This report is separate from the unchanged190-case inspection collector and from all39 maintenance commands."
+};
+const support={
+ schema:"p196.preservation-current-support.v1",status:"PREPARED_SOURCE_INPUTS_ONLY",
+ repository:I.repository,antecedent_target:BASE,antecedent_paths:124129,
+ final_target:null,final_tracked_paths:null,Root_selection:null,activation:null,
+ source_inputs:I.roles,original_map:MAP,
+ literal_domains:{extensions:P.extensions,extension_array_identity:H.pin(json(P.extensions)),full39_commands:F.commands,
+ full39_commands_identity:H.pin(json(F.commands)),inspection_commands:C.commands,inspection_commands_identity:H.pin(json(C.commands)),
+ inspection_outer_labels:R.expected_outer_labels,inspection_case_counts:{capacity:8,formatter:158,selector:12,origin75:12},
+ original75_requests_identity:P.context.post_baseline_origin_profile.request_identity,original75_profile:P.context.post_baseline_origin_profile,
+ generated_source_encoding:P.context.catalog_source_encoding,old_scope_identity:H.pin(json(P.scope)),
+ old_source_review_identity:H.pin(json(F.source_review)),old_case_input_control_count:Object.keys(C.control_pins).length},
+ known_physical_chain:stages,known_selected_extension_count:35+stages.length,known_payload_endpoint:{target:previous,files:count,final:false},support_actual_independent_review:identity("review/fixed132-support-actual"),
+ current_tuple_wrappers_missing:stages.filter(x=>x.selected_wrapper===null).map(x=>({transition:x.name,actual:x.actual,
+ obligation:"Produce and Root-select only the exact existing operation tuples; do not infer a new Root grant from this support."})),
+ capacity:{renderer:identity("capacity/renderer"),interface:identity("capacity/interface"),
+ old_count:124129,final_selected_count:null,future_allowance:0,
+ manifest_bytes:100663296,evidence_bytes:2147483648,
+ obligation:"Use the already reviewed finite native-count proof and genuine final Root selection. Preserve all nine whole capacity beforeimages and exact dependent pin closure."},
+ fixed210_preflight:fixed210Contract,
+ publisher44:{publisher:C.control_pins["publish_public_outputs.py"],tests:C.control_pins["test_public_outputs.py"],runner:C.control_pins["run_public_publisher_cases.py"],required_cases:44,
+ current_execution:null,case41:"Only the exact selected finite-count literal may change through the reviewed capacity renderer; all44 methods and remaining assertions stay literal.",
+ receipt_bytes:"Recompute the complete five-input byte sum from the actual rendered bodies; do not carry an old total by assumption.",publisher_INPUT:null},
+ update_schema:[
+ {owner:"Root selected physical chain",files:["public_binding_plan.json"],pointers:["/target","/context/target_commit","/extensions/-","/physical_adoption","/scope"],
+ rule:"Append exact selected actual wrappers after the literal35 entries. Wrap the complete old scope as predecessor evidence; never recursively replace historical target strings."},
+ {owner:"Finite capacity renderer",files:["public_binding_plan.json","configuration.json","final39-configuration.json","receipt-contract.json","operative-map.json"],
+ pointers:["/limits/tracked_paths","/path_capacity_profile","/tracked_paths","/control_pins","/capacity_input_files","/format_input_files"],
+ rule:"Bind the exact final selected count and all nine emitted control pins. Keep96MiB/2GiB and every process/directory limit unchanged; update receipt byte sums from whole actual bodies."},
+ {owner:"Selected source closure",files:["public_binding_plan.json","configuration.json","final39-configuration.json"],pointers:["/source_pins","/control_pins"],
+ rule:"Bind the actual fixed2103A1M and any separately selected132 successor; do not claim applicability or extend75 origins without its own source/owner decision."},
+ {owner:"Separate48 slot",files:["fixed210-preflight.json"],pointers:["/commands","/source_pins"],
+ rule:"Use this builder only with the whole externally selected current inspection configuration. Exact48 runs under the literal controller and complete current-file pin checks, outside all39 and the existing190 collector."},
+ {owner:"Fresh inspection receipt closure",files:["receipt-contract.json","summarize_format_inspection.py","operative-map.json","workflow"],
+ pointers:["/target","/tracked_paths","/configuration","/plan","/capacity_profile","/format_profile","/capacity_input_files","/format_input_files","/selector_input_files","/origin75"],
+ rule:"Rebind every direct active pin, collector CONTRACT, file map and workflow checkout/authentication map to the same final target. Preserve seven inspect/propose commands and all16 phase positions."},
+ {owner:"Current postproposal successor",files:["post-proposal-transformer.js","post-proposal-interface.json"],pointers:["TARGET","CI","WORKFLOW","SOURCE","FIXED","COUNTS","/Root_review"],
+ rule:"The old5518 transformer refuses later targets. Make a separately reviewed current-domain successor with whole new eight templates and fresh nine current records, complete pair inverse/semantics and genuine Root review. No commit-only substitution."},
+ {owner:"Independent preservation CI",files:["workflow"],pointers:["on.push.branches","on.push.paths","concurrency","checkout.ref","permissions"],
+ rule:"Root supplies an existing separate checkpoint branch and actual lease/parent. No native run2 CI-branch write, no invented branch, no original artifact acquisition."}
+ ],
+ custody:{historical:identity("antecedent/custody"),historical_target:BASE,
+ historical_measurements:K.original_measurements,qualified_reuse:K.qualified_reuse,
+ current_measurements:null,current_pairs:null,current_custody:null,current_format_selection:null,
+ qualification:"Closed old5518 byte/pair custody is retained as historical evidence only. Fresh current same-scope inspection/proposal, complete pairs and genuine Root custody are still required."},
+ pending:["Root-selected final support/later-intake physical target and exact count.",
+ "Actual fixed2103A1M installation and source-path correspondence;48 actual cases are pending.",
+ "Exact132 applicability and any separately reviewed origin-profile changes; existing75 remains literal here.",
+ "Current fresh inspection/proposal and full pair inverse/semantics; no old5518 size transfer.",
+ "Genuine current Root formatting selection, production plan/full39 completion and separate publisher INPUT.",
+ "Root-supplied separate existing checkpoint-branch CI parent/lease; active native branch stays untouched."],
+ current_map_fit:null,full39_acceptance:null,publisher_INPUT:null,current_native_acceptance:null,
+ original_endpoint_requests:0,ref_writes:0,production_files_written:0,
+ qualification:"Source preparation and exact existing-record correspondence only. No fresh native directory replay, original-history reacquisition, current runtime, formatting, owner admission or publication credit is supplied."
+};
+function preflight(currentRaw,expectedPin){
+ pin(expectedPin,"Externally supplied current configuration identity");
+ need(expectedPin.bytes<=100663296&&same(H.pin(currentRaw),expectedPin),"Whole externally selected current configuration");
+ const c=strict(currentRaw),before=JSON.stringify(c);
+ need(c.schema===C.schema&&c.repository===C.repository&&c.mode==="inspect"&&c.remote_writes===false,"Current inspect-only configuration");
+ safeTarget(c.target);need(!same(c.target,BASE),"Later actual source target required");
+ need(same(c.commands,C.commands),"Seven inspection command vectors remain literal");
+ need(same(c.catalog_source_encoding,C.catalog_source_encoding)
+ &&same(c.control_pins["public_maintenance.py"],identity("antecedent/controller"))
+ &&same(c.control_pins["process_runtime.py"],C.control_pins["process_runtime.py"])
+ &&same(c.control_pins["test_public_manifest_rebinding.py"],C.control_pins["test_public_manifest_rebinding.py"]),
+ "Literal controller/runtime/source-transition and original138 cases");
+ for(const [path,p]of Object.entries(PIN_PATHS))need(same(c.source_pins[path],p),"Current selected fixed210 input "+path);
+ const out=clone(c);out.commands=[clone(command)];
+ for(const row of Q.files){
+  if(Object.prototype.hasOwnProperty.call(out.source_pins,row.canonical_path))
+   need(same(out.source_pins[row.canonical_path],row.identity),"No conflicting current fixture pin");
+  out.source_pins[row.canonical_path]=clone(row.identity);
+ }
+ const configuration=json(out),contract=clone(fixed210Contract);
+ contract.target=clone(c.target);contract.configuration=H.pin(configuration);
+ contract.parent_inspection_configuration=expectedPin;
+ contract.status="DERIVED_CANDIDATE_NOT_ROOT_SELECTED";
+ contract.qualifications=["The expected whole configuration pin must come from Root's actual selected source package; this helper cannot authenticate an arbitrary caller as Root.",
+ "The standalone output changes only commands and adds exact fixture source checks. Every controller and process limit remains literal.",
+ "No Root plan/full39 configuration, main inspection configuration or existing collector is modified."];
+ const restored=clone(out);restored.commands=clone(c.commands);restored.source_pins=clone(c.source_pins);
+ need(same(restored,c)&&JSON.stringify(c)===before,"Complete parsed configuration inverse and no mutation");
+ return {schema:"p196.fixed210.preflight-candidate.v1",status:"INERT_REQUIRES_ROOT_SELECTION",
+ configuration,configuration_identity:H.pin(configuration),contract:json(contract),contract_identity:H.pin(json(contract)),
+ complete_original_configuration:currentRaw,complete_original_identity:expectedPin,
+ changed_fields:["/commands","/source_pins"],full39_argv_changed:false,main_inspection_changed:false,
+ original190_claimed:false,actual48_cases:null,activation:null};
+}
+return {describe:()=>json(support),preflight,strict,same};
+};

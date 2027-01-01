@@ -1,11 +1,21 @@
-# P196 physical reorganization — recovery checkpoint 59
+# P196 physical reorganization — recovery checkpoint 60
 
-The physical subject-based candidate is commit `972c7708ed2bb81002f7ea91b19166b539227359`, tree `d49a4b8bebd77479eb040d9c4e303fa7b0316267`, with 128,736 files. The latest installed intake contains 4,607 additions and one exact extension of the authoritative formalization backlog. All 284 changed native directories and their complete source inverse have been checked.
+The mathematical subject tree is commit `57b5d2940a4e815bab78cad997e07672b7e5c280`, tree `4c4f17914b03a5343d5a1a26a914f5859dbdba62` (131,089 tracked files). This recovery branch preserves the evidence needed to resume the work. It is not publication of the completed reorganization to `main`.
 
-This checkpoint preserves the actual candidate as a parent and records exact continuation state after a shared tool-runtime reset. It is not final acceptance or publication to main. P196 remains unresolved.
+## Completed physical work
 
-- [Current state and ownership](recovery-59/STATE.json)
-- [Exact evidence roles and immutable objects](recovery-59/INDEX.json)
-- [Previous checkpoint](recovery-58/STATE.json)
+The latest intake installed 2,330 unique payloads, preserved 3,902 original path/version rows and all 20 changed beforeimages, and reused 462 byte-identical contents at existing subject destinations. All 265 affected directories were read back. Independent actual-tree and inverse review was reproduced exactly.
 
-The successful custody recovery and focused 23-module Lean check are retained with their original once-only acquisition states. The next 132-commit research interval, new 7,526-module source domain, full official replay, current registry/reference/reproduction/preservation checks, independent final review, and main publication remain explicit pending gates. Do not reacquire closed original Actions logs or archives, infer current native acceptance from prior module identities, or force refs.
+A further 20 additions and three metadata modifications install twelve English copies and eight source/status/restoration records, extend the existing language manifest from 514 to 545 exact exceptions, and update the single formalization backlog and root navigation. All 24 actual directories were checked; the independent 1,040-condition supplement was reproduced. The Lean source tree remains `9afa02e5ce9b177c7fb2c5a7a981529be91e927d`.
+
+## Verification state
+
+Native run [53133762438](https://github.com/taco-jpg/p196-algorithm/actions/runs/53133762438) is bound to source `7bac8eea7b200935062e47d2475603c9826449d3`. Its strict early precheck and original-prefix admission passed. The run still requires the complete fresh suffix, all 7,526 same-current-object official kernel replays, and five audits. All six original archive request budgets are closed; do not reopen the original endpoints.
+
+The historical 5518 custody acknowledgment is closed with explicit qualified reuse. Its fresh byte-consumption ledger remains partial. It grants no current formatting, capacity, native, or publication authority.
+
+## Recovery records and ownership
+
+Read [STATE.json](recovery-60/STATE.json) for exact commits, gates, ownership and the separate fixed 127-commit intake. [INDEX.json](recovery-60/INDEX.json) maps retained whole objects and exact delivery parts. Computed PARTS_ONLY whole identities are not assumed to be hosted Git objects. Earlier checkpoint records remain intact.
+
+Root owns physical writes and final publication. Recovery owns the new DAG and edges e001–e080; Union owns only e081–e130; Intake owns bounded manifest admission and unit bindings. The existing native CI branch remains pinned while its run proceeds. P196 remains unresolved.

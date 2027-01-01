@@ -1,0 +1,79 @@
+return function(H,T,inputRaw,rawByRole){
+"use strict";
+const I=JSON.parse(inputRaw);let count=0;const groups={};
+function c(v,label,group="join"){if(!v)throw Error("FIXED132_INDEPENDENT:"+label);count++;groups[group]=(groups[group]||0)+1;}
+function same(a,b){if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((x,i)=>same(x,b[i]));const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return same(ak,bk)&&ak.every(k=>same(a[k],b[k]));}
+const encode=x=>JSON.stringify(x,null,2)+"\n";
+c(I.schema==="p196.independent.fixed132-payload-actual-review-input.v1","input schema");
+c(same(Object.keys(rawByRole).sort(),Object.keys(I.external).sort()),"exact whole external role domain");
+for(const [role,s]of Object.entries(I.external))c(typeof rawByRole[role]==="string"&&same(H.pin(rawByRole[role]),s.identity),"whole:"+role,"whole-input");
+function delivery(role,indexRole){const raw=rawByRole[role],D=JSON.parse(rawByRole[indexRole]);c(D.schema==="p196.lossless-bounded-UTF8-delivery.v1"&&D.whole_hosted===false&&D.encoding==="utf-8"&&D.complete_partition_inverse===true,"delivery scope:"+role,"delivery");c(same(D.whole,I.external[role].identity)&&same(I.external[role].index,I.external[indexRole].identity),"delivery identities:"+role,"delivery");let bytes=0,u=0;const parts=[];for(let i=0;i<D.parts.length;i++){const p=D.parts[i];c(p.sequence===i+1&&p.byte_offset===bytes&&p.utf16_start===u&&Number.isSafeInteger(p.utf16_end)&&p.utf16_end>u&&p.identity.bytes<=D.maximum_part_bytes,"finite ordered part:"+role+":"+i,"delivery");const body=raw.slice(p.utf16_start,p.utf16_end);c(same(H.pin(body),p.identity),"exact full part:"+role+":"+i,"delivery");parts.push(body);bytes+=p.identity.bytes;u=p.utf16_end;}c(parts.join("")===raw&&u===raw.length&&bytes===D.whole.bytes,"complete part inverse:"+role,"delivery");return D.parts.length;}
+const partCounts={work:delivery("work","work-index"),after:delivery("after","after-index"),routes:delivery("routes","routes-index")};
+const W=JSON.parse(rawByRole.work),A=JSON.parse(rawByRole.after),O=JSON.parse(rawByRole.operations),R=JSON.parse(rawByRole.routes),P=JSON.parse(rawByRole.actual),J=JSON.parse(rawByRole.journal),C=JSON.parse(rawByRole["fresh-commit"]),F=JSON.parse(rawByRole["fresh-root"]),S=JSON.parse(rawByRole["source-actual"]),G=JSON.parse(rawByRole["origin-join"]);
+c(W.schema==="p196.physical-exact-affected-directory-composition.v1"&&A.schema==="p196.fixed132.payload.actual-tree-providers.v1","physical schemas");
+c(same(W.base,{commit:I.source.commit,tree:I.source.tree,files:I.source.files})&&same(P.source,W.base)&&same(O.source,W.base)&&same(R.current_base,W.base),"exact source joins");
+c(W.expected_tree===I.target.tree&&W.expected_files===I.target.files&&A.root===I.target.tree&&same(P.target,I.target),"exact target joins");
+c(S.after.commit===I.source.commit&&S.after.tree===I.source.tree&&S.after.files===I.source.files&&S.after.active_Lean===I.source.lean_tree,"actual repaired source parent");
+c(C.sha===I.target.commit&&C.tree.sha===I.target.tree&&same(C.parents.map(p=>p.sha),[I.source.commit]),"fresh actual commit exact root and sole parent","actual");
+c(same(C,P.commit_provider.parsed)&&rawByRole["fresh-commit"]===P.commit_provider.complete_provider_utf8&&same(H.pin(rawByRole["fresh-commit"]),P.commit_provider.identity),"whole actual commit provider","actual");
+c(same(F,A.directories[""].provider.parsed)&&rawByRole["fresh-root"]===A.directories[""].provider.complete_provider_utf8,"fresh complete actual root provider","actual");
+c(P.current_native_acceptance===null&&P.main_publication===false&&S.native_acceptance===null,"scope remains structural");
+c(same(P.operations,I.external.operations.identity)&&same(P.actual_after_directory_whole,I.external.after.identity)&&same(P.work_delivery,I.external["work-index"].identity),"actual complete role bindings");
+c(same(G.routes,I.external.routes.identity)&&same(G.operations,I.external.operations.identity)&&G.conditions===31153&&G.unique_new_payloads===2330,"closed historical reuse receipt");
+const rebuilt=new Function(rawByRole.builder)()(H,rawByRole.routes);
+c(encode(rebuilt)===rawByRole.operations,"literal independent route builder whole reproduction","route");
+c(rebuilt.conditions===6992&&O.operations.length===2330&&W.operations.length===2330,"complete additions domain","route");
+c(same(O.counts,{A:2330,M:0,R:0,D:0,payload_bytes:404445661,maximum_blob_bytes:20614519}),"exact bytes and operation counts","route");
+const routeByIndex=new Map(),routePaths=new Map(),versionByIndex=new Map();
+c(R.routes.length===2792&&R.versions.length===3902&&R.counts.existing_aliases===462,"complete retained route/version domain","route");
+for(const r of R.routes){c(Number.isSafeInteger(r.query_index)&&!routeByIndex.has(r.query_index),"unique query index:"+r.query_index,"route");routeByIndex.set(r.query_index,r);c(!routePaths.has(r.current_path),"unique current route:"+r.query_index,"route");routePaths.set(r.current_path,r);}
+for(const v of R.versions){const r=routeByIndex.get(v.query_index);c(Number.isSafeInteger(v.original_version_index)&&!versionByIndex.has(v.original_version_index),"unique version index:"+v.original_version_index,"route");versionByIndex.set(v.original_version_index,v);c(!!r&&same(v.tuple,r.tuple)&&v.current_path===r.current_path&&v.disposition===r.disposition&&r.original_paths.includes(v.original_path)&&r.original_version_indexes.includes(v.original_version_index),"complete version route join:"+v.original_version_index,"route");}
+for(const r of R.routes){const versions=r.original_version_indexes.map(i=>versionByIndex.get(i));c(versions.length>0&&versions.every(v=>v&&v.query_index===r.query_index)&&same([...new Set(versions.map(v=>v.original_path))].sort(),r.original_paths.slice().sort()),"whole query occurrence projection:"+r.query_index,"route");}
+const opMap=new Map(),trie=new Map([["",{children:new Map(),leaves:new Map()}]]);
+function safePath(path){return typeof path==="string"&&path.length>0&&!path.startsWith("/")&&!path.endsWith("/")&&!path.includes("\\")&&!path.includes("\0")&&path.split("/").every(p=>p&&p!=="."&&p!=="..");}
+for(let i=0;i<O.operations.length;i++){
+ const o=O.operations[i],w=W.operations[i],r=routeByIndex.get(o.origin.query_index);
+ c(o.operation==="A"&&safePath(o.path)&&!opMap.has(o.path)&&same(w,{...o,before:null}),"exact unique A:"+i,"operation");
+ c(o.after.mode==="100644"&&o.after.type==="blob"&&/^[0-9a-f]{40}$/.test(o.after.git_blob)&&Number.isSafeInteger(o.after.bytes)&&o.after.bytes>=0&&o.after.bytes<100663296,"typed bounded A:"+i,"operation");
+ c(r&&r.disposition==="ADD_ORIGINAL_PAYLOAD"&&o.path===r.current_path&&same([o.after.mode,o.after.type,o.after.git_blob,o.after.bytes],r.tuple)&&same(o.origin.original_paths,r.original_paths)&&same(o.origin.original_version_indexes,r.original_version_indexes),"exact route tuple and origin:"+i,"operation");
+ c(!o.path.startsWith("lean/")&&!o.path.startsWith(".github/")&&!o.path.startsWith("tools/")&&!I.known_native_external_paths.includes(o.path),"no native/control input change:"+i,"native");
+ opMap.set(o.path,o);const names=o.path.split("/"),leaf=names.pop();let parent="";for(const name of names){const next=parent?parent+"/"+name:name;if(!trie.has(next))trie.set(next,{children:new Map(),leaves:new Map()});trie.get(parent).children.set(name,next);parent=next;}c(!trie.get(parent).leaves.has(leaf),"one direct leaf:"+i,"operation");trie.get(parent).leaves.set(leaf,w);
+}
+const paths=[...trie.keys()].sort((a,b)=>b.split("/").length-a.split("/").length||a.localeCompare(b));
+c(paths.length===265&&same(paths.slice().sort(),Object.keys(W.directories).sort())&&same(paths.slice().sort(),Object.keys(A.directories).sort()),"complete independent affected trie","tree");
+function typed(e){return{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})};}
+function sorted(entries){return entries.map(typed).sort((a,b)=>a.path.localeCompare(b.path));}
+function map(entries){const m=new Map();for(const e of entries){c(!m.has(e.path)&&typeof e.path==="string"&&e.path.length>0&&!e.path.includes("/")&&!e.path.includes("\0")&&![".",".."].includes(e.path)&&/^[0-9a-f]{40}$/.test(e.sha),"safe unique tree entry:"+e.path,"tree");c(e.type==="tree"?e.mode==="040000":e.type==="blob"&&["100644","100755","120000"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0,"typed native tree entry:"+e.path,"tree");m.set(e.path,typed(e));}return m;}
+function provider(p,sha,label){c(p&&same(H.pin(p.complete_provider_utf8),p.identity),"complete provider pin:"+label,"provider");const v=JSON.parse(p.complete_provider_utf8);c(v.sha===sha&&v.truncated===false&&Array.isArray(v.tree),"complete native provider:"+label,"provider");if(p.parsed)c(same(v,p.parsed),"parsed whole provider:"+label,"provider");const m=map(v.tree);c(T(H,[...m.values()]).sha===sha,"native Git tree hash:"+label,"provider");return [...m.values()];}
+let beforeCount=0,newCount=0,afterEntries=0,unchangedEntries=0,childCount=0;const changedPaths=[];
+for(const path of paths){
+ const w=W.directories[path],a=A.directories[path],n=trie.get(path);c(w.path===path&&same(Object.entries(w.children).sort(),[...n.children].sort())&&same(Object.keys(w.leaves).sort(),[...n.leaves.keys()].sort()),"exact direct affected domain:"+path,"tree");
+ for(const[name,op]of n.leaves)c(same(w.leaves[name],op),"work exact leaf:"+path+"/"+name,"tree");
+ let before;
+ if(w.before_sha===null){c(w.provider===null&&w.before_entries.length===0,"explicit absent directory:"+path,"tree");before=[];newCount++;}
+ else{before=provider(w.provider,w.before_sha,"before:"+path);beforeCount++;c(same(sorted(before),sorted(w.before_entries)),"whole before entries:"+path,"tree");}
+ const bm=map(before),actual=provider(a.provider,w.after_sha,"after:"+path),am=map(actual);afterEntries+=actual.length;
+ c(a.expected_sha===w.after_sha&&a.typed_entry_count===actual.length&&same(sorted(actual),sorted(w.after_entries)),"actual complete after tuples:"+path,"actual");
+ const forward=new Map(bm);
+ for(const[name,op]of n.leaves){c(!bm.has(name),"actual destination absence:"+op.path,"absence");forward.set(name,{path:name,mode:op.after.mode,type:op.after.type,sha:op.after.git_blob,size:op.after.bytes});c(same(am.get(name),forward.get(name)),"actual leaf tuple:"+op.path,"actual");changedPaths.push(op.path);}
+ for(const[name,childPath]of n.children){const child=W.directories[childPath],old=bm.get(name);c(child.before_sha===null?!old:!!old&&old.type==="tree"&&old.mode==="040000"&&old.sha===child.before_sha,"native before parent chain:"+childPath,"tree");forward.set(name,{path:name,mode:"040000",type:"tree",sha:child.after_sha});c(same(am.get(name),forward.get(name)),"native actual after parent chain:"+childPath,"actual");childCount++;}
+ for(const[name,e]of bm)if(!n.leaves.has(name)&&!n.children.has(name)){c(same(e,am.get(name)),"literal untouched entry:"+path+"/"+name,"inverse");unchangedEntries++;}
+ c(same(sorted([...forward.values()]),sorted(actual))&&T(H,[...forward.values()]).sha===w.after_sha,"independent complete forward:"+path,"forward");
+ const inverse=new Map(am);
+ for(const[name]of n.leaves)c(inverse.delete(name),"inverse remove exact addition:"+path+"/"+name,"inverse");
+ for(const[name,childPath]of n.children){const child=W.directories[childPath];if(child.before_sha===null)c(inverse.delete(name),"inverse remove new directory:"+childPath,"inverse");else inverse.set(name,bm.get(name));}
+ c(same(sorted([...inverse.values()]),sorted(before)),"complete before inverse:"+path,"inverse");
+ c(w.before_sha===null?inverse.size===0:T(H,[...inverse.values()]).sha===w.before_sha,"native before identity restored:"+path,"inverse");
+}
+c(beforeCount===70&&newCount===195&&afterEntries===7436&&unchangedEntries===4842&&childCount===264&&changedPaths.length===2330,"exact complete tree accounting");
+c(T(H,W.directories[""].before_entries).sha===I.source.tree&&T(H,W.directories[""].after_entries).sha===I.target.tree,"whole root forward/inverse","inverse");
+const oldRoot=map(W.directories[""].before_entries),newRoot=map(W.directories[""].after_entries);
+c(oldRoot.get("lean").sha===I.source.lean_tree&&same(oldRoot.get("lean"),newRoot.get("lean")),"complete active Lean tree literal","native");
+for(const path of I.known_native_external_paths){const root=path.split("/")[0];c(same(oldRoot.get(root),newRoot.get(root))&&!opMap.has(path),"outside selected native input unchanged:"+path,"native");}
+c(I.source.files+opMap.size===I.target.files&&I.target.files===131069&&I.no_native_or_runtime_credit===true,"exact payload-only file count");
+c(J.expected_tree===I.target.tree&&J.base.commit===I.source.commit&&J.base.tree===I.source.tree&&J.failures.length===0&&J.writes.length===275,"closed installation journal","journal");
+c(same(Object.keys(J.completed_directories).sort(),paths.slice().sort()),"all completed directory journal entries","journal");
+for(const[path,row]of Object.entries(J.completed_directories))c(row.sha===W.directories[path].after_sha,"acknowledged final directory:"+path,"journal");
+for(const w of J.writes)c(w.status==="CREATE_ACKNOWLEDGED"&&Number.isSafeInteger(w.entries)&&w.entries>=1&&w.entries<=100&&W.directories[w.path]&&/^[0-9a-f]{40}$/.test(w.expected_tree),"bounded acknowledged tree write:"+w.path,"journal");
+return encode({schema:"p196.independent.fixed132-payload-actual-review-result.v1",status:"PASS_SOURCE_ACTUAL_TREE_AND_FULL_INVERSE_ONLY",checks:count,groups,source:I.source,target:I.target,operations:{A:2330,M:0,R:0,D:0,payload_bytes:404445661,maximum_blob_bytes:20614519},complete_native_providers:{before:70,after:265,new_directories:195,typed_after_entries:7436,literal_unaffected_direct_entries:4842,parent_child_edges:264},multipart_deliveries:partCounts,fresh_commit_provider:I.external["fresh-commit"].identity,fresh_root_provider:I.external["fresh-root"].identity,native:{whole_Lean:I.source.lean_tree,external_selected_paths:I.known_native_external_paths,acceptance:null},historical_scope:I.reused_history,qualification:"Complete actual new path/tuple membership, native forward/inverse and preservation are independently checked. Original history/status/source-body admission is reused only from its sealed provenance; no new source-status, Python, native, full-map-fit, final-capacity, support-file or publication acceptance is supplied.",original_endpoint_requests:0,ref_mutations:0});
+};

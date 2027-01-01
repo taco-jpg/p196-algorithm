@@ -1,0 +1,78 @@
+return function(H,T,pairRaw,failureRaw,stdoutRaw,actualRaw) {
+const checks=[];function ok(v,label){if(!v)throw Error(label);checks.push(label);}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const p=JSON.parse(pairRaw),f=JSON.parse(failureRaw),actual=JSON.parse(actualRaw);
+function pin(raw,w,label){const x=H.pin(raw);for(const k of ["git_blob","bytes","sha256"])ok(x[k]===w[k],label+":"+k);}
+pin(pairRaw,{git_blob:"e5da4ea913d8ff0b9d69727f3d28b42cec62dfb4",bytes:12874,sha256:"220dcdbaaba752171273edc2422d95efa82e90f9b41205995b1a61653f448dbf"},"pair");
+pin(failureRaw,{git_blob:"8817f840bd9c248bfe1fec4cf5bb58fa226b907d",bytes:107218,sha256:"0304efa0ae3ca25e159f8dcb46c190bda30d9f8c64c804517a8969e88e91798b"},"failure");
+pin(actualRaw,{git_blob:"4d660820b9bf42c7484a3d2e1aa5d0c988fd1eef",bytes:32396,sha256:"feeea9ccc3fd9828d93260e5371a00f7697b9babb9169222dcb4e5669ca95fa9"},"actual");
+for(const side of ["before","after"])pin(p[side].utf8,p[side].identity,side);
+ok(p.path==="lean/P196/Boundaries/Seams/MovingAntiCopyTransfer.lean","exact path");
+ok(p.base.commit==="7aa8aa8d720d118338eb906f74332994728deb3e"&&p.base.tree==="977fe7611239328561cc9c28f61bb6cc60be4371","physical predecessor");
+ok(p.before.identity.git_blob==="e80a3caf795ac201b0ed1a144f69b763a8478770"&&p.after.identity.git_blob==="0a00ccc22e492d67129d342d7fb8ec34d3c6c292","selected source identities");
+ok(p.ordered_spans.length===2,"exact two spans");
+let current=p.before.utf8,shift=0;
+for(let i=0;i<2;i++){const s=p.ordered_spans[i],name=["saturatedInjection","saturatedPredecessor"][i];
+ok(s.theorem===name,"span theorem:"+name);
+ok(p.before.utf8.slice(s.offset-shift,s.offset-shift+s.before.length)===s.before,"original offset after prior delta:"+name);
+ok(current.slice(s.offset,s.offset+s.before.length)===s.before,"shifted offset:"+name);
+ok(s.after===s.before.replace("by omega","by\n  have _ := hho\n  omega"),"only anonymous existing hypothesis reference:"+name);
+ok(H.utf8(s.after).length-H.utf8(s.before).length===18,"exact18byte delta:"+name);
+current=current.slice(0,s.offset)+s.after+current.slice(s.offset+s.before.length);
+shift+=s.after.length-s.before.length;}
+ok(current===p.after.utf8,"whole forward");
+for(const s of [...p.ordered_spans].reverse()){const at=current.indexOf(s.after);ok(at>=0&&current.indexOf(s.after,at+1)<0,"unique inverse:"+s.theorem);current=current.slice(0,at)+s.before+current.slice(at+s.after.length);}
+ok(current===p.before.utf8,"whole inverse");
+ok(p.after.identity.bytes-p.before.identity.bytes===36,"exact36bytes");
+const declarations=raw=>{const m=[...raw.matchAll(/^(def|theorem) ([A-Za-z0-9_]+)\b/gm)];return m.map((x,i)=>({kind:x[1],name:x[2],text:raw.slice(x.index,i+1<m.length?m[i+1].index:raw.indexOf("\nend ",x.index))}));};
+const before=declarations(p.before.utf8),after=declarations(p.after.utf8);
+ok(before.length===15&&before.filter(x=>x.kind==="theorem").length===14,"one definition and14 theorems");
+ok(same(before.map(x=>[x.kind,x.name]),after.map(x=>[x.kind,x.name])),"complete declaration domain");
+for(let i=0;i<before.length;i++){const a=before[i],b=after[i];if(a.kind==="def")ok(a.text===b.text,"literal complete mass definition");
+else{ok(a.text.slice(0,a.text.indexOf(":="))===b.text.slice(0,b.text.indexOf(":=")),"complete exported signature:"+a.name);
+if(!["saturatedInjection","saturatedPredecessor"].includes(a.name))ok(a.text===b.text,"literal other theorem and proof:"+a.name);
+else {ok(a.text.includes("(hho : 0 ≤ ho ∧ ho ≤ 1)"),"public hho binder:"+a.name);ok(b.text.includes("  have _ := hho\n  omega"),"proof-local use and original omega:"+a.name);}}}
+ok(p.before.utf8.slice(0,p.before.utf8.indexOf("def mass"))===p.after.utf8.slice(0,p.after.utf8.indexOf("def mass")),"literal imports namespace and paper/status comment");
+for(const bad of ["sorry","admit","axiom ","native_decide","set_option","warningAsError false"])ok(!p.after.utf8.includes(bad),"no bypass:"+bad);
+pin(stdoutRaw,f.whole_emitted_bodies.find(x=>x.path.endsWith("/stdout.log")).identity,"whole diagnostic stdout");
+const errors=stdoutRaw.split("\n").filter(x=>x.includes("error:")&&x.includes("unused variable"));
+ok(errors.length===2&&errors.every(x=>x.includes("`hho`")),"exact two unused hho failures");
+for(const line of [97,102])ok(stdoutRaw.includes(".lean:"+line+":5:"),"original diagnostic line:"+line);
+ok(f.run===53130081931&&f.job===164524377463&&f.head==="f1adda998b8357dc4fa409fbae55cc0734d5c1a5","exact failed early job");
+ok(f.source_snapshot.commit===p.base.commit&&f.source_snapshot.active_Lean===p.base.active_Lean,"failing source domain");
+ok(f.original_LOG_requests===1&&f.six_original_archive_requests===0&&f.prefix_started===false&&f.required_replays_completed===0,"Root acquisition and no prefix/replay credit");
+
+ok(actual.after.commit==="7bac8eea7b200935062e47d2475603c9826449d3"&&actual.after.tree==="61a033cb9c1a5bfa892f3a823d7d90eb662ad112","exact installed successor");
+ok(same(actual.before,p.base)&&actual.after.files===p.base.files&&actual.after.active_modules===7526,"unchanged file and module domain");
+pin(actual.complete_commit.complete_provider_utf8,actual.complete_commit.identity,"whole commit provider");
+const commit=JSON.parse(actual.complete_commit.complete_provider_utf8);
+ok(same(commit,actual.complete_commit.parsed)&&commit.sha===actual.after.commit&&commit.tree.sha===actual.after.tree,"actual commit/root");
+ok(commit.parents.length===1&&commit.parents[0].sha===p.base.commit,"sole predecessor");
+const dirs=actual.complete_actual_after_directories,paths=["","lean","lean/P196","lean/P196/Boundaries","lean/P196/Boundaries/Seams"];
+ok(same(Object.keys(dirs),paths),"complete five changed directory domain");
+let oldChild=null,oldRoot=null;
+for(const path of [...paths].reverse()){
+ const r=dirs[path];pin(r.complete_provider_utf8,r.identity,"whole tree provider:"+path);
+ const v=JSON.parse(r.complete_provider_utf8);
+ ok(same(v,r.parsed)&&v.truncated===false,"complete native tree:"+path);
+ ok(T(H,v.tree).sha===v.sha,"native tree hash:"+path);
+ const copy=v.tree.map(e=>({...e}));
+ if(path===paths.at(-1)){
+   const e=copy.find(e=>e.path==="MovingAntiCopyTransfer.lean");
+   ok(e.type==="blob"&&e.mode==="100644"&&e.sha===p.after.identity.git_blob&&e.size===p.after.identity.bytes,"actual after leaf");
+   e.sha=p.before.identity.git_blob;e.size=p.before.identity.bytes;
+ } else {
+   const child=paths[paths.indexOf(path)+1],name=child.slice(path?path.length+1:0);
+   const e=copy.find(e=>e.path===name);
+   ok(e.type==="tree"&&e.sha===JSON.parse(dirs[child].complete_provider_utf8).sha,"complete child link:"+path);
+   e.sha=oldChild;
+ }
+ oldChild=T(H,copy).sha;if(path==="")oldRoot=oldChild;
+}
+ok(oldRoot===p.base.tree,"full root inverse proves all other directory entries literal");
+const root=JSON.parse(dirs[""].complete_provider_utf8);
+ok(root.sha===actual.after.tree&&root.tree.find(e=>e.path==="lean").sha===actual.after.active_Lean,"whole repaired Lean subtree");
+ok(actual.operation.operation==="M"&&actual.operation.path===p.path,"exact sole M");
+for(const side of ["before","after"]){const q=actual.operation[side];ok(q.mode==="100644"&&q.type==="blob"&&q.git_blob===p[side].identity.git_blob&&q.bytes===p[side].identity.bytes,"typed operation:"+side);}
+return JSON.stringify({schema:"p196.independent.moving-hho.source-and-actual-review.v1",status:"PASS_SOURCE_AND_ACTUAL_TREE_ONLY",checks:checks.length,conditions:checks,pair:H.pin(pairRaw),failure:H.pin(failureRaw),stdout:H.pin(stdoutRaw),actual:H.pin(actualRaw),observations:{exact_spans:2,net_bytes:36,definition_count:1,theorem_count:14,all_public_binders_literal:true,all_other_proofs_literal:true,local_existing_hypothesis_reference_only:true,actual_commit:actual.after.commit,complete_changed_native_directories:5,whole_root_inverse:true,native_execution:false,current_native_acceptance:false,source_correction_requested:false,author_prefix_extraction_note:"The author declaration list labels mass with a range extending to the next theorem assignment. This independent review bounds the complete mass definition by the next declaration, and proves it literal."}},null,2)+"\n";
+};

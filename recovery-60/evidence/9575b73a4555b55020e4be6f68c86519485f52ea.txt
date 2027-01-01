@@ -1,0 +1,59 @@
+return function(H,inputRaw,rawByRole){
+const I=JSON.parse(inputRaw),O={},checks=[],enc=x=>JSON.stringify(x,null,2)+"\n",eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function c(v,n){if(!v)throw Error("FIXED132_METADATA:"+n);checks.push(n);}
+for(const r of I.records){c(typeof rawByRole[r.role]==="string"&&eq(H.pin(rawByRole[r.role]),r.identity),"whole:"+r.role);O[r.role]=r.json===false?rawByRole[r.role]:JSON.parse(rawByRole[r.role]);}
+const L=O.language_before,N=O.narratives,E0=O.prior_English,E1=O.current_English,M=O.membership,S=O.parent_successor,oldOps=new Map(O.installed210.operations.map(x=>[x.path,x])),newOps=new Map(O.payloads.operations.map(x=>[x.path,x]));
+c(L.schema===1&&L.exceptions.length===514&&L.embedded_evidence.length===1,"514_before_plus_embedded");
+c(E0.pairs.length===19&&E1.pairs.length===12&&E0.exceptions.length===19&&E1.exceptions.length===12,"19_plus12_pairs");
+c(eq(S.prior_membership,H.pin(rawByRole.membership))&&S.after.commit===I.antecedent.commit&&S.after.tree===I.antecedent.tree,"exact_current_antecedent");
+const beforeFiles={"docs/audit/documentation_language_exceptions.json":rawByRole.language_before,"docs/OPEN_PROBLEMS.md":rawByRole.backlog_before,"README.md":rawByRole.readme_before};
+for(const[path,raw]of Object.entries(beforeFiles)){const row=M.auxiliary_metadata_rows.find(x=>x.path===path),p=H.pin(raw);c(!!row&&eq(row.tuple,["100644","blob",p.git_blob,p.bytes]),"current_before:"+path);c(path!==S.operation.path,"source_successor_disjoint:"+path);}
+const newExceptions=[],pairs=[],priorPaths=new Set(L.exceptions.map(x=>x.path)),priorEnglish=new Set(L.exceptions.map(x=>x.english_companion));let spanCount=0;
+for(const [cohort,E]of [["fixed210",E0],["fixed132",E1]])for(let i=0;i<E.pairs.length;i++){
+ const p=E.pairs[i],copy=E.copies[i],ex=E.exceptions[i],n=cohort+":"+i;
+ c(eq(H.pin(p.whole_original_utf8),p.source_identity)&&eq(H.pin(p.whole_English_utf8),p.english_identity),"complete_pair:"+n);
+ c(copy.path===p.english_path&&copy.complete_utf8===p.whole_English_utf8&&eq(copy.identity,p.english_identity),"copy_pair:"+n);
+ c(ex.path===p.source_path&&ex.english_companion===p.english_path&&ex.sha256===p.source_identity.sha256,"exception_pair:"+n);
+ c(!priorPaths.has(ex.path)&&!priorEnglish.has(ex.english_companion),"new_distinct_pair:"+n);priorPaths.add(ex.path);priorEnglish.add(ex.english_companion);
+ const op=(cohort==="fixed210"?oldOps:newOps).get(p.source_path);c(!!op&&op.operation==="A"&&op.after.git_blob===p.source_identity.git_blob&&op.after.bytes===p.source_identity.bytes&&op.after.mode==="100644"&&op.after.type==="blob","exact_source_destination:"+n);
+ if(cohort==="fixed210"){const a=oldOps.get(p.english_path);c(!!a&&a.operation==="A"&&a.after.git_blob===p.english_identity.git_blob&&a.after.bytes===p.english_identity.bytes,"installed_prior_copy:"+n);}
+ const lines=p.whole_English_utf8.split("\n");c(lines[0].startsWith("> **English reading copy.**")&&lines[1]==="","recognized_banner:"+n);const translated=lines.slice(2).join("\n");let inverse=translated;
+ for(const s of [...p.spans].reverse()){c(inverse.slice(s.after_utf16,s.after_utf16+s.after.length)===s.after,"span_after:"+n+":"+s.after_utf16);inverse=inverse.slice(0,s.after_utf16)+s.before+inverse.slice(s.after_utf16+s.after.length);spanCount++;}
+ c(inverse===p.whole_original_utf8,"whole_original_inverse:"+n);
+ c(!/[\u3400-\u4dbf\u4e00-\u9fff]/.test(translated),"complete_English:"+n);
+ c(eq(p.whole_original_utf8.match(/\r\n|\r|\n/g),translated.match(/\r\n|\r|\n/g)),"line_correspondence:"+n);
+ c(eq(p.whole_original_utf8.match(/\d+/g),translated.match(/\d+/g)),"numeric_tokens:"+n);
+ c(eq(p.whole_original_utf8.match(/\x60[^\x60\n]*\x60/g),translated.match(/\x60[^\x60\n]*\x60/g)),"literal_inline_code:"+n);
+ c(eq(p.whole_original_utf8.match(/https?:\/\/[^\s)]+/g),translated.match(/https?:\/\/[^\s)]+/g)),"literal_URLs:"+n);
+ newExceptions.push(ex);pairs.push({cohort,source_path:p.source_path,source_identity:p.source_identity,english_path:p.english_path,english_identity:p.english_identity,source_destination_basis:cohort==="fixed210"?"EXACT_INSTALLED_210_EXTENSION":"EXACT_SELECTED_132_PAYLOAD_ADDITION",English_destination_basis:cohort==="fixed210"?"EXACT_INSTALLED_210_EXTENSION":"EXACT_SEPARATE_SUPPORT_ADDITION",spans:p.spans.length});
+}
+c(newExceptions.length===31,"all31_pairs");
+const marker="\n  ],\n  \"embedded_evidence\"",at=rawByRole.language_before.indexOf(marker);c(at>=0&&rawByRole.language_before.indexOf(marker,at+1)<0,"unique_language_insertion");
+const inserted=",\n"+JSON.stringify(newExceptions,null,2).split("\n").slice(1,-1).map(x=>"  "+x).join("\n");
+const languageAfter=rawByRole.language_before.slice(0,at)+inserted+rawByRole.language_before.slice(at),LA=JSON.parse(languageAfter);
+c(LA.exceptions.length===545&&eq(LA.exceptions.slice(0,514),L.exceptions)&&eq(LA.exceptions.slice(514),newExceptions),"complete545_exact_prefix");
+c(eq(LA.embedded_evidence,L.embedded_evidence)&&LA.schema===L.schema,"embedded_evidence_literal");
+c(languageAfter.slice(0,at)+languageAfter.slice(at+inserted.length)===rawByRole.language_before,"language_whole_byte_inverse");
+
+c(eq(N.status_inputs.fixed210,H.pin(rawByRole.prior_status))&&eq(N.status_inputs.fixed132,H.pin(rawByRole.current_status))&&eq(N.status_inputs.moving_repair,H.pin(rawByRole.moving_pair)),"narrative_exact_authorities");
+c(!/[\u3400-\u4dbf\u4e00-\u9fff]/.test(N.backlog_append+N.readme_append),"English_narratives");
+for(const anchor of ["## Fixed publication continuation through ffc5798da67b","## Fixed publication continuation through 755590150b5c"]){c(!rawByRole.backlog_before.includes(anchor)&&N.backlog_append.includes(anchor),"new_backlog_anchor:"+anchor);}
+const ps=O.prior_status,cs=O.current_status;
+c(ps.counts.original_records===31&&ps.counts.source_event_rows===169&&ps.original_native_projection.totals.accepted_exact_original_pairs===38&&ps.original_native_projection.totals.total_accepted_public_artifact_exports===102,"prior_status_counts");
+c(cs.counts.original_records===29&&cs.counts.source_event_observations===99&&cs.counts.changed_interval_source_observations===83&&cs.counts.outside_changed_interval_source_observations===16,"current_status_counts");
+c(cs.original_native_projection.original_outcomes["150"].accepted.length===5&&cs.original_native_projection.original_outcomes["151"].accepted.length===11&&cs.original_native_projection.audit_only_continuations.length===3,"native150151_counts");
+c(cs.original_guard_ffba_projection.records[0].source_admissions.length===18&&cs.original_guard_ffba_projection.records[1].exact_original_targets.length===10,"guard_original_counts");
+for(const h of ["9b8f9ab7692bdd34deaa43b83edeb42f5a75dc1d","e80a3caf795ac201b0ed1a144f69b763a8478770","0a00ccc22e492d67129d342d7fb8ec34d3c6c292"])c(N.backlog_append.includes(h),"moving_distinct_version:"+h);
+c(O.moving_pair.before.identity.git_blob==="e80a3caf795ac201b0ed1a144f69b763a8478770"&&O.moving_pair.after.identity.git_blob==="0a00ccc22e492d67129d342d7fb8ec34d3c6c292","separate_moving_pair");
+const allKnown=new Set([...oldOps.keys(),...newOps.keys(),...O.support_index.records.map(x=>x.path),...E0.copies.map(x=>x.path),...E1.copies.map(x=>x.path),...M.tuples.flatMap(x=>x.current_paths.map(y=>y.path)),...Object.keys(beforeFiles)]);
+function resolve(owner,href){const parts=owner.split("/").slice(0,-1);for(const x of href.split("/")){if(!x||x===".")continue;if(x===".."){c(parts.length>0,"relative_path_boundary");parts.pop();}else parts.push(x);}return parts.join("/");}
+const links=[];for(const[owner,body]of [["docs/OPEN_PROBLEMS.md",N.backlog_append],["README.md",N.readme_append]])for(const m of body.matchAll(/\]\(([^)]+)\)/g)){const href=m[1].split("#")[0];if(!href||/^[a-z]+:/.test(href))continue;const path=resolve(owner,href);c(allKnown.has(path),"exact_navigation_target:"+path);links.push({owner,href:m[1],path,scope:oldOps.has(path)?"installed210":newOps.has(path)?"fixed132_payload":O.support_index.records.some(x=>x.path===path)?"fixed132_support":"existing_selected_membership"});}
+const outputs={"docs/audit/documentation_language_exceptions.json":languageAfter,"docs/OPEN_PROBLEMS.md":rawByRole.backlog_before+N.backlog_append,"README.md":rawByRole.readme_before+N.readme_append},spans={
+"docs/audit/documentation_language_exceptions.json":[{offset:at,before:"",after:inserted}],
+"docs/OPEN_PROBLEMS.md":[{offset:rawByRole.backlog_before.length,before:"",after:N.backlog_append}],
+"README.md":[{offset:rawByRole.readme_before.length,before:"",after:N.readme_append}]};
+const completePairs=[],operations=[];
+for(const[path,after]of Object.entries(outputs)){const before=beforeFiles[path],bp=H.pin(before),ap=H.pin(after);let f=before;for(const s of spans[path]){c(f.slice(s.offset,s.offset+s.before.length)===s.before,"metadata_span_before:"+path);f=f.slice(0,s.offset)+s.after+f.slice(s.offset+s.before.length);}c(f===after,"whole_forward:"+path);for(const s of [...spans[path]].reverse()){c(f.slice(s.offset,s.offset+s.after.length)===s.after,"metadata_span_after:"+path);f=f.slice(0,s.offset)+s.before+f.slice(s.offset+s.after.length);}c(f===before,"whole_inverse:"+path);completePairs.push({path,before:{identity:bp,utf8:before},after:{identity:ap,utf8:after},ordered_spans:spans[path],complete_inverse:true});operations.push({operation:"M",path,before:{mode:"100644",type:"blob",git_blob:bp.git_blob,bytes:bp.bytes},after:{mode:"100644",type:"blob",git_blob:ap.git_blob,bytes:ap.bytes}});}
+const proposal={schema:"p196.fixed132.authoritative-metadata-three-file-proposal.v1",status:"EXACT_THREE_M_PENDING_ROOT_COMPOSITION",antecedent:I.antecedent,required_payloads:H.pin(rawByRole.payloads),support_index:H.pin(rawByRole.support_index),operations,complete_pairs:completePairs,language:{before:514,existing_fixed210_additions:19,new_fixed132_additions:12,after:545,embedded_evidence_unchanged:true,pairs,translation_spans:spanCount},navigation_links:links,qualification:"Three exact metadata modifications only. All prior authoritative prose, all514 earlier exception entries and embedded evidence remain literal. Existing19 copies bind installed210 operations; new12 bind separately selected payload/support additions. Root must close actual composition and unchanged public gates. No new native or mathematical acceptance.",current_canonical_acceptance:null};
+return{outputs,proposal:enc(proposal),result:enc({schema:"p196.fixed132.metadata-three-file-result.v1",status:"PASS_EXACT_3M_SOURCE_PAIRS",input:H.pin(inputRaw),proposal:H.pin(enc(proposal)),outputs:Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,H.pin(v)])),counts:{M:3,A:0,D:0,R:0,language_before:514,language_after:545,English_pairs:31,translation_spans:spanCount,navigation_links:links.length},conditions:checks.length,checks,actual_composition_verified:false,current_canonical_acceptance:null})};
+};

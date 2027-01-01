@@ -1,0 +1,54 @@
+return function(H,T,inputRaw,rawByRole){
+"use strict";
+const I=JSON.parse(inputRaw),enc=x=>JSON.stringify(x,null,2)+"\n",eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),checks=[];
+function c(v,n){if(!v)throw Error("FIXED132_SUPPORT:"+n);checks.push(n);}
+for(const r of I.records)c(typeof rawByRole[r.role]==="string"&&eq(H.pin(rawByRole[r.role]),r.identity),"whole:"+r.role);
+const S=JSON.parse(rawByRole.support_index),E=JSON.parse(rawByRole.English_pairs),P=JSON.parse(rawByRole.metadata_proposal),MR=JSON.parse(rawByRole.metadata_result),A=JSON.parse(rawByRole.payload_operations),R=JSON.parse(rawByRole.payload_actual),W=JSON.parse(rawByRole.path_witness),CP=JSON.parse(rawByRole.commit_provider);
+c(R.schema==="p196.fixed132.payload.actual-adoption.v1"&&R.target.commit===I.parent.commit&&R.target.tree===I.parent.tree&&R.target.files===131069,"actual_parent");
+c(R.source.commit===P.antecedent.commit&&R.source.tree===P.antecedent.tree&&R.source.files===128739,"metadata_antecedent_chain");
+c(eq(R.operations,H.pin(rawByRole.payload_operations))&&eq(P.required_payloads,R.operations),"exact_installed_payloads");
+c(A.operations.length===2330&&A.operations.every(x=>x.operation==="A"),"2330_literal_payload_additions");
+c(CP.sha===I.parent.commit&&CP.tree.sha===I.parent.tree&&eq(CP.parents.map(x=>x.sha),[R.source.commit]),"fresh_commit_sole_parent");
+c(W.commit===I.parent.commit&&W.tree===I.parent.tree&&W.observations.length===0,"fresh_path_witness");
+c(eq(MR.proposal,H.pin(rawByRole.metadata_proposal))&&MR.status==="PASS_EXACT_3M_SOURCE_PAIRS"&&MR.conditions===1107&&P.operations.length===3,"qualified_complete_metadata_replay");
+c(S.records.length===8&&E.copies.length===12&&E.pairs.length===12,"support_domain_8_plus12");
+c(eq(P.support_index,H.pin(rawByRole.support_index)),"metadata_support_join");
+const bodies=new Map(),identities=new Map(),operations=[],payloadPaths=new Set(A.operations.map(x=>x.path));
+for(const r of S.records){const raw=rawByRole["support:"+r.name];c(typeof raw==="string"&&eq(H.pin(raw),r.identity),"whole_support:"+r.name);c(r.path===S.root+"/"+r.name,"support_exact_path:"+r.name);bodies.set(r.path,raw);identities.set(r.path,r.identity);}
+for(const x of E.copies){c(eq(H.pin(x.complete_utf8),x.identity),"whole_English:"+x.path);c(!bodies.has(x.path),"unique_English:"+x.path);bodies.set(x.path,x.complete_utf8);identities.set(x.path,x.identity);}
+c(bodies.size===20,"twenty_unique_additions");
+for(const[path,raw]of bodies){const pin=identities.get(path);c(!payloadPaths.has(path),"payload_disjoint:"+path);c(!path.startsWith("lean/")&&!path.startsWith(".github/")&&!path.startsWith("tools/"),"support_only:"+path);operations.push({operation:"A",path,before:null,after:{mode:"100644",type:"blob",git_blob:pin.git_blob,bytes:pin.bytes}});}
+for(const op of P.operations){c(op.operation==="M"&&!bodies.has(op.path)&&!payloadPaths.has(op.path),"three_M_disjoint:"+op.path);const pair=P.complete_pairs.find(x=>x.path===op.path);c(!!pair&&eq(H.pin(pair.before.utf8),pair.before.identity)&&eq(H.pin(pair.after.utf8),pair.after.identity),"metadata_whole_pair:"+op.path);c(eq(op.before,{mode:"100644",type:"blob",git_blob:pair.before.identity.git_blob,bytes:pair.before.identity.bytes})&&eq(op.after,{mode:"100644",type:"blob",git_blob:pair.after.identity.git_blob,bytes:pair.after.identity.bytes}),"metadata_typed_pair:"+op.path);bodies.set(op.path,pair.after.utf8);operations.push(op);}
+operations.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const paths=new Set();for(const op of operations){c(!paths.has(op.path),"unique_operation:"+op.path);paths.add(op.path);for(const tuple of [op.before,op.after].filter(Boolean))c(eq(Object.keys(tuple),["mode","type","git_blob","bytes"])&&tuple.mode==="100644"&&tuple.type==="blob"&&/^[0-9a-f]{40}$/.test(tuple.git_blob)&&Number.isSafeInteger(tuple.bytes)&&tuple.bytes>=0,"four_key_typed_tuple:"+op.path);}
+c(eq(W.targets.map(x=>x.path).sort(),[...paths].sort()),"witness_exact_domain");
+const before=new Map(),providerPins=[];
+for(const[path,p]of Object.entries(W.providers)){c(eq(H.pin(p.complete_provider_utf8),p.identity),"whole_provider:"+path);const q=JSON.parse(p.complete_provider_utf8);c(q.truncated!==true&&Array.isArray(q.tree),"complete_provider:"+path);c(T(H,q.tree).sha===q.sha,"raw_native_tree:"+path);const entries=q.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}));before.set(path,{sha:q.sha,entries});providerPins.push({path,tree:q.sha,identity:p.identity});}
+c(before.get("").sha===I.parent.tree,"actual_root_hash");
+for(const[path,p]of before){if(!path)continue;const i=path.lastIndexOf("/"),parent=i<0?"":path.slice(0,i),name=i<0?path:path.slice(i+1),entry=before.get(parent)?.entries.find(x=>x.path===name);c(!!entry&&entry.type==="tree"&&entry.sha===p.sha,"exact_provider_path:"+path);}
+const selectedWitness=[];
+for(const op of operations){const bits=op.path.split("/");let path="",missing=null,leaf=null;for(let i=0;i<bits.length;i++){const p=before.get(path);c(!!p,"complete_selected_parent:"+op.path+":"+path);const e=p.entries.find(x=>x.path===bits[i]);if(!e){missing={parent:path,name:bits[i],prefix:bits.slice(0,i+1).join("/")};break;}if(i===bits.length-1){leaf=e;break;}c(e.type==="tree","selected_directory:"+op.path+":"+bits[i]);path=bits.slice(0,i+1).join("/");}
+ if(op.operation==="A")c(!!missing&&leaf===null,"actual_new_path_absence:"+op.path);
+ else c(!missing&&!!leaf&&eq({mode:leaf.mode,type:leaf.type,git_blob:leaf.sha,bytes:leaf.size},op.before),"actual_M_beforeimage:"+op.path);
+ selectedWitness.push({path:op.path,operation:op.operation,...(missing?{missing_boundary:missing}:{before:op.before})});
+}
+const directoryPaths=new Set([""]);for(const op of operations){const bits=op.path.split("/");for(let i=1;i<bits.length;i++)directoryPaths.add(bits.slice(0,i).join("/"));}
+c([...before.keys()].every(x=>directoryPaths.has(x)),"no_unrelated_provider_domain");
+const after=new Map([...directoryPaths].map(path=>[path,(before.get(path)?.entries||[]).map(x=>({...x}))]));
+for(const op of operations){const i=op.path.lastIndexOf("/"),parent=i<0?"":op.path.slice(0,i),name=i<0?op.path:op.path.slice(i+1),entries=after.get(parent),at=entries.findIndex(x=>x.path===name),e={path:name,mode:op.after.mode,type:op.after.type,sha:op.after.git_blob,size:op.after.bytes};if(op.operation==="A"){c(at<0,"forward_A_absent:"+op.path);entries.push(e);}else{c(at>=0,"forward_M_present:"+op.path);entries[at]=e;}}
+const order=[...directoryPaths].sort((a,b)=>(b?b.split("/").length:0)-(a?a.split("/").length:0)||(a<b?-1:a>b?1:0)),hashes=new Map();
+for(const path of order){const entries=after.get(path),h=T(H,entries);hashes.set(path,h.sha);if(path){const i=path.lastIndexOf("/"),parent=i<0?"":path.slice(0,i),name=i<0?path:path.slice(i+1),es=after.get(parent),at=es.findIndex(x=>x.path===name),e={path:name,mode:"040000",type:"tree",sha:h.sha};if(at<0)es.push(e);else{c(es[at].type==="tree","forward_child_type:"+path);es[at]=e;}}}
+const sort=es=>es.slice().sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),directories=[];
+for(const path of order){const original=before.get(path),forward=after.get(path),inverse=forward.map(x=>({...x}));
+ for(const op of operations){const i=op.path.lastIndexOf("/"),parent=i<0?"":op.path.slice(0,i);if(parent!==path)continue;const name=i<0?op.path:op.path.slice(i+1),at=inverse.findIndex(x=>x.path===name);c(at>=0,"inverse_leaf_present:"+op.path);if(op.operation==="A")inverse.splice(at,1);else inverse[at]={path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes};}
+ for(const child of directoryPaths){if(!child)continue;const i=child.lastIndexOf("/"),parent=i<0?"":child.slice(0,i);if(parent!==path)continue;const name=i<0?child:child.slice(i+1),at=inverse.findIndex(x=>x.path===name);c(at>=0,"inverse_child_present:"+child);const old=before.get(child);if(old)inverse[at]={path:name,mode:"040000",type:"tree",sha:old.sha};else inverse.splice(at,1);}
+ c(eq(sort(inverse),sort(original?.entries||[])),"whole_directory_inverse:"+path);
+ directories.push({path,before:original?{tree:original.sha,entries:sort(original.entries)}:null,after:{tree:hashes.get(path),entries:sort(forward)},inverse_exact:true});
+}
+const bytes=[...identities.values()].reduce((s,p)=>s+p.bytes,0);c(bytes===7344647&&identities.size===20,"exact_added_bytes");
+for(const name of ["lean","tools",".github"]){const old=before.get("").entries.find(x=>x.path===name),next=after.get("").find(x=>x.path===name);c(eq(old,next),"protected_root_literal:"+name);}
+const supportOperations=operations.filter(x=>x.operation==="A"),target={tree:hashes.get(""),files:I.parent.files+supportOperations.length};
+const proposal={schema:"p196.fixed132.support-and-authoritative-metadata.v1",status:"DETACHED_RECIPE_PENDING_ROOT_MATERIALIZATION",source:I.parent,target,counts:{A:20,M:3,R:0,D:0,files_before:131069,files_after:131089,added_bytes:bytes,changed_directories:directories.length},operations,support_operations:supportOperations,metadata_operations:operations.filter(x=>x.operation==="M"),selected_path_witness:selectedWitness,directories,complete_inverse_root:I.parent.tree,qualified_payload_actual:H.pin(rawByRole.payload_actual),metadata_proposal:H.pin(rawByRole.metadata_proposal),support_index:H.pin(rawByRole.support_index),fresh_providers:providerPins,source_status:"All original mathematical bodies remain literal. Historical source/type admissions and current native acceptance remain distinct. No format, owner-profile or current native gate is granted.",main_publication:false};
+const proposalRaw=enc(proposal);
+return{proposal:proposalRaw,result:enc({schema:"p196.fixed132.support-metadata-result.v1",status:"PASS_EXACT_20A_3M_RECIPE",input:H.pin(inputRaw),proposal:H.pin(proposalRaw),source:I.parent,target,counts:proposal.counts,conditions:checks.length,checks,all_current_Lean_inputs_literal:true,all_prior_files_preserved_by_inverse:true,actual_after_tree_verified:false,current_native_acceptance:null})};
+};

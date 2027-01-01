@@ -1,0 +1,16 @@
+return async function(H,IO,body,role){
+ const whole=H.pin(body),parts=[];let start=0,offset=0;
+ while(start<body.length){
+  let end=Math.min(body.length,start+500000);
+  if(end<body.length){const x=body.charCodeAt(end-1);if(x>=0xD800&&x<=0xDBFF)end--;}
+  let text=body.slice(start,end),identity=H.pin(text);
+  while(identity.bytes>650000){end=start+Math.floor((end-start)*0.8);const x=body.charCodeAt(end-1);if(x>=0xD800&&x<=0xDBFF)end--;text=body.slice(start,end);identity=H.pin(text);}
+  const host=await IO.host(text);if(host.identity.git_blob!==identity.git_blob)throw Error("PART_HOST_IDENTITY");
+  parts.push({sequence:parts.length+1,role:role+".parts/part-"+String(parts.length+1).padStart(3,"0")+".txt",utf16_start:start,utf16_end:end,byte_offset:offset,identity});
+  start=end;offset+=identity.bytes;
+ }
+ if(offset!==whole.bytes)throw Error("WHOLE_PART_LENGTH");
+ const index={schema:"p196.lossless-bounded-UTF8-delivery.v1",role,whole,whole_hosted:false,encoding:"utf-8",maximum_part_bytes:650000,parts,complete_partition_inverse:true};
+ const indexRaw=JSON.stringify(index,null,2)+"\n",host=await IO.host(indexRaw);
+ return{index,body:indexRaw,identity:host.identity};
+};
