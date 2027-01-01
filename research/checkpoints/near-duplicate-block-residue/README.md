@@ -58,3 +58,10 @@ Separate exact unsigned-integer sampled-return scan: all seeds at even half widt
 - m=4: 294,668 zero, 2,196 one. Example 10050989 -> 6625666256 at t=6 (E=0).
 
 Finite checks are exploratory and not a substitute for the proof. No Lean toolchain was available in the execution environment; no claim of kernel verification.
+
+
+## Quantitative excursion and polynomial-in-time corollaries
+
+A polynomial bound in clock time is also excluded for the all-clock ansatz. If n has L digits and a nonzero terminal digit, reverse10(n)>=10^(L-1)>n/10, so T(n)>1.1n. If n ends in zero, T(n) ends in the original nonzero leading digit (no carry into units), and hence T(T(n))>1.1 T(n)>1.1n. Monotonicity gives T^2(n)>1.1n in either case. Thus for any fixed seed, clock time is O(decimal length), so a polynomial in clock time is bounded by a polynomial in half width.
+
+For an explicit excursion scale, take K(m)=10^floor(m/2)/1000 and k=floor(m/2)-1 for sufficiently large m. Then m>=2k+2 and 2max(K(m),K(m+1))+10<10^k. Consequently any infinite positive palindrome-avoiding orbit has infinitely many clocks at which |C-A|>10^floor(m/2)/1000. This is a lower bound on necessary excursions, not a claim that a near-duplicate sampled return cannot later recover.
