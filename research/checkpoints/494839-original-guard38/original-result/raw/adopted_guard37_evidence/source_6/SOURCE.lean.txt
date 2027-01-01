@@ -1,0 +1,447 @@
+import P196.CarrySwitchOriginalContactStratum
+
+/-! Actual full-profile refinement of the fixed endpoint stock stratum.
+Only originally infinite slots are filled. Labels, center, original finite
+coordinates, and every cofinal actual witness remain unchanged.
+SOURCE_ONLY_NOT_COMPILED. -/
+namespace N152CarrySeparation.CarrySwitchOriginalContactCandidate
+
+open PaperThreeRun
+open Agent107.FoldedTransducer (inputCenter)
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchCofinalMaximal
+open N152CarrySeparation.CarrySwitchPhysicalSeeds
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchOriginalRuns
+open N152CarrySeparation.CarrySwitchOriginalPredecessor
+open N152CarrySeparation.CarrySwitchProfileFragments
+open N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes realizes_downward)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage
+open N152CarrySeparation.CarrySwitchStockCycleReturns
+open N152CarrySeparation.CarrySwitchOriginalFirstReserveLoss
+open N152CarrySeparation.CarrySwitchOriginalFirstContact
+open N152CarrySeparation.CarrySwitchPositiveStockCycle
+open N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+open N152CarrySeparation.CarrySwitchOriginalMixedContacts
+
+open N152CarrySeparation.CarrySwitchOriginalFixedContacts
+
+open N152CarrySeparation.CarrySwitchOriginalContactQuotients
+
+open N152CarrySeparation.CarrySwitchOriginalContactApproach
+
+open N152CarrySeparation.CarrySwitchOriginalContactStratum
+open N152CarrySeparation.CarrySwitchGlobalRank (infiniteRank_mono)
+
+/- Literal current private Realizes-to-Fits adapter from ContactApproach. -/
+private theorem realizes_fits (q : Nat → Nat) (L threshold : Nat)
+    (c : Candidate) (K n : Nat) (h : Realizes q L threshold c K n) :
+    Fits K (markedPattern c.1.1 c.2) (actualRuns q L n) := by
+  rcases h with ⟨hControl,hFit⟩
+  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=c.1.1 ∧
+    centerWord (rows q L n) (fullWidth q L n)=c.1.2 at hControl
+  have hLength : (actualRuns q L n).length=c.1.1.length := by
+    have hl := congrArg List.length hControl.2.1
+    simpa only [List.length_map] using hl
+  apply fits_of_getD
+  · simpa only [markedPattern,List.length_ofFn] using hLength.symm
+  · intro i hi
+    have hiP : i<c.1.1.length := by
+      simpa only [markedPattern,List.length_ofFn] using hi
+    have hiR : i<(actualRuns q L n).length := by omega
+    have hiMap : i<((actualRuns q L n).map Prod.fst).length := by
+      simpa only [List.length_map] using hiR
+    have hGet : (markedPattern c.1.1 c.2).getD i (0,none) =
+        (c.1.1[i],c.2 ⟨i,hiP⟩) := by
+      rw [getD_at _ i _ hi]
+      simp only [markedPattern,List.getElem_ofFn]
+      change (c.1.1[i],c.2 ⟨i,hiP⟩)=(c.1.1[i],c.2 ⟨i,hiP⟩)
+      rfl
+    rw [hGet]
+    refine ⟨?_,hFit ⟨i,hiP⟩⟩
+    have hh := congrArg (fun xs : List Nat => xs.getD i 0) hControl.2.1
+    change ((actualRuns q L n).map Prod.fst).getD i 0=c.1.1.getD i 0 at hh
+    rw [getD_at _ i 0 hiMap,getD_at _ i 0 hiP,List.getElem_map] at hh
+    rw [getD_at _ i (0,0) hiR]
+    exact hh.symm
+
+/-- Original full-run index of the j-th infinite stock slot. -/
+def stockSlot : List MarkedRun → Nat → Nat
+  | [], _ => 0
+  | (_,some _)::ps, j => stockSlot ps j+1
+  | (_,none)::_, 0 => 0
+  | (_,none)::ps, j+1 => stockSlot ps j+1
+
+/-- Fill the original infinite slots in their literal order. -/
+def refinedTag : List MarkedRun → (Nat → Option Nat) → Nat → Option Nat
+  | [], _, _ => none
+  | (_,some a)::_, _, 0 => some a
+  | (_,none)::_, tag, 0 => tag 0
+  | (_,some _)::ps, tag, j+1 => refinedTag ps tag j
+  | (_,none)::ps, tag, j+1 => refinedTag ps (fun k => tag (k+1)) j
+
+theorem stock_slot_spec (ps : List MarkedRun) (j : Nat) (hj : j<rank ps) :
+    stockSlot ps j<ps.length ∧
+      (ps.getD (stockSlot ps j) (0,none)).2=none := by
+  induction ps generalizing j with
+  | nil =>
+      change j<0 at hj
+      omega
+  | cons p ps ih =>
+      rcases p with ⟨a,o⟩
+      cases o with
+      | none =>
+          have hj' : j<1+rank ps := by
+            simpa only [rank,mark,if_pos rfl,ite_true] using hj
+          cases j with
+          | zero => exact ⟨by simp only [stockSlot,List.length_cons]; omega,rfl⟩
+          | succ j =>
+              have h := ih j (by omega)
+              constructor
+              · change stockSlot ps j+1<ps.length+1
+                omega
+              · change (((a,none)::ps).getD (stockSlot ps j+1) (0,none)).2=none
+                simpa only [List.getD_cons_succ] using h.2
+      | some m =>
+          have hj' : j<rank ps := by
+            simpa only [rank,mark,Option.some_ne_none,if_false,Nat.zero_add] using hj
+          have h := ih j hj'
+          constructor
+          · change stockSlot ps j+1<ps.length+1
+            omega
+          · change (((a,some m)::ps).getD (stockSlot ps j+1) (0,none)).2=none
+            simpa only [List.getD_cons_succ] using h.2
+
+theorem refined_tag_finite (ps : List MarkedRun) (tag : Nat → Option Nat)
+    (j a : Nat) (hj : j<ps.length)
+    (hFinite : (ps.getD j (0,none)).2=some a) :
+    refinedTag ps tag j=some a := by
+  induction ps generalizing tag j with
+  | nil =>
+      simp only [List.length_nil] at hj
+      omega
+  | cons p ps ih =>
+      rcases p with ⟨b,o⟩
+      cases o with
+      | none =>
+          cases j with
+          | zero =>
+              change none=some a at hFinite
+              cases hFinite
+          | succ j =>
+              change refinedTag ps (fun k => tag (k+1)) j=some a
+              apply ih (fun k => tag (k+1)) j
+              · simp only [List.length_cons] at hj
+                omega
+              · simpa only [List.getD_cons_succ] using hFinite
+      | some m =>
+          cases j with
+          | zero =>
+              change some m=some a at hFinite
+              exact hFinite
+          | succ j =>
+              change refinedTag ps tag j=some a
+              apply ih tag j
+              · simp only [List.length_cons] at hj
+                omega
+              · simpa only [List.getD_cons_succ] using hFinite
+
+theorem refined_tag_slot (ps : List MarkedRun) (tag : Nat → Option Nat)
+    (j : Nat) (hj : j<rank ps) :
+    refinedTag ps tag (stockSlot ps j)=tag j := by
+  induction ps generalizing tag j with
+  | nil =>
+      change j<0 at hj
+      omega
+  | cons p ps ih =>
+      rcases p with ⟨a,o⟩
+      cases o with
+      | none =>
+          have hj' : j<1+rank ps := by
+            simpa only [rank,mark,if_pos rfl,ite_true] using hj
+          cases j with
+          | zero => rfl
+          | succ j =>
+              change refinedTag ps (fun k => tag (k+1)) (stockSlot ps j)=tag (j+1)
+              exact ih (fun k => tag (k+1)) j (by omega)
+      | some m =>
+          have hj' : j<rank ps := by
+            simpa only [rank,mark,Option.some_ne_none,if_false,Nat.zero_add] using hj
+          change refinedTag ps tag (stockSlot ps j)=tag j
+          exact ih tag j hj'
+
+private theorem refined_tag_matches (K : Nat) (ps : List MarkedRun)
+    (rs : List Run) (tag : Nat → Option Nat) (hFit : Fits 1 ps rs)
+    (hStock : ∀ j, j<rank ps →
+      coordinateMatch (tag j) K ((stockLengths ps rs).getD j 0)) :
+    ∀ j, j<ps.length →
+      coordinateMatch (refinedTag ps tag j) K ((rs.getD j (0,0)).2) := by
+  induction ps generalizing rs tag with
+  | nil =>
+      intro j hj
+      simp only [List.length_nil] at hj
+      omega
+  | cons p ps ih =>
+      rcases p with ⟨a,o⟩
+      cases rs with
+      | nil => exact False.elim hFit
+      | cons r rs =>
+          rcases r with ⟨b,n⟩
+          change a=b ∧ coordinateMatch o 1 n ∧ Fits 1 ps rs at hFit
+          cases o with
+          | none =>
+              have hTail : ∀ j, j<rank ps →
+                  coordinateMatch (tag (j+1)) K ((stockLengths ps rs).getD j 0) := by
+                intro j hj
+                have hj' : j+1<rank ((a,none)::ps) := by
+                  simp only [rank,mark,if_pos rfl,ite_true]
+                  omega
+                have h := hStock (j+1) hj'
+                simpa only [stockLengths,List.getD_cons_succ] using h
+              have hTailMatch := ih rs (fun k => tag (k+1)) hFit.2.2 hTail
+              intro j hj
+              cases j with
+              | zero =>
+                  have h := hStock 0 (by
+                    simp only [rank,mark,if_pos rfl,ite_true]
+                    omega)
+                  change coordinateMatch (tag 0) K n at h
+                  exact h
+              | succ j =>
+                  change coordinateMatch (refinedTag ps (fun k => tag (k+1)) j) K
+                    ((rs.getD j (0,0)).2)
+                  apply hTailMatch j
+                  simp only [List.length_cons] at hj
+                  omega
+          | some m =>
+              have hTail : ∀ j, j<rank ps →
+                  coordinateMatch (tag j) K ((stockLengths ps rs).getD j 0) := by
+                intro j hj
+                have hj' : j<rank ((a,some m)::ps) := by
+                  simpa only [rank,mark,Option.some_ne_none,if_false,Nat.zero_add] using hj
+                exact hStock j hj'
+              have hTailMatch := ih rs tag hFit.2.2 hTail
+              intro j hj
+              cases j with
+              | zero =>
+                  change n=m
+                  exact hFit.2.1
+              | succ j =>
+                  change coordinateMatch (refinedTag ps tag j) K ((rs.getD j (0,0)).2)
+                  apply hTailMatch j
+                  simp only [List.length_cons] at hj
+                  omega
+
+/-- Same full control, with no label or center normalization. -/
+def stockRefinement (d : Candidate) (tag : Nat → Option Nat) : Candidate :=
+  ⟨d.1,fun j => refinedTag (markedPattern d.1.1 d.2) tag j.val⟩
+
+theorem stock_refinement_control (d : Candidate) (tag : Nat → Option Nat) :
+    (stockRefinement d tag).1=d.1 := rfl
+
+theorem stock_refinement_finite (d : Candidate) (tag : Nat → Option Nat)
+    (j : Fin d.1.1.length) (a : Nat) (h : d.2 j=some a) :
+    (stockRefinement d tag).2 j=some a := by
+  have hj : j.val<(markedPattern d.1.1 d.2).length := by
+    simpa only [markedPattern,List.length_ofFn] using j.isLt
+  change refinedTag (markedPattern d.1.1 d.2) tag j.val=some a
+  apply refined_tag_finite _ _ _ _ hj
+  rw [getD_at _ j.val (0,none) hj]
+  simp only [markedPattern,List.getElem_ofFn]
+  change d.2 j=some a
+  exact h
+
+theorem stock_refinement_slot (d : Candidate) (tag : Nat → Option Nat)
+    (j : Nat) (hj : j<rank (markedPattern d.1.1 d.2)) :
+    stockSlot (markedPattern d.1.1 d.2) j<d.1.1.length ∧
+    ∀ hk : stockSlot (markedPattern d.1.1 d.2) j<d.1.1.length,
+      d.2 ⟨stockSlot (markedPattern d.1.1 d.2) j,hk⟩=none ∧
+      (stockRefinement d tag).2 ⟨stockSlot (markedPattern d.1.1 d.2) j,hk⟩=tag j := by
+  have h := stock_slot_spec (markedPattern d.1.1 d.2) j hj
+  refine ⟨by simpa only [markedPattern,List.length_ofFn] using h.1,?_⟩
+  intro hk
+  constructor
+  · have hGet := h.2
+    rw [getD_at _ _ (0,none) h.1] at hGet
+    simp only [markedPattern,List.getElem_ofFn] at hGet
+    change d.2 ⟨stockSlot (markedPattern d.1.1 d.2) j,hk⟩=none at hGet
+    exact hGet
+  · exact refined_tag_slot (markedPattern d.1.1 d.2) tag j hj
+
+theorem stock_refinement_rank_le (d : Candidate) (tag : Nat → Option Nat) :
+    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank (stockRefinement d tag) ≤
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank d := by
+  have hExt : Extends (stockRefinement d tag).2 d.2 := by
+    intro j hNew
+    cases hOld : d.2 j with
+    | none => rfl
+    | some a =>
+        have hFinite := stock_refinement_finite d tag j a hOld
+        have hBad : none=some a := hNew.symm.trans hFinite
+        cases hBad
+  exact infiniteRank_mono d.1.1.length (stockRefinement d tag).2 d.2 hExt
+
+theorem stock_refinement_realizes (q : Nat → Nat) (L threshold : Nat)
+    (d : Candidate) (tag : Nat → Option Nat) (K m : Nat)
+    (hOne : Realizes q L threshold d 1 m)
+    (hStock : ∀ j, j<rank (markedPattern d.1.1 d.2) →
+      coordinateMatch (tag j) K
+        ((stockLengths (markedPattern d.1.1 d.2) (actualRuns q L m)).getD j 0)) :
+    Realizes q L threshold (stockRefinement d tag) K m := by
+  have hFit := realizes_fits q L threshold d 1 m hOne
+  have hMatch := refined_tag_matches K _ _ tag hFit hStock
+  refine ⟨hOne.1,?_⟩
+  intro j
+  change coordinateMatch (refinedTag (markedPattern d.1.1 d.2) tag j.val) K
+    (((actualRuns q L m).getD j.val (0,0)).2)
+  apply hMatch j.val
+  simpa only [markedPattern,List.length_ofFn] using j.isLt
+
+/-- Exact insertion of the stock stratum into the phase-r full Candidate. -/
+noncomputable def contactCandidate (c : Candidate) (r : Nat)
+    (profile : Fin (contactRank c r) → Option Nat) : Candidate :=
+  stockRefinement (iterate profileSuccessor r c)
+    (fun j => if h : j<contactRank c r then profile ⟨j,h⟩ else none)
+
+theorem contact_candidate_realizes
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (H Q K n t : Nat)
+    (profile : Fin (contactRank c r) → Option Nat)
+    (hWindow : ContactWindow q L threshold c p i0 g r i v H Q n t)
+    (hMatch : ∀ j : Fin (contactRank c r),
+      coordinateMatch (profile j) K
+        ((contactStocks q L c r (n+t)).getD j.val 0)) :
+    Realizes q L threshold (contactCandidate c r profile) K (n+t) := by
+  have hCore := hWindow.2.1
+  rcases hCore with ⟨_,_,_,hOne,_,_,hPhase,_,_,_,_,_,_,_,_⟩
+  have hAt : Realizes q L threshold (iterate profileSuccessor r c) 1 (n+t) := by
+    simpa only [hPhase] using hOne
+  apply stock_refinement_realizes q L threshold
+    (iterate profileSuccessor r c) _ K (n+t) hAt
+  intro j hj
+  have hj' : j<contactRank c r := hj
+  change coordinateMatch
+    (if h : j<contactRank c r then profile ⟨j,h⟩ else none) K
+    ((contactStocks q L c r (n+t)).getD j 0)
+  rw [dif_pos hj']
+  exact hMatch ⟨j,hj'⟩
+
+/-- Each stock tag occupies its original full-run position. -/
+theorem contact_candidate_stock_slot (c : Candidate) (r : Nat)
+    (profile : Fin (contactRank c r) → Option Nat)
+    (j : Fin (contactRank c r)) :
+    ∃ k : Fin (iterate profileSuccessor r c).1.1.length,
+      k.val=stockSlot
+        (markedPattern (iterate profileSuccessor r c).1.1
+          (iterate profileSuccessor r c).2) j.val ∧
+      (iterate profileSuccessor r c).2 k=none ∧
+      (contactCandidate c r profile).2 k=profile j := by
+  have h := stock_refinement_slot (iterate profileSuccessor r c)
+    (fun k => if hk : k<contactRank c r then profile ⟨k,hk⟩ else none)
+    j.val j.isLt
+  refine ⟨⟨_,h.1⟩,rfl,(h.2 h.1).1,?_⟩
+  have hTag := (h.2 h.1).2
+  simpa only [dif_pos j.isLt] using hTag
+
+/-- The full refined Candidate is cofinal on the SAME contact windows. -/
+theorem cofinal_contact_candidate
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int)
+    (hCofinal : ∀ H T Q : Nat, ∃ n t : Nat,
+      T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t) :
+    ∃ profile : Fin (contactRank c r) → Option Nat,
+      g<contactRank c r ∧ i<contactRank c r ∧
+      (∀ j : Fin (contactRank c r),
+        0<cycleStockShift c p j.val → profile j=none) ∧
+      (∀ hi : i<contactRank c r, profile ⟨i,hi⟩=some v.toNat) ∧
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.ActualProfile
+        q L threshold (contactCandidate c r profile) ∧
+      ∀ H T Q K : Nat, ∃ n t : Nat,
+        T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t ∧
+        (∀ j : Fin (contactRank c r),
+          coordinateMatch (profile j) K
+            ((contactStocks q L c r (n+t)).getD j.val 0)) ∧
+        Realizes q L threshold (contactCandidate c r profile) K (n+t) := by
+  obtain ⟨profile,hg,hi,hPositive,hContact,hJoint⟩ :=
+    cofinal_contact_stratum q L threshold c p i0 g r i v hCofinal
+  have hActual :
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.ActualProfile
+        q L threshold (contactCandidate c r profile) := by
+    intro K
+    obtain ⟨n,t,hn,hWindow,hMatch⟩ := hJoint 0 K 0 K
+    have hReal := contact_candidate_realizes q L threshold c p i0 g r i v
+      0 0 K n t profile hWindow hMatch
+    exact ⟨n+t,by omega,hReal⟩
+  refine ⟨profile,hg,hi,hPositive,hContact,hActual,?_⟩
+  intro H T Q K
+  obtain ⟨n,t,hn,hWindow,hMatch⟩ := hJoint H T Q K
+  exact ⟨n,t,hn,hWindow,hMatch,
+    contact_candidate_realizes q L threshold c p i0 g r i v
+      H Q K n t profile hWindow hMatch⟩
+
+/-- Original admissibility and low-switch hypotheses produce the actual
+refined Candidate, not merely an abstract endpoint stock vector. -/
+theorem original_cofinal_contact_candidate
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ u, threshold≤u →
+      (transitionSupport (halfWidth q L u) (low q L u)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (i0 : Nat) (hNegative : cycleStockShift c p i0<0) :
+    ∃ g r i : Nat, ∃ v : Int,
+      ∃ profile : Fin (contactRank c r) → Option Nat,
+      g<rank (markedPattern c.1.1 c.2) ∧
+      0<cycleStockShift c p g ∧
+      r<p ∧ i<rank (markedPattern c.1.1 c.2) ∧
+      i≠g ∧ cycleStockShift c p i<0 ∧
+      (v=1 ∨ v=2) ∧
+      ((3 : Int)≤v-cycleStockShift c p i ∧
+        (cycleStockShift c p i = -1 → v=2) ∧
+        (v=1 → cycleStockShift c p i≤-2)) ∧
+      g<contactRank c r ∧ i<contactRank c r ∧
+      (∀ j : Fin (contactRank c r),
+        0<cycleStockShift c p j.val → profile j=none) ∧
+      (∀ hi : i<contactRank c r, profile ⟨i,hi⟩=some v.toNat) ∧
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.ActualProfile
+        q L threshold (contactCandidate c r profile) ∧
+      ∀ H T Q K : Nat, ∃ n t : Nat,
+        T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t ∧
+        (∀ j : Fin (contactRank c r),
+          coordinateMatch (profile j) K
+            ((contactStocks q L c r (n+t)).getD j.val 0)) ∧
+        Realizes q L threshold (contactCandidate c r profile) K (n+t) := by
+  obtain ⟨g,r,i,v,hg,hPositive,hr,hi,hDistinct,hNegativeI,hValue,
+      hObstruction,hCofinal⟩ :=
+    original_cofinal_finite_contact_approaches q L B threshold ha hLow
+      c hc p hp hReturn i0 hNegative
+  have hWindows : ∀ H T Q : Nat, ∃ n t : Nat,
+      T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t := by
+    intro H T Q
+    exact hCofinal H T Q
+  obtain ⟨profile,hgRank,hiRank,hPositiveTags,hContactTag,hActual,hJoint⟩ :=
+    cofinal_contact_candidate q L threshold c p i0 g r i v hWindows
+  exact ⟨g,r,i,v,profile,hg,hPositive,hr,hi,hDistinct,hNegativeI,hValue,
+    hObstruction,hgRank,hiRank,hPositiveTags,hContactTag,hActual,hJoint⟩
+
+end N152CarrySeparation.CarrySwitchOriginalContactCandidate
+
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactCandidate.stock_refinement_finite
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactCandidate.stock_refinement_slot
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactCandidate.stock_refinement_rank_le
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactCandidate.stock_refinement_realizes
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactCandidate.contact_candidate_stock_slot
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactCandidate.cofinal_contact_candidate
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactCandidate.original_cofinal_contact_candidate

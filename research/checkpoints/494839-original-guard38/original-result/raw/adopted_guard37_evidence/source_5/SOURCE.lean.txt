@@ -1,0 +1,342 @@
+import P196.CarrySwitchOriginalContactApproach
+import P196.CarrySwitchCofinalProfile
+
+/-! Joint endpoint stock strata on the same actual first-contact witnesses.
+The generic finite/infinite extraction is imported unchanged. No subsequent
+return, boundedness from a nonpositive shift, or P196 conclusion is asserted.
+SOURCE_ONLY_NOT_COMPILED. -/
+namespace N152CarrySeparation.CarrySwitchOriginalContactStratum
+
+open PaperThreeRun
+open Agent107.FoldedTransducer (inputCenter)
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchCofinalMaximal
+open N152CarrySeparation.CarrySwitchPhysicalSeeds
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchOriginalRuns
+open N152CarrySeparation.CarrySwitchOriginalPredecessor
+open N152CarrySeparation.CarrySwitchProfileFragments
+open N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes realizes_downward)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage
+open N152CarrySeparation.CarrySwitchStockCycleReturns
+open N152CarrySeparation.CarrySwitchOriginalFirstReserveLoss
+open N152CarrySeparation.CarrySwitchOriginalFirstContact
+open N152CarrySeparation.CarrySwitchPositiveStockCycle
+open N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+open N152CarrySeparation.CarrySwitchOriginalMixedContacts
+
+open N152CarrySeparation.CarrySwitchOriginalFixedContacts
+
+open N152CarrySeparation.CarrySwitchOriginalContactQuotients
+
+open N152CarrySeparation.CarrySwitchOriginalContactApproach
+
+/- Literal current private Realizes-to-Fits adapter from ContactApproach. -/
+private theorem realizes_fits (q : Nat → Nat) (L threshold : Nat)
+    (c : Candidate) (K n : Nat) (h : Realizes q L threshold c K n) :
+    Fits K (markedPattern c.1.1 c.2) (actualRuns q L n) := by
+  rcases h with ⟨hControl,hFit⟩
+  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=c.1.1 ∧
+    centerWord (rows q L n) (fullWidth q L n)=c.1.2 at hControl
+  have hLength : (actualRuns q L n).length=c.1.1.length := by
+    have hl := congrArg List.length hControl.2.1
+    simpa only [List.length_map] using hl
+  apply fits_of_getD
+  · simpa only [markedPattern,List.length_ofFn] using hLength.symm
+  · intro i hi
+    have hiP : i<c.1.1.length := by
+      simpa only [markedPattern,List.length_ofFn] using hi
+    have hiR : i<(actualRuns q L n).length := by omega
+    have hiMap : i<((actualRuns q L n).map Prod.fst).length := by
+      simpa only [List.length_map] using hiR
+    have hGet : (markedPattern c.1.1 c.2).getD i (0,none) =
+        (c.1.1[i],c.2 ⟨i,hiP⟩) := by
+      rw [getD_at _ i _ hi]
+      simp only [markedPattern,List.getElem_ofFn]
+      change (c.1.1[i],c.2 ⟨i,hiP⟩)=(c.1.1[i],c.2 ⟨i,hiP⟩)
+      rfl
+    rw [hGet]
+    refine ⟨?_,hFit ⟨i,hiP⟩⟩
+    have hh := congrArg (fun xs : List Nat => xs.getD i 0) hControl.2.1
+    change ((actualRuns q L n).map Prod.fst).getD i 0=c.1.1.getD i 0 at hh
+    rw [getD_at _ i 0 hiMap,getD_at _ i 0 hiP,List.getElem_map] at hh
+    rw [getD_at _ i (0,0) hiR]
+    exact hh.symm
+
+noncomputable def contactRank (c : Candidate) (r : Nat) : Nat :=
+  rank (markedPattern (iterate profileSuccessor r c).1.1
+    (iterate profileSuccessor r c).2)
+
+noncomputable def contactStocks (q : Nat → Nat) (L : Nat)
+    (c : Candidate) (r m : Nat) : List Nat :=
+  stockLengths
+    (markedPattern (iterate profileSuccessor r c).1.1
+      (iterate profileSuccessor r c).2)
+    (actualRuns q L m)
+
+/-- The complete original finite-window witness, with fixed contact labels. -/
+def ContactWindow (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (H Q n t : Nat) : Prop :=
+  Q<t/p ∧ FixedContactCore q L threshold c p i0 g r i v n t ∧
+    (∀ j, j≤p →
+      Realizes q L threshold (iterate profileSuccessor j c) H (n+j)) ∧
+    (H : Int)≤actualStock q L c n t g ∧
+    ∀ s : Nat, s≤Q → p*s≤t ∧
+      iterate profileSuccessor (t-p*s) c=iterate profileSuccessor r c ∧
+      (∀ j : Nat,
+        actualStock q L c n (t-p*s) j+
+          (s : Int)*cycleStockShift c p j=actualStock q L c n t j) ∧
+      (0<s → Realizes q L threshold
+        (iterate profileSuccessor r c) 3 (n+(t-p*s))) ∧
+      (0<s → ∀ j : Nat,
+        j<(stockLengths
+          (markedPattern (iterate profileSuccessor t c).1.1
+            (iterate profileSuccessor t c).2)
+          (actualRuns q L (n+t))).length →
+        (3 : Int)+(s : Int)*cycleStockShift c p j≤actualStock q L c n t j) ∧
+      actualStock q L c n (t-p*s) i=v-(s : Int)*cycleStockShift c p i
+
+theorem contact_window_downward
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (A H B Q n t : Nat)
+    (hAH : A≤H) (hBQ : B≤Q)
+    (h : ContactWindow q L threshold c p i0 g r i v H Q n t) :
+    ContactWindow q L threshold c p i0 g r i v A B n t := by
+  rcases h with ⟨hQ,hCore,hInitial,hLarge,hBack⟩
+  refine ⟨by omega,hCore,?_,?_,?_⟩
+  · intro j hj
+    exact realizes_downward q L threshold (iterate profileSuccessor j c)
+      A H (n+j) hAH (hInitial j hj)
+  · have hCast : (A : Int)≤(H : Int) := by omega
+    exact Int.le_trans hCast hLarge
+  · intro s hs
+    exact hBack s (Nat.le_trans hs hBQ)
+
+
+private theorem contact_stock_length
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (n t : Nat)
+    (h : FixedContactCore q L threshold c p i0 g r i v n t) :
+    (stockLengths
+      (markedPattern (iterate profileSuccessor t c).1.1
+        (iterate profileSuccessor t c).2)
+      (actualRuns q L (n+t))).length=contactRank c r := by
+  rcases h with ⟨_,_,_,hOne,_,_,hPhase,_,_,_,_,_,_,_,_⟩
+  have hFits := realizes_fits q L threshold
+    (iterate profileSuccessor t c) 1 (n+t) hOne
+  have hLength := stock_lengths_length 1 _ _ hFits
+  exact hLength.trans (congrArg
+    (fun d : Candidate => rank (markedPattern d.1.1 d.2)) hPhase)
+
+private theorem contact_stock_eq
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (n t : Nat)
+    (h : FixedContactCore q L threshold c p i0 g r i v n t)
+    (j : Nat) :
+    actualStock q L c n t j =
+      Int.ofNat ((contactStocks q L c r (n+t)).getD j 0) := by
+  rcases h with ⟨_,_,_,_,_,_,hPhase,_,_,_,_,_,_,_,_⟩
+  exact congrArg
+    (fun d : Candidate => Int.ofNat ((stockLengths
+      (markedPattern d.1.1 d.2) (actualRuns q L (n+t))).getD j 0))
+    hPhase
+
+private theorem contact_indices
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (n t : Nat)
+    (h : FixedContactCore q L threshold c p i0 g r i v n t) :
+    g<contactRank c r ∧ i<contactRank c r := by
+  have hLength := contact_stock_length q L threshold c p i0 g r i v n t h
+  rcases h with ⟨_,_,_,_,_,_,_,hg,hi,_,_,_,_,_,_⟩
+  exact ⟨by omega,by omega⟩
+
+private theorem contact_value
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (n t : Nat)
+    (h : FixedContactCore q L threshold c p i0 g r i v n t) :
+    (contactStocks q L c r (n+t)).getD i 0=v.toNat := by
+  have hStock := contact_stock_eq q L threshold c p i0 g r i v n t h i
+  rcases h with ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,hValue⟩
+  have hCast : Int.ofNat ((contactStocks q L c r (n+t)).getD i 0)=v :=
+    hStock.symm.trans hValue
+  have hNat := congrArg Int.toNat hCast
+  change (contactStocks q L c r (n+t)).getD i 0=v.toNat at hNat
+  exact hNat
+
+/-- A single endpoint profile retains complete actual witnesses jointly.
+Positive cycle-shift coordinates are infinite and the fixed contact is finite. -/
+theorem cofinal_contact_stratum
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int)
+    (hCofinal : ∀ H T Q : Nat, ∃ n t : Nat,
+      T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t) :
+    ∃ profile : Fin (contactRank c r) → Option Nat,
+      g<contactRank c r ∧ i<contactRank c r ∧
+      (∀ j : Fin (contactRank c r),
+        0<cycleStockShift c p j.val → profile j=none) ∧
+      (∀ hi : i<contactRank c r, profile ⟨i,hi⟩=some v.toNat) ∧
+      ∀ H T Q K : Nat, ∃ n t : Nat,
+        T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t ∧
+        ∀ j : Fin (contactRank c r),
+          coordinateMatch (profile j) K
+            ((contactStocks q L c r (n+t)).getD j.val 0) := by
+  classical
+  let x : Nat → Fin (contactRank c r) → Nat :=
+    fun m j => (contactStocks q L c r m).getD j.val 0
+  let R : Nat → Nat → Prop := fun K m =>
+    ∃ n t : Nat, K≤n ∧ m=n+t ∧
+      ContactWindow q L threshold c p i0 g r i v K (K+1) n t
+  have hDown : Downward R := by
+    intro A B m hAB h
+    obtain ⟨n,t,hn,hm,hWindow⟩ := h
+    exact ⟨n,t,by omega,hm,
+      contact_window_downward q L threshold c p i0 g r i v
+        A B (A+1) (B+1) n t hAB (by omega) hWindow⟩
+  have hLive : Live R := by
+    intro K
+    obtain ⟨n,t,hn,hWindow⟩ := hCofinal K K (K+1)
+    exact ⟨n+t,by omega,n,t,hn,rfl,hWindow⟩
+  obtain ⟨profile,hProfile⟩ :=
+    live_vector_profile (contactRank c r) R x hDown hLive
+  obtain ⟨n0,t0,_,hWindow0⟩ := hCofinal 0 0 0
+  have hIndices := contact_indices q L threshold c p i0 g r i v
+    n0 t0 hWindow0.2.1
+  have hPositive : ∀ j : Fin (contactRank c r),
+      0<cycleStockShift c p j.val → profile j=none := by
+    intro j hjPositive
+    cases hTag : profile j with
+    | none => rfl
+    | some a =>
+      apply False.elim
+      obtain ⟨m,_,hR,hMatch⟩ := hProfile (a+1)
+      obtain ⟨n,t,_,hm,hWindow⟩ := hR
+      subst m
+      have hCore := hWindow.2.1
+      have hLength := contact_stock_length q L threshold c p i0 g r i v
+        n t hCore
+      have hjLength : j.val<(stockLengths
+          (markedPattern (iterate profileSuccessor t c).1.1
+            (iterate profileSuccessor t c).2)
+          (actualRuns q L (n+t))).length := by
+        have hj := j.isLt
+        omega
+      have hBack := hWindow.2.2.2.2 (a+2) (by omega)
+      have hLower := hBack.2.2.2.2.1 (by omega) j.val hjLength
+      have hMatchJ := hMatch j
+      rw [hTag] at hMatchJ
+      change (contactStocks q L c r (n+t)).getD j.val 0=a at hMatchJ
+      have hStock := contact_stock_eq q L threshold c p i0 g r i v
+        n t hCore j.val
+      rw [hMatchJ] at hStock
+      rw [hStock] at hLower
+      change (3 : Int)+((a+2 : Nat) : Int)*cycleStockShift c p j.val≤(a : Int) at hLower
+      have hMul : ((a+2 : Nat) : Int) ≤
+          ((a+2 : Nat) : Int)*cycleStockShift c p j.val := by
+        have h := Int.mul_le_mul_of_nonneg_left
+          (show (1 : Int)≤cycleStockShift c p j.val from by omega)
+          (show (0 : Int)≤((a+2 : Nat) : Int) from by omega)
+        simpa only [Int.mul_one] using h
+      have hCast : ((a+2 : Nat) : Int)=(a : Int)+2 := by rfl
+      rw [hCast] at hMul hLower
+      omega
+  have hContact : ∀ hi : i<contactRank c r,
+      profile ⟨i,hi⟩=some v.toNat := by
+    intro hi
+    cases hTag : profile ⟨i,hi⟩ with
+    | none =>
+      apply False.elim
+      obtain ⟨m,_,hR,hMatch⟩ := hProfile (v.toNat+1)
+      obtain ⟨n,t,_,hm,hWindow⟩ := hR
+      subst m
+      have hMatchI := hMatch ⟨i,hi⟩
+      rw [hTag] at hMatchI
+      change v.toNat+1≤(contactStocks q L c r (n+t)).getD i 0 at hMatchI
+      have hValue := contact_value q L threshold c p i0 g r i v
+        n t hWindow.2.1
+      omega
+    | some a =>
+      obtain ⟨m,_,hR,hMatch⟩ := hProfile 0
+      obtain ⟨n,t,_,hm,hWindow⟩ := hR
+      subst m
+      have hMatchI := hMatch ⟨i,hi⟩
+      rw [hTag] at hMatchI
+      change (contactStocks q L c r (n+t)).getD i 0=a at hMatchI
+      have hValue := contact_value q L threshold c p i0 g r i v
+        n t hWindow.2.1
+      have ha : a=v.toNat := hMatchI.symm.trans hValue
+      exact congrArg some ha
+  refine ⟨profile,hIndices.1,hIndices.2,hPositive,hContact,?_⟩
+  intro H T Q K
+  let A := H+T+Q+K
+  have hHA : H≤A := by dsimp [A]; omega
+  have hTA : T≤A := by dsimp [A]; omega
+  have hQA : Q≤A+1 := by dsimp [A]; omega
+  have hKA : K≤A := by dsimp [A]; omega
+  obtain ⟨m,_,hR,hMatch⟩ := hProfile A
+  obtain ⟨n,t,hn,hm,hWindow⟩ := hR
+  subst m
+  refine ⟨n,t,Nat.le_trans hTA hn,
+    contact_window_downward q L threshold c p i0 g r i v
+      H A Q (A+1) n t hHA hQA hWindow,?_⟩
+  intro j
+  exact coordinateMatch_downward (profile j) K A (x (n+t) j) hKA (hMatch j)
+
+/-- The actual ContactApproach family has one jointly fixed endpoint stratum.
+All original admissibility and bounded-support premises remain explicit. -/
+theorem original_cofinal_contact_stratum
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ u, threshold≤u →
+      (transitionSupport (halfWidth q L u) (low q L u)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (i0 : Nat) (hNegative : cycleStockShift c p i0<0) :
+    ∃ g r i : Nat, ∃ v : Int,
+      ∃ profile : Fin (contactRank c r) → Option Nat,
+      g<rank (markedPattern c.1.1 c.2) ∧
+      0<cycleStockShift c p g ∧
+      r<p ∧ i<rank (markedPattern c.1.1 c.2) ∧
+      i≠g ∧ cycleStockShift c p i<0 ∧
+      (v=1 ∨ v=2) ∧
+      ((3 : Int)≤v-cycleStockShift c p i ∧
+        (cycleStockShift c p i = -1 → v=2) ∧
+        (v=1 → cycleStockShift c p i≤-2)) ∧
+      g<contactRank c r ∧ i<contactRank c r ∧
+      (∀ j : Fin (contactRank c r),
+        0<cycleStockShift c p j.val → profile j=none) ∧
+      (∀ hi : i<contactRank c r, profile ⟨i,hi⟩=some v.toNat) ∧
+      ∀ H T Q K : Nat, ∃ n t : Nat,
+        T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t ∧
+        ∀ j : Fin (contactRank c r),
+          coordinateMatch (profile j) K
+            ((contactStocks q L c r (n+t)).getD j.val 0) := by
+  obtain ⟨g,r,i,v,hg,hPositive,hr,hi,hDistinct,hNegativeI,hValue,
+      hObstruction,hCofinal⟩ :=
+    original_cofinal_finite_contact_approaches q L B threshold ha hLow
+      c hc p hp hReturn i0 hNegative
+  have hWindows : ∀ H T Q : Nat, ∃ n t : Nat,
+      T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t := by
+    intro H T Q
+    exact hCofinal H T Q
+  obtain ⟨profile,hgRank,hiRank,hPositiveTags,hContactTag,hJoint⟩ :=
+    cofinal_contact_stratum q L threshold c p i0 g r i v hWindows
+  exact ⟨g,r,i,v,profile,hg,hPositive,hr,hi,hDistinct,hNegativeI,hValue,
+    hObstruction,hgRank,hiRank,hPositiveTags,hContactTag,hJoint⟩
+
+end N152CarrySeparation.CarrySwitchOriginalContactStratum
+
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactStratum.contact_window_downward
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactStratum.cofinal_contact_stratum
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactStratum.original_cofinal_contact_stratum
