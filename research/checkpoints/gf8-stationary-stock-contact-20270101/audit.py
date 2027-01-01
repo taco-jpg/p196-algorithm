@@ -59,6 +59,7 @@ def main():
         cur={y for x in cur for y in neighbors(x,forced=tuple(row[i] for row in HEAD))}
         f.update(cur)
         assert len(cur)==16
+    f=set(cur) # only the forced third cut is a forward BFS root
     stocks={stock(p) for p in product((0,1),repeat=T)}
     assert sum(charge(x)==0 for x in stocks)==86
     r=set(stocks); back=set(r)
@@ -73,6 +74,6 @@ def main():
         cur={y for x in cur for y in neighbors(x)}-f
         f.update(cur)
         print('forward',i+1,len(f),flush=True)
-    assert len(f)==4071
+    assert len(f)==4038
     print('No meet: forced 3-column head, 15 further forward columns, 5 reverse columns.')
 if __name__=='__main__':main()
