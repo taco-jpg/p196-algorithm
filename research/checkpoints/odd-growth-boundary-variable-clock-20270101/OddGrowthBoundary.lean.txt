@@ -1,0 +1,181 @@
+import Std
+
+/-!
+Local arithmetic and potential certificate for the original decimal
+F^r G odd-boundary obstruction. Source-only draft; NOT compiled or
+kernel-verified in this session. Numeric-to-local projection is in README.
+No assertion of decimal Lychrel existence.
+-/
+namespace OddGrowthBoundary
+
+abbrev Head := Nat × Nat
+
+def step2 (w : Head) (e : Nat) : Head × Bool :=
+  let x := w.1
+  let y := w.2
+  let l := x / 10
+  let h := (y + e) / 10
+  let g := (x + h) / 10
+  let d := x % 10
+  let f := (y + l) % 10
+  let z := (x + h) % 10
+  let v := (y + e) % 10
+  if g = 0 then ((d + z, f + v), false)
+  else ((d + 1, f + z), true)
+
+def oddPair (w : Head) : Bool :=
+  w.1 % 2 == 1 && w.2 % 2 == 1
+
+def macroFrom : Nat → Nat → List Head → List (Head × Nat)
+  | 0, _, _ => []
+  | n + 1, t, xs =>
+    let ys := xs.flatMap (fun w => [step2 w 0, step2 w 1])
+    let grows := ys.filterMap (fun v =>
+      if v.2 && oddPair v.1 then some (v.1,t) else none)
+    let flats := (ys.filter (fun v => !v.2)).map Prod.fst
+    grows ++ macroFrom n (t + 1) flats
+
+def macro2 (w : Head) := macroFrom 5 1 [w]
+
+def rank2 (w : Head) : Nat :=
+  if w = (1,5) then 4
+  else if w ∈ [(1,15),(7,1),(7,5)] then 3
+  else if w ∈ [(1,11),(5,1),(5,3),(5,5),(5,7)] then 2
+  else if w ∈ [(1,1),(1,3),(1,7),(1,17),(3,1),(3,3),
+                (3,11),(3,13),(7,3),(7,7),(9,1),(9,3),(9,5),(9,7)]
+    then 1 else 0
+
+def headOK (w : Head) (v : Head × Nat) : Bool :=
+  decide (rank2 v.1 < rank2 w ∨
+    (w = (1,5) ∧ v.1 = (1,5) ∧ v.2 = 4))
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem head_certificate : ∀ a b : Fin 9,
+    (macro2 (2*a.val+1,2*b.val+1)).all
+      (headOK (2*a.val+1,2*b.val+1)) = true := by
+  decide +kernel
+
+structure Port where
+  a0 : Nat
+  b0 : Nat
+  a1 : Nat
+  b1 : Nat
+  a2 : Nat
+  b2 : Nat
+  a3 : Nat
+  b3 : Nat
+  p : Nat
+  deriving DecidableEq, Repr
+
+def start : Port := ⟨0,0,0,0,0,0,0,1,1⟩
+
+-- Return next low carry, low digit, high digit.
+def col (q a b e : Nat) : Option (Nat × Nat × Nat) :=
+  if 10*b ≤ q+e ∧ q+e ≤ 10*b+9 then
+    some ((q+a)/10,(q+a)%10,q+e-10*b)
+  else none
+
+def cut (s : Port) (q e0 e1 e2 e3 : Nat) :
+    Option (Port × Nat) := do
+  let (u0,d0,z0) ← col q s.a0 s.b0 e0
+  let (u1,d1,z1) ← col (d0+z0) s.a1 s.b1 e1
+  let (u2,d2,z2) ← col (d1+z1) s.a2 s.b2 e2
+  let (u3,d3,z3) ← col (d2+z2) s.a3 s.b3 e3
+  let y := d3+s.p
+  if y % 2 = 1 then
+    some (⟨u0,e0,u1,e1,u2,e2,u3,e3,z3⟩,y)
+  else none
+
+def bits : List Nat := [0,1]
+def edges (s : Port) (q : Nat) : List (Port × Nat) :=
+  bits.flatMap (fun e0 =>
+    bits.flatMap (fun e1 =>
+      bits.flatMap (fun e2 =>
+        bits.filterMap (fun e3 => cut s q e0 e1 e2 e3))))
+
+def advance (S : List Port) (q : Nat) : List Port :=
+  (S.flatMap (fun s => edges s q)).filterMap
+    (fun v => if v.2 = q then some v.1 else none)
+
+def S2 := advance (advance [start] 1) 5
+def S3 := advance S2 11
+def S4 := advance S3 15
+def out (S : List Port) (q : Nat) : List Nat :=
+  (S.flatMap (fun s => edges s q)).map Prod.snd
+
+def expected3 (q : Nat) : List Nat :=
+  if q = 9 then [13] else if q = 11 then [5,7,9,11] else []
+def expected4 (q : Nat) : List Nat :=
+  if q = 15 then [7,9,11,13,15] else []
+def expected5 (q : Nat) : List Nat :=
+  if q = 9 then [11,13] else if q = 11 then [13,15,17] else []
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem scalar3_certificate : ∀ a b : Fin 9,
+    (out S2 (2*a.val+1)).contains (2*b.val+1) =
+      (expected3 (2*a.val+1)).contains (2*b.val+1) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem scalar4_certificate : ∀ a b : Fin 9,
+    (out S3 (2*a.val+1)).contains (2*b.val+1) =
+      (expected4 (2*a.val+1)).contains (2*b.val+1) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem scalar5_certificate : ∀ a b : Fin 9,
+    (out S4 (2*a.val+1)).contains (2*b.val+1) =
+      (expected5 (2*a.val+1)).contains (2*b.val+1) := by
+  decide +kernel
+
+def rank3 (q : Nat) : Nat := if q = 11 then 2 else if q = 9 then 1 else 0
+def rank4 (q : Nat) : Nat := if q = 15 then 1 else 0
+def rank5 (q : Nat) : Nat := if q = 9 then 2 else if q = 11 then 1 else 0
+
+def total (a b c d : Nat) : Nat :=
+  if a < 4 then a else if b < 2 then 4+b
+  else if c = 0 then 6 else 7+d
+
+theorem total_le_nine (a b c d : Nat) (hd : d ≤ 2) :
+    total a b c d ≤ 9 := by
+  unfold total
+  split
+  · omega
+  · split
+    · omega
+    · split <;> omega
+
+-- The abstract descending path bound; local certificates above supply
+-- the four levels of its rank by the paper projection.
+theorem descending_path (r : Nat → Nat) (N : Nat)
+    (h : ∀ i, i < N → r (i+1) < r i) : N ≤ r 0 := by
+  induction N with
+  | zero => omega
+  | succ n ih =>
+    have hp : ∀ i, i < n → r (i+1) < r i := by
+      intro i hi
+      exact h i (by omega)
+    have descend : ∀ j, j ≤ n+1 → r j + j ≤ r 0 := by
+      intro j
+      induction j with
+      | zero => simp
+      | succ j hj =>
+        intro hjn
+        have h₁ := hj (by omega)
+        have h₂ := h j (by omega)
+        omega
+    have := descend (n+1) (by omega)
+    omega
+
+#print axioms head_certificate
+#print axioms scalar3_certificate
+#print axioms scalar4_certificate
+#print axioms scalar5_certificate
+#print axioms total_le_nine
+#print axioms descending_path
+
+end OddGrowthBoundary
