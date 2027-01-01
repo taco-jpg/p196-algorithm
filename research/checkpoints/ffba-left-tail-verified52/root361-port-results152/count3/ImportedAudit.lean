@@ -1,0 +1,16 @@
+import P196.OriginalCountObserver.ImageParentCarryCountThree
+
+#check @P196.OriginalCountObserver.ImageParentCarryCountThree.seed_is_original196
+#print axioms P196.OriginalCountObserver.ImageParentCarryCountThree.seed_is_original196
+
+#check @P196.OriginalCountObserver.ImageParentCarryCountThree.six_original_rows
+#print axioms P196.OriginalCountObserver.ImageParentCarryCountThree.six_original_rows
+
+#check @P196.OriginalCountObserver.ImageParentCarryCountThree.two_exact_profile_equalities
+#print axioms P196.OriginalCountObserver.ImageParentCarryCountThree.two_exact_profile_equalities
+
+#check @P196.OriginalCountObserver.ImageParentCarryCountThree.terminal_is_original_bad
+#print axioms P196.OriginalCountObserver.ImageParentCarryCountThree.terminal_is_original_bad
+
+#check @P196.OriginalCountObserver.ImageParentCarryCountThree.no_safe_counted_profile_factor
+#print axioms P196.OriginalCountObserver.ImageParentCarryCountThree.no_safe_counted_profile_factor
