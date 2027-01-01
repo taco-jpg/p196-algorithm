@@ -1,0 +1,219 @@
+import P196.CarrySwitchOriginalNondepletingTail
+
+/-! A negative cycle coordinate reaches a small stock on the SAME original row.
+The endpoint identifies the first loss of reserve3. The original one-step
+map still supplies reserve1 there, so the failed coordinate has length1 or2.
+This is a boundary witness, not an unsafe exit or a classification of the
+following cap. All original low-bound and greatest-profile hypotheses stay.
+-/
+namespace N152CarrySeparation.CarrySwitchOriginalFirstReserveLoss
+
+open N152CarrySeparation.CarrySwitchCofinalProfile (coordinateMatch)
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchMaximalRuns (actualLengths)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes realizes_downward)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchOriginalNondepletingTail
+open N152CarrySeparation.CarrySwitchStockCycleReturns
+open N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- An explicit finite horizon using the supplied row's actual ordered stock.
+A negative integral cycle shift removes at least one unit per full period. -/
+noncomputable def reserveLossHorizon
+    (q : Nat → Nat) (L : Nat) (c : Candidate) (n p i : Nat) : Nat :=
+  p*((actualStock q L c n 0 i).toNat+1)
+
+/-- When only the reserve changes, failure of reserve3 after reserve1 is a
+literal infinite coordinate of length1 or2. Finite coordinates are fixed. -/
+theorem realizes_one_not_three_has_short_coordinate
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate) (n : Nat)
+    (hOne : Realizes q L threshold c 1 n)
+    (hNotThree : ¬ Realizes q L threshold c 3 n) :
+    ∃ i : Fin c.1.1.length, c.2 i=none ∧
+      1≤actualLengths q L c.1.1.length n i ∧
+      actualLengths q L c.1.1.length n i≤2 := by
+  classical
+  apply Classical.byContradiction
+  intro hNo
+  apply hNotThree
+  refine ⟨hOne.1,?_⟩
+  intro i
+  have hLow := hOne.2 i
+  cases he : c.2 i with
+  | some a =>
+      simpa only [he,coordinateMatch] using hLow
+  | none =>
+      have hOneLength : 1≤actualLengths q L c.1.1.length n i := by
+        simpa only [he,coordinateMatch] using hLow
+      have hThreeLength : 3≤actualLengths q L c.1.1.length n i := by
+        apply Classical.byContradiction
+        intro h
+        exact hNo ⟨i,he,hOneLength,by omega⟩
+      simpa only [he,coordinateMatch] using hThreeLength
+
+/-- The exact supplied-window stock formula excludes persistence through the
+explicit horizon. No second actual starting time is selected. -/
+theorem negative_cycle_forces_reserve_loss
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hReturn : iterate profileSuccessor p c=c)
+    (n i : Nat) (hNegative : cycleStockShift c p i<0) :
+    ¬ (∀ j, j≤reserveLossHorizon q L c n p i →
+      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) := by
+  intro hWindow
+  let k := (actualStock q L c n 0 i).toNat+1
+  have hWindow' (j : Nat) (hj : j≤p*k) :
+      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) :=
+    hWindow j hj
+  have hOnce := (supplied_window_stock_phases q L B threshold ha hLow
+    c hc p hReturn n (p*k) hWindow' 0 k (by omega)).2 i
+  have hFormula :
+      actualStock q L c n (p*k) i =
+        actualStock q L c n 0 i+(k : Int)*cycleStockShift c p i := by
+    simpa only [Nat.zero_add] using hOnce
+  have hStartCast :
+      actualStock q L c n 0 i =
+        Int.ofNat (actualStock q L c n 0 i).toNat := by
+    unfold actualStock
+    rfl
+  have hk : (k : Int)=actualStock q L c n 0 i+1 := by
+    change Int.ofNat ((actualStock q L c n 0 i).toNat+1)=
+      actualStock q L c n 0 i+1
+    simpa only [← hStartCast] using
+      (Int.ofNat_add (actualStock q L c n 0 i).toNat 1)
+  have hMul :
+      (k : Int)*cycleStockShift c p i≤-(k : Int) := by
+    have h := Int.mul_le_mul_of_nonneg_left
+      (show cycleStockShift c p i≤(-1 : Int) by omega)
+      (show (0 : Int)≤(k : Int) by omega)
+    simpa only [Int.mul_neg,Int.mul_one] using h
+  have hEndNonnegative : (0 : Int)≤actualStock q L c n (p*k) i := by
+    unfold actualStock
+    exact Int.ofNat_nonneg _
+  omega
+
+/-- The earliest failed reserve3 phase still has the exact computed profile
+at reserve1. Thus a real marked stock is1 or2 at that SAME original time.
+All earlier phases retain reserve3; no unsafe exit is asserted. -/
+theorem original_first_reserve_loss
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (n i : Nat) (hNegative : cycleStockShift c p i<0)
+    (hStart : Realizes q L threshold c 3 n) :
+    ∃ j : Nat, j<reserveLossHorizon q L c n p i ∧
+      (∀ r, r≤j →
+        Realizes q L threshold (iterate profileSuccessor r c) 3 (n+r)) ∧
+      Realizes q L threshold (iterate profileSuccessor (j+1) c) 1 (n+(j+1)) ∧
+      ¬ Realizes q L threshold (iterate profileSuccessor (j+1) c) 3 (n+(j+1)) ∧
+      ∃ z : Fin (iterate profileSuccessor (j+1) c).1.1.length,
+        (iterate profileSuccessor (j+1) c).2 z=none ∧
+        1≤actualLengths q L (iterate profileSuccessor (j+1) c).1.1.length
+          (n+(j+1)) z ∧
+        actualLengths q L (iterate profileSuccessor (j+1) c).1.1.length
+          (n+(j+1)) z≤2 := by
+  classical
+  let P : Nat → Prop := fun j =>
+    Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)
+  have hZero : P 0 := by
+    simpa only [P,iterate,Nat.add_zero] using hStart
+  have hPrefixOrFirst (t : Nat) :
+      (∀ r, r≤t → P r) ∨
+      ∃ j : Nat, j<t ∧ (∀ r, r≤j → P r) ∧ ¬ P (j+1) := by
+    induction t with
+    | zero =>
+        left
+        intro r hr
+        have he : r=0 := by omega
+        simpa only [he] using hZero
+    | succ t ih =>
+        rcases ih with hAll | ⟨j,hj,hEarlier,hFail⟩
+        · by_cases hNext : P (t+1)
+          · left
+            intro r hr
+            by_cases he : r=t+1
+            · simpa only [he] using hNext
+            · exact hAll r (by omega)
+          · exact Or.inr ⟨t,by omega,hAll,hNext⟩
+        · exact Or.inr ⟨j,by omega,hEarlier,hFail⟩
+  have hNoPrefix :
+      ¬ (∀ r, r≤reserveLossHorizon q L c n p i → P r) :=
+    negative_cycle_forces_reserve_loss q L B threshold ha hLow
+      c hc p hReturn n i hNegative
+  obtain ⟨j,hj,hEarlier,hFail⟩ :=
+    (hPrefixOrFirst (reserveLossHorizon q L c n p i)).resolve_left hNoPrefix
+  have hOneStep := original_realizes_step_with_reserve q L threshold ha
+    (iterate profileSuccessor j c) 1 (n+j) (by decide) (hEarlier j (Nat.le_refl j))
+  have hOne :
+      Realizes q L threshold (iterate profileSuccessor (j+1) c) 1 (n+(j+1)) := by
+    simpa only [iterate,Nat.add_assoc] using hOneStep
+  have hShort := realizes_one_not_three_has_short_coordinate q L threshold
+    (iterate profileSuccessor (j+1) c) (n+(j+1)) hOne hFail
+  exact ⟨j,hj,hEarlier,hOne,hFail,hShort⟩
+
+/-- A supplied full-period reserve has a precise original-orbit dichotomy:
+the nondepleting infinite tail, or a first small-stock boundary caused by a
+negative cycle coordinate. Neither branch silently changes the starting n. -/
+theorem original_cycle_tail_or_first_reserve_loss
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :
+    ((∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧
+      (∀ j : Nat,
+        Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧
+      (∀ s k i : Nat, actualStock q L c n (s+p*k) i =
+        actualStock q L c n s i+(k : Int)*cycleStockShift c p i)) ∨
+    (∃ i j : Nat, cycleStockShift c p i<0 ∧
+      j<reserveLossHorizon q L c n p i ∧
+      (∀ r, r≤j →
+        Realizes q L threshold (iterate profileSuccessor r c) 3 (n+r)) ∧
+      Realizes q L threshold (iterate profileSuccessor (j+1) c) 1 (n+(j+1)) ∧
+      ¬ Realizes q L threshold (iterate profileSuccessor (j+1) c) 3 (n+(j+1)) ∧
+      ∃ z : Fin (iterate profileSuccessor (j+1) c).1.1.length,
+        (iterate profileSuccessor (j+1) c).2 z=none ∧
+        1≤actualLengths q L (iterate profileSuccessor (j+1) c).1.1.length
+          (n+(j+1)) z ∧
+        actualLengths q L (iterate profileSuccessor (j+1) c).1.1.length
+          (n+(j+1)) z≤2) := by
+  classical
+  by_cases hSigns : ∀ i : Nat, 0≤cycleStockShift c p i
+  · exact Or.inl (original_supplied_nondepleting_tail q L B threshold
+      ha hLow c hc p hp hReturn hSigns n hStart)
+  · have hSome : ∃ i : Nat, cycleStockShift c p i<0 := by
+      apply Classical.byContradiction
+      intro hNo
+      apply hSigns
+      intro i
+      apply Classical.byContradiction
+      intro hi
+      exact hNo ⟨i,by omega⟩
+    obtain ⟨i,hi⟩ := hSome
+    have hThree := realizes_downward q L threshold c 3 (2*p+3) n
+      (by omega) hStart
+    obtain ⟨j,hj,hEarlier,hOne,hNot,hShort⟩ :=
+      original_first_reserve_loss q L B threshold ha hLow c hc p hp hReturn
+        n i hi hThree
+    exact Or.inr ⟨i,j,hi,hj,hEarlier,hOne,hNot,hShort⟩
+
+#print axioms realizes_one_not_three_has_short_coordinate
+#print axioms negative_cycle_forces_reserve_loss
+#print axioms original_first_reserve_loss
+#print axioms original_cycle_tail_or_first_reserve_loss
+end N152CarrySeparation.CarrySwitchOriginalFirstReserveLoss

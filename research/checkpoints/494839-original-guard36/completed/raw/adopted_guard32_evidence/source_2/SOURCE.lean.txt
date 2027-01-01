@@ -1,0 +1,209 @@
+import P196.CarrySwitchStockLineage
+import P196.PaperAffineDynamics.Guards
+
+/-! Finite actual-window stock returns.
+This attachment reuses the existing periodic-prefix and affine-stride
+algebra. Every asserted stock equality belongs to one supplied finite
+actual window. Its start may depend on the window length and reserve.
+No single infinite actual tail or coordinate-sign conclusion is asserted.
+-/
+namespace N152CarrySeparation.CarrySwitchStockCycleReturns
+
+open PaperThreeRun
+open MovingCorridorFlux (prefixSum)
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchPhysicalSeeds (halfWord)
+open N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage (stockLengths signedStockShift)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate iterate_add)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The literal ordered stock length on the actual row at n+j. -/
+noncomputable def actualStock (q : Nat → Nat) (L : Nat) (c : Candidate)
+    (n j i : Nat) : Int :=
+  Int.ofNat ((stockLengths
+    (markedPattern (iterate profileSuccessor j c).1.1
+      (iterate profileSuccessor j c).2)
+    (actualRuns q L (n+j))).getD i 0)
+
+/-- The exact integral edge offset selected by the complete phase control. -/
+def profileStockShift (c : Candidate) (i j : Nat) : Int :=
+  signedStockShift
+    (markedPattern (iterate profileSuccessor j c).1.1
+      (iterate profileSuccessor j c).2)
+    (iterate profileSuccessor j c).1.2.head? i
+
+/-- One full profile cycle's ordered stock translation. -/
+def cycleStockShift (c : Candidate) (p i : Nat) : Int :=
+  prefixSum (profileStockShift c i) p
+
+/-- A returned full Candidate fixes every later phase, including its finite
+coordinates and true center. This is the existing iterate-add identity. -/
+theorem profile_cycle_phase (c : Candidate) (p : Nat)
+    (hReturn : iterate profileSuccessor p c = c) (s k : Nat) :
+    iterate profileSuccessor (s+p*k) c = iterate profileSuccessor s c := by
+  have hlocal (t : Nat) :
+      iterate profileSuccessor (t+p) c = iterate profileSuccessor t c := by
+    rw [Nat.add_comm t p, iterate_add, hReturn]
+  induction k with
+  | zero => simp only [Nat.mul_zero, Nat.add_zero]
+  | succ k ih =>
+      rw [Nat.mul_succ, ← Nat.add_assoc, hlocal, ih]
+
+private theorem profile_shift_periodic (c : Candidate) (p : Nat)
+    (hReturn : iterate profileSuccessor p c = c) (i t : Nat) :
+    profileStockShift c i (t+p) = profileStockShift c i t := by
+  have he := profile_cycle_phase c p hReturn t 1
+  have hp : iterate profileSuccessor (t+p) c =
+      iterate profileSuccessor t c := by
+    simpa only [Nat.mul_one] using he
+  unfold profileStockShift
+  rw [hp]
+
+/-- The earlier affine library supplies the complete signed phase formula;
+no new periodic-prefix or stride argument is introduced here. -/
+theorem cycle_prefix_formula (c : Candidate) (p : Nat)
+    (hReturn : iterate profileSuccessor p c = c) (s k i : Nat) :
+    prefixSum (profileStockShift c i) (s+p*k) =
+      prefixSum (profileStockShift c i) s +
+        (k : Int) * cycleStockShift c p i := by
+  have hp : ∀ t, profileStockShift c i (t+p) = profileStockShift c i t :=
+    profile_shift_periodic c p hReturn i
+  have hStride (t : Nat) :
+      prefixSum (profileStockShift c i) (t+p) =
+        prefixSum (profileStockShift c i) t + cycleStockShift c p i := by
+    have hShift := MovingCorridorFlux.prefixSum_shift
+      (profileStockShift c i) p t
+    have hFunction : (fun j => profileStockShift c i (j+p)) =
+        profileStockShift c i := funext hp
+    rw [hFunction] at hShift
+    change prefixSum (profileStockShift c i) t =
+      prefixSum (profileStockShift c i) (t+p) -
+        prefixSum (profileStockShift c i) p at hShift
+    unfold cycleStockShift
+    omega
+  have hs := PaperAffineDynamics.stride_formula
+    (prefixSum (profileStockShift c i)) 0 p (cycleStockShift c p i)
+    (fun t _ => hStride t) s k
+  simpa only [Nat.zero_add] using hs
+
+private theorem actual_stock_prefix
+    (q : Nat → Nat) (L : Nat) (c : Candidate) (n t i : Nat)
+    (hStep : ∀ j, j<t →
+      actualStock q L c n (j+1) i =
+        actualStock q L c n j i + profileStockShift c i j) :
+    ∀ j, j≤t →
+      actualStock q L c n j i =
+        actualStock q L c n 0 i + prefixSum (profileStockShift c i) j := by
+  intro j
+  induction j with
+  | zero =>
+      intro _
+      simp only [prefixSum, Int.add_zero]
+  | succ j ih =>
+      intro hj
+      have hs := hStep j (by omega)
+      have hi := ih (by omega)
+      rw [hs, hi]
+      simp only [prefixSum, Int.add_assoc]
+
+/-- Every chosen finite common window retains its exact original rows and
+centers and has the signed affine return at every in-window cycle phase.
+The profile period is explicit; no actual trajectory is extended. -/
+theorem original_common_window_stock_phases
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hReturn : iterate profileSuccessor p c = c)
+    (t T H : Nat) :
+    ∃ n, T≤n ∧
+      (∀ j, j≤t →
+        FoldedDecimal.Admissible (fullWidth q L (n+j)) (rows q L (n+j)) ∧
+        Reduced (actualRuns q L (n+j)) ∧
+        expand (actualRuns q L (n+j)) =
+          halfWord (rows q L (n+j)) (fullWidth q L (n+j)) ∧
+        Realizes q L threshold (iterate profileSuccessor j c) H (n+j)) ∧
+      (∀ j, j<t →
+        rows q L (n+(j+1)) =
+          FoldedDecimal.nextColumns (rows q L (n+j)) (fullWidth q L (n+j)) ∧
+        fullWidth q L (n+(j+1)) =
+          FoldedDecimal.nextWidth (rows q L (n+j)) (fullWidth q L (n+j))) ∧
+      (∀ s k, s+p*k≤t →
+        iterate profileSuccessor (s+p*k) c = iterate profileSuccessor s c ∧
+        ∀ i : Nat,
+          actualStock q L c n (s+p*k) i =
+            actualStock q L c n s i + (k : Int) * cycleStockShift c p i) := by
+  obtain ⟨n,hn,hRows,hSteps,hEdges⟩ :=
+    N152CarrySeparation.CarrySwitchStockLineage.original_common_window_signed_steps
+      q L B threshold ha hLow c hc t T H
+  have hSum (j : Nat) (hj : j≤t) (i : Nat) :
+      actualStock q L c n j i =
+        actualStock q L c n 0 i + prefixSum (profileStockShift c i) j := by
+    exact actual_stock_prefix q L c n t i
+      (fun k hk => hEdges k hk i) j hj
+  refine ⟨n,hn,hRows,hSteps,?_⟩
+  intro s k hsk
+  refine ⟨profile_cycle_phase c p hReturn s k,?_⟩
+  intro i
+  have hEnd := hSum (s+p*k) hsk i
+  have hStart := hSum s (by omega) i
+  rw [cycle_prefix_formula c p hReturn s k i] at hEnd
+  omega
+
+/-- The existing physical finite-family theorem supplies a positive full
+profile period. For that one period, every finite duration, late start,
+and common reserve has an exact actual stock-return window. The actual
+start is quantified after those three choices. -/
+theorem original_periodic_stock_windows
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c) :
+    ∃ p, 0<p ∧ iterate profileSuccessor p c = c ∧
+      ∀ t T H, ∃ n, T≤n ∧
+        (∀ j, j≤t →
+          FoldedDecimal.Admissible (fullWidth q L (n+j)) (rows q L (n+j)) ∧
+          Reduced (actualRuns q L (n+j)) ∧
+          expand (actualRuns q L (n+j)) =
+            halfWord (rows q L (n+j)) (fullWidth q L (n+j)) ∧
+          Realizes q L threshold (iterate profileSuccessor j c) H (n+j)) ∧
+        (∀ j, j<t →
+          rows q L (n+(j+1)) =
+            FoldedDecimal.nextColumns (rows q L (n+j)) (fullWidth q L (n+j)) ∧
+          fullWidth q L (n+(j+1)) =
+            FoldedDecimal.nextWidth (rows q L (n+j)) (fullWidth q L (n+j))) ∧
+        (∀ s k, s+p*k≤t →
+          iterate profileSuccessor (s+p*k) c = iterate profileSuccessor s c ∧
+          ∀ i : Nat,
+            actualStock q L c n (s+p*k) i =
+              actualStock q L c n s i + (k : Int) * cycleStockShift c p i) := by
+  obtain ⟨N,points,hN,hInjective,hCover,hRank,hNext,hNextInjective,hEdges,hPeriods⟩ :=
+    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_periodic_profile_family
+      q L B threshold ha hLow
+  obtain ⟨i,hi⟩ := (hCover c).mpr hc
+  obtain ⟨p,hp,hpN,hReturn⟩ := hPeriods i
+  have he : iterate profileSuccessor p c = c := by
+    simpa only [hi] using hReturn
+  refine ⟨p,hp,he,?_⟩
+  intro t T H
+  exact original_common_window_stock_phases q L B threshold ha hLow
+    c hc p he t T H
+
+#print axioms profile_cycle_phase
+#print axioms cycle_prefix_formula
+#print axioms original_common_window_stock_phases
+#print axioms original_periodic_stock_windows
+
+end N152CarrySeparation.CarrySwitchStockCycleReturns
