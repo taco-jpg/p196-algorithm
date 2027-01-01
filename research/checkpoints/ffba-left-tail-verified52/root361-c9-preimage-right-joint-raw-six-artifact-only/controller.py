@@ -1,0 +1,3962 @@
+#!/usr/bin/env python3
+"""Six raw C9, C14 and joint-witness sources with323 original copied providers; target6 requires target5 FULL PASS. All original source bindings remain held.
+
+SOURCE_ONLY_REVIEW_REQUIRED. No repository mutation is performed by this runner.
+The prior recurrent-collar HTTP403 cause remains unresolved; its zero-entry sources remain excluded.
+No accepted provider is compiled or replayed. Root alone may stage and activate this file.
+"""
+import base64
+import gzip
+import datetime
+import email.utils
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.error
+import urllib.request
+import urllib.parse
+import zipfile
+import zlib
+
+REPO = "taco-jpg/p196-algorithm"
+API = "https://api.github.com/repos/" + REPO
+MANIFEST_PATH = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else Path(__file__).with_name("MANIFEST.json")
+M = json.loads(MANIFEST_PATH.read_text())
+PREFIX = "research/checkpoints/ffba-left-tail-verified52/root361-c9-preimage-right-joint-raw-six-artifact-only"
+BRANCH = "main"
+RUN = os.environ["GITHUB_RUN_ID"]
+HEAD = os.environ["GITHUB_SHA"]
+TOKEN = os.environ["GITHUB_TOKEN"]
+ROOT = Path(os.environ["RUNNER_TEMP"]) / ("ffba-c9-preimage-right-joint-raw-six-artifact-only-" + RUN)
+EVIDENCE = ROOT / "evidence"
+CONTEXT = ROOT / "context"
+PACKAGES = ROOT / "artifact_packages"
+METADATA = ROOT / "compact_metadata"
+for directory in (EVIDENCE, CONTEXT, PACKAGES, METADATA):
+    directory.mkdir(parents=True, exist_ok=False)
+PASS = "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+OWNER_ANCHOR = 8211901373
+CLAIM_MARKER = "FFBA_C9_PREIMAGE_RIGHT_JOINT_RAW_SIX_ARTIFACT_ONLY_HOSTED_RESERVED"
+TARGET_SOURCES = ("63c62139734f4a57aaf8603ff912e3fc17e3ec13", "fef79df9be0408a4ab27ca94cd7c70deb785cfd8", "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7", "108f198d498187e01db13d67bf91decf2c48dd23", "f8c9f4a6f6dc608a5df609099ae41438cf03322a", "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a")
+ACTIVATION_PATH = PREFIX + "/ACTIVATE.json"
+RUNTIME_ROOT = None
+CHECKER_PATH = None
+CHECKER_BINARY_ID = None
+STANDARD_FILES = []
+CREATED_PROCESSES = {}
+PINNED_RUNTIME = {
+    "version": "4.19.0",
+    "asset_url": "https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst",
+    "lean_binary_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+}
+PINNED_CHECKER = {
+    "repository": "https://github.com/leanprover/lean4checker",
+    "commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+    "tag": "v4.19.0",
+}
+PINNED_LIMITS = {"per_process_seconds": 1200, "address_space_bytes": 8589934592, "threads": 1}
+UPLOADER_COMMIT = "ea165f8d65b6e75b540449e92b4886f43607fa02"
+PROVIDER_PINS = {}
+INITIAL_PROVIDER_MODULES = set()
+TARGETS = []
+CATALOG = None
+PROVIDERS = None
+OUTCOMES = {}
+SOURCE_BYTES = {}
+RECEIPT_CACHE = {}
+NATIVE_INLINE_CACHE = {}
+ARTIFACT_HISTORY = []
+UPLOADER = None
+CURRENT_RECORD = None
+CURRENT_INDEX = None
+NETWORK_BLOCKED = None
+API_REQUESTS = 0
+ACTIVE_PROCESS = None
+STOP_SIGNAL = None
+COHORT_STARTED = time.monotonic()
+JOB_DEADLINE = 0
+ENTRY_CUTOFF = 0
+HTTP_METADATA_DEADLINE = None
+SUMMARY = {
+    "schema": "FFBA_PADDED_ARTIFACT_ONLY_RESULT_V1",
+    "run_id": RUN, "head": HEAD, "branch": BRANCH,
+    "status": "PREPARING", "targets": [], "original_202_reentry": False, "accepted_provider_compiles": 0,
+    "accepted_provider_replays": 0, "source_entry_claims_for_blocked_targets": 0,
+    "original_layer15": "COLLECTED_ONCE_EXIT0_PASS_SUMMARY_OBJECT_RECEIPT_REVALIDATION_SEPARATE_NOT_REENTERED",
+    "original_native61": "NOT_REENTERED",
+    "local_refutation_does_not_establish_P196": True, "p196_impossibility_claims": 0,
+}
+
+PADDED_MODULE = "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+ACCEPTED_CLOSURE_ROOTS = (
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseFortyThreeThreeSixtySources",
+)
+EXCLUDED_PRIOR_SOURCES = ("ff757ba480beff4a76ad03a2d6b368e235f6de9e", "fa94213c3d10530f50330b157349c529443bee13", "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3", "6ab2122ed38cae13d168bf7dceae145031444ab2", "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a", "fe56594243e8da4d78bed368abf4e62a2c21c65b", "819d42ea27ccca785917dab9d58b7ce9973a7a41", "332ee5edce5b6a054738fc04c453872647254d3a", "dbe843ed77be6b1cf5a6aa39140c39296903728d", "14f2f968569289ecee9c3d7423af3b1202bdf4fe", "7698d0102016762e108876bf461522e678d01196", "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b", "73569257c839bbec34b0392efc60f2dc3aa2ffc9", "9670e96b77b167c676142e515e626a68fd6b5786", "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a", "bcdf157c85229fc2f93a9371c5d486a067c04837", "4244ed58705cab7c03e24a925dfb15fed7eb4abb", "e2e5036fcf38e72a14695630be909e2f9d610c3c", "737a86354873ae494fc0e5ee69defa255f7d1359", "d9a5d7fac25cf2d4aebade2faa835c77773fa02a", "304395ef5adab529319ebdc8ffaa0dccfe9497ea", "b6801715aaa302bda2ee833019933f91a83f0810", "6d2f8ab57a4ade820b9c3834fbdb592385b6d021", "aaac7deb63d005a9235316c82f2adcf680439c60", "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3", "c16149178a2a264ba17b444c96318e295481724e", "6e00d0a1bd535bd72147559d2204b67092647eba", "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b", "47a59a2b37cc479eb0ec30cf37f416baad8759e7", "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f", "eca14304955da1a39155a9e24ccc9684818708a3", "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c", "edcce14e0af076c2d5d8c876a9251729c6516537", "d94580f2fe56d20132962fc08a72745f004ffe13", "6fed135d1314f574562b7ccf6e09a63568a85221", "5110fb8ccc79ad18f9d7c4007be689e5e12021e2", "3a45701c54ebb8201a4501f3983a273109fb53cd", "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a", "5e2690f4d5ac765f84b5578a0d911d3c63446b63", "e33c5eae38a767f07dbd76def9d70eb6f9bba27a", "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25", "6893e564a826aae08160435adfd2130a7749592d", "2cffb794c905141f3e024d8eb01f609cd78bfebb", "9eefec72cefb59ca0534f13de3f5c9e8bef6f370", "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d", "655218248ad33ec242e6a6f0cc72a6d23299c80c", "4443e48af386eb948f5a6e3596f19b62d08392ff", "7da21f9d993fc67bafc394900485cd9b4d4ad5a8", "125d21dbedb34c9d374cc6467b3356550a6fbfa9", "afdf35ebdf45c94d29092524c9004a8cb8564aa6", "ac572f0702bf1c8f493ee6e390a96b5261d9134b", "6fec82011646e3f36fb2736223d71f4885a35d3a", "c34f4431e20b6fd8317e84627e6cb54fd2835b16", "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0", "6215c4ecd3827f5098d7760004873120e2dc1b5f", "12d241d49009082da68ddba379f77fc3619f8815", "d8e103ea84dc14469ed4da6e7e3c9b411d525930", "a335a1750fbddf2290e806f30ce25993c86c6fba", "fc758e0917bd09ebc663a9e4c98ffd59c744b717", "976e2a254bce51bed7458ce1b19d361be5be35d3", "eda288f1cf28904757933e589eddf70b394b3e1c", "b91d4bd5bd5048472b83c27d15ff5de813f6dd21", "b4a587b62b82d7d9be2a5722b186f88a88a0a709", "887c3fdae0863a22aeff4f4e41b19fc2b456e048", "7ae489486ab705da3a8ddc2c6649c19d976b81bb", "798722ed5828721f3a38bc7a512e04758ad6189e", "a86b89a9be75d3c620624b26d973d9fb963d2d40", "a374e33c8388147f47f32129a546e54163b4c873", "3dbe89ab07367ea3c55847ff4ea8734701437a5d", "80fbbf89fed554fe03c393066c3ccd897e66b9bf", "2e86b5f3502cae346edf047b015b4e2142486c10", "6e8571eaacb2bfce33a9d62ea94c3b50c970e591", "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977", "a19644906bf08a267956e5a8df2dbac809db615c", "611f364930a4b8b319cbba1a44d47bf9cc68a246", "0abe849e07db2c64a6d00143376e28ca54f1e756", "18213be9fe89f5fa504f82cda65dc20b7deefa74", "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d", "f493f640ff10c43a87e3fde5edd769f46df2f35c", "896b0be0900cd9a17aa0764c73b23d8c14a330e0", "b242d60be936dd26116f250e40fdfb49a1bcb58b", "782e258924b989674cfe9332626598c2c1c4a127", "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b", "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6", "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874", "983a109f248b29c2a413f43c7f82ce6d494dc65c", "f428557eb582dfdbc6925dd60b281e16791852d4", "f4da57dd3f157386d559979369b7f1ec22c5ba13", "db9991b7f5898cd3869e6697e744ae22635cd38c", "b7fa539eaaad1e67d0dfd500c713b48029038e6a", "3667aec4de29253410bc98892ee6e2a26e7dd7e7", "eb39640d04a0918135fbc1d82389f1fba92dd109", "f6f0e25e69a4c00faef20b25cbc2997270bf0a37", "89e95cff67fb524738997c174733d2666ea25b79", "0eb4271719492802d0a05c5959af91a69dd622fb", "98144c761168f883ca7e32da6e266153fd18fa22", "ec1fe3f57f184ee91e675a67507b5f4646e52309", "62732d4dc2747c7e706d85d4aedfa82963fabb49", "39bb799a00da6c113ebffb1054a754d23b058c5d", "e26605e4a6c4a81b7fbfea31b56ca80252861ad8", "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70", "82ec308d5a8e45e74486e22dfa674fcbba7b15e9", "4dee19e50d833bfd96ce5d23646a37465c659c4e", "d789dc2bdbbac5519006679c2927121971c64155", "5e2514f514845c401c01a59118ed5ff14c3d8d89", "967a4bef1173586b5349f590443d64dd1c1464d3", "2005d037b228ef846acfcfee73f7d4f341829b48")
+ROOT_BINDINGS = {}
+GLOBAL_ENTRY_PREFIX = "research/checkpoints/ffba-left-tail-verified52/original_source_entries"
+ROOT_ADMISSION_BEGIN = "<!-- FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->"
+ROOT_ADMISSION_END = "<!-- /FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->"
+LIVE_ANCHOR_BODY = ""
+RUN_METADATA = None
+ACTUAL_JOB = None
+CONTROL_STAGE = "INITIALIZATION"
+FRAME_BYTES = 0
+TARGET_SPECS = [
+    {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFourteenThirteenPreimage",
+        "source": {
+            "bytes": 13888,
+            "sha256": "da17583e7002988895ffa402d7eada35e784cf7d5c0e4d7d96b4f1b324ab1610",
+            "git_blob": "63c62139734f4a57aaf8603ff912e3fc17e3ec13"
+        },
+        "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling"
+        ],
+        "audits": [
+            "UniformCapLeftTailDynamics.PhaseFiftyFourteenThirteenPreimage.phase50_head_eight_fourteen_thirteen_preimage",
+            "UniformCapLeftTailDynamics.PhaseFiftyFourteenThirteenPreimage.phase50_original_state_c9_first_impossible",
+            "UniformCapLeftTailDynamics.PhaseFiftyFourteenThirteenPreimage.phase50_original_state_c9_large_second_impossible"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "predecessor": {
+            "bytes": 13358,
+            "sha256": "86f537201dd1b0d64c6f812ece7ff0ee38c760d85736300b296bc15fa51087f3",
+            "git_blob": "82ec308d5a8e45e74486e22dfa674fcbba7b15e9"
+        }
+    },
+    {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyTwoNineNineFourteenPredecessor",
+        "source": {
+            "bytes": 19916,
+            "sha256": "1eacae52d79800c5da284b9199e2710e1c7c7ca5d350700dcd2fcd96de8ab7e0",
+            "git_blob": "fef79df9be0408a4ab27ca94cd7c70deb785cfd8"
+        },
+        "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+        ],
+        "audits": [
+            "UniformCapLeftTailDynamics.PhaseFiftyTwoNineNineFourteenPredecessor.phase52_nine_nine_fourteen_predecessor",
+            "UniformCapLeftTailDynamics.PhaseFiftyTwoNineNineFourteenPredecessor.phase52_nine_large_second_predecessor"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "predecessor": {
+            "bytes": 19928,
+            "sha256": "b1f0685994cb5a42f5fdfd6b6ca9bb8cb147725ad2c142ee68d9a315f7377944",
+            "git_blob": "4dee19e50d833bfd96ce5d23646a37465c659c4e"
+        }
+    },
+    {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit",
+        "source": {
+            "bytes": 26812,
+            "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303",
+            "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7"
+        },
+        "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling"
+        ],
+        "audits": [
+            "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "predecessor": {
+            "bytes": 26776,
+            "sha256": "50513ee81eb85dc6751f992c1125b7fe26739bc2013d316541d1b19bb44f6fbf",
+            "git_blob": "e26605e4a6c4a81b7fbfea31b56ca80252861ad8"
+        }
+    },
+    {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFiftyTwoRightBoundary",
+        "source": {
+            "bytes": 7237,
+            "sha256": "a07a248c08d38eee6104c1828e567b9d687a28a5d298634e2205ae654780aa07",
+            "git_blob": "108f198d498187e01db13d67bf91decf2c48dd23"
+        },
+        "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+        ],
+        "audits": [
+            "UniformCapLeftTailDynamics.PhaseFiftyFiftyTwoRightBoundary.phase50_terminal_sixteen_source_last_rows",
+            "UniformCapLeftTailDynamics.PhaseFiftyFiftyTwoRightBoundary.phase52_terminal_ten_source_last_rows"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "predecessor": {
+            "bytes": 7145,
+            "sha256": "07e363c18452eec7173422d83a4ef48c4f972d6d049f05c7adc0c2483758bdf2",
+            "git_blob": "967a4bef1173586b5349f590443d64dd1c1464d3"
+        }
+    },
+    {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFiftyTwoJointBoundaryWitness",
+        "source": {
+            "bytes": 4976,
+            "sha256": "d0480f1e3fdfdd4b01ede209494d2cb56dec676fa69946ce37158f8c48f79570",
+            "git_blob": "f8c9f4a6f6dc608a5df609099ae41438cf03322a"
+        },
+        "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+        ],
+        "audits": [
+            "UniformCapLeftTailDynamics.PhaseFiftyFiftyTwoJointBoundaryWitness.joint_original_remainder_example",
+            "UniformCapLeftTailDynamics.PhaseFiftyFiftyTwoJointBoundaryWitness.displayed_example_fails_original56"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "predecessor": {
+            "bytes": 4811,
+            "sha256": "668a26eb4508d05ec415a9a1548ff4684c63333cbbb94caee84bb8f981391c60",
+            "git_blob": "2005d037b228ef846acfcfee73f7d4f341829b48"
+        }
+    },
+    {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThroughFiftySixJointWitness",
+        "source": {
+            "bytes": 7943,
+            "sha256": "e6406a54897f504cbd4a93ddd031b8d8220b195d941889fae16db321ab9f8401",
+            "git_blob": "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a"
+        },
+        "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFiftyTwoJointBoundaryWitness"
+        ],
+        "audits": [
+            "UniformCapLeftTailDynamics.PhaseFiftyThroughFiftySixJointWitness.joint_through56_example",
+            "UniformCapLeftTailDynamics.PhaseFiftyThroughFiftySixJointWitness.displayed_through56_example_fails_original58"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "predecessor": None
+    }
+]
+
+def ident(data):
+    return {
+        "bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest(),
+    }
+
+
+def checked(data, expected, label):
+    actual = ident(data)
+    for k in ("bytes", "sha256", "git_blob"):
+        if k in expected and actual[k] != expected[k]:
+            raise RuntimeError(label + ": identity mismatch " + k)
+    return actual
+
+
+def write_json(name, value):
+    path = EVIDENCE / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+    path.write_bytes(data)
+    return ident(data)
+
+
+def blob(sha):
+    result = api("/git/blobs/" + sha)
+    data = base64.b64decode(result["content"], validate=False)
+    checked(data, {"git_blob": sha}, "Git blob")
+    return data
+
+
+def module_path(module, suffix):
+    if not re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+", module):
+        raise RuntimeError("Invalid project module path")
+    return CONTEXT.joinpath(*module.split(".")).with_suffix(suffix)
+
+
+def limit_child():
+    resource.setrlimit(resource.RLIMIT_AS, (M["limits"]["address_space_bytes"],) * 2)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+
+def required_run(label, argv, cwd, env, bounded=False):
+    global NETWORK_BLOCKED
+    r = run_process(label, argv, cwd, env, bounded)
+    if r["exit_code"] != 0:
+        logs = r["stdout"] + "\n" + r["stderr"]
+        if re.search(r"\b(?:HTTP|status|error|response)\b[^\n]*\b(?:401|403|429)\b|rate limit exceeded|secondary rate limit", logs, re.I):
+            NETWORK_BLOCKED = {"transport": "public_setup_process", "label": label,
+                               "status": "LITERAL_AUTH_OR_RATE_TEXT_OBSERVED_NO_HTTP_CODE_INFERRED",
+                               "action": "STOP_ALL_NETWORK_AND_NEW_SOURCE_ENTRIES_NO_RETRY",
+                               "observed_at": time.time()}
+            write_json("network_backoff.json", NETWORK_BLOCKED)
+            print("FFBA_SETUP_TRANSPORT_BLOCK " + json.dumps(NETWORK_BLOCKED), flush=True)
+        raise RuntimeError(label + " failed; see exact process receipt")
+    return r
+
+
+def literal_strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from literal_strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from literal_strings(v)
+
+
+def audit_output(result, expected):
+    reports = []
+    text = result["stdout"] + "\n" + result["stderr"]
+    pattern = r"'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+    for match in re.finditer(pattern, text, re.S):
+        axioms = [] if match.group(2) is None else [x.strip() for x in match.group(2).split(",") if x.strip()]
+        reports.append({"name": match.group(1), "axioms": axioms})
+    passed = (
+        result["exit_code"] == 0 and not result["wall_timeout"]
+        and [r["name"] for r in reports] == expected
+        and all(set(r["axioms"]) <= set(M["allowed_axioms"]) for r in reports)
+    )
+    return {"passed": passed, "reports": reports, "expected": expected}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def download_public(url, destination, expected=None):
+    network_allowed()
+    safe_url = urllib.parse.urlsplit(url)
+    context = {"method": "GET", "host": safe_url.hostname,
+               "path": safe_url.path, "stage": CONTROL_STAGE, "token_forwarded": False}
+    try:
+        with HttpWallDeadline(300):
+            with urllib.request.urlopen(urllib.request.Request(url, headers={
+                "User-Agent": "FFBA-Root361-artifact-only-original-check"
+            }), timeout=300) as response, destination.open("xb") as output:
+                total = 0
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    limit = expected["bytes"] if expected else 1024 * 1024 * 1024
+                    if total > limit:
+                        raise RuntimeError("Public download exceeds its finite original size bound")
+                    output.write(chunk)
+    except urllib.error.HTTPError as exc:
+        observe_http_failure(exc, context)
+        raise
+    if expected:
+        actual_bytes = destination.stat().st_size
+        h = hashlib.sha256()
+        with destination.open("rb") as inp:
+            for chunk in iter(lambda: inp.read(1024 * 1024), b""):
+                h.update(chunk)
+        if actual_bytes != expected["bytes"] or h.hexdigest() != expected["sha256"]:
+            raise RuntimeError("Downloaded immutable artifact identity mismatch")
+
+
+def run_process(label, argv, cwd, env, bounded=True):
+    global ACTIVE_PROCESS
+    start = time.monotonic()
+    intent = {
+        "label": label, "argv": [str(x) for x in argv], "cwd": str(cwd),
+        "status": "ABOUT_TO_CREATE_PROCESS", "wall_time": time.time(),
+        "limits": M["limits"] if bounded else {"seconds": 1200},
+    }
+    write_json("intents/" + label + ".json", intent)
+    outpath, errpath = EVIDENCE / (label + ".stdout.txt"), EVIDENCE / (label + ".stderr.txt")
+    timeout = False
+    with outpath.open("xb") as out, errpath.open("xb") as err:
+        p = subprocess.Popen([str(x) for x in argv], cwd=cwd, env=env, stdout=out, stderr=err,
+            start_new_session=True, preexec_fn=limit_child if bounded else None)
+        ACTIVE_PROCESS = p
+        CREATED_PROCESSES[label] = {"pid": p.pid, "process_created": True}
+        intent.update({"status": "PROCESS_CREATED_RESULT_UNCOLLECTED", "pid": p.pid})
+        write_json("intents/" + label + ".json", intent)
+        try:
+            code = p.wait(timeout=1200)
+        except subprocess.TimeoutExpired:
+            timeout = True
+            os.killpg(p.pid, signal.SIGKILL)
+            code = p.wait(timeout=30)
+    ACTIVE_PROCESS = None
+    result = {
+        "label": label, "argv": [str(x) for x in argv], "cwd": str(cwd), "pid": p.pid,
+        "exit_code": code, "wall_timeout": timeout, "elapsed_seconds": time.monotonic() - start,
+        "stdout": outpath.read_text(errors="replace"), "stderr": errpath.read_text(errors="replace"),
+        "stdout_identity": ident(outpath.read_bytes()), "stderr_identity": ident(errpath.read_bytes()),
+        "status": "COLLECTED", "process_created": True,
+    }
+    write_json("processes/" + label + ".json", result)
+    return result
+
+
+def assert_runtime_integrity():
+    if RUNTIME_ROOT is None or len(STANDARD_FILES) != 1471:
+        raise RuntimeError("Runtime identity inventory is unavailable")
+    check_file(RUNTIME_ROOT / "bin" / "lean",
+               {"sha256": PINNED_RUNTIME["lean_binary_sha256"]}, "Pinned Lean executable")
+    seen = set()
+    for item in STANDARD_FILES:
+        relative = item["path"]
+        if not relative.startswith("lib/lean/") or not relative.endswith(".olean") or ".." in relative.split("/") or relative in seen:
+            raise RuntimeError("Invalid standard object identity path")
+        seen.add(relative)
+        check_file(RUNTIME_ROOT / relative, item, "Pinned standard object")
+    if CHECKER_BINARY_ID is not None:
+        check_file(CHECKER_PATH, CHECKER_BINARY_ID, "SAME official checker executable")
+    return {"standard_object_count": len(seen), "standard_catalog": M["standard_object_catalog"],
+            "lean_sha256": PINNED_RUNTIME["lean_binary_sha256"],
+            "checker_identity": CHECKER_BINARY_ID, "status": "EXACT"}
+
+
+def setup_runtime():
+    global RUNTIME_ROOT, CHECKER_PATH, CHECKER_BINARY_ID
+    archive = ROOT / "lean.tar.zst"
+    download_public(M["runtime"]["asset_url"], archive)
+    env = clean_environment()
+    required_run("runtime-extract", ["tar", "--zstd", "-xf", archive, "-C", ROOT], ROOT, env)
+    runtime = ROOT / "lean-4.19.0-linux"
+    RUNTIME_ROOT = runtime
+    assert_runtime_integrity()
+    lean = runtime / "bin" / "lean"
+    checked(lean.read_bytes(), {"sha256": M["runtime"]["lean_binary_sha256"]}, "Pinned Lean binary")
+    env["PATH"] = str(runtime / "bin") + os.pathsep + env.get("PATH", "")
+    env["LEAN_PATH"] = str(CONTEXT) + os.pathsep + str(runtime / "lib" / "lean")
+    version = required_run("runtime-version", [lean, "--version"], CONTEXT, env)
+    if "version 4.19.0" not in version["stdout"]:
+        raise RuntimeError("Wrong Lean version")
+    checker_dir = ROOT / "lean4checker"
+    required_run("checker-clone", ["git", "clone", "--quiet", "--depth", "1", "--branch",
+        M["checker"]["tag"], M["checker"]["repository"], checker_dir], ROOT, env)
+    pin = required_run("checker-pin", ["git", "rev-parse", "HEAD"], checker_dir, env)
+    if pin["stdout"].strip() != M["checker"]["commit"]:
+        raise RuntimeError("Wrong official checker commit")
+    build_env = dict(env)
+    build_env.pop("LEAN_PATH", None)
+    required_run("checker-build", ["lake", "build", "lean4checker"], checker_dir, build_env)
+    checker = checker_dir / ".lake" / "build" / "bin" / "lean4checker"
+    if not checker.is_file():
+        raise RuntimeError("Official checker binary absent")
+    CHECKER_PATH = checker
+    CHECKER_BINARY_ID = file_identity(checker)
+    write_json("runtime_identity.json", {
+        "lean": ident(lean.read_bytes()), "version": version["stdout"],
+        "checker": ident(checker.read_bytes()), "checker_commit": M["checker"]["commit"],
+        "runtime_archive": {"bytes": archive.stat().st_size},
+        "standard_object_catalog": M["standard_object_catalog"],
+        "standard_objects": 1471,
+    })
+    return lean, checker, env
+
+
+
+def request_stop(signum, frame):
+    global STOP_SIGNAL
+    STOP_SIGNAL = signum
+    if ACTIVE_PROCESS is not None:
+        try:
+            os.killpg(ACTIVE_PROCESS.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+def live_claim():
+    global LIVE_ANCHOR_BODY
+    network_allowed()
+    body = api("/issues/comments/" + str(OWNER_ANCHOR))["body"]
+    if CLAIM_MARKER not in body or ident(MANIFEST_PATH.read_bytes())["git_blob"] not in body:
+        raise RuntimeError("The exact live cohort reservation is no longer active")
+    LIVE_ANCHOR_BODY = body
+
+
+def pinned_json(pin, label):
+    if not all(k in pin for k in ("git_blob", "bytes", "sha256")):
+        raise RuntimeError(label + ": incomplete immutable pin")
+    if pin["git_blob"] not in RECEIPT_CACHE:
+        raw = blob(pin["git_blob"])
+        checked(raw, pin, label)
+        RECEIPT_CACHE[pin["git_blob"]] = (json.loads(raw), raw)
+    value, raw = RECEIPT_CACHE[pin["git_blob"]]
+    checked(raw, pin, label)
+    return value, raw
+
+def file_identity(path):
+    count = path.stat().st_size
+    sh = hashlib.sha256()
+    gh = hashlib.sha1(b"blob " + str(count).encode() + b"\0")
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            sh.update(chunk)
+            gh.update(chunk)
+    return {"bytes": count, "sha256": sh.hexdigest(), "git_blob": gh.hexdigest()}
+
+def check_file(path, expected, label):
+    result = file_identity(path)
+    for key in ("bytes", "sha256", "git_blob"):
+        if key in expected and result[key] != expected[key]:
+            raise RuntimeError(label + ": file identity mismatch " + key)
+    return result
+
+def clean_environment():
+    env = dict(os.environ)
+    for key in list(env):
+        if key == "GITHUB_TOKEN" or key.startswith("ACTIONS_") or key.startswith("INPUT_"):
+            env.pop(key, None)
+        elif key.startswith("GIT_TRACE") or key in ("GIT_CURL_VERBOSE", "NODE_DEBUG", "RUNNER_DEBUG"):
+            env.pop(key, None)
+    return env
+
+
+def install_provider(module, source, obj, source_expected, object_expected, imports, origin):
+    si = checked(source, source_expected, module + " source")
+    oi = checked(obj, object_expected, module + " object")
+    if re.findall(r"^import\s+(\S+)\s*$", source.decode(), re.M) != imports:
+        raise RuntimeError("Provider source import mismatch")
+    sp, op = module_path(module, ".lean"), module_path(module, ".olean")
+    if sp.exists() or op.exists() or module in PROVIDER_PINS:
+        raise RuntimeError("Duplicate provider destination")
+    sp.parent.mkdir(parents=True, exist_ok=True)
+    sp.write_bytes(source)
+    op.write_bytes(obj)
+    PROVIDER_PINS[module] = {"source": si, "object": oi, "imports": imports, "origin": origin}
+    INITIAL_PROVIDER_MODULES.add(module)
+    return {"module": module, **PROVIDER_PINS[module]}
+
+def assert_provider_integrity():
+    for module, pin in PROVIDER_PINS.items():
+        check_file(module_path(module, ".lean"), pin["source"], module + " source")
+        check_file(module_path(module, ".olean"), pin["object"], module + " object")
+
+def download_exact_donor(donor):
+    global API_REQUESTS
+    expected = donor["outer_archive"]
+    metadata = api("/actions/artifacts/" + str(donor["artifact_id"]))
+    if metadata["expired"] or metadata["size_in_bytes"] != expected["bytes"]:
+        raise RuntimeError("Original donor unavailable or changed")
+    if metadata.get("digest") != "sha256:" + expected["sha256"]:
+        raise RuntimeError("Original donor digest mismatch")
+    if metadata["workflow_run"]["id"] != donor["run"] or metadata["workflow_run"]["head_sha"] != donor["head"]:
+        raise RuntimeError("Original donor run/head mismatch")
+    if metadata["name"] != donor["artifact_name"]:
+        raise RuntimeError("Original donor name mismatch")
+    write_json("donors/" + donor["donor_id"] + ".json", metadata)
+    network_allowed()
+    if API_REQUESTS >= 750:
+        raise RuntimeError("Finite read-only REST budget exhausted")
+    API_REQUESTS += 1
+    path = "/actions/artifacts/" + str(donor["artifact_id"]) + "/zip"
+    context = {"sequence": API_REQUESTS, "method": "GET", "host": "api.github.com",
+               "path": path, "stage": CONTROL_STAGE}
+    request = urllib.request.Request(API + path, method="GET",
+        headers={"Authorization": "Bearer " + TOKEN, "User-Agent": "FFBA-Root361-artifact-only-original-check"})
+    location = None
+    try:
+        with HttpWallDeadline(120):
+            urllib.request.build_opener(NoRedirect).open(request, timeout=120)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (301, 302, 303, 307, 308):
+            location = exc.headers.get("Location")
+        else:
+            observe_http_failure(exc, context)
+            raise
+    if not location or urllib.parse.urlsplit(location).scheme != "https":
+        raise RuntimeError("Missing secure original donor redirect")
+    destination = ROOT / ("donor-" + donor["donor_id"] + ".zip")
+    download_public(location, destination, expected)
+    return destination
+
+
+def unique_zip_member(archive, suffix, expected, output=None):
+    if suffix.startswith("/") or ".." in suffix.split("/"):
+        raise RuntimeError("Unsafe immutable archive suffix")
+    matches = [i for i in archive.infolist()
+               if i.filename == suffix or i.filename.endswith("/" + suffix)]
+    if len(matches) != 1:
+        raise RuntimeError("Archive member is absent or nonunique: " + suffix)
+    item = matches[0]
+    mode = (item.external_attr >> 16) & 0o170000
+    if item.is_dir() or mode not in (0, 0o100000) or item.file_size != expected["bytes"]:
+        raise RuntimeError("Wrong archive member type or size")
+    if output is None:
+        data = archive.read(item)
+        checked(data, expected, "Exact selected archive member")
+        return data
+    with archive.open(item) as inp, output.open("xb") as out:
+        shutil.copyfileobj(inp, out, 1024 * 1024)
+    check_file(output, expected, "Exact inner provider archive")
+    return output
+
+def identity_fields_match(actual, expected, label):
+    for key in ("bytes", "sha256", "git_blob"):
+        if key in expected and actual.get(key) != expected[key]:
+            raise RuntimeError(label + ": literal identity differs")
+
+def validate_old_audit(reports, names):
+    if [r["name"] for r in reports] != names:
+        raise RuntimeError("Original receipt ordered audit-name mismatch")
+    for report in reports:
+        axioms = report.get("axioms", report.get("axioms_in_reported_order"))
+        if not isinstance(axioms, list) or not set(axioms) <= set(M["allowed_axioms"]):
+            raise RuntimeError("Original receipt audit contains unapproved axioms")
+
+def original_compile_payload(provider, receipt, archive):
+    expected_names = {provider["source_member"], provider["object_member"],
+                      provider["compile_receipt_member"], provider["compile_stdout_member"],
+                      provider["compile_stderr_member"]}
+    members = archive.getmembers()
+    if len(members) != 5 or {m.name for m in members} != expected_names:
+        raise RuntimeError("Original compile package member set differs")
+    if any(not m.isfile() or m.name.startswith("/") or ".." in m.name.split("/") for m in members):
+        raise RuntimeError("Original compile package contains a nonregular or unsafe member")
+    by_name = {m.name: m for m in members}
+    def read_member(name, expected=None, maximum=None):
+        member = by_name[name]
+        if expected is not None and member.size != expected["bytes"]:
+            raise RuntimeError("Original compile member size differs: " + name)
+        if maximum is not None and member.size > maximum:
+            raise RuntimeError("Original compile metadata exceeds its fixed bound")
+        handle = archive.extractfile(member)
+        if handle is None:
+            raise RuntimeError("Original compile member cannot be read")
+        with handle:
+            data = handle.read(member.size + 1)
+        if len(data) != member.size:
+            raise RuntimeError("Original compile member length differs")
+        if expected is not None:
+            checked(data, expected, "Original compile member " + name)
+        return data
+    source = read_member(provider["source_member"], provider["source"])
+    obj = read_member(provider["object_member"], provider["object"])
+    captured = json.loads(read_member(provider["compile_receipt_member"], maximum=262144))
+    if (captured["schema"] != receipt["schema"] or captured["module"] != provider["module"]
+            or captured["status"] != "COMPILE_COLLECTED_AWAITING_CHECKS" or captured["invocations"] != 1
+            or captured["source_commit"] != provider["original_head"] or captured["imports"] != provider["imports"]):
+        raise RuntimeError("Preserved original compile receipt differs")
+    for key, expected in (("source", provider["source"]), ("source_after", provider["source"]),
+                          ("object", provider["object"]), ("input_manifest", provider["original_manifest"])):
+        identity_fields_match(captured[key], expected, "Original compile " + key)
+    original = receipt["stages"]["compile"]
+    stage = captured["stages"]["compile"]
+    for key, value in original.items():
+        if stage.get(key) != value:
+            raise RuntimeError("Preserved compile-stage field differs: " + key)
+    stdout = read_member(provider["compile_stdout_member"], original["stdout_identity"]).decode()
+    stderr = read_member(provider["compile_stderr_member"], original["stderr_identity"]).decode()
+    if stage.get("stdout") != stdout or stage.get("stderr") != stderr:
+        raise RuntimeError("Preserved original compile streams differ")
+    audit = audit_output({**original, "stdout": stdout, "stderr": stderr}, provider["exact_ordered_audit_names"])
+    if (not audit["passed"] or audit["reports"] != provider["recorded_audit_reports"]
+            or captured["inline_axiom_audit"] != audit):
+        raise RuntimeError("Preserved original compile audit differs")
+    if captured["runtime_integrity_before"] != receipt["runtime_integrity_before"]:
+        raise RuntimeError("Preserved original compile runtime differs")
+    checked(captured["exact_source_utf8"].encode(), provider["source"], "Original compile source text")
+    write_json("owned-original-pass/" + provider["source"]["git_blob"] + "-compile-receipt.json", captured)
+    return source, obj
+
+
+def validate_copied_original_dependency_plan(provider, receipt, original_index):
+    accepted = {v["module"]: v for v in PROVIDERS["accepted_pairs"]}
+    owned = {v["module"]: (i, v) for i, v in enumerate(PROVIDERS["compiled_proof_providers"], 1)}
+    if owned[provider["module"]][0] != original_index:
+        raise RuntimeError("Copied original provider ordering differs")
+    plan, resolved = [], []
+    for module in provider["imports"]:
+        if not module.startswith("P196."):
+            continue
+        if module in accepted:
+            dep = accepted[module]
+            row = {"kind": "COPIED_EXACT_PROVIDER", "module": module, "source": dep["source"], "object": dep["object"]}
+            plan.append(row)
+            resolved.append({**row, "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"})
+            continue
+        index, dep = owned[module]
+        if index >= original_index:
+            raise RuntimeError("Original selected dependency is not an earlier original PASS")
+        previous, _ = pinned_json(dep["receipt"], "Earlier original complete dependency receipt")
+        if (previous["status"] != PASS or previous["verification_status"] != PASS
+                or previous["invocations"] != 1 or previous["source"] != dep["source"]
+                or previous["source_after"] != dep["source"] or previous["object"] != dep["object"]
+                or previous["input_manifest"] != provider["original_manifest"]
+                or previous["source_commit"] != provider["original_head"]
+                or previous["source_catalog_index"] != index - 1
+                or previous["transport_status"] != "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+                or previous["original_entry"]["commit"] != dep["original_binding_commit"]
+                or previous["provider_source_objects_unchanged"] is not True):
+            raise RuntimeError("Original selected dependency lacks its exact original same-run PASS")
+        row = {"kind": "PLANNED_EARLIER_FRESH_TARGET", "module": module, "source": dep["source"],
+               "target_index": index, "ordered_audits": dep["exact_ordered_audit_names"],
+               "verification_scope": "PUBLIC_THEOREM_AUDITS", "required_status": "REQUIRE_FULL_PASS",
+               "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"}
+        plan.append(row)
+        resolved.append({**row, "object": dep["object"],
+                         "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+                         "original_binding_commit": dep["original_binding_commit"],
+                         "final_local_receipt": dep["receipt"], "compile_carrier": previous["compile_carrier"],
+                         "final_carrier": previous["final_carrier"]})
+    if (receipt["original_entry"]["binding"]["direct_project_dependency_plan"] != plan
+            or receipt["original_entry"]["resolved_project_providers_before_entry"] != resolved):
+        raise RuntimeError("Original V2 dependency plan/resolved receipt/object/carriers differ")
+
+def validate_copied_continuation_origin(provider, receipt, custody, original_manifest, adopted):
+    policy = original_manifest["zero_entry_continuation_policy"]
+    entry = receipt["original_entry"]
+    binding = entry["binding"]
+    old = entry["original_run_authority"]
+    if (policy["schema"] != "FFBA_ACTUAL17_FIVE_BLOCKED_FIRST_ENTRY_POLICY_V1"
+            or policy["fresh_target_indices"] != [1] or policy["continued_target_indices"] != [2, 3, 4, 5, 6]
+            or policy["maximum_continuation_claims_per_source"] != 1 or policy["recursive_continuation"] is not False
+            or policy["old_global_file_overwrites"] != 0 or policy["old_run_retry"] is not False
+            or receipt["schema"] != "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1"
+            or receipt["entry_kind"] != "EXACT_ORIGINAL_ZERO_ENTRY_FIRST_COMPILATION"
+            or receipt["original_run_id"] != "53040876341" or receipt["original_run_source_native_entries"] != 0
+            or receipt["maximum_total_selected_source_native_entries"] != 1 or receipt["recursive_continuation"] is not False
+            or entry["schema"] != "FFBA_ROOT_CREATE_FILE_ACTUAL17_CONTINUATION_READBACK_V1"
+            or entry["readback_schema"] != "FFBA_ACTUAL17_ZERO_ENTRY_CONTINUATION_READBACK_V1"
+            or entry["original_run_source_invocations"] != 0 or entry["maximum_total_selected_source_native_entries"] != 1
+            or entry["recursive_continuation"] is not False or binding["recursive_continuation"] is not False
+            or binding["maximum_total_selected_source_native_entries"] != 1):
+        raise RuntimeError("Copied continuation-origin provider lost its exact first-entry scope")
+    contracts = [v for v in policy["source_contracts"] if v["source"] == provider["source"]]
+    if len(contracts) != 1:
+        raise RuntimeError("Original continuation source contract is not unique")
+    contract = contracts[0]
+    evidence = policy["pins"]
+    if (old["schema"] != "FFBA_PRESERVED_ACTUAL17_BLOCKED_ZERO_ENTRY_AUTHORITY_V1"
+            or old["source"] != provider["source"] or old["module"] != provider["module"]
+            or old["ordered_audits"] != provider["exact_ordered_audit_names"]
+            or old["original_run_id"] != policy["original_run_id"]
+            or old["original_job_id"] != policy["original_job_id"] or old["original_head"] != policy["original_head"]
+            or old["original_binding_path"] != contract["original_global_path"]
+            or old["original_binding_identity"] != contract["original_binding_identity"]
+            or old["original_binding_commit"] != contract["original_binding_commit"]
+            or old["original_summary_record"] != contract["original_summary_record"]
+            or old["original_summary_row"] != contract["original_summary_row"]
+            or old["current_dependency_plan"] != contract["current_dependency_plan"]
+            or old["current_dependency_plan"] != binding["direct_project_dependency_plan"]
+            or old["zero_entry_evidence"] != evidence or custody["original_zero_entry_evidence"] != evidence
+            or receipt["original_zero_entry_adoption"] != evidence["adoption"]
+            or old["original_native_entries"] != 0 or old["recursive_continuation"] is not False
+            or old["original_binding_run_id_preserved_as_string"] is not True
+            or old["original_failure_status_preserved"] is not True
+            or old["zero_entry_control_flow"] != "EXACT_PINNED_BLOCKER_BRANCH_SKIPS_SOLE_CHECK_TARGET_CALL_AND_NEVER_OVERWRITES_ENTERED_OUTCOMES"):
+        raise RuntimeError("Original held zero-entry authority or reviewed literal source contract differs")
+    compact = {
+        "run_id": policy["original_run_id"], "run_attempt": 1, "head": policy["original_head"],
+        "job_id": policy["original_job_id"], "binding_path": old["original_binding_path"],
+        "binding_identity": old["original_binding_identity"], "binding_commit": old["original_binding_commit"],
+        "binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "summary_record": old["original_summary_record"], "evidence": evidence,
+        "original_native_entries": 0, "status": "UNENTERED_BLOCKED",
+    }
+    if (binding["original_run_authority"] != compact
+            or adopted["original_run_authority"] != {"binding": old["original_binding_identity"],
+                 "commit": old["original_binding_commit"], "run": policy["original_run_id"], "native_entries": 0}
+            or binding["original_global_entry_path"] != old["original_binding_path"]
+            or binding["continuation_entry_path"] != provider["original_binding_path"]
+            or contract["proposed_once_only_continuation_path"] != provider["original_binding_path"]):
+        raise RuntimeError("Current copied continuation binding does not retain exact old immutable authority")
+    original_binding = old["original_binding"]
+    args, response = old["original_create_file_arguments"], old["original_create_file_response"]
+    if (set(args) != {"repository_full_name", "branch", "path", "message", "content"}
+            or args["repository_full_name"] != REPO or args["branch"] != "main"
+            or args["path"] != old["original_binding_path"]
+            or json.loads(args["content"]) != original_binding or response.get("isError") is not False
+            or response["structuredContent"] != {"commit_sha": old["original_binding_commit"]}):
+        raise RuntimeError("Preserved old original create-only arguments/result differ")
+    checked(args["content"].encode(), old["original_binding_identity"], "Preserved old binding exact bytes")
+    old_expected = {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": REPO, "branch": "main", "run_id": policy["original_run_id"], "run_attempt": 1,
+        "head": policy["original_head"], "job_id": policy["original_job_id"],
+        "workflow_id": policy["original_workflow_id"], "workflow_path": policy["original_workflow_path"],
+        "job_name": policy["original_job_name"], "owner_anchor": policy["original_owner_anchor"],
+        "claim_marker": policy["original_claim_marker"], "module": provider["module"], "source": provider["source"],
+        "ordered_audits": provider["exact_ordered_audit_names"], "max_original_compiler_entries": 1,
+        "manifest": evidence["original_manifest"], "controller": evidence["original_controller"],
+        "source_catalog": evidence["original_source_catalog"], "provider_catalog": evidence["original_provider_catalog"],
+        "global_entry_path": old["original_binding_path"], "direct_project_dependency_plan": contract["original_dependency_plan"],
+        "root_create_only_file_required": True,
+    }
+    if (not isinstance(original_binding["run_id"], str)
+            or any(original_binding.get(k) != v for k, v in old_expected.items())):
+        raise RuntimeError("Preserved old V2 source/run/dependency authority differs")
+    commit = old["original_single_added_file_commit"]
+    file = commit.get("file", {})
+    if (set(commit) != {"sha", "parents", "file"} or commit.get("sha") != old["original_binding_commit"]
+            or commit.get("parents") != [contract["original_binding_parent"]]
+            or file.get("filename") != old["original_binding_path"]
+            or file.get("status") != "added" or file.get("sha") != old["original_binding_identity"]["git_blob"]):
+        raise RuntimeError("Preserved old original creation commit differs")
+    admission = old["original_owner_admission"]
+    matches = [v for v in admission["entries"] if v["source_git_blob"] == provider["source"]["git_blob"]]
+    request = {"repository_full_name": REPO, "branch": "main", "path": old["original_binding_path"],
+               "content_identity": old["original_binding_identity"], "sha_argument_supplied": False}
+    if (admission["schema"] != "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1" or admission["repository"] != REPO
+            or admission["run_id"] != policy["original_run_id"] or admission["run_attempt"] != 1
+            or admission["head"] != policy["original_head"] or admission["manifest"] != evidence["original_manifest"]
+            or len(matches) != 1 or matches[0]["tool"] != "mcp__codex_apps__github_create_file"
+            or matches[0]["request"] != request or matches[0]["response"] != {"commit_sha": old["original_binding_commit"]}
+            or matches[0]["response_disposition"] != "ORIGINAL_SUCCESS_RESULT_COLLECTED"):
+        raise RuntimeError("Preserved old raw Root creation admission differs")
+    summary, _ = pinned_json(evidence["terminal_summary"], "Original five zero-entry final summary")
+    zero_adoption, _ = pinned_json(evidence["adoption"], "Original zero-entry adoption")
+    old_index = contract["original_target_index"] - 1
+    row = summary["targets"][old_index]
+    if (old["original_summary_record"] != {"container": evidence["terminal_summary"], "json_pointer": "/targets/" + str(old_index),
+                                         "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"}
+            or row != old["original_summary_row"] or row["source"] != provider["source"] or row["module"] != provider["module"]
+            or row["status"] != "UNENTERED_BLOCKED" or row["verification_status"] is not None
+            or row["invocations"] != 0 or row["original_entry"] is not None or not row["blocked_by"]
+            or any(k in row for k in ("stages", "object", "object_versions", "compile_carrier", "final_carrier"))
+            or zero_adoption["all_checks_pass"] is not True):
+        raise RuntimeError("Original zero-Popen observation is not the exact complete final-summary row")
+    zero_rows = [v for v in zero_adoption["unentered_zero_Popen"] if v["source"] == provider["source"]]
+    if (zero_adoption["run"] != int(policy["original_run_id"]) or zero_adoption["job"] != policy["original_job_id"]
+            or zero_adoption["attempt"] != 1 or zero_adoption["head"] != policy["original_head"]
+            or len(zero_rows) != 1 or zero_rows[0]["module"] != provider["module"]
+            or zero_rows[0]["status"] != "UNENTERED_BLOCKED" or zero_rows[0]["compiler_entries"] != 0
+            or zero_rows[0]["original_runner_entry"] is not None or zero_rows[0]["blocked_by"] != row["blocked_by"]
+            or zero_rows[0]["original_root_binding"] != old["original_binding_identity"]
+            or zero_rows[0]["original_creation_commit"] != old["original_binding_commit"]
+            or zero_rows[0]["original_global_path"] != old["original_binding_path"]):
+        raise RuntimeError("Original zero-entry adoption literal row differs")
+    guards = receipt["continuation_authority_revalidations"]
+    if set(guards) != {"compile", "official_checker", "imported_audit"}:
+        raise RuntimeError("Original continuation lacks all three pre-process authority revalidations")
+    for key, guard in guards.items():
+        expected = {
+            "source": provider["source"], "original_binding": old["original_binding_identity"],
+            "original_binding_commit": old["original_binding_commit"], "zero_entry_adoption": evidence["adoption"],
+            "continuation_binding": provider["original_binding_identity"], "continuation_commit": provider["original_binding_commit"],
+            "runtime": receipt["runtime_integrity_before"], "providers_unchanged": True,
+            "local_exclusive_intent_unchanged": True, "current_run_id": provider["original_run_id"],
+            "current_head": provider["original_head"], "process_not_created_before_this_guard": True,
+        }
+        stage_key = "imported_axiom_audit" if key == "imported_audit" else key
+        if (any(guard.get(k) != v for k, v in expected.items())
+                or guard["native_stage_label"] != receipt["stages"][stage_key]["label"]):
+            raise RuntimeError("Original continuation pre-process authority guard differs")
+
+def validate_root_file_owned_entry(provider, receipt, runtime):
+    route, _ = pinned_json(provider["root_file_copy_route"], "Original actual17 copy route")
+    custody, _ = pinned_json(provider["root_creation_custody"], "Original six-source Root creation custody")
+    terminal, _ = pinned_json(provider["original_terminal_metadata"], "Original successful terminal metadata")
+    adoption, _ = pinned_json(provider["root_native_adoption"], "Original distinct Root six-source adoption")
+    original_manifest, _ = pinned_json(provider["original_manifest"], "Original frozen first-entry manifest")
+    binding, binding_raw = pinned_json(provider["original_binding_identity"], "Original current binding bytes")
+    entry = receipt["original_entry"]
+    continuation = provider["origin_kind"] == "EXACT_ZERO_ENTRY_CONTINUATION_FIRST_COMPILATION"
+    if provider["origin_kind"] not in ("FRESH_V2_ROOT_FILE_ORIGINAL_ENTRY", "EXACT_ZERO_ENTRY_CONTINUATION_FIRST_COMPILATION"):
+        raise RuntimeError("Unknown copied-provider entry provenance")
+    expected_route = {
+        "schema": "FFBA_ACTUAL17_ROOT_BOUND_ORIGINAL_PASS_COPY_ROUTE_V1",
+        "status": "ORIGINAL_THREE_GATE_PASS_COPY_ONLY_NO_REPLAY",
+        "module": provider["module"], "source": provider["source"], "object": provider["object"],
+        "imports": provider["imports"], "receipt": provider["receipt"],
+        "original_run_id": provider["original_run_id"], "original_job_id": provider["original_job_id"],
+        "original_run_attempt": 1, "original_head": provider["original_head"],
+        "original_workflow_id": provider["original_workflow_id"],
+        "original_manifest": provider["original_manifest"], "original_controller": provider["original_controller"],
+        "origin_kind": provider["origin_kind"], "receipt_schema": receipt["schema"],
+        "current_entry_schema": binding["schema"],
+        "original_entry": entry, "root_creation_custody": provider["root_creation_custody"],
+        "original_terminal_metadata": provider["original_terminal_metadata"],
+        "root_native_adoption": provider["root_native_adoption"],
+        "compile_carrier": receipt["compile_carrier"], "result_carrier": receipt["final_carrier"],
+        "runtime_integrity_before": receipt["runtime_integrity_before"],
+        "runtime_integrity_after": receipt["runtime_integrity_after"],
+        "runtime_receipt": provider["runtime_receipt"],
+        "exact_ordered_audit_names": provider["exact_ordered_audit_names"],
+        "exact_ordered_imported_audit_names": provider["exact_ordered_imported_audit_names"],
+        "inline_reports": provider["recorded_audit_reports"], "imported_reports": provider["recorded_imported_audit_reports"],
+        "imported_audit_source_identity": provider["imported_audit_source_identity"],
+        "maximum_total_original_compiler_entries": 1, "accepted_provider_replays": 0,
+        "binary_payload_acquired_by_this_lane": False,
+    }
+    if any(route.get(k) != v for k, v in expected_route.items()):
+        raise RuntimeError("Original actual17 source/object/receipt/copy route differs")
+    if (original_manifest["status"] != "ROOT_FROZEN_FOR_ONE_EXECUTION"
+            or original_manifest["repository"] != REPO or original_manifest["branch"] != "main"
+            or original_manifest["runtime"] != PINNED_RUNTIME or original_manifest["checker"] != PINNED_CHECKER
+            or original_manifest["limits"] != PINNED_LIMITS
+            or original_manifest["standard_object_catalog"] != M["standard_object_catalog"]
+            or original_manifest["controller_identity"] != provider["original_controller"]
+            or original_manifest["source_selection"]["source_count"] != 6
+            or original_manifest["provider_policy"]["total_initial_providers"] != 311):
+        raise RuntimeError("Original runtime/controller/copied context differs")
+    source_rows = [v for v in original_manifest["source_selection"]["source_order"] if v["source"] == provider["source"]]
+    if (len(source_rows) != 1 or source_rows[0]["module"] != provider["module"]
+            or source_rows[0]["ordered_audits"] != provider["exact_ordered_audit_names"]
+            or source_rows[0]["entry_kind"] != provider["entry_kind"]):
+        raise RuntimeError("Original selected source/audit/entry kind differs")
+    original_index = source_rows[0]["target_index"]
+    path_prefix = ("research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations"
+                   if continuation else GLOBAL_ENTRY_PREFIX)
+    path = path_prefix + "/" + provider["source"]["git_blob"] + ".json"
+    schema = ("FFBA_ROOT_CONNECTOR_ACTUAL17_ZERO_ENTRY_CONTINUATION_FILE_V1" if continuation
+              else "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2")
+    expected_binding = {
+        "schema": schema, "status": ("ROOT_CREATE_ONLY_ZERO_ENTRY_CONTINUATION_RESERVED_FOR_THIS_RUN_ATTEMPT" if continuation
+                                   else "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT"),
+        "repository": REPO, "branch": "main", "run_id": provider["original_run_id"],
+        "run_attempt": 1, "head": provider["original_head"], "workflow_id": provider["original_workflow_id"],
+        "workflow_path": original_manifest["workflow_path"], "job_id": provider["original_job_id"],
+        "job_name": original_manifest["workflow_job_name"], "owner_anchor": 8211901373,
+        "claim_marker": original_manifest["claim_marker"], "manifest": provider["original_manifest"],
+        "controller": provider["original_controller"], "source_catalog": original_manifest["source_catalog"],
+        "provider_catalog": original_manifest["provider_catalog"], "module": provider["module"],
+        "source": provider["source"], "ordered_audits": provider["exact_ordered_audit_names"],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS", "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "max_original_compiler_entries": 1, "global_entry_path": path,
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": original_manifest["excluded_prior_source_ids"],
+        "prior_http403_not_resolved_or_retried": True, "root_create_only_file_required": True,
+    }
+    if (binding != entry["binding"] or not isinstance(binding["run_id"], str)
+            or any(binding.get(k) != v for k, v in expected_binding.items())
+            or entry["binding_identity"] != provider["original_binding_identity"]
+            or entry["binding_path"] != path or provider["original_binding_path"] != path
+            or entry["commit"] != provider["original_binding_commit"]):
+        raise RuntimeError("Original typed current-run source binding differs")
+    if (entry["created_by_this_controller"] is not False or entry["readback_complete"] is not True
+            or entry["repository_write_by_runner"] is not False or entry["observed_ref"] != "main"
+            or entry["local_status"] != "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN"
+            or entry["source_invocations"] != 0 or entry["once_only_claim_remains_held_on_any_failure"] is not True
+            or receipt["root_original_binding_exists"] is not True or receipt["root_current_binding_exists"] is not True
+            or receipt["root_original_binding_validated"] is not True or receipt["local_exclusive_intent_created"] is not True
+            or receipt["source_entry_claim_created_by_runner"] is not False
+            or receipt["source_entry_claim_creation_authority"] != ("ROOT_CONTINUATION_CREATE_FILE_RESPONSE_PRESERVING_ORIGINAL_ZERO_ENTRY_AUTHORITY" if continuation else "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT")):
+        raise RuntimeError("Original local intent or Root-only creation authority differs")
+    def captured(result):
+        if result.get("isError") is not False:
+            raise RuntimeError("Original captured connector operation was not successful")
+        value = result["structuredContent"]
+        return json.loads(value["content"]) if isinstance(value.get("content"), str) else value
+    def completed(result):
+        if result.get("status") != "fulfilled":
+            raise RuntimeError("Original connector response was not collected")
+        return captured(result["value"])
+    if (custody["schema"] != "FFBA_ROOT_ACTUAL17_CONTINUATION_ORIGINAL_CREATE_CUSTODY_V1"
+            or custody["run"] != int(provider["original_run_id"]) or custody["job"] != provider["original_job_id"]
+            or custody["attempt"] != 1 or custody["head"] != provider["original_head"]
+            or custody["workflow"] != provider["original_workflow_id"] or custody["manifest"] != provider["original_manifest"]
+            or custody["controller"] != provider["original_controller"]
+            or custody["all_six_single_added_files_verified"] is not True
+            or custody["original_global_files_unmodified"] is not True
+            or custody["HTTP_status_not_exposed_by_connector"] is not True):
+        raise RuntimeError("Original six-source Root custody differs")
+    matches = [v for v in custody["original_create_file_records"] if v["source"] == provider["source"]["git_blob"]]
+    if len(matches) != 1:
+        raise RuntimeError("Original current source creation record is not unique")
+    item = matches[0]
+    args, response = item["original_create_file_arguments"], item["original_create_file_response"]
+    if (item["index"] != original_index or item["path"] != path or item["identity"] != provider["original_binding_identity"]
+            or item["creation_commit"] != provider["original_binding_commit"]
+            or item["status"] != "ORIGINAL_CREATE_ONLY_CUSTODY_VERIFIED"
+            or item["expected_binding"] != binding
+            or set(args) != {"repository_full_name", "branch", "path", "message", "content"}
+            or args["repository_full_name"] != REPO or args["branch"] != "main" or args["path"] != path
+            or args["content"].encode() != binding_raw or response.get("isError") is not False
+            or response["structuredContent"] != {"commit_sha": provider["original_binding_commit"]}):
+        raise RuntimeError("Original create-only arguments/result/full binding bytes differ")
+    readbacks = item["original_readbacks"]
+    if len(readbacks) != 2 or completed(readbacks[1]) != binding:
+        raise RuntimeError("Original complete binding readback differs")
+    commit = completed(readbacks[0])
+    files = commit.get("files", [])
+    if (commit.get("sha") != provider["original_binding_commit"] or len(commit.get("parents", [])) != 1
+            or len(files) != 1 or files[0].get("filename") != path or files[0].get("status") != "added"
+            or files[0].get("sha") != provider["original_binding_identity"]["git_blob"]):
+        raise RuntimeError("Original current creation commit is not the sole added immutable binding")
+    typed = [v for v in custody["independent_typed_bindings"] if v["identity"] == provider["original_binding_identity"]]
+    if (len(typed) != 1 or typed[0]["index"] != original_index or typed[0]["source"] != provider["source"]["git_blob"]
+            or typed[0]["path"] != path or typed[0]["data"] != binding or typed[0]["full_text"].encode() != binding_raw):
+        raise RuntimeError("Original independently reconstructed typed binding differs")
+    block = custody["raw_owner_admission"]
+    if (block["schema"] != "FFBA_ROOT_ACTUAL17_FIRST_ENTRY_ADMISSIONS_V1" or block["repository"] != REPO
+            or not isinstance(block["run_id"], str) or block["run_id"] != provider["original_run_id"]
+            or block["run_attempt"] != 1 or block["head"] != provider["original_head"]
+            or block["manifest"] != provider["original_manifest"]
+            or block["zero_entry_adoption"] != original_manifest["zero_entry_continuation_policy"]["pins"]["adoption"]):
+        raise RuntimeError("Original raw actual17 admission differs")
+    admitted = [v for v in block["entries"] if v["source_git_blob"] == provider["source"]["git_blob"]]
+    authority = entry["creation_authority"]
+    expected_request = {"repository_full_name": REPO, "branch": "main", "path": path,
+                        "content_identity": provider["original_binding_identity"], "sha_argument_supplied": False}
+    if (len(admitted) != 1 or admitted[0] != authority["original_connector_record"]
+            or admitted[0]["tool"] != "mcp__codex_apps__github_create_file" or admitted[0]["request"] != expected_request
+            or admitted[0]["response_disposition"] != "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+            or admitted[0]["response"] != {"commit_sha": provider["original_binding_commit"]}
+            or authority["commit"] != provider["original_binding_commit"] or authority["single_added_file_commit_verified"] is not True
+            or authority["creation_method_authority"] != "ROOT_CURRENT_FIRST_ENTRY_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE"
+            or authority["HTTP_status_not_exposed_by_connector"] is not True):
+        raise RuntimeError("Original raw admission does not retain create-only authority")
+    owner = captured(custody["owner_readback_response"])
+    begin = "<!-- FFBA_ROOT_ACTUAL17_FIRST_ENTRY_ADMISSIONS_V1 -->"
+    end = "<!-- /FFBA_ROOT_ACTUAL17_FIRST_ENTRY_ADMISSIONS_V1 -->"
+    body = owner["body"]
+    if (owner["id"] != 8211901373 or body != custody["owner_body"]
+            or body.count(begin) != 1 or body.count(end) != 1):
+        raise RuntimeError("Original raw admission owner readback differs")
+    start, stop = body.index(begin) + len(begin), body.index(end)
+    if start >= stop or json.loads(body[start:stop].strip()) != block:
+        raise RuntimeError("Original raw admission JSON differs")
+    pre_run = captured(custody["raw_stage_responses"][0])
+    pre_jobs = captured(custody["raw_stage_responses"][1])["jobs"]
+    pre_artifacts = captured(custody["raw_stage_responses"][2])["artifacts"]
+    gate = custody["qualified_metadata_stage_gate"]
+    if (pre_run != gate["run"] or len(pre_jobs) != 1 or pre_jobs[0] != gate["job"]
+            or pre_run["id"] != int(provider["original_run_id"]) or pre_run["run_attempt"] != 1
+            or pre_run["head_sha"] != provider["original_head"] or pre_run["status"] != "in_progress"
+            or pre_run["workflow_id"] != provider["original_workflow_id"] or pre_run["path"] != binding["workflow_path"]
+            or pre_jobs[0]["id"] != provider["original_job_id"] or pre_jobs[0]["name"] != binding["job_name"]
+            or pre_jobs[0]["status"] != "in_progress" or gate["full_typed_equal"] is not True):
+        raise RuntimeError("Original pre-entry run/job metadata differs")
+    if terminal["schema"] != "FFBA_ORIGINAL_TERMINAL_METADATA_V1" or terminal["run"] != int(provider["original_run_id"]):
+        raise RuntimeError("Original terminal metadata schema or run differs")
+    run = completed(terminal["raw"][0])
+    jobs_doc = completed(terminal["raw"][1])
+    artifacts_doc = completed(terminal["raw"][2])
+    if terminal["parsed"] != {"run": run, "jobs": jobs_doc, "artifacts": artifacts_doc}:
+        raise RuntimeError("Original terminal parsed metadata differs from its original responses")
+    jobs, artifacts = jobs_doc["jobs"], artifacts_doc["artifacts"]
+    if (run["id"] != int(provider["original_run_id"]) or run["head_sha"] != provider["original_head"]
+            or run["run_attempt"] != 1 or run["workflow_id"] != binding["workflow_id"] or run["path"] != binding["workflow_path"]
+            or run["head_branch"] != "main" or run["status"] != "completed" or run["conclusion"] != "success"
+            or len(jobs) != 1 or jobs[0]["id"] != provider["original_job_id"]
+            or jobs[0]["run_id"] != int(provider["original_run_id"]) or jobs[0]["name"] != binding["job_name"]
+            or jobs[0]["status"] != "completed" or jobs[0]["conclusion"] != "success"):
+        raise RuntimeError("Original successful run/sole job differs")
+    for gate_key, binding_key, suffix in (("probe", "probe_artifact", "audit-probe"),
+                                           ("context", "initial_context_artifact", "initial-context-metadata")):
+        marker = gate[gate_key]
+        found_pre = [v for v in pre_artifacts if v["id"] == binding[binding_key]]
+        found = [v for v in artifacts if v["id"] == binding[binding_key]]
+        if (len(found_pre) != 1 or found_pre[0] != marker or len(found) != 1 or found[0] != marker
+                or marker["name"] != "ffba-actual-seventeen-zero-entry-continuation-" + provider["original_run_id"] + "-" + suffix
+                or marker["expired"] is not False or marker["workflow_run"]["id"] != int(provider["original_run_id"])
+                or marker["workflow_run"]["head_sha"] != provider["original_head"]):
+            raise RuntimeError("Original probe/context stage witness differs")
+    if (adoption["schema"] != "FFBA_ROOT_ACTUAL17_CONTINUATION_ORIGINAL_TERMINAL_ADOPTION_V1"
+            or adoption["status"] != "ALL_SIX_ORIGINAL_SOURCES_ACCEPTED_COMPILE_KERNEL_IMPORTED_AXIOMS"
+            or adoption["run"] != int(provider["original_run_id"]) or adoption["job"] != provider["original_job_id"]
+            or adoption["head"] != provider["original_head"] or adoption["attempt"] != 1
+            or adoption["workflow"] != provider["original_workflow_id"] or adoption["all_checks_pass"] is not True
+            or adoption["source_entries_each"] != 1 or adoption["original_source_compiler_entries"] != 6
+            or adoption["verified_audits"] != 13 or adoption["accepted_provider_replays"] != 0
+            or adoption["transport_recovery"]["same_original_log_successful_reads"] != 2
+            or adoption["transport_recovery"]["native_replays"] != 0):
+        raise RuntimeError("Original six-source adoption or explicit log-recovery qualification differs")
+    adopted = [v for v in adoption["accepted_targets"] if v["source"] == provider["source"]]
+    if (len(adopted) != 1 or adopted[0]["index"] != original_index
+            or adopted[0]["module"] != provider["module"] or adopted[0]["object"] != provider["object"]
+            or adopted[0]["receipt"] != provider["receipt"] or adopted[0]["verification_status"] != PASS
+            or adopted[0]["ordered_audits"] != provider["exact_ordered_audit_names"]
+            or adopted[0]["current_binding"] != provider["original_binding_identity"]
+            or adopted[0]["current_binding_commit"] != provider["original_binding_commit"]
+            or adopted[0]["current_binding_path"] != path):
+        raise RuntimeError("Original adopted source/object/current authority differs")
+    for carrier in (receipt["compile_carrier"], receipt["final_carrier"]):
+        matches = [v for v in artifacts if v["id"] == carrier["artifact_id"]]
+        if len(matches) != 1:
+            raise RuntimeError("Original successful carrier metadata is not unique")
+        artifact = matches[0]
+        if (artifact["name"] != carrier["artifact_name"] or artifact["expired"] is not False
+                or artifact["workflow_run"]["id"] != int(provider["original_run_id"])
+                or artifact["workflow_run"]["head_sha"] != provider["original_head"]
+                or artifact["size_in_bytes"] != carrier["outer_archive"]["bytes"]
+                or artifact["digest"] != "sha256:" + carrier["outer_archive"]["sha256"]
+                or carrier["run"] != provider["original_run_id"] or carrier["head"] != provider["original_head"]
+                or carrier["immutable_overwrite"] is not False
+                or carrier["transport"]["exit_code"] != 0 or carrier["transport"]["wall_timeout"]):
+            raise RuntimeError("Original successful immutable carrier metadata differs")
+    validate_copied_original_dependency_plan(provider, receipt, original_index)
+    if continuation:
+        validate_copied_continuation_origin(provider, receipt, custody, original_manifest, adopted[0])
+    elif (receipt["entry_kind"] != "FRESH_MEASURED_SUCCESSOR_FIRST_COMPILATION"
+            or receipt["schema"] != "FFBA_ROOT361_ORIGINAL_TARGET_V1"
+            or any(k in entry for k in ("original_run_authority", "recursive_continuation"))
+            or original_index != 1):
+        raise RuntimeError("The sole original fresh V2 provider has a different entry provenance")
+    script = receipt["imported_audit_source_utf8"]
+    if script != provider["imported_audit_source_utf8"]:
+        raise RuntimeError("Original imported audit text differs")
+    checked(script.encode(), provider["imported_audit_source_identity"], "Original imported audit source")
+    if (runtime["schema"] != "FFBA_DERIVED_ORIGINAL_RUNTIME_INTEGRITY_PAIR_V1"
+            or runtime["receipt"] != provider["receipt"] or runtime["unchanged"] is not True
+            or runtime["before"] != receipt["runtime_integrity_before"] or runtime["after"] != receipt["runtime_integrity_after"]
+            or runtime["before"] != runtime["after"] or runtime["before"]["checker_identity"] != provider["original_checker_identity"]):
+        raise RuntimeError("Original derived runtime view differs from the exact original receipt")
+    write_json("owned-original-pass/" + provider["source"]["git_blob"] + "-copy-route.json", route)
+    return runtime["before"]["checker_identity"]
+
+def validate_repair3_owned_entry(provider, receipt, runtime):
+    route, _ = pinned_json(provider["root_file_copy_route"], "Original repair03 copy route")
+    custody, _ = pinned_json(provider["root_creation_custody"], "Original repair03 create_file custody")
+    terminal, _ = pinned_json(provider["original_terminal_metadata"], "Original repair03 terminal metadata")
+    adoption, _ = pinned_json(provider["root_native_adoption"], "Original repair03 three-PASS adoption")
+    owner, _ = pinned_json(provider["original_owner_response"], "Original repair03 full owner response")
+    original_manifest, _ = pinned_json(provider["original_manifest"], "Original repair03 frozen manifest")
+    binding, binding_raw = pinned_json(provider["original_binding_identity"], "Original repair03 binding bytes")
+    entry = receipt["original_entry"]
+    original_index = provider["original_source_index"]
+    if (provider["origin_kind"] != "FRESH_REPAIR3_V2_ROOT_FILE_ORIGINAL_ENTRY"
+            or original_index != 1 or type(original_index) is not int):
+        raise RuntimeError("Only the original repair03 a374 parent1 copy provenance is permitted")
+    expected_route = {
+        "schema": "FFBA_REPAIR03_ROOT_BOUND_ORIGINAL_PASS_COPY_ROUTE_V1",
+        "status": "ORIGINAL_THREE_GATE_PASS_COPY_ONLY_NO_REPLAY",
+        "module": provider["module"], "source": provider["source"], "object": provider["object"],
+        "imports": provider["imports"], "receipt": provider["receipt"],
+        "original_run_id": provider["original_run_id"], "original_job_id": provider["original_job_id"],
+        "original_run_attempt": 1, "original_head": provider["original_head"],
+        "original_workflow_id": provider["original_workflow_id"], "original_source_index": original_index,
+        "original_manifest": provider["original_manifest"], "original_controller": provider["original_controller"],
+        "origin_kind": provider["origin_kind"], "receipt_schema": receipt["schema"],
+        "current_entry_schema": binding["schema"], "original_entry": entry,
+        "root_creation_custody": provider["root_creation_custody"],
+        "original_terminal_metadata": provider["original_terminal_metadata"],
+        "original_owner_response": provider["original_owner_response"],
+        "root_native_adoption": provider["root_native_adoption"],
+        "compile_carrier": receipt["compile_carrier"], "result_carrier": receipt["final_carrier"],
+        "runtime_integrity_before": receipt["runtime_integrity_before"],
+        "runtime_integrity_after": receipt["runtime_integrity_after"],
+        "runtime_receipt": provider["runtime_receipt"],
+        "exact_ordered_audit_names": provider["exact_ordered_audit_names"],
+        "exact_ordered_imported_audit_names": provider["exact_ordered_imported_audit_names"],
+        "inline_reports": provider["recorded_audit_reports"],
+        "imported_reports": provider["recorded_imported_audit_reports"],
+        "imported_audit_source_identity": provider["imported_audit_source_identity"],
+        "maximum_total_original_compiler_entries": 1, "accepted_provider_replays": 0,
+        "binary_payload_acquired_by_this_lane": False,
+        "original_overall_run_conclusion": "success", "original_log_endpoint_reads": 1}
+    if any(route.get(k) != v for k, v in expected_route.items()):
+        raise RuntimeError("Original repair03 source/object/receipt/copy route differs")
+    if (provider["original_run_id"] != "53063955125" or provider["original_job_id"] != 164315368272
+            or provider["original_workflow_id"] != 476224889
+            or provider["original_head"] != "77dc6af9403efff54cd6492041c9aa28bb5563c3"
+            or original_manifest["status"] != "ROOT_FROZEN_FOR_ONE_EXECUTION"
+            or original_manifest["repository"] != REPO or original_manifest["branch"] != BRANCH
+            or original_manifest["runtime"] != PINNED_RUNTIME or original_manifest["checker"] != PINNED_CHECKER
+            or original_manifest["limits"] != PINNED_LIMITS
+            or original_manifest["standard_object_catalog"] != M["standard_object_catalog"]
+            or original_manifest["controller_identity"] != provider["original_controller"]
+            or original_manifest["source_selection"]["source_count"] != 3
+            or original_manifest["source_selection"]["inline_audit_vector"] != [3, 2, 1]
+            or original_manifest["provider_policy"]["total_initial_providers"] != 317
+            or original_manifest["provider_catalog"] != {
+                "bytes": 384092,
+                "sha256": "2ff211753efd7e62df5a565628e68ad93cf6d464e20a55e155a3c45926be1724",
+                "git_blob": "2ca91368ea4c880964e11b9ec665088719ea9989"
+            }):
+        raise RuntimeError("Original repair03 runtime/controller/copied317 context differs")
+    rows = original_manifest["source_selection"]["source_order"]
+    if (len(rows) != 3 or [v["target_index"] for v in rows] != [1, 2, 3]
+            or [v["source"]["git_blob"] for v in rows] != [
+                "a374e33c8388147f47f32129a546e54163b4c873",
+                "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+                "80fbbf89fed554fe03c393066c3ccd897e66b9bf"]
+            or original_manifest["source_selection"]["selected_target_dependencies"] != [{
+                "consumer_target": 3, "provider_target": 1, "module": rows[0]["module"],
+                "source": rows[0]["source"], "required_status": "REQUIRE_FULL_PASS"}]):
+        raise RuntimeError("Original repair03 exact selected dependency3<-1 differs")
+    selected = rows[original_index - 1]
+    if (selected["source"] != provider["source"] or selected["module"] != provider["module"]
+            or selected["ordered_audits"] != provider["exact_ordered_audit_names"]
+            or selected["imports"] != provider["imports"]
+            or selected["entry_kind"] != "FRESH_ORIGINAL_FIRST_COMPILATION"
+            or provider["entry_kind"] != "FRESH_ORIGINAL_FIRST_COMPILATION"):
+        raise RuntimeError("Original fresh repair03 source/audits/imports/entry kind differs")
+    path = GLOBAL_ENTRY_PREFIX + "/" + provider["source"]["git_blob"] + ".json"
+    expected_binding = {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": REPO, "branch": BRANCH, "run_id": provider["original_run_id"],
+        "run_attempt": 1, "head": provider["original_head"], "workflow_id": provider["original_workflow_id"],
+        "workflow_path": original_manifest["workflow_path"], "job_id": provider["original_job_id"],
+        "job_name": original_manifest["workflow_job_name"], "owner_anchor": 8211901373,
+        "claim_marker": original_manifest["claim_marker"], "manifest": provider["original_manifest"],
+        "controller": provider["original_controller"], "source_catalog": original_manifest["source_catalog"],
+        "provider_catalog": original_manifest["provider_catalog"], "module": provider["module"],
+        "source": provider["source"], "ordered_audits": provider["exact_ordered_audit_names"],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS", "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "max_original_compiler_entries": 1, "global_entry_path": path,
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": original_manifest["excluded_prior_source_ids"],
+        "prior_http403_not_resolved_or_retried": True, "root_create_only_file_required": True}
+    if (binding != entry["binding"] or type(binding["run_id"]) is not str
+            or any(binding.get(k) != v for k, v in expected_binding.items())
+            or entry["binding_identity"] != provider["original_binding_identity"]
+            or entry["binding_path"] != path or provider["original_binding_path"] != path
+            or entry["commit"] != provider["original_binding_commit"]
+            or entry["created_by_this_controller"] is not False or entry["readback_complete"] is not True
+            or entry["repository_write_by_runner"] is not False or entry["observed_ref"] != BRANCH
+            or entry["local_status"] != "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN"
+            or entry["source_invocations"] != 0 or entry["once_only_claim_remains_held_on_any_failure"] is not True
+            or receipt["root_original_binding_exists"] is not True
+            or receipt["root_original_binding_validated"] is not True or receipt["local_exclusive_intent_created"] is not True
+            or receipt["source_entry_claim_created_by_runner"] is not False
+            or receipt["source_entry_claim_creation_authority"] != "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT"
+            or any(k in entry for k in ("original_run_authority", "recursive_continuation"))):
+        raise RuntimeError("Original repair03 typed binding or first local intent differs")
+    if (custody["schema"] != "FFBA_ROOT361_FRESH3_ORIGINAL_CREATE_FILE_CUSTODY_V1"
+            or type(custody["original_run"]) is not str or custody["original_run"] != provider["original_run_id"]
+            or custody["original_head"] != provider["original_head"]
+            or custody["manifest"] != provider["original_manifest"]
+            or custody["controller"] != provider["original_controller"]
+            or custody["activation"]["commit"] != provider["original_head"]
+            or len(custody["original_create_file_successes"]) != 3
+            or custody["full_original_owner_response"] != provider["original_owner_response"]):
+        raise RuntimeError("Original repair03 complete creation custody differs")
+    item = custody["original_create_file_successes"][original_index - 1]
+    args, response = item["request"], item["original_response"]
+    if (item["index"] != original_index or item["source_git_blob"] != provider["source"]["git_blob"]
+            or item["binding_identity"] != provider["original_binding_identity"]
+            or item["binding"] != binding or item["binding_raw"].encode() != binding_raw
+            or item["full_binding_readback"] is not True
+            or set(args) != {"repository_full_name", "branch", "path", "message", "content"}
+            or args["repository_full_name"] != REPO or args["branch"] != BRANCH or args["path"] != path
+            or args["content"].encode() != binding_raw or response.get("isError") is not False
+            or response["structuredContent"] != {"commit_sha": provider["original_binding_commit"]}
+            or item["original_success_commit_sha"] != provider["original_binding_commit"]):
+        raise RuntimeError("Original repair03 actual create-only request/success/full bytes differ")
+    verified = item["later_immutable_commit_verification"]
+    commit = verified["data"]
+    if json.loads(verified["raw"]) != commit:
+        raise RuntimeError("Later immutable commit capture differs from its full original response")
+    files = commit.get("files", [])
+    if (commit.get("sha") != provider["original_binding_commit"] or len(commit.get("parents", [])) != 1
+            or len(files) != 1 or files[0].get("filename") != path or files[0].get("status") != "added"
+            or files[0].get("sha") != provider["original_binding_identity"]["git_blob"]):
+        raise RuntimeError("Original repair03 creation is not the exact sole added source file")
+    block = custody["raw_admission"]
+    if (block["schema"] != "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1" or block["repository"] != REPO
+            or type(block["run_id"]) is not str or block["run_id"] != provider["original_run_id"]
+            or block["run_attempt"] != 1 or block["head"] != provider["original_head"]
+            or block["manifest"] != provider["original_manifest"] or len(block["entries"]) != 3):
+        raise RuntimeError("Original repair03 raw string-run admission differs")
+    admitted = block["entries"][original_index - 1]
+    authority = entry["creation_authority"]
+    expected_request = {"repository_full_name": REPO, "branch": BRANCH, "path": path,
+                        "content_identity": provider["original_binding_identity"], "sha_argument_supplied": False}
+    if (admitted["source_git_blob"] != provider["source"]["git_blob"]
+            or admitted != authority["original_connector_record"]
+            or admitted["tool"] != "mcp__codex_apps__github_create_file" or admitted["request"] != expected_request
+            or admitted["response_disposition"] != "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+            or admitted["response"] != {"commit_sha": provider["original_binding_commit"]}
+            or authority["commit"] != provider["original_binding_commit"]
+            or authority["single_added_file_commit_verified"] is not True
+            or authority["creation_method_authority"] != "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE"
+            or authority["HTTP_status_not_exposed_by_connector"] is not True):
+        raise RuntimeError("Original repair03 admission lacks its actual create-only success authority")
+    body = owner["body"]
+    begin, end = "<!-- FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->", "<!-- /FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->"
+    if (owner["id"] != 8211901373 or body != custody["full_original_owner_body"]
+            or body.count(begin) != 1 or body.count(end) != 1):
+        raise RuntimeError("Original repair03 full owner admission is not unique")
+    start, stop = body.index(begin) + len(begin), body.index(end)
+    if start >= stop or json.loads(body[start:stop].strip()) != block:
+        raise RuntimeError("Original repair03 owner raw admission JSON differs")
+    gate = custody["actual_metadata"]
+    pre_run, pre_job = gate["run"], gate["job"]
+    if (pre_run["id"] != int(provider["original_run_id"]) or pre_run["run_attempt"] != 1
+            or pre_run["head_sha"] != provider["original_head"] or pre_run["status"] != "in_progress"
+            or pre_run["workflow_id"] != provider["original_workflow_id"] or pre_run["path"] != binding["workflow_path"]
+            or pre_job["id"] != provider["original_job_id"] or pre_job["run_id"] != int(provider["original_run_id"])
+            or pre_job["name"] != binding["job_name"] or pre_job["status"] != "in_progress"):
+        raise RuntimeError("Original repair03 pre-entry run/job metadata differs")
+    if terminal["schema"] != "P196_ROOT_ORIGINAL_NATIVE_TERMINAL_METADATA_V1":
+        raise RuntimeError("Original repair03 terminal metadata schema differs")
+    run, jobs, artifacts = terminal["run"], terminal["jobs"], terminal["artifacts"]
+    if (type(run["id"]) is not int or run["id"] != int(provider["original_run_id"])
+            or run["head_sha"] != provider["original_head"] or run["run_attempt"] != 1
+            or run["workflow_id"] != binding["workflow_id"] or run["path"] != binding["workflow_path"]
+            or run["head_branch"] != BRANCH or run["status"] != "completed" or run["conclusion"] != "success"
+            or jobs["total_count"] != 1 or len(jobs["jobs"]) != 1
+            or jobs["jobs"][0]["id"] != provider["original_job_id"]
+            or jobs["jobs"][0]["run_id"] != int(provider["original_run_id"])
+            or jobs["jobs"][0]["name"] != binding["job_name"]
+            or jobs["jobs"][0]["status"] != "completed" or jobs["jobs"][0]["conclusion"] != "success"):
+        raise RuntimeError("Original repair03 successful run/sole job qualification differs")
+    for gate_key, binding_key, suffix in (("probe", "probe_artifact", "audit-probe"),
+                                         ("context", "initial_context_artifact", "initial-context-metadata")):
+        marker = gate[gate_key]
+        found = [v for v in artifacts["artifacts"] if v["id"] == binding[binding_key]]
+        if (len(found) != 1 or found[0] != marker
+                or marker["name"] != "ffba-future-ten-three-source-repair03-artifact-only-" + provider["original_run_id"] + "-" + suffix
+                or marker["expired"] is not False or type(marker["workflow_run"]["id"]) is not int
+                or marker["workflow_run"]["id"] != int(provider["original_run_id"])
+                or marker["workflow_run"]["head_sha"] != provider["original_head"]):
+            raise RuntimeError("Original repair03 probe/context stage witness differs")
+    if (adoption["schema"] != "P196_ROOT_ORIGINAL_NATIVE_ADOPTION_V1"
+            or adoption["status"] != "ADOPTED_THREE_COMPILE_KERNEL_IMPORTED_AXIOM_PASSES"
+            or type(adoption["original_run"]) is not int or adoption["original_run"] != int(provider["original_run_id"])
+            or adoption["original_job"] != provider["original_job_id"] or adoption["attempt"] != 1
+            or adoption["original_head"] != provider["original_head"]
+            or adoption["frozen_manifest"] != provider["original_manifest"]
+            or adoption["controller"] != provider["original_controller"]
+            or adoption["original_creation_custody"] != provider["root_creation_custody"]
+            or adoption["original_owner_response"] != provider["original_owner_response"]
+            or adoption["terminal_metadata"] != provider["original_terminal_metadata"]
+            or adoption["verification"]["checks"] != 88 or adoption["verification"]["failures"] != 0
+            or len(adoption["verification"]["comparisons"]) != 88
+            or not all(c["pass"] is True for c in adoption["verification"]["comparisons"])
+            or [v["index"] for v in adoption["accepted"]] != [1, 2, 3]
+            or any(v["status"] != PASS or v["invocations"] != 1 for v in adoption["accepted"])):
+        raise RuntimeError("Original repair03 exact three-PASS Root adoption differs")
+    adopted = adoption["accepted"][original_index - 1]
+    if (adopted["module"] != provider["module"] or adopted["source"] != provider["source"]
+            or adopted["object"] != provider["object"] or adopted["receipt"] != provider["receipt"]
+            or adopted["audited_theorems"] != provider["exact_ordered_audit_names"]
+            or adopted["allowed_axioms"] != ["propext", "Classical.choice", "Quot.sound"]
+            or adopted["original_entry"] != entry or adopted["compile_carrier"] != receipt["compile_carrier"]
+            or adopted["final_carrier"] != receipt["final_carrier"]):
+        raise RuntimeError("Original adopted repair03 module/object/current authority differs")
+    for name, stage in receipt["stages"].items():
+        compact = {k: stage[k] for k in ("argv", "cwd", "pid", "exit_code", "wall_timeout", "elapsed_seconds")}
+        compact.update(stdout=stage["stdout_identity"], stderr=stage["stderr_identity"])
+        if adopted["stages"][name] != compact:
+            raise RuntimeError("Original repair03 adopted complete stage/stream identities differ")
+    for carrier in (receipt["compile_carrier"], receipt["final_carrier"]):
+        found = [v for v in artifacts["artifacts"] if v["id"] == carrier["artifact_id"]]
+        if len(found) != 1:
+            raise RuntimeError("Original repair03 module carrier metadata is not unique")
+        artifact = found[0]
+        if (artifact["name"] != carrier["artifact_name"] or artifact["expired"] is not False
+                or type(artifact["workflow_run"]["id"]) is not int
+                or artifact["workflow_run"]["id"] != int(provider["original_run_id"])
+                or artifact["workflow_run"]["head_sha"] != provider["original_head"]
+                or artifact["size_in_bytes"] != carrier["outer_archive"]["bytes"]
+                or artifact["digest"] != "sha256:" + carrier["outer_archive"]["sha256"]
+                or type(carrier["run"]) is not str or carrier["run"] != provider["original_run_id"]
+                or carrier["head"] != provider["original_head"] or carrier["immutable_overwrite"] is not False
+                or carrier["transport"]["exit_code"] != 0 or carrier["transport"]["wall_timeout"]):
+            raise RuntimeError("Original repair03 immutable carrier metadata differs")
+    old_context, _ = pinned_json(original_manifest["provider_catalog"], "Original repair03 copied317 context")
+    copied = {p["module"]: p for p in old_context["accepted_pairs"] + old_context["compiled_proof_providers"]}
+    if len(copied) != 317:
+        raise RuntimeError("Original repair03 copied context cardinality differs")
+    plan, resolved = [], []
+    for module in provider["imports"]:
+        if not module.startswith("P196."):
+            continue
+        if module in copied:
+            dep = copied[module]
+            row = {"kind": "COPIED_EXACT_PROVIDER", "module": module, "source": dep["source"], "object": dep["object"]}
+            plan.append(row)
+            resolved.append({**row, "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"})
+            continue
+        parents = [p for p in PROVIDERS["compiled_proof_providers"]
+                   if p["module"] == module and p["source"] == rows[0]["source"]]
+        if original_index != 3 or len(parents) != 1:
+            raise RuntimeError("Only original repair03 target3 may resolve original target1")
+        dep = parents[0]
+        previous, _ = pinned_json(dep["receipt"], "Original repair03 parent1 final complete receipt")
+        if (dep["original_source_index"] != 1 or dep["original_run_id"] != provider["original_run_id"]
+                or previous["status"] != PASS or previous["verification_status"] != PASS
+                or previous["invocations"] != 1 or previous["source"] != dep["source"]
+                or previous["source_after"] != dep["source"] or previous["object"] != dep["object"]
+                or previous["input_manifest"] != provider["original_manifest"]
+                or previous["source_commit"] != provider["original_head"] or previous["source_catalog_index"] != 0
+                or previous["transport_status"] != "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+                or previous["original_entry"]["commit"] != dep["original_binding_commit"]
+                or previous["provider_source_objects_unchanged"] is not True):
+            raise RuntimeError("Original repair03 child lacks its original same-run parent FULL PASS")
+        row = {"kind": "PLANNED_EARLIER_FRESH_TARGET", "module": module, "source": dep["source"],
+               "target_index": 1, "ordered_audits": dep["exact_ordered_audit_names"],
+               "verification_scope": "PUBLIC_THEOREM_AUDITS", "required_status": "REQUIRE_FULL_PASS",
+               "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"}
+        plan.append(row)
+        resolved.append({**row, "object": dep["object"],
+                         "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+                         "original_binding_commit": dep["original_binding_commit"], "final_local_receipt": dep["receipt"],
+                         "compile_carrier": previous["compile_carrier"], "final_carrier": previous["final_carrier"]})
+    if (binding["direct_project_dependency_plan"] != plan
+            or entry["resolved_project_providers_before_entry"] != resolved
+            or receipt["schema"] != "FFBA_ROOT361_ORIGINAL_TARGET_V1"
+            or receipt["source_catalog_index"] != original_index - 1
+            or receipt["source_catalog"] != original_manifest["source_catalog"]):
+        raise RuntimeError("Original repair03 V2 copied/selected-parent receipt/object resolution differs")
+    script = receipt["imported_audit_source_utf8"]
+    if script != provider["imported_audit_source_utf8"]:
+        raise RuntimeError("Original repair03 imported audit text differs")
+    checked(script.encode(), provider["imported_audit_source_identity"], "Original imported audit source")
+    if (runtime["schema"] != "FFBA_DERIVED_ORIGINAL_RUNTIME_INTEGRITY_PAIR_V1"
+            or runtime["receipt"] != provider["receipt"] or runtime["unchanged"] is not True
+            or runtime["before"] != receipt["runtime_integrity_before"] or runtime["after"] != receipt["runtime_integrity_after"]
+            or runtime["before"] != runtime["after"] or runtime["before"] != adoption["runtime"]
+            or runtime["before"]["checker_identity"] != provider["original_checker_identity"]):
+        raise RuntimeError("Original repair03 runtime view differs from its complete original receipt")
+    write_json("owned-original-pass/" + provider["source"]["git_blob"] + "-copy-route.json", route)
+    return runtime["before"]["checker_identity"]
+
+
+def validate_next5_owned_entry(provider, receipt, runtime):
+    route, _ = pinned_json(provider["root_file_copy_route"], "Original NEXT5 copy route")
+    custody, _ = pinned_json(provider["root_creation_custody"], "Original NEXT5 create_file custody")
+    terminal, _ = pinned_json(provider["original_terminal_metadata"], "Original NEXT5 terminal metadata")
+    adoption, _ = pinned_json(provider["root_native_adoption"], "Original NEXT5 four-PASS one-rejection adoption")
+    owner, _ = pinned_json(provider["original_owner_response"], "Original NEXT5 full owner response")
+    original_manifest, _ = pinned_json(provider["original_manifest"], "Original NEXT5 frozen manifest")
+    binding, binding_raw = pinned_json(provider["original_binding_identity"], "Original NEXT5 binding bytes")
+    entry = receipt["original_entry"]
+    original_index = provider["original_source_index"]
+    if (provider["origin_kind"] != "FRESH_NEXT5_V2_ROOT_FILE_ORIGINAL_ENTRY"
+            or original_index != 1 or type(original_index) is not int):
+        raise RuntimeError("Only original NEXT5 target1 f493 copy provenance is permitted")
+    expected_route = {
+        "schema": "FFBA_NEXT5_ROOT_BOUND_ORIGINAL_PASS_COPY_ROUTE_V1",
+        "status": "ORIGINAL_THREE_GATE_PASS_COPY_ONLY_NO_REPLAY",
+        "module": provider["module"], "source": provider["source"], "object": provider["object"],
+        "imports": provider["imports"], "receipt": provider["receipt"],
+        "original_run_id": provider["original_run_id"], "original_job_id": provider["original_job_id"],
+        "original_run_attempt": 1, "original_head": provider["original_head"],
+        "original_workflow_id": provider["original_workflow_id"], "original_source_index": original_index,
+        "original_manifest": provider["original_manifest"], "original_controller": provider["original_controller"],
+        "origin_kind": provider["origin_kind"], "receipt_schema": receipt["schema"],
+        "current_entry_schema": binding["schema"], "original_entry": entry,
+        "root_creation_custody": provider["root_creation_custody"],
+        "original_terminal_metadata": provider["original_terminal_metadata"],
+        "original_owner_response": provider["original_owner_response"],
+        "original_owner_body": provider["original_owner_body"],
+        "root_native_adoption": provider["root_native_adoption"],
+        "compile_carrier": receipt["compile_carrier"], "result_carrier": receipt["final_carrier"],
+        "runtime_integrity_before": receipt["runtime_integrity_before"],
+        "runtime_integrity_after": receipt["runtime_integrity_after"],
+        "runtime_receipt": provider["runtime_receipt"],
+        "exact_ordered_audit_names": provider["exact_ordered_audit_names"],
+        "exact_ordered_imported_audit_names": provider["exact_ordered_imported_audit_names"],
+        "inline_reports": provider["recorded_audit_reports"],
+        "imported_reports": provider["recorded_imported_audit_reports"],
+        "imported_audit_source_identity": provider["imported_audit_source_identity"],
+        "maximum_total_original_compiler_entries": 1, "accepted_provider_replays": 0,
+        "binary_payload_acquired_by_this_lane": False,
+        "original_overall_run_conclusion": "failure", "original_log_endpoint_reads": 1}
+    if any(route.get(k) != v for k, v in expected_route.items()):
+        raise RuntimeError("Original NEXT5 source/object/receipt/copy route differs")
+    if (provider["original_run_id"] != "53075583661" or provider["original_job_id"] != 164353062513
+            or provider["original_workflow_id"] != 476284952
+            or provider["original_head"] != "0d296f992dea031707268036c49adabc527b2d78"
+            or original_manifest["status"] != "ROOT_FROZEN_FOR_ONE_EXECUTION"
+            or original_manifest["repository"] != REPO or original_manifest["branch"] != BRANCH
+            or original_manifest["runtime"] != PINNED_RUNTIME or original_manifest["checker"] != PINNED_CHECKER
+            or original_manifest["limits"] != PINNED_LIMITS
+            or original_manifest["standard_object_catalog"] != M["standard_object_catalog"]
+            or original_manifest["controller_identity"] != provider["original_controller"]
+            or original_manifest["source_selection"]["source_count"] != 5
+            or original_manifest["source_selection"]["inline_audit_vector"] != [2, 2, 1, 2, 1]
+            or original_manifest["provider_policy"]["total_initial_providers"] != 318
+            or original_manifest["provider_catalog"] != {"bytes": 393691, "git_blob": "611ca8b5bef62653cb1c7efcc20f8d21415b89f6",
+                 "sha256": "c1be26b77c55685ff7469195038ac5c65d990b6da9d384bab91a58f00667e147"}):
+        raise RuntimeError("Original NEXT5 runtime/controller/copied318 context differs")
+    rows = original_manifest["source_selection"]["source_order"]
+    if (len(rows) != 5 or [v["target_index"] for v in rows] != [1, 2, 3, 4, 5]
+            or [v["source"]["git_blob"] for v in rows] != [
+                "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+                "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+                "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+                "782e258924b989674cfe9332626598c2c1c4a127",
+                "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b"]
+            or original_manifest["source_selection"]["selected_target_dependencies"] != [{
+                "consumer_target": 2, "provider_target": 1, "module": rows[0]["module"],
+                "source": rows[0]["source"], "required_status": "REQUIRE_FULL_PASS"}]):
+        raise RuntimeError("Original NEXT5 exact selected dependency2<-1 differs")
+    selected = rows[original_index - 1]
+    if (selected["source"] != provider["source"] or selected["module"] != provider["module"]
+            or selected["ordered_audits"] != provider["exact_ordered_audit_names"]
+            or selected["imports"] != provider["imports"]
+            or selected["entry_kind"] != "FRESH_ORIGINAL_FIRST_COMPILATION"
+            or provider["entry_kind"] != "FRESH_ORIGINAL_FIRST_COMPILATION"):
+        raise RuntimeError("Original fresh NEXT5 source/audits/imports/entry kind differs")
+    path = GLOBAL_ENTRY_PREFIX + "/" + provider["source"]["git_blob"] + ".json"
+    expected_binding = {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": REPO, "branch": BRANCH, "run_id": provider["original_run_id"],
+        "run_attempt": 1, "head": provider["original_head"], "workflow_id": provider["original_workflow_id"],
+        "workflow_path": original_manifest["workflow_path"], "job_id": provider["original_job_id"],
+        "job_name": original_manifest["workflow_job_name"], "owner_anchor": 8211901373,
+        "claim_marker": original_manifest["claim_marker"], "manifest": provider["original_manifest"],
+        "controller": provider["original_controller"], "source_catalog": original_manifest["source_catalog"],
+        "provider_catalog": original_manifest["provider_catalog"], "module": provider["module"],
+        "source": provider["source"], "ordered_audits": provider["exact_ordered_audit_names"],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS", "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "max_original_compiler_entries": 1, "global_entry_path": path,
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": original_manifest["excluded_prior_source_ids"],
+        "prior_http403_not_resolved_or_retried": True, "root_create_only_file_required": True}
+    if (binding != entry["binding"] or type(binding["run_id"]) is not str
+            or any(binding.get(k) != v for k, v in expected_binding.items())
+            or entry["binding_identity"] != provider["original_binding_identity"]
+            or entry["binding_path"] != path or provider["original_binding_path"] != path
+            or entry["commit"] != provider["original_binding_commit"]
+            or entry["created_by_this_controller"] is not False or entry["readback_complete"] is not True
+            or entry["repository_write_by_runner"] is not False or entry["observed_ref"] != BRANCH
+            or entry["local_status"] != "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN"
+            or entry["source_invocations"] != 0 or entry["once_only_claim_remains_held_on_any_failure"] is not True
+            or receipt["root_original_binding_exists"] is not True
+            or receipt["root_original_binding_validated"] is not True or receipt["local_exclusive_intent_created"] is not True
+            or receipt["source_entry_claim_created_by_runner"] is not False
+            or receipt["source_entry_claim_creation_authority"] != "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT"
+            or any(k in entry for k in ("original_run_authority", "recursive_continuation"))):
+        raise RuntimeError("Original NEXT5 typed binding or first local intent differs")
+    if (custody["schema"] != "P196_FRESH5_ORIGINAL_CREATE_FILE_CUSTODY_V1"
+            or custody["activation"]["head"] != provider["original_head"]
+            or custody["activation"]["data"]["manifest"] != provider["original_manifest"]
+            or custody["activation"]["data"]["controller"] != provider["original_controller"]
+            or len(custody["successes"]) != 5 or len(custody["verified_commits"]) != 5
+            or custody["original_owner_full_response"] != provider["original_owner_response"]
+            or custody["original_owner_full_body"] != provider["original_owner_body"]):
+        raise RuntimeError("Original NEXT5 complete creation custody differs")
+    item = custody["successes"][original_index - 1]
+    args, response = item["request"], item["response"]
+    if (item["index"] != original_index or item["source"] != provider["source"]["git_blob"]
+            or item["binding_identity"] != provider["original_binding_identity"]
+            or item["binding_path"] != path or item["commit"] != provider["original_binding_commit"]
+            or set(args) != {"repository_full_name", "branch", "path", "message", "content"}
+            or args["repository_full_name"] != REPO or args["branch"] != BRANCH or args["path"] != path
+            or args["content"].encode() != binding_raw or response.get("isError") is not False
+            or response["structuredContent"] != {"commit_sha": provider["original_binding_commit"]}):
+        raise RuntimeError("Original NEXT5 actual create-only request/success/full bytes differ")
+    verified = custody["verified_commits"][original_index - 1]
+    commit = verified["data"]
+    if (verified["index"] != original_index or verified["response"].get("isError") is not False
+            or json.loads(verified["response"]["structuredContent"]["content"]) != commit):
+        raise RuntimeError("Original immutable creation commit capture differs from its full response")
+    files = commit.get("files", [])
+    if (commit.get("sha") != provider["original_binding_commit"] or len(commit.get("parents", [])) != 1
+            or len(files) != 1 or files[0].get("filename") != path or files[0].get("status") != "added"
+            or files[0].get("sha") != provider["original_binding_identity"]["git_blob"]):
+        raise RuntimeError("Original NEXT5 creation is not the exact sole added source file")
+    block = custody["admission"]
+    if (block["schema"] != "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1" or block["repository"] != REPO
+            or type(block["run_id"]) is not str or block["run_id"] != provider["original_run_id"]
+            or block["run_attempt"] != 1 or block["head"] != provider["original_head"]
+            or block["manifest"] != provider["original_manifest"] or len(block["entries"]) != 5):
+        raise RuntimeError("Original NEXT5 raw string-run admission differs")
+    admitted = block["entries"][original_index - 1]
+    authority = entry["creation_authority"]
+    expected_request = {"repository_full_name": REPO, "branch": BRANCH, "path": path,
+                        "content_identity": provider["original_binding_identity"], "sha_argument_supplied": False}
+    if (admitted["source_git_blob"] != provider["source"]["git_blob"]
+            or admitted != authority["original_connector_record"]
+            or admitted["tool"] != "mcp__codex_apps__github_create_file" or admitted["request"] != expected_request
+            or admitted["response_disposition"] != "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+            or admitted["response"] != {"commit_sha": provider["original_binding_commit"]}
+            or authority["commit"] != provider["original_binding_commit"]
+            or authority["single_added_file_commit_verified"] is not True
+            or authority["creation_method_authority"] != "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE"
+            or authority["HTTP_status_not_exposed_by_connector"] is not True):
+        raise RuntimeError("Original NEXT5 admission lacks its actual create-only success authority")
+    if owner.get("isError") is not False:
+        raise RuntimeError("Original NEXT5 full owner response is an error")
+    owner = json.loads(owner["structuredContent"]["content"])
+    body = owner["body"]
+    checked(body.encode(), provider["original_owner_body"], "Original NEXT5 full owner body")
+    begin, end = "<!-- FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->", "<!-- /FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->"
+    if (owner["id"] != 8211901373 or provider["original_owner_body"] != custody["original_owner_full_body"]
+            or body.count(begin) != 1 or body.count(end) != 1):
+        raise RuntimeError("Original NEXT5 full owner admission is not unique")
+    start, stop = body.index(begin) + len(begin), body.index(end)
+    if start >= stop or json.loads(body[start:stop].strip()) != block:
+        raise RuntimeError("Original NEXT5 owner raw admission JSON differs")
+    gate = custody["actual_metadata"]
+    if (type(gate["run_id"]) is not str or gate["run_id"] != provider["original_run_id"]
+            or gate["head"] != provider["original_head"] or gate["workflow_id"] != provider["original_workflow_id"]
+            or gate["job_id"] != provider["original_job_id"]
+            or gate["probe_artifact"] != binding["probe_artifact"]
+            or gate["initial_context_artifact"] != binding["initial_context_artifact"]):
+        raise RuntimeError("Original NEXT5 recorded pre-entry identifiers differ")
+    if (terminal["schema"] != "P196_ORIGINAL_TERMINAL_METADATA_V1"
+            or terminal["original_log_endpoint_reads"] != 1):
+        raise RuntimeError("Original NEXT5 terminal metadata schema or endpoint-read count differs")
+    for key in ("run", "jobs", "artifacts"):
+        captured = terminal[key]
+        if (captured["response"].get("isError") is not False
+                or json.loads(captured["response"]["structuredContent"]["content"]) != captured["data"]):
+            raise RuntimeError("Original NEXT5 full terminal metadata response differs")
+    run, jobs, artifacts = terminal["run"]["data"], terminal["jobs"]["data"], terminal["artifacts"]["data"]
+    if (type(run["id"]) is not int or run["id"] != int(provider["original_run_id"])
+            or run["head_sha"] != provider["original_head"] or run["run_attempt"] != 1
+            or run["workflow_id"] != binding["workflow_id"] or run["path"] != binding["workflow_path"]
+            or run["head_branch"] != BRANCH or run["status"] != "completed" or run["conclusion"] != "failure"
+            or jobs["total_count"] != 1 or len(jobs["jobs"]) != 1
+            or jobs["jobs"][0]["id"] != provider["original_job_id"]
+            or jobs["jobs"][0]["run_id"] != int(provider["original_run_id"])
+            or jobs["jobs"][0]["name"] != binding["job_name"]
+            or jobs["jobs"][0]["status"] != "completed" or jobs["jobs"][0]["conclusion"] != "failure"):
+        raise RuntimeError("Original NEXT5 completed run/sole job qualification differs")
+    for binding_key, suffix in (("probe_artifact", "audit-probe"),
+                                ("initial_context_artifact", "initial-context-metadata")):
+        found = [v for v in artifacts["artifacts"] if v["id"] == binding[binding_key]]
+        if len(found) != 1:
+            raise RuntimeError("Original NEXT5 stage witness metadata is not unique")
+        marker = found[0]
+        if (marker["name"] != "ffba-future-rows-nine-image-carry-five-source-artifact-only-" + provider["original_run_id"] + "-" + suffix
+                or marker["expired"] is not False or type(marker["workflow_run"]["id"]) is not int
+                or marker["workflow_run"]["id"] != int(provider["original_run_id"])
+                or marker["workflow_run"]["head_sha"] != provider["original_head"]):
+            raise RuntimeError("Original NEXT5 probe/context stage witness differs")
+    if (adoption["schema"] != "P196_ROOT_NEXT5_ORIGINAL_NATIVE_ADOPTION_V1"
+            or adoption["status"] != "FOUR_ACCEPTED_ONE_MEASURED_REJECTION"
+            or type(adoption["run"]) is not str or adoption["run"] != provider["original_run_id"]
+            or adoption["job"] != provider["original_job_id"] or adoption["attempt"] != 1
+            or adoption["head"] != provider["original_head"] or adoption["workflow"] != provider["original_workflow_id"]
+            or adoption["manifest"] != provider["original_manifest"]
+            or adoption["creation_custody"] != provider["root_creation_custody"]
+            or adoption["original_owner_full_response"] != provider["original_owner_response"]
+            or adoption["original_owner_full_body"] != provider["original_owner_body"]
+            or adoption["terminal_metadata"] != provider["original_terminal_metadata"]
+            or len(adoption["checks"]) != 184 or not all(c["pass"] is True for c in adoption["checks"])
+            or adoption["findings"] != [] or adoption["original_log_endpoint_reads"] != 1
+            or [v["index"] for v in adoption["accepted_targets"]] != [1, 3, 4, 5]
+            or [v["index"] for v in adoption["rejected_targets"]] != [2]
+            or any(v["status"] != PASS for v in adoption["accepted_targets"])
+            or adoption["rejected_targets"][0]["status"] != "COMPILE_OR_INLINE_AUDIT_REJECTED"):
+        raise RuntimeError("Original NEXT5 exact four-PASS one-rejection Root adoption differs")
+    adopted = adoption["accepted_targets"][0]
+    if (adopted["module"] != provider["module"] or adopted["source"] != provider["source"]
+            or adopted["object"] != provider["object"] or adopted["receipt"] != provider["receipt"]
+            or adopted["ordered_audits"] != provider["exact_ordered_audit_names"]
+            or adopted["original_binding"] != provider["original_binding_identity"]
+            or adopted["original_creation_commit"] != provider["original_binding_commit"]
+            or adopted["compile_carrier"] != receipt["compile_carrier"]
+            or adopted["final_carrier"] != receipt["final_carrier"]):
+        raise RuntimeError("Original adopted NEXT5 module/object/current authority differs")
+    for name, stage in receipt["stages"].items():
+        compact = {k: stage[k] for k in ("exit_code", "wall_timeout", "elapsed_seconds")}
+        compact.update(stdout=stage["stdout_identity"], stderr=stage["stderr_identity"])
+        if adopted["stages"][name] != compact:
+            raise RuntimeError("Original NEXT5 adopted complete stage/stream identities differ")
+    for carrier in (receipt["compile_carrier"], receipt["final_carrier"]):
+        found = [v for v in artifacts["artifacts"] if v["id"] == carrier["artifact_id"]]
+        if len(found) != 1:
+            raise RuntimeError("Original NEXT5 module carrier metadata is not unique")
+        artifact = found[0]
+        if (artifact["name"] != carrier["artifact_name"] or artifact["expired"] is not False
+                or type(artifact["workflow_run"]["id"]) is not int
+                or artifact["workflow_run"]["id"] != int(provider["original_run_id"])
+                or artifact["workflow_run"]["head_sha"] != provider["original_head"]
+                or artifact["size_in_bytes"] != carrier["outer_archive"]["bytes"]
+                or artifact["digest"] != "sha256:" + carrier["outer_archive"]["sha256"]
+                or type(carrier["run"]) is not str or carrier["run"] != provider["original_run_id"]
+                or carrier["head"] != provider["original_head"] or carrier["immutable_overwrite"] is not False
+                or carrier["transport"]["exit_code"] != 0 or carrier["transport"]["wall_timeout"]):
+            raise RuntimeError("Original NEXT5 immutable carrier metadata differs")
+    old_context, _ = pinned_json(original_manifest["provider_catalog"], "Original NEXT5 copied318 context")
+    copied = {p["module"]: p for p in old_context["accepted_pairs"] + old_context["compiled_proof_providers"]}
+    if (len(copied) != 318 or provider["imports"] != [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyNineSeventyFiveCollar"]):
+        raise RuntimeError("Original NEXT5 copied context cardinality or sole direct parent differs")
+    plan, resolved = [], []
+    for module in provider["imports"]:
+        if module not in copied:
+            raise RuntimeError("Original NEXT5 f493 requires an already-copied exact original parent")
+        dep = copied[module]
+        current = [p for p in PROVIDERS["compiled_proof_providers"] if p["module"] == module]
+        if (len(current) != 1 or current[0] != dep
+                or dep["source"]["git_blob"] != "a374e33c8388147f47f32129a546e54163b4c873"
+                or dep["object"]["git_blob"] != "1f17022dc01b9f52af5ae2defe51a34e691aa91c"):
+            raise RuntimeError("Original NEXT5 copied a374 source/object authority differs")
+        row = {"kind": "COPIED_EXACT_PROVIDER", "module": module, "source": dep["source"], "object": dep["object"]}
+        plan.append(row)
+        resolved.append({**row, "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"})
+    if (binding["direct_project_dependency_plan"] != plan
+            or entry["resolved_project_providers_before_entry"] != resolved
+            or receipt["schema"] != "FFBA_ROOT361_ORIGINAL_TARGET_V1"
+            or receipt["source_catalog_index"] != 0
+            or receipt["source_catalog"] != original_manifest["source_catalog"]):
+        raise RuntimeError("Original NEXT5 V2 exact copied-parent receipt/object resolution differs")
+    script = receipt["imported_audit_source_utf8"]
+    if script != provider["imported_audit_source_utf8"]:
+        raise RuntimeError("Original NEXT5 imported audit text differs")
+    checked(script.encode(), provider["imported_audit_source_identity"], "Original imported audit source")
+    if (runtime["schema"] != "FFBA_DERIVED_ORIGINAL_RUNTIME_INTEGRITY_PAIR_V1"
+            or runtime["receipt"] != provider["receipt"] or runtime["unchanged"] is not True
+            or runtime["before"] != receipt["runtime_integrity_before"] or runtime["after"] != receipt["runtime_integrity_after"]
+            or runtime["before"] != runtime["after"]
+            or runtime["before"]["checker_identity"] != provider["original_checker_identity"]):
+        raise RuntimeError("Original NEXT5 runtime view differs from its complete original receipt")
+    write_json("owned-original-pass/" + provider["source"]["git_blob"] + "-copy-route.json", route)
+    return runtime["before"]["checker_identity"]
+
+
+def validate_nine_eleven_owned_entry(provider, receipt, runtime):
+    route, _ = pinned_json(provider["root_file_copy_route"], "Original NINE_ELEVEN copy route")
+    custody, _ = pinned_json(provider["root_creation_custody"], "Original NINE_ELEVEN create_file custody")
+    terminal, _ = pinned_json(provider["original_terminal_metadata"], "Original NINE_ELEVEN terminal metadata")
+    adoption, _ = pinned_json(provider["root_native_adoption"], "Original NINE_ELEVEN four-PASS one-rejection adoption")
+    owner, _ = pinned_json(provider["original_owner_response"], "Original NINE_ELEVEN full owner response")
+    original_manifest, _ = pinned_json(provider["original_manifest"], "Original NINE_ELEVEN frozen manifest")
+    original_catalog, _ = pinned_json(original_manifest["source_catalog"], "Original nine-eleven complete source catalog")
+    binding, binding_raw = pinned_json(provider["original_binding_identity"], "Original NINE_ELEVEN binding bytes")
+    entry = receipt["original_entry"]
+    original_index = provider["original_source_index"]
+    if (provider["origin_kind"] != "FRESH_NINE_ELEVEN_V2_ROOT_FILE_ORIGINAL_ENTRY"
+            or type(original_index) is not int or original_index not in (2, 3, 4, 5)):
+        raise RuntimeError("Only original nine-eleven targets2..5 complete PASS copy provenance is permitted")
+    expected_route = {
+        "schema": "FFBA_NINE_ELEVEN_ROOT_BOUND_ORIGINAL_PASS_COPY_ROUTE_V1",
+        "status": "ORIGINAL_THREE_GATE_PASS_COPY_ONLY_NO_REPLAY",
+        "module": provider["module"], "source": provider["source"], "object": provider["object"],
+        "imports": provider["imports"], "receipt": provider["receipt"],
+        "original_run_id": provider["original_run_id"], "original_job_id": provider["original_job_id"],
+        "original_run_attempt": 1, "original_head": provider["original_head"],
+        "original_workflow_id": provider["original_workflow_id"], "original_source_index": original_index,
+        "original_manifest": provider["original_manifest"], "original_controller": provider["original_controller"],
+        "origin_kind": provider["origin_kind"], "receipt_schema": receipt["schema"],
+        "current_entry_schema": binding["schema"], "original_entry": entry,
+        "root_creation_custody": provider["root_creation_custody"],
+        "original_terminal_metadata": provider["original_terminal_metadata"],
+        "original_owner_response": provider["original_owner_response"],
+        "original_owner_body": provider["original_owner_body"],
+        "root_native_adoption": provider["root_native_adoption"],
+        "compile_carrier": receipt["compile_carrier"], "result_carrier": receipt["final_carrier"],
+        "runtime_integrity_before": receipt["runtime_integrity_before"],
+        "runtime_integrity_after": receipt["runtime_integrity_after"],
+        "runtime_receipt": provider["runtime_receipt"],
+        "exact_ordered_audit_names": provider["exact_ordered_audit_names"],
+        "exact_ordered_imported_audit_names": provider["exact_ordered_imported_audit_names"],
+        "inline_reports": provider["recorded_audit_reports"],
+        "imported_reports": provider["recorded_imported_audit_reports"],
+        "imported_audit_source_identity": provider["imported_audit_source_identity"],
+        "maximum_total_original_compiler_entries": 1, "accepted_provider_replays": 0,
+        "binary_payload_acquired_by_this_lane": False,
+        "original_overall_run_conclusion": "failure", "original_log_endpoint_reads": 1}
+    if any(route.get(k) != v for k, v in expected_route.items()):
+        raise RuntimeError("Original NINE_ELEVEN source/object/receipt/copy route differs")
+    if (provider["original_run_id"] != "53087329826" or provider["original_job_id"] != 164390634093
+            or provider["original_workflow_id"] != 476350080
+            or provider["original_head"] != "62d4e2375c244df3f9273709504044228ab376fb"
+            or original_manifest["status"] != "ROOT_FROZEN_FOR_ONE_EXECUTION"
+            or original_manifest["repository"] != REPO or original_manifest["branch"] != BRANCH
+            or original_manifest["runtime"] != PINNED_RUNTIME or original_manifest["checker"] != PINNED_CHECKER
+            or original_manifest["limits"] != PINNED_LIMITS
+            or original_manifest["standard_object_catalog"] != M["standard_object_catalog"]
+            or original_manifest["controller_identity"] != provider["original_controller"]
+            or original_manifest["source_selection"]["source_count"] != 5
+            or original_manifest["source_selection"]["inline_audit_vector"] != [1, 1, 1, 3, 2]
+            or original_manifest["provider_policy"]["total_initial_providers"] != 319
+            or original_manifest["provider_catalog"] != {"bytes": 403925, "git_blob": "430bfa6ad75de562b41964aac3a75e6d82836af6",
+                 "sha256": "590e82ee3445c82ed25971a28c2e7f1a91154a85eaaf7a9aafbd74e2b1aebb68"}):
+        raise RuntimeError("Original NINE_ELEVEN runtime/controller/copied319 context differs")
+    rows = original_catalog["sources"]
+    if (original_manifest["source_catalog"] != {
+                "bytes": 106515, "git_blob": "2192b010ea0a9c437faa5dad4dcc2c09c6d07cdb",
+                "sha256": "0bde813f134eccc4a017488b680297c07057829c3fc3e023f3f0ac335f32ce6c"}
+            or original_catalog["schema"] != "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1"
+            or original_catalog["source_count"] != 5 or original_catalog["audit_vector"] != [1, 1, 1, 3, 2]
+            or original_catalog["selected_target_dependencies"] != []
+            or len(rows) != 5 or [v["full_topological_sequence"] for v in rows] != [1, 2, 3, 4, 5]
+            or original_manifest["source_selection"]["source_order"] != [v["source_identity"] for v in rows]
+            or [v["source_identity"]["git_blob"] for v in rows] != [
+                "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+                "eb39640d04a0918135fbc1d82389f1fba92dd109",
+                "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+                "89e95cff67fb524738997c174733d2666ea25b79",
+                "0eb4271719492802d0a05c5959af91a69dd622fb"]
+            or original_manifest["source_selection"]["selected_target_dependencies"] != []):
+        raise RuntimeError("Original nine-eleven exact independent five-source selection differs")
+    selected = rows[original_index - 1]
+    if (selected["source_identity"] != provider["source"] or selected["module"] != provider["module"]
+            or selected["exact_ordered_audit_names"] != provider["exact_ordered_audit_names"]
+            or selected["imports"] != provider["imports"]
+            or selected["native_entries_at_preparation"] != 0 or selected["original_catalog_sequence"] is not None
+            or selected["verification_scope"] != "PUBLIC_THEOREM_AUDITS"
+            or selected["proof_claim"] != "EXACT_ORDERED_AUDITED_THEOREMS_ONLY"
+            or provider["entry_kind"] != "FRESH_ORIGINAL_FIRST_COMPILATION"):
+        raise RuntimeError("Original fresh NINE_ELEVEN source/audits/imports/entry kind differs")
+    path = GLOBAL_ENTRY_PREFIX + "/" + provider["source"]["git_blob"] + ".json"
+    expected_binding = {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": REPO, "branch": BRANCH, "run_id": provider["original_run_id"],
+        "run_attempt": 1, "head": provider["original_head"], "workflow_id": provider["original_workflow_id"],
+        "workflow_path": original_manifest["workflow_path"], "job_id": provider["original_job_id"],
+        "job_name": original_manifest["workflow_job_name"], "owner_anchor": 8211901373,
+        "claim_marker": original_manifest["claim_marker"], "manifest": provider["original_manifest"],
+        "controller": provider["original_controller"], "source_catalog": original_manifest["source_catalog"],
+        "provider_catalog": original_manifest["provider_catalog"], "module": provider["module"],
+        "source": provider["source"], "ordered_audits": provider["exact_ordered_audit_names"],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS", "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "max_original_compiler_entries": 1, "global_entry_path": path,
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": original_manifest["excluded_prior_source_ids"],
+        "prior_http403_not_resolved_or_retried": True, "root_create_only_file_required": True}
+    if (binding != entry["binding"] or len(binding) != 31 or type(binding["run_id"]) is not str
+            or any(binding.get(k) != v for k, v in expected_binding.items())
+            or entry["binding_identity"] != provider["original_binding_identity"]
+            or entry["binding_path"] != path or provider["original_binding_path"] != path
+            or entry["commit"] != provider["original_binding_commit"]
+            or entry["created_by_this_controller"] is not False or entry["readback_complete"] is not True
+            or entry["repository_write_by_runner"] is not False or entry["observed_ref"] != BRANCH
+            or entry["local_status"] != "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN"
+            or entry["source_invocations"] != 0 or entry["once_only_claim_remains_held_on_any_failure"] is not True
+            or receipt["root_original_binding_exists"] is not True
+            or receipt["root_original_binding_validated"] is not True or receipt["local_exclusive_intent_created"] is not True
+            or receipt["source_entry_claim_created_by_runner"] is not False
+            or receipt["source_entry_claim_creation_authority"] != "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT"
+            or any(k in entry for k in ("original_run_authority", "recursive_continuation"))):
+        raise RuntimeError("Original NINE_ELEVEN typed binding or first local intent differs")
+    if (custody["schema"] != "P196_ROOT361_NEXT5_ORIGINAL_CREATION_CUSTODY_V1"
+            or custody["repository"] != REPO or custody["manifest"] != provider["original_manifest"]
+            or custody["controller"] != provider["original_controller"] or len(custody["entries"]) != 5
+            or custody["original_owner_complete_readback"] != provider["original_owner_response"]
+            or custody["original_owner_body"] != provider["original_owner_body"]
+            or custody["verification"] != {
+                "typed_fields": 31, "files": 5, "original_create_file_successes": 5, "sha_arguments": 0,
+                "exact_single_added_file_commits": 5, "complete_raw_binding_readbacks": 5,
+                "owner_raw_JSON_exact": True}):
+        raise RuntimeError("Original nine-eleven complete creation custody differs")
+    item = custody["entries"][original_index - 1]
+    args, response = item["original_request"], item["original_response"]
+    if (item["binding"] != binding or item["raw"].encode() != binding_raw
+            or item["identity"] != provider["original_binding_identity"]
+            or item["complete_readback"] != {"raw": item["raw"], "identity": item["identity"]}
+            or set(args) != {"repository_full_name", "branch", "path", "message", "content"}
+            or args["repository_full_name"] != REPO or args["branch"] != BRANCH or args["path"] != path
+            or args["content"].encode() != binding_raw or response.get("isError") is not False
+            or response["structuredContent"] != {"commit_sha": provider["original_binding_commit"]}):
+        raise RuntimeError("Original nine-eleven actual create-only request/success/full bytes differ")
+    commit = item["original_creation_commit"]
+    files = commit.get("files", [])
+    if (commit.get("sha") != provider["original_binding_commit"] or len(commit.get("parents", [])) != 1
+            or len(files) != 1 or files[0].get("filename") != path or files[0].get("status") != "added"
+            or files[0].get("sha") != provider["original_binding_identity"]["git_blob"]):
+        raise RuntimeError("Original nine-eleven creation is not the exact sole added source file")
+    block = custody["admission"]
+    if (block["schema"] != "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1" or block["repository"] != REPO
+            or type(block["run_id"]) is not str or block["run_id"] != provider["original_run_id"]
+            or block["run_attempt"] != 1 or block["head"] != provider["original_head"]
+            or block["manifest"] != provider["original_manifest"] or len(block["entries"]) != 5):
+        raise RuntimeError("Original NINE_ELEVEN raw string-run admission differs")
+    admitted = block["entries"][original_index - 1]
+    authority = entry["creation_authority"]
+    expected_request = {"repository_full_name": REPO, "branch": BRANCH, "path": path,
+                        "content_identity": provider["original_binding_identity"], "sha_argument_supplied": False}
+    if (admitted["source_git_blob"] != provider["source"]["git_blob"]
+            or admitted != authority["original_connector_record"]
+            or admitted["tool"] != "mcp__codex_apps__github_create_file" or admitted["request"] != expected_request
+            or admitted["response_disposition"] != "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+            or admitted["response"] != {"commit_sha": provider["original_binding_commit"]}
+            or authority["commit"] != provider["original_binding_commit"]
+            or authority["single_added_file_commit_verified"] is not True
+            or authority["creation_method_authority"] != "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE"
+            or authority["HTTP_status_not_exposed_by_connector"] is not True):
+        raise RuntimeError("Original NINE_ELEVEN admission lacks its actual create-only success authority")
+    body = owner["body"]
+    checked(body.encode(), provider["original_owner_body"], "Original nine-eleven full owner body")
+    begin, end = "<!-- FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->", "<!-- /FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->"
+    if (owner["id"] != 8211901373 or provider["original_owner_body"] != custody["original_owner_body"]
+            or body.count(begin) != 1 or body.count(end) != 1):
+        raise RuntimeError("Original nine-eleven full parsed owner admission is not unique")
+    start, stop = body.index(begin) + len(begin), body.index(end)
+    if start >= stop or json.loads(body[start:stop].strip()) != block:
+        raise RuntimeError("Original nine-eleven owner raw admission JSON differs")
+    gate = custody["run"]["metadata"]
+    if (type(gate["run_id"]) is not int or gate["run_id"] != int(provider["original_run_id"])
+            or gate["head"] != provider["original_head"] or gate["workflow_id"] != provider["original_workflow_id"]
+            or gate["job_id"] != provider["original_job_id"]
+            or gate["probe_artifact"] != binding["probe_artifact"]
+            or gate["initial_context_artifact"] != binding["initial_context_artifact"]
+            or custody["run"]["reviewed_controller_dominance"] is not True
+            or custody["run"]["probe"]["id"] != gate["probe_artifact"]
+            or custody["run"]["context"]["id"] != gate["initial_context_artifact"]
+            or custody["run"]["run"]["id"] != gate["run_id"]
+            or custody["run"]["run"]["head_sha"] != gate["head"]
+            or custody["run"]["job"]["id"] != gate["job_id"]):
+        raise RuntimeError("Original nine-eleven recorded pre-entry identifiers differ")
+    if (terminal["schema"] != "P196_ORIGINAL_RUN_TERMINAL_METADATA_V1"
+            or terminal["job_log_endpoint_reads"] != 1):
+        raise RuntimeError("Original nine-eleven parsed terminal metadata schema or endpoint-read count differs")
+    run, jobs, artifacts = terminal["run"], terminal["jobs"], terminal["artifacts"]
+    if (type(run["id"]) is not int or run["id"] != int(provider["original_run_id"])
+            or run["head_sha"] != provider["original_head"] or run["run_attempt"] != 1
+            or run["workflow_id"] != binding["workflow_id"] or run["path"] != binding["workflow_path"]
+            or run["head_branch"] != BRANCH or run["status"] != "completed" or run["conclusion"] != "failure"
+            or jobs["total_count"] != 1 or len(jobs["jobs"]) != 1
+            or jobs["jobs"][0]["id"] != provider["original_job_id"]
+            or jobs["jobs"][0]["run_id"] != int(provider["original_run_id"])
+            or jobs["jobs"][0]["name"] != binding["job_name"]
+            or jobs["jobs"][0]["status"] != "completed" or jobs["jobs"][0]["conclusion"] != "failure"):
+        raise RuntimeError("Original NINE_ELEVEN completed run/sole job qualification differs")
+    for binding_key, suffix in (("probe_artifact", "audit-probe"),
+                                ("initial_context_artifact", "initial-context-metadata")):
+        found = [v for v in artifacts["artifacts"] if v["id"] == binding[binding_key]]
+        if len(found) != 1:
+            raise RuntimeError("Original NINE_ELEVEN stage witness metadata is not unique")
+        marker = found[0]
+        if (marker["name"] != "ffba-head13-nine-eleven-five-source-repair-artifact-only-" + provider["original_run_id"] + "-" + suffix
+                or marker["expired"] is not False or type(marker["workflow_run"]["id"]) is not int
+                or marker["workflow_run"]["id"] != int(provider["original_run_id"])
+                or marker["workflow_run"]["head_sha"] != provider["original_head"]):
+            raise RuntimeError("Original NINE_ELEVEN probe/context stage witness differs")
+    if (adoption["schema"] != "P196_ROOT_ORIGINAL_NATIVE_ADOPTION_V1" or adoption["status"] != "CLOSED"
+            or adoption["repository"] != REPO or type(adoption["run_id"]) is not int
+            or adoption["run_id"] != int(provider["original_run_id"])
+            or adoption["job_id"] != provider["original_job_id"] or adoption["run_attempt"] != 1
+            or adoption["head"] != provider["original_head"] or adoption["workflow_id"] != provider["original_workflow_id"]
+            or adoption["manifest"] != provider["original_manifest"]
+            or adoption["controller"] != provider["original_controller"]
+            or adoption["creation_custody"] != provider["root_creation_custody"]
+            or adoption["original_owner_complete_readback"] != provider["original_owner_response"]
+            or adoption["original_owner_body"] != provider["original_owner_body"]
+            or adoption["TERMINAL_METADATA"] != provider["original_terminal_metadata"]
+            or len(adoption["checks"]) != 206 or adoption["comparison_count"] != 206
+            or not all(c["pass"] is True for c in adoption["checks"])
+            or adoption["findings"] != [] or adoption["original_log_endpoint_reads"] != 1
+            or adoption["native_accepted_sources"] != 4 or adoption["verified_public_audits"] != 7
+            or adoption["initial_copied_providers"] != 319 or adoption["usable_providers"] != 323
+            or adoption["copied_source_compiles"] != 0 or adoption["copied_source_replays"] != 0
+            or adoption["runner_repository_mutations"] != 0 or adoption["frames"] != 111
+            or adoption["unique_payloads"] != 60 or adoption["omissions"] != []
+            or len(adoption["outcomes"]) != 5
+            or [v["source"] for v in adoption["outcomes"]] != [v["source_identity"] for v in rows]
+            or [v["status"] for v in adoption["outcomes"]] != [
+                "COMPILE_OR_INLINE_AUDIT_REJECTED", PASS, PASS, PASS, PASS]
+            or adoption["outcomes"][0]["object"] is not None):
+        raise RuntimeError("Original nine-eleven exact four-PASS one-rejection Root adoption differs")
+    adopted = adoption["outcomes"][original_index - 1]
+    if (adopted["module"] != provider["module"] or adopted["source"] != provider["source"]
+            or adopted["object"] != provider["object"] or adopted["receipt"] != provider["receipt"]
+            or adopted["verified_public_audits"] != provider["recorded_audit_reports"]
+            or adopted["binding"] != provider["original_binding_identity"]
+            or adopted["original_creation_commit"] != provider["original_binding_commit"]
+            or set(adopted["stages"]) != {"compile", "official_checker", "imported_axiom_audit"}):
+        raise RuntimeError("Original adopted nine-eleven module/object/current authority differs")
+    for name, stage in receipt["stages"].items():
+        compact = {k: stage[k] for k in ("exit_code", "elapsed_seconds")}
+        compact.update(stdout=stage["stdout_identity"], stderr=stage["stderr_identity"])
+        if adopted["stages"][name] != compact:
+            raise RuntimeError("Original nine-eleven adopted complete stage/stream identities differ")
+    for carrier in (receipt["compile_carrier"], receipt["final_carrier"]):
+        found = [v for v in artifacts["artifacts"] if v["id"] == carrier["artifact_id"]]
+        if len(found) != 1:
+            raise RuntimeError("Original NINE_ELEVEN module carrier metadata is not unique")
+        artifact = found[0]
+        if (artifact["name"] != carrier["artifact_name"] or artifact["expired"] is not False
+                or type(artifact["workflow_run"]["id"]) is not int
+                or artifact["workflow_run"]["id"] != int(provider["original_run_id"])
+                or artifact["workflow_run"]["head_sha"] != provider["original_head"]
+                or artifact["size_in_bytes"] != carrier["outer_archive"]["bytes"]
+                or artifact["digest"] != "sha256:" + carrier["outer_archive"]["sha256"]
+                or type(carrier["run"]) is not str or carrier["run"] != provider["original_run_id"]
+                or carrier["head"] != provider["original_head"] or carrier["immutable_overwrite"] is not False
+                or carrier["transport"]["exit_code"] != 0 or carrier["transport"]["wall_timeout"]):
+            raise RuntimeError("Original NINE_ELEVEN immutable carrier metadata differs")
+    old_context, _ = pinned_json(original_manifest["provider_catalog"], "Original nine-eleven copied319 context")
+    copied_rows = old_context["accepted_pairs"] + old_context["compiled_proof_providers"]
+    copied = {p["module"]: p for p in copied_rows}
+    current = {p["module"]: p for p in PROVIDERS["accepted_pairs"] + PROVIDERS["compiled_proof_providers"]}
+    if (old_context["count"] != 319 or len(copied) != 319 or len(copied_rows) != 319
+            or any(current.get(p["module"]) != p for p in copied_rows)
+            or any(m not in copied for m in provider["imports"])):
+        raise RuntimeError("Original nine-eleven full copied319 source/object context was not preserved")
+    plan, resolved = [], []
+    for module in provider["imports"]:
+        dep = copied[module]
+        row = {"kind": "COPIED_EXACT_PROVIDER", "module": module, "source": dep["source"], "object": dep["object"]}
+        plan.append(row)
+        resolved.append({**row, "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"})
+    if (binding["direct_project_dependency_plan"] != plan
+            or entry["resolved_project_providers_before_entry"] != resolved
+            or receipt["schema"] != "FFBA_ROOT361_ORIGINAL_TARGET_V1"
+            or receipt["source_catalog_index"] != original_index - 1
+            or receipt["source_catalog"] != original_manifest["source_catalog"]):
+        raise RuntimeError("Original nine-eleven V2 exact copied-parent receipt/object resolution differs")
+    script = receipt["imported_audit_source_utf8"]
+    if script != provider["imported_audit_source_utf8"]:
+        raise RuntimeError("Original NINE_ELEVEN imported audit text differs")
+    checked(script.encode(), provider["imported_audit_source_identity"], "Original imported audit source")
+    if (runtime["schema"] != "FFBA_DERIVED_ORIGINAL_RUNTIME_INTEGRITY_PAIR_V1"
+            or runtime["receipt"] != provider["receipt"] or runtime["unchanged"] is not True
+            or runtime["before"] != receipt["runtime_integrity_before"] or runtime["after"] != receipt["runtime_integrity_after"]
+            or runtime["before"] != runtime["after"]
+            or runtime["before"]["checker_identity"] != provider["original_checker_identity"]):
+        raise RuntimeError("Original NINE_ELEVEN runtime view differs from its complete original receipt")
+    write_json("owned-original-pass/" + provider["source"]["git_blob"] + "-copy-route.json", route)
+    return runtime["before"]["checker_identity"]
+
+
+def validate_owned_receipt(provider):
+    allowed_originals = {
+        "edcce14e0af076c2d5d8c876a9251729c6516537": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyFiveTwelveForced",
+            "b594bbac49a92e83f804256318dbc9b1b7cc0474",
+            18364151962,
+            "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseSixtyFiveTwelveForced.phase64_phase68_forced_twelve",
+                "UniformCapLeftTailDynamics.PhaseSixtyFiveTwelveForced.phase61_high_head_cases",
+                "UniformCapLeftTailDynamics.PhaseSixtyFiveTwelveForced.phase61_eighteen_state_eight_impossible",
+                "UniformCapLeftTailDynamics.PhaseSixtyFiveTwelveForced.phase61_phase64_returning_trace"
+            ]
+        ],
+        "d94580f2fe56d20132962fc08a72745f004ffe13": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenFollowingPositive",
+            "f424692b229163106e6b39078617dd1586fa64d2",
+            18364383083,
+            "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseFiftyThreeSeventeenFollowingPositive.phase53_seventeen_following_zero_impossible",
+                "UniformCapLeftTailDynamics.PhaseFiftyThreeSeventeenFollowingPositive.phase53_seventeen_following_positive"
+            ]
+        ],
+        "6fed135d1314f574562b7ccf6e09a63568a85221": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenLateRecurrence",
+            "d3fe8156431a3eb6392b9924c3295503099d7c98",
+            18362839768,
+            "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseFiftyThreeSeventeenLateRecurrence.phase53_seventeen_positive_late_recurrence"
+            ]
+        ],
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenFourRowRecurrence",
+            "3c12b9e0a3c3d2dfc78fb44babce1e16670f9084",
+            18364292334,
+            "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseFiftyThreeSeventeenFourRowRecurrence.phase53_seventeen_recurrence_third_zero",
+                "UniformCapLeftTailDynamics.PhaseFiftyThreeSeventeenFourRowRecurrence.phase53_seventeen_four_row_recurrence"
+            ]
+        ],
+        "3a45701c54ebb8201a4501f3983a273109fb53cd": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenSecondPositive",
+            "64f059f5e5f27efcafff4a160c5fd336f4fa5c69",
+            18364587714,
+            "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseFiftyThreeSeventeenSecondPositive.phase53_seventeen_recurrence_second_positive",
+                "UniformCapLeftTailDynamics.PhaseFiftyThreeSeventeenSecondPositive.phase53_seventeen_two_row_recurrence"
+            ]
+        ],
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenStateThree",
+            "648ee7f9ef2e30355d4ae493d93306d0f11fd2f4",
+            18363827867,
+            "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseSixtyOneThirteenStateThree.phase61_thirteen_state_three_reverse_one_impossible",
+                "UniformCapLeftTailDynamics.PhaseSixtyOneThirteenStateThree.phase61_thirteen_state_three_reverse_zero"
+            ]
+        ]
+    }
+    allowed_originals.update({
+        "a374e33c8388147f47f32129a546e54163b4c873": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyNineSeventyFiveCollar",
+            "de61e12db2cd11e1e3847436cc4ad74d75807963",
+            18369449559,
+            "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseSixtyNineSeventyFiveCollar.phase69_phase75_returning_trace",
+                "UniformCapLeftTailDynamics.PhaseSixtyNineSeventyFiveCollar.phase69_state_seven_head_cases",
+                "UniformCapLeftTailDynamics.PhaseSixtyNineSeventyFiveCollar.phase65_phase75_tail_restriction"
+            ]
+        ],
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyThreeEightFutureRows",
+            "f16884c1d3a3b3cd4b52643383b1162c02053dd9",
+            18376355259,
+            "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseSixtyThreeEightFutureRows.phase63_eight_existing_future_rows",
+                "UniformCapLeftTailDynamics.PhaseSixtyThreeEightFutureRows.phase63_eight_future_rows"
+            ]
+        ]
+    })
+    allowed_originals.update({
+        "eb39640d04a0918135fbc1d82389f1fba92dd109": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFourNineFollowingRows",
+            "0e294cbf605cee4e32fca439893e44981f5db118",
+            18381351164,
+            "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseFiftyFourNineFollowingRows.phase54_56_58_nine_following_rows"
+            ]
+        ],
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtySixtyTwoNineImageObstruction",
+            "6f690f8b9dc53010a6c8a3a1db6a41dc2fd31622",
+            18380299768,
+            "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseSixtySixtyTwoNineImageObstruction.phase60_phase62_nine_image_positive_impossible"
+            ]
+        ],
+        "89e95cff67fb524738997c174733d2666ea25b79": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFourFollowingNineEleven",
+            "5ff87fa8b38d7ca7fad89b7a6c233111049e3904",
+            18381046217,
+            "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseFiftyFourFollowingNineEleven.phase54_phase56_state_zero_positive_heads",
+                "UniformCapLeftTailDynamics.PhaseFiftyFourFollowingNineEleven.phase60_twelve_zero_reverse_impossible",
+                "UniformCapLeftTailDynamics.PhaseFiftyFourFollowingNineEleven.phase58_one_phase60_forces_eleven"
+            ]
+        ],
+        "0eb4271719492802d0a05c5959af91a69dd622fb": [
+            "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtySixtySixElevenNines",
+            "809d0404ced5771d9cac63835253bba0247c68a3",
+            18381515193,
+            "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            [
+                "UniformCapLeftTailDynamics.PhaseSixtySixtySixElevenNines.phase60_phase66_eleven_forces_nine",
+                "UniformCapLeftTailDynamics.PhaseSixtySixtySixElevenNines.state_nine_nine_tail"
+            ]
+        ]
+    })
+    expected = allowed_originals.get(provider["source"]["git_blob"])
+    binding = (provider["module"], provider["receipt"]["git_blob"],
+               provider["compile_artifact"]["artifact_id"])
+    if expected is None or binding != tuple(expected[:3]):
+        raise RuntimeError("Only the twelve exact original FULL PASS copied providers are permitted")
+    receipt, _ = pinned_json(provider["receipt"], "Exact original complete PASS receipt")
+    runtime, _ = pinned_json(provider["runtime_receipt"], "Exact original runtime receipt")
+    if receipt["schema"] != expected[3] or provider["receipt_schema"] != expected[3] or receipt["module"] != provider["module"]:
+        raise RuntimeError("Original PASS schema or module differs")
+    if (receipt["status"] != PASS or receipt["verification_status"] != PASS or receipt["invocations"] != 1
+            or receipt["source_entry_claim_created"] is not True
+            or receipt["compile_preserved_before_checker"] is not True
+            or receipt["provider_source_objects_unchanged"] is not True
+            or receipt["accepted_provider_compiles"] != 0 or receipt["accepted_provider_replays"] != 0):
+        raise RuntimeError("Original provider lacks complete immutable three-gate PASS")
+    for key, expected_identity in (("source", provider["source"]), ("source_after", provider["source"]),
+                          ("object", provider["object"]), ("input_manifest", provider["original_manifest"])):
+        identity_fields_match(receipt[key], expected_identity, "Original provider " + key)
+    if receipt["imports"] != provider["imports"] or receipt["source_commit"] != provider["original_head"]:
+        raise RuntimeError("Original provider imports or head differ")
+    original_checker = (validate_nine_eleven_owned_entry(provider, receipt, runtime)
+                        if provider["origin_kind"] == "FRESH_NINE_ELEVEN_V2_ROOT_FILE_ORIGINAL_ENTRY"
+                        else validate_next5_owned_entry(provider, receipt, runtime)
+                        if provider["origin_kind"] == "FRESH_NEXT5_V2_ROOT_FILE_ORIGINAL_ENTRY"
+                        else validate_repair3_owned_entry(provider, receipt, runtime)
+                        if provider["origin_kind"] == "FRESH_REPAIR3_V2_ROOT_FILE_ORIGINAL_ENTRY"
+                        else validate_root_file_owned_entry(provider, receipt, runtime))
+    for key in ("runtime_integrity_before", "runtime_integrity_after"):
+        bound = receipt[key]
+        if (bound["status"] != "EXACT" or bound["standard_object_count"] != 1471
+                or bound["standard_catalog"] != M["standard_object_catalog"]
+                or bound["lean_sha256"] != PINNED_RUNTIME["lean_binary_sha256"]
+                or bound["checker_identity"] != original_checker):
+            raise RuntimeError("Original provider runtime integrity is incomplete")
+    versions = receipt["object_versions"]
+    if not versions or versions[0]["stage"] != "compile":
+        raise RuntimeError("Original compiled object capture is absent")
+    for version in versions:
+        identity_fields_match(version["identity"], provider["object"], "Captured original object")
+    if set(receipt["stages"]) != {"compile", "official_checker", "imported_axiom_audit"}:
+        raise RuntimeError("Original provider stages are incomplete")
+    streams, outputs = {}, {}
+    for key, stage in receipt["stages"].items():
+        if (stage["exit_code"] != 0 or stage["wall_timeout"] or stage["status"] != "COLLECTED"
+                or stage["process_created"] is not True):
+            raise RuntimeError("Original provider stage failed: " + key)
+        output = dict(stage)
+        for stream in ("stdout", "stderr"):
+            pin = stage[stream + "_identity"]
+            if pin["git_blob"] not in streams:
+                raw = blob(pin["git_blob"])
+                checked(raw, pin, "Original stage " + stream)
+                streams[pin["git_blob"]] = raw.decode()
+            output[stream] = streams[pin["git_blob"]]
+        outputs[key] = output
+    if "replaying " + provider["module"] not in outputs["official_checker"]["stdout"]:
+        raise RuntimeError("Original checker module output differs")
+    inline_names = provider["exact_ordered_audit_names"]
+    inline_reports = provider["recorded_audit_reports"]
+    imported_names, imported_reports = inline_names, inline_reports
+    if (inline_names != expected[4]
+            or provider["exact_ordered_imported_audit_names"] != inline_names
+            or provider["recorded_imported_audit_reports"] != inline_reports
+            or provider["verification_scope"] != "PUBLIC_THEOREM_AUDITS"
+            or receipt["verification_scope"] != "PUBLIC_THEOREM_AUDITS"
+            or receipt["expected_public_theorem_audits"] != len(inline_names)
+            or receipt["expected_imported_axiom_reports"] != len(inline_names)
+            or receipt["expected_existing_api_type_checks"] != []
+            or receipt["transport_status"] != "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"):
+        raise RuntimeError("Exact original actual17 public inline/imported audit scope differs")
+    checked(receipt["exact_source_utf8"].encode(), provider["source"], "Exact original actual17 source bytes")
+    for key, stage, names, reports in (
+            ("inline_axiom_audit", "compile", inline_names, inline_reports),
+            ("imported_axiom_audit", "imported_axiom_audit", imported_names, imported_reports)):
+        audit = receipt[key]
+        actual = audit_output(outputs[stage], names)
+        if (audit["passed"] is not True or not actual["passed"]
+                or actual["reports"] != reports or audit["reports"] != actual["reports"]
+                or audit["expected"] != names):
+            raise RuntimeError("Original ordered provider audits differ")
+        validate_old_audit(actual["reports"], names)
+    carrier, donor = receipt["compile_carrier"], provider["compile_artifact"]
+    if (carrier["artifact_id"] != donor["artifact_id"] or carrier["artifact_name"] != donor["artifact_name"]
+            or str(carrier["run"]) != str(donor["run"]) or carrier["head"] != donor["head"]
+            or carrier["outer_archive"] != donor["outer_archive"] or carrier["package"] != donor["inner_archive"]
+            or carrier["package_member"] != donor["inner_archive_member_suffix"]):
+        raise RuntimeError("Original emitted-object carrier differs")
+    write_json("owned-original-pass/" + provider["source"]["git_blob"] + "-final-receipt.json", receipt)
+    write_json("owned-original-pass/" + provider["source"]["git_blob"] + "-runtime-receipt.json", runtime)
+    return receipt
+
+def hydrate_providers():
+    archives = {}
+    restoration = []
+    try:
+        for donor in PROVIDERS["donors"]:
+            outer_path = download_exact_donor(donor)
+            with zipfile.ZipFile(outer_path) as outer:
+                if donor["kind"] == "ACTIONS_OUTER_ZIP_CONTAINING_INNER_PROVIDER_ZIP":
+                    inner_path = ROOT / ("inner-" + donor["donor_id"] + ".zip")
+                    unique_zip_member(outer, donor["inner_archive_member_suffix"], donor["inner_archive"], inner_path)
+                    archives[donor["donor_id"]] = zipfile.ZipFile(inner_path)
+                elif donor["kind"] == "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ":
+                    inner_path = ROOT / ("inner-" + donor["donor_id"] + ".tar.gz")
+                    unique_zip_member(outer, donor["inner_archive_member_suffix"], donor["inner_archive"], inner_path)
+                    archives[donor["donor_id"]] = tarfile.open(inner_path, "r:gz")
+                else:
+                    raise RuntimeError("Unsupported immutable original donor")
+        for provider in PROVIDERS["accepted_pairs"]:
+            archive = archives[provider["donor_id"]]
+            source = unique_zip_member(archive, provider["source_member_suffix"], provider["source"])
+            obj = unique_zip_member(archive, provider["object_member_suffix"], provider["object"])
+            restoration.append(install_provider(
+                provider["module"], source, obj, provider["source"], provider["object"], provider["imports"],
+                {"kind": "UNCHANGED_ACCEPTED_PAIR", "authority": provider["accepted_authority"],
+                 "donor_id": provider["donor_id"], "no_compile": True, "no_replay": True}))
+        for provider in PROVIDERS["compiled_proof_providers"]:
+            receipt = validate_owned_receipt(provider)
+            source, obj = original_compile_payload(provider, receipt, archives[provider["donor_id"]])
+            restoration.append(install_provider(
+                provider["module"], source, obj, provider["source"], provider["object"], provider["imports"],
+                {"kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+                 "receipt": provider["receipt"], "runtime_receipt": provider["runtime_receipt"],
+                 "literal_recorded_status": provider["recorded_status"],
+                 "compile_artifact": provider["compile_artifact"],
+                 "official_checker_claim": provider["official_checker_claim"],
+                 "verification_scope": provider.get("verification_scope", "PUBLIC_THEOREM_AUDITS"),
+                 "source_inline_audit_count": len(provider["exact_ordered_audit_names"]),
+                 "imported_api_type_checks": provider.get("imported_type_check_names", []),
+                 "no_compile": True, "no_replay": True}))
+    finally:
+        for archive in archives.values():
+            archive.close()
+    if len(PROVIDER_PINS) != 323 or len(INITIAL_PROVIDER_MODULES) != 323:
+        raise RuntimeError("Exact323 accepted/original-PASS copy-only context is incomplete")
+    assert_provider_integrity()
+    write_json("provider_context_index.json", {
+        "schema": "FFBA_HEAD17_HEAD13_RESTORED_PROVIDER_CONTEXT_V1",
+        "accepted": 311, "owned_actual_PASS": 12, "native_inline_only": 0, "installed": restoration,
+        "excluded_cache_pairs": "Every cache member outside the exact311 accepted descriptors.",
+        "accepted_compiles": 0, "accepted_replays": 0,
+        "owned_provider_compiles": 0, "owned_provider_replays": 0,
+        "native_inline_provider_compiles": 0, "native_inline_provider_replays": 0,
+    })
+    return restoration
+
+
+def build_imported_audit(target):
+    canonical = target["verification_scope"] == "EXISTING_CANONICAL_SOURCE_VALIDATION"
+    bindings = target["imported_api_bindings"] if canonical else target["audit_bindings"]
+    if len(bindings) != target["expected_imported_audit_count"]:
+        raise RuntimeError("Imported audit binding count changed")
+    if canonical and (target["audit_bindings"] or target["expected_audit_count"] != 0):
+        raise RuntimeError("Canonical source inline audits must remain zero")
+    lines = ["import " + target["module"]]
+    if any(b["declaration_visibility"] == "private" for b in bindings):
+        lines += ["import Lean.Elab.Print", "import Lean.PrivateName"]
+    lines.append("")
+    for binding in bindings:
+        user = binding["user_qualified_name"]
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*", user):
+            raise RuntimeError("Unsupported literal audit identifier")
+        if binding["declaration_visibility"] == "private":
+            if canonical:
+                raise RuntimeError("Canonical API audit must be an explicit public declaration")
+            construction = binding["name_construction"]
+            if (construction["api"] != "Lean.mkPrivateNameCore"
+                    or construction["main_module"] != target["module"]
+                    or construction["private_prefix_numeric_component"] != 0
+                    or construction["user_name"] != user):
+                raise RuntimeError("Changed private-name construction")
+            expected = "_private." + target["module"] + ".0." + user
+            command = binding["imported_command_name"]
+            if not re.fullmatch(r"ffbaWholeCPrivateAudit[0-9]+_[0-9]+", command):
+                raise RuntimeError("Invalid private audit command")
+
+            lines += ['macro "' + command + '" : command => do',
+                      "  let id := Lean.mkIdent (Lean.mkPrivateNameCore `" + target["module"] + " `" + user + ")",
+                      "  `(#print axioms $id:ident)", command, ""]
+        elif binding["declaration_visibility"] == "public":
+            expected = user
+            if canonical:
+                if binding["type_check_command"] != "#check @" + expected:
+                    raise RuntimeError("Changed canonical imported type check")
+                lines.append("#check @" + expected)
+            lines += ["#print axioms " + expected, ""]
+        else:
+            raise RuntimeError("Unresolved audit visibility")
+        if binding["qualified_name"] != expected:
+            raise RuntimeError("Changed resolved audit name")
+    text = "\n".join(lines)
+    if text != target["imported_audit_source_utf8"]:
+        raise RuntimeError("Imported audit differs from the reviewed literal template")
+    checked(text.encode(), target["imported_audit_source_identity"], "Pinned imported audit")
+    if [b["qualified_name"] for b in bindings] != target["exact_ordered_imported_audit_names"]:
+        raise RuntimeError("Resolved imported audit ordering changed")
+    if canonical and target["imported_type_check_names"] != target["exact_ordered_imported_audit_names"]:
+        raise RuntimeError("Canonical imported type checks differ from axiom endpoints")
+    return text
+
+
+class EntryBudgetReached(RuntimeError):
+    pass
+
+def configure_deadline():
+    global JOB_DEADLINE, ENTRY_CUTOFF, ACTUAL_JOB
+    jobs = api("/actions/runs/" + RUN + "/attempts/1/jobs?per_page=100")
+    matches = [j for j in jobs["jobs"] if j["name"] == M["workflow_job_name"]]
+    if len(matches) != 1 or not matches[0].get("started_at") or matches[0]["head_sha"] != HEAD:
+        raise RuntimeError("Cannot bind the actual current job start")
+    ACTUAL_JOB = matches[0]
+    start = datetime.datetime.fromisoformat(ACTUAL_JOB["started_at"].replace("Z", "+00:00")).timestamp()
+    if M["cohort_budget_seconds"] != 19800 or M["job_timeout_seconds"] != 21600:
+        raise RuntimeError("Changed reviewed job and cohort wall budgets")
+    JOB_DEADLINE = start + M["cohort_budget_seconds"]
+    upload = M["preservation"]["transport_seconds"] + 110
+    final_reserve = upload + 300
+    target_reserve = 3 * 1200 + 2 * upload + 120 + 120
+    ENTRY_CUTOFF = JOB_DEADLINE - target_reserve - final_reserve
+    write_json("deadline.json", {
+        "actual_job": ACTUAL_JOB["id"], "job_started_at": ACTUAL_JOB["started_at"],
+        "cohort_deadline_epoch": JOB_DEADLINE, "source_entry_cutoff_epoch": ENTRY_CUTOFF,
+        "target_reserve_seconds": target_reserve, "final_reserve_seconds": final_reserve,
+        "per_native_process_seconds": 1200, "repository_publication_processes": 0,
+        "root_binding_wait_seconds": 600, "root_binding_max_polls": 20,
+        "per_metadata_transaction_seconds": 120,
+    })
+
+
+def require_entry_budget():
+    network_allowed()
+    if (STOP_SIGNAL is not None or time.time() >= ENTRY_CUTOFF
+            or API_REQUESTS + 150 > 750):
+        raise EntryBudgetReached("No source entry: insufficient complete-target and final-preservation budget")
+
+
+def preflight():
+    global CATALOG, PROVIDERS, TARGETS, STANDARD_FILES
+    if (os.environ.get("GITHUB_EVENT_NAME") != "push"
+            or os.environ.get("GITHUB_RUN_ATTEMPT") != "1"
+            or os.environ.get("GITHUB_REPOSITORY") != REPO
+            or os.environ.get("GITHUB_REF_NAME") != BRANCH):
+        raise RuntimeError("Only the exact original main ACTIVATE push is permitted")
+    if M["schema"] != "FFBA_PADDED_ARTIFACT_ONLY_MANIFEST_V1" or M["status"] != "ROOT_FROZEN_FOR_ONE_EXECUTION":
+        raise RuntimeError("Manifest is not the exact frozen authorization")
+    if (M["repository"] != REPO or M["branch"] != BRANCH or M["prefix"] != PREFIX
+            or M["owner_anchor"] != OWNER_ANCHOR or M["claim_marker"] != CLAIM_MARKER):
+        raise RuntimeError("Manifest ownership boundary differs")
+    if M["runtime"] != PINNED_RUNTIME or M["checker"] != PINNED_CHECKER or M["limits"] != PINNED_LIMITS:
+        raise RuntimeError("Original runtime/checker/limit semantics changed")
+    if M["allowed_axioms"] != ["propext", "Classical.choice", "Quot.sound"]:
+        raise RuntimeError("Changed exact axiom allowlist")
+    if (M["publication_transport"] != "OFFICIAL_IMMUTABLE_ARTIFACTS_ONLY_NO_REPOSITORY_MUTATIONS"
+            or M["repository_api_mutations"] != 0 or M["maximum_artifacts"] != 16
+            or M["root_binding_policy"] != "ROOT_CONNECTOR_CREATE_ONLY_FILE_ACTUAL_RUN_ATTEMPT_HEAD_JOB_MANIFEST_SOURCE"
+            or M["root_binding_wait_seconds"] != 600 or M["root_binding_max_polls"] != 20):
+        raise RuntimeError("Read-only source-entry/preservation policy differs")
+    if (M["unentered_original_admissions"] != [] or tuple(M["excluded_prior_source_ids"]) != EXCLUDED_PRIOR_SOURCES
+            or M["global_source_entry_prefix"] != GLOBAL_ENTRY_PREFIX
+            or M["prior_source_current_disposition"] != "SIX_FRESH_C9_RIGHT_JOINT_RAW_SOURCES_ONE_SELECTED_EDGE_ALL_ORIGINAL_BINDINGS_HELD_NO_ACCEPTED_REPLAY"):
+        raise RuntimeError("Excluded prior sources must not be admitted to this cohort")
+    checked(Path(__file__).read_bytes(), M["controller_identity"], "Reviewed controller")
+    checked(Path(__file__).with_name("entry.js").read_bytes(), M["launcher_identity"], "Reviewed Node launcher")
+    checked(Path(__file__).with_name("action.yml").read_bytes(), M["action_identity"], "Reviewed local action")
+    if M["preservation"] != {"retention_days": 90, "retire_owned_branch": False,
+                             "transport_seconds": 600, "upload_overwrite": False}:
+        raise RuntimeError("Changed finite original artifact-preservation semantics")
+    read_only_diagnostic_preflight()
+    activation_raw = Path(__file__).with_name("ACTIVATE.json").read_bytes()
+    activation = json.loads(activation_raw)
+    if activation["schema"] != "FFBA_PADDED_ARTIFACT_ONLY_ACTIVATE_ONLY_V1":
+        raise RuntimeError("Wrong separate activation record")
+    for key in ("manifest", "controller"):
+        if not isinstance(activation[key], dict) or set(activation[key]) != {"bytes", "sha256", "git_blob"}:
+            raise RuntimeError("Activation needs a complete exact identity")
+    checked(MANIFEST_PATH.read_bytes(), activation["manifest"], "Exact activated manifest")
+    checked(Path(__file__).read_bytes(), activation["controller"], "Exact activated controller")
+    if tuple(activation["source_git_blobs"]) != TARGET_SOURCES or activation["owner_anchor"] != OWNER_ANCHOR:
+        raise RuntimeError("Wrong activated source or owner")
+    if not re.fullmatch(r"[0-9a-f]{40}", activation["staging_commit"]):
+        raise RuntimeError("Missing exact immutable staging parent")
+    head_info = api("/commits/" + HEAD)
+    files = head_info.get("files", [])
+    if ([p["sha"] for p in head_info["parents"]] != [activation["staging_commit"]]
+            or len(files) != 1 or files[0]["filename"] != ACTIVATION_PATH
+            or files[0]["status"] != "added" or files[0]["sha"] != ident(activation_raw)["git_blob"]):
+        raise RuntimeError("Activation must be the exact one-file child of its staging parent")
+    write_json("activation.json", {"activation": activation, "identity": ident(activation_raw),
+                                 "commit": HEAD, "staging_parent": activation["staging_commit"]})
+    live_claim()
+    manifest_identity = ident(MANIFEST_PATH.read_bytes())
+    CATALOG, catalog_bytes = pinned_json(M["source_catalog"], "Exact six-source C9 right joint raw catalog")
+    PROVIDERS, provider_bytes = pinned_json(M["provider_catalog"], "Exact323 copied-provider catalog")
+    if CATALOG["schema"] != "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1":
+        raise RuntimeError("Wrong source catalog schema")
+    TARGETS = CATALOG["sources"]
+    if len(TARGETS) != 6 or len(TARGET_SPECS) != 6:
+        raise RuntimeError("Exactly six fresh sources with the sole target6-to-target5 dependency are selected")
+    accepted = PROVIDERS["accepted_pairs"]
+    owned = PROVIDERS["compiled_proof_providers"]
+    if (PROVIDERS["schema"] != "FFBA_PADDED_ARTIFACT_ONLY_PROVIDER_CATALOG_V1"
+            or len(accepted) != 311 or len(owned) != 12 or PROVIDERS["count"] != 323
+            or PROVIDERS["native_inline_providers"] != [] or len(PROVIDERS["donors"]) != 13
+            or PROVIDERS["donors"][0]["artifact_id"] != 18295121708
+            or PROVIDERS["donors"][0]["donor_id"] != "repair01cache471"
+            or PROVIDERS["donors"][0]["kind"] != "ACTIONS_OUTER_ZIP_CONTAINING_INNER_PROVIDER_ZIP"):
+        raise RuntimeError("Only exact311 accepted pairs, twelve original FULL PASS copies and thirteen original donors are permitted")
+    expected_owned = [
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyFiveTwelveForced",
+            "source": {
+                "bytes": 53856,
+                "git_blob": "edcce14e0af076c2d5d8c876a9251729c6516537",
+                "sha256": "48bcbbbae2ee43e22a1e738f372f4e9144ce8db37331cdd745c5feac03beed2d"
+            },
+            "object": {
+                "bytes": 3749080,
+                "git_blob": "6e4db4ea77f33049f546757fc0c5e77bfa1ac8f8",
+                "sha256": "a35b193c1f9a1bbecd19d9787c9f3935ae6f28456c6a9416d20382e5fe5d20f9"
+            },
+            "receipt": {
+                "bytes": 80151,
+                "git_blob": "b594bbac49a92e83f804256318dbc9b1b7cc0474",
+                "sha256": "5798dcbab79d92f7ba6cd249710dd5c75f72000ac817515840b635466775f980"
+            },
+            "origin_kind": "FRESH_V2_ROOT_FILE_ORIGINAL_ENTRY",
+            "receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            "donor_id": "original-actual17-edcce14e0af0"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenFollowingPositive",
+            "source": {
+                "bytes": 16453,
+                "git_blob": "d94580f2fe56d20132962fc08a72745f004ffe13",
+                "sha256": "d0d58c504aea1b57a7cedc0dbfa19228e3db2baec9b7f39f342171f81efe2358"
+            },
+            "object": {
+                "bytes": 3623504,
+                "git_blob": "ad445a76903f25e1576cf5ce09b525c7ea4e9322",
+                "sha256": "93b83dc301c0fbde59d473e3af30224dc3db31e3f935e779b5d3599ecae42bec"
+            },
+            "receipt": {
+                "bytes": 86430,
+                "git_blob": "f424692b229163106e6b39078617dd1586fa64d2",
+                "sha256": "b6a3c41c2c1ae4f308468b8338de5109cb03eade2c926cd408b3737d4b7e4488"
+            },
+            "origin_kind": "EXACT_ZERO_ENTRY_CONTINUATION_FIRST_COMPILATION",
+            "receipt_schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            "donor_id": "original-actual17-d94580f2fe56"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenLateRecurrence",
+            "source": {
+                "bytes": 20156,
+                "git_blob": "6fed135d1314f574562b7ccf6e09a63568a85221",
+                "sha256": "522875fb1808eacad2a4378718f89a942c607c66c0adaa7882e1cffdb6432fe5"
+            },
+            "object": {
+                "bytes": 2665400,
+                "git_blob": "9a6773e38a43e304f297b74faab2b4f08a2e3329",
+                "sha256": "b5adb05e726d16c5bd910561746fb92feb7ab3cb888afc36add9f8cf277de1f0"
+            },
+            "receipt": {
+                "bytes": 84661,
+                "git_blob": "d3fe8156431a3eb6392b9924c3295503099d7c98",
+                "sha256": "024b35b37e3cf6d32f6b632795c355cfe13c5edd0c4db2f0b26624578f7cbbba"
+            },
+            "origin_kind": "EXACT_ZERO_ENTRY_CONTINUATION_FIRST_COMPILATION",
+            "receipt_schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            "donor_id": "original-actual17-6fed135d1314"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenFourRowRecurrence",
+            "source": {
+                "bytes": 2630,
+                "git_blob": "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+                "sha256": "8453d18c7b98e735b4bb2ef97befc559772211dbb2ef45442b2096b42565a967"
+            },
+            "object": {
+                "bytes": 177552,
+                "git_blob": "16ded37c231d67076db6767265f8c780a08b0be3",
+                "sha256": "3332f12b5fab7c8ec2dfaaa99b1635d955420282ff99cae1f14045bbe41bdfbc"
+            },
+            "receipt": {
+                "bytes": 66496,
+                "git_blob": "3c12b9e0a3c3d2dfc78fb44babce1e16670f9084",
+                "sha256": "3b1485d6715613162ea46e46196fddfc7664a6661542735e2b328d521d724031"
+            },
+            "origin_kind": "EXACT_ZERO_ENTRY_CONTINUATION_FIRST_COMPILATION",
+            "receipt_schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            "donor_id": "original-actual17-5110fb8ccc79"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenSecondPositive",
+            "source": {
+                "bytes": 8789,
+                "git_blob": "3a45701c54ebb8201a4501f3983a273109fb53cd",
+                "sha256": "19c570bfef4eba203f85929270f1564a4baa3a2f9f16584f460f6e18f91ffe49"
+            },
+            "object": {
+                "bytes": 882512,
+                "git_blob": "8b456d4d11f86370224374fb42c4f1d1f85be735",
+                "sha256": "0f90451142671edf5d0347443cb37b528ba7d38ff8ed3a17711be71a6c89b886"
+            },
+            "receipt": {
+                "bytes": 73371,
+                "git_blob": "64f059f5e5f27efcafff4a160c5fd336f4fa5c69",
+                "sha256": "958fc5344e73b1b0cf537224b928e40ece6e6cc50a892a4592303e927b13db4f"
+            },
+            "origin_kind": "EXACT_ZERO_ENTRY_CONTINUATION_FIRST_COMPILATION",
+            "receipt_schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            "donor_id": "original-actual17-3a45701c54eb"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenStateThree",
+            "source": {
+                "bytes": 10760,
+                "git_blob": "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+                "sha256": "cb3ae5947fe3ae8862771aedf971b72f9bf891f8e0bd7d7c04b8131de54d19fb"
+            },
+            "object": {
+                "bytes": 756384,
+                "git_blob": "0f0a237975d8056d6d0e5768f01f78283fec8416",
+                "sha256": "557fcc2e4c7384b522266a40b5c58fd5cc6a29c10bbeac7a63c9bdf18fc9baa1"
+            },
+            "receipt": {
+                "bytes": 75982,
+                "git_blob": "648ee7f9ef2e30355d4ae493d93306d0f11fd2f4",
+                "sha256": "aab335a5e01692dfb29936a1193ccb9aa4a838c8cbd08d37a4e44c618b47064d"
+            },
+            "origin_kind": "EXACT_ZERO_ENTRY_CONTINUATION_FIRST_COMPILATION",
+            "receipt_schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            "donor_id": "original-actual17-b4e956ef58b3"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyNineSeventyFiveCollar",
+            "source": {
+                "bytes": 35089,
+                "git_blob": "a374e33c8388147f47f32129a546e54163b4c873",
+                "sha256": "ede84f5febefdc7cfb016754dc486a26981f8962daab412ee9aca46634a4c93a"
+            },
+            "object": {
+                "bytes": 3363400,
+                "git_blob": "1f17022dc01b9f52af5ae2defe51a34e691aa91c",
+                "sha256": "0361c693f7d11d624bca11f4591b8de14fe739599a3acae9712adf4adb157125"
+            },
+            "receipt": {
+                "bytes": 62941,
+                "git_blob": "de61e12db2cd11e1e3847436cc4ad74d75807963",
+                "sha256": "33a298f9503639b7de7e86a9a16b201e23e452d40a28b2477ec18f294d11452d"
+            },
+            "origin_kind": "FRESH_REPAIR3_V2_ROOT_FILE_ORIGINAL_ENTRY",
+            "receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            "donor_id": "original-repair03-a374e33c8388"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyThreeEightFutureRows",
+            "source": {
+                "bytes": 14477,
+                "git_blob": "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+                "sha256": "f93521f89b9334f80e2575e6acebf45344d64c0cd5879ea5cdfcaf2adc0c108d"
+            },
+            "object": {
+                "bytes": 2083128,
+                "git_blob": "4a48009fbd4bce2508bacfa8bd155fd8f5a058a5",
+                "sha256": "2f5cb9257adad243f6f171a8e67b5a4b8ad8f66f1a9bb93c7f86f3d7a2886149"
+            },
+            "receipt": {
+                "bytes": 40045,
+                "git_blob": "f16884c1d3a3b3cd4b52643383b1162c02053dd9",
+                "sha256": "78990ea47b6ac4d1fac806e81d7dc3c589ed71eb1dc0384b8d66ad4108ea69c7"
+            },
+            "origin_kind": "FRESH_NEXT5_V2_ROOT_FILE_ORIGINAL_ENTRY",
+            "receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            "donor_id": "original-next5-f493f640ff10"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFourNineFollowingRows",
+            "source": {
+                "bytes": 9702,
+                "git_blob": "eb39640d04a0918135fbc1d82389f1fba92dd109",
+                "sha256": "826eb3dca09995361a1e55500571e2edbc19e2f2527408f4cd74af28a8005950"
+            },
+            "object": {
+                "bytes": 2633832,
+                "git_blob": "433911a297d5eb06b31bc759b6101792eee53f52",
+                "sha256": "2a017bb8bfb08bd9e005fe703ebe39c664425ea7fd7d862b9b31a26967ce821f"
+            },
+            "receipt": {
+                "bytes": 35963,
+                "git_blob": "0e294cbf605cee4e32fca439893e44981f5db118",
+                "sha256": "2e7e843545431362a2e1e8a11710f70b2de72de223a94ab99d438fad569ec471"
+            },
+            "origin_kind": "FRESH_NINE_ELEVEN_V2_ROOT_FILE_ORIGINAL_ENTRY",
+            "receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            "donor_id": "original-nine-eleven-eb39640d04a0"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtySixtyTwoNineImageObstruction",
+            "source": {
+                "bytes": 5990,
+                "git_blob": "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+                "sha256": "366a50f364463d5b0eba9e6704cd86dd73ae881b84fa93203f46f5486f37e2c3"
+            },
+            "object": {
+                "bytes": 193656,
+                "git_blob": "051bb83c4979ca7336b6af1a98d24a8a9b8f7251",
+                "sha256": "1d98d8bced7ad6f7caf60367eeade69c4c080e2bece9b0a0f87cb7c639054963"
+            },
+            "receipt": {
+                "bytes": 30934,
+                "git_blob": "6f690f8b9dc53010a6c8a3a1db6a41dc2fd31622",
+                "sha256": "b65b8a0a9c3a5dce67669197d72a68ad18c00f54849d50056eb776ee7b423885"
+            },
+            "origin_kind": "FRESH_NINE_ELEVEN_V2_ROOT_FILE_ORIGINAL_ENTRY",
+            "receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            "donor_id": "original-nine-eleven-f6f0e25e69a4"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFourFollowingNineEleven",
+            "source": {
+                "bytes": 13140,
+                "git_blob": "89e95cff67fb524738997c174733d2666ea25b79",
+                "sha256": "6912af31f61214c10e7d0dfe35923909f6ad1955e6c680744a7096c042fdb544"
+            },
+            "object": {
+                "bytes": 1714160,
+                "git_blob": "7705b6dcb873d13e0202b1464929b867a0294418",
+                "sha256": "2a6e0e2c1083c590576cd663f77d4d042587c4442841dffe048f0e464ee07609"
+            },
+            "receipt": {
+                "bytes": 42281,
+                "git_blob": "5ff87fa8b38d7ca7fad89b7a6c233111049e3904",
+                "sha256": "7e873824809a1ea56117d91cd626d21c23dd67e893583bf124b0183b07c1efe6"
+            },
+            "origin_kind": "FRESH_NINE_ELEVEN_V2_ROOT_FILE_ORIGINAL_ENTRY",
+            "receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            "donor_id": "original-nine-eleven-89e95cff67fb"
+        },
+        {
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtySixtySixElevenNines",
+            "source": {
+                "bytes": 12452,
+                "git_blob": "0eb4271719492802d0a05c5959af91a69dd622fb",
+                "sha256": "56973d42db1fef9d1fc3ea899204c35848d4178d493b97f09abd692bb32ad259"
+            },
+            "object": {
+                "bytes": 884648,
+                "git_blob": "f1e4cb426c1ef56f69b82ad13c9fd1d2304fcef7",
+                "sha256": "07da25e36f5c0fbeb11248a3a9662de64fdc5e55338bc397fd0f4da53462d2a6"
+            },
+            "receipt": {
+                "bytes": 39756,
+                "git_blob": "809d0404ced5771d9cac63835253bba0247c68a3",
+                "sha256": "924eee3906164b7286e99c9477c127f5552dff7d0f113e96794ed7fc2e2854e6"
+            },
+            "origin_kind": "FRESH_NINE_ELEVEN_V2_ROOT_FILE_ORIGINAL_ENTRY",
+            "receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+            "donor_id": "original-nine-eleven-0eb427171949"
+        }
+    ]
+    if ([{k: p[k] for k in expected_owned[0]} for p in owned] != expected_owned
+            or [{k: d[k] for k in ("donor_id", "artifact_id", "kind")} for d in PROVIDERS["donors"][1:]] != [
+                {
+                    "donor_id": "original-actual17-edcce14e0af0",
+                    "artifact_id": 18364151962,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-actual17-d94580f2fe56",
+                    "artifact_id": 18364383083,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-actual17-6fed135d1314",
+                    "artifact_id": 18362839768,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-actual17-5110fb8ccc79",
+                    "artifact_id": 18364292334,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-actual17-3a45701c54eb",
+                    "artifact_id": 18364587714,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-actual17-b4e956ef58b3",
+                    "artifact_id": 18363827867,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-repair03-a374e33c8388",
+                    "artifact_id": 18369449559,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-next5-f493f640ff10",
+                    "artifact_id": 18376355259,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-nine-eleven-eb39640d04a0",
+                    "artifact_id": 18381351164,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-nine-eleven-f6f0e25e69a4",
+                    "artifact_id": 18380299768,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-nine-eleven-89e95cff67fb",
+                    "artifact_id": 18381046217,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                },
+                {
+                    "donor_id": "original-nine-eleven-0eb427171949",
+                    "artifact_id": 18381515193,
+                    "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ"
+                }
+            ]):
+        raise RuntimeError("The twelve exact original source/object/receipt/provenance/donor tuples differ")
+    available = {p["module"] for p in accepted}
+    if len(available) != 311:
+        raise RuntimeError("Duplicate initial provider module")
+    core, _ = pinned_json(PROVIDERS["accepted_authority"], "Original accepted958 authority")
+    cache, _ = pinned_json(PROVIDERS["cache_index"], "Exact471 cache member index")
+    core_by_module = {p["module"]: p for p in core["pairs"]}
+    cache_by_module = {p["module"]: p for p in cache["pairs"]}
+    for provider in accepted:
+        row = core_by_module[provider["module"]]
+        if (row["source_sha256"] != provider["source"]["sha256"]
+                or row["object_sha256"] != provider["object"]["sha256"]
+                or row["imports"] != provider["imports"]
+                or provider["donor_id"] != "repair01cache471"):
+            raise RuntimeError("Provider differs from its exact original accepted tuple")
+        for kind in ("source", "object"):
+            identity_fields_match(cache_by_module[provider["module"]][kind], provider[kind], "Exact accepted " + kind)
+        if provider["module"] == "P196.UniformCapLeftTailDynamics.RootEightB581Row107FourSixPhaseTen":
+            raise RuntimeError("Refuted033 provider is prohibited")
+        if any(i.startswith("P196.") and i not in available for i in provider["imports"]):
+            raise RuntimeError("Accepted copied context is not closed")
+    root = next(p for p in accepted if p["module"] == PADDED_MODULE)
+    if (root["source"]["git_blob"] != "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd"
+            or root["object"]["sha256"] != "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"):
+        raise RuntimeError("Exact Padded root tuple differs")
+    by_module = {p["module"]: p for p in accepted}
+    reached, active = set(), set()
+    def visit(module):
+        if not module.startswith("P196."):
+            return
+        if module in active:
+            raise RuntimeError("Accepted import cycle")
+        if module in reached:
+            return
+        active.add(module)
+        for dependency in by_module[module]["imports"]:
+            visit(dependency)
+        active.remove(module)
+        reached.add(module)
+    for root_module in ACCEPTED_CLOSURE_ROOTS:
+        visit(root_module)
+    if reached != available:
+        raise RuntimeError("The selected copied context is not exactly the311 two-root accepted closure")
+    for provider in owned:
+        if provider["module"] in available or any(i.startswith("P196.") and i not in available for i in provider["imports"]):
+            raise RuntimeError("An original owned provider shadows a module or lacks exact accepted dependencies")
+        validate_owned_receipt(provider)
+        available.add(provider["module"])
+    all_providers = accepted + owned
+    if len(available) != 323:
+        raise RuntimeError("Exact copied context must contain323 distinct providers")
+    standard, _ = pinned_json(M["standard_object_catalog"], "Pinned official standard objects")
+    STANDARD_FILES = standard["files"]
+    if standard["file_count"] != 1471 or len(STANDARD_FILES) != 1471:
+        raise RuntimeError("Pinned standard-object inventory differs")
+    snapshot_values = {}
+    for name, pin in M["current_snapshots"].items():
+        value, _ = pinned_json(pin, "Bounded exclusion authority " + name)
+        snapshot_values[name] = set(literal_strings(value))
+    protected = set(M["never_enter_source_ids"]) | set(M["legacy_unknown_source_ids"]) | set(EXCLUDED_PRIOR_SOURCES)
+    protected |= {p["source"]["git_blob"] for p in all_providers}
+    seen_modules, seen_sources = set(available), set()
+    for index, (target, specification) in enumerate(zip(TARGETS, TARGET_SPECS), 1):
+        module, source = target["module"], target["source_identity"]
+        if (module != specification["module"] or source != specification["source"]
+                or target["exact_ordered_audit_names"] != specification["audits"]
+                or target["verification_scope"] != specification["verification_scope"]
+                or target["proof_claim"] != specification["proof_claim"]
+                or target["predecessor"] != specification["predecessor"] or target["original_catalog_sequence"] is not None
+                or target["full_topological_sequence"] != index):
+            raise RuntimeError("Exact fresh source/audit/scope/order changed")
+        module_path(module, ".lean")
+        if module in seen_modules or source["git_blob"] in seen_sources:
+            raise RuntimeError("Duplicate target or provider shadowing")
+        data = target["full_source_utf8"].encode()
+        checked(data, source, module)
+        if (target["relative_source"] != module.replace(".", "/") + ".lean"
+                or target["imports"] != specification["imports"]
+                or any(i.startswith("P196.") and i not in seen_modules for i in target["imports"])
+                or re.findall(r"^import\s+(\S+)\s*$", target["full_source_utf8"], re.M) != target["imports"]):
+            raise RuntimeError("The target exact reviewed imports or source path differ")
+        directives = re.findall(r"^\s*(#print\s+axioms\s+\S+)\s*$", target["full_source_utf8"], re.M)
+        if (directives != target["literal_audit_directives"] or len(directives) != len(specification["audits"])
+                or target["expected_audit_count"] != len(specification["audits"])
+                or target["expected_imported_audit_count"] != len(specification["audits"])
+                or target["exact_ordered_imported_audit_names"] != specification["audits"]
+                or target["imported_api_bindings"] != [] or target["imported_type_check_names"] != []
+                or len(target["audit_bindings"]) != len(specification["audits"])
+                or any(b["declaration_visibility"] != "public" for b in target["audit_bindings"])):
+            raise RuntimeError("Literal inline/imported public audit binding differs")
+        if source["git_blob"] in protected or any(source["git_blob"] in v or source["sha256"] in v for v in snapshot_values.values()):
+            raise RuntimeError("Selected source is consumed, held, accepted or already recorded")
+        build_imported_audit(target)
+        if re.search(r"\b(sorry|admit|native_decide|unsafe|run_cmd|run_elab|implemented_by|axiom)\b", target["full_source_utf8"]):
+            raise RuntimeError("Forbidden executable source construct")
+        if re.search(r"^\s*#(?:eval|reduce|check)\b", target["full_source_utf8"], re.M):
+            raise RuntimeError("Unplanned evaluation/checking command")
+        target.update(source=source, source_utf8=target["full_source_utf8"],
+                      audits=target["exact_ordered_audit_names"],
+                      imported_audits=target["exact_ordered_imported_audit_names"],
+                      max_original_compiler_entries=1)
+        SOURCE_BYTES[module] = data
+        seen_modules.add(module)
+        seen_sources.add(source["git_blob"])
+    if tuple(t["source"]["git_blob"] for t in TARGETS) != TARGET_SOURCES:
+        raise RuntimeError("Exact selected source sequence differs")
+    expected_edges = [
+        {
+            "consumer_target": 6,
+            "provider_target": 5,
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyFiftyTwoJointBoundaryWitness",
+            "source": {
+                "bytes": 4976,
+                "sha256": "d0480f1e3fdfdd4b01ede209494d2cb56dec676fa69946ce37158f8c48f79570",
+                "git_blob": "f8c9f4a6f6dc608a5df609099ae41438cf03322a"
+            },
+            "required_status": "REQUIRE_FULL_PASS"
+        }
+    ]
+    if (CATALOG["selected_target_dependencies"] != expected_edges
+            or CATALOG["audit_vector"] != [3, 2, 1, 2, 2, 2]
+            or CATALOG["ordered_inline_audits"] != [n for t in TARGETS for n in t["audits"]]
+            or CATALOG["ordered_imported_audits"] != [n for t in TARGETS for n in t["imported_audits"]]
+            or M["fresh_dependency_policy"] != "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN"):
+        raise RuntimeError("Exact selected dependency policy or twelve ordered audits differ")
+    if not all(os.environ.get(k) for k in ("ACTIONS_RUNTIME_TOKEN", "ACTIONS_RESULTS_URL", "FFBA_NODE_BINARY")):
+        raise RuntimeError("Reviewed Node-action artifact runtime is absent")
+    configure_deadline()
+    write_json("input_identity.json", {
+        "manifest": manifest_identity, "controller": ident(Path(__file__).read_bytes()),
+        "source_catalog": ident(catalog_bytes), "provider_catalog": ident(provider_bytes),
+        "source_commit": HEAD, "targets": 6, "inline_audits": 12, "imported_audits": 12,
+        "accepted": 311, "owned_PASS": 12, "native_inline_only": 0,
+        "repository_api_mutations": 0, "excluded_prior_sources": list(EXCLUDED_PRIOR_SOURCES),
+        "p196_impossibility_claims": 0})
+
+
+def redact_transport(text):
+    replacements = 0
+    secrets = [v for k, v in os.environ.items()
+               if v and ("TOKEN" in k or k.endswith("_SECRET")) and len(v) >= 8]
+    for secret in sorted(set(secrets), key=len, reverse=True):
+        occurrences = text.count(secret)
+        if occurrences:
+            text = text.replace(secret, "[REDACTED_CREDENTIAL]")
+            replacements += occurrences
+    text, query_count = re.subn(r"https?://[^\s'\"<>?]+\?[^\s'\"<>]*",
+                               "[REDACTED_SIGNED_OR_QUERY_URL]", text)
+    return text, replacements + query_count
+
+def public_exception(exc):
+    message, redactions = redact_transport(str(exc))
+    return {"type": type(exc).__name__, "message": message, "redactions": redactions}
+
+def transport_environment():
+    env = clean_environment()
+    for key in ("ACTIONS_RUNTIME_TOKEN", "ACTIONS_RESULTS_URL", "ACTIONS_RUNTIME_URL"):
+        if os.environ.get(key):
+            env[key] = os.environ[key]
+    env.pop("GITHUB_TOKEN", None)
+    return env
+
+def parse_action_outputs(path):
+    if not path.is_file():
+        raise RuntimeError("Uploader output file absent")
+    lines = path.read_text().splitlines()
+    result, index = {}, 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        if not line:
+            continue
+        if "<<" in line and ("=" not in line or line.index("<<") < line.index("=")):
+            key, delimiter = line.split("<<", 1)
+            chunks = []
+            while index < len(lines) and lines[index] != delimiter:
+                chunks.append(lines[index])
+                index += 1
+            if index == len(lines):
+                raise RuntimeError("Unterminated action output")
+            index += 1
+            value = "\n".join(chunks)
+        elif "=" in line:
+            key, value = line.split("=", 1)
+        else:
+            raise RuntimeError("Unexpected action output format")
+        if key in result:
+            raise RuntimeError("Duplicate action output")
+        result[key] = value
+    return result
+
+
+def setup_uploader():
+    global UPLOADER
+    folder = ROOT / "official-upload-artifact"
+    env = clean_environment()
+    required_run("uploader-init", ["git", "init", folder], ROOT, env)
+    required_run("uploader-fetch", ["git", "fetch", "--depth", "1", "https://github.com/actions/upload-artifact", UPLOADER_COMMIT], folder, env)
+    required_run("uploader-checkout", ["git", "checkout", "--detach", "FETCH_HEAD"], folder, env)
+    pin = required_run("uploader-pin", ["git", "rev-parse", "HEAD"], folder, env)
+    if pin["stdout"].strip() != UPLOADER_COMMIT:
+        raise RuntimeError("Official artifact uploader commit mismatch")
+    UPLOADER = folder / "dist" / "upload" / "index.js"
+    if not UPLOADER.is_file():
+        raise RuntimeError("Pinned official uploader entry absent")
+    node = Path(os.environ["FFBA_NODE_BINARY"])
+    version = required_run("uploader-node-version", [node, "--version"], ROOT, env)
+    if not version["stdout"].strip().startswith("v24."):
+        raise RuntimeError("The reviewed uploader requires the Node24 action runtime")
+    write_json("uploader_identity.json", {
+        "commit": UPLOADER_COMMIT, "entry": file_identity(UPLOADER),
+        "node": file_identity(node), "version": version["stdout"],
+        "overwrite": False, "credential_scope": "OFFICIAL_UPLOADER_ONLY",
+    })
+
+def package_files(label, paths):
+    if not re.fullmatch(r"[a-z0-9-]+", label):
+        raise RuntimeError("Unsafe artifact label")
+    destination = PACKAGES / (label + ".tar.gz")
+    if destination.exists():
+        raise RuntimeError("Artifact package cannot be overwritten")
+    with tarfile.open(destination, "x:gz") as archive:
+        seen = set()
+        for name, path in paths:
+            if name in seen or name.startswith("/") or ".." in name.split("/"):
+                raise RuntimeError("Invalid or duplicate package member")
+            if not path.is_file() or path.is_symlink():
+                raise RuntimeError("Only literal regular files enter object packages")
+            seen.add(name)
+            info = archive.gettarinfo(str(path), arcname=name)
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            info.mtime = 0
+            with path.open("rb") as stream:
+                archive.addfile(info, stream)
+    return destination, file_identity(destination)
+
+
+def uploaded_artifact_metadata(artifact_id, label):
+    deadline = time.monotonic() + 110
+    observations = []
+    delays = (2, 5)
+    for attempt in range(3):
+        network_allowed()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError("Artifact metadata propagation deadline reached; upload is not repeated")
+        try:
+            result = api("/actions/artifacts/" + artifact_id, timeout=min(30, remaining))
+            observations.append({"attempt": attempt + 1, "http_status": 200, "observed_at": time.time()})
+            write_json("artifact_metadata_probes/" + label + ".json",
+                       {"artifact_id": artifact_id, "observations": observations, "upload_retries": 0})
+            return result
+        except urllib.error.HTTPError as exc:
+            observations.append({"attempt": attempt + 1, "http_status": exc.code, "observed_at": time.time()})
+            write_json("artifact_metadata_probes/" + label + ".json",
+                       {"artifact_id": artifact_id, "observations": observations, "upload_retries": 0})
+            if exc.code != 404 or NETWORK_BLOCKED is not None or attempt == 2:
+                raise
+            if time.monotonic() + delays[attempt] >= deadline:
+                raise
+            time.sleep(delays[attempt])
+    raise RuntimeError("No artifact metadata result")
+
+
+def upload_package(label, paths):
+    global NETWORK_BLOCKED
+    network_allowed()
+    if len(ARTIFACT_HISTORY) >= 15:
+        raise RuntimeError("Finite fifteen controller artifacts exhausted; one separate fallback is reserved")
+    package, package_id = package_files(label, paths)
+    private = ROOT / "transport_private"
+    private.mkdir(exist_ok=True)
+    out_path, err_path = private / (label + ".out"), private / (label + ".err")
+    output_path = private / (label + ".outputs")
+    output_path.touch(mode=0o600, exist_ok=False)
+    name = "ffba-c9-preimage-right-joint-raw-six-artifact-only-" + RUN + "-" + label
+    env = transport_environment()
+    env.update({
+        "INPUT_NAME": name, "INPUT_PATH": str(package),
+        "INPUT_IF-NO-FILES-FOUND": "error", "INPUT_OVERWRITE": "false",
+        "INPUT_COMPRESSION-LEVEL": "0", "INPUT_INCLUDE-HIDDEN-FILES": "false",
+        "INPUT_RETENTION-DAYS": str(M["preservation"]["retention_days"]),
+        "GITHUB_OUTPUT": str(output_path),
+    })
+    start = time.monotonic()
+    timeout = False
+    with out_path.open("xb") as out, err_path.open("xb") as err:
+        network_allowed()
+        process = subprocess.Popen([os.environ["FFBA_NODE_BINARY"], str(UPLOADER)],
+            cwd=ROOT, env=env, stdout=out, stderr=err, start_new_session=True)
+        try:
+            code = process.wait(timeout=M["preservation"]["transport_seconds"])
+        except subprocess.TimeoutExpired:
+            timeout = True
+            os.killpg(process.pid, signal.SIGKILL)
+            code = process.wait(timeout=30)
+
+
+    logs = {}
+    network_log = ""
+    for stream, path in (("stdout", out_path), ("stderr", err_path)):
+        raw = path.read_bytes()
+        cleaned, count = redact_transport(raw.decode(errors="replace"))
+        network_log += cleaned + "\n"
+        public_path = EVIDENCE / "transport" / (label + "." + stream + ".txt")
+        public_path.parent.mkdir(parents=True, exist_ok=True)
+        public_path.write_text(cleaned)
+        public_frame("transport/" + label + "." + stream + ".txt", cleaned.encode())
+        logs[stream] = {"original_identity": ident(raw), "published_identity": file_identity(public_path),
+                        "redactions": count, "published_path": str(public_path.relative_to(EVIDENCE))}
+        path.unlink()
+    transport = {"label": label, "artifact_name": name, "package": package_id,
+                 "exit_code": code, "wall_timeout": timeout,
+                 "elapsed_seconds": time.monotonic() - start, "logs": logs}
+    write_json("transport/" + label + ".json", transport)
+    print("FFBA_TRANSPORT_RESULT " + json.dumps(transport, sort_keys=True), flush=True)
+    if re.search(r"\b(?:HTTP|status|error|response)\b[^\n]*\b(?:401|403|429)\b|rate limit exceeded|secondary rate limit", network_log, re.I):
+        NETWORK_BLOCKED = {"transport": "official_uploader", "label": label,
+                           "status": "OBSERVED_AUTH_OR_RATE_BLOCK_NO_RETRY", "observed_at": time.time()}
+        write_json("network_backoff.json", NETWORK_BLOCKED)
+        raise RuntimeError("Uploader authorization/rate block; no further network publication")
+    if code != 0 or timeout:
+        raise RuntimeError("Evidence upload failed; source entries remain consumed")
+    outputs = parse_action_outputs(output_path)
+    output_path.unlink()
+    if not re.fullmatch(r"[0-9]+", outputs.get("artifact-id", "")):
+        raise RuntimeError("Uploader did not return an artifact id")
+    digest = outputs.get("artifact-digest", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise RuntimeError("Uploader did not return an exact outer-archive digest")
+    write_json("artifact_upload_outputs/" + label + ".json", {
+        "artifact_id": int(outputs["artifact-id"]), "artifact_name": name,
+        "outer_archive_sha256": digest, "run": RUN, "head": HEAD,
+        "official_upload_exit_code": code, "package": package_id,
+        "metadata_status": "NOT_YET_OBSERVED", "upload_retries": 0})
+    metadata = uploaded_artifact_metadata(outputs["artifact-id"], label)
+    if metadata["expired"] or metadata["name"] != name or metadata.get("digest") != "sha256:" + digest:
+        raise RuntimeError("Uploaded artifact metadata mismatch")
+    run = metadata["workflow_run"]
+    if str(run["id"]) != RUN or run["head_sha"] != HEAD:
+        raise RuntimeError("Uploaded artifact belongs to a different run/head")
+    result = {"artifact_id": metadata["id"], "artifact_name": name,
+              "run": RUN, "head": HEAD, "outer_archive": {
+                  "bytes": metadata["size_in_bytes"], "sha256": digest},
+              "package": package_id, "package_member": package.name,
+              "transport": transport, "immutable_overwrite": False}
+    ARTIFACT_HISTORY.append(result)
+    write_json("artifacts/" + label + ".json", result)
+    print("FFBA_IMMUTABLE_ARTIFACT " + json.dumps(result, sort_keys=True), flush=True)
+    return result
+
+
+def network_allowed():
+    if NETWORK_BLOCKED is not None:
+        raise RuntimeError("Network publication blocked after an observed transport limit or authorization failure")
+
+def current_summary():
+    SUMMARY["targets"] = [
+        {"module": t["module"], "source": t.get("source", t["source_identity"]),
+         "status": OUTCOMES[t["module"]]["status"],
+         "verification_status": OUTCOMES[t["module"]].get("verification_status"),
+         "verification_scope": t["verification_scope"], "proof_claim": t["proof_claim"],
+         "expected_public_theorem_audits": t["expected_audit_count"],
+         "expected_imported_axiom_reports": t["expected_imported_audit_count"],
+         "expected_existing_api_type_checks": t["imported_type_check_names"],
+         "invocations": OUTCOMES[t["module"]].get("invocations", 0),
+         "record_path": OUTCOMES[t["module"]].get("record_path"),
+         "blocked_by": OUTCOMES[t["module"]].get("blocked_by", []),
+         "original_entry": OUTCOMES[t["module"]].get("original_entry")}
+        for t in TARGETS if t["module"] in OUTCOMES]
+    SUMMARY["verified_public_theorem_audits"] = sum(
+        t["expected_audit_count"] for t in TARGETS
+        if OUTCOMES.get(t["module"], {}).get("verification_status") == PASS)
+    SUMMARY["verified_existing_canonical_modules"] = sum(
+        t["verification_scope"] == "EXISTING_CANONICAL_SOURCE_VALIDATION"
+        and OUTCOMES.get(t["module"], {}).get("verification_status") == PASS
+        for t in TARGETS)
+    SUMMARY["verified_existing_imported_api_audits"] = sum(
+        len(t["imported_type_check_names"]) for t in TARGETS
+        if OUTCOMES.get(t["module"], {}).get("verification_status") == PASS)
+    SUMMARY["canonical_new_mathematics_credit"] = 0
+    SUMMARY["verified_local_predicate_refutation_modules"] = sum(
+        t["verification_scope"] == "LOCAL_PREDICATE_REFUTATION"
+        and OUTCOMES.get(t["module"], {}).get("verification_status") == PASS
+        for t in TARGETS)
+    SUMMARY["usable_provider_count"] = len(PROVIDER_PINS)
+    SUMMARY["artifact_count"] = len(ARTIFACT_HISTORY)
+    SUMMARY["repository_api_mutations"] = 0
+    SUMMARY["repository_checkpoint_operations"] = 0
+    SUMMARY["root_bindings"] = {key: value["commit"] for key, value in ROOT_BINDINGS.items()}
+    SUMMARY["excluded_prior_sources"] = list(EXCLUDED_PRIOR_SOURCES)
+    return SUMMARY
+
+
+
+def preserve_compile_stage(index, record, source_path, object_path):
+    paths = [("source/" + record["module"].replace(".", "/") + ".lean", source_path)]
+    label = "target" + str(index).zfill(3)
+    source_receipt = EVIDENCE / (label + "-compile.json")
+    write_json(source_receipt.relative_to(EVIDENCE).as_posix(), record)
+    paths.append(("compile_receipt.json", source_receipt))
+    for stream in ("stdout", "stderr"):
+        paths.append(("compile." + stream + ".txt", EVIDENCE / (label + "-compile." + stream + ".txt")))
+    if object_path.is_file():
+        paths.append(("object/" + record["module"].replace(".", "/") + ".olean", object_path))
+    emit_target_evidence(label + "-compile", record)
+    return upload_package(label + "-compile", paths)
+
+def preserve_final_stage(index, record):
+    label = "target" + str(index).zfill(3)
+    receipt_path = EVIDENCE / (label + "-final.json")
+    write_json(receipt_path.relative_to(EVIDENCE).as_posix(), record)
+    paths = [("complete_receipt.json", receipt_path)]
+    for stage in record.get("stages", {}).values():
+        for stream in ("stdout", "stderr"):
+            paths.append(("logs/" + stage["label"] + "." + stream + ".txt",
+                          EVIDENCE / (stage["label"] + "." + stream + ".txt")))
+    if record.get("imported_audit_path"):
+        paths.append(("imported_audit.lean", Path(record["imported_audit_path"])))
+    for item in record.get("object_versions", []):
+        if item["stage"] != "compile":
+            paths.append(("additional_emitted_objects/" + item["stage"] + ".olean", Path(item["path"])))
+    emit_target_evidence(label + "-result", record)
+    return upload_package(label + "-result", paths)
+
+
+def audit_bridge_probe(lean, env):
+    specification = M["audit_probe"]
+    if (specification["source"]["git_blob"] != "5d8d9acf66a37874984e19fcd87ad61cd3abf377"
+            or specification["audit"]["git_blob"] != "1bbf054bfff84c3c873335d831bec8f22d691ea0"):
+        raise RuntimeError("Changed reviewed private-audit probe")
+    folder = ROOT / "audit_probe"
+    folder.mkdir()
+    source = blob(specification["source"]["git_blob"])
+    audit = blob(specification["audit"]["git_blob"])
+    checked(source, specification["source"], "Probe source")
+    checked(audit, specification["audit"], "Probe imported audit")
+    sp, op = folder / "FFBAPrivateAuditProbe.lean", folder / "FFBAPrivateAuditProbe.olean"
+    ap = folder / "ProbeImportedAudit.lean"
+    sp.write_bytes(source)
+    ap.write_bytes(audit)
+    penv = dict(env)
+    penv["LEAN_PATH"] = str(folder) + os.pathsep + str(lean.parent.parent / "lib" / "lean")
+    expected = ["_private.FFBAPrivateAuditProbe.0.FFBAPrivateAuditProbeNS.outerValue",
+                "_private.FFBAPrivateAuditProbe.0.FFBAPrivateAuditProbeNS.Inner.nestedValue"]
+    cr = run_process("probe-compile", [lean, "-j1", "-o", op, sp.name], folder, penv)
+    inline = audit_output(cr, expected)
+    record = {"schema": "FFBA_NONPROJECT_PRIVATE_AUDIT_BRIDGE_V1",
+              "source": ident(source), "audit_source": ident(audit),
+              "compile": cr, "inline_audit": inline,
+              "project_source_entries": 0, "status": "PROBE_REJECTED"}
+    original = file_identity(op) if op.is_file() else None
+    record["object"] = original
+    if inline["passed"] and original is not None and all(r["axioms"] == [] for r in inline["reports"]):
+        ar = run_process("probe-imported-audit", [lean, "-j1", ap.name], folder, penv)
+        imported = audit_output(ar, expected)
+        record["imported"] = ar
+        record["imported_audit"] = imported
+        if imported["passed"] and all(r["axioms"] == [] for r in imported["reports"]):
+            check_file(op, original, "SAME probe object after imported audit")
+            record["status"] = "PROBE_PASS_NO_P196_CREDIT"
+
+
+    write_json("audit_probe.json", record)
+    paths = [("FFBAPrivateAuditProbe.lean", sp), ("ProbeImportedAudit.lean", ap),
+             ("audit_probe.json", EVIDENCE / "audit_probe.json")]
+    for stage in (cr, record.get("imported")):
+        if stage is not None:
+            for stream in ("stdout", "stderr"):
+                paths.append((stage["label"] + "." + stream + ".txt",
+                              EVIDENCE / (stage["label"] + "." + stream + ".txt")))
+    if op.is_file():
+        paths.append(("FFBAPrivateAuditProbe.olean", op))
+    record["carrier"] = upload_package("audit-probe", paths)
+    SUMMARY["audit_probe"] = {"status": record["status"], "carrier": record["carrier"],
+                              "project_source_entries": 0}
+    write_json("audit_probe.json", record)
+    public_frame("audit-probe/record.json", (EVIDENCE / "audit_probe.json").read_bytes())
+    if record["status"] != "PROBE_PASS_NO_P196_CREDIT":
+        raise RuntimeError("Private audit bridge failed; every P196 source remains unentered")
+    return record
+
+def preserve_initial_context():
+    reference = {"kind": "EXACT_ACCEPTED311_PLUS_SEVEN_ORIGINAL_PASS_COPY_ONLY_REFERENCE",
+                 "donors": PROVIDERS["donors"], "installed_provider_count": len(INITIAL_PROVIDER_MODULES),
+                 "provider_context_index": file_identity(EVIDENCE / "provider_context_index.json"),
+                 "new_provider_archive_uploaded": False}
+    write_json("initial_context_reference.json", reference)
+    names = ("provider_context_index.json", "runtime_identity.json", "uploader_identity.json",
+             "input_identity.json", "activation.json", "deadline.json", "read_only_diagnostic.json",
+             "initial_context_reference.json")
+    carrier = upload_package("initial-context-metadata", [(name, EVIDENCE / name) for name in names])
+    SUMMARY["initial_context_carrier"] = carrier
+    print("FFBA_INITIAL_CONTEXT_VALIDATED " + json.dumps({
+        "run_id": RUN, "head": HEAD, "accepted_providers": 311, "original_FULL_PASS_providers": 7,
+        "artifact": carrier, "provider_compiles": 0, "provider_replays": 0}), flush=True)
+    return carrier
+
+
+def capture_emitted_object(record, path, stage):
+    if not path.is_file():
+        return None
+    identity = file_identity(path)
+    versions = record.setdefault("object_versions", [])
+    for old in versions:
+        if old["identity"] == identity:
+            return old
+    folder = ROOT / "quarantine" / record["source"]["git_blob"]
+    folder.mkdir(parents=True, exist_ok=True)
+    destination = folder / (stage + ".olean")
+    shutil.copyfile(path, destination)
+    check_file(destination, identity, "Captured emitted object")
+    value = {"stage": stage, "identity": identity, "path": str(destination)}
+    versions.append(value)
+    return value
+
+def check_target(index, target, lean, checker, env):
+    global CURRENT_RECORD, CURRENT_INDEX
+    name = "target" + str(index).zfill(3)
+    sp, op = module_path(target["module"], ".lean"), module_path(target["module"], ".olean")
+    if sp.exists() or op.exists():
+        raise RuntimeError("Target destination already exists")
+    assert_provider_integrity()
+    live_claim()
+    record = {"schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1", "module": target["module"],
+              "source": target["source"], "exact_source_utf8": target["source_utf8"],
+              "verification_scope": target["verification_scope"], "proof_claim": target["proof_claim"],
+              "expected_public_theorem_audits": len(target["audits"]),
+              "expected_imported_axiom_reports": len(target["imported_audits"]),
+              "expected_existing_api_type_checks": target["imported_type_check_names"],
+              "canonical_new_mathematics_credit": 0,
+              "source_catalog": M["source_catalog"], "source_catalog_index": index - 1,
+              "input_manifest": ident(MANIFEST_PATH.read_bytes()), "source_commit": HEAD,
+              "original_catalog_sequence": target["original_catalog_sequence"],
+              "runtime_integrity_before": assert_runtime_integrity(),
+              "record_path": "targets/" + name + ".json", "imports": target["imports"],
+              "status": "UNENTERED", "stages": {}, "invocations": 0,
+              "accepted_provider_compiles": 0, "accepted_provider_replays": 0}
+    CURRENT_RECORD, CURRENT_INDEX = record, index
+    OUTCOMES[target["module"]] = record
+
+
+    sp.parent.mkdir(parents=True, exist_ok=True)
+    sp.write_bytes(SOURCE_BYTES[target["module"]])
+    record["source_entry_claim_created"] = False
+    record["root_original_binding_exists"] = target["source"]["git_blob"] in ROOT_BINDINGS
+    record["intended_source_entry_file"] = GLOBAL_ENTRY_PREFIX + "/" + target["source"]["git_blob"] + ".json"
+    record["original_entry"] = reserve_original(target)
+    record["source_entry_claim_created"] = True
+    record["source_entry_claim_created_by_runner"] = False
+    record["source_entry_claim_creation_authority"] = "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT"
+    record["root_original_binding_validated"] = True
+    record["local_exclusive_intent_created"] = True
+    record["status"] = "ORIGINAL_ENTRY_CLAIMED_RESULT_UNCOLLECTED"
+    write_json(name + ".json", record)
+    result = run_process(name + "-compile", [lean, "-j1", "-o", op, sp.relative_to(CONTEXT)], CONTEXT, env)
+    record["invocations"] = 1
+    record["stages"]["compile"] = result
+    record["inline_axiom_audit"] = audit_output(result, target["audits"])
+    record["source_after"] = file_identity(sp)
+    emitted = capture_emitted_object(record, op, "compile")
+    if emitted is not None:
+        record["object"] = emitted["identity"]
+    clean_source = record["source_after"] == target["source"]
+    compile_ok = (result["exit_code"] == 0 and not result["wall_timeout"] and clean_source
+                  and emitted is not None and record["inline_axiom_audit"]["passed"])
+    record["status"] = "COMPILE_COLLECTED_AWAITING_CHECKS" if compile_ok else "COMPILE_OR_INLINE_AUDIT_REJECTED"
+    if not compile_ok:
+        op.unlink(missing_ok=True)
+    capture_path = Path(emitted["path"]) if emitted else ROOT / "no-emitted-object"
+    record["compile_carrier"] = preserve_compile_stage(index, record, sp, capture_path)
+    record["compile_preserved_before_checker"] = True
+    write_json(name + ".json", record)
+    if compile_ok and STOP_SIGNAL is None:
+        kr = run_process(name + "-official-checker", [checker, "-v", target["module"]], CONTEXT, env)
+        record["stages"]["official_checker"] = kr
+        after_checker = capture_emitted_object(record, op, "after-checker")
+        object_same = after_checker is not None and after_checker["identity"] == record["object"]
+        record["status"] = "OFFICIAL_CHECKER_REJECTED"
+        checker_ok = (kr["exit_code"] == 0 and not kr["wall_timeout"] and object_same
+                      and ("replaying " + target["module"]) in kr["stdout"])
+
+
+        if checker_ok and STOP_SIGNAL is None:
+            audit_text = build_imported_audit(target)
+            audit_path = ROOT / ("Audit" + str(index) + ".lean")
+            audit_path.write_text(audit_text)
+            record["imported_audit_path"] = str(audit_path)
+            record["imported_audit_source_utf8"] = audit_text
+            ar = run_process(name + "-imported-audit", [lean, "-j1", audit_path], CONTEXT, env)
+            record["stages"]["imported_axiom_audit"] = ar
+            record["imported_axiom_audit"] = audit_output(ar, target["imported_audits"])
+            record["imported_api_type_checks"] = {
+                "names": target["imported_type_check_names"],
+                "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+                "passed": ar["exit_code"] == 0 and not ar["wall_timeout"],
+                "source": ident(audit_text.encode())}
+            after_audit = capture_emitted_object(record, op, "after-imported-audit")
+            same = after_audit is not None and after_audit["identity"] == record["object"]
+            record["status"] = PASS if same and record["imported_axiom_audit"]["passed"] else "IMPORTED_AXIOM_AUDIT_REJECTED"
+    if STOP_SIGNAL is not None and record["status"] != PASS:
+        record["status"] = "INTERRUPTED_AFTER_ORIGINAL_ENTRY"
+    if file_identity(sp) != target["source"]:
+        record["status"] = "SOURCE_IDENTITY_CHANGED_REJECTED"
+    assert_provider_integrity()
+    record["provider_source_objects_unchanged"] = True
+    record["runtime_integrity_after"] = assert_runtime_integrity()
+    record["verification_status"] = record["status"]
+    if record["status"] != PASS:
+        op.unlink(missing_ok=True)
+    record["final_carrier"] = preserve_final_stage(index, record)
+    record["transport_status"] = "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+    if record["status"] == PASS:
+        PROVIDER_PINS[target["module"]] = {
+            "source": target["source"], "object": record["object"], "imports": target["imports"],
+            "origin": {"kind": "PRIOR_FULLY_CHECKED_PASS_THIS_COHORT",
+                       "verification_scope": target["verification_scope"],
+                       "source_inline_audits": len(target["audits"]),
+                       "imported_api_type_checks": target["imported_type_check_names"],
+                       "canonical_new_mathematics_credit": 0,
+                       "root_binding_commit": record["original_entry"]["commit"],
+                       "compile_carrier": record["compile_carrier"]["artifact_id"],
+                       "final_carrier": record["final_carrier"]["artifact_id"]}}
+    write_json(name + ".json", record)
+    emit_target_evidence(name + "-complete", record)
+    print("FFBA_ORIGINAL_TARGET_OUTCOME " + json.dumps({
+        "run_id": RUN, "module": target["module"], "source": target["source"],
+        "verification_status": record["verification_status"], "transport_status": record["transport_status"],
+        "invocations": record["invocations"], "object": record.get("object"),
+        "compile_artifact": record["compile_carrier"], "result_artifact": record["final_carrier"]}), flush=True)
+    CURRENT_RECORD = None
+    CURRENT_INDEX = None
+
+
+def record_unentered(index, target, status, blockers=()):
+    module = target["module"]
+    source = target.get("source", target["source_identity"])
+    roots = set()
+    for name in blockers:
+        prior = OUTCOMES.get(name, {})
+        roots.update(prior.get("blocking_roots") or [name])
+    record = {"module": module, "source": source, "status": status, "invocations": 0,
+              "verification_scope": target["verification_scope"], "proof_claim": target["proof_claim"],
+              "expected_public_theorem_audits": target["expected_audit_count"],
+              "expected_imported_axiom_reports": target["expected_imported_audit_count"],
+              "expected_existing_api_type_checks": target["imported_type_check_names"],
+              "canonical_new_mathematics_credit": 0,
+              "source_entry_claim_created": False,
+              "root_original_binding_exists": source["git_blob"] in ROOT_BINDINGS,
+              "root_binding_disposition": "HELD_ONCE_BOUND_NO_REENTRY" if source["git_blob"] in ROOT_BINDINGS else "NOT_OBSERVED",
+              "blocked_by": list(blockers),
+              "blocking_roots": sorted(roots),
+              "record_path": "targets/target" + str(index).zfill(3) + ".json"}
+    OUTCOMES[module] = record
+    write_json(record["record_path"], record)
+    return record
+
+def finish_unentered(reason):
+    records = []
+    for index, target in enumerate(TARGETS, 1):
+        if target["module"] in OUTCOMES:
+            continue
+        blockers = [i for i in target["imports"]
+                    if i.startswith("P196.") and i not in PROVIDER_PINS]
+        status = "UNENTERED_BLOCKED" if blockers else reason
+        records.append(record_unentered(index, target, status, blockers))
+    return records
+
+def run_cohort(lean, checker, env):
+    for index, target in enumerate(TARGETS, 1):
+        if STOP_SIGNAL is not None:
+            finish_unentered("UNENTERED_CANCELED")
+            break
+        if time.time() >= ENTRY_CUTOFF or API_REQUESTS + 150 > 750:
+            finish_unentered("UNENTERED_TIME_OR_TRANSPORT_BUDGET")
+            break
+        blockers = [i for i in target["imports"] if i.startswith("P196.") and i not in PROVIDER_PINS]
+        if blockers:
+            record_unentered(index, target, "UNENTERED_BLOCKED", blockers)
+            continue
+        check_target(index, target, lean, checker, env)
+    statuses = [OUTCOMES[t["module"]]["status"] for t in TARGETS]
+    SUMMARY["status"] = "PASS" if all(s == PASS for s in statuses) else "COMPLETE_WITH_REJECTIONS_OR_UNENTERED"
+
+
+def collect_incomplete_target(exc):
+    if CURRENT_RECORD is None:
+        return
+    record = CURRENT_RECORD
+    record["exception"] = public_exception(exc)
+    name = "target" + str(CURRENT_INDEX).zfill(3)
+    if isinstance(exc, EntryBudgetReached) and "original_entry" not in record:
+        record.update(status="UNENTERED_TIME_BUDGET", invocations=0,
+                      source_entry_claim_created=False, root_binding_disposition="RETAIN_ANY_ROOT_BINDING_NO_REENTRY")
+        module_path(record["module"], ".lean").unlink(missing_ok=True)
+        write_json(name + ".json", record)
+        emit_target_evidence(name + "-incomplete", record)
+        return
+    record["last_stage_status_before_exception"] = record["status"]
+    prior = record.get("verification_status")
+    record["verification_status"] = prior if prior is not None else "INCOMPLETE_FINAL_INTEGRITY_NOT_ESTABLISHED"
+    record["status"] = "PASS_TRANSPORT_PENDING" if prior == PASS else "INCOMPLETE_AFTER_BINDING_OR_ENTRY"
+    record["transport_status"] = "PENDING_NO_SOURCE_REENTRY"
+    intent = EVIDENCE / "intents" / (name + "-compile.json")
+    if intent.is_file():
+        observed = json.loads(intent.read_text())
+        record["compiler_intent"] = observed
+        if observed.get("status") == "PROCESS_CREATED_RESULT_UNCOLLECTED":
+            record["invocations"] = 1
+    if name + "-compile" in CREATED_PROCESSES:
+        record["invocations"] = 1
+        record["process_created_observation"] = CREATED_PROCESSES[name + "-compile"]
+    elif record.get("local_exclusive_intent_created") and not record.get("invocations"):
+        record["invocations"] = None
+        record["source_entry_uncertain"] = True
+    path = module_path(record["module"], ".olean")
+    capture_emitted_object(record, path, "infrastructure-stop")
+    path.unlink(missing_ok=True)
+    write_json(name + ".json", record)
+    emit_target_evidence(name + "-incomplete", record)
+
+
+def final_evidence_artifact():
+    write_json("summary.json", current_summary())
+    paths = [(p.relative_to(EVIDENCE).as_posix(), p)
+             for p in sorted(EVIDENCE.rglob("*")) if p.is_file()]
+    if CURRENT_RECORD is not None:
+        for item in CURRENT_RECORD.get("object_versions", []):
+            paths.append(("current_emitted_objects/" + item["stage"] + ".olean", Path(item["path"])))
+    carrier = upload_package("cohort-final", paths)
+    SUMMARY["final_evidence_carrier"] = carrier
+    return carrier
+
+class HttpWallDeadline:
+    """A real wall timer spans opening, reading and JSON decoding, not only open()."""
+    def __init__(self, seconds):
+        self.seconds = seconds
+    def __enter__(self):
+        if self.seconds <= 0:
+            raise RuntimeError("No HTTP wall-time budget remains")
+        self.prior_handler = signal.getsignal(signal.SIGALRM)
+        self.prior_timer = signal.getitimer(signal.ITIMER_REAL)
+        if self.prior_timer[0] != 0:
+            raise RuntimeError("Unexpected nested HTTP wall timer")
+        def expire(signum, frame):
+            raise TimeoutError("Read-only HTTP aggregate wall deadline reached")
+        signal.signal(signal.SIGALRM, expire)
+        signal.setitimer(signal.ITIMER_REAL, self.seconds)
+        return self
+    def __exit__(self, exc_type, exc, tb):
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, self.prior_handler)
+        return False
+
+
+def public_frame(label, data):
+    """Bounded exact public bytes, or explicitly qualified redacted/omitted bytes."""
+    global FRAME_BYTES
+    if not re.fullmatch(r"[A-Za-z0-9_./-]+", label):
+        raise RuntimeError("Invalid public evidence frame label")
+    cleaned, redactions = redact_transport(data.decode("utf-8", errors="replace"))
+    emitted = cleaned.encode()
+    descriptor = {"label": label, "original": ident(data), "published": ident(emitted),
+                  "redactions": redactions, "exact": emitted == data}
+    if len(emitted) > 4 * 1024 * 1024 or FRAME_BYTES + len(emitted) > 16 * 1024 * 1024:
+        descriptor.update(status="BOUNDED_FRAME_OMITTED_ARTIFACT_REQUIRED")
+        print("FFBA_EVIDENCE_FRAME " + json.dumps(descriptor, sort_keys=True), flush=True)
+        return descriptor
+    FRAME_BYTES += len(emitted)
+    descriptor.update(status="BEGIN", encoding="base64", chunk_bytes=12288)
+    print("FFBA_EVIDENCE_FRAME " + json.dumps(descriptor, sort_keys=True), flush=True)
+    for offset in range(0, len(emitted), 12288):
+        print("FFBA_EVIDENCE_CHUNK " + json.dumps({
+            "label": label, "offset": offset,
+            "base64": base64.b64encode(emitted[offset:offset + 12288]).decode("ascii")}), flush=True)
+    print("FFBA_EVIDENCE_END " + json.dumps({"label": label, "published": ident(emitted)}), flush=True)
+    return descriptor
+
+
+def emit_target_evidence(label, record):
+    public_frame(label + "/receipt.json", (json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode())
+    for stage in record.get("stages", {}).values():
+        for stream in ("stdout", "stderr"):
+            path = EVIDENCE / (stage["label"] + "." + stream + ".txt")
+            if path.is_file():
+                public_frame(label + "/" + path.name, path.read_bytes())
+
+
+def observe_http_failure(exc, context=None):
+    global NETWORK_BLOCKED
+    headers = exc.headers or {}
+    context = context or {}
+    safe_headers = {key: headers.get(key) for key in (
+        "Retry-After", "X-RateLimit-Reset", "X-RateLimit-Remaining",
+        "X-RateLimit-Limit", "X-RateLimit-Resource", "X-GitHub-Request-Id")
+        if headers.get(key) is not None}
+    record = {"transport": "read_only_http", "http_status": exc.code,
+              "observed_at": time.time(), "request": context, "headers": safe_headers,
+              "response_body_captured": False,
+              "response_body_qualification": "Not read: retain bounded original request failure without another network operation.",
+              "current_module": CURRENT_RECORD.get("module") if CURRENT_RECORD else None,
+              "current_invocations": CURRENT_RECORD.get("invocations") if CURRENT_RECORD else 0,
+              "source_binding_ids": sorted(ROOT_BINDINGS),
+              "active_process": ACTIVE_PROCESS.pid if ACTIVE_PROCESS is not None else None}
+    if exc.code in (401, 403, 429) or headers.get("Retry-After"):
+        record["action"] = "STOP_ALL_NETWORK_AND_NEW_SOURCE_ENTRIES_NO_RETRY"
+        NETWORK_BLOCKED = record
+        write_json("network_backoff.json", record)
+    else:
+        record["action"] = "PROPAGATE_FAILURE_NO_RETRY_EXCEPT_EXPLICIT_SAME_ID_404_WAIT"
+    write_json("http_failures/" + str(API_REQUESTS).zfill(4) + ".json", record)
+    print("FFBA_HTTP_FAILURE " + json.dumps(record, sort_keys=True), flush=True)
+
+
+def api(path, method="GET", payload=None, timeout=120):
+    global API_REQUESTS
+    network_allowed()
+    if method != "GET" or payload is not None:
+        raise RuntimeError("Repository API mutations are absent from this controller")
+    allowed = (
+        re.fullmatch(r"/git/blobs/[0-9a-f]{40}", path)
+        or re.fullmatch(r"/commits/[0-9a-f]{40}", path)
+        or re.fullmatch(r"/contents/" + re.escape(GLOBAL_ENTRY_PREFIX)
+                        + r"/(?:" + "|".join(TARGET_SOURCES) + r")\.json\?ref=main", path)
+        or path == "/issues/comments/" + str(OWNER_ANCHOR)
+        or path == "/actions/runs/" + RUN
+        or path == "/actions/runs/" + RUN + "/attempts/1/jobs?per_page=100"
+        or re.fullmatch(r"/actions/artifacts/[0-9]+", path))
+    if not allowed:
+        raise RuntimeError("Endpoint outside the finite read-only route")
+    if API_REQUESTS >= 750:
+        raise RuntimeError("Finite read-only REST budget exhausted")
+    if HTTP_METADATA_DEADLINE is not None:
+        timeout = min(timeout, HTTP_METADATA_DEADLINE - time.monotonic())
+    API_REQUESTS += 1
+    context = {"sequence": API_REQUESTS, "method": "GET", "host": "api.github.com",
+               "path": path.split("?", 1)[0], "stage": CONTROL_STAGE}
+    req = urllib.request.Request(API + path, method="GET", headers={
+        "Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json",
+        "User-Agent": "FFBA-Root361-artifact-only-original-check",
+        "X-GitHub-Api-Version": "2022-11-28"})
+    try:
+        with HttpWallDeadline(timeout):
+            with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as response:
+                status = response.status
+                raw = response.read(8 * 1024 * 1024 + 1)
+            if status != 200 or len(raw) > 8 * 1024 * 1024:
+                raise RuntimeError("Read-only JSON response status or size is invalid")
+            return json.loads(raw)
+    except urllib.error.HTTPError as exc:
+        observe_http_failure(exc, context)
+        raise
+
+
+def read_only_diagnostic_preflight():
+    global RUN_METADATA
+    run = api("/actions/runs/" + RUN)
+    if (str(run["id"]) != RUN or run["run_attempt"] != 1 or run["head_sha"] != HEAD
+            or run["event"] != "push" or run["head_branch"] != BRANCH
+            or run["repository"]["full_name"] != REPO
+            or run["path"] != M["workflow_path"]):
+        raise RuntimeError("Actual original workflow/run binding differs")
+    RUN_METADATA = run
+    write_json("read_only_diagnostic.json", {
+        "observed_run": {k: run[k] for k in ("id", "run_attempt", "head_sha", "workflow_id", "path", "event", "head_branch")},
+        "repository_api_mutations": 0, "failed_git_data_checkpoint_endpoints_called": 0,
+        "qualification": "A successful bounded run metadata read does not resolve or retry the earlier HTTP403."})
+    print("FFBA_READ_ONLY_PREFLIGHT " + json.dumps({
+        "run_id": RUN, "head": HEAD, "workflow_id": run["workflow_id"],
+        "attempt": 1, "repository_api_mutations": 0}), flush=True)
+
+
+def direct_dependency_plan(target):
+    initial = {p["module"]: p for p in
+               PROVIDERS["accepted_pairs"] + PROVIDERS["compiled_proof_providers"] + PROVIDERS["native_inline_providers"]}
+    selected = {p["module"]: (index, p) for index, p in enumerate(TARGETS, 1)}
+    target_index = selected[target["module"]][0]
+    result = []
+    for module in target["imports"]:
+        if not module.startswith("P196."):
+            continue
+        if module in initial:
+            provider = initial[module]
+            result.append({"kind": "COPIED_EXACT_PROVIDER", "module": module,
+                           "source": provider["source"], "object": provider["object"]})
+        else:
+            index, provider = selected[module]
+            if index >= target_index:
+                raise RuntimeError("A fresh dependency must precede its consumer")
+            result.append({"kind": "PLANNED_EARLIER_FRESH_TARGET", "module": module,
+                           "source": provider["source"], "target_index": index,
+                           "ordered_audits": provider["audits"],
+                           "verification_scope": provider["verification_scope"],
+                           "required_status": "REQUIRE_FULL_PASS",
+                           "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"})
+    return result
+
+
+def resolve_direct_dependencies(target):
+    resolved = []
+    for plan in direct_dependency_plan(target):
+        module = plan["module"]
+        pin = PROVIDER_PINS.get(module)
+        if pin is None:
+            raise RuntimeError("A direct dependency has no admitted object")
+        if pin["source"] != plan["source"]:
+            raise RuntimeError("A direct dependency source changed")
+        check_file(module_path(module, ".lean"), pin["source"], "Direct provider source")
+        check_file(module_path(module, ".olean"), pin["object"], "Direct provider object")
+        if plan["kind"] == "COPIED_EXACT_PROVIDER":
+            if pin["object"] != plan["object"] or module not in INITIAL_PROVIDER_MODULES:
+                raise RuntimeError("A copied direct dependency differs from its original pinned object")
+            resolved.append({**plan, "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"})
+            continue
+        index = plan["target_index"]
+        provider = TARGETS[index - 1]
+        record = OUTCOMES.get(module)
+        if (record is None or provider["module"] != module or provider["source"] != plan["source"]
+                or record.get("status") != PASS or record.get("verification_status") != PASS
+                or record.get("transport_status") != "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+                or record.get("invocations") != 1 or record.get("source_entry_claim_created") is not True
+                or record.get("source_commit") != HEAD
+                or record.get("input_manifest") != ident(MANIFEST_PATH.read_bytes())
+                or record.get("source_catalog") != M["source_catalog"]
+                or record.get("source_catalog_index") != index - 1
+                or record.get("source") != provider["source"] or record.get("source_after") != provider["source"]
+                or record.get("imports") != provider["imports"] or record.get("object") != pin["object"]
+                or record.get("provider_source_objects_unchanged") is not True
+                or record.get("compile_preserved_before_checker") is not True):
+            raise RuntimeError("A planned dependency lacks the exact same-run durable FULL PASS")
+        if set(record["stages"]) != {"compile", "official_checker", "imported_axiom_audit"}:
+            raise RuntimeError("A planned dependency is missing a verification stage")
+        for stage in record["stages"].values():
+            if (stage["status"] != "COLLECTED" or stage["process_created"] is not True
+                    or stage["exit_code"] != 0 or stage["wall_timeout"]):
+                raise RuntimeError("A planned dependency stage was not successfully collected")
+            for stream in ("stdout", "stderr"):
+                check_file(EVIDENCE / (stage["label"] + "." + stream + ".txt"),
+                           stage[stream + "_identity"], "Fresh dependency original stage stream")
+        if "replaying " + module not in record["stages"]["official_checker"]["stdout"]:
+            raise RuntimeError("A planned dependency checker did not replay its exact module")
+        for key, stage, names in (
+                ("inline_axiom_audit", "compile", provider["audits"]),
+                ("imported_axiom_audit", "imported_axiom_audit", provider["imported_audits"])):
+            audit = audit_output(record["stages"][stage], names)
+            if not audit["passed"] or audit != record[key]:
+                raise RuntimeError("A planned dependency exact ordered audit changed")
+        if (record["imported_audit_source_utf8"] != build_imported_audit(provider)
+                or record["runtime_integrity_before"]["status"] != "EXACT"
+                or record["runtime_integrity_after"] != assert_runtime_integrity()
+                or not record.get("object_versions")
+                or any(v["identity"] != pin["object"] for v in record["object_versions"])):
+            raise RuntimeError("A planned dependency object, runtime or imported script changed")
+        source = provider["source"]["git_blob"]
+        if source not in ROOT_BINDINGS or record["original_entry"]["commit"] != ROOT_BINDINGS[source]["commit"]:
+            raise RuntimeError("A planned dependency lacks its exact Root original creation authority")
+        for key in ("compile_carrier", "final_carrier"):
+            carrier = record[key]
+            if (carrier not in ARTIFACT_HISTORY or carrier["run"] != RUN or carrier["head"] != HEAD
+                    or carrier["immutable_overwrite"] is not False
+                    or carrier["transport"]["exit_code"] != 0 or carrier["transport"]["wall_timeout"]):
+                raise RuntimeError("A planned dependency lacks verified original artifact custody")
+        origin = pin["origin"]
+        if (origin["kind"] != "PRIOR_FULLY_CHECKED_PASS_THIS_COHORT"
+                or origin["root_binding_commit"] != record["original_entry"]["commit"]
+                or origin["compile_carrier"] != record["compile_carrier"]["artifact_id"]
+                or origin["final_carrier"] != record["final_carrier"]["artifact_id"]):
+            raise RuntimeError("A planned dependency provider admission is not its original FULL PASS")
+        record_path = EVIDENCE / ("target" + str(index).zfill(3) + ".json")
+        if json.loads(record_path.read_text()) != record:
+            raise RuntimeError("A planned dependency's final local receipt changed")
+        resolved.append({**plan, "object": pin["object"],
+                         "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+                         "original_binding_commit": record["original_entry"]["commit"],
+                         "final_local_receipt": file_identity(record_path),
+                         "compile_carrier": record["compile_carrier"],
+                         "final_carrier": record["final_carrier"]})
+    return resolved
+
+
+def root_binding_expected(target):
+    path = GLOBAL_ENTRY_PREFIX + "/" + target["source"]["git_blob"] + ".json"
+    return {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": REPO, "branch": BRANCH, "run_id": RUN, "run_attempt": 1,
+        "head": HEAD, "workflow_id": RUN_METADATA["workflow_id"],
+        "workflow_path": M["workflow_path"], "job_id": ACTUAL_JOB["id"],
+        "job_name": M["workflow_job_name"], "owner_anchor": OWNER_ANCHOR,
+        "claim_marker": CLAIM_MARKER, "manifest": ident(MANIFEST_PATH.read_bytes()),
+        "controller": M["controller_identity"], "source_catalog": M["source_catalog"],
+        "provider_catalog": M["provider_catalog"], "module": target["module"],
+        "source": target["source"], "ordered_audits": target["audits"],
+        "verification_scope": target["verification_scope"],
+        "proof_claim": target["proof_claim"], "max_original_compiler_entries": 1,
+        "probe_artifact": SUMMARY["audit_probe"]["carrier"]["artifact_id"],
+        "initial_context_artifact": SUMMARY["initial_context_carrier"]["artifact_id"],
+        "direct_project_dependency_plan": direct_dependency_plan(target),
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": list(EXCLUDED_PRIOR_SOURCES),
+        "prior_http403_not_resolved_or_retried": True,
+        "root_create_only_file_required": True, "global_entry_path": path,
+    }
+
+
+def root_file_creation_authority(target, binding_identity, allow_absent=False):
+    begins, ends = LIVE_ANCHOR_BODY.count(ROOT_ADMISSION_BEGIN), LIVE_ANCHOR_BODY.count(ROOT_ADMISSION_END)
+    if begins == 0 and ends == 0 and allow_absent:
+        return None
+    if begins != 1 or ends != 1:
+        raise RuntimeError("No unique Root create-file admission block exists")
+    begin = LIVE_ANCHOR_BODY.index(ROOT_ADMISSION_BEGIN) + len(ROOT_ADMISSION_BEGIN)
+    end = LIVE_ANCHOR_BODY.index(ROOT_ADMISSION_END)
+    if begin >= end:
+        raise RuntimeError("Root admission delimiters are reversed")
+    block = json.loads(LIVE_ANCHOR_BODY[begin:end].strip())
+    if (block.get("schema") != "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1"
+            or block.get("repository") != REPO or block.get("run_id") != RUN
+            or block.get("run_attempt") != 1 or block.get("head") != HEAD
+            or block.get("manifest") != ident(MANIFEST_PATH.read_bytes())):
+        raise RuntimeError("Root creation admission belongs to a different original run")
+    entries = block.get("entries", [])
+    ids = [entry.get("source_git_blob") for entry in entries]
+    if len(ids) > 6 or len(ids) != len(set(ids)) or any(source not in TARGET_SOURCES for source in ids):
+        raise RuntimeError("Root source-file admission set differs")
+    matches = [entry for entry in entries if entry["source_git_blob"] == target["source"]["git_blob"]]
+    if not matches and allow_absent:
+        return None
+    if len(matches) != 1:
+        raise RuntimeError("Missing exact Root create-file response")
+    entry = matches[0]
+    path = GLOBAL_ENTRY_PREFIX + "/" + target["source"]["git_blob"] + ".json"
+    expected_request = {"repository_full_name": REPO, "branch": BRANCH, "path": path,
+                        "content_identity": binding_identity, "sha_argument_supplied": False}
+    if (entry.get("tool") != "mcp__codex_apps__github_create_file"
+            or entry.get("request") != expected_request
+            or entry.get("response_disposition") != "ORIGINAL_SUCCESS_RESULT_COLLECTED"):
+        raise RuntimeError("Only the supported original create_file response authorizes the binding")
+    result = entry.get("response", {})
+    if set(result) != {"commit_sha"} or not re.fullmatch(r"[0-9a-f]{40}", result.get("commit_sha", "")):
+        raise RuntimeError("Root create_file must provide its exact original commit_sha response")
+    commit = api("/commits/" + result["commit_sha"], timeout=15)
+    files = commit.get("files", [])
+    if (commit.get("sha") != result["commit_sha"] or len(commit.get("parents", [])) != 1
+            or len(files) != 1 or files[0].get("filename") != path
+            or files[0].get("status") != "added" or files[0].get("sha") != binding_identity["git_blob"]):
+        raise RuntimeError("Original Root creation commit is not the exact single added source-binding file")
+    return {"original_connector_record": entry, "commit": result["commit_sha"],
+            "single_added_file_commit_verified": True,
+            "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+            "HTTP_status_not_exposed_by_connector": True}
+
+
+def read_root_binding(target, allow_absent=False):
+    source = target["source"]["git_blob"]
+    path = GLOBAL_ENTRY_PREFIX + "/" + source + ".json"
+    try:
+        content = api("/contents/" + path + "?ref=main", timeout=15)
+    except urllib.error.HTTPError as exc:
+        if allow_absent and exc.code == 404 and NETWORK_BLOCKED is None:
+            return None
+        raise
+    if (content.get("type") != "file" or content.get("path") != path
+            or content.get("encoding") != "base64"
+            or not re.fullmatch(r"[0-9a-f]{40}", content.get("sha", ""))
+            or not isinstance(content.get("size"), int) or not 0 < content["size"] <= 65536):
+        raise RuntimeError("Global source-entry path is not the expected bounded ordinary file")
+    encoded = re.sub(r"\s+", "", content["content"])
+    raw = base64.b64decode(encoded, validate=True)
+    identity = checked(raw, {"bytes": content["size"], "git_blob": content["sha"]}, "Global original source-binding file")
+    binding = json.loads(raw)
+    if binding != root_binding_expected(target):
+        raise RuntimeError("Global source file is already bound differently; no overwrite or entry is allowed")
+    authority = root_file_creation_authority(target, identity, allow_absent=allow_absent)
+    if authority is None:
+        return None
+    result = {"commit": authority["commit"], "binding_path": path,
+              "binding_identity": identity, "binding": binding,
+              "creation_authority": authority, "created_by_this_controller": False,
+              "readback_complete": True, "observed_ref": BRANCH}
+    prior = ROOT_BINDINGS.get(source)
+    if prior is not None and (prior["commit"] != result["commit"]
+                              or prior["binding_identity"] != result["binding_identity"]):
+        raise RuntimeError("Original global source binding changed; no process entry is authorized")
+    write_json("root_bindings/" + source + ".json", result)
+    return result
+
+
+def await_root_bindings():
+    global HTTP_METADATA_DEADLINE
+    if SUMMARY.get("audit_probe", {}).get("status") != "PROBE_PASS_NO_P196_CREDIT":
+        raise RuntimeError("Root source-binding wait requires a validated nonproject probe")
+    if len(INITIAL_PROVIDER_MODULES) != 323:
+        raise RuntimeError("Root source-binding wait requires the exact copied context")
+    deadline = min(time.monotonic() + 600,
+                   time.monotonic() + max(0, ENTRY_CUTOFF - time.time()))
+    requests = {t["source"]["git_blob"]: root_binding_expected(t) for t in TARGETS}
+    write_json("root_reservation_requests.json", requests)
+    print("FFBA_ROOT_RESERVATION_REQUESTS " + json.dumps(requests, sort_keys=True), flush=True)
+    HTTP_METADATA_DEADLINE = deadline
+    try:
+        for poll in range(20):
+            require_entry_budget()
+            live_claim()
+            for target in TARGETS:
+                source = target["source"]["git_blob"]
+                if source in ROOT_BINDINGS:
+                    continue
+                result = read_root_binding(target, allow_absent=True)
+                if result is not None:
+                    ROOT_BINDINGS[source] = result
+            if len(ROOT_BINDINGS) == len(TARGETS):
+                print("FFBA_ROOT_BINDINGS_VALIDATED " + json.dumps({
+                    "run_id": RUN, "attempt": 1, "head": HEAD,
+                    "source_commits": {key: value["commit"] for key, value in ROOT_BINDINGS.items()}}), flush=True)
+                return
+            remaining = deadline - time.monotonic()
+            if poll == 19 or remaining <= 15:
+                break
+            time.sleep(min(15, remaining))
+    finally:
+        HTTP_METADATA_DEADLINE = None
+    raise EntryBudgetReached("No project process: exact Root original-run source bindings were not available within the finite wait")
+
+
+def reserve_original(target):
+    require_entry_budget()
+    source = target["source"]["git_blob"]
+    if source not in ROOT_BINDINGS or source in EXCLUDED_PRIOR_SOURCES:
+        raise RuntimeError("No exact fresh Root source binding exists")
+    binding = read_root_binding(target)
+    resolved = resolve_direct_dependencies(target)
+    require_entry_budget()
+    path = EVIDENCE / "local_source_entries" / (source + ".json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    entry = {**binding, "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+             "source_invocations": 0, "repository_write_by_runner": False,
+             "resolved_project_providers_before_entry": resolved,
+             "once_only_claim_remains_held_on_any_failure": True}
+    with path.open("xb") as stream:
+        stream.write((json.dumps(entry, ensure_ascii=False, indent=2) + "\n").encode())
+    public_frame("source-entry/" + source + ".json", path.read_bytes())
+    return entry
+
+def main():
+    global CONTROL_STAGE
+    signal.signal(signal.SIGTERM, request_stop)
+    signal.signal(signal.SIGINT, request_stop)
+    final_carrier = None
+    try:
+        CONTROL_STAGE = "READ_ONLY_PREFLIGHT"
+        preflight()
+        CONTROL_STAGE = "PINNED_RUNTIME_AND_OFFICIAL_CHECKER_SETUP"
+        lean, checker, env = setup_runtime()
+        CONTROL_STAGE = "OFFICIAL_ARTIFACT_RUNTIME_SETUP"
+        setup_uploader()
+        CONTROL_STAGE = "NONPROJECT_PRIVATE_AUDIT_PROBE"
+        audit_bridge_probe(lean, env)
+        CONTROL_STAGE = "EXACT_ACCEPTED311_PLUS_SEVEN_ORIGINAL_PASS_COPY_ONLY_HYDRATION"
+        hydrate_providers()
+        CONTROL_STAGE = "INITIAL_CONTEXT_METADATA_ARTIFACT"
+        preserve_initial_context()
+        CONTROL_STAGE = "WAIT_FOR_ROOT_EXACT_ORIGINAL_RUN_BINDINGS"
+        await_root_bindings()
+        CONTROL_STAGE = "ORIGINAL_SIX_FRESH_SOURCE_CHECKS"
+        SUMMARY["status"] = "RUNNING_NEW_TOPOLOGICAL_SOURCES"
+        run_cohort(lean, checker, env)
+    except Exception as exc:
+        if ACTIVE_PROCESS is not None:
+            request_stop(signal.SIGTERM, None)
+            try:
+                ACTIVE_PROCESS.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                pass
+        SUMMARY["status"] = "INCOMPLETE"
+        SUMMARY["exception"] = public_exception(exc)
+        SUMMARY["exception_stage"] = CONTROL_STAGE
+        print("FFBA_CONTROLLER_EXCEPTION " + json.dumps({
+            "stage": CONTROL_STAGE, "exception": SUMMARY["exception"]}), flush=True)
+        try:
+            collect_incomplete_target(exc)
+        except Exception as collection_error:
+            SUMMARY["collection_error"] = public_exception(collection_error)
+        finish_unentered("UNENTERED_INFRASTRUCTURE_STOP")
+    finally:
+        CONTROL_STAGE = "FINAL_ORIGINAL_EVIDENCE"
+        write_json("summary.json", current_summary())
+        public_frame("cohort/summary-before-final-artifact.json", (EVIDENCE / "summary.json").read_bytes())
+        if UPLOADER is not None and NETWORK_BLOCKED is None:
+            try:
+                final_carrier = final_evidence_artifact()
+            except Exception as preservation_error:
+                SUMMARY["final_preservation_error"] = public_exception(preservation_error)
+                print("FFBA_FINAL_PRESERVATION_ERROR " + json.dumps(
+                    SUMMARY["final_preservation_error"]), flush=True)
+                write_json("final_preservation_error.json", SUMMARY["final_preservation_error"])
+        elif NETWORK_BLOCKED is not None:
+            SUMMARY["final_transport_status"] = "STOPPED_AFTER_OBSERVED_DENIAL_NO_RETRY"
+        else:
+            SUMMARY["final_transport_status"] = "OFFICIAL_UPLOADER_NOT_INITIALIZED"
+        write_json("summary.json", current_summary())
+        public_frame("cohort/final-summary.json", (EVIDENCE / "summary.json").read_bytes())
+    print("FFBA_ORIGINAL_COHORT_OUTCOME " + json.dumps({
+        "status": SUMMARY["status"], "selected_sources": list(TARGET_SOURCES),
+        "fully_checked_passes": sum(r.get("verification_status") == PASS for r in OUTCOMES.values()),
+        "artifact_verified_passes": sum(r["status"] == PASS for r in OUTCOMES.values()),
+        "unentered": sum(r["status"].startswith("UNENTERED") for r in OUTCOMES.values()),
+        "rest_requests": API_REQUESTS, "repository_api_mutations": 0,
+        "artifacts": len(ARTIFACT_HISTORY), "final_carrier": final_carrier,
+        "prior_sources_excluded_from_this_cohort": list(EXCLUDED_PRIOR_SOURCES),
+        "p196_impossibility_claims": 0}), flush=True)
+    return 0 if SUMMARY["status"] == "PASS" and final_carrier is not None else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
