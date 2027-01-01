@@ -1,0 +1,14 @@
+import P196.Original196FirstCountFourModEleven
+
+#print axioms Agent107.FoldedTransducer.FirstCountFourModEleven.first_alias_original_predecessor
+
+#print axioms Agent107.FoldedTransducer.FirstCountFourModEleven.first_alias_not_from_mod11_valid_source
+
+#print axioms Agent107.FoldedTransducer.FirstCountFourModEleven.original196_source_mod11_after_five
+
+#print axioms Agent107.FoldedTransducer.FirstCountFourModEleven.original196_first_alias_ne_after_six
+
+#print axioms Agent107.FoldedTransducer.FirstCountFourModEleven.literal196_first_alias_ne_after_six
+
+#print axioms Agent107.FoldedTransducer.FirstCountFourModEleven.literal196_first_alias_ne_all_times
+

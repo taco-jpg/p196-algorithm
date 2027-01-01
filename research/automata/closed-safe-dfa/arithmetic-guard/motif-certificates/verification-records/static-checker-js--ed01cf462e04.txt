@@ -1,0 +1,77 @@
+function checkCarryBudget(I,H,T) {
+ const rows=[];const check=(name,ok)=>rows.push({name,ok:!!ok});
+ const pin=(name,raw,p)=>check(name,H.equal(H.textPin(raw),p));
+ const norm=s=>s.replace(/\s+/g,"");
+ pin("unchanged external source",I.source,I.source_pin);pin("unchanged external driver",I.driver,I.driver_pin);
+ check("only PortBalance import",I.source.match(/^import .+$/gm).join("\n")==="import P196.OriginalMotifPortBalance");
+ check("source and driver proof-token gate",!(/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(I.source+"\n"+I.driver)));
+ check("complete declaration counts",I.declarations.declarations.length===13&&I.declarations.declarations.filter(d=>!d.private).length===11&&I.declarations.declarations.filter(d=>d.private).length===2);
+ check("eleven imported types",I.types.types.length===11);
+ for(const d of I.declarations.declarations){
+  check("own full extent "+d.name,I.source.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);
+  pin("own header "+d.name,d.full_header,d.header_identity);pin("own body "+d.name,d.full_declaration,d.declaration_identity);
+  check("own source identity "+d.name,H.equal(d.source,I.source_pin));
+ }
+ for(const t of I.types.types){
+  const d=I.declarations.declarations.find(d=>d.name===t.name);
+  check("public exact header "+t.name,!!d&&!d.private&&d.full_header===t.full_header);
+  check("public exact body "+t.name,!!d&&d.full_declaration===t.full_declaration);
+  check("driver whole example "+t.name,I.driver.slice(t.driver_start_utf16,t.driver_end_utf16)===t.full_imported_example);
+  check("explicit complete constant "+t.name,t.full_imported_example.trim().endsWith("@"+t.qualified_name));
+  const left=t.full_imported_example.slice(t.full_imported_example.indexOf(":")+1,t.full_imported_example.lastIndexOf(":=")).trim();
+  check("imported type text "+t.name,norm(left)===norm(t.complete_imported_type));
+  check("header reconstructed type "+t.name,norm(T.typeFromHeader(t.full_header))===norm(t.complete_source_type));
+  check("source to imported complete type "+t.name,t.name==="prefixSum"?
+    norm(t.complete_source_type)==="∀(a:Nat→Nat),Nat→Nat"&&norm(t.complete_imported_type)==="(Nat→Nat)→Nat→Nat":
+    norm(t.complete_source_type)===norm(t.complete_imported_type));
+  pin("example digest "+t.name,t.full_imported_example,t.example_identity);
+ }
+ const audits=s=>[...s.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]);
+ const qa=I.types.ordered_qualified_audits;
+ check("source audits in exact namespace",H.equal(audits(I.source).map(n=>"P196.OriginalMotifCarryBudget."+n),qa));
+ check("fully qualified driver audits",H.equal(audits(I.driver),qa));
+ check("eight theorem audits",qa.length===8&&qa.every(n=>I.declarations.declarations.some(d=>d.qualified_name===n&&d.kind==="theorem"&&!d.private)));
+ const seen=new Set();
+ for(const n of I.closure.nodes){
+  pin("whole module "+n.module,n.full_source_utf8,n.source);
+  const imports=[...n.full_source_utf8.matchAll(/^import (\S+)$/gm)].map(m=>m[1]);
+  check("exact imports "+n.module,H.equal(imports,n.imports));
+  check("topological imports "+n.module,n.imports.every(m=>m==="Std"||seen.has(m)));seen.add(n.module);
+  if(n.object){
+   const r=I.actual.providers[n.qualification.provider_index];
+   check("current qualified source "+n.module,!!r&&r.module===n.module&&H.equal(r.source,n.source));
+   check("current qualified object "+n.module,!!r&&H.equal(r.object,n.object));
+   check("whole current provider row "+n.module,H.equal(r,n.qualification.complete_provider_row));
+   check("current table authority "+n.module,H.equal(n.qualification.table,I.authority.qualified121));
+  }else check("only parent and own pending "+n.module,n.module==="P196.OriginalMotifPortBalance"||n.module===I.closure.root);
+ }
+ check("fifteen-module current cone",I.closure.nodes.length===15&&I.closure.nodes.filter(n=>n.object).length===13&&I.closure.counts.pending_parents===1);
+ const reach=new Set();const visit=m=>{if(reach.has(m))return;reach.add(m);const n=I.closure.nodes.find(x=>x.module===m);if(n)n.imports.filter(x=>x!=="Std").forEach(visit);};visit(I.closure.root);
+ check("complete reachable cone",reach.size===15);
+ const edges=I.closure.nodes.flatMap(n=>n.imports.filter(m=>m!=="Std").map(to=>({from:n.module,to})));
+ check("all seventeen project edges",edges.length===17&&H.equal(edges,I.closure.edges));
+ const parent=I.closure.nodes.find(n=>n.module==="P196.OriginalMotifPortBalance");
+ for(const field of ["source","driver","API"])check("exact parent peer "+field,H.equal(parent[field],I.parent_peer.subject[field]));
+ check("exact closed parent status",parent.qualification.source_peer_status===I.parent_peer.status&&I.parent_peer.status==="COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING");
+ check("parent still source-only",parent.object===null&&!I.current.excluded_source_ids.includes(parent.source.git_blob));
+ check("own fresh unentered identity",!I.current.excluded_source_ids.includes(I.source_pin.git_blob));
+ check("current1025 count and uniqueness",I.current.count===1025&&I.current.excluded_source_ids.length===1025&&new Set(I.current.excluded_source_ids).size===1025);
+ check("actual121 provider count",I.actual.providers.length===121);
+ for(const [label,D]of[["project",I.contracts],["SDK",I.standard]]){
+  for(const w of D.whole_sources)pin(label+" whole source "+w.source.git_blob,w.full_source_utf8,w.source);
+  for(const c of D.contracts){
+   const w=D.whole_sources.find(w=>w.source.git_blob===c.source.git_blob);
+   check(label+" full declaration extent "+c.qualified_name,!!w&&w.full_source_utf8.slice(c.source_start_utf16,c.source_end_utf16)===c.full_declaration);
+   pin(label+" full header "+c.qualified_name,c.full_header,c.header_identity);pin(label+" full declaration "+c.qualified_name,c.full_declaration,c.declaration_identity);
+  }
+ }
+ check("ten project contracts four defining sources",I.contracts.contracts.length===10&&I.contracts.whole_sources.length===4);
+ check("fourteen SDK contracts five whole sources",I.standard.contracts.length===14&&I.standard.whole_sources.length===5);
+ check("public local balance reused",I.source.includes("have hs := transition_mass_balance he")&&I.source.includes("open P196.OriginalMotifPortBalance (portDelay transition_mass_balance)"));
+ check("original port and bridge use",I.source.includes("path_charge_budget e.prefixPath")&&I.source.includes("path_charge_budget e.loop hp")&&I.source.includes("e.bridge_layout"));
+ check("full frame return retained",I.source.includes("(hr : f p = f 0)")&&I.source.includes("rw [hr] at hm"));
+ check("no-nine bounded-family premise retained",I.source.includes("(hn : ∀ j, j < p → 9 ∉ (f j).motif)"));
+ check("external authorship retained",I.provenance.external_author==="sodium-qed"&&I.provenance.source_mutations===0&&I.provenance.driver_mutations===0);
+ for(const r of I.addition.regions){pin("addition complete "+r.name,r.after,r.after_identity);check("whole addition inverse "+r.name,r.before===""&&r.after===(r.name==="source"?I.source:I.driver));}
+ return {schema:"P196_BOUNDED_STATIC_CHECKS_V1",status:rows.every(r=>r.ok)?"PASS":"FAIL",comparisons:rows.length,failures:rows.filter(r=>!r.ok),checks:rows,execution:{lean:0,native:0,provider_replay:0,closed_example_evaluation:0,original_endpoints:0,ref_mutations:0}};
+}

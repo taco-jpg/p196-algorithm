@@ -1,0 +1,109 @@
+{
+  "schema": "P196_COMPLETE_OWN_DECLARATIONS_V1",
+  "module": "P196.OriginalMotifHighWindow",
+  "source": {
+    "git_blob": "e7fc7646aaa005c3469500f076695cae53d4e7d9",
+    "bytes": 5126,
+    "sha256": "cabc9e481898041b62d98caf709cdad4a4b58c8c75adf488e211478e6f67003b"
+  },
+  "declarations": [
+    {
+      "name": "maxCharge_zero_of_low",
+      "private": true,
+      "source_start_utf16": 1036,
+      "source_end_utf16": 1465,
+      "full_header": "private theorem maxCharge_zero_of_low (xs : List Nat)\n    (hlow : ∀ q : Nat, q ∈ xs → q < 9) :\n    maxCharge xs = 0",
+      "full_declaration": "private theorem maxCharge_zero_of_low (xs : List Nat)\n    (hlow : ∀ q : Nat, q ∈ xs → q < 9) :\n    maxCharge xs = 0 := by\n  induction xs with\n  | nil => rfl\n  | cons q qs ih =>\n    have hq : q < 9 := hlow q (by simp)\n    have hrest : ∀ r : Nat, r ∈ qs → r < 9 := by\n      intro r hr\n      exact hlow r (by simp [hr])\n    have ht := ih hrest\n    have hn : ¬ 9 ≤ q := by omega\n    simp only [maxCharge, if_neg hn, ht, Nat.zero_add]",
+      "index": 0,
+      "module": "P196.OriginalMotifHighWindow",
+      "namespace": "P196.OriginalMotifHighWindow",
+      "qualified_name": "P196.OriginalMotifHighWindow.maxCharge_zero_of_low",
+      "kind": "theorem",
+      "visibility": "private",
+      "source": {
+        "git_blob": "e7fc7646aaa005c3469500f076695cae53d4e7d9",
+        "bytes": 5126,
+        "sha256": "cabc9e481898041b62d98caf709cdad4a4b58c8c75adf488e211478e6f67003b"
+      },
+      "source_start_byte": 1036,
+      "source_end_byte": 1480,
+      "header_identity": {
+        "git_blob": "dfc270169be38c1827ab5c6c32f554a49cad8643",
+        "bytes": 121,
+        "sha256": "0c2bca35454cb5fb5942370f51beda5c6acf1eb0f6d3a7013ab609198c898a4f"
+      },
+      "declaration_identity": {
+        "git_blob": "041db0a65ada3047bf7038ec9bf0e85877ac67c4",
+        "bytes": 444,
+        "sha256": "8845e622e14e501a137a517e0a1e15958bdfae350824b7dc50b03ed25bf9d451"
+      }
+    },
+    {
+      "name": "positive_motif_high_window",
+      "private": false,
+      "source_start_utf16": 1602,
+      "source_end_utf16": 3757,
+      "full_header": "theorem positive_motif_high_window {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) (hpos : 0 < (C.frame i).motif.sum) :\n    ∃ d : Nat, d < p ∧\n      ∃ q : Nat, q ∈ (C.frame (certificateState C i k d).1).motif ∧\n        9 ≤ q",
+      "full_declaration": "theorem positive_motif_high_window {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) (hpos : 0 < (C.frame i).motif.sum) :\n    ∃ d : Nat, d < p ∧\n      ∃ q : Nat, q ∈ (C.frame (certificateState C i k d).1).motif ∧\n        9 ≤ q := by\n  apply Classical.byContradiction\n  intro hnone\n  have hlow : ∀ d : Nat, d < p →\n      ∀ q : Nat, q ∈ (C.frame (certificateState C i k d).1).motif → q < 9 := by\n    intro d hd q hq\n    apply Classical.byContradiction\n    intro hn\n    have hge : 9 ≤ q := by omega\n    exact hnone ⟨d, hd, q, hq, hge⟩\n  let M : Nat → Nat := fun d =>\n    (C.frame (certificateState C i k d).1).motif.sum\n  have hdouble : ∀ d : Nat, d < p → M (d + 1) = 2 * M d := by\n    intro d hd\n    obtain ⟨charge, hm, hmin, hmax⟩ :=\n      motif_edge_charge (C.edge (certificateState C i k d).1)\n    have hz := maxCharge_zero_of_low _ (hlow d hd)\n    have hc : charge = 0 := by\n      rw [hz] at hmax\n      omega\n    change M (d + 1) + 9 * charge = 2 * M d at hm\n    simpa only [hc, Nat.mul_zero, Nat.add_zero] using hm\n  have hinc : ∀ b : Nat, b ≤ p →\n      0 < M b ∧ ∀ a : Nat, a < b → M a < M b := by\n    intro b\n    induction b with\n    | zero =>\n      intro hb\n      refine ⟨hpos, ?_⟩\n      intro a ha\n      omega\n    | succ b ih =>\n      intro hb\n      obtain ⟨hbpos, hbefore⟩ := ih (by omega)\n      have hd := hdouble b (by omega)\n      refine ⟨by omega, ?_⟩\n      intro a ha\n      by_cases hab : a = b\n      · subst a\n        omega\n      · have hab' : a < b := by omega\n        have hh := hbefore a hab'\n        omega\n  let f : Fin (p + 1) → Fin p := fun j =>\n    (certificateState C i k j.val).1\n  have hinj : ∀ u v : Fin (p + 1), f u = f v → u = v := by\n    intro u v he\n    apply Fin.ext\n    apply Classical.byContradiction\n    intro hne\n    have hm : M u.val = M v.val :=\n      congrArg (fun j : Fin p => (C.frame j).motif.sum) he\n    have hu := u.isLt\n    have hv := v.isLt\n    by_cases huv : u.val < v.val\n    · have hlt := (hinc v.val (by omega)).2 u.val huv\n      omega\n    · have hvu : v.val < u.val := by omega\n      have hlt := (hinc u.val (by omega)).2 v.val hvu\n      omega\n  have hp := fin_injective_le (p + 1) p f hinj\n  omega",
+      "index": 1,
+      "module": "P196.OriginalMotifHighWindow",
+      "namespace": "P196.OriginalMotifHighWindow",
+      "qualified_name": "P196.OriginalMotifHighWindow.positive_motif_high_window",
+      "kind": "theorem",
+      "visibility": "public",
+      "source": {
+        "git_blob": "e7fc7646aaa005c3469500f076695cae53d4e7d9",
+        "bytes": 5126,
+        "sha256": "cabc9e481898041b62d98caf709cdad4a4b58c8c75adf488e211478e6f67003b"
+      },
+      "source_start_byte": 1617,
+      "source_end_byte": 3844,
+      "header_identity": {
+        "git_blob": "09f6b2e5cd0856c70faebfbe2ec82d6784a27a3b",
+        "bytes": 246,
+        "sha256": "411bfe9130998a5c02f46f492de7e502a9e2a91ece4c30a02c6f8ed9bf12b602"
+      },
+      "declaration_identity": {
+        "git_blob": "2ba28c0fdd8003235cd32581a6bf25911024784b",
+        "bytes": 2227,
+        "sha256": "6425344d4483a1d072afc126f05701bd587f62e4a1629745c40bfa3e2fae59a8"
+      }
+    },
+    {
+      "name": "actual196_attached_high_motif_window",
+      "private": false,
+      "source_start_utf16": 3900,
+      "source_end_utf16": 4831,
+      "full_header": "theorem actual196_attached_high_motif_window {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n a : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    ∃ d : Nat, d < p ∧\n      ∃ q : Nat, q ∈ (C.frame (certificateState C i k (a + d)).1).motif ∧\n        9 ≤ q",
+      "full_declaration": "theorem actual196_attached_high_motif_window {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n a : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    ∃ d : Nat, d < p ∧\n      ∃ q : Nat, q ∈ (C.frame (certificateState C i k (a + d)).1).motif ∧\n        9 ≤ q := by\n  let s := certificateState C i k a\n  have hv : V ((C.frame s.1).word s.2) = Lychrel196.orbit 196 (n + a) := by\n    have hs := motif_state_value C i k a\n    change V ((C.frame s.1).word s.2) =\n      Lychrel196.orbit (V ((C.frame i).word k)) a at hs\n    simpa only [hactual, ← LychrelCertificates.orbit_add] using hs\n  have hpos := actual196_attached_motif_mass_pos C s.1 s.2 (n + a) hv\n  obtain ⟨d, hd, q, hq, hge⟩ := positive_motif_high_window C s.1 s.2 hpos\n  have hadd := motif_state_add C i k a d\n  change certificateState C i k (a + d) =\n    certificateState C s.1 s.2 d at hadd\n  refine ⟨d, hd, q, ?_, hge⟩\n  simpa only [hadd] using hq",
+      "index": 2,
+      "module": "P196.OriginalMotifHighWindow",
+      "namespace": "P196.OriginalMotifHighWindow",
+      "qualified_name": "P196.OriginalMotifHighWindow.actual196_attached_high_motif_window",
+      "kind": "theorem",
+      "visibility": "public",
+      "source": {
+        "git_blob": "e7fc7646aaa005c3469500f076695cae53d4e7d9",
+        "bytes": 5126,
+        "sha256": "cabc9e481898041b62d98caf709cdad4a4b58c8c75adf488e211478e6f67003b"
+      },
+      "source_start_byte": 3987,
+      "source_end_byte": 4940,
+      "header_identity": {
+        "git_blob": "41ca8a8e2bd8671fbd6b3b041d20be0f413bcd1d",
+        "bytes": 295,
+        "sha256": "9a9326df2d7f987f48e973cc2a9b0e9a6f3d24cce734469c53bc387fbc754081"
+      },
+      "declaration_identity": {
+        "git_blob": "81abeb9d180d4f18d771211604472fdcfdbcfc1a",
+        "bytes": 953,
+        "sha256": "916e92b0f0417b82a12098e15fe9a67676d0d35bec360a6267270eb932b92465"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 3,
+    "private": 1,
+    "public": 2
+  }
+}

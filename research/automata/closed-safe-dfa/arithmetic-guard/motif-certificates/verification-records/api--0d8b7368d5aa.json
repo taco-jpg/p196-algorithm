@@ -1,0 +1,1564 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_AND_IMPORTED_TYPE_API_V1",
+  "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PACKET_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifSixClockRecurrence",
+    "namespace": "P196.OriginalMotifSixClockRecurrence",
+    "source": {
+      "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+      "bytes": 11054,
+      "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+    },
+    "driver": {
+      "git_blob": "43c972094c41ebcb9a44382e9cc2b52fa57e40d0",
+      "bytes": 2700,
+      "sha256": "b079e56146ef7386b5cdd310b06d8faca06631f9a38237b42f24c6f246fc1f9f"
+    },
+    "full_source_utf8": "import P196.OriginalMotifGainResidue\nimport P196.OriginalMotifWidthBudget\nimport P196.OriginalMotifPositiveMass\n\n/-!\nA finite actual-entry motif dynamics supplies an exact six-clock recurrence\nafter shifting to a repeated phase and taking three laps. The original\nMotifEdge, complete frames, caps, ports, and true centers are unchanged.\nThis does not prove that every original single lap has gain divisible by\nthree. The non-six branch instead has an exact three-lap mass-residue clock.\n\nThe private state_offset adapter below is literal accepted ff5a64 reuse.\nThe finite collision invokes the accepted fin_injective_le theorem.\nNo arithmetic grid, native evaluation, certificate witness, or new carry\ntransducer is introduced. SOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifSixClockRecurrence\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotif196PeriodBound P196.OriginalMotifStateCount\nopen P196.OriginalMotifGainResidue P196.OriginalMotifWidthBudget\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem state_offset {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) :\n    certificateState C i k t =\n      ((certificateState C i 0 t).1, (certificateState C i 0 t).2 + k) := by\n  induction t with\n  | zero => simp only [certificateState, Nat.zero_add]\n  | succ t ih =>\n    have hs := congrArg\n      (fun s : Fin p × Nat =>\n        (C.next s.1, s.2 + (C.edge s.1).added)) ih\n    calc\n      certificateState C i k (t + 1) =\n          (C.next (certificateState C i 0 t).1,\n            ((certificateState C i 0 t).2 + k) +\n              (C.edge (certificateState C i 0 t).1).added) := hs\n      _ = ((certificateState C i 0 (t + 1)).1,\n          (certificateState C i 0 (t + 1)).2 + k) := by\n        apply Prod.ext\n        · rfl\n        · change ((certificateState C i 0 t).2 + k) +\n              (C.edge (certificateState C i 0 t).1).added =\n            ((certificateState C i 0 t).2 +\n              (C.edge (certificateState C i 0 t).1).added) + k\n          omega\n\nprivate theorem finite_phase_repeat {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) :\n    ∃ a b : Nat, a < b ∧ b ≤ p ∧\n      (certificateState C i k b).1 = (certificateState C i k a).1 := by\n  have hcollision : ∃ a b : Fin (p + 1), a ≠ b ∧\n      (certificateState C i k a.val).1 =\n        (certificateState C i k b.val).1 := by\n    apply Classical.byContradiction\n    intro hn\n    have hi : ∀ a b : Fin (p + 1),\n        (certificateState C i k a.val).1 =\n          (certificateState C i k b.val).1 → a = b := by\n      intro a b he\n      apply Classical.byContradiction\n      intro hne\n      exact hn ⟨a, b, hne, he⟩\n    have hbound := fin_injective_le (p + 1) p\n      (fun a => (certificateState C i k a.val).1) hi\n    omega\n  obtain ⟨a, b, hne, he⟩ := hcollision\n  have hv : a.val ≠ b.val := by\n    intro h\n    exact hne (Fin.ext h)\n  have ha := a.isLt\n  have hb := b.isLt\n  by_cases hab : a.val < b.val\n  · exact ⟨a.val, b.val, hab, by omega, he.symm⟩\n  · exact ⟨b.val, a.val, by omega, by omega, he⟩\n\n/-- A positive returned phase has positive actual copy gain.\nThe existing terminal-width budget supplies this conclusion even without\nnumeric196 entry. No additional terminal or cap assumption is introduced. -/\ntheorem positive_phase_copy_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i) :\n    0 < (certificateState C i 0 t).2 := by\n  have hz : (certificateState C i 0 t).1 = i := by\n    rw [state_offset] at hphase\n    exact hphase\n  have htwo : (certificateState C i 2 t).1 = i := by\n    rw [state_offset]\n    exact hz\n  let x : Nat → Nat := fun j =>\n    (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n      (C.frame (certificateState C i 2 j).1).center).toList.length\n  have hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length :=\n    fun _ _ => rfl\n  have hp := (motif_phase_terminal_frequency C i t ht htwo x hx).1\n  have hb := phase_cycle_terminal_gain C i 2 t htwo x hx\n  apply Nat.pos_of_ne_zero\n  intro hzero\n  rw [hzero, Nat.mul_zero] at hb\n  omega\n\n/-- Three traversals preserve the same full frame and numeric orbit.\nThe normalized gain is the actual accumulated edge gain, not a new premise.\nDivisibility is asserted for the normalized period, not the original lap. -/\ntheorem actual196_three_lap_return {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i) :\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3) := by\n  have hs := motif_phase_cycle_states C i k t hphase 3\n  have hz : (certificateState C i 0 t).1 = i := by\n    rw [state_offset] at hphase\n    exact hphase\n  have hzs := motif_phase_cycle_states C i 0 t hz 3\n  have hg : (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 := by\n    have h := congrArg (fun s : Fin p × Nat => s.2) hzs\n    change (certificateState C i 0 (t * 3)).2 =\n      0 + (certificateState C i 0 t).2 * 3 at h\n    simpa only [Nat.zero_add] using h\n  have hdiv : (certificateState C i 0 (t * 3)).2 % 3 = 0 := by\n    rw [hg]\n    omega\n  have hreturn : (certificateState C i k (t * 3)).1 = i := by\n    rw [hs]\n  have hsix := actual196_motif_cycle_six_of_gain_three\n    C i k n (t * 3) hactual hreturn hdiv\n  have hv := motif_state_value C i k (t * 3)\n  rw [hs] at hv\n  change V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n    Lychrel196.orbit (V ((C.frame i).word k)) (t * 3) at hv\n  rw [hactual, ← LychrelCertificates.orbit_add] at hv\n  exact ⟨hs, hg, hdiv, hsix, hv⟩\n\n/-- In the residual non-six branch, the accumulated gain-times-mass residue\nreturns exactly at multiples of three laps. This classifies the necessary\nclock; it is not a full-cap witness for that branch. -/\ntheorem actual196_non_six_mass_clock {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat) :\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0 := by\n  let G := (certificateState C i 0 t).2\n  let m := (C.frame i).motif.sum\n  have hn := actual196_motif_cycle_non_six C i k n t\n    hactual hphase hnonsix\n  have hnonzero : (G * m) % 9 ≠ 0 := by\n    intro h\n    exact hnonsix ((actual196_motif_cycle_six_iff_gain_mass\n      C i k n t hactual hphase).mpr h)\n  have hx : (G * m) % 9 = 3 ∨ (G * m) % 9 = 6 := by\n    have hm : m % 9 = 3 ∨ m % 9 = 6 := hn.1\n    have hmod : (G * m) % 9 = ((G % 9) * (m % 9)) % 9 :=\n      Nat.mul_mod G m 9\n    rcases hm with h3 | h6\n    · rw [h3] at hmod\n      omega\n    · rw [h6] at hmod\n      omega\n  have hz : (certificateState C i 0 t).1 = i := by\n    rw [state_offset] at hphase\n    exact hphase\n  have hs := motif_phase_cycle_states C i 0 t hz r\n  simp only [Nat.zero_add] at hs\n  rw [hs]\n  change ((G * r) * m) % 9 = 0 ↔ r % 3 = 0\n  rw [Nat.mul_right_comm G r m, Nat.mul_mod]\n  have hrel := Nat.mod_mod_of_dvd r (by decide : 3 ∣ 9)\n  rcases hx with h3 | h6\n  · rw [h3]\n    omega\n  · rw [h6]\n    omega\n\n/-- Every finite exact dynamics with an actual196 numeric entry supplies a\nsix-divisible positive recurrence after a shift a<p, with period at most\n3*p and positive three-divisible actual copy gain. All repetitions use the\nSAME supplied original dynamics and the SAME numeric orbit.\nNo original single-lap six-divisibility or certificate existence is claimed. -/\ntheorem actual196_bounded_six_clock_recurrence {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r) := by\n  obtain ⟨a, b, hab, hbp, he⟩ := finite_phase_repeat C i k\n  let s := certificateState C i k a\n  let u := b - a\n  have hu : 0 < u := by dsimp only [u]; omega\n  have hup : u ≤ p := by dsimp only [u]; omega\n  have hsum : a + u = b := by dsimp only [u]; omega\n  have hs := motif_state_add C i k a u\n  rw [hsum] at hs\n  have hp : (certificateState C s.1 s.2 u).1 = s.1 := by\n    exact (congrArg (fun z : Fin p × Nat => z.1) hs).symm.trans he\n  have hentry : V ((C.frame s.1).word s.2) =\n      Lychrel196.orbit 196 (n + a) := by\n    dsimp only [s]\n    rw [motif_state_value, hactual, ← LychrelCertificates.orbit_add]\n  have hnorm := actual196_three_lap_return C s.1 s.2 (n + a) u hentry hp\n  let G := (certificateState C s.1 0 u).2 * 3\n  have hG : 0 < G :=\n    Nat.mul_pos (positive_phase_copy_gain C s.1 s.2 u hu hp) (by decide)\n  have hGdiv : G % 3 = 0 := by dsimp only [G]; omega\n  have htphase : (certificateState C s.1 s.2 (u * 3)).1 = s.1 := by\n    rw [hnorm.1]\n  have hm := P196.OriginalMotifPositiveMass.actual196_attached_motif_mass_pos\n    C s.1 s.2 (n + a) hentry\n  refine ⟨a, u * 3, G, s.1, s.2, by omega, by omega, by omega,\n    hnorm.2.2.2.1, hG, hGdiv, rfl, hnorm.2.1, hm, hentry, ?_⟩\n  intro r\n  have hcycle := motif_phase_cycle_states C s.1 s.2 (u * 3) htphase r\n  rw [hnorm.2.1] at hcycle\n  change certificateState C s.1 s.2 (u * 3 * r) =\n    (s.1, s.2 + G * r) at hcycle\n  have hwhole := motif_state_add C i k a (u * 3 * r)\n  change certificateState C i k (a + u * 3 * r) =\n    certificateState C s.1 s.2 (u * 3 * r) at hwhole\n  have hv := motif_state_value C s.1 s.2 (u * 3 * r)\n  rw [hcycle] at hv\n  change V ((C.frame s.1).word (s.2 + G * r)) =\n    Lychrel196.orbit (V ((C.frame s.1).word s.2)) (u * 3 * r) at hv\n  rw [hentry, ← LychrelCertificates.orbit_add] at hv\n  exact ⟨hwhole.trans hcycle, hv⟩\n\n#print axioms P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence\n\nend P196.OriginalMotifSixClockRecurrence\n",
+    "full_driver_utf8": "import P196.OriginalMotifSixClockRecurrence\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotif196PeriodBound P196.OriginalMotifStateCount\nopen P196.OriginalMotifGainResidue P196.OriginalMotifWidthBudget\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i),\n    0 < (certificateState C i 0 t).2 :=\n  P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i),\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3) :=\n  P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat),\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0 :=\n  P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock\n\nexample : ∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n),\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r) :=\n  P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence\n\n#print axioms P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "8d200d0c763f17cb5b3cec123c5150af0fd0858c",
+      "bytes": 17797,
+      "sha256": "cd11368971841944e4e9aeae74e246081316d9e2dc6cf31be29bc70a1e389196"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifSixClockRecurrence",
+      "namespace": "P196.OriginalMotifSixClockRecurrence",
+      "name": "state_offset",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.state_offset",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 1239,
+      "source_end_utf16": 2220,
+      "full_header": "private theorem state_offset {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) :\n    certificateState C i k t =\n      ((certificateState C i 0 t).1, (certificateState C i 0 t).2 + k)",
+      "full_declaration": "private theorem state_offset {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) :\n    certificateState C i k t =\n      ((certificateState C i 0 t).1, (certificateState C i 0 t).2 + k) := by\n  induction t with\n  | zero => simp only [certificateState, Nat.zero_add]\n  | succ t ih =>\n    have hs := congrArg\n      (fun s : Fin p × Nat =>\n        (C.next s.1, s.2 + (C.edge s.1).added)) ih\n    calc\n      certificateState C i k (t + 1) =\n          (C.next (certificateState C i 0 t).1,\n            ((certificateState C i 0 t).2 + k) +\n              (C.edge (certificateState C i 0 t).1).added) := hs\n      _ = ((certificateState C i 0 (t + 1)).1,\n          (certificateState C i 0 (t + 1)).2 + k) := by\n        apply Prod.ext\n        · rfl\n        · change ((certificateState C i 0 t).2 + k) +\n              (C.edge (certificateState C i 0 t).1).added =\n            ((certificateState C i 0 t).2 +\n              (C.edge (certificateState C i 0 t).1).added) + k\n          omega",
+      "header_identity": {
+        "git_blob": "fb6fc762037fb97de19bcaa03782111a8a5f6dfb",
+        "bytes": 192,
+        "sha256": "454576bff6b09d7ee1606db5f2c0afe505f0267b6675d0fd2490eb8616680723"
+      },
+      "declaration_identity": {
+        "git_blob": "d728ca907fa1300b86561642c763156ee47860e6",
+        "bytes": 984,
+        "sha256": "62b59fd16d193e9f1e82a1df468798afa04f3d58035b6b728025f4a671b5c6af"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifSixClockRecurrence",
+      "namespace": "P196.OriginalMotifSixClockRecurrence",
+      "name": "finite_phase_repeat",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.finite_phase_repeat",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 2222,
+      "source_end_utf16": 3234,
+      "full_header": "private theorem finite_phase_repeat {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) :\n    ∃ a b : Nat, a < b ∧ b ≤ p ∧\n      (certificateState C i k b).1 = (certificateState C i k a).1",
+      "full_declaration": "private theorem finite_phase_repeat {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) :\n    ∃ a b : Nat, a < b ∧ b ≤ p ∧\n      (certificateState C i k b).1 = (certificateState C i k a).1 := by\n  have hcollision : ∃ a b : Fin (p + 1), a ≠ b ∧\n      (certificateState C i k a.val).1 =\n        (certificateState C i k b.val).1 := by\n    apply Classical.byContradiction\n    intro hn\n    have hi : ∀ a b : Fin (p + 1),\n        (certificateState C i k a.val).1 =\n          (certificateState C i k b.val).1 → a = b := by\n      intro a b he\n      apply Classical.byContradiction\n      intro hne\n      exact hn ⟨a, b, hne, he⟩\n    have hbound := fin_injective_le (p + 1) p\n      (fun a => (certificateState C i k a.val).1) hi\n    omega\n  obtain ⟨a, b, hne, he⟩ := hcollision\n  have hv : a.val ≠ b.val := by\n    intro h\n    exact hne (Fin.ext h)\n  have ha := a.isLt\n  have hb := b.isLt\n  by_cases hab : a.val < b.val\n  · exact ⟨a.val, b.val, hab, by omega, he.symm⟩\n  · exact ⟨b.val, a.val, by omega, by omega, he⟩",
+      "header_identity": {
+        "git_blob": "93693ecc9108fefc8a03a41eacd9bcb170e55fd8",
+        "bytes": 202,
+        "sha256": "78a9df7fd70910a94f743ae12c8a85717613262fa5bcef270dc327ead4cca88d"
+      },
+      "declaration_identity": {
+        "git_blob": "2a7487c76b1ab868a02c770e1f67cff82f756618",
+        "bytes": 1050,
+        "sha256": "46c2b7c153e04de3f0442c338d409b4303e0eb97c5b5ae914b2dce6f18d66dad"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifSixClockRecurrence",
+      "namespace": "P196.OriginalMotifSixClockRecurrence",
+      "name": "positive_phase_copy_gain",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 3447,
+      "source_end_utf16": 4390,
+      "full_header": "theorem positive_phase_copy_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i) :\n    0 < (certificateState C i 0 t).2",
+      "full_declaration": "theorem positive_phase_copy_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i) :\n    0 < (certificateState C i 0 t).2 := by\n  have hz : (certificateState C i 0 t).1 = i := by\n    rw [state_offset] at hphase\n    exact hphase\n  have htwo : (certificateState C i 2 t).1 = i := by\n    rw [state_offset]\n    exact hz\n  let x : Nat → Nat := fun j =>\n    (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n      (C.frame (certificateState C i 2 j).1).center).toList.length\n  have hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length :=\n    fun _ _ => rfl\n  have hp := (motif_phase_terminal_frequency C i t ht htwo x hx).1\n  have hb := phase_cycle_terminal_gain C i 2 t htwo x hx\n  apply Nat.pos_of_ne_zero\n  intro hzero\n  rw [hzero, Nat.mul_zero] at hb\n  omega",
+      "header_identity": {
+        "git_blob": "56fd1641e08a23d0a37fa54ce5abb9bab149eff8",
+        "bytes": 192,
+        "sha256": "cf4dee95f0c6e70455338d9110c97dbb9f0135c9ff2fede3907c542d06b11971"
+      },
+      "declaration_identity": {
+        "git_blob": "f6998019e467c6d9882790f481367b53a66953a5",
+        "bytes": 949,
+        "sha256": "5dcedb7b48840c26a26f54a3ad6bb0bf77bf75e49ca0399e67c4035e930467de"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifSixClockRecurrence",
+      "namespace": "P196.OriginalMotifSixClockRecurrence",
+      "name": "actual196_three_lap_return",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 4614,
+      "source_end_utf16": 6200,
+      "full_header": "theorem actual196_three_lap_return {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i) :\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3)",
+      "full_declaration": "theorem actual196_three_lap_return {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i) :\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3) := by\n  have hs := motif_phase_cycle_states C i k t hphase 3\n  have hz : (certificateState C i 0 t).1 = i := by\n    rw [state_offset] at hphase\n    exact hphase\n  have hzs := motif_phase_cycle_states C i 0 t hz 3\n  have hg : (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 := by\n    have h := congrArg (fun s : Fin p × Nat => s.2) hzs\n    change (certificateState C i 0 (t * 3)).2 =\n      0 + (certificateState C i 0 t).2 * 3 at h\n    simpa only [Nat.zero_add] using h\n  have hdiv : (certificateState C i 0 (t * 3)).2 % 3 = 0 := by\n    rw [hg]\n    omega\n  have hreturn : (certificateState C i k (t * 3)).1 = i := by\n    rw [hs]\n  have hsix := actual196_motif_cycle_six_of_gain_three\n    C i k n (t * 3) hactual hreturn hdiv\n  have hv := motif_state_value C i k (t * 3)\n  rw [hs] at hv\n  change V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n    Lychrel196.orbit (V ((C.frame i).word k)) (t * 3) at hv\n  rw [hactual, ← LychrelCertificates.orbit_add] at hv\n  exact ⟨hs, hg, hdiv, hsix, hv⟩",
+      "header_identity": {
+        "git_blob": "4b3cb443bff8e582255b53812cabf05c1e83075f",
+        "bytes": 563,
+        "sha256": "2af568cbeb24286f4fe4cbacd9d6f8922786b461d118451bba81e3a08d88f5e5"
+      },
+      "declaration_identity": {
+        "git_blob": "cd2448ea33e69ba6f939dee3acbb8c15eb1894b1",
+        "bytes": 1601,
+        "sha256": "845bc7be3deafced647c2bb77b6906f49daeb51cc4da4404461f15eff3412cd7"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifSixClockRecurrence",
+      "namespace": "P196.OriginalMotifSixClockRecurrence",
+      "name": "actual196_non_six_mass_clock",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 6408,
+      "source_end_utf16": 7736,
+      "full_header": "theorem actual196_non_six_mass_clock {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat) :\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0",
+      "full_declaration": "theorem actual196_non_six_mass_clock {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat) :\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0 := by\n  let G := (certificateState C i 0 t).2\n  let m := (C.frame i).motif.sum\n  have hn := actual196_motif_cycle_non_six C i k n t\n    hactual hphase hnonsix\n  have hnonzero : (G * m) % 9 ≠ 0 := by\n    intro h\n    exact hnonsix ((actual196_motif_cycle_six_iff_gain_mass\n      C i k n t hactual hphase).mpr h)\n  have hx : (G * m) % 9 = 3 ∨ (G * m) % 9 = 6 := by\n    have hm : m % 9 = 3 ∨ m % 9 = 6 := hn.1\n    have hmod : (G * m) % 9 = ((G % 9) * (m % 9)) % 9 :=\n      Nat.mul_mod G m 9\n    rcases hm with h3 | h6\n    · rw [h3] at hmod\n      omega\n    · rw [h6] at hmod\n      omega\n  have hz : (certificateState C i 0 t).1 = i := by\n    rw [state_offset] at hphase\n    exact hphase\n  have hs := motif_phase_cycle_states C i 0 t hz r\n  simp only [Nat.zero_add] at hs\n  rw [hs]\n  change ((G * r) * m) % 9 = 0 ↔ r % 3 = 0\n  rw [Nat.mul_right_comm G r m, Nat.mul_mod]\n  have hrel := Nat.mod_mod_of_dvd r (by decide : 3 ∣ 9)\n  rcases hx with h3 | h6\n  · rw [h3]\n    omega\n  · rw [h6]\n    omega",
+      "header_identity": {
+        "git_blob": "e27cbad2f7c7df183ce0979eeb9e5232e4923893",
+        "bytes": 343,
+        "sha256": "64049c49722b66d8a7e734600f92a0626478c10ab87d412ea4dde0881d37d351"
+      },
+      "declaration_identity": {
+        "git_blob": "74fecc1ad1d3abfdba1bdbd2c607abb60ae61a8d",
+        "bytes": 1346,
+        "sha256": "d6eacfe855a8bc31a0a2c3eaf20a07456611dd35d0aedf2d2417a5bd3ea504e6"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifSixClockRecurrence",
+      "namespace": "P196.OriginalMotifSixClockRecurrence",
+      "name": "actual196_bounded_six_clock_recurrence",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 8101,
+      "source_end_utf16": 10559,
+      "full_header": "theorem actual196_bounded_six_clock_recurrence {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r)",
+      "full_declaration": "theorem actual196_bounded_six_clock_recurrence {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r) := by\n  obtain ⟨a, b, hab, hbp, he⟩ := finite_phase_repeat C i k\n  let s := certificateState C i k a\n  let u := b - a\n  have hu : 0 < u := by dsimp only [u]; omega\n  have hup : u ≤ p := by dsimp only [u]; omega\n  have hsum : a + u = b := by dsimp only [u]; omega\n  have hs := motif_state_add C i k a u\n  rw [hsum] at hs\n  have hp : (certificateState C s.1 s.2 u).1 = s.1 := by\n    exact (congrArg (fun z : Fin p × Nat => z.1) hs).symm.trans he\n  have hentry : V ((C.frame s.1).word s.2) =\n      Lychrel196.orbit 196 (n + a) := by\n    dsimp only [s]\n    rw [motif_state_value, hactual, ← LychrelCertificates.orbit_add]\n  have hnorm := actual196_three_lap_return C s.1 s.2 (n + a) u hentry hp\n  let G := (certificateState C s.1 0 u).2 * 3\n  have hG : 0 < G :=\n    Nat.mul_pos (positive_phase_copy_gain C s.1 s.2 u hu hp) (by decide)\n  have hGdiv : G % 3 = 0 := by dsimp only [G]; omega\n  have htphase : (certificateState C s.1 s.2 (u * 3)).1 = s.1 := by\n    rw [hnorm.1]\n  have hm := P196.OriginalMotifPositiveMass.actual196_attached_motif_mass_pos\n    C s.1 s.2 (n + a) hentry\n  refine ⟨a, u * 3, G, s.1, s.2, by omega, by omega, by omega,\n    hnorm.2.2.2.1, hG, hGdiv, rfl, hnorm.2.1, hm, hentry, ?_⟩\n  intro r\n  have hcycle := motif_phase_cycle_states C s.1 s.2 (u * 3) htphase r\n  rw [hnorm.2.1] at hcycle\n  change certificateState C s.1 s.2 (u * 3 * r) =\n    (s.1, s.2 + G * r) at hcycle\n  have hwhole := motif_state_add C i k a (u * 3 * r)\n  change certificateState C i k (a + u * 3 * r) =\n    certificateState C s.1 s.2 (u * 3 * r) at hwhole\n  have hv := motif_state_value C s.1 s.2 (u * 3 * r)\n  rw [hcycle] at hv\n  change V ((C.frame s.1).word (s.2 + G * r)) =\n    Lychrel196.orbit (V ((C.frame s.1).word s.2)) (u * 3 * r) at hv\n  rw [hentry, ← LychrelCertificates.orbit_add] at hv\n  exact ⟨hwhole.trans hcycle, hv⟩",
+      "header_identity": {
+        "git_blob": "4e83da05fb553f3c07955b7db6fc442d372e2309",
+        "bytes": 663,
+        "sha256": "18f91e62042c92791d75e06b81f2ca583ccee82e4c4133bb731839d589981bd2"
+      },
+      "declaration_identity": {
+        "git_blob": "62731947c8a145520d55716f415e1bc50ac5e725",
+        "bytes": 2505,
+        "sha256": "dc08e041c6b8de18e9638063b890e7f0b493020c81921fe9011096d6463013b1"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "positive_phase_copy_gain",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 3447,
+      "source_end_utf16": 4390,
+      "complete_source_type": "theorem positive_phase_copy_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i) :\n    0 < (certificateState C i 0 t).2",
+      "complete_imported_type": "∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i),\n    0 < (certificateState C i 0 t).2",
+      "complete_imported_example": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i),\n    0 < (certificateState C i 0 t).2 :=\n  P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain",
+      "type_identity": {
+        "git_blob": "6455000b9ec8a1a1d1c387343c81793544d19ef2",
+        "bytes": 162,
+        "sha256": "07cffb734820317a01bfeb0596c8393f30f47395394594a45e0b33ca78bfa9f6"
+      },
+      "example_identity": {
+        "git_blob": "ea89254ff04184f1324ca5648b70373b3b8a2c20",
+        "bytes": 239,
+        "sha256": "b6c430223904f7aa3cb250e38098224e644b9b39acdd2f6c57ce1372fe34e3c9"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain"
+    },
+    {
+      "index": 1,
+      "name": "actual196_three_lap_return",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 4614,
+      "source_end_utf16": 6200,
+      "complete_source_type": "theorem actual196_three_lap_return {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i) :\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3)",
+      "complete_imported_type": "∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i),\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3)",
+      "complete_imported_example": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i),\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3) :=\n  P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return",
+      "type_identity": {
+        "git_blob": "d6b01a01c4ef5639aea3d68202fa3960dd9ef529",
+        "bytes": 531,
+        "sha256": "a650ae681acde855a5cd8bc8371937be1be63319c350d8eb42fb162688c52087"
+      },
+      "example_identity": {
+        "git_blob": "d30a919ba2ba0eadaf45264a84c9248ed2fb8452",
+        "bytes": 610,
+        "sha256": "db25754be4dde90114d4fcf45f31a27089510cd0da23a102770f95ce19c49702"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return"
+    },
+    {
+      "index": 2,
+      "name": "actual196_non_six_mass_clock",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 6408,
+      "source_end_utf16": 7736,
+      "complete_source_type": "theorem actual196_non_six_mass_clock {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat) :\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0",
+      "complete_imported_type": "∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat),\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0",
+      "complete_imported_example": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat),\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0 :=\n  P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock",
+      "type_identity": {
+        "git_blob": "a19337ed100547471c27220104f6e568d4754c8e",
+        "bytes": 309,
+        "sha256": "aed0993a9f1f03dd75c9cbc7dc3032685eedad1cf51025a19b9cf1f83f747c54"
+      },
+      "example_identity": {
+        "git_blob": "b7b42f08e959ecc6d85e803a308cefae40e844c9",
+        "bytes": 390,
+        "sha256": "ed63c144c9307a2130f63a876c2cb2e76ccda71824559dbfd6a21dad0c8c2087"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock"
+    },
+    {
+      "index": 3,
+      "name": "actual196_bounded_six_clock_recurrence",
+      "qualified_name": "P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence",
+      "source": {
+        "git_blob": "59e1f88a218e4425e6dddcbdc19af6b321b7a5fb",
+        "bytes": 11054,
+        "sha256": "f899a8eba6e33a1f61c79b80673c8559aa6973a25ef764912190d084a547dbc7"
+      },
+      "source_start_utf16": 8101,
+      "source_end_utf16": 10559,
+      "complete_source_type": "theorem actual196_bounded_six_clock_recurrence {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r)",
+      "complete_imported_type": "∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n),\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r)",
+      "complete_imported_example": "example : ∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n),\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r) :=\n  P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence",
+      "type_identity": {
+        "git_blob": "174c46f401bd51f7f98fc3a56f755ac079e1aa6c",
+        "bytes": 619,
+        "sha256": "73211bd1805ddec665fa093dea8675e6c322926424414d4f152a9aec5eddbe5b"
+      },
+      "example_identity": {
+        "git_blob": "e67f1088ed148256d863befa9b48ef623c8ba33e",
+        "bytes": 710,
+        "sha256": "1d01019685f53304147d041e3e2f9c90403ecd97ce87cd09340f887d001e36fc"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence"
+    }
+  ],
+  "full_type_packet": {
+    "document": {
+      "git_blob": "712bed1e2a0bd19f14483dd045c92e5d847033ed",
+      "bytes": 13303,
+      "sha256": "807f42a2b7fc1790fbf5960d18d013a34b7db84ffa7b5350d390befb569e7f96"
+    },
+    "path": [
+      "types"
+    ]
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "43c972094c41ebcb9a44382e9cc2b52fa57e40d0",
+      "bytes": 2700,
+      "sha256": "b079e56146ef7386b5cdd310b06d8faca06631f9a38237b42f24c6f246fc1f9f"
+    },
+    "full_source_utf8": "import P196.OriginalMotifSixClockRecurrence\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotif196PeriodBound P196.OriginalMotifStateCount\nopen P196.OriginalMotifGainResidue P196.OriginalMotifWidthBudget\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i k t).1 = i),\n    0 < (certificateState C i 0 t).2 :=\n  P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i),\n    certificateState C i k (t * 3) =\n      (i, k + (certificateState C i 0 t).2 * 3) ∧\n    (certificateState C i 0 (t * 3)).2 =\n      (certificateState C i 0 t).2 * 3 ∧\n    (certificateState C i 0 (t * 3)).2 % 3 = 0 ∧\n    (t * 3) % 6 = 0 ∧\n    V ((C.frame i).word (k + (certificateState C i 0 t).2 * 3)) =\n      Lychrel196.orbit 196 (n + t * 3) :=\n  P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hnonsix : t % 6 ≠ 0) (r : Nat),\n    ((certificateState C i 0 (t * r)).2 *\n      (C.frame i).motif.sum) % 9 = 0 ↔ r % 3 = 0 :=\n  P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock\n\nexample : ∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n),\n    ∃ (a t G : Nat) (j : Fin p) (K : Nat),\n      a < p ∧ 0 < t ∧ t ≤ 3 * p ∧ t % 6 = 0 ∧\n      0 < G ∧ G % 3 = 0 ∧\n      certificateState C i k a = (j, K) ∧\n      (certificateState C j 0 t).2 = G ∧\n      0 < (C.frame j).motif.sum ∧\n      V ((C.frame j).word K) = Lychrel196.orbit 196 (n + a) ∧\n      ∀ r : Nat,\n        certificateState C i k (a + t * r) = (j, K + G * r) ∧\n        V ((C.frame j).word (K + G * r)) =\n          Lychrel196.orbit 196 (n + a + t * r) :=\n  P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence\n\n#print axioms P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock\n#print axioms P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence\n",
+    "examples": 4,
+    "ordered_axiom_audits": [
+      "P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain",
+      "P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return",
+      "P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock",
+      "P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain",
+    "P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return",
+    "P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock",
+    "P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifSixClockRecurrence.positive_phase_copy_gain",
+    "#print axioms P196.OriginalMotifSixClockRecurrence.actual196_three_lap_return",
+    "#print axioms P196.OriginalMotifSixClockRecurrence.actual196_non_six_mass_clock",
+    "#print axioms P196.OriginalMotifSixClockRecurrence.actual196_bounded_six_clock_recurrence"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "68752dacb7c4ffc55950d2963da9e94f42b4867c",
+      "bytes": 390866,
+      "sha256": "8855e3e11058ae7be23a6fb466c0370ed7a17c76d73df557b10e1460e752f503"
+    },
+    "path": [
+      "contracts"
+    ],
+    "count": 30,
+    "whole_source_path": [
+      "whole_suppliers"
+    ],
+    "whole_sources": 12
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifPrefixCycle",
+      "namespace": "P196.OriginalMotifPrefixCycle",
+      "name": "MotifDynamics",
+      "qualified_name": "P196.OriginalMotifPrefixCycle.MotifDynamics",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "source_start_utf16": 1325,
+      "source_end_utf16": 1462,
+      "full_header": "structure MotifDynamics (p : Nat)",
+      "full_declaration": "structure MotifDynamics (p : Nat) where\n  frame : Fin p → Frame\n  next : Fin p → Fin p\n  edge : ∀ i, MotifEdge (frame i) (frame (next i))",
+      "header_identity": {
+        "git_blob": "f9e9bba499abf047a25ad4cb84c1edd26165507e",
+        "bytes": 33,
+        "sha256": "572555dfb3173ebdf9f8217a41416337be6b1c407fe29e36fb22b79a7ee73f96"
+      },
+      "declaration_identity": {
+        "git_blob": "2ca541b3f483ab48184e210e92f0765821cf10b2",
+        "bytes": 143,
+        "sha256": "8fc893d14f7ea2ffeb436e60870e41d19664f7ba250415cb6f120504196cb800"
+      },
+      "source_start_byte": 1325,
+      "source_end_byte": 1468,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifPrefixCycle",
+      "namespace": "P196.OriginalMotifPrefixCycle",
+      "name": "certificateState",
+      "qualified_name": "P196.OriginalMotifPrefixCycle.certificateState",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "source_start_utf16": 1734,
+      "source_end_utf16": 1946,
+      "full_header": "def certificateState {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) : Nat → Fin p × Nat",
+      "full_declaration": "def certificateState {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) : Nat → Fin p × Nat\n  | 0 => (i, k)\n  | t + 1 =>\n      let s := certificateState C i k t\n      (C.next s.1, s.2 + (C.edge s.1).added)",
+      "header_identity": {
+        "git_blob": "e9a8332752fcd5487d29d25265b6d170b365d7b5",
+        "bytes": 101,
+        "sha256": "92f47c3c522d8001e62d7de953a554164195299f19b44cf39232207b77dfe967"
+      },
+      "declaration_identity": {
+        "git_blob": "8f2982fbcf5b5bd7578210c5088ba7cd39256b0f",
+        "bytes": 215,
+        "sha256": "afd87936540873584056f93c9ca597e85e26a8db0585633552ad22bda2ecc8e9"
+      },
+      "source_start_byte": 1744,
+      "source_end_byte": 1959,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame.word",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1622,
+      "source_end_utf16": 1732,
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "source_start_byte": 1624,
+      "source_end_byte": 1738,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 5,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 6,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "source_start_byte": 2581,
+      "source_end_byte": 2671,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 7,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "source_start_byte": 1693,
+      "source_end_byte": 1842,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 8,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalCenter",
+      "qualified_name": "Agent107.FoldedTransducer.terminalCenter",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1812,
+      "source_end_utf16": 2020,
+      "full_header": "def terminalCenter (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalCenter (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then c.map (fun v => 2 * ((v + s.low) % 10))\n  else match c with\n    | none => some (2 * s.delay.toNat)\n    | some _ => none",
+      "header_identity": {
+        "git_blob": "389c7f11d79d39e9e10407b433e0c2dca540709b",
+        "bytes": 60,
+        "sha256": "179a219ca7f7a749b72aca3ec34af9d6c644aa8451194fac196d01695a577325"
+      },
+      "declaration_identity": {
+        "git_blob": "3cde8eee2d6cafaef13c1553dc99b7eecd52d233",
+        "bytes": 208,
+        "sha256": "ff027a87985ba7e34ecfe054eebf11a4f17bd53bab077a9b5fac59cda40c5216"
+      },
+      "source_start_byte": 1844,
+      "source_end_byte": 2052,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 9,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Transition",
+      "qualified_name": "Agent107.FoldedTransducer.Transition",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1052,
+      "source_end_utf16": 1340,
+      "full_header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high\n\ninstance (s : State) (q : Nat) (t : State) : Decidable (Transition s q t) := by\n  unfold Transition\n  infer_instance",
+      "header_identity": {
+        "git_blob": "dc187b2e831b277bd258c0163e989ce1ebaa9e37",
+        "bytes": 55,
+        "sha256": "81e8962b3a197dcfe323fb31e12bb497e42888be164d88aa76cb56a90416db68"
+      },
+      "declaration_identity": {
+        "git_blob": "3b0926bbd90c152b067b3d271f5917ca4b07e6da",
+        "bytes": 302,
+        "sha256": "0d031563a996165223593be38e7b1890acc1786ae72c1ec2e9573700a804a40a"
+      },
+      "source_start_byte": 1060,
+      "source_end_byte": 1362,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 10,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Terminal",
+      "qualified_name": "Agent107.FoldedTransducer.Terminal",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1342,
+      "source_end_utf16": 1659,
+      "full_header": "def Terminal (s : State) (c : Option Nat) : Prop",
+      "full_declaration": "def Terminal (s : State) (c : Option Nat) : Prop :=\n  (s.started = true ∨ 0 < c.getD 0) ∧\n    match c with\n    | none => s.low = s.high\n    | some v => v ≤ 18 ∧ v % 2 = 0 ∧ (v + s.low) / 10 = s.high\n\ninstance (s : State) (c : Option Nat) : Decidable (Terminal s c) := by\n  unfold Terminal\n  cases c <;> infer_instance",
+      "header_identity": {
+        "git_blob": "ce592b01d8d1c90c8579d10e418342265c5ef724",
+        "bytes": 48,
+        "sha256": "e0ab10e33d9a0f37fa8c33c7fa1eab994a92dd854c9f9e3918c86c583dc4b784"
+      },
+      "declaration_identity": {
+        "git_blob": "a7e21d3b3e7c6c38e458678d4a8af8c24ab7f1f5",
+        "bytes": 327,
+        "sha256": "0ef5138682efb21c9ec92c9ba7a0979977f9b9e5a257141ead1ce6d072286f80"
+      },
+      "source_start_byte": 1364,
+      "source_end_byte": 1691,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 11,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "initial",
+      "qualified_name": "Agent107.FoldedTransducer.initial",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 681,
+      "source_end_utf16": 757,
+      "full_header": "def initial (h : Nat) : State",
+      "full_declaration": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩",
+      "header_identity": {
+        "git_blob": "3f2c37f9b2b9341ac43406f36530277f4cec9d2f",
+        "bytes": 29,
+        "sha256": "2c11dd76fef18781be0ea5c0ed0b05b25b3f0678f1c44cb9b6455cd700aa5138"
+      },
+      "declaration_identity": {
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578",
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115"
+      },
+      "source_start_byte": 681,
+      "source_end_byte": 761,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 12,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "emit",
+      "qualified_name": "Agent107.FoldedTransducer.emit",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 912,
+      "source_end_utf16": 1050,
+      "full_header": "def emit (s : State) (q b : Nat) : Nat",
+      "full_declaration": "def emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat",
+      "header_identity": {
+        "git_blob": "92e6ef3f7d97252d64b74a1beaa1186dd83a1b59",
+        "bytes": 38,
+        "sha256": "e7b9ea1ea22eeb9f23c7b72f51eeb6157df7a05fbc76456182ef44aff494ce88"
+      },
+      "declaration_identity": {
+        "git_blob": "c7f15c42cac3b48dbe612d365481de5762e92f1c",
+        "bytes": 138,
+        "sha256": "1f1e8fad139f0486cb1a1cc22413fb1769791f6965981f07d7ab2e00dd9c8527"
+      },
+      "source_start_byte": 920,
+      "source_end_byte": 1058,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 13,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "nextState",
+      "qualified_name": "Agent107.FoldedTransducer.nextState",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 759,
+      "source_end_utf16": 910,
+      "full_header": "def nextState (s : State) (q b : Nat) : State",
+      "full_declaration": "def nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩",
+      "header_identity": {
+        "git_blob": "66fec2f6b607872c79d6dfe99d1d520cdc5fac9f",
+        "bytes": 45,
+        "sha256": "145656e81dab3caee29ff4442d1101e850ae174ca73500904811f1a6be4cf923"
+      },
+      "declaration_identity": {
+        "git_blob": "1f51f5845dbf85b784a5e2dafc253bcebb32457f",
+        "bytes": 155,
+        "sha256": "6e52a875e440fb657d07e5ecfb41e1d27aa622003b9db85ac54afaaae2ccb564"
+      },
+      "source_start_byte": 763,
+      "source_end_byte": 918,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "kind": "inductive",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "source_start_byte": 657,
+      "source_end_byte": 938,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 15,
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "namespace": "P196.OriginalArithmeticGuard",
+      "name": "V",
+      "qualified_name": "P196.OriginalArithmeticGuard.V",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "bytes": 16068,
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "source_start_utf16": 747,
+      "source_end_utf16": 800,
+      "full_header": "def V (w : Word) : Nat",
+      "full_declaration": "def V (w : Word) : Nat := value (columns w) (width w)",
+      "header_identity": {
+        "git_blob": "b4a566fce10d16021357c9d4530083fcc74b665e",
+        "bytes": 22,
+        "sha256": "32a5af4f8a194772a19d6c586987c139fd00d7598a780e65c8c0dd3afd429562"
+      },
+      "declaration_identity": {
+        "git_blob": "5bcd0ca7b40d0ebd58541975a28b28ce54b620e1",
+        "bytes": 53,
+        "sha256": "ddcaec68aac7fbed760493fb98e29dc1d6eb425dc6be802cdeb0a2ac54a0d5e4"
+      },
+      "source_start_byte": 747,
+      "source_end_byte": 800,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 16,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "orbit",
+      "qualified_name": "Lychrel196.orbit",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5540,
+      "source_end_utf16": 5612,
+      "full_header": "def orbit (n : Nat) : Nat → Nat",
+      "full_declaration": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)",
+      "header_identity": {
+        "git_blob": "6593b7203ff7c085a12dc3f068ca597951cdd3d3",
+        "bytes": 33,
+        "sha256": "8906d6198794b2549e40e25488c07c352882a752b4e1abee178151c441116106"
+      },
+      "declaration_identity": {
+        "git_blob": "657c9760efa496eb19b3069b4ee7175e4ce4525b",
+        "bytes": 74,
+        "sha256": "b1da6b6f2893c687eddbcae5e90a607866374ff5554e3d2df478c116e8f62ee8"
+      },
+      "source_start_byte": 5554,
+      "source_end_byte": 5628,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 17,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "LychrelCertificates",
+      "name": "orbit_add",
+      "qualified_name": "LychrelCertificates.orbit_add",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 37996,
+      "source_end_utf16": 38213,
+      "full_header": "theorem orbit_add (n a b : Nat) :\n    orbit n (a + b) = orbit (orbit n a) b",
+      "full_declaration": "theorem orbit_add (n a b : Nat) :\n    orbit n (a + b) = orbit (orbit n a) b := by\n  induction b with\n  | zero => simp [orbit]\n  | succ b ih =>\n    change step (orbit n (a + b)) = step (orbit (orbit n a) b)\n    rw [ih]",
+      "header_identity": {
+        "git_blob": "7c43efe13e77f68bd80d1f4659059d9c4dac9819",
+        "bytes": 75,
+        "sha256": "604cdc6d9f19f8784706e79df4a7a4dd2269f461217f3cde32c55e48dd266db6"
+      },
+      "declaration_identity": {
+        "git_blob": "23405a23455b6f064ceaf7cf7e5832a867c4b5c5",
+        "bytes": 217,
+        "sha256": "bf8bee0e0e1694fa58eba35953311b91ea179462e7aca14567300bf10a5b984d"
+      },
+      "source_start_byte": 38742,
+      "source_end_byte": 38959,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 18,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "step",
+      "qualified_name": "Lychrel196.step",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5432,
+      "source_end_utf16": 5475,
+      "full_header": "def step (n : Nat) : Nat",
+      "full_declaration": "def step (n : Nat) : Nat := n + reverse10 n",
+      "header_identity": {
+        "git_blob": "c47af33ada47fee16a139af3a7c6d9bd6ab2fce8",
+        "bytes": 24,
+        "sha256": "7aeab00551e685c041fdb15dc493ddbb0c7d95b6ed972b7ea880ffdfceeb0863"
+      },
+      "declaration_identity": {
+        "git_blob": "860f122eb673f865757601a34ce6e6dde36fdff0",
+        "bytes": 43,
+        "sha256": "474b2f98fc0c406e08311ba7da8aafc9b00b6c053bb4e7c2e457a5f43009b2d1"
+      },
+      "source_start_byte": 5446,
+      "source_end_byte": 5489,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 19,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "fin_injective_le",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.fin_injective_le",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 7338,
+      "source_end_utf16": 7736,
+      "full_header": "theorem fin_injective_le (k N : Nat) (f : Fin k → Fin N)\n    (hi : ∀ i j, f i = f j → i = j) : k ≤ N",
+      "full_declaration": "theorem fin_injective_le (k N : Nat) (f : Fin k → Fin N)\n    (hi : ∀ i j, f i = f j → i = j) : k ≤ N := by\n  have hn := nodup_ofFn_injective k f hi\n  have hsub : List.ofFn f ⊆ List.finRange N := by\n    intro a _\n    exact List.mem_ofFn.mpr ⟨a, rfl⟩\n  have hlen := nodup_length_le_of_subset\n    (List.ofFn f) (List.finRange N) hn hsub\n  simpa only [List.length_ofFn, List.length_finRange] using hlen",
+      "header_identity": {
+        "git_blob": "aa4410601860b1ce3606849148f2673407be42d7",
+        "bytes": 108,
+        "sha256": "47ee903c7aef0a6637d9fc3c93b955c5338baf236b7796b7eb6e32f981145b14"
+      },
+      "declaration_identity": {
+        "git_blob": "af699de6f41a76bffeb4729ca757fde80f3a648e",
+        "bytes": 412,
+        "sha256": "9791c497c5ee8be7265c3db398a7d1507f67ae38c73702446b99a64d8ba4f874"
+      },
+      "source_start_byte": 7478,
+      "source_end_byte": 7890,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 20,
+      "module": "P196.OriginalMotif196PeriodBound",
+      "namespace": "P196.OriginalMotif196PeriodBound",
+      "name": "state_offset",
+      "qualified_name": "P196.OriginalMotif196PeriodBound.state_offset",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "ff5a64be6ebcd96d6be7a9d286023c73dbc39b63",
+        "bytes": 12353,
+        "sha256": "63d71362a202c6cb72d85923ed42cd5511649a628c2120c27d909678ac5ff89e"
+      },
+      "source_start_utf16": 1218,
+      "source_end_utf16": 2199,
+      "full_header": "private theorem state_offset {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) :\n    certificateState C i k t =\n      ((certificateState C i 0 t).1, (certificateState C i 0 t).2 + k)",
+      "full_declaration": "private theorem state_offset {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) :\n    certificateState C i k t =\n      ((certificateState C i 0 t).1, (certificateState C i 0 t).2 + k) := by\n  induction t with\n  | zero => simp only [certificateState, Nat.zero_add]\n  | succ t ih =>\n    have hs := congrArg\n      (fun s : Fin p × Nat =>\n        (C.next s.1, s.2 + (C.edge s.1).added)) ih\n    calc\n      certificateState C i k (t + 1) =\n          (C.next (certificateState C i 0 t).1,\n            ((certificateState C i 0 t).2 + k) +\n              (C.edge (certificateState C i 0 t).1).added) := hs\n      _ = ((certificateState C i 0 (t + 1)).1,\n          (certificateState C i 0 (t + 1)).2 + k) := by\n        apply Prod.ext\n        · rfl\n        · change ((certificateState C i 0 t).2 + k) +\n              (C.edge (certificateState C i 0 t).1).added =\n            ((certificateState C i 0 t).2 +\n              (C.edge (certificateState C i 0 t).1).added) + k\n          omega",
+      "header_identity": {
+        "git_blob": "fb6fc762037fb97de19bcaa03782111a8a5f6dfb",
+        "bytes": 192,
+        "sha256": "454576bff6b09d7ee1606db5f2c0afe505f0267b6675d0fd2490eb8616680723"
+      },
+      "declaration_identity": {
+        "git_blob": "d728ca907fa1300b86561642c763156ee47860e6",
+        "bytes": 984,
+        "sha256": "62b59fd16d193e9f1e82a1df468798afa04f3d58035b6b728025f4a671b5c6af"
+      },
+      "source_start_byte": 1218,
+      "source_end_byte": 2202,
+      "usage": "Literal local visibility adapter; private in the qualified source."
+    },
+    {
+      "index": 21,
+      "module": "P196.OriginalMotif196PeriodBound",
+      "namespace": "P196.OriginalMotif196PeriodBound",
+      "name": "motif_phase_cycle_states",
+      "qualified_name": "P196.OriginalMotif196PeriodBound.motif_phase_cycle_states",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "ff5a64be6ebcd96d6be7a9d286023c73dbc39b63",
+        "bytes": 12353,
+        "sha256": "63d71362a202c6cb72d85923ed42cd5511649a628c2120c27d909678ac5ff89e"
+      },
+      "source_start_utf16": 3047,
+      "source_end_utf16": 3800,
+      "full_header": "theorem motif_phase_cycle_states {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat)\n    (hphase : (certificateState C i k t).1 = i) :\n    ∀ j, certificateState C i k (t * j) =\n      (i, k + (certificateState C i 0 t).2 * j)",
+      "full_declaration": "theorem motif_phase_cycle_states {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat)\n    (hphase : (certificateState C i k t).1 = i) :\n    ∀ j, certificateState C i k (t * j) =\n      (i, k + (certificateState C i 0 t).2 * j) := by\n  let G := (certificateState C i 0 t).2\n  have hzero : (certificateState C i 0 t).1 = i := by\n    rw [state_offset C i k t] at hphase\n    exact hphase\n  intro j\n  change certificateState C i k (t * j) = (i, k + G * j)\n  induction j with\n  | zero => simp only [Nat.mul_zero, certificateState, Nat.add_zero]\n  | succ j ih =>\n    rw [Nat.mul_succ, state_add, ih, state_offset]\n    simp only [hzero]\n    apply Prod.ext\n    · rfl\n    · change G + (k + G * j) = k + G * (j + 1)\n      simp only [Nat.mul_succ]\n      omega",
+      "header_identity": {
+        "git_blob": "48b588621e3455e04590d3d44081883e790ada41",
+        "bytes": 234,
+        "sha256": "941ce2ce1b8fe6e35dc51194a724415fa04ae0dd7a7db454da04d5cc43764b10"
+      },
+      "declaration_identity": {
+        "git_blob": "3ee61aa8a68da11f9cfad6ec04e0f24cf729d06d",
+        "bytes": 757,
+        "sha256": "6d80c2d6f12623f9afcbdea0c4d92ec574db16d5ce20769956e19c7b87e77266"
+      },
+      "source_start_byte": 3051,
+      "source_end_byte": 3808,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 22,
+      "module": "P196.OriginalMotifStateCount",
+      "namespace": "P196.OriginalMotifStateCount",
+      "name": "motif_state_add",
+      "qualified_name": "P196.OriginalMotifStateCount.motif_state_add",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "47f84d781a7ed19f6f6d221d48a0dd5cd7d31bf7",
+        "bytes": 5924,
+        "sha256": "95b0e886010052226b3d2c2e62ba27595e4c88a85504621f323283a701aa312c"
+      },
+      "source_start_utf16": 1138,
+      "source_end_utf16": 1535,
+      "full_header": "theorem motif_state_add {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k m n : Nat) :\n    certificateState C i k (m + n) =\n      certificateState C (certificateState C i k m).1\n        (certificateState C i k m).2 n",
+      "full_declaration": "theorem motif_state_add {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k m n : Nat) :\n    certificateState C i k (m + n) =\n      certificateState C (certificateState C i k m).1\n        (certificateState C i k m).2 n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    rw [Nat.add_succ]\n    exact congrArg\n      (fun s : Fin p × Nat =>\n        (C.next s.1, s.2 + (C.edge s.1).added)) ih",
+      "header_identity": {
+        "git_blob": "408c8b60dad4ba76792f7e620725171072a527e4",
+        "bytes": 217,
+        "sha256": "5fd6327810e5193152798f8df18c107b2c57ad4a4ebea2e5711796336aed073c"
+      },
+      "declaration_identity": {
+        "git_blob": "0195448fd419deb9d3d5162678ef904e9203d571",
+        "bytes": 398,
+        "sha256": "507bf3679078eea085f69f66d9c5ecbaa71d3dc5da47278858ca32d9b59e3da8"
+      },
+      "source_start_byte": 1138,
+      "source_end_byte": 1536,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 23,
+      "module": "P196.OriginalMotifStateCount",
+      "namespace": "P196.OriginalMotifStateCount",
+      "name": "motif_state_value",
+      "qualified_name": "P196.OriginalMotifStateCount.motif_state_value",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "47f84d781a7ed19f6f6d221d48a0dd5cd7d31bf7",
+        "bytes": 5924,
+        "sha256": "95b0e886010052226b3d2c2e62ba27595e4c88a85504621f323283a701aa312c"
+      },
+      "source_start_utf16": 1537,
+      "source_end_utf16": 2229,
+      "full_header": "theorem motif_state_value {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) :\n    ∀ t,\n      V ((C.frame (certificateState C i k t).1).word\n        (certificateState C i k t).2) =\n      Lychrel196.orbit (V ((C.frame i).word k)) t",
+      "full_declaration": "theorem motif_state_value {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) :\n    ∀ t,\n      V ((C.frame (certificateState C i k t).1).word\n        (certificateState C i k t).2) =\n      Lychrel196.orbit (V ((C.frame i).word k)) t := by\n  intro t\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    have he := motif_edge_sound (C.edge (certificateState C i k t).1)\n      (certificateState C i k t).2\n    change\n      V ((C.frame (C.next (certificateState C i k t).1)).word\n        ((certificateState C i k t).2 +\n          (C.edge (certificateState C i k t).1).added)) =\n      Lychrel196.step (Lychrel196.orbit (V ((C.frame i).word k)) t)\n    rw [← he.2, value_stepWord _ he.1, ih]",
+      "header_identity": {
+        "git_blob": "dbcd8f7250f475e86dd44184d5752191b238dfd0",
+        "bytes": 239,
+        "sha256": "881b6333804af10df6381790c9ba86b708910c55bd440f04fc3a25cdd84df8b2"
+      },
+      "declaration_identity": {
+        "git_blob": "2a51227a89258774eab6f23cba377aff725ad7ac",
+        "bytes": 696,
+        "sha256": "2856d3b6cce2d54c93f83d9ce725809d274dc79a303f0e83827ca5dd33d2b7d9"
+      },
+      "source_start_byte": 1538,
+      "source_end_byte": 2234,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 24,
+      "module": "P196.OriginalMotifWidthBudget",
+      "namespace": "P196.OriginalMotifWidthBudget",
+      "name": "phase_cycle_terminal_gain",
+      "qualified_name": "P196.OriginalMotifWidthBudget.phase_cycle_terminal_gain",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "source_start_utf16": 6367,
+      "source_end_utf16": 7997,
+      "full_header": "theorem phase_cycle_terminal_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat)\n    (hphase : (certificateState C i k t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i k j).1).finish\n        (C.frame (certificateState C i k j).1).center).toList.length) :\n    (C.frame i).motif.length * (certificateState C i 0 t).2 =\n      budgetSum x t",
+      "full_declaration": "theorem phase_cycle_terminal_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat)\n    (hphase : (certificateState C i k t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i k j).1).finish\n        (C.frame (certificateState C i k j).1).center).toList.length) :\n    (C.frame i).motif.length * (certificateState C i 0 t).2 =\n      budgetSum x t := by\n  let f := fun j => C.frame (certificateState C i k j).1\n  let e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)) :=\n    fun j _ => C.edge (certificateState C i k j).1\n  let g := fun j => (C.edge (certificateState C i k j).1).added\n  have hreturn : f t = f 0 := congrArg C.frame hphase\n  have hbudget := returning_cycle_terminal_budget t f e hreturn g x\n    (fun _ _ => rfl) (fun j hj => hx j hj)\n  have hsum : ∀ n, k + budgetSum g n = (certificateState C i k n).2 := by\n    intro n\n    induction n with\n    | zero => simp only [budgetSum, certificateState, Nat.add_zero]\n    | succ n ih =>\n      change k + (budgetSum g n + (C.edge (certificateState C i k n).1).added) =\n        (certificateState C i k n).2 +\n          (C.edge (certificateState C i k n).1).added\n      rw [← ih]\n      omega\n  have hstate : certificateState C i k t =\n      (i, k + (certificateState C i 0 t).2) := by\n    simpa only [Nat.mul_one] using\n      motif_phase_cycle_states C i k t hphase 1\n  have hg : budgetSum g t = (certificateState C i 0 t).2 := by\n    have h := hsum t\n    rw [hstate] at h\n    exact Nat.add_left_cancel h\n  change (C.frame i).motif.length * budgetSum g t = budgetSum x t at hbudget\n  rw [hg] at hbudget\n  exact hbudget",
+      "header_identity": {
+        "git_blob": "338d9dad780ceb207e2b1b540ec4f9d92bf0a9ff",
+        "bytes": 416,
+        "sha256": "d01b2c6131812df6a151056355af9cea8550538834af6103d3dbdd8302c12867"
+      },
+      "declaration_identity": {
+        "git_blob": "76467906b1276f055c5d553613dbffb18c876da1",
+        "bytes": 1644,
+        "sha256": "ee2b8dd51bde19d52e67ad38ffc7b8d208916fead6ecc5ea66933ba497d83cd6"
+      },
+      "source_start_byte": 6411,
+      "source_end_byte": 8055,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 25,
+      "module": "P196.OriginalMotifWidthBudget",
+      "namespace": "P196.OriginalMotifWidthBudget",
+      "name": "motif_phase_terminal_frequency",
+      "qualified_name": "P196.OriginalMotifWidthBudget.motif_phase_terminal_frequency",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "source_start_utf16": 8285,
+      "source_end_utf16": 9570,
+      "full_header": "theorem motif_phase_terminal_frequency {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    0 < budgetSum x t ∧\n      4 * budgetSum x t ≤ t ∧ t ≤ 8 * budgetSum x t ∧\n      (t = 4 * budgetSum x t → t % 8 = 0)",
+      "full_declaration": "theorem motif_phase_terminal_frequency {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    0 < budgetSum x t ∧\n      4 * budgetSum x t ≤ t ∧ t ≤ 8 * budgetSum x t ∧\n      (t = 4 * budgetSum x t → t % 8 = 0) := by\n  have hreturn : C.frame (certificateState C i 2 t).1 = C.frame i :=\n    congrArg C.frame hphase\n  have hmotif := positive_frame_return_nonempty C i 2 t ht hreturn\n  have hpositive : 0 < (C.frame i).motif.length :=\n    List.length_pos_iff.mpr hmotif\n  have hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (2 + 1)).length := by\n    simp only [motifPower, List.length_append, List.length_nil]\n    omega\n  have hready := (motif_edge_sound (C.edge i) 2).1\n  have hbudget := supplied_motif_phase_width_budget C i 2 t\n    (columns ((C.frame i).word 2)) (width ((C.frame i).word 2))\n    (ready_admissible hready) (ready_fold hready) hphase hroom\n  have hterminal := phase_cycle_terminal_gain C i 2 t hphase x hx\n  rw [hterminal] at hbudget\n  exact ⟨by omega, hbudget.2.1, hbudget.2.2.1, hbudget.2.2.2⟩",
+      "header_identity": {
+        "git_blob": "dec5f62e37e609698428d5f21f7700443a854d2b",
+        "bytes": 482,
+        "sha256": "c5d1dbae0c0a55eb82e3ed0b27b35b64acbc3a414a96a40e961bb3951879a53d"
+      },
+      "declaration_identity": {
+        "git_blob": "323359ed6f9ffce2579900c17ad1a544ffc798f1",
+        "bytes": 1309,
+        "sha256": "f004e6b85a1f11a130596663e7f8dfeae393c92d12b1bd4117c4440c580e525d"
+      },
+      "source_start_byte": 8343,
+      "source_end_byte": 9652,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 26,
+      "module": "P196.OriginalMotifGainResidue",
+      "namespace": "P196.OriginalMotifGainResidue",
+      "name": "actual196_motif_cycle_non_six",
+      "qualified_name": "P196.OriginalMotifGainResidue.actual196_motif_cycle_non_six",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "d903394f8d70f99b7f627b670882ee9f47da15e8",
+        "bytes": 9503,
+        "sha256": "38b20eeaf9260f258e25fb1190e698484c87523a0fe5143aa35a8585770dd6a3"
+      },
+      "source_start_utf16": 6997,
+      "source_end_utf16": 8558,
+      "full_header": "theorem actual196_motif_cycle_non_six {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (ht : t % 6 ≠ 0) :\n    ((C.frame i).motif.sum % 9 = 3 ∨ (C.frame i).motif.sum % 9 = 6) ∧\n      (certificateState C i 0 t).2 % 3 ≠ 0",
+      "full_declaration": "theorem actual196_motif_cycle_non_six {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (ht : t % 6 ≠ 0) :\n    ((C.frame i).motif.sum % 9 = 3 ∨ (C.frame i).motif.sum % 9 = 6) ∧\n      (certificateState C i 0 t).2 % 3 ≠ 0 := by\n  let m := (C.frame i).motif.sum\n  let G := (certificateState C i 0 t).2\n  have hg : (G * m) % 9 ≠ 0 := by\n    intro hx\n    exact ht ((actual196_motif_cycle_six_iff_gain_mass\n      C i k n t hactual hphase).mpr hx)\n  have heven := actual196_motif_phase_period_even C i k n t hactual hphase\n  have htmod := Nat.mod_mod_of_dvd t (by decide : 2 ∣ 6)\n  have hcases : t % 6 = 2 ∨ t % 6 = 4 := by omega\n  have hc := cycle_motif_mass_congruence C i k t hphase\n  change (2 ^ t * m) % 9 = m % 9 at hc\n  rw [Nat.mul_mod, pow_two_mod_nine] at hc\n  have hmrel := Nat.mod_mod_of_dvd m (by decide : 3 ∣ 9)\n  have hm3 : m % 3 = 0 := by\n    rcases hcases with h2 | h4\n    · rw [h2] at hc\n      change (4 * (m % 9)) % 9 = m % 9 at hc\n      omega\n    · rw [h4] at hc\n      change (7 * (m % 9)) % 9 = m % 9 at hc\n      omega\n  have hm0 : m % 9 ≠ 0 := by\n    intro hz\n    apply hg\n    rw [Nat.mul_mod, hz]\n    simp only [Nat.mul_zero, Nat.zero_mod]\n  have hm : m % 9 = 3 ∨ m % 9 = 6 := by omega\n  have hG : G % 3 ≠ 0 := by\n    intro h3\n    have hrel := Nat.mod_mod_of_dvd G (by decide : 3 ∣ 9)\n    apply hg\n    rw [Nat.mul_mod]\n    rcases hm with h3m | h6m\n    · rw [h3m]\n      omega\n    · rw [h6m]\n      omega\n  exact ⟨hm, hG⟩",
+      "header_identity": {
+        "git_blob": "93ee513bb518ca425f2f10363bdc341812f60483",
+        "bytes": 355,
+        "sha256": "6a35ba7fa63accc8988d0f6309ca2046dd68c410790ed355b634d76b4009c940"
+      },
+      "declaration_identity": {
+        "git_blob": "4d9b68b5979c902ec9dcd8da6e4171f990257081",
+        "bytes": 1593,
+        "sha256": "ad13e9befbb3e7a70dab1ce13fda1145f29812d0fa9d900c767d216d253c7de0"
+      },
+      "source_start_byte": 7015,
+      "source_end_byte": 8608,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 27,
+      "module": "P196.OriginalMotifGainResidue",
+      "namespace": "P196.OriginalMotifGainResidue",
+      "name": "actual196_motif_cycle_six_iff_gain_mass",
+      "qualified_name": "P196.OriginalMotifGainResidue.actual196_motif_cycle_six_iff_gain_mass",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "d903394f8d70f99b7f627b670882ee9f47da15e8",
+        "bytes": 9503,
+        "sha256": "38b20eeaf9260f258e25fb1190e698484c87523a0fe5143aa35a8585770dd6a3"
+      },
+      "source_start_utf16": 5258,
+      "source_end_utf16": 5669,
+      "full_header": "theorem actual196_motif_cycle_six_iff_gain_mass {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i) :\n    t % 6 = 0 ↔\n      ((certificateState C i 0 t).2 * (C.frame i).motif.sum) % 9 = 0",
+      "full_declaration": "theorem actual196_motif_cycle_six_iff_gain_mass {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i) :\n    t % 6 = 0 ↔\n      ((certificateState C i 0 t).2 * (C.frame i).motif.sum) % 9 = 0 := by\n  exact phase_gain_six_iff n t _\n    (actual196_motif_cycle_phase_gain C i k n t hactual hphase)",
+      "header_identity": {
+        "git_blob": "684d4b2dc97a6f879517d0547c5ce27703fd5587",
+        "bytes": 310,
+        "sha256": "265468d7bcbfac8c05258b58de3cc95366bee06e935c04931051f5cd711224bd"
+      },
+      "declaration_identity": {
+        "git_blob": "1b1f7e5867641409da7dffb9b2aa1c83c5cabc3c",
+        "bytes": 413,
+        "sha256": "297e689c8ac2e4b8799eeac3689a2c880624faf0b885c52cf4381edf3c7f1e69"
+      },
+      "source_start_byte": 5266,
+      "source_end_byte": 5679,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 28,
+      "module": "P196.OriginalMotifGainResidue",
+      "namespace": "P196.OriginalMotifGainResidue",
+      "name": "actual196_motif_cycle_six_of_gain_three",
+      "qualified_name": "P196.OriginalMotifGainResidue.actual196_motif_cycle_six_of_gain_three",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "d903394f8d70f99b7f627b670882ee9f47da15e8",
+        "bytes": 9503,
+        "sha256": "38b20eeaf9260f258e25fb1190e698484c87523a0fe5143aa35a8585770dd6a3"
+      },
+      "source_start_utf16": 8682,
+      "source_end_utf16": 9097,
+      "full_header": "theorem actual196_motif_cycle_six_of_gain_three {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hgain : (certificateState C i 0 t).2 % 3 = 0) :\n    t % 6 = 0",
+      "full_declaration": "theorem actual196_motif_cycle_six_of_gain_three {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hphase : (certificateState C i k t).1 = i)\n    (hgain : (certificateState C i 0 t).2 % 3 = 0) :\n    t % 6 = 0 := by\n  apply Classical.byContradiction\n  intro ht\n  exact (actual196_motif_cycle_non_six C i k n t hactual hphase ht).2 hgain",
+      "header_identity": {
+        "git_blob": "a299fcabc42a554880bc67a47fe4ac9d5c3d88f8",
+        "bytes": 288,
+        "sha256": "8324aa5212d1593b2c036a0195560ee60a6bc79258cf28cdb4ea34f51874125d"
+      },
+      "declaration_identity": {
+        "git_blob": "ecdbe6e5b49a22cbc6ccdb39e3e38e9a5af54a96",
+        "bytes": 415,
+        "sha256": "afcc9ab16fa8a4681c2048221a208edd18582887ed05d9cb63fc77db55dc7787"
+      },
+      "source_start_byte": 8732,
+      "source_end_byte": 9147,
+      "usage": "Exact current-qualified defining contract."
+    },
+    {
+      "index": 29,
+      "module": "P196.OriginalMotifPositiveMass",
+      "namespace": "P196.OriginalMotifPositiveMass",
+      "name": "actual196_attached_motif_mass_pos",
+      "qualified_name": "P196.OriginalMotifPositiveMass.actual196_attached_motif_mass_pos",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "2a9bd19cc1d3af2eac285bdf9d55d1316091d925",
+        "bytes": 6335,
+        "sha256": "debfa8c074e46a9e3743661f8facda42cdac36a77619af4ec69f165ca4685727"
+      },
+      "source_start_utf16": 4828,
+      "source_end_utf16": 6158,
+      "full_header": "theorem actual196_attached_motif_mass_pos {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    0 < (C.frame i).motif.sum",
+      "full_declaration": "theorem actual196_attached_motif_mass_pos {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    0 < (C.frame i).motif.sum := by\n  apply Classical.byContradiction\n  intro hnot\n  have hzero : (C.frame i).motif.sum = 0 := by omega\n  obtain ⟨B, hB⟩ := finite_cap_bound C\n  have hbound : ∀ t : Nat, digitSum (Lychrel196.orbit 196 (n + t)) ≤ B := by\n    intro t\n    let s := certificateState C i k t\n    have hz : (C.frame s.1).motif.sum = 0 :=\n      zero_mass_future C i k hzero t\n    have hr : Ready ((C.frame s.1).word s.2) :=\n      (motif_edge_sound (C.edge s.1) s.2).1\n    have hd := digitSum_V_le_mass ((C.frame s.1).word s.2) hr\n    have hm : (fullCoefficients ((C.frame s.1).word s.2)).sum =\n        capMass (C.frame s.1) := by\n      simpa only [hz, Nat.mul_zero, Nat.add_zero, capMass] using\n        (frame_mass (C.frame s.1) s.2)\n    have hv := motif_state_value C i k t\n    change V ((C.frame s.1).word s.2) =\n      Lychrel196.orbit (V ((C.frame i).word k)) t at hv\n    rw [hactual, ← LychrelCertificates.orbit_add] at hv\n    rw [hv, hm] at hd\n    exact Nat.le_trans hd (hB s.1)\n  obtain ⟨u, hnu, hu⟩ := DecimalUnboundedMass.digitSum_196_unbounded_after B n\n  have hb := hbound (u - n)\n  have he : n + (u - n) = u := by omega\n  rw [he] at hb\n  omega",
+      "header_identity": {
+        "git_blob": "b7faa62fcec6c868174a522203c862b57294d6e8",
+        "bytes": 197,
+        "sha256": "d2f13041b8e167f218854de70e60505da1e54051bbb128263bb663028c0f5496"
+      },
+      "declaration_identity": {
+        "git_blob": "3d1a341d7b549c0f83924a9f46bd5edeacbe98a0",
+        "bytes": 1344,
+        "sha256": "f56db4006e7a8d759263f886623adec575b0ae1688b69d111b78e5cc21c9606b"
+      },
+      "source_start_byte": 4874,
+      "source_end_byte": 6218,
+      "usage": "Exact current-qualified defining contract."
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "00637ef13e0a67542ec77e9eeecac24a1760ffca",
+      "bytes": 387960,
+      "sha256": "d83a028bb08e67467c6897648d8e08609406fbab0e13e3c90ea8d29b1ffa54c6"
+    },
+    "path": [
+      "contracts"
+    ],
+    "literal_contracts": 12,
+    "generated_bindings": {
+      "path": [
+        "generated_bindings"
+      ],
+      "count": 1
+    },
+    "whole_sources": 7,
+    "release": "Lean4.19.0"
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "c0bcf602fd66bf354705d2cd7b97749065018ba9",
+      "bytes": 195113,
+      "sha256": "962c0acd9d28906d0ca36798dfb458b98eaeada93840aee60444335beb930cab"
+    },
+    "path": [
+      "nodes"
+    ],
+    "root": "P196.OriginalMotifSixClockRecurrence",
+    "counts": {
+      "project_modules": 33,
+      "qualified_project_providers": 32,
+      "pending_parent_sources": 0,
+      "own_uncompiled": 1
+    }
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+      "bytes": 553218,
+      "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+    },
+    "context": {
+      "git_blob": "eca464bfff873c60241b538fc6f35a5fc5ed3de9",
+      "bytes": 52103,
+      "sha256": "28f1b5392df25150d5ed9aa516b71945b5e5215b52e18df0c32838b0836c9796"
+    },
+    "adoption": {
+      "git_blob": "18824a3472d6f46ea179a80c35663500ea47acee",
+      "bytes": 22204,
+      "sha256": "1adbadc1c7a391d15690dae59f4f89e034fe54380f16716f7602b1f70e70040c"
+    }
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifGainResidue",
+      "source": {
+        "git_blob": "d903394f8d70f99b7f627b670882ee9f47da15e8",
+        "bytes": 9503,
+        "sha256": "38b20eeaf9260f258e25fb1190e698484c87523a0fe5143aa35a8585770dd6a3"
+      },
+      "object": {
+        "bytes": 1475320,
+        "git_blob": "2c72f65538ca4731faddc3d6e48769bbb098c2dc",
+        "sha256": "22465cbe1ed90be923322618612cae3ce52595bf07309d4339f157b81c9e3292"
+      },
+      "API": {
+        "git_blob": "2e4b4cad8d5aeee5f46e3ef47fe68b898aafcddf",
+        "bytes": 144496,
+        "sha256": "10e282dff12c17b794937ac05f90f7b47b5c3831723966063b80be97bf97936c"
+      },
+      "status": "EXACT_CURRENT130_QUALIFIED_PROVIDER",
+      "qualification": {
+        "document": {
+          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+          "bytes": 553218,
+          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+        },
+        "path": [
+          "providers",
+          127
+        ]
+      },
+      "historical_API_scope": "The immutable parent API is retained; this current130 source/object row supplies the additive native qualification."
+    },
+    {
+      "module": "P196.OriginalMotifWidthBudget",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "object": {
+        "bytes": 426472,
+        "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+        "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+      },
+      "API": {
+        "git_blob": "b409f817babf3f412f27d9bef82b4a09de69fa40",
+        "bytes": 289733,
+        "sha256": "e56b7596731764597eaca4c5652b248fe246c0445e43d58480f969adb93613fe"
+      },
+      "status": "EXACT_CURRENT130_QUALIFIED_PROVIDER",
+      "qualification": {
+        "document": {
+          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+          "bytes": 553218,
+          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+        },
+        "path": [
+          "providers",
+          122
+        ]
+      },
+      "historical_API_scope": "The immutable parent API is retained; this current130 source/object row supplies the additive native qualification."
+    },
+    {
+      "module": "P196.OriginalMotifPositiveMass",
+      "source": {
+        "git_blob": "2a9bd19cc1d3af2eac285bdf9d55d1316091d925",
+        "bytes": 6335,
+        "sha256": "debfa8c074e46a9e3743661f8facda42cdac36a77619af4ec69f165ca4685727"
+      },
+      "object": {
+        "bytes": 259424,
+        "git_blob": "b9837863864a559a730c34119ee789456013dd25",
+        "sha256": "12e686f35fa2c4e725b8b225779c1eb6244a9fb86723ecbb1e3d5a99b7338df4"
+      },
+      "API": {
+        "git_blob": "45b57482c36b3872f6efa5036eee71fe107c867d",
+        "bytes": 137987,
+        "sha256": "9d496ce328ae8ef9621c75d8ac535c94f2dccff069b18791b451f9e37bcca490"
+      },
+      "status": "EXACT_CURRENT130_QUALIFIED_PROVIDER",
+      "qualification": {
+        "document": {
+          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+          "bytes": 553218,
+          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+        },
+        "path": [
+          "providers",
+          128
+        ]
+      },
+      "historical_API_scope": "The immutable parent API is retained; this current130 source/object row supplies the additive native qualification."
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "40213a2f2e0a1840a6084f85886fd1b9cab66e85",
+    "bytes": 29072,
+    "sha256": "1c87944851fc75ea25a1a4b1be0e104560311467f8e73290e50557ec7496c68c"
+  },
+  "literal_reuse": {
+    "git_blob": "715035b23f4bf60f68485f939fa6c15eb4759609",
+    "bytes": 3327,
+    "sha256": "4b765d366ac9c8a49128e869d26c9959fd9bbbef3ea7df446574a533087ead3b"
+  },
+  "source_packet": {
+    "git_blob": "0d719322497a5d0bd28b2568e66bcb93b5ac6951",
+    "bytes": 16155,
+    "sha256": "5f7e72f53edc5ad339d5385a368302dd875bb826bf39057fd4fcf201506df573"
+  },
+  "pre_entry_source_inverse": {
+    "git_blob": "bc61b91edaa1cee45ba26a9c2884174d05514ee3",
+    "bytes": 23564,
+    "sha256": "1fafc43c68c5b9730e2bc8b74d02127e84e15955cdca03fc14e3dd17bbe0f802"
+  },
+  "mathematical_scope": {
+    "same_original_dynamics": true,
+    "same_shifted_numeric_orbit": true,
+    "full_caps_centers_ports_preserved": true,
+    "shift_lt_control_count": true,
+    "normalized_period_le_three_times_control_count": true,
+    "positive_three_divisible_gain": true,
+    "original_single_lap_gain_divisibility_proved": false,
+    "complete_counterexample_constructed": false,
+    "actual_certificate_entry_constructed": false,
+    "conditional_P196_proof_claim": false
+  },
+  "counts": {
+    "declarations": 6,
+    "private_declarations": 2,
+    "public_types": 4,
+    "axiom_audits": 4,
+    "structures": 0,
+    "source_bytes": 11054,
+    "driver_bytes": 2700,
+    "used_project_contracts": 30,
+    "whole_defining_suppliers": 12,
+    "project_modules": 33,
+    "qualified_project_providers": 32,
+    "pending_parent_sources": 0
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "9578419fceb9fc158a88f510fb972ce39d309414",
+      "bytes": 7075,
+      "sha256": "6f8ca65c1dd4acda760b9ca7635e85b476d8bcd3a02c0775d5bad71a6cf72ba0"
+    },
+    "inputs": {
+      "git_blob": "ba962ed8f8ed966ed319fc6482018e4174f1289b",
+      "bytes": 10963,
+      "sha256": "c927fcc092dab4e5ddf5f431863584bec8adb314c3acf90c98b2eb07dcf21e66"
+    },
+    "result": {
+      "git_blob": "6a2359f34856b9197eed46ddfd8dbb24fa1f0102",
+      "bytes": 68486,
+      "sha256": "9e6600a8eae678dcfd7c3addb3e24f9c32e7636730a336d1488b546ab8c66e1c"
+    },
+    "comparisons": 651,
+    "findings": [],
+    "checker_only_history": {
+      "git_blob": "dd04f5d2cb03b3dec460d36c7078f736ed96eaf8",
+      "bytes": 1183,
+      "sha256": "09f03f8dfedfda6457401d18a921b4227c041ccc19ebb96f7844ee37ddb52a6c"
+    }
+  },
+  "distinct_peer": {
+    "status": "PENDING_DISTINCT_ROOT_REVIEW",
+    "source_body": "Root reported the whole source/type bodies provisionally clear; no closed peer is inferred."
+  },
+  "WORK": {
+    "git_blob": "d64a876b5b5a69ab90db7b7afc6532fbf9f0ce2f",
+    "bytes": 3456,
+    "sha256": "0459154a81694137ed30e7e7a66727c4f41a51e254b585b9754c95f870306940"
+  },
+  "ownership_issue": {
+    "git_blob": "e0b735f6ff386cccba23952becee6c69cf975f75",
+    "bytes": 1712,
+    "sha256": "6a9216e23836d60fa90d792bc6ac1c04f6c9c54ef04efc4b43e7c24e584fc199"
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

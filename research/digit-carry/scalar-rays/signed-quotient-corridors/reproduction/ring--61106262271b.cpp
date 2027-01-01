@@ -1,0 +1,15 @@
+#include <bits/stdc++.h>
+using namespace std;
+int p,lim;using W=array<int,8>;
+W decode(int x){W a{};for(int i=0;i<p;i++){a[i]=x%19;x/=19;}return a;}
+int enc(const W&a){int v=0;for(int i=p-1;i>=0;i--)v=19*v+a[i];return v;}
+int can(W a){int z=enc(a);for(int j=1;j<p;j++){rotate(a.begin(),a.begin()+1,a.begin()+p);z=min(z,enc(a));}return z;}
+int dist(W a){int m=0;for(int i=0;i<p;i++)m|=1<<a[i];return __builtin_popcount(m);}
+int prim(W a){for(int k=1;k<=p;k++)if(p%k==0){bool ok=true;for(int i=k;i<p;i++)if(a[i]!=a[i%k])ok=false;if(ok)return k;}return p;}
+vector<pair<int,int>> step(W a){int j=0;while(j<p&&a[j]==9)j++;vector<pair<int,int>>ret;for(int l=0;l<2;l++)for(int h=0;h<2;h++){if(j<p&&(l!=(a[j]>=10)||h!=(a[j]>=10)))continue;W d{},D{};int c=l;for(int t=1;t<=p;t++){int i=(j+t)%p,z=a[i]+c;d[i]=z%10;c=z/10;}c=h;for(int t=1;t<=p;t++){int i=(j+p-t)%p,z=a[i]+c;D[i]=z%10;c=z/10;}for(int g=0;g<2;g++){W b{};for(int i=0;i<p;i++)b[i]=d[i]+D[(i+p-g)%p];ret.emplace_back(can(b),g);}}sort(ret.begin(),ret.end());ret.erase(unique(ret.begin(),ret.end()),ret.end());return ret;}
+int main(int argc,char**argv){p=atoi(argv[1]);lim=1;for(int i=0;i<p;i++)lim*=19;vector<int> id(lim,-1),V;for(int x=0;x<lim;x++)if(can(decode(x))==x){id[x]=V.size();V.push_back(x);}int n=V.size();vector<vector<pair<int,int>>>E(n);vector<vector<int>> R(n);long long edges=0;for(int i=0;i<n;i++)for(auto [x,g]:step(decode(V[i]))){int j=id[x];assert(j>=0);E[i].emplace_back(j,g);R[j].push_back(i);edges++;}
+ vector<char>seen(n);vector<int>ord;for(int i=0;i<n;i++)if(!seen[i]){vector<pair<int,int>>st{{i,0}};seen[i]=1;while(!st.empty()){auto &[u,k]=st.back();if(k<(int)E[u].size()){int v=E[u][k++].first;if(!seen[v]){seen[v]=1;st.emplace_back(v,0);}}else{ord.push_back(u);st.pop_back();}}}
+ vector<int> comp(n,-1);vector<vector<int>>scc;for(auto it=ord.rbegin();it!=ord.rend();it++){int u=*it;if(comp[u]>=0)continue;int k=scc.size();scc.emplace_back();vector<int>st{u};comp[u]=k;while(!st.empty()){int v=st.back();st.pop_back();scc[k].push_back(v);for(int w:R[v])if(comp[w]<0){comp[w]=k;st.push_back(w);}}}
+ long long cyc=0,complex=0,growthcomplex=0;map<int,int>hist;for(int k=0;k<(int)scc.size();k++){bool cyclic=scc[k].size()>1, hasg=false;int d=0,pp=0;for(int v:scc[k]){for(auto [w,g]:E[v])if(comp[w]==k){if(v==w)cyclic=true;if(g)hasg=true;}d=max(d,dist(decode(V[v])));pp=max(pp,prim(decode(V[v])));}if(!cyclic)continue;if(getenv("DUMP")){for(int v:scc[k])cerr<<V[v]<<"\n";}cyc+=scc[k].size();hist[d]+=scc[k].size();if(d>=4){complex++;if(hasg)growthcomplex++;if(growthcomplex<=20&&hasg){cout<<"complex SCC size "<<scc[k].size()<<" diversity "<<d<<" p "<<pp<<"\n";for(int v:scc[k]){auto a=decode(V[v]);for(int i=0;i<p;i++)cout<<a[i]<<",";cout<<" -> ";for(auto [w,g]:E[v])if(comp[w]==k){cout<<g<<":";auto b=decode(V[w]);for(int i=0;i<p;i++)cout<<b[i]<<",";cout<<" ";}cout<<"\n";}}}}
+ cout<<"p "<<p<<" V "<<n<<" E "<<edges<<" SCC "<<scc.size()<<" cyc "<<cyc<<" complex "<<complex<<" growthcomplex "<<growthcomplex<<" hist ";for(auto [x,y]:hist)cout<<x<<":"<<y<<" ";cout<<endl;
+}

@@ -1,0 +1,21 @@
+import P196.OriginalCountObserver.CorrelatedPredecessors
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer

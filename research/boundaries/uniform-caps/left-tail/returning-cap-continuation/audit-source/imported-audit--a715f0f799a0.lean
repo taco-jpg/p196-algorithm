@@ -1,0 +1,7 @@
+import P196.Original196CountSevenAliasTails
+
+#print axioms Agent107.FoldedTransducer.CountSevenAliasTails.source_admissible
+#print axioms Agent107.FoldedTransducer.CountSevenAliasTails.source_words
+#print axioms Agent107.FoldedTransducer.CountSevenAliasTails.source_values
+#print axioms Agent107.FoldedTransducer.CountSevenAliasTails.tail_checks
+#print axioms Agent107.FoldedTransducer.CountSevenAliasTails.tails_nonpalindromic

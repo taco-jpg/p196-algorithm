@@ -1,0 +1,6 @@
+import P196.OriginalCountObserver.CarryParitySemantics
+
+#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_transform
+#print axioms Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count
+#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot
+#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count

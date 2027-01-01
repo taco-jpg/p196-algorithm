@@ -1,0 +1,3340 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_POTENTIAL_LOSS_API_V1",
+  "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PACKET_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifPotentialLoss",
+    "source": {
+      "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+      "bytes": 7835,
+      "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+    },
+    "driver": {
+      "git_blob": "7f085dcb14ca49645d4990193fe9ace10e3bb950",
+      "bytes": 3005,
+      "sha256": "201be6fcfe2048311097489082055667e65424778766eb83ebceae47e4039ba9"
+    },
+    "full_source_utf8": "import P196.OriginalMotifWidthBudget\n\n/-!\nA local strict lower-potential step is charged to the exact returned-width\nbudget. This uses the admitted lower_potential_step and the admitted\niterPairs_lower_potential telescope unchanged. No finite case analysis,\nquarter-clock classifier, or new potential induction is introduced.\n\nThe private iteration-composition adapter is literal from the existing\nPaperLowCenters.iterPairs_add proof (source b89b0e0e). It needs only the\noriginal iterPairs definition and congrArg, not that module's old objects.\nAll public conclusions concern the SAME supplied original interval.\n-/\nnamespace P196.OriginalMotifPotentialLoss\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifPositiveReturn P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifWidthBudget\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp [iterPairs]\n  | succ t ih =>\n      have h := congrArg\n        (fun p : Nat × (Nat → Nat) => (nextWidth p.2 p.1, nextColumns p.2 p.1)) ih\n      simpa only [iterPairs, Nat.add_assoc] using h\n\n/-- The exact local potential slack is bounded by the global returned-width\nslack. Both inequalities use the actual j and j+1 rows of the same interval. -/\ntheorem actual_step_loss_bound\n    (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0) :\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 := by\n  have hstep := lower_potential_step (iterPairs q L j).2\n    (iterPairs q L j).1 (iterPairs_admissible q L j ha)\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 ≤\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hstep\n  have hleft := iterPairs_lower_potential q L j ha\n  have hright := iterPairs_lower_potential\n    (iterPairs q L (j+1)).2 (iterPairs q L (j+1)).1 (T-(j+1))\n    (iterPairs_admissible q L (j+1) ha)\n  have hjoin : (j+1)+(T-(j+1)) = T := by omega\n  rw [iterPairs_add, hjoin, hhead] at hright\n  exact ⟨hstep, by omega⟩\n\nprivate theorem phase_word_budget {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).2 0 =\n        columns ((C.frame i).word 2) 0 ∧\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).1 =\n        width ((C.frame i).word 2) + 2*budgetSum x t := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have hready := (motif_edge_sound (C.edge i) 2).1\n  have ha : Admissible L q := ready_admissible hready\n  have hentry : foldPrefix L q = (C.frame i).word 2 := ready_fold hready\n  have hreturn : C.frame (certificateState C i 2 t).1 = C.frame i :=\n    congrArg C.frame hphase\n  have hmotif := positive_frame_return_nonempty C i 2 t ht hreturn\n  have hpos : 0 < (C.frame i).motif.length := List.length_pos_iff.mpr hmotif\n  have hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (2+1)).length := by\n    simp only [motifPower, List.length_append, List.length_nil]\n    omega\n  have hcoords :=\n    certificate_return_initial_columns C i 2 q L t 3 ha hentry hreturn hroom\n  have hbudget := supplied_motif_phase_width_budget C i 2 t q L\n    ha hentry hphase hroom\n  have hterminal := phase_cycle_terminal_gain C i 2 t hphase x hx\n  have hwidth := hbudget.1\n  rw [hterminal] at hwidth\n  exact ⟨hcoords 0 (by decide), hwidth⟩\n\n/-- Upper equality forces every original step in the finite cycle to be tight\nfor the admitted lower potential. No periodic extension is used. -/\ntheorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  intro j hj\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 =\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1\n  omega\n\n/-- A single strict original potential step excludes the upper boundary\nt=8E and gives the integral strict cap t+1 <= 8E. -/\ntheorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 <\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hloss\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  omega\n\n#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n\nend P196.OriginalMotifPotentialLoss\n",
+    "full_driver_utf8": "import P196.OriginalMotifPotentialLoss\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifCycleBudget\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0),\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 :=\n  @P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 :=\n  @P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1),\n    t + 1 ≤ 8*budgetSum x t :=\n  @P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n\n#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n"
+  },
+  "complete_declarations": {
+    "git_blob": "b870d9454df75182ffd8b51c5cb661c6f51053a9",
+    "bytes": 15001,
+    "sha256": "f8f49127e4080ec6488f01fa540a555c1221399c96c963659c3f7fe64914e092"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifPotentialLoss",
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "name": "iterPairs_add",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.iterPairs_add",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_start_utf16": 1126,
+      "source_end_utf16": 1496,
+      "full_header": "private theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t)",
+      "full_declaration": "private theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp [iterPairs]\n  | succ t ih =>\n      have h := congrArg\n        (fun p : Nat × (Nat → Nat) => (nextWidth p.2 p.1, nextColumns p.2 p.1)) ih\n      simpa only [iterPairs, Nat.add_assoc] using h",
+      "header_identity": {
+        "git_blob": "144062ffc2c2a4addd6b87d2ed84c5cc64d2a90c",
+        "bytes": 141,
+        "sha256": "5f7b3615f7192fbfbdbb3db583edbbc4a3cdc06594fe10c39f593de38ddc3919"
+      },
+      "declaration_identity": {
+        "git_blob": "08354179104a2d9740cbea3b3185fdcd65147a35",
+        "bytes": 375,
+        "sha256": "3074492cbc0b07c6e6e338a986b23a0a1853610f93e0c64c34443647a91d98cf"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifPotentialLoss",
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "name": "actual_step_loss_bound",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_start_utf16": 1654,
+      "source_end_utf16": 2772,
+      "full_header": "theorem actual_step_loss_bound\n    (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0) :\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1",
+      "full_declaration": "theorem actual_step_loss_bound\n    (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0) :\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 := by\n  have hstep := lower_potential_step (iterPairs q L j).2\n    (iterPairs q L j).1 (iterPairs_admissible q L j ha)\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 ≤\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hstep\n  have hleft := iterPairs_lower_potential q L j ha\n  have hright := iterPairs_lower_potential\n    (iterPairs q L (j+1)).2 (iterPairs q L (j+1)).1 (T-(j+1))\n    (iterPairs_admissible q L (j+1) ha)\n  have hjoin : (j+1)+(T-(j+1)) = T := by omega\n  rw [iterPairs_add, hjoin, hhead] at hright\n  exact ⟨hstep, by omega⟩",
+      "header_identity": {
+        "git_blob": "07d9f96a29d08d63bda5718628e013282ec523ca",
+        "bytes": 519,
+        "sha256": "33f08a13e82fd40309179cb390cf78b64408cd54bdc8446b16a0c30898beea64"
+      },
+      "declaration_identity": {
+        "git_blob": "1e401dd06e3bf5bbe0ea9b5251b1ee55ad6f8225",
+        "bytes": 1132,
+        "sha256": "7776594748e2704754b77a6caa55aba37a7c4de4fd5783d9a9dd2c6e034f3a6d"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifPotentialLoss",
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "name": "phase_word_budget",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.phase_word_budget",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_start_utf16": 2774,
+      "source_end_utf16": 4403,
+      "full_header": "private theorem phase_word_budget {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).2 0 =\n        columns ((C.frame i).word 2) 0 ∧\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).1 =\n        width ((C.frame i).word 2) + 2*budgetSum x t",
+      "full_declaration": "private theorem phase_word_budget {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).2 0 =\n        columns ((C.frame i).word 2) 0 ∧\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).1 =\n        width ((C.frame i).word 2) + 2*budgetSum x t := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have hready := (motif_edge_sound (C.edge i) 2).1\n  have ha : Admissible L q := ready_admissible hready\n  have hentry : foldPrefix L q = (C.frame i).word 2 := ready_fold hready\n  have hreturn : C.frame (certificateState C i 2 t).1 = C.frame i :=\n    congrArg C.frame hphase\n  have hmotif := positive_frame_return_nonempty C i 2 t ht hreturn\n  have hpos : 0 < (C.frame i).motif.length := List.length_pos_iff.mpr hmotif\n  have hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (2+1)).length := by\n    simp only [motifPower, List.length_append, List.length_nil]\n    omega\n  have hcoords :=\n    certificate_return_initial_columns C i 2 q L t 3 ha hentry hreturn hroom\n  have hbudget := supplied_motif_phase_width_budget C i 2 t q L\n    ha hentry hphase hroom\n  have hterminal := phase_cycle_terminal_gain C i 2 t hphase x hx\n  have hwidth := hbudget.1\n  rw [hterminal] at hwidth\n  exact ⟨hcoords 0 (by decide), hwidth⟩",
+      "header_identity": {
+        "git_blob": "29ec939951830367ba21216a39683349861febdf",
+        "bytes": 619,
+        "sha256": "c7666b63dddba7f910959e7091bd1aba8f1056fa0e43173e4bf7d52ad881632e"
+      },
+      "declaration_identity": {
+        "git_blob": "867ae4cf1a5f9a520ceb6b534e0d05215b20934e",
+        "bytes": 1643,
+        "sha256": "77d2bd3d8bba5c19b35998652e48567714ff75090186f690ccd595f2cba50397"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifPotentialLoss",
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "name": "motif_upper_equality_steps_tight",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_start_utf16": 4551,
+      "source_end_utf16": 5967,
+      "full_header": "theorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1",
+      "full_declaration": "theorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  intro j hj\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 =\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1\n  omega",
+      "header_identity": {
+        "git_blob": "ead0b9f18efd18967b952f57879312dd7ad85083",
+        "bytes": 873,
+        "sha256": "8fe464cd20eca78a32aa2a65275d5d50f7b00557362f817206ce0572b34ec577"
+      },
+      "declaration_identity": {
+        "git_blob": "c40c69bf6024cdb6797342d8479a10a3784f6811",
+        "bytes": 1428,
+        "sha256": "ed9065a3602dee0bebceedc68cdc464e3b915cf3aa7260a4952e461889e0b108"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifPotentialLoss",
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "name": "motif_period_strict_of_step_loss",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_start_utf16": 6094,
+      "source_end_utf16": 7514,
+      "full_header": "theorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t",
+      "full_declaration": "theorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 <\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hloss\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  omega",
+      "header_identity": {
+        "git_blob": "fe61e6efb4f7d662bc401d5b2106063559c98089",
+        "bytes": 879,
+        "sha256": "d6195c0e7aa5b6ff21525a10e27d23cbd69babe34df0dc32649e343f93cd8589"
+      },
+      "declaration_identity": {
+        "git_blob": "9fc2751871520328ae2ca2f369e0f88d092a11e0",
+        "bytes": 1430,
+        "sha256": "fccf345c5f22ec9a0450c304abc5ce0d70e42487587bdd3dce9946a87e729cb9"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "source_declaration_name": "actual_step_loss_bound",
+      "name": "actual_step_loss_bound",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_declaration_start_utf16": 1654,
+      "source_declaration_end_utf16": 2772,
+      "full_header": "theorem actual_step_loss_bound\n    (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0) :\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1",
+      "full_declaration": "theorem actual_step_loss_bound\n    (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0) :\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 := by\n  have hstep := lower_potential_step (iterPairs q L j).2\n    (iterPairs q L j).1 (iterPairs_admissible q L j ha)\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 ≤\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hstep\n  have hleft := iterPairs_lower_potential q L j ha\n  have hright := iterPairs_lower_potential\n    (iterPairs q L (j+1)).2 (iterPairs q L (j+1)).1 (T-(j+1))\n    (iterPairs_admissible q L (j+1) ha)\n  have hjoin : (j+1)+(T-(j+1)) = T := by omega\n  rw [iterPairs_add, hjoin, hhead] at hright\n  exact ⟨hstep, by omega⟩",
+      "header_identity": {
+        "git_blob": "07d9f96a29d08d63bda5718628e013282ec523ca",
+        "bytes": 519,
+        "sha256": "33f08a13e82fd40309179cb390cf78b64408cd54bdc8446b16a0c30898beea64"
+      },
+      "declaration_identity": {
+        "git_blob": "1e401dd06e3bf5bbe0ea9b5251b1ee55ad6f8225",
+        "bytes": 1132,
+        "sha256": "7776594748e2704754b77a6caa55aba37a7c4de4fd5783d9a9dd2c6e034f3a6d"
+      },
+      "complete_source_type": "theorem actual_step_loss_bound\n    (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0) :\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1",
+      "complete_imported_type": "example : ∀ (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0),\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0),\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 :=\n  @P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+      "driver": {
+        "git_blob": "7f085dcb14ca49645d4990193fe9ace10e3bb950",
+        "bytes": 3005,
+        "sha256": "201be6fcfe2048311097489082055667e65424778766eb83ebceae47e4039ba9"
+      },
+      "driver_start_utf16": 376,
+      "driver_end_utf16": 924,
+      "driver_example_start_utf16": 376,
+      "driver_example_end_utf16": 924,
+      "example_identity": {
+        "git_blob": "aad70f5ff90a8c52f6b4947dae55c738b8349358",
+        "bytes": 558,
+        "sha256": "98635d00af8b9845f5eb3c85322e5e2d23dd489d0a69a974827b16321594520f"
+      },
+      "axiom_audit": "P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+      "source_axiom_command": "#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound"
+    },
+    {
+      "index": 1,
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "source_declaration_name": "motif_upper_equality_steps_tight",
+      "name": "motif_upper_equality_steps_tight",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_declaration_start_utf16": 4551,
+      "source_declaration_end_utf16": 5967,
+      "full_header": "theorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1",
+      "full_declaration": "theorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  intro j hj\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 =\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1\n  omega",
+      "header_identity": {
+        "git_blob": "ead0b9f18efd18967b952f57879312dd7ad85083",
+        "bytes": 873,
+        "sha256": "8fe464cd20eca78a32aa2a65275d5d50f7b00557362f817206ce0572b34ec577"
+      },
+      "declaration_identity": {
+        "git_blob": "c40c69bf6024cdb6797342d8479a10a3784f6811",
+        "bytes": 1428,
+        "sha256": "ed9065a3602dee0bebceedc68cdc464e3b915cf3aa7260a4952e461889e0b108"
+      },
+      "complete_source_type": "theorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1",
+      "complete_imported_type": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1",
+      "full_imported_example": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 :=\n  @P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+      "driver": {
+        "git_blob": "7f085dcb14ca49645d4990193fe9ace10e3bb950",
+        "bytes": 3005,
+        "sha256": "201be6fcfe2048311097489082055667e65424778766eb83ebceae47e4039ba9"
+      },
+      "driver_start_utf16": 926,
+      "driver_end_utf16": 1830,
+      "driver_example_start_utf16": 926,
+      "driver_example_end_utf16": 1830,
+      "example_identity": {
+        "git_blob": "0d4b33d2a629ae39294c592e6fe608c1786e7372",
+        "bytes": 916,
+        "sha256": "46843d56cf10b59263528bc562c3ce59dfe3c1f7c110729f07e5746742e20825"
+      },
+      "axiom_audit": "P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+      "source_axiom_command": "#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight"
+    },
+    {
+      "index": 2,
+      "namespace": "P196.OriginalMotifPotentialLoss",
+      "source_declaration_name": "motif_period_strict_of_step_loss",
+      "name": "motif_period_strict_of_step_loss",
+      "qualified_name": "P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "source_declaration_start_utf16": 6094,
+      "source_declaration_end_utf16": 7514,
+      "full_header": "theorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t",
+      "full_declaration": "theorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 <\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hloss\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  omega",
+      "header_identity": {
+        "git_blob": "fe61e6efb4f7d662bc401d5b2106063559c98089",
+        "bytes": 879,
+        "sha256": "d6195c0e7aa5b6ff21525a10e27d23cbd69babe34df0dc32649e343f93cd8589"
+      },
+      "declaration_identity": {
+        "git_blob": "9fc2751871520328ae2ca2f369e0f88d092a11e0",
+        "bytes": 1430,
+        "sha256": "fccf345c5f22ec9a0450c304abc5ce0d70e42487587bdd3dce9946a87e729cb9"
+      },
+      "complete_source_type": "theorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t",
+      "complete_imported_type": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1),\n    t + 1 ≤ 8*budgetSum x t",
+      "full_imported_example": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1),\n    t + 1 ≤ 8*budgetSum x t :=\n  @P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss",
+      "driver": {
+        "git_blob": "7f085dcb14ca49645d4990193fe9ace10e3bb950",
+        "bytes": 3005,
+        "sha256": "201be6fcfe2048311097489082055667e65424778766eb83ebceae47e4039ba9"
+      },
+      "driver_start_utf16": 1832,
+      "driver_end_utf16": 2744,
+      "driver_example_start_utf16": 1832,
+      "driver_example_end_utf16": 2744,
+      "example_identity": {
+        "git_blob": "88a539a3392ae6e9201bf1f3f575f83c80632452",
+        "bytes": 922,
+        "sha256": "e0e109abb535535674aabfa2e95540ce37f7ce9e9cd19398c786c030fd186e15"
+      },
+      "axiom_audit": "P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss",
+      "source_axiom_command": "#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "13b85b62b5614f5d82bcaa5a49eea245208812ea",
+    "bytes": 23655,
+    "sha256": "8710b72f57aa5f3898e3fc0ebfdae1f26242c63a9c2d48a77585300e3148ab59"
+  },
+  "complete_public_type_driver": "import P196.OriginalMotifPotentialLoss\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifCycleBudget\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0),\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 :=\n  @P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 :=\n  @P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1),\n    t + 1 ≤ 8*budgetSum x t :=\n  @P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n\n#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n",
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+    "P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+    "P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+    "#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+    "#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "ecb9bc72f75d0b57cb42611f5165b910f7b6ba11",
+      "bytes": 430862,
+      "sha256": "eab65e4e81622d824dafbe65c09152a6d940487531fa049ed6d38c8edb2adc8e"
+    },
+    "path": [
+      "contracts"
+    ],
+    "count": 28,
+    "whole_source_path": [
+      "whole_suppliers"
+    ],
+    "whole_sources": 8
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58203,
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 9,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "FoldedDecimal",
+        "name": "Admissible",
+        "qualified_name": "FoldedDecimal.Admissible",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 58023,
+        "source_end_utf16": 58203,
+        "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+        "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+        "header_identity": {
+          "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+          "bytes": 49,
+          "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+        },
+        "declaration_identity": {
+          "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+          "bytes": 206,
+          "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+        },
+        "qualification": {
+          "closure_module_index": 0,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+            "bytes": 218799,
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "OverflowCarryNormalization",
+      "name": "iterPairs",
+      "qualified_name": "OverflowCarryNormalization.iterPairs",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 89106,
+      "source_end_utf16": 89286,
+      "full_header": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)",
+      "full_declaration": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)",
+      "header_identity": {
+        "git_blob": "a66f263a8ee5b0c58913b74f0b452591edc225e1",
+        "bytes": 72,
+        "sha256": "57f79ed5a4f22d915955b8e5048e6356b478d1ee71d71122ce9f434be48d3eb5"
+      },
+      "declaration_identity": {
+        "git_blob": "13e69088a650cd715d32647cab62d1082d0f6064",
+        "bytes": 187,
+        "sha256": "85dd5ebeaf4f7878def7f24f04bdab785f717d21c789988162a3596547c5f2dc"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "name": "iterPairs",
+        "private": false,
+        "source_start_utf16": 89106,
+        "source_end_utf16": 89286,
+        "full_header": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)",
+        "full_declaration": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "OverflowCarryNormalization",
+        "qualified_name": "OverflowCarryNormalization.iterPairs",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "index": 6,
+        "header_identity": {
+          "git_blob": "a66f263a8ee5b0c58913b74f0b452591edc225e1",
+          "bytes": 72,
+          "sha256": "57f79ed5a4f22d915955b8e5048e6356b478d1ee71d71122ce9f434be48d3eb5"
+        },
+        "declaration_identity": {
+          "git_blob": "13e69088a650cd715d32647cab62d1082d0f6064",
+          "bytes": 187,
+          "sha256": "85dd5ebeaf4f7878def7f24f04bdab785f717d21c789988162a3596547c5f2dc"
+        },
+        "current_qualification": {
+          "document": {
+            "git_blob": "1178996760dde751b8e5ebe07c7542819c6b3232",
+            "bytes": 410889,
+            "sha256": "3a0f213fc9fc2f1d5e154e955577f320f5ffcb17337125d1ae221971ceed40ef"
+          },
+          "path": [
+            "providers",
+            3
+          ],
+          "status": "QUALIFIED_ORIGINAL_SCOPE_REUSED"
+        }
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "name": "lowerPotential",
+      "private": false,
+      "source_start_utf16": 150555,
+      "source_end_utf16": 150665,
+      "full_header": "def lowerPotential : Nat → Nat",
+      "full_declaration": "def lowerPotential : Nat → Nat\n  | 1 => 4\n  | 2 => 3\n  | 3 | 4 | 5 => 2\n  | 6 | 7 | 8 | 9 | 10 => 1\n  | _ => 0",
+      "index": 2,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalWidthGrowth",
+      "qualified_name": "DecimalWidthGrowth.lowerPotential",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header_identity": {
+        "git_blob": "e76e62d917bda3520cd736a51391194dd327b9cc",
+        "bytes": 32,
+        "sha256": "89a8cd7233b9cba63c1c6639b56c6d3c44fad581a70959ad3d71c340ff3903e8"
+      },
+      "declaration_identity": {
+        "git_blob": "1c1e5138a2d73ff5bd3f95ac80121f6b83814a8a",
+        "bytes": 112,
+        "sha256": "9cfcd079db75a00c70f62cf0068ae30acf506d1612026b4ce79d50e786ab8d5a"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 22,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "namespace": "Agent107.FoldedTransducer",
+        "name": "Word",
+        "qualified_name": "Agent107.FoldedTransducer.Word",
+        "kind": "structure",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "source_start_utf16": 2523,
+        "source_end_utf16": 2613,
+        "full_header": "structure Word",
+        "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+        "header_identity": {
+          "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+          "bytes": 14,
+          "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+        },
+        "declaration_identity": {
+          "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+          "bytes": 90,
+          "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+        },
+        "qualification": {
+          "closure_module_index": 1,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+            "bytes": 3209,
+            "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "foldPrefix",
+      "qualified_name": "Agent107.FoldedTransducer.foldPrefix",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2615,
+      "source_end_utf16": 2729,
+      "full_header": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word",
+      "full_declaration": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩",
+      "header_identity": {
+        "git_blob": "ac48c153cc785e38dcb4763ab80ec926dea4b48f",
+        "bytes": 49,
+        "sha256": "77b466e3ffa2e2955b67a7b935128900ad2145186c45712a5471c7b1ab8b7a6a"
+      },
+      "declaration_identity": {
+        "git_blob": "bec0f7fff79321a83148a4064dc199a547e2eeb4",
+        "bytes": 120,
+        "sha256": "afe7b150cea2ec18e7b3547cf5d48b0a5be5803aacec841cfba0acff37cc4b85"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 23,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "namespace": "Agent107.FoldedTransducer",
+        "name": "foldPrefix",
+        "qualified_name": "Agent107.FoldedTransducer.foldPrefix",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "source_start_utf16": 2615,
+        "source_end_utf16": 2729,
+        "full_header": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word",
+        "full_declaration": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩",
+        "header_identity": {
+          "git_blob": "ac48c153cc785e38dcb4763ab80ec926dea4b48f",
+          "bytes": 49,
+          "sha256": "77b466e3ffa2e2955b67a7b935128900ad2145186c45712a5471c7b1ab8b7a6a"
+        },
+        "declaration_identity": {
+          "git_blob": "bec0f7fff79321a83148a4064dc199a547e2eeb4",
+          "bytes": 120,
+          "sha256": "afe7b150cea2ec18e7b3547cf5d48b0a5be5803aacec841cfba0acff37cc4b85"
+        },
+        "qualification": {
+          "closure_module_index": 1,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+            "bytes": 3209,
+            "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "width",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 677,
+      "source_end_utf16": 734,
+      "full_header": "def width (w : Word) : Nat",
+      "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+        "bytes": 57,
+        "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 29,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+        "name": "width",
+        "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "bytes": 8142,
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "source_start_utf16": 677,
+        "source_end_utf16": 734,
+        "full_header": "def width (w : Word) : Nat",
+        "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+        "header_identity": {
+          "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+          "bytes": 26,
+          "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+        },
+        "declaration_identity": {
+          "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+          "bytes": 57,
+          "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+        },
+        "qualification": {
+          "closure_module_index": 6,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+            "bytes": 8142,
+            "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "columns",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 736,
+      "source_end_utf16": 809,
+      "full_header": "def columns (w : Word) (i : Nat) : Nat",
+      "full_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0",
+      "header_identity": {
+        "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+        "bytes": 38,
+        "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+      },
+      "declaration_identity": {
+        "git_blob": "43c86e6bd8e036786c2329543e6f10ca8553a7d4",
+        "bytes": 73,
+        "sha256": "85f942197c94842a4ca83c6eb4c3f8a0470199cadff3b45f98469e440f19c852"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 30,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+        "name": "columns",
+        "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "bytes": 8142,
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "source_start_utf16": 736,
+        "source_end_utf16": 809,
+        "full_header": "def columns (w : Word) (i : Nat) : Nat",
+        "full_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0",
+        "header_identity": {
+          "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+          "bytes": 38,
+          "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+        },
+        "declaration_identity": {
+          "git_blob": "43c86e6bd8e036786c2329543e6f10ca8553a7d4",
+          "bytes": 73,
+          "sha256": "85f942197c94842a4ca83c6eb4c3f8a0470199cadff3b45f98469e440f19c852"
+        },
+        "qualification": {
+          "closure_module_index": 6,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+            "bytes": 8142,
+            "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "Ready",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 892,
+      "source_end_utf16": 1205,
+      "full_header": "def Ready (w : Word) : Prop",
+      "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w",
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "8b676860265a5ef231a8317c89be44db090f8a84",
+        "bytes": 333,
+        "sha256": "d50eef91810baebbcfa52771e121e52df70085432c0153aa5b147790eb1fe808"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 31,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+        "name": "Ready",
+        "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "bytes": 8142,
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "source_start_utf16": 892,
+        "source_end_utf16": 1205,
+        "full_header": "def Ready (w : Word) : Prop",
+        "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w",
+        "header_identity": {
+          "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+          "bytes": 27,
+          "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+        },
+        "declaration_identity": {
+          "git_blob": "8b676860265a5ef231a8317c89be44db090f8a84",
+          "bytes": 333,
+          "sha256": "d50eef91810baebbcfa52771e121e52df70085432c0153aa5b147790eb1fe808"
+        },
+        "qualification": {
+          "closure_module_index": 6,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+            "bytes": 8142,
+            "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "ready_admissible",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_admissible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 1288,
+      "source_end_utf16": 1565,
+      "full_header": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w)",
+      "full_declaration": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w) := by\n  rcases h with ⟨hwidth, hhead, hbound, hsym, hcenter, _⟩\n  exact ⟨hwidth, hhead,\n    fun i hi => hbound ⟨i, hi⟩,\n    fun i hi => hsym ⟨i, hi⟩,\n    fun i hi he => hcenter ⟨i, hi⟩ he⟩",
+      "header_identity": {
+        "git_blob": "992e8d39de00f25ebcca636d70afed88729dea98",
+        "bytes": 88,
+        "sha256": "982684f243cb60e157f9fdb5527d093dce2bccf3767a52bfd872a7088b115414"
+      },
+      "declaration_identity": {
+        "git_blob": "1ca4d44ddcd02c3a559e1627d57bb7a8d838c236",
+        "bytes": 297,
+        "sha256": "9127b081c779a98a1e8356a0fcd1d2c49a1144ff202c5f2778c4cd1308873fd2"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 32,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+        "name": "ready_admissible",
+        "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_admissible",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "bytes": 8142,
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "source_start_utf16": 1288,
+        "source_end_utf16": 1565,
+        "full_header": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w)",
+        "full_declaration": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w) := by\n  rcases h with ⟨hwidth, hhead, hbound, hsym, hcenter, _⟩\n  exact ⟨hwidth, hhead,\n    fun i hi => hbound ⟨i, hi⟩,\n    fun i hi => hsym ⟨i, hi⟩,\n    fun i hi he => hcenter ⟨i, hi⟩ he⟩",
+        "header_identity": {
+          "git_blob": "992e8d39de00f25ebcca636d70afed88729dea98",
+          "bytes": 88,
+          "sha256": "982684f243cb60e157f9fdb5527d093dce2bccf3767a52bfd872a7088b115414"
+        },
+        "declaration_identity": {
+          "git_blob": "1ca4d44ddcd02c3a559e1627d57bb7a8d838c236",
+          "bytes": 297,
+          "sha256": "9127b081c779a98a1e8356a0fcd1d2c49a1144ff202c5f2778c4cd1308873fd2"
+        },
+        "qualification": {
+          "closure_module_index": 6,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+            "bytes": 8142,
+            "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "ready_fold",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_fold",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 1567,
+      "source_end_utf16": 1668,
+      "full_header": "theorem ready_fold {w : Word} (h : Ready w) :\n    foldPrefix (width w) (columns w) = w",
+      "full_declaration": "theorem ready_fold {w : Word} (h : Ready w) :\n    foldPrefix (width w) (columns w) = w := h.2.2.2.2.2",
+      "header_identity": {
+        "git_blob": "50d5df43794e0a11431af08c18db4d1d15c34c94",
+        "bytes": 86,
+        "sha256": "f228e6e776647d80b4a48c696034b5ca982148514daeaab6cfce50999c81b222"
+      },
+      "declaration_identity": {
+        "git_blob": "769d32ea8b92f44623db2df074f6e942e6df8a29",
+        "bytes": 101,
+        "sha256": "498978c85833b1085c0eb18ac0acbf2968abb2ff9ffc11706c13852f40160602"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 33,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+        "name": "ready_fold",
+        "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_fold",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "bytes": 8142,
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "source_start_utf16": 1567,
+        "source_end_utf16": 1668,
+        "full_header": "theorem ready_fold {w : Word} (h : Ready w) :\n    foldPrefix (width w) (columns w) = w",
+        "full_declaration": "theorem ready_fold {w : Word} (h : Ready w) :\n    foldPrefix (width w) (columns w) = w := h.2.2.2.2.2",
+        "header_identity": {
+          "git_blob": "50d5df43794e0a11431af08c18db4d1d15c34c94",
+          "bytes": 86,
+          "sha256": "f228e6e776647d80b4a48c696034b5ca982148514daeaab6cfce50999c81b222"
+        },
+        "declaration_identity": {
+          "git_blob": "769d32ea8b92f44623db2df074f6e942e6df8a29",
+          "bytes": 101,
+          "sha256": "498978c85833b1085c0eb18ac0acbf2968abb2ff9ffc11706c13852f40160602"
+        },
+        "qualification": {
+          "closure_module_index": 6,
+          "status": "QUALIFIED_ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "source": {
+            "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+            "bytes": 8142,
+            "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+          }
+        },
+        "scope": "Exact complete declaration from the whole current source; namespace and lexical context are retained in the supplier text."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 0,
+        "module": "P196.OriginalMotifCertificate",
+        "namespace": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "name": "motifPower",
+        "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source_start_utf16": 1372,
+        "source_end_utf16": 1463,
+        "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+        "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+        "header_identity": {
+          "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+          "bytes": 48,
+          "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+        },
+        "declaration_identity": {
+          "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+          "bytes": 93,
+          "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+        }
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 1,
+        "module": "P196.OriginalMotifCertificate",
+        "namespace": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "name": "Frame",
+        "qualified_name": "P196.OriginalMotifCertificate.Frame",
+        "kind": "structure",
+        "private": false,
+        "visibility": "public",
+        "source_start_utf16": 1465,
+        "source_end_utf16": 1564,
+        "full_header": "structure Frame",
+        "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+        "header_identity": {
+          "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+          "bytes": 15,
+          "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+        },
+        "declaration_identity": {
+          "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+          "bytes": 99,
+          "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+        }
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame.word",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1622,
+      "source_end_utf16": 1732,
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 2,
+        "module": "P196.OriginalMotifCertificate",
+        "namespace": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "name": "Frame.word",
+        "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source_start_utf16": 1622,
+        "source_end_utf16": 1732,
+        "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+        "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+        "header_identity": {
+          "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+          "bytes": 43,
+          "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+        },
+        "declaration_identity": {
+          "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+          "bytes": 114,
+          "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+        }
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 9,
+        "module": "P196.OriginalMotifCertificate",
+        "namespace": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "name": "MotifEdge",
+        "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+        "kind": "structure",
+        "private": false,
+        "visibility": "public",
+        "source_start_utf16": 5757,
+        "source_end_utf16": 6573,
+        "full_header": "structure MotifEdge (a b : Frame)",
+        "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+        "header_identity": {
+          "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+          "bytes": 33,
+          "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+        },
+        "declaration_identity": {
+          "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+          "bytes": 818,
+          "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+        }
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motif_edge_sound",
+      "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 6728,
+      "source_end_utf16": 9195,
+      "full_header": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added)",
+      "full_declaration": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added) := by\n  have hp := path_append\n    (path_append e.prefixPath (loop_power e.loop (k + 1))) e.suffix\n  have hs := pairPath_semantics e.overflow e.start_valid\n    ((a.left ++ motifPower a.motif (k + 1)) ++ a.right)\n    ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight)\n    e.finish a.center hp e.terminal\n  refine ⟨hs.1, hs.2.trans ?_⟩\n  have hout :\n      ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n          (terminalExtra e.finish a.center).toList =\n        (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n    calc\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((e.bridge ++ motifPower e.outMotif (k + 1)) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [e.left_layout]\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((motifPower b.motif (k + 1) ++ e.bridge) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [← commute_power e.bridge_layout (k + 1)]\n      _ = (b.left ++\n          (motifPower b.motif e.leftAdded ++ motifPower b.motif (k + 1))) ++\n          (e.bridge ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif (e.leftAdded + (k + 1))) ++\n          (motifPower b.motif e.rightAdded ++ b.right) := by\n              rw [← motifPower_add, e.right_layout]\n      _ = (b.left ++\n          (motifPower b.motif (e.leftAdded + (k + 1)) ++\n            motifPower b.motif e.rightAdded)) ++ b.right := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif\n          ((e.leftAdded + (k + 1)) + e.rightAdded)) ++ b.right := by\n              rw [← motifPower_add]\n      _ = (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n              rw [show (e.leftAdded + (k + 1)) + e.rightAdded =\n                (k + e.added) + 1 by\n                  have hsplit := e.added_split\n                  omega]\n  change\n    (⟨((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n        (terminalExtra e.finish a.center).toList,\n      terminalCenter e.finish a.center⟩ : Word) = b.word (k + e.added)\n  unfold Frame.word\n  rw [hout, e.center_layout]",
+      "header_identity": {
+        "git_blob": "458255349b1b9b32d8953f9e4bdd3a036c708424",
+        "bytes": 138,
+        "sha256": "8fc459574deddf31efc2741ee2ee3acaea774d9daf1a73867209b5c1924a7115"
+      },
+      "declaration_identity": {
+        "git_blob": "fc7bf45a6a045cb1ec5c260cbe3468873eb1b826",
+        "bytes": 2483,
+        "sha256": "2744187971c07fb12bbb84c554de8e6f346bab5482cf2505998212addfa36a07"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "historical_contract_record": {
+        "index": 10,
+        "module": "P196.OriginalMotifCertificate",
+        "namespace": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "name": "motif_edge_sound",
+        "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source_start_utf16": 6728,
+        "source_end_utf16": 9195,
+        "full_header": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added)",
+        "full_declaration": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added) := by\n  have hp := path_append\n    (path_append e.prefixPath (loop_power e.loop (k + 1))) e.suffix\n  have hs := pairPath_semantics e.overflow e.start_valid\n    ((a.left ++ motifPower a.motif (k + 1)) ++ a.right)\n    ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight)\n    e.finish a.center hp e.terminal\n  refine ⟨hs.1, hs.2.trans ?_⟩\n  have hout :\n      ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n          (terminalExtra e.finish a.center).toList =\n        (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n    calc\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((e.bridge ++ motifPower e.outMotif (k + 1)) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [e.left_layout]\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((motifPower b.motif (k + 1) ++ e.bridge) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [← commute_power e.bridge_layout (k + 1)]\n      _ = (b.left ++\n          (motifPower b.motif e.leftAdded ++ motifPower b.motif (k + 1))) ++\n          (e.bridge ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif (e.leftAdded + (k + 1))) ++\n          (motifPower b.motif e.rightAdded ++ b.right) := by\n              rw [← motifPower_add, e.right_layout]\n      _ = (b.left ++\n          (motifPower b.motif (e.leftAdded + (k + 1)) ++\n            motifPower b.motif e.rightAdded)) ++ b.right := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif\n          ((e.leftAdded + (k + 1)) + e.rightAdded)) ++ b.right := by\n              rw [← motifPower_add]\n      _ = (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n              rw [show (e.leftAdded + (k + 1)) + e.rightAdded =\n                (k + e.added) + 1 by\n                  have hsplit := e.added_split\n                  omega]\n  change\n    (⟨((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n        (terminalExtra e.finish a.center).toList,\n      terminalCenter e.finish a.center⟩ : Word) = b.word (k + e.added)\n  unfold Frame.word\n  rw [hout, e.center_layout]",
+        "header_identity": {
+          "git_blob": "458255349b1b9b32d8953f9e4bdd3a036c708424",
+          "bytes": 138,
+          "sha256": "8fc459574deddf31efc2741ee2ee3acaea774d9daf1a73867209b5c1924a7115"
+        },
+        "declaration_identity": {
+          "git_blob": "fc7bf45a6a045cb1ec5c260cbe3468873eb1b826",
+          "bytes": 2483,
+          "sha256": "2744187971c07fb12bbb84c554de8e6f346bab5482cf2505998212addfa36a07"
+        }
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "name": "MotifDynamics",
+      "private": false,
+      "source_start_utf16": 1325,
+      "source_end_utf16": 1462,
+      "full_header": "structure MotifDynamics (p : Nat)",
+      "full_declaration": "structure MotifDynamics (p : Nat) where\n  frame : Fin p → Frame\n  next : Fin p → Fin p\n  edge : ∀ i, MotifEdge (frame i) (frame (next i))",
+      "index": 15,
+      "module": "P196.OriginalMotifPrefixCycle",
+      "namespace": "P196.OriginalMotifPrefixCycle",
+      "qualified_name": "P196.OriginalMotifPrefixCycle.MotifDynamics",
+      "kind": "structure",
+      "visibility": "public",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "header_identity": {
+        "git_blob": "f9e9bba499abf047a25ad4cb84c1edd26165507e",
+        "bytes": 33,
+        "sha256": "572555dfb3173ebdf9f8217a41416337be6b1c407fe29e36fb22b79a7ee73f96"
+      },
+      "declaration_identity": {
+        "git_blob": "2ca541b3f483ab48184e210e92f0765821cf10b2",
+        "bytes": 143,
+        "sha256": "8fc893d14f7ea2ffeb436e60870e41d19664f7ba250415cb6f120504196cb800"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "source": {
+          "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+          "bytes": 9705,
+          "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+        },
+        "object": {
+          "bytes": 332800,
+          "git_blob": "05642643f556cecb397f860dbdecb3a624d31544",
+          "sha256": "9944a41f7a2942cd751f2cdebc3b0c94eb058143a9452b4b5dc1ef0704ff62d8"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "source": {
+          "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+          "bytes": 9705,
+          "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+        },
+        "object": {
+          "bytes": 332800,
+          "git_blob": "05642643f556cecb397f860dbdecb3a624d31544",
+          "sha256": "9944a41f7a2942cd751f2cdebc3b0c94eb058143a9452b4b5dc1ef0704ff62d8"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "name": "certificateState",
+      "private": false,
+      "source_start_utf16": 1734,
+      "source_end_utf16": 1946,
+      "full_header": "def certificateState {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) : Nat → Fin p × Nat",
+      "full_declaration": "def certificateState {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) : Nat → Fin p × Nat\n  | 0 => (i, k)\n  | t + 1 =>\n      let s := certificateState C i k t\n      (C.next s.1, s.2 + (C.edge s.1).added)",
+      "index": 16,
+      "module": "P196.OriginalMotifPrefixCycle",
+      "namespace": "P196.OriginalMotifPrefixCycle",
+      "qualified_name": "P196.OriginalMotifPrefixCycle.certificateState",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "header_identity": {
+        "git_blob": "e9a8332752fcd5487d29d25265b6d170b365d7b5",
+        "bytes": 101,
+        "sha256": "92f47c3c522d8001e62d7de953a554164195299f19b44cf39232207b77dfe967"
+      },
+      "declaration_identity": {
+        "git_blob": "8f2982fbcf5b5bd7578210c5088ba7cd39256b0f",
+        "bytes": 215,
+        "sha256": "afd87936540873584056f93c9ca597e85e26a8db0585633552ad22bda2ecc8e9"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "source": {
+          "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+          "bytes": 9705,
+          "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+        },
+        "object": {
+          "bytes": 332800,
+          "git_blob": "05642643f556cecb397f860dbdecb3a624d31544",
+          "sha256": "9944a41f7a2942cd751f2cdebc3b0c94eb058143a9452b4b5dc1ef0704ff62d8"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "source": {
+          "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+          "bytes": 9705,
+          "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+        },
+        "object": {
+          "bytes": 332800,
+          "git_blob": "05642643f556cecb397f860dbdecb3a624d31544",
+          "sha256": "9944a41f7a2942cd751f2cdebc3b0c94eb058143a9452b4b5dc1ef0704ff62d8"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 17,
+      "module": "P196.OriginalMotifPrefixCycle",
+      "namespace": "P196.OriginalMotifPrefixCycle",
+      "name": "certificate_return_initial_columns",
+      "qualified_name": "P196.OriginalMotifPrefixCycle.certificate_return_initial_columns",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "source_start_utf16": 5400,
+      "source_end_utf16": 7477,
+      "full_header": "theorem certificate_return_initial_columns {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) (q : Nat → Nat) (L t m : Nat)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k)\n    (hreturn : C.frame (certificateState C i k t).1 = C.frame i)\n    (hroom : m ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (k + 1)).length) :\n    ∀ j, j < m → (iterPairs q L t).2 j = q j",
+      "full_declaration": "theorem certificate_return_initial_columns {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) (q : Nat → Nat) (L t m : Nat)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k)\n    (hreturn : C.frame (certificateState C i k t).1 = C.frame i)\n    (hroom : m ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (k + 1)).length) :\n    ∀ j, j < m → (iterPairs q L t).2 j = q j := by\n  have hle := initial_copies_le C i k t\n  let added := (certificateState C i k t).2 - k\n  have hk : (certificateState C i k t).2 = k + added := by\n    dsimp only [added]\n    omega\n  have hfinish :\n      foldPrefix (iterPairs q L t).1 (iterPairs q L t).2 =\n        (C.frame i).word (k + added) := by\n    rw [certificate_iterPairs_frame C i k q L ha hentry t, hreturn, hk]\n  have hstart_length :\n      ((C.frame i).word k).pairs.length = L / 2 := by\n    rw [← hentry]\n    simp only [foldPrefix, List.length_ofFn]\n  have hfinish_length :\n      ((C.frame i).word (k + added)).pairs.length =\n        (iterPairs q L t).1 / 2 := by\n    rw [← hfinish]\n    simp only [foldPrefix, List.length_ofFn]\n  have hstart_room : m ≤ ((C.frame i).word k).pairs.length := by\n    change m ≤\n      (((C.frame i).left ++ motifPower (C.frame i).motif (k + 1)) ++\n        (C.frame i).right).length\n    rw [List.length_append]\n    omega\n  have hfinish_room : m ≤ ((C.frame i).word (k + added)).pairs.length := by\n    rw [frame_pairs_add, List.length_append]\n    omega\n  rw [hstart_length] at hstart_room\n  rw [hfinish_length] at hfinish_room\n  intro j hj\n  calc\n    (iterPairs q L t).2 j =\n        (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2).pairs.getD j 0 :=\n      (fold_pairs_getD _ _ j (by omega)).symm\n    _ = ((C.frame i).word (k + added)).pairs.getD j 0 :=\n      congrArg (fun w : Word => w.pairs.getD j 0) hfinish\n    _ = ((C.frame i).word k).pairs.getD j 0 :=\n      frame_prefix_stable (C.frame i) k added m hroom j hj\n    _ = (foldPrefix L q).pairs.getD j 0 :=\n      congrArg (fun w : Word => w.pairs.getD j 0) hentry.symm\n    _ = q j := fold_pairs_getD q L j (by omega)",
+      "header_identity": {
+        "git_blob": "b3b5774e20d8ee1568ae18d1200c91d12159536d",
+        "bytes": 417,
+        "sha256": "92acc745b21ef59cd22d4e79c1aa3f64c707e7446cee048fc3b3c64eb2cd36d0"
+      },
+      "declaration_identity": {
+        "git_blob": "3bcfeba255bc67a77341b5fa73ca1323a79de40f",
+        "bytes": 2095,
+        "sha256": "7fa8be9a39558d118dbf51c2f18449cdaef3d84ad58fd2a2e9f592f0d332485e"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "source": {
+          "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+          "bytes": 9705,
+          "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+        },
+        "object": {
+          "bytes": 332800,
+          "git_blob": "05642643f556cecb397f860dbdecb3a624d31544",
+          "sha256": "9944a41f7a2942cd751f2cdebc3b0c94eb058143a9452b4b5dc1ef0704ff62d8"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          116
+        ],
+        "source": {
+          "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+          "bytes": 9705,
+          "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+        },
+        "object": {
+          "bytes": 332800,
+          "git_blob": "05642643f556cecb397f860dbdecb3a624d31544",
+          "sha256": "9944a41f7a2942cd751f2cdebc3b0c94eb058143a9452b4b5dc1ef0704ff62d8"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 18,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "name": "iterPairs_lower_potential",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.iterPairs_lower_potential",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "source_start_utf16": 1218,
+      "source_end_utf16": 1806,
+      "full_header": "theorem iterPairs_lower_potential (q : Nat → Nat) (L K : Nat)\n    (ha : Admissible L q) :\n    lowerPotential ((iterPairs q L K).2 0) + K + 4*L ≤\n      lowerPotential (q 0) + 4*(iterPairs q L K).1",
+      "full_declaration": "theorem iterPairs_lower_potential (q : Nat → Nat) (L K : Nat)\n    (ha : Admissible L q) :\n    lowerPotential ((iterPairs q L K).2 0) + K + 4*L ≤\n      lowerPotential (q 0) + 4*(iterPairs q L K).1 := by\n  have hp : ∀ k : Nat,\n      lowerPotential ((iterPairs q L k).2 0)+k+4*L ≤\n        lowerPotential (q 0)+4*(iterPairs q L k).1 := by\n    intro k\n    induction k with\n    | zero => simp [iterPairs]\n    | succ k ih =>\n      have hs := lower_potential_step (iterPairs q L k).2\n        (iterPairs q L k).1 (iterPairs_admissible q L k ha)\n      simp only [iterPairs]\n      omega\n  exact hp K",
+      "header_identity": {
+        "git_blob": "184752c2691d3bb3787117b914c1ddbd6e0364fb",
+        "bytes": 199,
+        "sha256": "3bcdbbb8869de54efa6b563ef8a0367aa7b6d081e6d76ce2622c6aac41623d83"
+      },
+      "declaration_identity": {
+        "git_blob": "ddf9bff519fe375233ef69fee170cab494936d0c",
+        "bytes": 596,
+        "sha256": "c25210a076cde8f571e9ee27bd8c576902b2b18c1713f2ef30fc7cda5808d3c0"
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          117
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          117
+        ],
+        "source": {
+          "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+          "bytes": 5401,
+          "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+        },
+        "object": {
+          "bytes": 205008,
+          "git_blob": "028c0f7b4938bbf0a42b202194f1491f92422b3f",
+          "sha256": "1f8750116779bc1b0beabd84e8f8bdd0193565f7fa246208463a219dfd141f94"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          117
+        ],
+        "source": {
+          "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+          "bytes": 5401,
+          "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+        },
+        "object": {
+          "bytes": 205008,
+          "git_blob": "028c0f7b4938bbf0a42b202194f1491f92422b3f",
+          "sha256": "1f8750116779bc1b0beabd84e8f8bdd0193565f7fa246208463a219dfd141f94"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 19,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "name": "positive_frame_return_nonempty",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.positive_frame_return_nonempty",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "source_start_utf16": 3278,
+      "source_end_utf16": 4656,
+      "full_header": "theorem positive_frame_return_nonempty {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hreturn : C.frame (certificateState C i k t).1 = C.frame i) :\n    (C.frame i).motif ≠ []",
+      "full_declaration": "theorem positive_frame_return_nonempty {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hreturn : C.frame (certificateState C i k t).1 = C.frame i) :\n    (C.frame i).motif ≠ [] := by\n  intro hempty\n  let w := (C.frame i).word k\n  let q := columns w\n  let L := width w\n  have hready : Ready w := (motif_edge_sound (C.edge i) k).1\n  have ha : Admissible L q := ready_admissible hready\n  have hentry : foldPrefix L q = (C.frame i).word k := ready_fold hready\n  have he := certificate_iterPairs_frame C i k q L ha hentry t\n  rw [hreturn] at he\n  have hfinish : foldPrefix (iterPairs q L t).1 (iterPairs q L t).2 = w :=\n    he.trans (empty_frame_word (C.frame i) hempty\n      (certificateState C i k t).2 k)\n  have hwidth : (iterPairs q L t).1 = L := by\n    have hw := congrArg width hfinish\n    change width (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) =\n      width w at hw\n    rw [folded_width] at hw\n    exact hw\n  have hhead : (iterPairs q L t).2 0 = q 0 := by\n    have hh := congrArg (fun v : Word => columns v 0) hfinish\n    change columns (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) 0 =\n      columns w 0 at hh\n    rw [folded_head (iterPairs q L t).2 (iterPairs q L t).1\n      (iterPairs_admissible q L t ha).1] at hh\n    exact hh\n  have hpotential := iterPairs_lower_potential q L t ha\n  rw [hwidth, hhead] at hpotential\n  omega",
+      "header_identity": {
+        "git_blob": "c403a357ab220b24833bd345249c279cd1ed7b00",
+        "bytes": 207,
+        "sha256": "1645b85c55a3750800c46db182e003a08d0b4dac4db590cf14e0cc2fa25bdb79"
+      },
+      "declaration_identity": {
+        "git_blob": "971be4edd22512c18e1576e9d33d829dd4e87024",
+        "bytes": 1380,
+        "sha256": "44442532290bb2d0da3fc4d48b346ff7e132165a726914eee457b1df282ecd24"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          117
+        ],
+        "source": {
+          "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+          "bytes": 5401,
+          "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+        },
+        "object": {
+          "bytes": 205008,
+          "git_blob": "028c0f7b4938bbf0a42b202194f1491f92422b3f",
+          "sha256": "1f8750116779bc1b0beabd84e8f8bdd0193565f7fa246208463a219dfd141f94"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          117
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          117
+        ],
+        "source": {
+          "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+          "bytes": 5401,
+          "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+        },
+        "object": {
+          "bytes": 205008,
+          "git_blob": "028c0f7b4938bbf0a42b202194f1491f92422b3f",
+          "sha256": "1f8750116779bc1b0beabd84e8f8bdd0193565f7fa246208463a219dfd141f94"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 20,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "budgetSum",
+      "qualified_name": "P196.OriginalMotifCycleBudget.budgetSum",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 4303,
+      "source_end_utf16": 4386,
+      "full_header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n",
+      "header_identity": {
+        "git_blob": "4cab99386a15f0f74bface87fcb25c420b1829a9",
+        "bytes": 45,
+        "sha256": "1b6300d99a24728b85f6c3d18a328426f7e4415a93f2bf2e69438a01e8224c91"
+      },
+      "declaration_identity": {
+        "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+        "bytes": 87,
+        "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "54c7c45340a7f9875dd6a08a50dbb0b8452f382d",
+          "bytes": 3638,
+          "sha256": "09a02bdd0a4838c9f1c898f3e9d91b9456f246ac1319bffd354b55677b555a28"
+        },
+        "path": [
+          "subject"
+        ],
+        "scope": "Exact measured-repair peer; inherited provider ownership updated by the current118 parent union."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          118
+        ],
+        "source": {
+          "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+          "bytes": 6155,
+          "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+        },
+        "object": {
+          "bytes": 421912,
+          "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+          "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          118
+        ],
+        "source": {
+          "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+          "bytes": 6155,
+          "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+        },
+        "object": {
+          "bytes": 421912,
+          "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+          "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 21,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "922dd06142362d3868660e88223569b360a6ede2",
+          "bytes": 467875,
+          "sha256": "abcc9a1f3dbc7e45e314569385c0e638192592e80d7da59b6aebf2b47f09eebd"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "scope": "Exact actual source/object and retained original qualification. Newly accepted PrefixCycle/PositiveReturn have actual Native7 source+full-type evidence; no replay."
+      },
+      "scope": "Complete current imported defining contract",
+      "current_owner": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 22,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalWidthGrowth",
+      "name": "lower_potential_step",
+      "qualified_name": "DecimalWidthGrowth.lower_potential_step",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 151180,
+      "source_end_utf16": 152835,
+      "full_header": "theorem lower_potential_step (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    lowerPotential (nextColumns q L 0)+1+4*L ≤\n      lowerPotential (q 0)+4*nextWidth q L",
+      "full_declaration": "theorem lower_potential_step (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    lowerPotential (nextColumns q L 0)+1+4*L ≤\n      lowerPotential (q 0)+4*nextWidth q L := by\n  have hL := ha.1\n  have houter := ha.2.1\n  have hbound := ha.2.2.1 0 hL\n  have hs := ha.2.2.2.1 0 hL\n  simp only [Nat.sub_zero] at hs\n  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hfinal := carry_bounded q L ha.2.2.1 L (by omega)\n  have hind : L=(L-1)+1 := by omega\n  have hlast : carry q L=(q 0+carry q (L-1))/10 := by\n    calc\n      carry q L = carry q ((L-1)+1) := congrArg (carry q) hind\n      _ = (q (L-1)+carry q (L-1))/10 := rfl\n      _ = (q 0+carry q (L-1))/10 := by rw [←hs]\n  have hmem : q 0 ∈ List.range 19 := by simp; omega\n  have hbmem : carry q (L-1) ∈ [0,1] := by simp; omega\n  by_cases hover : carry q L=0\n  · have hsmall : q 0+carry q (L-1)<10 := by omega\n    have hfirst : carry q 1=0 := by simp only [carry]; omega\n    have he := next_column_no_overflow q L 0 hL ha.2.2.2.1 hover\n    simp only [Nat.zero_add,Nat.sub_zero,carry,hover,hfirst] at he\n    have hv := finite_no_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall\n    have hout : nextColumns q L 0=2*q 0+carry q (L-1) := by omega\n    rw [hout, nextWidth, if_pos hover]\n    omega\n  · have hsmall : 10≤q 0+carry q (L-1) := by omega\n    have hc : carry q L=1 := by omega\n    have he := next_column_overflow_outer q L hL hc\n    have hf : carry q 1=q 0/10 := by simp [carry]\n    rw [hf] at he\n    have hout : nextColumns q L 0=q 0+1-10*(q 0/10) := by omega\n    have hv := finite_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall\n    rw [hout, nextWidth, if_neg hover]\n    omega",
+      "header_identity": {
+        "git_blob": "b8ebc104c0a000e738cad1520c3a1b97855ade58",
+        "bytes": 172,
+        "sha256": "1171e791e2fa98737255430806d537c08c8cb476b33c38634f583faacf2c2aa2"
+      },
+      "declaration_identity": {
+        "git_blob": "8c06f73d6af569bee267d516892011dd9624304b",
+        "bytes": 1669,
+        "sha256": "3df23b811f635aa1e083b2d31fea4d2527a70cd0b0bace4b43f001ba12209cad"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 23,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "CarryHistory",
+      "name": "iterPairs_admissible",
+      "qualified_name": "CarryHistory.iterPairs_admissible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 134948,
+      "source_end_utf16": 135195,
+      "full_header": "theorem iterPairs_admissible (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    Admissible (iterPairs q L k).1 (iterPairs q L k).2",
+      "full_declaration": "theorem iterPairs_admissible (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    Admissible (iterPairs q L k).1 (iterPairs q L k).2 := by\n  induction k with\n  | zero => exact ha\n  | succ k ih => exact NormalizationBridge.admissible_next _ _ ih",
+      "header_identity": {
+        "git_blob": "1fcc4574045f274cb6664c9a02d9d5108d2aae06",
+        "bytes": 137,
+        "sha256": "439da373b567cbac63e0be7a255648a81232c02f3e36b1e5e32a06ea8b263252"
+      },
+      "declaration_identity": {
+        "git_blob": "9137de6623b4110b7734349e2394518939b8d781",
+        "bytes": 249,
+        "sha256": "fbb93b84e2beaca78e4a2ce38fecb2326a62ee23b078d28b9501340f079725ff"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 24,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "nextWidth",
+      "qualified_name": "FoldedDecimal.nextWidth",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 57804,
+      "source_end_utf16": 57889,
+      "full_header": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat",
+      "full_declaration": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1",
+      "header_identity": {
+        "git_blob": "8b85e54d6e4a99a8bedbd5cc6950b2d56ae409a6",
+        "bytes": 47,
+        "sha256": "9c152faff574c29c75899a1023b4cf742e3b350a58e7a91adba25ce4e270a3ce"
+      },
+      "declaration_identity": {
+        "git_blob": "b76530540cc26738f19f144b6595375813c37ed0",
+        "bytes": 87,
+        "sha256": "b43f94029d0dda27bcc4551097a4df56445c5e1a2580ac3dcabeaec0263f1e86"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 25,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "nextColumns",
+      "qualified_name": "FoldedDecimal.nextColumns",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 42857,
+      "source_end_utf16": 43008,
+      "full_header": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i",
+      "header_identity": {
+        "git_blob": "d379668495c3ae7f900ba935a61dc6baac74ebce",
+        "bytes": 59,
+        "sha256": "9e3fc111f4b3f47a0567dd7622813624a362cc006b6f0a7c88f2412262a3c5d3"
+      },
+      "declaration_identity": {
+        "git_blob": "552c68d6c383953b0d03c9d0623ae95312afd96a",
+        "bytes": 153,
+        "sha256": "8b16f5902ee8a3fb3e66066da482b5be654317ffa6c8a281d1fa818969522be6"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 26,
+      "module": "P196.OriginalMotifWidthBudget",
+      "namespace": "P196.OriginalMotifWidthBudget",
+      "name": "supplied_motif_phase_width_budget",
+      "qualified_name": "P196.OriginalMotifWidthBudget.supplied_motif_phase_width_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "source_start_utf16": 4628,
+      "source_end_utf16": 6185,
+      "full_header": "theorem supplied_motif_phase_width_budget {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k)\n    (hphase : (certificateState C i k t).1 = i)\n    (hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (k + 1)).length) :\n    (iterPairs q L t).1 = L +\n        2 * ((C.frame i).motif.length * (certificateState C i 0 t).2) ∧\n      4 * ((C.frame i).motif.length * (certificateState C i 0 t).2) ≤ t ∧\n      t ≤ 8 * ((C.frame i).motif.length * (certificateState C i 0 t).2) ∧\n      (t = 4 * ((C.frame i).motif.length *\n        (certificateState C i 0 t).2) → t % 8 = 0)",
+      "full_declaration": "theorem supplied_motif_phase_width_budget {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k)\n    (hphase : (certificateState C i k t).1 = i)\n    (hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (k + 1)).length) :\n    (iterPairs q L t).1 = L +\n        2 * ((C.frame i).motif.length * (certificateState C i 0 t).2) ∧\n      4 * ((C.frame i).motif.length * (certificateState C i 0 t).2) ≤ t ∧\n      t ≤ 8 * ((C.frame i).motif.length * (certificateState C i 0 t).2) ∧\n      (t = 4 * ((C.frame i).motif.length *\n        (certificateState C i 0 t).2) → t % 8 = 0) := by\n  have hreturn : C.frame (certificateState C i k t).1 = C.frame i :=\n    congrArg C.frame hphase\n  have hcoords :=\n    certificate_return_initial_columns C i k q L t 3 ha hentry hreturn hroom\n  have hlength := congrArg (fun w : Word => w.pairs.length) hentry\n  have hL : 3 ≤ L := by\n    simp only [foldPrefix, Frame.word, List.length_ofFn,\n      List.length_append] at hlength\n    simp only [List.length_append] at hroom\n    omega\n  have hprefix : prefix3 (iterPairs q L t).2 = prefix3 q := by\n    unfold prefix3\n    rw [hcoords 0 (by omega), hcoords 1 (by omega), hcoords 2 (by omega)]\n  have hwidth := supplied_phase_width C i k t q L ha hentry hphase\n  have hbudget := actual_closed_prefix_width_tight_bounds q L t ha hL hprefix\n  refine ⟨hwidth, by omega, by omega, ?_⟩\n  intro hsaturated\n  exact actual_saturated_prefix_return q L t ha hL hprefix (by omega)",
+      "header_identity": {
+        "git_blob": "83c34744633a05fc87c6067b3456328d3155df37",
+        "bytes": 704,
+        "sha256": "92193ecc9ca557359f46e187354f3d123fd3cc3e7f76ea278e5d4c530ce56229"
+      },
+      "declaration_identity": {
+        "git_blob": "caf5c13f3f59b0e599c9744788328b9f7ab2d419",
+        "bytes": 1579,
+        "sha256": "2d2ec025411b130bc5050cebfb194207197c024bbf592df2c8ece7598eef07ec"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          122
+        ],
+        "source": {
+          "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+          "bytes": 9996,
+          "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+        },
+        "object": {
+          "bytes": 426472,
+          "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+          "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "index": 27,
+      "module": "P196.OriginalMotifWidthBudget",
+      "namespace": "P196.OriginalMotifWidthBudget",
+      "name": "phase_cycle_terminal_gain",
+      "qualified_name": "P196.OriginalMotifWidthBudget.phase_cycle_terminal_gain",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "source_start_utf16": 6367,
+      "source_end_utf16": 7997,
+      "full_header": "theorem phase_cycle_terminal_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat)\n    (hphase : (certificateState C i k t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i k j).1).finish\n        (C.frame (certificateState C i k j).1).center).toList.length) :\n    (C.frame i).motif.length * (certificateState C i 0 t).2 =\n      budgetSum x t",
+      "full_declaration": "theorem phase_cycle_terminal_gain {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat)\n    (hphase : (certificateState C i k t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i k j).1).finish\n        (C.frame (certificateState C i k j).1).center).toList.length) :\n    (C.frame i).motif.length * (certificateState C i 0 t).2 =\n      budgetSum x t := by\n  let f := fun j => C.frame (certificateState C i k j).1\n  let e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)) :=\n    fun j _ => C.edge (certificateState C i k j).1\n  let g := fun j => (C.edge (certificateState C i k j).1).added\n  have hreturn : f t = f 0 := congrArg C.frame hphase\n  have hbudget := returning_cycle_terminal_budget t f e hreturn g x\n    (fun _ _ => rfl) (fun j hj => hx j hj)\n  have hsum : ∀ n, k + budgetSum g n = (certificateState C i k n).2 := by\n    intro n\n    induction n with\n    | zero => simp only [budgetSum, certificateState, Nat.add_zero]\n    | succ n ih =>\n      change k + (budgetSum g n + (C.edge (certificateState C i k n).1).added) =\n        (certificateState C i k n).2 +\n          (C.edge (certificateState C i k n).1).added\n      rw [← ih]\n      omega\n  have hstate : certificateState C i k t =\n      (i, k + (certificateState C i 0 t).2) := by\n    simpa only [Nat.mul_one] using\n      motif_phase_cycle_states C i k t hphase 1\n  have hg : budgetSum g t = (certificateState C i 0 t).2 := by\n    have h := hsum t\n    rw [hstate] at h\n    exact Nat.add_left_cancel h\n  change (C.frame i).motif.length * budgetSum g t = budgetSum x t at hbudget\n  rw [hg] at hbudget\n  exact hbudget",
+      "header_identity": {
+        "git_blob": "338d9dad780ceb207e2b1b540ec4f9d92bf0a9ff",
+        "bytes": 416,
+        "sha256": "d01b2c6131812df6a151056355af9cea8550538834af6103d3dbdd8302c12867"
+      },
+      "declaration_identity": {
+        "git_blob": "76467906b1276f055c5d553613dbffb18c876da1",
+        "bytes": 1644,
+        "sha256": "ee2b8dd51bde19d52e67ad38ffc7b8d208916fead6ecc5ea66933ba497d83cd6"
+      },
+      "current_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          122
+        ],
+        "source": {
+          "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+          "bytes": 9996,
+          "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+        },
+        "object": {
+          "bytes": 426472,
+          "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+          "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "f72d155391e58c1a488400c8779e35c175a963f9",
+      "bytes": 398846,
+      "sha256": "bdfec6f9c701952e1a13c84fce0638a173fb19025898367a1f5f8876c8c0acc9"
+    },
+    "path": [
+      "contracts"
+    ],
+    "count": 6,
+    "whole_sources": 4,
+    "release": "Lean4.19.0"
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "14d56b83e219447a848298f1a972e6592da585ea",
+      "bytes": 583225,
+      "sha256": "2e5b94eef39997e0e5d432b0ed6ac2e5f67b84f88f8fd69832b9ef70ad570edc"
+    },
+    "path": [
+      "nodes"
+    ],
+    "root": "P196.OriginalMotifPotentialLoss",
+    "counts": {
+      "project_modules": 29,
+      "qualified_project_providers": 28,
+      "pending_parent_sources": 0,
+      "own_uncompiled": 1,
+      "project_edges": 35,
+      "standard_edges": 2
+    }
+  },
+  "current_authority": {
+    "qualified124": {
+      "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+      "bytes": 504463,
+      "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+    },
+    "native9_adoption": {
+      "git_blob": "a2fc8ddf30d1a74c6d6942147d6755c901aa85bd",
+      "bytes": 50842,
+      "sha256": "a459ab8532af3320fd743ee9e211bb31146815b3566d1a8734131323da27e691"
+    },
+    "current1029": {
+      "git_blob": "5a94524c5a4c5e151e27edce786ad99e379940f2",
+      "bytes": 52113,
+      "sha256": "29f932b5d9cd17778e3546019175d876095914771f12a93585ce6aec82c3b906"
+    },
+    "root_ratification": {
+      "git_blob": "7da72d4b0e9178bb60eda81dbc3be94d3d3abf76",
+      "bytes": 7910,
+      "sha256": "332d0e97e36380b0b2bb3156aa07c60281d4a0976ca7573ee14c3d4781b228c6"
+    }
+  },
+  "parents": [
+    {
+      "name": "width",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "driver": {
+        "git_blob": "cab6efcaed9bb89ca0a3a0e53e4fa4627c864ecd",
+        "bytes": 2726,
+        "sha256": "10f720dd4857bda558e9ff904f1f84069bcacc64505f8a60fc3b68912a6e4187"
+      },
+      "API": {
+        "git_blob": "b409f817babf3f412f27d9bef82b4a09de69fa40",
+        "bytes": 289733,
+        "sha256": "e56b7596731764597eaca4c5652b248fe246c0445e43d58480f969adb93613fe"
+      },
+      "closure": {
+        "git_blob": "87f8bae4329cb1b26198cd1b7653660461a95e8c",
+        "bytes": 569927,
+        "sha256": "5c4ea33ec2d62d08f1d63b70eb3fdd6393b67e877e28f5af3b1dd55c0f6f8a04"
+      },
+      "peer": {
+        "git_blob": "fc811d79c46d3cfe2d7f08bf08251d1337caaa64",
+        "bytes": 48791,
+        "sha256": "e0883d59b4b3bba370c1b4b838eb64aae277e037df5ef35c59691fc4712a6aa8"
+      },
+      "current_native_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          122
+        ],
+        "source": {
+          "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+          "bytes": 9996,
+          "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+        },
+        "object": {
+          "bytes": 426472,
+          "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+          "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    },
+    {
+      "name": "transitive_phase",
+      "source": {
+        "git_blob": "ff5a64be6ebcd96d6be7a9d286023c73dbc39b63",
+        "bytes": 12353,
+        "sha256": "63d71362a202c6cb72d85923ed42cd5511649a628c2120c27d909678ac5ff89e"
+      },
+      "API": {
+        "git_blob": "129e8201f46fdd57555c005b2a28da14fedf0f81",
+        "bytes": 227978,
+        "sha256": "2bf19d31a2421cbc4bdb9ba5f04766fe327a3e2c142034671f74cfe055fc8dbf"
+      },
+      "peer": {
+        "git_blob": "80c8e00885773e61c9ab8b038522723a557cdd61",
+        "bytes": 22258,
+        "sha256": "8f6bce694a44aa5fff634685389f65399a79ba82a576e49c0e11e4557580f122"
+      },
+      "current_native_qualification": {
+        "status": "CURRENT124_EXACT_SOURCE_AND_OBJECT",
+        "document": {
+          "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+          "bytes": 504463,
+          "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+        },
+        "path": [
+          "providers",
+          121
+        ],
+        "source": {
+          "git_blob": "ff5a64be6ebcd96d6be7a9d286023c73dbc39b63",
+          "bytes": 12353,
+          "sha256": "63d71362a202c6cb72d85923ed42cd5511649a628c2120c27d909678ac5ff89e"
+        },
+        "object": {
+          "bytes": 396216,
+          "git_blob": "051f1885d0099c2bd9ec5feedc2cdf401c540f92",
+          "sha256": "fdc4a982ddf7c46b6a55f0e38426e2f7e2f76a2deae828d4095ff4b776037c1d"
+        },
+        "scope": "Exact Native9-adopted source and original object with complete imported-type qualification; no source replay."
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "b9414c3fc8e5be3f482bab3cf035c73a712f0291",
+    "bytes": 12368,
+    "sha256": "5b56ad685fcfb7472fbe5d5ca1ac055dc8c40d79ae84b1ccf69f439db4444de2"
+  },
+  "literal_reuse": {
+    "git_blob": "78b0f9b16dfee91e314d84cda567e1619a7ffe24",
+    "bytes": 8783,
+    "sha256": "db9b1fa99f4dcdaec903e66aa88809850e9462128b6077875b60b85057f81ceb"
+  },
+  "mathematical_scope": {
+    "actual_interval": "The SAME q,L,T,j and original iterPairs rows at j,j+1,T; exact returned outer column.",
+    "potential": "Existing lowerPotential and original lower_potential_step/iterPairs_lower_potential unchanged.",
+    "upper_equality": "t=8E forces equality in every local step of the finite actual cycle.",
+    "strict_cap": "One explicitly witnessed strict step implies t+1<=8E.",
+    "strict_step_existence": false,
+    "clock_classification": false,
+    "actual196_claim": false,
+    "new_case_enumeration": false
+  },
+  "counts": {
+    "explicit_declarations": 5,
+    "private_helpers": 2,
+    "full_public_types": 3,
+    "ordered_axiom_audits": 3,
+    "used_contracts": 28,
+    "whole_contract_suppliers": 8,
+    "SDK_contracts": 6,
+    "project_modules": 29,
+    "qualified_project_parents": 28,
+    "pending_parent_sources": 0,
+    "own_uncompiled": 1
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "b373ae234b8111f65dc1586646617fa523d30afc",
+      "bytes": 7050,
+      "sha256": "62b27031004d33ab9a8ed03b628216e05a7664e5db34b01d0be192a38497ed84"
+    },
+    "inputs": {
+      "git_blob": "2848e86659f56b6362fafd7535c9067c1b223521",
+      "bytes": 3641,
+      "sha256": "28606a2fbd3539ea50ee6a040380925a912fe127e62bed15100acc66d8ba91c3"
+    },
+    "result": {
+      "git_blob": "1bc975c11a178aad40551cf88c12032389cfbc86",
+      "bytes": 40215,
+      "sha256": "bccba196b6d2d2686403f52947742b44b6c0e04fe65f9a4b346a12b02c9f4036"
+    },
+    "comparisons": 372,
+    "findings": 0
+  },
+  "distinct_peer": {
+    "status": "ROOT_DISTINCT_PEER_PENDING",
+    "review": null
+  },
+  "history": {
+    "current121_closure": {
+      "git_blob": "d0c961233993d3c669f6775656f9d42e3e0fa507",
+      "bytes": 578523,
+      "sha256": "37e708525e54481fb2c3191756b654fc14b9407546149bc0e201f3f42f50221a"
+    },
+    "current121_contracts": {
+      "git_blob": "ec69afc635657f20a4bf17e9a17e4f6d34d0e781",
+      "bytes": 424722,
+      "sha256": "be9b499e40e02e150d442e3e8c92071f8fb99db9c6a991d5524ef2f386356e7b"
+    },
+    "current124_metadata_inverse": {
+      "git_blob": "331d29bd555a53d352fbed2cf1d2ec07c20277e7",
+      "bytes": 208132,
+      "sha256": "93356f90bc5f27d704b9e11433f80f0d319d64fc7fe6da8efe5f70df82162c8f"
+    },
+    "source_packet": {
+      "git_blob": "7d5689013c2a2ca39b5480ddb6c2f9261dd4d2da",
+      "bytes": 15475,
+      "sha256": "fb8da6584faf7a06ecdab6724a4d63cdeb2ff01e8b3e0d60fe2d8cb81c023d8a"
+    },
+    "source_draft_map": {
+      "git_blob": "a992d53548859cf57c643b1638365d7ffe3fbead",
+      "bytes": 1096,
+      "sha256": "b7e3328a9ec372b9be2b3595a3c51cb3396369bde435dbf835a5543766640b74"
+    },
+    "all_prior_qualifications": "Earlier fields and source-only parent snapshots are historical; current_qualification and current_authority are authoritative."
+  },
+  "WORK": {
+    "git_blob": "fd4149bfc2426abac9c80263261d6867d6fef1a9",
+    "bytes": 2820,
+    "sha256": "1b55edcd5b91cc4973279bce6fba34f827b656eaf7bc2d400ee697fff2011b72"
+  },
+  "ownership_issue": {
+    "issue": 506,
+    "comment": 8282935362,
+    "readback": {
+      "git_blob": "70e72405e7282f09f9adca47c0429c5ea39c51cb"
+    }
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_UPPER_CLOCK_SOURCE_PACKET_V1",
+  "status": "SOURCE_AND_COMPLETE_DRIVER_SAVED_NATIVE_PENDING",
+  "module": "P196.OriginalMotifUpperClock",
+  "source": {
+    "git_blob": "fa9772c329341720dd494cd70a9312953f7dd9d4",
+    "bytes": 7029,
+    "sha256": "0a79dd57f19df9c8ed8d85ebf896ffdd1a8ddefabccddb7b872e179893c8abbf"
+  },
+  "driver": {
+    "git_blob": "eab7c50502b3afd4facd02e13b1c0e2b7759909f",
+    "bytes": 1596,
+    "sha256": "16f6d821d7722e6ced5226363dda3128003401db07b153064607056d9d4be223"
+  },
+  "full_source_utf8": "import P196.OriginalMotifWidthBudget\nimport P196.CentreEndpointDensity.UpperClock\n\n/-!\nEquality in the exact motif upper-period budget supplies the original 0001\noverflow clock on the same finite interval. The generic equality clock is\nimported unchanged from CentreEndpointDensity.UpperClock.\n\nThe periodic extension below contains only the already supplied finite\nouter-column and carry observations. Its conclusion explicitly reduces the\nobservation index modulo the finite interval length. No future actual row,\nfull Frame occurrence, safety premise, 3/6-center assumption, finite scan,\nor strict all-period exclusion is inferred from that extension.\n-/\nnamespace P196.OriginalMotifUpperClock\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifPositiveReturn P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifWidthBudget\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def gainSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => gainSum g n + g n\n\nprivate theorem nextWidth_eq_add_carry (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) :\n    nextWidth q L = L + carry q L := by\n  have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  unfold nextWidth\n  split <;> omega\n\n/-- A finite actual interval with a returned outer column and equality in\nthe original lower-growth potential has the exact cyclic 0001 carry clock.\nEvery observed row on the right is within the supplied interval. -/\ntheorem actual_quarter_window_clock\n    (q : Nat → Nat) (L T : Nat)\n    (ha : Admissible L q) (hT : 0 < T)\n    (hhead : (iterPairs q L T).2 0 = q 0)\n    (hequality : T + 4*L = 4*(iterPairs q L T).1) :\n    T % 4 = 0 ∧ ∃ k : Nat, k ≤ 3 ∧ ∀ j : Nat,\n      carry (iterPairs q L ((k+j)%T)).2\n        (iterPairs q L ((k+j)%T)).1 =\n          if j%4=3 then 1 else 0 := by\n  let Q := fun j => (iterPairs q L (j%T)).2 0\n  let c := fun j => carry (iterPairs q L (j%T)).2\n    ((iterPairs q L (j%T)).1-1)\n  let g := fun j => carry (iterPairs q L (j%T)).2\n    (iterPairs q L (j%T)).1\n  have hqb : ∀ j, 0 < Q j ∧ Q j ≤ 18 := by\n    intro j\n    have had := iterPairs_admissible q L (j%T) ha\n    exact ⟨had.2.1, had.2.2.1 0 had.1⟩\n  have hcb : ∀ j, c j ≤ 1 := by\n    intro j\n    have had := iterPairs_admissible q L (j%T) ha\n    exact carry_bounded _ _ had.2.2.1 _ (by omega)\n  have hg : ∀ j, g j = (Q j+c j)/10 := by\n    intro j\n    exact (CentreEndpointDensity.actual_outer_step\n      (iterPairs q L (j%T)).2 (iterPairs q L (j%T)).1\n      (iterPairs_admissible q L (j%T) ha)).1\n  have hn : ∀ j, Q (j+1) = CentreEndpointDensity.rootNext (Q j) (c j) := by\n    intro j\n    have hr : j%T < T := Nat.mod_lt j hT\n    have hm : (j+1)%T = (j%T+1)%T := by\n      calc\n        (j+1)%T = (j%T+1%T)%T := Nat.add_mod j 1 T\n        _ = (j%T+1)%T := by\n          simpa only [Nat.mod_mod] using (Nat.add_mod (j%T) 1 T).symm\n    have hs : (iterPairs q L (j%T+1)).2 0 =\n        CentreEndpointDensity.rootNext (Q j) (c j) :=\n      (CentreEndpointDensity.actual_outer_step\n        (iterPairs q L (j%T)).2 (iterPairs q L (j%T)).1\n        (iterPairs_admissible q L (j%T) ha)).2\n    change (iterPairs q L ((j+1)%T)).2 0 =\n      CentreEndpointDensity.rootNext (Q j) (c j)\n    rw [hm]\n    by_cases hsmall : j%T+1 < T\n    · rw [Nat.mod_eq_of_lt hsmall]\n      exact hs\n    · have he : j%T+1 = T := by omega\n      rw [he, Nat.mod_self]\n      rw [he, hhead] at hs\n      exact hs\n  have hQmod : ∀ j, Q j = Q (j%T) := by\n    intro j\n    dsimp only [Q]\n    rw [Nat.mod_mod]\n  have hgmod : ∀ j, g j = g (j%T) := by\n    intro j\n    dsimp only [g]\n    rw [Nat.mod_mod]\n  have hsum : ∀ n : Nat, n ≤ T →\n      L + gainSum g n = (iterPairs q L n).1 := by\n    intro n\n    induction n with\n    | zero =>\n        intro hn\n        rfl\n    | succ n ih =>\n        intro hn\n        have hnT : n < T := by omega\n        have hp := ih (by omega)\n        have hgn : g n =\n            carry (iterPairs q L n).2 (iterPairs q L n).1 := by\n          dsimp only [g]\n          rw [Nat.mod_eq_of_lt hnT]\n        have hw := nextWidth_eq_add_carry\n          (iterPairs q L n).2 (iterPairs q L n).1\n          (iterPairs_admissible q L n ha)\n        change L + (gainSum g n + g n) =\n          nextWidth (iterPairs q L n).2 (iterPairs q L n).1\n        rw [←Nat.add_assoc, hp, hgn]\n        exact hw.symm\n  have hsat : T = 4*gainSum g T := by\n    have h := hsum T (Nat.le_refl T)\n    omega\n  have hc := CentreEndpointDensity.quarter_clock_of_outer T Q c g (gainSum g)\n    hT hqb hcb hg hn hQmod hgmod rfl (fun _ => rfl) hsat\n  exact hc\n\n/-- The upper equality t=8E in the exact terminal budget forces that same\nfinite clock. This uses three copies only to obtain the existing prefix room.\nAll terminalExtra observations retain their original finish ports and centers. -/\ntheorem motif_upper_budget_clock {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∃ k : Nat, k ≤ 3 ∧ ∀ j : Nat,\n      carry\n        (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) ((k+j)%t)).2\n        (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) ((k+j)%t)).1 =\n        if j%4=3 then 1 else 0 := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have hready := (motif_edge_sound (C.edge i) 2).1\n  have ha : Admissible L q := ready_admissible hready\n  have hentry : foldPrefix L q = (C.frame i).word 2 := ready_fold hready\n  have hreturn : C.frame (certificateState C i 2 t).1 = C.frame i :=\n    congrArg C.frame hphase\n  have hmotif := positive_frame_return_nonempty C i 2 t ht hreturn\n  have hpos : 0 < (C.frame i).motif.length := List.length_pos_iff.mpr hmotif\n  have hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (2+1)).length := by\n    simp only [motifPower, List.length_append, List.length_nil]\n    omega\n  have hcoords :=\n    certificate_return_initial_columns C i 2 q L t 3 ha hentry hreturn hroom\n  have hhead : (iterPairs q L t).2 0 = q 0 := hcoords 0 (by decide)\n  have hbudget := supplied_motif_phase_width_budget C i 2 t q L\n    ha hentry hphase hroom\n  have hterminal := phase_cycle_terminal_gain C i 2 t hphase x hx\n  have hwidth := hbudget.1\n  rw [hterminal] at hwidth\n  have he : t+4*L = 4*(iterPairs q L t).1 := by omega\n  exact (actual_quarter_window_clock q L t ha ht hhead he).2\n\n#print axioms P196.OriginalMotifUpperClock.actual_quarter_window_clock\n#print axioms P196.OriginalMotifUpperClock.motif_upper_budget_clock\n\nend P196.OriginalMotifUpperClock\n",
+  "full_driver_utf8": "import P196.OriginalMotifUpperClock\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifCycleBudget\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (q : Nat → Nat) (L T : Nat)\n    (ha : Admissible L q) (hT : 0 < T)\n    (hhead : (iterPairs q L T).2 0 = q 0)\n    (hequality : T+4*L = 4*(iterPairs q L T).1),\n    T%4=0 ∧ ∃ k : Nat, k≤3 ∧ ∀ j : Nat,\n      carry (iterPairs q L ((k+j)%T)).2\n        (iterPairs q L ((k+j)%T)).1 =\n          if j%4=3 then 1 else 0 :=\n  @P196.OriginalMotifUpperClock.actual_quarter_window_clock\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j<t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t=8*budgetSum x t),\n    ∃ k : Nat, k≤3 ∧ ∀ j : Nat,\n      carry\n        (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) ((k+j)%t)).2\n        (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) ((k+j)%t)).1 =\n        if j%4=3 then 1 else 0 :=\n  @P196.OriginalMotifUpperClock.motif_upper_budget_clock\n\n#print axioms P196.OriginalMotifUpperClock.actual_quarter_window_clock\n#print axioms P196.OriginalMotifUpperClock.motif_upper_budget_clock\n",
+  "public_endpoints": [
+    "P196.OriginalMotifUpperClock.actual_quarter_window_clock",
+    "P196.OriginalMotifUpperClock.motif_upper_budget_clock"
+  ],
+  "full_imported_type_count": 2,
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifUpperClock.actual_quarter_window_clock",
+    "P196.OriginalMotifUpperClock.motif_upper_budget_clock"
+  ],
+  "exact_scope": "Equality T+4L=4W with the same actual returned outer column forces a rotated 0001 overflow clock on the supplied finite interval. The motif consumer derives that equality from t=8*budgetSum x t and the exact phase/terminal budget at offset 2.",
+  "finite_index_contract": "Every carry observation in the conclusion uses ((k+j)%T); no actual future carry periodicity is asserted.",
+  "direct_dependencies": [
+    {
+      "module": "P196.OriginalMotifWidthBudget",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "API": {
+        "git_blob": "b409f817babf3f412f27d9bef82b4a09de69fa40",
+        "bytes": 289733,
+        "sha256": "e56b7596731764597eaca4c5652b248fe246c0445e43d58480f969adb93613fe"
+      },
+      "peer": {
+        "git_blob": "fc811d79c46d3cfe2d7f08bf08251d1337caaa64",
+        "bytes": 48791,
+        "sha256": "e0883d59b4b3bba370c1b4b838eb64aae277e037df5ef35c59691fc4712a6aa8"
+      },
+      "status": "CLOSED_SOURCE_PEER_NATIVE_PENDING"
+    },
+    {
+      "module": "P196.CentreEndpointDensity.UpperClock",
+      "source": {
+        "git_blob": "119e98bf72294bed76a4fb8854dbfd166ec10cd9",
+        "bytes": 8068,
+        "sha256": "77b453ddc31085e70d69ca00d8d8b2d05a928e990018fba1d06785b3670a77ce"
+      },
+      "used_public_contracts": [
+        "CentreEndpointDensity.actual_outer_step",
+        "CentreEndpointDensity.quarter_clock_of_outer"
+      ],
+      "status": "EXISTING_SOURCE_READ_CURRENT121_OBJECT_CUSTODY_NOT_YET_RECOVERED"
+    }
+  ],
+  "qualification": {
+    "qualified121": {
+      "git_blob": "d339c57fdf719e0c2b249b65a716fd7abec0063e",
+      "bytes": 485466,
+      "sha256": "7895c70714b1d3fd433de6fb95dae576859b049fc93fb966255c922497b75376"
+    },
+    "native8_adoption": {
+      "git_blob": "2da358d9f69464a73662b0e1972b0a043d48bac9",
+      "bytes": 48566,
+      "sha256": "733ce6e2ed4561f113d510e9c738b6bb47b2ee049ed3762d390525b80b4acdd3"
+    },
+    "current1025": {
+      "git_blob": "5dc623b27209ab28828b5942e88e9faf00c732e7",
+      "bytes": 51922,
+      "sha256": "7fea3ea14dc50b379bd69576b382ab69038d5937388f870257aea61ddc909cfa"
+    },
+    "root_ratification": {
+      "git_blob": "304c33c88d9652b40920b4e3b965fa0f4a8b8dda",
+      "bytes": 8813,
+      "sha256": "225db53ab8c405888a10f07aa15a01e3004c0d57bb868a6fc80b3085137f22c4"
+    }
+  },
+  "preserved_limits": [
+    "No 3/6-center premise is introduced or discharged.",
+    "No new potential proof or finite clock scan.",
+    "No strict all-period exclusion or certificate existence claim.",
+    "UpperClock registry metadata is not accepted-object qualification.",
+    "No native, endpoint, activation, or ref action."
+  ]
+}

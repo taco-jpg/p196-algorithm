@@ -1,0 +1,111 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_POTENTIAL_LOSS_SOURCE_PACKET_V1",
+  "status": "FRESH_SOURCE_AND_COMPLETE_DRIVER_SAVED_NATIVE_PENDING",
+  "module": "P196.OriginalMotifPotentialLoss",
+  "source": {
+    "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+    "bytes": 7835,
+    "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+  },
+  "driver": {
+    "git_blob": "7f085dcb14ca49645d4990193fe9ace10e3bb950",
+    "bytes": 3005,
+    "sha256": "201be6fcfe2048311097489082055667e65424778766eb83ebceae47e4039ba9"
+  },
+  "full_source_utf8": "import P196.OriginalMotifWidthBudget\n\n/-!\nA local strict lower-potential step is charged to the exact returned-width\nbudget. This uses the admitted lower_potential_step and the admitted\niterPairs_lower_potential telescope unchanged. No finite case analysis,\nquarter-clock classifier, or new potential induction is introduced.\n\nThe private iteration-composition adapter is literal from the existing\nPaperLowCenters.iterPairs_add proof (source b89b0e0e). It needs only the\noriginal iterPairs definition and congrArg, not that module's old objects.\nAll public conclusions concern the SAME supplied original interval.\n-/\nnamespace P196.OriginalMotifPotentialLoss\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifPositiveReturn P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifWidthBudget\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp [iterPairs]\n  | succ t ih =>\n      have h := congrArg\n        (fun p : Nat × (Nat → Nat) => (nextWidth p.2 p.1, nextColumns p.2 p.1)) ih\n      simpa only [iterPairs, Nat.add_assoc] using h\n\n/-- The exact local potential slack is bounded by the global returned-width\nslack. Both inequalities use the actual j and j+1 rows of the same interval. -/\ntheorem actual_step_loss_bound\n    (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0) :\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 := by\n  have hstep := lower_potential_step (iterPairs q L j).2\n    (iterPairs q L j).1 (iterPairs_admissible q L j ha)\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 ≤\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hstep\n  have hleft := iterPairs_lower_potential q L j ha\n  have hright := iterPairs_lower_potential\n    (iterPairs q L (j+1)).2 (iterPairs q L (j+1)).1 (T-(j+1))\n    (iterPairs_admissible q L (j+1) ha)\n  have hjoin : (j+1)+(T-(j+1)) = T := by omega\n  rw [iterPairs_add, hjoin, hhead] at hright\n  exact ⟨hstep, by omega⟩\n\nprivate theorem phase_word_budget {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).2 0 =\n        columns ((C.frame i).word 2) 0 ∧\n    (iterPairs (columns ((C.frame i).word 2))\n      (width ((C.frame i).word 2)) t).1 =\n        width ((C.frame i).word 2) + 2*budgetSum x t := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have hready := (motif_edge_sound (C.edge i) 2).1\n  have ha : Admissible L q := ready_admissible hready\n  have hentry : foldPrefix L q = (C.frame i).word 2 := ready_fold hready\n  have hreturn : C.frame (certificateState C i 2 t).1 = C.frame i :=\n    congrArg C.frame hphase\n  have hmotif := positive_frame_return_nonempty C i 2 t ht hreturn\n  have hpos : 0 < (C.frame i).motif.length := List.length_pos_iff.mpr hmotif\n  have hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (2+1)).length := by\n    simp only [motifPower, List.length_append, List.length_nil]\n    omega\n  have hcoords :=\n    certificate_return_initial_columns C i 2 q L t 3 ha hentry hreturn hroom\n  have hbudget := supplied_motif_phase_width_budget C i 2 t q L\n    ha hentry hphase hroom\n  have hterminal := phase_cycle_terminal_gain C i 2 t hphase x hx\n  have hwidth := hbudget.1\n  rw [hterminal] at hwidth\n  exact ⟨hcoords 0 (by decide), hwidth⟩\n\n/-- Upper equality forces every original step in the finite cycle to be tight\nfor the admitted lower potential. No periodic extension is used. -/\ntheorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  intro j hj\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 =\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1\n  omega\n\n/-- A single strict original potential step excludes the upper boundary\nt=8E and gives the integral strict cap t+1 <= 8E. -/\ntheorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have hw := phase_word_budget C i t ht hphase x hx\n  change (iterPairs q L t).2 0 = q 0 ∧\n    (iterPairs q L t).1 = L + 2*budgetSum x t at hw\n  change lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n      4*(iterPairs q L j).1 <\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*(iterPairs q L (j+1)).1 at hloss\n  have hlocal := actual_step_loss_bound q L t j ha hj hw.1\n  omega\n\n#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n\nend P196.OriginalMotifPotentialLoss\n",
+  "full_driver_utf8": "import P196.OriginalMotifPotentialLoss\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifCycleBudget\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (q : Nat → Nat) (L T j : Nat) (ha : Admissible L q)\n    (hj : j < T) (hhead : (iterPairs q L T).2 0 = q 0),\n    lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 ≤\n      lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 ∧\n    lowerPotential ((iterPairs q L j).2 0) +\n        4*(iterPairs q L (j+1)).1 + T + 4*L ≤\n      lowerPotential ((iterPairs q L (j+1)).2 0) + 1 +\n        4*(iterPairs q L j).1 + 4*(iterPairs q L T).1 :=\n  @P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1 :=\n  @P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1),\n    t + 1 ≤ 8*budgetSum x t :=\n  @P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n\n#print axioms P196.OriginalMotifPotentialLoss.actual_step_loss_bound\n#print axioms P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight\n#print axioms P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss\n",
+  "public_endpoints": [
+    "P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+    "P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+    "P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss"
+  ],
+  "full_imported_type_count": 3,
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifPotentialLoss.actual_step_loss_bound",
+    "P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+    "P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss"
+  ],
+  "exact_scope": "A same-interval local potential slack is bounded by the returned-width slack. Consequently t=8E forces every original step tight, and any supplied strict local step gives t+1<=8E.",
+  "proof_reuse": [
+    {
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "contracts": [
+        "DecimalWidthGrowth.lower_potential_step",
+        "CarryHistory.iterPairs_admissible"
+      ],
+      "status": "EXACT_CURRENT121_QUALIFIED_SUPPLIER"
+    },
+    {
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "contract": "P196.OriginalMotifPositiveReturn.iterPairs_lower_potential",
+      "status": "EXACT_CURRENT121_QUALIFIED_SUPPLIER"
+    },
+    {
+      "source": {
+        "git_blob": "b89b0e0e5564b990bb16b58e845e9b41c39ddd81",
+        "bytes": 5255,
+        "sha256": "4ab30e6f62cb958b7766702bb8bb7d7b2e84b319517345bf7d456f9577484a40"
+      },
+      "contract": "PaperLowCenters.iterPairs_add",
+      "reuse": "Its seven-line proof body is copied literally under a private name. This is proof-text attribution only; no object, import, or native credit is claimed for the donor."
+    },
+    {
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "API": {
+        "git_blob": "b409f817babf3f412f27d9bef82b4a09de69fa40",
+        "bytes": 289733,
+        "sha256": "e56b7596731764597eaca4c5652b248fe246c0445e43d58480f969adb93613fe"
+      },
+      "peer": {
+        "git_blob": "fc811d79c46d3cfe2d7f08bf08251d1337caaa64",
+        "bytes": 48791,
+        "sha256": "e0883d59b4b3bba370c1b4b838eb64aae277e037df5ef35c59691fc4712a6aa8"
+      },
+      "status": "CLOSED_SOURCE_PEER_NATIVE_PENDING"
+    }
+  ],
+  "current_authority": {
+    "qualified121": {
+      "git_blob": "d339c57fdf719e0c2b249b65a716fd7abec0063e",
+      "bytes": 485466,
+      "sha256": "7895c70714b1d3fd433de6fb95dae576859b049fc93fb966255c922497b75376"
+    },
+    "native8_adoption": {
+      "git_blob": "2da358d9f69464a73662b0e1972b0a043d48bac9",
+      "bytes": 48566,
+      "sha256": "733ce6e2ed4561f113d510e9c738b6bb47b2ee049ed3762d390525b80b4acdd3"
+    },
+    "current1025": {
+      "git_blob": "5dc623b27209ab28828b5942e88e9faf00c732e7",
+      "bytes": 51922,
+      "sha256": "7fea3ea14dc50b379bd69576b382ab69038d5937388f870257aea61ddc909cfa"
+    },
+    "root_ratification": {
+      "git_blob": "304c33c88d9652b40920b4e3b965fa0f4a8b8dda",
+      "bytes": 8813,
+      "sha256": "225db53ab8c405888a10f07aa15a01e3004c0d57bb868a6fc80b3085137f22c4"
+    }
+  },
+  "direct_imports": [
+    "P196.OriginalMotifWidthBudget"
+  ],
+  "limits": [
+    "No import of old UpperClock or its unlocated objects.",
+    "No new potential induction or finite case scan.",
+    "No quarter_clock_of_outer proof duplication.",
+    "No assertion that a strict step necessarily occurs.",
+    "No actual196 certificate, unrestricted strict period bound, or all-period exclusion."
+  ]
+}

@@ -1,0 +1,13 @@
+import P196.OriginalCountObserver.CorrelatedPredecessorEquality
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates
+
+#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates

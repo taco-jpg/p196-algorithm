@@ -1,0 +1,4 @@
+#print axioms Agent107.FoldedTransducer.DepthTwoCountNineObstruction.seed_is_original196
+#print axioms Agent107.FoldedTransducer.DepthTwoCountNineObstruction.terminal_is_original_bad
+#print axioms Agent107.FoldedTransducer.DepthTwoCountNineObstruction.two_switches_impossible
+#print axioms Agent107.FoldedTransducer.DepthTwoCountNineObstruction.necessary_switch_separation
