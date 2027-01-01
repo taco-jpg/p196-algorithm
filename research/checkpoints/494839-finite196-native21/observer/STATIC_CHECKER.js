@@ -1,0 +1,73 @@
+function checkNative21Observer(d,H){
+ const checks=[],findings=[];const ck=(label,ok)=>{checks.push({label,matched:!!ok});if(!ok)findings.push(label);};const eq=(l,a,b)=>ck(l,H.equal(a,b));
+ for(const[k,w]of Object.entries(d.documents))eq("Whole bytes "+k,H.textPin(w.raw),w.pin);
+ const p=d.plan.data,m=d.manifest.data,s=d.schema.data,old=d.oldPlan.data;
+ function inv(n,w,a,b){eq(n+" original bytes",w.before_utf8,a);eq(n+" new bytes",w.after_utf8,b);eq(n+" old pin",w.before,H.textPin(a));eq(n+" new pin",w.after,H.textPin(b));let f=a;for(const e of w.ordered_edits){eq(n+" forward span "+checks.length,f.slice(e.at_utf16,e.at_utf16+e.before.length),e.before);f=f.slice(0,e.at_utf16)+e.after+f.slice(e.at_utf16+e.before.length);}eq(n+" whole forward",f,b);let r=b;for(const e of [...w.ordered_edits].reverse()){eq(n+" reverse span "+checks.length,r.slice(e.at_utf16,e.at_utf16+e.after.length),e.after);r=r.slice(0,e.at_utf16)+e.before+r.slice(e.at_utf16+e.after.length);}eq(n+" whole inverse",r,a);}
+ inv("Source",d.sourceInverse.data,d.oldSource.raw,d.source.raw);inv("Plan",d.planInverse.data,d.oldPlan.raw,d.plan.raw);inv("Schema",d.schemaInverse.data,d.oldSchema.raw,d.schema.raw);
+ eq("Eleven source identity regions",d.sourceInverse.data.ordered_edits.length,11);
+ eq("Entire gate body literal",d.source.raw.replaceAll("NATIVE21","NATIVE20").replaceAll("Native21","Native20").replaceAll("native21","native20").replace("const EXPECTED_PLAN="+JSON.stringify(d.plan.pin)+";","const EXPECTED_PLAN="+JSON.stringify(d.oldPlan.pin)+";"),d.oldSource.raw);
+ ck("Syntax only",(()=>{try{new Function(d.source.raw);return true;}catch{return false;}})());
+ eq("Plan schema",p.schema,"P196_FINITE196_NATIVE21_OBSERVER_PLAN_V1");eq("Fixed five source order",p.targets,m.build_order);eq("Full baseline",p.baseline,m.baseline);eq("Counts",p.counts,m.counts);
+ eq("Exact fixed counts",p.counts,{copied_providers:156,copied_object_bytes:82999824,new_sources:5,source_bytes:38761,drivers:5,driver_bytes:5979,public_types:11,ordered_audits:11});
+ for(const k of ["controller","manifest","workflow"]){eq("Frozen "+k,p.frozen[k],d[k].pin);eq("Activation "+k,p.original_activation[k],d[k].pin);}
+ eq("Resource bounds",p.limits,m.limits);eq("Runtime literal",p.expected_runtime,old.expected_runtime);eq("Runtime archive",p.expected_runtime.archive,m.runtime.archive);eq("Runtime executable",p.expected_runtime.executable,m.runtime.executable);eq("SDK modules",p.official_sdk_modules,m.official_sdk_modules);eq("Axioms literal",p.allowed_axioms,old.allowed_axioms);
+ eq("Current count",p.excluded_source_count,1071);eq("Ledger count",d.current.data.count,1071);eq("Ledger length",d.current.data.excluded_source_ids.length,1071);eq("Ledger uniqueness",new Set(d.current.data.excluded_source_ids).size,1071);
+ eq("Current pin",p.baseline.current1071,d.current.pin);eq("Provider pin",p.baseline.actual156,d.providers.pin);
+ const rows=d.providers.data.providers.map(q=>({module:q.module,source:q.source,object:q.object,imports:q.imports,qualification:Object.fromEntries(["status","kind","qualification"].filter(k=>k in q).map(k=>[k,q[k]])),provider_compiler_invocations:0,prior_type_reexecutions:0}));
+ eq("156 provider projections",rows.length,156);eq("First155 projections literal",rows.slice(0,155),old.expected_restore.providers);
+ for(let i=0;i<rows.length;i++)eq("Provider projection "+i,p.expected_restore.providers[i],rows[i]);
+ eq("Restore exact",p.expected_restore,{authority:m.baseline,providers:rows,provider_count:156,object_bytes:82999824,provider_compiler_invocations:0,prior_type_reexecutions:0,old_original_endpoint_requests:0,old_archive_downloads:0});eq("Object byte total",rows.reduce((n,q)=>n+q.object.bytes,0),82999824);
+ eq("Inputs verified exact",p.expected_inputs_verified,{manifest:d.manifest.pin,baseline:m.baseline,verified:p.targets.map(t=>({module:t.module,source:t.source,driver:t.public_type_audit.source,API:t.api,peer:t.peer})),counts:m.counts,excluded_source_count:1071,prior_qualification_scope_unchanged:true,old_source_type_provider_invocations:0,old_original_endpoint_requests:0});
+ for(let i=0;i<p.targets.length;i++){const t=p.targets[i];eq("Index "+i,t.index,i);eq("Ordered audits "+i,t.audits,t.public_type_audit.audits);eq("Structure fields "+i,t.public_type_audit.structure_field_count,0);ck("Unconsumed source "+i,!d.current.data.excluded_source_ids.includes(t.source.git_blob));}
+ eq("Source bytes",p.targets.reduce((n,t)=>n+t.source.bytes,0),38761);eq("Driver bytes",p.targets.reduce((n,t)=>n+t.public_type_audit.source.bytes,0),5979);eq("Type sum",p.targets.reduce((n,t)=>n+t.public_type_audit.public_type_count,0),11);eq("Audit sum",p.targets.reduce((n,t)=>n+t.audits.length,0),11);
+
+ for(const k of ["historical_native11_pre_entry","held_base_safety_actual_authority"])eq("Literal history "+k,p[k],old[k]);
+ const a=p.prior_actual_authority,r=d.ratification.data;
+ for(const[k,w]of Object.entries({adoption:d.adoption,observer:d.oldSource,observer_plan:d.oldPlan,observation:d.priorObservation,ratification:d.ratification}))eq("Prior "+k,a[k],w.pin);
+ eq("Prior findings",d.priorObservation.data.findings,[]);eq("Prior comparisons",d.priorObservation.data.comparisons,412);
+ eq("Native20 ratified providers",r.providers,d.providers.pin);eq("Native20 ratified current",r.current,d.current.pin);eq("Native20 ratified adoption",r.adoption,d.adoption.pin);eq("Native20 ratified observation",r.observation,d.priorObservation.pin);
+ eq("Current prior execution",{observer:a.actual_observer_invocations,complete:a.complete_results,logs:a.original_job_log_requests},{observer:1,complete:1,logs:1});
+ eq("Native20 adoption execution",{observer:d.adoption.data.actual_observer_invocations,complete:d.adoption.data.complete_results,logs:d.adoption.data.original_job_log_requests},{observer:1,complete:1,logs:1});
+ eq("Native20 ratified execution",{observer:r.execution.current_observer_invocations,complete:r.execution.current_complete_observer_results,adopter:r.execution.current_adopter_invocations,logs:r.execution.current_original_job_log_requests},{observer:1,complete:1,adopter:1,logs:1});
+ eq("Native16 preserved execution",a.prior_native16_observer_execution,d.adoption.data.prior_native16_observer_execution);eq("Native16 observer2",a.prior_native16_observer_execution.actual_observer_invocations,2);eq("Native16 complete1",a.prior_native16_observer_execution.complete_results,1);eq("Exact host history",a.prior_native16_observer_error_history,d.errorHistory.pin);eq("Baseline host history",p.baseline.native16_observer_error_history,d.errorHistory.pin);eq("Host status",d.errorHistory.data.status,"UNAWAITED_ASYNC_RESULT_NOT_EVIDENCE");
+
+
+ eq("Native20 one actual admission",a.source_and_type_admissions,1);eq("Native20 two consumed",a.consumed,2);
+ eq("Native20 exact actual rejection",a.rejected_sources,d.adoption.data.rejected_sources);
+ eq("Native20 one rejected source",a.rejected_sources.length,1);
+ eq("Native20 rejected old AllFrames identity",a.rejected_sources[0].source.git_blob,"9347e0f8d02bc25a8ff8202982e0d2cdb2398b8c");
+ eq("Native20 rejected old AllFrames consumption",a.rejected_sources[0].consumed,true);eq("Native20 rejected source unqualified",a.rejected_sources[0].admitted,false);
+ eq("Native20 exact uninvoked scope",a.uninvoked,d.adoption.data.uninvoked);eq("Native20 one uninvoked",a.uninvoked.length,1);
+ eq("Native20 uninvoked unchanged consumer",a.uninvoked[0].source.git_blob,"c2d52d804dfb04275751cd47db49d3fdba660985");
+ eq("Native20 uninvoked consumer unconsumed",a.uninvoked[0].consumed,false);
+ for(const k of ["unresolved_sources","no_source_entry"]){eq("Native20 explicit empty scope "+k,a[k],[]);eq("Actual prior empty scope "+k,d.adoption.data[k],[]);}
+ eq("Native20 ratified exact uninvoked",r.uninvoked_sources,a.uninvoked);
+ eq("Native19 separate execution preserved",a.prior_native19_observer_execution,d.adoption.data.prior_native19_observer_execution);
+ eq("Native19 observer1",a.prior_native19_observer_execution.actual_observer_invocations,1);eq("Native19 complete1",a.prior_native19_observer_execution.complete_results,1);
+ eq("Native19 exact ratification",a.prior_native19_ratification,d.adoption.data.prior_native19_ratification);
+ eq("Native18 separate execution preserved",a.prior_native18_observer_execution,d.adoption.data.prior_native18_observer_execution);
+ eq("Native18 observer1",a.prior_native18_observer_execution.actual_observer_invocations,1);eq("Native18 complete1",a.prior_native18_observer_execution.complete_results,1);
+ eq("Native18 exact ratification",a.prior_native18_ratification,d.adoption.data.prior_native18_ratification);
+ eq("Native17 separate execution preserved",a.prior_native17_observer_execution,d.adoption.data.prior_native17_observer_execution);
+ eq("Native17 observer1",a.prior_native17_observer_execution.actual_observer_invocations,1);
+ eq("Native17 complete1",a.prior_native17_observer_execution.complete_results,1);
+ eq("Native17 exact ratification",a.prior_native17_ratification,d.adoption.data.prior_native17_ratification);
+ eq("Authority checkpoint",p.baseline.native20_adoption_checkpoint,d.authorityCheckpoint.data.commit);eq("Authority readback",p.baseline.native20_adoption_checkpoint_readback,d.authorityCheckpoint.pin);eq("Authority readback status",d.authorityCheckpoint.data.status,"ALL_PATHS_MATCH");eq("Authority mismatches",d.authorityCheckpoint.data.mismatches,0);
+ eq("Schema source",s.source,d.source.pin);eq("Schema plan",s.plan,d.plan.pin);eq("Schema counts",s.counts,p.counts);eq("Entry point",s.entry_point,"await observeFinite196Native21(planRaw,input,readMember)");
+ for(const[k,q]of [["run_id","id"],["job_id","job_id"],["head","head"]])eq("Schema origin "+k,s.root_custody[k],p.expected_run[q]);
+ for(const k of ["outcomes","admission_contract","partial_contract","activation_encoding","jobs_metadata_contract","historical_native11_pre_entry","held_base_safety_actual_authority"])eq("Inherited schema "+k,s[k],d.oldSchema.data[k]);
+ eq("Dynamic structure counts",s.structure_projection_count_contract.current_order,p.targets.map(t=>t.public_type_audit.structure_field_count));eq("Structure source",s.structure_projection_count_contract.source,"exact frozen Native21 manifest");
+ for(const k of ["field","expected","other_receipt_fields"])eq("Literal structure contract "+k,s.structure_projection_count_contract[k],d.oldSchema.data.structure_projection_count_contract[k]);
+ for(const k of ["hash_helper","jobs_wrapper"])eq("Inherited correction "+k,s.inherited_corrections[k],d.oldSchema.data.inherited_corrections[k]);
+ eq("Author execution",p.execution,{actual_observer_invocations:0,native_invocations:0,provider_invocations:0,old_original_endpoint_requests:0});eq("Schema execution",s.execution,{actual_observer_invocations_by_author:0,native_invocations:0,endpoint_requests:0,activation_invocations:0,ref_actions:0});
+ eq("No invented outcomes",Object.keys(p).filter(k=>/admitted_candidates|source_dispositions|current_partition/.test(k)),[]);
+ if(d.binding_phase==="UNBOUND"){
+  eq("Unbound status",p.status,"PREPARATION_ONLY_ROOT_ACTIVATION_AND_ORIGINAL_RUNTIME_IDENTITIES_UNBOUND");const paths=["frozen.control_peer","frozen.release","frozen.activation","original_activation.stage_commit","original_activation.peer","original_activation.release","expected_run.id","expected_run.job_id","expected_run.head","expected_run.stage","root_stage_readback"];eq("Eleven explicit placeholders",p.unbound_fields,paths);for(const path of paths)eq("Unbound "+path,path.split(".").reduce((v,k)=>v[k],p),null);
+ }else{
+  eq("Final status",p.status,"FROZEN_CURRENT_NATIVE21_ORIGINAL_IDENTITIES_COMPLETE_TERMINAL_EVIDENCE_PENDING");eq("No placeholders",p.unbound_fields,[]);eq("Exact original run",p.expected_run,d.origin.expected_run);eq("Exact original activation",p.original_activation,d.activation.data);
+  for(const k of ["controller","manifest","workflow"]){eq("Root peer "+k,d.peer.data.subject[k],d[k].pin);eq("Flat release "+k,d.release.data[k],d[k].pin);}
+  eq("Control peer status",d.peer.data.status,"CLOSED_COMPACT_FINITE196_NATIVE21_CONTROL");eq("Control peer findings",d.peer.data.findings,[]);eq("Frozen control peer",p.frozen.control_peer,d.peer.pin);eq("Frozen release",p.frozen.release,d.release.pin);eq("Frozen activation",p.frozen.activation,d.activation.pin);
+  eq("Original parent",p.expected_run.stage,d.activation.data.stage_commit);eq("Original peer",d.activation.data.peer,d.peer.pin);eq("Original release",d.activation.data.release,d.release.pin);eq("Publication checkpoint",d.stage.data.commit,d.origin.publication_checkpoint);eq("Stage readback",p.root_stage_readback,d.stage.pin);eq("Stage status",d.stage.data.status,"ALL_PATHS_MATCH");eq("Stage mismatches",d.stage.data.mismatches,0);
+ }
+ return {schema:"P196_FINITE196_NATIVE21_OBSERVER_STATIC_CHECKS_V1",status:findings.length?"STATIC_FINDINGS":"ALL_STATIC_COMPARISONS_PASS",binding_phase:d.binding_phase,comparisons:checks.length,findings,checks,syntax_only:true,actual_observer_invocations:0,native_invocations:0,synthetic_replays:0};
+}
