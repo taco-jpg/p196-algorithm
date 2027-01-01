@@ -1,0 +1,134 @@
+name: P196 separately authorized manager first pair via SourceSeven gates
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - research/checkpoints/actual196-manager-first-pair-native-intake/source-seven-compatible-proposal/activations/d878fb9f30f90b1a740f27fe741449f02a7d2ba27c3e76232a9e2e6b2e03ddb8.json
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: p196-owner-native-verification-v1
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      LEAN_NUM_THREADS: '1'
+      P196_PACKET: research/checkpoints/actual196-manager-first-pair-native-intake/source-seven-compatible-proposal
+    steps:
+      - name: Verify the exact activated runner and manager first pair
+        timeout-minutes: 13
+        env:
+          B3410_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          P196_AUTHORITY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          P196_ARTIFACT_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import email.utils,hashlib,json,os,pathlib,re,sys,time,traceback,urllib.error,urllib.request
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-owner-manager-first-pair-source-seven-compatible"
+          root.mkdir(exist_ok=False)
+          control=root/"evidence"/"control"
+          control.mkdir(parents=True)
+          started=time.monotonic_ns()
+          observation={"started_monotonic_ns":started,"started_unix_ns":time.time_ns(),
+            "status":"BOOTSTRAP_STARTED","native_started":False,"downloads":[]}
+          def save():
+              (control/"BOOTSTRAP.json").write_text(json.dumps(observation,indent=2)+"\n")
+          def fetch(path,limit):
+              sha=os.environ["GITHUB_SHA"]
+              assert re.fullmatch("[0-9a-f]{40}",sha)
+              assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+              assert os.environ["GITHUB_REF_NAME"]=="main"
+              assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              url="https://raw.githubusercontent.com/taco-jpg/p196-algorithm/"+sha+"/"+path
+              before=time.monotonic_ns()
+              for attempt in range(1,5):
+                  remaining=(started+120*10**9-time.monotonic_ns())/10**9
+                  if remaining<=0:
+                      raise TimeoutError("Bootstrap cumulative120-second deadline")
+                  try:
+                      with urllib.request.urlopen(url,timeout=min(40,remaining)) as response:
+                          data=response.read(limit+1)
+                      break
+                  except urllib.error.HTTPError as error:
+                      if error.code not in (429,502,503,504) or attempt==4:
+                          raise
+                      delay=10*2**(attempt-1)
+                      retry_after=error.headers.get("Retry-After")
+                      if retry_after is not None:
+                          retry_after=retry_after.strip()
+                          if re.fullmatch(r"[0-9]+",retry_after):
+                              requested=int(retry_after)
+                          else:
+                              parsed=email.utils.parsedate_to_datetime(retry_after)
+                              if parsed.tzinfo is None:
+                                  raise ValueError("Retry-After date lacks timezone") from error
+                              requested=max(0,parsed.timestamp()-time.time())
+                          delay=max(delay,requested)
+                      remaining=(started+120*10**9-time.monotonic_ns())/10**9
+                      if delay>=remaining:
+                          raise
+                      observation.setdefault("retries",[]).append({
+                          "url":url,"attempt":attempt,"http_status":error.code,
+                          "retry_after":retry_after,"wait_seconds":delay,
+                          "remaining_seconds_before_wait":remaining})
+                      error.close()
+                      save()
+                      time.sleep(delay)
+              assert len(data)<=limit
+              observation["downloads"].append({"url":url,"bytes":len(data),
+                "sha256":hashlib.sha256(data).hexdigest(),"elapsed_ns":time.monotonic_ns()-before})
+              save()
+              return data
+          save()
+          try:
+              packet=os.environ["P196_PACKET"]
+              source=fetch(packet+"/HOSTED_RUNNER.py",200000)
+              assert hashlib.sha256(source).hexdigest()=="e66becbd91982b4256bf2f49942f674c8a0e16b140343ad64662ae34dace53fd"
+              (control/"HOSTED_RUNNER.py").write_bytes(source)
+              activation_raw=fetch(packet+"/activations/d878fb9f30f90b1a740f27fe741449f02a7d2ba27c3e76232a9e2e6b2e03ddb8.json",262144)
+              (control/"ACTIVATION.json").write_bytes(activation_raw)
+              activation=json.loads(activation_raw)
+              assert activation["approved_runner_sha256"]=="e66becbd91982b4256bf2f49942f674c8a0e16b140343ad64662ae34dace53fd"
+              workflow=fetch(".github/workflows/p196-owner-manager-first-pair-source-seven-compatible.yml",100000)
+              assert hashlib.sha256(workflow).hexdigest()==activation["approved_workflow_sha256"]
+              (control/"WORKFLOW.yml").write_bytes(workflow)
+              custody=fetch(packet+"/ACCEPTED_PROVIDER_IDENTITIES_200.json",1048576)
+              assert len(custody)==385037 and hashlib.sha256(custody).hexdigest()=="32d63a8e5803a197ec2c72dd9651c2f45ea4a88e279ff22ac64b4402e4563c0a"
+              (control/"ACCEPTED_PROVIDER_IDENTITIES_200.json").write_bytes(custody)
+              for filename,key in [("CLOSED_ACCEPTED_OBJECT_MANIFEST.json","closed_manifest_pin"),
+                                   ("CURRENT_CONTROL_REVIEW.json","current_control_review_pin"),
+                                   ("IMPORTED_AUDIT_REVIEW.json","imported_audit_review_pin")]:
+                  body=fetch(packet+"/"+filename,2097152)
+                  expected=activation[key]
+                  assert [len(body),hashlib.sha256(body).hexdigest()]==expected
+                  (control/filename).write_bytes(body)
+              observation["status"]="BOOTSTRAP_EXACT_FILES_READY"
+              observation["ended_unix_ns"]=time.time_ns()
+              observation["elapsed_ns"]=time.monotonic_ns()-started
+              save()
+              os.execv(sys.executable,[sys.executable,"-u",str(control/"HOSTED_RUNNER.py"),"--root",str(root)])
+          except BaseException as error:
+              observation["status"]="FAILED_BOOTSTRAP_NO_NATIVE"
+              observation["error_type"]=type(error).__name__
+              observation["error"]=str(error)
+              observation["traceback"]=traceback.format_exc()
+              observation["ended_unix_ns"]=time.time_ns()
+              save()
+              raise
+          PY
+      - name: Preserve complete actual evidence
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-owner-manager-first-pair-source-seven-compatible-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-owner-manager-first-pair-source-seven-compatible/evidence
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
