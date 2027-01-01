@@ -1,0 +1,85 @@
+import base64, hashlib, json, os, pathlib, re, urllib.request
+REPO = "taco-jpg/p196-algorithm"
+REF = "refs/heads/maintenance/charge-quotient-corrected-scope-20261223"
+ACTIVATION_PATH = "research/checkpoints/494839-affine-extension-cache-recovery/ACTIVATE.json"
+CONTROLLER_PIN = {"git_blob":"06cc7a71005797e36605636471a015aa5b0bd4a6","bytes":29250,"sha256":"fb400ca09d747208e76e1f35bcaff074a5c12ea782d02fb0e551464e0a0a70ce"}
+CLEANUP_PIN = {"git_blob":"9172f1cbb1b66177bdacffd8d9be56dee956ab72","bytes":12034,"sha256":"3e84852534aac449f19744cd6d428bff4be2bc8378a618b080a65d81be9bfb8a"}
+MANIFEST_PIN = {"git_blob":"338b651b102c86bc945131dc0d2cca916b1e0a98","bytes":11699,"sha256":"7bb277ad50c256b23b8756a37b4fa2cffa2b3e8eb9856fcf9a2a41245f822657"}
+ROLE = os.environ["BOOTSTRAP_ROLE"]
+assert ROLE in ("recover", "cleanup") and os.environ["GITHUB_JOB"] == ROLE
+assert os.environ["GITHUB_REPOSITORY"] == REPO
+assert os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] == REF
+assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+SHA = os.environ["GITHUB_SHA"]
+assert re.fullmatch(r"[0-9a-f]{40}", SHA)
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("Authenticated redirects are forbidden")
+opener = urllib.request.build_opener(NoRedirect())
+def identity(raw):
+    return {"git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+def pairs(items):
+    result = {}
+    for key, value in items:
+        assert key not in result
+        result[key] = value
+    return result
+def parse(raw):
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs)
+def get(path):
+    req = urllib.request.Request("https://api.github.com/repos/" + REPO + "/" + path,
+        headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                 "Accept": "application/vnd.github+json", "User-Agent": "p196-exact-affine-cache-bootstrap"})
+    with opener.open(req, timeout=60) as response:
+        raw = response.read(1024 * 1024 + 1)
+    assert len(raw) <= 1024 * 1024
+    return parse(raw)
+def blob(pin):
+    assert set(pin) == {"git_blob", "bytes", "sha256"}
+    assert re.fullmatch(r"[0-9a-f]{40}", pin["git_blob"])
+    assert re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])
+    assert isinstance(pin["bytes"], int) and 0 <= pin["bytes"] <= 512 * 1024
+    obj = get("git/blobs/" + pin["git_blob"])
+    assert obj["sha"] == pin["git_blob"] and obj["encoding"] == "base64"
+    raw = base64.b64decode("".join(obj["content"].split()), validate=True)
+    assert identity(raw) == pin
+    return raw
+entry = get("contents/" + ACTIVATION_PATH + "?ref=" + SHA)
+assert entry["type"] == "file" and entry["encoding"] == "base64"
+activation_raw = base64.b64decode("".join(entry["content"].split()), validate=True)
+assert identity(activation_raw)["git_blob"] == entry["sha"]
+activation = parse(activation_raw)
+assert activation["controller"] == CONTROLLER_PIN
+assert activation["cleanup_controller"] == CLEANUP_PIN and activation["manifest"] == MANIFEST_PIN
+assert activation["status"] == "ROOT_AUTHORIZED_EXACT_RECOVERY" and activation["root_authorized"] is True
+assert activation["cleanup_authorized"] is True
+assert activation["repository"] == REPO and activation["ref"] == REF
+creation_raw = blob(activation["creation_record"])
+creation = parse(creation_raw)
+creation_result_raw = blob(creation["creation_result_evidence"])
+creation_ref_raw = blob(creation["creation_ref_read_evidence"])
+assert parse(creation_result_raw) == creation["creation_result"]
+assert parse(creation_ref_raw) == creation["creation_ref_read"]
+absence_raw = blob(creation["original_ref_absence"]["evidence"])
+absence_raw.decode("utf-8")
+commit = get("git/commits/" + SHA)
+assert commit["sha"] == SHA and [p["sha"] for p in commit["parents"]] == [activation["stage_commit"]]
+target_pin = CONTROLLER_PIN if ROLE == "recover" else CLEANUP_PIN
+target_name = "CONTROLLER.py" if ROLE == "recover" else "CLEANUP.py"
+code = blob(target_pin)
+folder = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-affine-cache-bootstrap"
+folder.mkdir()
+payloads = {"ACTIVATE.json": activation_raw, "CREATION_RECORD.json": creation_raw,
+            "CREATION_TOOL_RESULT.json": creation_result_raw, "CREATION_REF_READ.json": creation_ref_raw,
+            "ORIGINAL_REF_ABSENCE.bin": absence_raw, target_name: code,
+            "ACTIVATION_COMMIT.json": (json.dumps(commit, indent=2, sort_keys=True) + "\n").encode(),
+            "BOOTSTRAP_BINDINGS.json": (json.dumps({"controller": CONTROLLER_PIN,
+                "cleanup_controller": CLEANUP_PIN, "manifest": MANIFEST_PIN}, sort_keys=True) + "\n").encode()}
+for name, raw in payloads.items():
+    path = folder / name
+    with path.open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    assert path.read_bytes() == raw

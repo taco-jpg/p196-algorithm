@@ -1,0 +1,72 @@
+/* Pure JS comparison of saved text/data; no controller or workflow execution. */
+function verifyExtensionRecovery(x, pin) {
+ const rows=[],eq=(id,a,b)=>rows.push({id,pass:JSON.stringify(a)===JSON.stringify(b)});
+ const yes=(id,v)=>eq(id,!!v,true),count=(s,t)=>s.split(t).length-1;
+ const inv=JSON.parse(x.inverse),api=JSON.parse(x.interface),e=JSON.parse(x.evidence),meta=JSON.parse(x.metadata);
+ const f=Object.fromEntries(inv.files.map(z=>[z.name,z])),o=Object.fromEntries(inv.files.map(z=>[z.name,z.before_text])),n=Object.fromEntries(inv.files.map(z=>[z.name,z.after_text]));
+ const m=JSON.parse(n.manifest),old=JSON.parse(o.manifest),c=m.cache.carrier;
+ eq("seven-files",inv.files.map(z=>z.name),["manifest","controller","cleanup","bootstrap","workflow","activation_template","creation_template"]);
+ for(const z of inv.files){
+  eq(z.name+"/old-pin",pin(z.before_text),z.before);eq(z.name+"/new-pin",pin(z.after_text),z.after);
+  const s=z.span;eq(z.name+"/removed",z.before_text.slice(s.start_utf16,s.start_utf16+s.removed.length),s.removed);
+  eq(z.name+"/forward",z.before_text.slice(0,s.start_utf16)+s.inserted+z.before_text.slice(s.start_utf16+s.removed.length),z.after_text);
+  eq(z.name+"/reverse",z.after_text.slice(0,s.start_utf16)+s.removed+z.after_text.slice(s.start_utf16+s.inserted.length),z.before_text);
+ }
+ const normalized=JSON.parse(n.manifest);
+ normalized.required_ref=old.required_ref;normalized.activation_path=old.activation_path;
+ for(const k of ["key","save_evidence","historical_uploaded_bytes"])normalized.cache[k]=old.cache[k];
+ delete normalized.cache.carrier;
+ for(const k of ["only_ref","refspec"])normalized.cleanup[k]=old.cleanup[k];
+ eq("manifest/only-allowed-delta",normalized,old);
+ for(const k of ["original","toolchain","ledger_path","targets","limits","qualification","read_only_recovery","missing_cache_result","binary_output_allowlist"])eq("manifest/literal-"+k,m[k],old[k]);
+ eq("five-targets",m.targets.length,5);eq("four-known-object-hashes",m.targets.filter(t=>t.known_original_object_sha256!==null).length,4);
+ for(const t of m.targets){
+  const z=e.exact_extension_source_comparisons.find(z=>z.module===t.module);
+  eq(t.module+"/extension-source",z&&z.pin,t.source);eq(t.module+"/extension-commit",z&&z.ref,c.source_commit);eq(t.module+"/exact-original",z&&z.exact_original_source,true);
+ }
+ eq("carrier/ref",m.required_ref,"refs/heads/maintenance/charge-quotient-corrected-scope-20261223");
+ eq("carrier/key",m.cache.key,"lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-efd38cbe147185944f2ee059225ee414b6569be9-51545558464-1");
+ eq("carrier/path",m.cache.path,"lean/.lake");eq("carrier/no-prefix",m.cache.restore_prefixes,[]);
+ eq("carrier/role",c.role,"BYTE_CARRIER_ONLY_NO_NEW_PROOF_CREDIT");eq("carrier/unobserved",c.current_carrier_availability,"UNOBSERVED");
+ eq("carrier/prior-no-repeat",c.previous_full55_cache_miss.eligible_for_repeat,false);eq("authority/run",m.original.run_id,51544169916);
+ function norm(raw,ks,label){for(const k of ks){const re=new RegExp("^"+k+" = .*","gm");eq(label+"/"+k+"-count",[...raw.matchAll(re)].length,1);raw=raw.replace(re,k+" = <FIELD>");}return raw;}
+ eq("controller/literal-code",norm(n.controller,["MANIFEST_RAW","MANIFEST_PIN"],"controller/new"),norm(o.controller,["MANIFEST_RAW","MANIFEST_PIN"],"controller/old"));
+ yes("controller/manifest",n.controller.includes("MANIFEST_RAW = "+JSON.stringify(n.manifest)+'.encode("utf-8")'));
+ yes("controller/pin",n.controller.includes("MANIFEST_PIN = "+JSON.stringify(f.manifest.after)));
+ yes("controller/prepared",n.controller.includes('PLAN_STATUS = "PREPARED_ONLY"\n')&&n.controller.includes("ROOT_AUTHORIZED = False\n"));
+ yes("controller/context-proof-run",n.controller.includes('"original_run": M["original"]["run_id"]'));
+ eq("cleanup/three-ref-literals",count(n.cleanup,m.required_ref),3);
+ eq("cleanup/literal-code",norm(n.cleanup.split(m.required_ref).join(old.required_ref),["MANIFEST_PIN"],"cleanup/new"),norm(o.cleanup,["MANIFEST_PIN"],"cleanup/old"));
+ yes("cleanup/pin",n.cleanup.includes("MANIFEST_PIN = "+JSON.stringify(f.manifest.after)));
+ const fields=["REF","ACTIVATION_PATH","CONTROLLER_PIN","CLEANUP_PIN","MANIFEST_PIN"];
+ eq("bootstrap/literal-code",norm(n.bootstrap,fields,"bootstrap/new"),norm(o.bootstrap,fields,"bootstrap/old"));
+ const bindings={REF:m.required_ref,ACTIVATION_PATH:m.activation_path,CONTROLLER_PIN:f.controller.after,CLEANUP_PIN:f.cleanup.after,MANIFEST_PIN:f.manifest.after};
+ for(const[k,v]of Object.entries(bindings))yes("bootstrap/"+k,n.bootstrap.includes(k+" = "+JSON.stringify(v)+"\n"));
+ const indent=s=>s.trimEnd().split("\n").map(z=>"          "+z).join("\n")+"\n";
+ eq("workflow/two-bootstrap-copies",count(n.workflow,indent(n.bootstrap)),2);
+ let w=o.workflow;
+ const changes=[[indent(o.bootstrap),indent(n.bootstrap),2,"bootstrap"],[old.cache.key,m.cache.key,1,"key"],[o.workflow.split("\n")[0],n.workflow.split("\n")[0],1,"name"],["branches: ["+old.required_ref.slice(11)+"]","branches: ["+m.required_ref.slice(11)+"]",1,"ref"],[old.activation_path,m.activation_path,1,"path"],["group: p196-root494839-original-affine-cache-recovery-once","group: p196-root494839-affine-extension-cache-recovery-once",1,"concurrency"]];
+ for(const[a,b,q,k]of changes){eq("workflow/delta-count-"+k,count(w,a),q);w=w.split(a).join(b);}
+ eq("workflow/exact-reconstruction",w,n.workflow);eq("workflow/closed-key-absent",count(n.workflow,old.cache.key),0);
+ yes("workflow/no-save-or-prefix",!n.workflow.includes("actions/cache/save")&&!n.workflow.includes("restore-keys:"));
+ yes("workflow/exact-action",n.workflow.includes("actions/cache/restore@"+m.cache.restore_action_commit));
+ yes("workflow/same-cache-path",n.workflow.includes("path: lean/.lake\n")&&n.workflow.includes("enableCrossOsArchive: false"));
+ yes("workflow/artifact-gate",n.workflow.includes("needs.recover.outputs.artifact_id != '' && needs.recover.outputs.artifact_digest != ''"));
+ yes("workflow/permissions",n.workflow.includes("    permissions:\n      contents: read\n")&&n.workflow.includes("    permissions:\n      contents: write\n"));
+ const a=JSON.parse(n.activation_template),a0=JSON.parse(o.activation_template),cr=JSON.parse(n.creation_template),cr0=JSON.parse(o.creation_template);
+ const an=JSON.parse(n.activation_template);for(const k of ["ref","controller","cleanup_controller","manifest"])an[k]=a0[k];eq("template/activation-delta",an,a0);
+ eq("template/root-disabled",a.root_authorized,false);eq("template/cleanup-disabled",a.cleanup_authorized,false);eq("template/stage-pending",a.stage_commit,null);eq("template/creation-pending",a.creation_record,null);
+ for(const[k,v]of Object.entries({ref:m.required_ref,controller:f.controller.after,cleanup_controller:f.cleanup.after,manifest:f.manifest.after}))eq("template/activation-"+k,a[k],v);
+ const cn=JSON.parse(n.creation_template);cn.ref=cr0.ref;cn.original_ref_absence.ref=cr0.original_ref_absence.ref;eq("template/creation-delta",cn,cr0);
+ eq("template/not-created",cr.root_created_new_ref,false);eq("template/nonforce",cr.force,false);
+ for(const k of ["created_from_stage","created_ref_sha","creation_result","creation_result_evidence","creation_ref_read","creation_ref_read_evidence"])eq("template/pending-"+k,cr[k],null);
+ eq("template/absence-evidence-pending",cr.original_ref_absence.evidence,null);
+ eq("saved/evidence-pin",pin(x.evidence),c.five_exact_source_identity_evidence);
+ eq("saved/log-pin",pin(x.log),c.original_job_log);eq("saved/metadata-pin",pin(x.metadata),c.original_metadata);eq("saved/workflow-pin",pin(x.workflow),c.original_workflow);
+ eq("saved/run",meta.run.id,c.original_run);eq("saved/attempt",meta.run.run_attempt,1);eq("saved/job",meta.job.id,c.job_id);eq("saved/commit",meta.run.head_sha,c.source_commit);eq("saved/ref",meta.run.head_branch,m.required_ref.slice(11));
+ yes("saved/exact-save",x.log.includes("Cache saved with key: "+m.cache.key));yes("saved/exact-bytes",x.log.includes("Sent 1420440302 of 1420440302 (100.0%)"));
+ for(const[k,v]of Object.entries({controller:"controller",cleanup_controller:"cleanup",manifest:"manifest",workflow:"workflow",bootstrap:"bootstrap",activation_template:"activation_template",creation_template:"creation_template"}))eq("interface/"+k,api[k],f[v].after);
+ eq("interface/inverse",api.whole_inverse,pin(x.inverse));eq("interface/carrier",api.carrier_evidence.manifest_carrier,c);
+ eq("interface/output-paths",api.output_protocol.binary_paths,m.binary_output_allowlist);eq("interface/cache",api.cache.key,m.cache.key);eq("interface/cleanup",api.cleanup.atomic_refspec,m.cleanup.refspec);eq("interface/prepared",api.status,"PREPARED_ONLY_NOT_EXECUTABLE");
+ return {schema:"P196_AFFINE_EXTENSION_CACHE_STATIC_CHECKS_V1",status:rows.every(r=>r.pass)?"PASS_STATIC_ONLY":"STATIC_FINDING",comparisons:rows.length,failures:rows.filter(r=>!r.pass),checks:rows,qualification:"Only JS text/data comparisons. No Python parse or controller, workflow, source, provider, native, cache, archive, ref or original endpoint execution."};
+}
