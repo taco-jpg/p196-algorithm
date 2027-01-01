@@ -1,0 +1,566 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedScanReflection",
+  "source": {
+    "bytes": 4944,
+    "git_blob": "976e2a254bce51bed7458ce1b19d361be5be35d3",
+    "sha256": "f5afd03251271f4c481961f5afddddc64098662b5fb76f74887d6f925cb966e9"
+  },
+  "exact_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\n\n/-! Exact reflection of the complete aligned and padded scans.\nThe outgoing carry is retained in the reflected boundary coefficient.\nThe terminal-state consequence keeps the complete reflected output\nand its literal final marker, including empty words.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse PhaseSixteenTwentyPaddedTerminalStates\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace PaddedScanReflection\n\nprivate theorem reverse_zip_add\n    (A B : List Nat) (hLength : A.length=B.length) :\n    (List.zipWith (·+·) A B).reverse=\n      List.zipWith (·+·) A.reverse B.reverse := by\n  induction A generalizing B with\n  | nil =>\n    have hB : B=[] := List.eq_nil_of_length_eq_zero (by simpa only [List.length_nil] using hLength.symm)\n    subst B\n    rfl\n  | cons a A ih =>\n    cases B with\n    | nil =>\n      simp only [List.length_cons,List.length_nil] at hLength\n      omega\n    | cons b B =>\n      have hTail : A.length=B.length := by\n        simpa only [List.length_cons,Nat.succ.injEq] using hLength\n      have hReverseLength : A.reverse.length=B.reverse.length := by\n        simpa only [List.length_reverse] using hTail\n      simp only [List.zipWith_cons_cons,List.reverse_cons]\n      calc\n        (List.zipWith (·+·) A B).reverse++[a+b]=\n            List.zipWith (·+·) A.reverse B.reverse++[a+b] :=\n          congrArg (fun W : List Nat => W++[a+b]) (ih B hTail)\n        _=List.zipWith (·+·) (A.reverse++[a]) (B.reverse++[b]) :=\n          (List.zipWith_append (f := Nat.add)\n            (l₁ := A.reverse) (l₁' := [a])\n            (l₂ := B.reverse) (l₂' := [b]) hReverseLength).symm\n\ntheorem aligned_reverse_exact (A : List Nat) (l h : Nat) :\n    (aligned A l h).reverse=aligned A.reverse h l := by\n  have hLength : (digits A l).length=((digits A.reverse h).reverse).length := by\n    simp only [List.length_reverse,digits_length]\n  have hReverse := reverse_zip_add (digits A l) (digits A.reverse h).reverse hLength\n  calc\n    (aligned A l h).reverse=\n        List.zipWith (·+·) (digits A l).reverse (digits A.reverse h) := by\n      simpa only [N152CarrySeparation.NeutralRunInverse.aligned,\n        List.reverse_reverse] using hReverse\n    _=aligned A.reverse h l := by\n      simpa only [N152CarrySeparation.NeutralRunInverse.aligned,\n        List.reverse_reverse] using\n        (List.zipWith_comm_of_comm (f:=Nat.add) Nat.add_comm\n          (l:=(digits A l).reverse) (l':=digits A.reverse h))\n\ntheorem padded_scan_reverse_carry_shift\n    (G : List Nat) (i j b t : Nat) :\n    (paddedScan G i j (b+exitCarry G.reverse j) t).reverse=\n      paddedScan G.reverse j i (t+exitCarry G i) b := by\n  have hLength :\n      (digits G i++[t+exitCarry G i]).length=\n      ((b+exitCarry G.reverse j)::(digits G.reverse j).reverse).length := by\n    simp only [List.length_append,List.length_cons,List.length_nil,\n      List.length_reverse,digits_length]\n  have hReverse := reverse_zip_add\n    (digits G i++[t+exitCarry G i])\n    ((b+exitCarry G.reverse j)::(digits G.reverse j).reverse) hLength\n  calc\n    (paddedScan G i j (b+exitCarry G.reverse j) t).reverse=\n        List.zipWith (·+·)\n          ((t+exitCarry G i)::(digits G i).reverse)\n          (digits G.reverse j++[b+exitCarry G.reverse j]) := by\n      simpa only [paddedScan,List.reverse_append,List.reverse_cons,List.reverse_nil,\n        List.reverse_reverse,List.nil_append,List.singleton_append] using hReverse\n    _=paddedScan G.reverse j i (t+exitCarry G i) b := by\n      simpa only [paddedScan,List.reverse_reverse] using\n        (List.zipWith_comm_of_comm (f:=Nat.add) Nat.add_comm\n          (l:=(t+exitCarry G i)::(digits G i).reverse)\n          (l':=digits G.reverse j++[b+exitCarry G.reverse j]))\n\ntheorem padded_scan_reflected_terminal_state\n    (G X : List Nat) (i j b t : Nat)\n    (hG : bounded G) (hi : i≤1) (hj : j≤1) (hb : b≤8)\n    (hMap : paddedScan G i j (b+exitCarry G.reverse j) t=X) :\n    Terminal16State (X.reverse++[8+i+b]) (t+j) := by\n  have hReverse : X.reverse=\n      paddedScan G.reverse j i (t+exitCarry G i) b := by\n    rw [← hMap]\n    exact padded_scan_reverse_carry_shift G i j b t\n  have hGReverse : bounded G.reverse :=\n    fun x hx => hG x (List.mem_reverse.mp hx)\n  apply padded_terminal16_state G.reverse X.reverse j i\n    (t+exitCarry G i) b (t+j) hGReverse hj hi hb\n  · simp only [List.reverse_reverse]\n    omega\n  · exact hReverse\n\n#print axioms aligned_reverse_exact\n#print axioms padded_scan_reverse_carry_shift\n#print axioms padded_scan_reflected_terminal_state\nend PaddedScanReflection\nend UniformCapLeftTailDynamics\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 3,
+  "expected_imported_axiom_reports": 3,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 127255,
+    "git_blob": "88e247f170f32d964443e9453b60a0fe55187b10",
+    "sha256": "0ee5675d001317d8de3f496f91a8136ae32278f8a32bf7e28180bb3635136684"
+  },
+  "source_catalog_index": 0,
+  "input_manifest": {
+    "bytes": 63226,
+    "sha256": "e702a65869b870271f27e5639d5ea2f72a352e1a7ed8cf08e09afb8f9bbd60e4",
+    "git_blob": "876a4e8f1e1a91d079d7f9bd2f61118b0e22b610"
+  },
+  "source_commit": "5ed282179b9cc4ea6eea2d10d698903d53d7845b",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target001.json",
+  "imports": [
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target001-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/context/P196/UniformCapLeftTailDynamics/RootEightPaddedScanReflection.olean",
+        "P196/UniformCapLeftTailDynamics/RootEightPaddedScanReflection.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/context",
+      "pid": 2419,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.47160966399999893,
+      "stdout": "'UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact' depends on axioms: [propext, Quot.sound]\n'UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift' depends on axioms: [propext,\n Quot.sound]\n'UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state' depends on axioms: [propext,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 366,
+        "sha256": "fdc972ab6ae2219a4ed03bea5e77631f405310eaea2b0d1890f0d3a672569247",
+        "git_blob": "6cb2603ebb5e78fd8b71b90e952e163ade960efb"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target001-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.UniformCapLeftTailDynamics.RootEightPaddedScanReflection"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/context",
+      "pid": 2435,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.42073120300000255,
+      "stdout": "replaying P196.UniformCapLeftTailDynamics.RootEightPaddedScanReflection\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 72,
+        "sha256": "b5bb502f20e3d22d002e46a0bbebdbaeb14637d356170a41cc4bd925e2741c85",
+        "git_blob": "d00186d8584f6f3b39a4394fc5ee050a94c1c01a"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target001-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/Audit1.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/context",
+      "pid": 2443,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.27238617099999374,
+      "stdout": "'UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact' depends on axioms: [propext, Quot.sound]\n'UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift' depends on axioms: [propext,\n Quot.sound]\n'UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state' depends on axioms: [propext,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 366,
+        "sha256": "fdc972ab6ae2219a4ed03bea5e77631f405310eaea2b0d1890f0d3a672569247",
+        "git_blob": "6cb2603ebb5e78fd8b71b90e952e163ade960efb"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/976e2a254bce51bed7458ce1b19d361be5be35d3.json",
+  "original_entry": {
+    "commit": "d44f132f14a35710438143058e608db62b7098b3",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/976e2a254bce51bed7458ce1b19d361be5be35d3.json",
+    "binding_identity": {
+      "bytes": 5935,
+      "sha256": "0b2066a2456c4ddadde8dae89410b2c896b19f88a9740717f204f651925d534c",
+      "git_blob": "2d07c47b46751095af9739d96de0afa1e536088f"
+    },
+    "binding": {
+      "branch": "main",
+      "claim_marker": "FFBA_HEAD17_HEAD13_SIX_SOURCE_REPAIR02_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "controller": {
+        "bytes": 172129,
+        "git_blob": "7999ef67af077d64b34278b140afc0bfca9989f0",
+        "sha256": "f657e7295ae0c8e3ff570c051315ae6e005141055c26e18c2b87a71f45dfbbe6"
+      },
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+          "object": {
+            "bytes": 1129616,
+            "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+            "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+          },
+          "source": {
+            "bytes": 11324,
+            "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+            "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+          }
+        }
+      ],
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717"
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/976e2a254bce51bed7458ce1b19d361be5be35d3.json",
+      "head": "5ed282179b9cc4ea6eea2d10d698903d53d7845b",
+      "initial_context_artifact": 18367329864,
+      "job_id": 164298558709,
+      "job_name": "FFBA head17 head13 six-source repair02 artifact-only",
+      "manifest": {
+        "bytes": 63226,
+        "sha256": "e702a65869b870271f27e5639d5ea2f72a352e1a7ed8cf08e09afb8f9bbd60e4",
+        "git_blob": "876a4e8f1e1a91d079d7f9bd2f61118b0e22b610"
+      },
+      "max_original_compiler_entries": 1,
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedScanReflection",
+      "ordered_audits": [
+        "UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact",
+        "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift",
+        "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state"
+      ],
+      "owner_anchor": 8211901373,
+      "prior_http403_not_resolved_or_retried": true,
+      "probe_artifact": 18369155350,
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "provider_catalog": {
+        "bytes": 384092,
+        "git_blob": "2ca91368ea4c880964e11b9ec665088719ea9989",
+        "sha256": "2ff211753efd7e62df5a565628e68ad93cf6d464e20a55e155a3c45926be1724"
+      },
+      "repository": "taco-jpg/p196-algorithm",
+      "root_create_only_file_required": true,
+      "run_attempt": 1,
+      "run_id": "53058836297",
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "source": {
+        "bytes": 4944,
+        "git_blob": "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "sha256": "f5afd03251271f4c481961f5afddddc64098662b5fb76f74887d6f925cb966e9"
+      },
+      "source_catalog": {
+        "bytes": 127255,
+        "git_blob": "88e247f170f32d964443e9453b60a0fe55187b10",
+        "sha256": "0ee5675d001317d8de3f496f91a8136ae32278f8a32bf7e28180bb3635136684"
+      },
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "workflow_id": 476198093,
+      "workflow_path": ".github/workflows/root361-head17-head13-six-source-repair02-artifact-only.yml"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/976e2a254bce51bed7458ce1b19d361be5be35d3.json",
+          "content_identity": {
+            "bytes": 5935,
+            "sha256": "0b2066a2456c4ddadde8dae89410b2c896b19f88a9740717f204f651925d534c",
+            "git_blob": "2d07c47b46751095af9739d96de0afa1e536088f"
+          },
+          "sha_argument_supplied": false
+        },
+        "response": {
+          "commit_sha": "d44f132f14a35710438143058e608db62b7098b3"
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+      },
+      "commit": "d44f132f14a35710438143058e608db62b7098b3",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+        "source": {
+          "bytes": 11324,
+          "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+          "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+        },
+        "object": {
+          "bytes": 1129616,
+          "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+          "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact",
+      "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift",
+      "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state"
+    ]
+  },
+  "source_after": {
+    "bytes": 4944,
+    "sha256": "f5afd03251271f4c481961f5afddddc64098662b5fb76f74887d6f925cb966e9",
+    "git_blob": "976e2a254bce51bed7458ce1b19d361be5be35d3"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 103112,
+        "sha256": "9cd450adc36e5cc4e145101d24a25a1ed103ccef551a520329f39d3cbb2a861b",
+        "git_blob": "31109d8aff8e18b54c051993a36d63e8f9357f37"
+      },
+      "path": "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/quarantine/976e2a254bce51bed7458ce1b19d361be5be35d3/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 103112,
+    "sha256": "9cd450adc36e5cc4e145101d24a25a1ed103ccef551a520329f39d3cbb2a861b",
+    "git_blob": "31109d8aff8e18b54c051993a36d63e8f9357f37"
+  },
+  "compile_carrier": {
+    "artifact_id": 18368622449,
+    "artifact_name": "ffba-head17-head13-six-source-repair02-artifact-only-53058836297-target001-compile",
+    "run": "53058836297",
+    "head": "5ed282179b9cc4ea6eea2d10d698903d53d7845b",
+    "outer_archive": {
+      "bytes": 42413,
+      "sha256": "87fafe54d79ef25504fc68bef1df8ea86b1d16f222f9528586120a631d548003"
+    },
+    "package": {
+      "bytes": 42251,
+      "sha256": "282929af50c83929ef7e5a24260881a82fa436bb70179a32918a7324611edbdc",
+      "git_blob": "9fb3d691d904356f4666be22744df9eee2c16281"
+    },
+    "package_member": "target001-compile.tar.gz",
+    "transport": {
+      "label": "target001-compile",
+      "artifact_name": "ffba-head17-head13-six-source-repair02-artifact-only-53058836297-target001-compile",
+      "package": {
+        "bytes": 42251,
+        "sha256": "282929af50c83929ef7e5a24260881a82fa436bb70179a32918a7324611edbdc",
+        "git_blob": "9fb3d691d904356f4666be22744df9eee2c16281"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.8674770179999882,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3899,
+            "sha256": "b4440451dbca9b7dd561c16f609cc5c4de7a862f676576f7340789b57d24f62f",
+            "git_blob": "eca658920faabd14cf7cd4fb224e13e36b0887d2"
+          },
+          "published_identity": {
+            "bytes": 3364,
+            "sha256": "150d47e3d0b062f0cdec847cf098895d857f63a3007b0620db41d77d86485772",
+            "git_blob": "bb64734f9a1f264342a122b72b0048744e680b80"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "54ee9220ccdb23863d5721e004bddd64224d250b0a6b535c4a56f53829f12bbc",
+            "git_blob": "5644a9a08b4204524b2ea9259adf3f5f290906f3"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "54ee9220ccdb23863d5721e004bddd64224d250b0a6b535c4a56f53829f12bbc",
+            "git_blob": "5644a9a08b4204524b2ea9259adf3f5f290906f3"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/ffba-head17-head13-six-source-repair02-artifact-only-53058836297/Audit1.lean",
+  "imported_audit_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPaddedScanReflection\n\n#print axioms UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact\n\n#print axioms UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift\n\n#print axioms UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PaddedScanReflection.aligned_reverse_exact",
+      "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reverse_carry_shift",
+      "UniformCapLeftTailDynamics.PaddedScanReflection.padded_scan_reflected_terminal_state"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 349,
+      "sha256": "9e43c8f64e1e8433e271b86661a4837d6f854bd755a0cfe6dd67b8e0813e210e",
+      "git_blob": "54b459364d2cde52507d5ef73603aabba82fdc88"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "final_carrier": {
+    "artifact_id": 18367539435,
+    "artifact_name": "ffba-head17-head13-six-source-repair02-artifact-only-53058836297-target001-result",
+    "run": "53058836297",
+    "head": "5ed282179b9cc4ea6eea2d10d698903d53d7845b",
+    "outer_archive": {
+      "bytes": 8250,
+      "sha256": "2dbc7e538ad111a9da03a8351d43c9ea8c8622ca59aebe8e3c5030658dac78e8"
+    },
+    "package": {
+      "bytes": 8090,
+      "sha256": "96a354671895f719dcde17687c8f0d3d188aa9a3c980731133d6ff20b48eba09",
+      "git_blob": "1482ccc77ccba54bd512ab7d196d10a1098fbc41"
+    },
+    "package_member": "target001-result.tar.gz",
+    "transport": {
+      "label": "target001-result",
+      "artifact_name": "ffba-head17-head13-six-source-repair02-artifact-only-53058836297-target001-result",
+      "package": {
+        "bytes": 8090,
+        "sha256": "96a354671895f719dcde17687c8f0d3d188aa9a3c980731133d6ff20b48eba09",
+        "git_blob": "1482ccc77ccba54bd512ab7d196d10a1098fbc41"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.7670685949999836,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3883,
+            "sha256": "96ea27a777cdb6efebbf9fbbe1e656c904c264e27b3ba3254d5b3145df75203c",
+            "git_blob": "ce077d954abd3021c84eb24e8c75dd8b86451aca"
+          },
+          "published_identity": {
+            "bytes": 3352,
+            "sha256": "f46db3e24de420891c0a3cf3ddbac052afc166e55fffa7dad6c0c015c3834e0c",
+            "git_blob": "fbd6a606516dee392a30379c623e5ba5a6eb2844"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "5abf52b082535df64851bb289d84fd2261666473ac83eedef7e23cf23aebd1d6",
+            "git_blob": "a0c3d3fd327964c4551f743b54d7e46474a942aa"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "5abf52b082535df64851bb289d84fd2261666473ac83eedef7e23cf23aebd1d6",
+            "git_blob": "a0c3d3fd327964c4551f743b54d7e46474a942aa"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}
