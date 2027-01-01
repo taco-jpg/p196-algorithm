@@ -626,3 +626,14 @@ def inspect(name, value, rows, *, root, validator_role=None):
                 "native_invocations": 0, "proof_promotion": False, "native_acceptance": False,
                 "current_official_replay_credit": 0, "runtime_authority_granted": False,
                 "current_origin_profile_admitted": False}
+
+
+# Additive fixed176 historical admission; the complete predecessor remains literal.
+_fixed176_predecessor_inspect = inspect
+
+def inspect(name, value, rows, *, root, validator_role=None):
+    from audit_fixed176_manifests import inspect as inspect_fixed176
+    observed = inspect_fixed176(name, value, rows, root=root, validator_role=validator_role)
+    if observed is not None:
+        return observed
+    return _fixed176_predecessor_inspect(name, value, rows, root=root, validator_role=validator_role)
