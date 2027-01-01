@@ -1,0 +1,3 @@
+# Corrected physical reverse exposure
+
+SOURCE_ONLY_UNCOMPILED. Receiver supplied valid original scalar witness u1,b0,E9,T0,r1,n1. Originalf4c3 is preserved in source-only and rejected as a complete proof. New b9f471 retains arbitrary T through the abstract scalar/source profile. Actual last emission0 forces physical H5=u; actual reverse5 relation H5=(T+n)/10,n<2 then forces T=9+u. Lean source includes original_scalar_zero_witness by ordinary decide. All public types, ZeroSixthGrowingHistory, both audits and SAME attachment remain literal. No extra fourth-output assumption is introduced. Original accepted suppliers unchanged.77 author interface checks; independent whole review in progress, native NOT_RUN. P196 OPEN.
