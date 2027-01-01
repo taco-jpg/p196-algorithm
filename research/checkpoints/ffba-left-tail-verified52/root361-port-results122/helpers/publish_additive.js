@@ -1,0 +1,20 @@
+async function publishAdditive(label,entries,message){
+ const repo="taco-jpg/p196-algorithm",base="https://api.github.com/repos/"+repo;
+ const cache=load("publish_tree_cache")||{};
+ async function get(path){const r=await tools.mcp__codex_apps__github_fetch({url:base+path});if(r.isError)throw Error(JSON.stringify(r));return JSON.parse(r.structuredContent.content);}
+ async function tree(sha){if(!sha)return{tree:[]};if(cache[sha])return cache[sha];const t=await get("/git/trees/"+sha);if(t.truncated)throw Error("Truncated tree");cache[sha]=t;store("publish_tree_cache",cache);return t;}
+ const trie={};for(const e of entries){let n=trie;const p=e.path.split("/");for(let i=0;i<p.length;i++){if(i===p.length-1){if(n[p[i]])throw Error("Duplicate path");n[p[i]]={$leaf:e};}else{if(n[p[i]]?.$leaf)throw Error("Path collision");n=n[p[i]]??(n[p[i]]={});}}}
+ async function absent(sha,tr,prefix){const d=await tree(sha);for(const[name,child]of Object.entries(tr)){const e=d.tree.find(x=>x.path===name);if(child.$leaf){if(e)throw Error("Additive path already exists "+prefix+name);}else if(e){if(e.type!=="tree")throw Error("Parent is not tree");await absent(e.sha,child,prefix+name+"/");}}}
+ let siblings=0,trees=0,files=0;
+ async function verify(oldSha,newSha,tr,prefix){const old=await tree(oldSha),now=await tree(newSha);trees++;const om=new Map(old.tree.map(x=>[x.path,x])),nm=new Map(now.tree.map(x=>[x.path,x]));for(const[name,o]of om)if(!tr[name]){const n=nm.get(name);if(!n||o.sha!==n.sha||o.mode!==n.mode||o.type!==n.type)throw Error("Sibling changed "+prefix+name);siblings++;}for(const[name,n]of nm)if(!om.has(name)&&!tr[name])throw Error("Unexpected addition "+prefix+name);for(const[name,child]of Object.entries(tr)){const n=nm.get(name),o=om.get(name);if(child.$leaf){const e=child.$leaf;if(o||!n||n.sha!==e.sha||n.mode!==e.mode||n.type!==e.type)throw Error("Added leaf mismatch "+prefix+name);files++;}else{if(!n||n.type!=="tree")throw Error("Missing subtree "+prefix+name);await verify(o?.sha,n.sha,child,prefix+name+"/");}}}
+ for(let attempt=1;attempt<=3;attempt++){
+ const head=(await get("/git/ref/heads/main")).object.sha,pc=await get("/git/commits/"+head);await absent(pc.tree.sha,trie,"");
+ const req={repository_full_name:repo,base_tree_sha:pc.tree.sha,tree_elements:entries};const tr=await tools.mcp__codex_apps__github_create_tree(req);store(label+"_tree_response_"+attempt,tr);if(tr.isError)throw Error(JSON.stringify(tr));
+ siblings=0;trees=0;files=0;await verify(pc.tree.sha,tr.structuredContent.sha,trie,"");if(files!==entries.length)throw Error("Leaf count mismatch");
+ const cr=await tools.mcp__codex_apps__github_create_commit({repository_full_name:repo,parent_sha:head,tree_sha:tr.structuredContent.sha,message});store(label+"_commit_response_"+attempt,cr);if(cr.isError)throw Error(JSON.stringify(cr));const sha=cr.structuredContent.sha,full=await get("/git/commits/"+sha);if(full.parents.length!==1||full.parents[0].sha!==head||full.tree.sha!==tr.structuredContent.sha)throw Error("Commit parent/tree mismatch");
+ const pending={commit:sha,parent:head,tree:full.tree.sha,entries,files,siblings,trees,attempt};store(label+"_pending_publication",pending);
+ const request={repository_full_name:repo,branch_name:"main",expected_sha:head,sha,force:false},response=await tools.mcp__codex_apps__github_update_ref(request);store(label+"_ref_response_"+attempt,{request,response});
+ if(response.isError||response.structuredContent?.success!==true){const msg=JSON.stringify(response);if(/401|403|429|permission|forbidden|rate limit/i.test(msg))throw Error("Ref denied "+msg);const now=(await get("/git/ref/heads/main")).object.sha;if(now===head||now===sha)throw Error("Ambiguous ref response");continue;}
+ const result={...pending,original_ref_success:{request,response}};store(label+"_publication",result);store(label+"_commit_sha",sha);return result;
+ }throw Error("Three concurrent branch races; no publication succeeded");
+}

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFortySixFourThreePreimage
+
+#print axioms UniformCapLeftTailDynamics.PhaseFortySixFourThreePreimage.phase46_four_three_state_ten_preimage
