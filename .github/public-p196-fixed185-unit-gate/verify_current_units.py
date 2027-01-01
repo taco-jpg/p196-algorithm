@@ -218,7 +218,8 @@ def main():
         need(path.startswith("tools/") and ".." not in path.split("/")
              and pin(plain(repo / path)) == identity, "Exact selected source body")
     for path, identity in root["maintenance_pins"].items():
-        need(path.startswith("tools/") and ".." not in path.split("/")
+        need((path.startswith("tools/") or path == "docs/CURRENT_STATE.md")
+             and ".." not in path.split("/")
              and pin(plain(repo / path)) == identity, "Exact complete48 maintenance source selection")
     need(len(root["maintenance_pins"]) == 48, "Complete48 maintenance source count")
     observe(repo, root["source"])
