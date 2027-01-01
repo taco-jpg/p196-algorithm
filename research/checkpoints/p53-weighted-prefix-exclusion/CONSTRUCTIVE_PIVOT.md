@@ -1,0 +1,14 @@
+# Constructive pivot: an alternate exact 16-clock normalized center cycle
+
+This is a conditional physical cap, not a finite decimal Lychrel seed. In contrast to the excluded P53 low-port sequence, permit the opposite-port low bit to vary with the first non-nine coefficient (or the true center if the cap is empty). Keep the GFFF calendar. Exact normalized-cap functional graph enumeration at widths <=4 found one cycle, length16, among 5,734,124 entered states. Four overflows occur in this cycle. No temporal period or cap width outside this enumeration is excluded by that count.
+
+The low-bit sequence is 0111100010000111. The actual center coefficient at phase0 is 0, and its two folded coefficients are [10,11]. All sixteen exact normalized cap transitions, including the true center, are listed and checked in cap16.py. The cap returns to itself, so matching an actual returning exterior with a sufficiently long homogeneous nine connector and these ports would give a full periodic macro whose stock gains two pairs per lap. The width conservation follows from the four genuine overflows and unchanged head and cap lengths. Intermediate widths are finite and the initial stock can cover their maximum debt. The head must supply a coefficient >9 at phases 1,2,13; the nine connector supplies the second original bad-pattern exclusion at all phases.
+
+For this particular alternate calendar, synthesize a physical exterior using the 16 stacked original folded transducers, starting at the genuine exterior boundary (0,g,g), requiring all first coefficients positive, column equality q_16=q_0, and ending at the full homogeneous-nine cut state (L,1-L,(9+1-L)%10 on G,0 on F). Enumerate the exact reachable states by BFS without a head width cutoff. All 13,169 states and outgoing edges were exhausted, and the target cut state was never reached even without a safety-mask requirement. Thus no exterior of any finite width returning at exactly 16 clocks can close this particular cap via a fixed nine connector. This does not exclude a head with a longer multiple of16, variable connectors, or other genuine cap cycles.
+
+Executed standalone source cap16.py blob 611f5ab0c81d8197e7d699d2671a2c0882971232:
+    16 exact cap transitions verified; missing high flags 8198
+    same-period head closure: states 13169 expanded 13169 target visits 0
+    No matching head at period 16, at any finite head width. Higher multiples not tested.
+
+Next target: alternate physical cap cycles with variable overflow clocks, and/or longer-period exterior matching for this actual cap. No Lean execution or complete positive existence proof.
