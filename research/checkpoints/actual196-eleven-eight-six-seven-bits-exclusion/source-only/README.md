@@ -1,0 +1,11 @@
+# Actual growing-seven v=0 exclusion and SAME root bit restriction
+
+Status: complete Lean proof sources and full literal audits; author binding254/0. M193 is the sole independent whole-source/API reviewer. Native compilation, official same-object replay and full imported audit remain pending. P196 remains open.
+
+`actual_eleven_eight_six_seven_bits_impossible` excludes actual canonical prefix [11,8,6,7+9*w,9*u] with w,u<2,u<=w and own width5, without an external time assumption. Original ThirdGrowingFour and Continuation contracts supply every first-four predecessor mode and width. The original first-four constraint forcesw=u0. A new structural projection then uses original zero/nine scalar contracts on the SAME supplied four-column rows, giving [5,14,2,13,9], [2,17,0,16,14], [1,8,10,7,17]. The last head-one predecessor grows; the existing complete three-cell source theorem is applied with the actual next reverse witness from the truncated tail, and the original output bound gives17<=14.
+
+`refine_same_growing_seven_bit_history` retains the entire GrowingSevenHistory and adds a universal v=1 constraint for its SAME actual row. `extend_same_bzero_growing_seven_bit_root_history` retains the entire GrowingSevenRootHistory and its SAME r,z,h,g,J,mode tuple. Only b=0/mode=1 invokes the new bit restriction. It adds no caller time or width premise and selects no row again.
+
+3 complete public types,26 ordered callers,3 private proofs,23 whole suppliers,20 original and1 linked complete contracts,26 inherited definitions,2 new predicates and11 literal predicate audits are preserved. The initial source298083/audit99a3 remains at a47ad5. Whole owner checking identified a missing open namespace; exact47-byte scope insertion yields8022 while every theorem type and proof body remains byte-identical. Final audit application and axiom query are fully qualified. This preventive edit is not reported as a measured Lean failure.
+
+The initial first-four chain and the original scalar helpers are reused without proof replay. Native199/200 now qualify the exact4004/9e11 parent pair; their complete original evidence is in this checkpoint. The next actual obligation is the remaining v=1 family and its correlated w/u alternatives; the new exclusion is an intermediate step.
