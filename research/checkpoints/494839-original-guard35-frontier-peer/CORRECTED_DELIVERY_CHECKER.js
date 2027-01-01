@@ -1,0 +1,36 @@
+function checkGuard35Delivery(input,read,identity){
+ const checks=[],norm=v=>v&&typeof v==="object"?(Array.isArray(v)?v.map(norm):Object.fromEntries(Object.keys(v).sort().map(k=>[k,norm(v[k])]))):v,same=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b)),pin=p=>p?{git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256}:null,ck=(id,ok)=>checks.push({id,ok:!!ok}),doc=p=>JSON.parse(read(p.git_blob));
+ const a=doc(input.API),i=doc(input.INDEX),m=doc(input.MAP),ap=doc(input.APPEND),f=doc(input.interface),man=doc(input.manifest),rows=[...m.files,...ap.files],byPath=new Map(rows.map(x=>[x.path,x]));
+ ck("map.unique_paths",new Set(rows.map(r=>r.path)).size===rows.length);
+ ck("map.safe_paths",rows.every(r=>!r.path.startsWith("/")&&!r.path.split("/").includes("..")));
+ ck("map.no_activation",rows.every(r=>!r.path.endsWith("/ACTIVATE.json")));
+ ck("map.no_active_lean",rows.every(r=>!r.path.endsWith(".lean")));
+ for(const r of rows)ck("readback."+r.path,same(identity(read(r.git_blob)),pin(r)));
+ ck("API.interface",same(a.interface,input.interface));
+ ck("INDEX.API",same(i.API,input.API)&&same(i.interface,input.interface));
+ ck("API.counts",same(a.counts,f.counts)&&same(a.counts,i.counts)&&same(a.counts,man.counts));
+ ck("API.fixed_order",same(a.fixed_source_order,f.source_order));
+ ck("API.types",same(a.complete_75_type_bindings,f.artifacts.types));
+ ck("API.bundle",same(a.whole_source_driver_bundle,f.artifacts.bundle));
+ ck("API.graph",same(a.complete_77_module_graph,f.artifacts.graph));
+ ck("API.owner",same(a.current_source_owner_qualification,f.artifacts.owner));
+ ck("API.parent",same(a.parent_executed_guard34,f.parent_executed_guard34));
+ ck("API.original34",same(a.actual34,f.actual34));
+ ck("API.output_contract",same(a.output_contract,f.actual_result_contract));
+ ck("API.root_targets",same(a.root_independent_target_binding,f.root_independent_target_binding));
+ ck("API.root77",same(a.root_current77_qualification,f.root_current77_qualification));
+ ck("API.saved58",a.saved58_component.peer.git_blob===input.saved58_peer.git_blob||JSON.stringify(a.saved58_component).includes(input.saved58_peer.git_blob));
+ ck("INDEX.saved58",same(i.saved58_peer,input.saved58_peer));
+ for(const [key,path]of [["controller","CONTROLLER.py"],["authority","AUTHORITY.json"],["manifest","MANIFEST.json"],["selection","SELECTION.json"],["bundle","SOURCE_BUNDLE.json"],["types","PUBLIC_TYPES.json"],["graph","DEPENDENCIES.json"],["owner","CURRENT_OWNER_QUALIFICATION.json"],["template","ACTIVATE.disabled.template.json"]])ck("map.primary."+key,same(pin(byPath.get(m.root+"/"+path)),f.artifacts[key]));
+ ck("map.workflow",same(pin(byPath.get(".github/workflows/research-494839-original-guard35-once.yml")),f.artifacts.workflow));
+ ck("map.API",same(pin(byPath.get(m.root+"/FULL_API.json")),input.API));
+ ck("map.INDEX",same(pin(byPath.get(m.root+"/INDEX.json")),input.INDEX));
+ ck("map.current_correction",same(pin(byPath.get(m.root+"/PREENTRY_ORDERING_CORRECTION.json")),input.correction));
+ ck("map.original_finding",same(pin(byPath.get(m.root+"/PREENTRY_ORDERING_FINDING.json")),pin(input.finding)));
+ ck("API.correction",same(a.preentry_correction.complete_inverse,input.correction)&&same(a.preentry_correction.finding,pin(input.finding)));
+ ck("API.disabled_status",a.status==="COMPLETE_DISABLED_AUTHOR_PACKET_CURRENT_ROOT_FREEZE_SEPARATE"&&i.execution_authorized===false&&i.activation_present===false);
+ ck("API.zero_execution",Object.values(a.execution).every(x=>x===0));
+ ck("API.author_checks",a.static.comparisons===2285&&a.static.findings===0&&doc(a.static.checks).findings.length===0);
+ ck("parent_SCOPE",f.counts.restored_qualified_objects===58&&f.counts.new_guard_sources===19&&f.counts.new_public_types===75&&f.counts.total_source_ordered_axioms===61&&f.counts.source_bytes===232165&&f.counts.driver_bytes===99038);
+ return{schema:"P196_GUARD35_DISTINCT_CORRECTED_DELIVERY_CHECKS_V1",comparisons:checks.length,checks,findings:checks.filter(x=>!x.ok),execution:{controller:0,source:0,native:0,endpoint:0,ref:0}};
+}
