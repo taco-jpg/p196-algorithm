@@ -1,0 +1,257 @@
+
+return function checkQ15(inputs) {
+  const manifest=JSON.parse(inputs.MANIFEST), checks=[];
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  function check(label,pass,detail){checks.push({label,pass:pass===true,...(detail===undefined?{}:{detail})});}
+  function body(role){if(typeof inputs[role]!=="string")throw Error("missing required input "+role);return inputs[role];}
+  function obj(role){return JSON.parse(body(role));}
+  function id(role){return H.ident(body(role));}
+  const countAudit=function countAudit(body){
+ const blocks=P.assertionBlocks(body);let argumentsCount=0,terminal=0,recursive=0,constructor=0;
+ for(const b of blocks){const t=P.scanLean(b);argumentsCount+=P.binderArgs(t.slice(7,P.topColon(t))).length;let depth=0,at=-1;for(let j=0;j<t.length-1;j++){if("([{".includes(t[j]))depth++;else if(")]}".includes(t[j]))depth--;else if(depth===0&&t[j]===":"&&t[j+1]==="="){at=j;break;}}if(at<0)throw Error("assertion proof boundary");const proof=t.slice(at+2).trim();if(/^(?:by\s+)?(?:exact\s+)?(?:Iff\.)?rfl\s*$/.test(proof))terminal++;else if(/\brfl\b/.test(proof))recursive++;else if(/exact\s+⟨h\.width,\s*h\.columns,\s*h\.carry_bounds,\s*h\.digits⟩/.test(proof))constructor++;}
+ const scan=P.scanLean(body),lines=scan.split("\n");let started=false,leading=0,late=0;for(const l of lines){if(/^\s*import\b/.test(l)){if(started)late++;else leading++;}else if(l.trim()&&!/^\s*prelude\b/.test(l))started=true;}
+ return{assertions:blocks.length,arguments:argumentsCount,terminal,recursive,constructor,complete_bodies:terminal+recursive+constructor,leading_imports:leading,late_imports:late,axiom_queries:(scan.match(/^#print axioms /gm)||[]).length};
+};
+  for(const e of manifest.inputs){
+    const actual=id(e.role);
+    check("IDENTITY."+e.role+".bytes",actual.bytes===e.identity.bytes);
+    check("IDENTITY."+e.role+".sha256",actual.sha256===e.identity.sha256);
+    check("IDENTITY."+e.role+".git",actual.git_blob===e.identity.git_blob);
+  }
+  const source=body("SOURCE"),api=obj("API"),pub=body("PUBLIC"),full=body("FULL"),
+    gen=obj("GENERATOR"),inv=obj("INVERSE"),supply=obj("SUPPLY"),arg=obj("ARGUMENT"),
+    history=obj("HISTORY"),corr=obj("CORRECTION"),finding=obj("FINDING"),
+    parent=obj("PARENT_API"),parentSource=body("PARENT_SOURCE"),parentFull=body("PARENT_FULL");
+  const fresh=api.declarations,inherited=api.used_contracts,all=[...fresh,...inherited],
+    parentAll=[...parent.declarations,...parent.used_contracts],
+    byName=new Map(fresh.map(d=>[d.name,d])),
+    parentByName=new Map(parent.declarations.map(d=>[d.name,d])),
+    byQualified=new Map(all.map(d=>[d.qualified,d]));
+  check("SELECTION.source",eq(api.source,id("SOURCE")));
+  check("SELECTION.public",eq(api.public,id("PUBLIC")));
+  check("SELECTION.full",eq(api.full,id("FULL")));
+  check("SELECTION.generator",eq(api.generator,id("GENERATOR")));
+  check("SELECTION.inverse",eq(inv.source,id("SOURCE")));
+  check("SELECTION.supply",eq(supply.source,id("SOURCE")));
+  check("SELECTION.argument",eq(arg.source,id("SOURCE")));
+  check("SELECTION.history",eq(history.source,id("SOURCE")));
+  check("SELECTION.not_rejected",id("SOURCE").git_blob!==id("REJECTED_SOURCE").git_blob);
+  const ns=api.namespace,module=api.module;
+  check("NAMESPACE.literal_opener",source.includes("\nnamespace "+ns+"\n"));
+  check("NAMESPACE.literal_end",source.trimEnd().endsWith("end "+ns));
+  check("NAMESPACE.module_distinct",module==="P196."+ns&&module!==ns);
+  check("MODULE.file_path",api.module_path===module.split(".").join("/")+".lean");
+  check("GENERATOR.file_path",gen.module_path===api.module_path);
+  check("IMPORT.source_exact",source.startsWith("import "+api.direct_imports[0].module+"\n"));
+  check("IMPORT.direct_owner",eq(api.direct_imports[0].source,id("PARENT_SOURCE")));
+  check("IMPORT.direct_api",eq(api.direct_imports[0].api,id("PARENT_API")));
+  check("IMPORT.direct_namespace",api.direct_imports[0].namespace===parent.namespace);
+  check("IMPORT.owner_opener",parentSource.includes("\nnamespace "+parent.namespace+"\n"));
+  const ownOpenLines=[...source.matchAll(/^open .+$/gm)].map(m=>m[0]);
+  const openNames=new Set(ownOpenLines.flatMap(l=>l.slice(5).trim().split(/\s+/)));
+  check("NAMESPACE.no_open_keyword_namespace",!openNames.has("open"));
+  for(const role of ["SOURCE","PUBLIC","FULL"]){
+    const txt=body(role),scan=P.scanLean(txt);
+    check(role+".duplicate_open_rejected",!/^open\s+open\b/m.test(scan));
+    check(role+".autoImplicit_false",/^set_option autoImplicit false$/m.test(scan));
+    check(role+".Elab_async_false",/^set_option Elab.async false$/m.test(scan));
+    check(role+".no_placeholder",!/\b(?:sorry|admit|axiom)\b/.test(scan.replace(/^#print axioms .+$/gm,"")));
+  }
+  for(const role of ["PUBLIC","FULL"]){
+    check(role+".own_namespace_open",body(role).includes("open "+ns+"\n"));
+  }
+  check("FRESH.count",fresh.length===11);
+  const fields=["name","qualified","namespace","kind","header","binders","type","args","arity","body","declaration","owner","offset","opens"];
+  for(const d of fresh){
+    const actual=P.apiDecl(source,d.name,id("SOURCE").git_blob);
+    for(const f of fields)check("FRESH."+d.name+"."+f,eq(actual[f],d[f]));
+    const rejected=P.apiDecl(body("REJECTED_SOURCE"),d.name,id("REJECTED_SOURCE").git_blob);
+    for(const f of ["header","binders","type","body","declaration"])
+      check("CORRECTION.math_literal."+d.name+"."+f,eq(d[f],rejected[f]));
+  }
+  check("INHERITED.count",inherited.length===392);
+  check("INHERITED.parent_inventory_count",parentAll.length===392);
+  for(let n=0;n<inherited.length;n++)
+    check("INHERITED.literal."+n+"."+inherited[n].qualified,eq(inherited[n],parentAll[n]));
+  check("CONTRACTS.total",all.length===403);
+  check("CONTRACTS.unique",byQualified.size===403);
+  check("CONTRACTS.owners",new Set(all.map(d=>d.owner)).size===79);
+  for(const v of api.direct_interface_visibility){
+    const d=byQualified.get(v.qualified);
+    check("VISIBILITY."+v.qualified,!!d&&d.owner===v.owner&&d.namespace===v.namespace&&openNames.has(d.namespace)&&v.visible===true);
+  }
+  check("VISIBILITY.inventory",api.direct_interface_visibility.length===70);
+  for(const c of api.copied_private){
+    const d=byName.get(c.name),donor=parentByName.get(c.name);
+    check("COPY."+c.name+".donor",eq(c.donor,donor));
+    check("COPY."+c.name+".literal",d.declaration===donor.declaration&&c.literal_declaration===true);
+  }
+  check("COPY.count",api.copied_private.length===3);
+  const endpoint=byName.get("seventeen_high_eighteen_kappa_zero_twelve_eight_fifteen");
+  const oldEndpoint=parentByName.get("seventeen_high_eighteen_kappa_zero_twelve_eight_six_excluded");
+  check("ORIGINAL17.arity",endpoint.arity===17);
+  check("ORIGINAL17.binders",endpoint.binders===oldEndpoint.binders);
+  check("ORIGINAL17.parent_type_first",endpoint.type==="("+oldEndpoint.type+") ∧\n    SeventeenHighEighteenKappaZeroTwelveEightFifteenData L W P a r u v q h p g b");
+  check("ORIGINAL17.parent_application_once",(endpoint.body.match(/seventeen_high_eighteen_kappa_zero_twelve_eight_six_excluded/g)||[]).length===1);
+  check("ORIGINAL17.parent_retention",endpoint.body.includes("refine ⟨retained, ?_⟩"));
+  check("ORIGINAL17.same_count",endpoint.body.includes("supplied.2 count positive bounded walk eighteen"));
+  check("ORIGINAL17.full_guards",endpoint.body.includes("intro regularNine uOutZero vOutOne nextVFourteen kappaZero"));
+  check("ORIGINAL17.count_one",endpoint.body.includes("have exactEntry := known.2.2 countOne"));
+  check("ORIGINAL17.same_system",endpoint.body.includes("old.1.1.1 room"));
+  check("ORIGINAL17.same_accepted",endpoint.body.includes("have accepted : EightAcceptedIncoming L a b := old.1.1.2.2.1"));
+  check("ORIGINAL17.actual_A3",endpoint.body.includes("have aThree : a 3 = 12 := accepted.2.2.2.2.2.2.2"));
+  check("ORIGINAL17.actual_room",endpoint.body.includes("have lastA := incoming.1.1.2.2.1\n  have room := lastA.2.1"));
+  check("ORIGINAL17.before_once",(endpoint.body.match(/before \(i - 12\)/g)||[]).length===1);
+  check("ORIGINAL17.lower_before_query",endpoint.body.indexOf("have iThirteen")<endpoint.body.indexOf("have atY := before"));
+  check("ORIGINAL17.before_domain",endpoint.body.includes("have yBefore : i - 12 < k := by omega"));
+  check("ORIGINAL17.before_identity",endpoint.body.includes("have yIndex : 3 + (i - 12) = i + 2 * count - 11 := by omega"));
+  check("ORIGINAL17.actual_atY",endpoint.body.includes("rw [yIndex] at atY"));
+  const oldData=parentByName.get("SeventeenHighEighteenKappaZeroTwelveEightSixExcludedData");
+  let adapted=oldData.declaration;
+  for(const [a,b] of inv.data_substitutions)adapted=adapted.split(a).join(b);
+  const newData=byName.get("SeventeenHighEighteenKappaZeroTwelveEightFifteenData");
+  check("DATA.exact_two_name_adapter",adapted===newData.declaration);
+  let reversed=newData.declaration;
+  for(const [a,b] of [...inv.data_substitutions].reverse())reversed=reversed.split(b).join(a);
+  check("DATA.exact_inverse",reversed===oldData.declaration);
+  check("DATA.no_new_external_premises",api.scope.new_endpoint_premises===0&&supply.original17.new_endpoint_premises===0);
+  const rebuilt=inv.source_parts.map(p=>{
+    if(p.kind==="literal")return p.text;
+    const d=parentByName.get(p.name);if(!d)throw Error("inverse donor "+p.name);
+    if(p.kind==="parent_declaration")return d.declaration;
+    if(p.kind==="parent_field")return d[p.field];
+    if(p.kind==="parent_declaration_replace"){
+      let t=d.declaration;for(const [a,b] of p.replacements)t=t.split(a).join(b);return t;
+    }
+    throw Error("unknown inverse part "+p.kind);
+  }).join("");
+  check("INVERSE.whole_source",rebuilt===source);
+  const textsByGit=new Map(manifest.inputs.map(e=>[e.identity.git_blob,body(e.role)]));
+  function applyForward(t,spans){
+    for(const sp of [...spans].reverse()){
+      if(t.slice(sp.offset_utf16,sp.offset_utf16+sp.old.length)!==sp.old)throw Error("span source mismatch");
+      t=t.slice(0,sp.offset_utf16)+sp.new+t.slice(sp.offset_utf16+sp.old.length);
+    }return t;
+  }
+  function applyReverse(t,spans){
+    let delta=0;const shifted=spans.map(sp=>{const v={...sp,new_offset:sp.offset_utf16+delta};delta+=sp.new.length-sp.old.length;return v;});
+    for(const sp of shifted.reverse()){
+      if(t.slice(sp.new_offset,sp.new_offset+sp.new.length)!==sp.new)throw Error("inverse span mismatch");
+      t=t.slice(0,sp.new_offset)+sp.old+t.slice(sp.new_offset+sp.new.length);
+    }return t;
+  }
+  for(let n=0;n<inv.publication_stages.length;n++){
+    const stage=inv.publication_stages[n],a=textsByGit.get(stage.from.git_blob),b=textsByGit.get(stage.to.git_blob);
+    check("STAGE."+n+".forward",applyForward(a,stage.spans)===b);
+    check("STAGE."+n+".reverse",applyReverse(b,stage.spans)===a);
+    for(const d of fresh){
+      if(a.includes(d.header)){
+        check("STAGE."+n+".declaration."+d.name,P.apiDecl(a,d.name,stage.from.git_blob).declaration===d.declaration);
+      }
+    }
+  }
+  check("STAGE.count",inv.publication_stages.length===3);
+  check("CORRECTION.finding",eq(corr.finding,id("FINDING")));
+  for(const [role,expected] of [["source",79],["public",78],["full",78]]){
+    const ch=corr.changes[role],a=body("REJECTED_"+role.toUpperCase()),b=body(role.toUpperCase());
+    check("CORRECTION."+role+".old_identity",eq(ch.from,H.ident(a)));
+    check("CORRECTION."+role+".new_identity",eq(ch.to,H.ident(b)));
+    check("CORRECTION."+role+".sites",ch.site_count===expected&&ch.spans.length===expected);
+    check("CORRECTION."+role+".forward",applyForward(a,ch.spans)===b);
+    check("CORRECTION."+role+".reverse",applyReverse(b,ch.spans)===a);
+    check("CORRECTION."+role+".old_rejected",/^open\s+open\b/m.test(a));
+    check("CORRECTION."+role+".only_duplicate_keyword",a.replace(/^open open /gm,"open ")===b);
+  }
+  check("CORRECTION.no_math_edits",corr.all_eleven_mathematical_declarations_literal===true);
+  const rejectedApi=obj("REJECTED_API");
+  check("CORRECTION.inherited_unchanged",eq(api.used_contracts,rejectedApi.used_contracts));
+  check("CORRECTION.finding_status",finding.status==="REJECTED_SOURCE_PRELUDE");
+  check("CORRECTION.original_source_pin",finding.source.git_blob==="3812bc5742fa21e02d1829fe5f6cb0db7b87a8e0");
+  check("GENERATOR.selected_source",eq(gen.source,id("SOURCE")));
+  check("GENERATOR.public_whole",gen.public_prefix+gen.public_examples.map(x=>x.text).join("\n\n")+gen.public_suffix===pub);
+  check("GENERATOR.full_whole",gen.full_prefix+parentFull+gen.full_suffix===full);
+  check("GENERATOR.complete_commands",!/^open\s+open\b/m.test(gen.public_prefix+gen.full_suffix));
+  check("GENERATOR.command_owner",gen.public_prefix.includes("open "+ns+"\n"));
+  const publicDecls=fresh.filter(d=>!d.header.startsWith("private "));
+  check("PUBLIC.declaration_order",eq(gen.public_examples.map(e=>e.qualified),publicDecls.map(d=>d.qualified)));
+  for(let i=0;i<publicDecls.length;i++){
+    const d=publicDecls[i];check("PUBLIC.full_contract."+d.qualified,gen.public_examples[i].text===P.publicExample(d));
+  }
+  const publicBlocks=P.assertionBlocks(pub),parentBlocks=P.assertionBlocks(parentFull),fullBlocks=P.assertionBlocks(full);
+  for(let i=0;i<parentBlocks.length;i++)check("FULL.parent_assertion."+i,fullBlocks[i]===parentBlocks[i]);
+  for(let i=0;i<publicBlocks.length;i++)check("FULL.appended_assertion."+i,fullBlocks[parentBlocks.length+i]===publicBlocks[i]);
+  check("FULL.parent_assertion_count",parentBlocks.length===709);
+  check("FULL.no_extra_assertions",fullBlocks.length===parentBlocks.length+publicBlocks.length);
+  const pc=countAudit(pub),fc=countAudit(full);
+  const expectedPub={assertions:7,arguments:95,terminal:5,recursive:0,constructor:0,complete_bodies:5,leading_imports:1,late_imports:0,axiom_queries:7};
+  const expectedFull={assertions:716,arguments:8255,terminal:410,recursive:5,constructor:1,complete_bodies:416,leading_imports:117,late_imports:0,axiom_queries:1115};
+  for(const [k,v] of Object.entries(expectedPub))check("PUBLIC.count."+k,pc[k]===v);
+  for(const [k,v] of Object.entries(expectedFull))check("FULL.count."+k,fc[k]===v);
+  check("API.public_counts",eq(api.counts.public,[7,95,5]));
+  check("API.full_complete_counts",eq(api.counts.full,[716,8255,416]));
+  check("API.terminal_subset",api.counts.terminal_subset===410&&api.counts.recursive===5&&api.counts.constructor===1);
+  for(const d of publicDecls){
+    check("SOURCE.query."+d.qualified,source.includes("#print axioms "+d.qualified));
+    check("PUBLIC.query."+d.qualified,pub.includes("#print axioms "+d.qualified));
+  }
+  check("SOURCE.query_count",(P.scanLean(source).match(/^#print axioms /gm)||[]).length===7);
+  const prep=byName.get("actual_count_one_twelve_eight_fifteen_prepare"),
+    rawDecl=byName.get("actual_count_one_twelve_eight_fifteen_history"),
+    ent=byName.get("KappaZeroTwelveEightFifteenEntranceAt"),
+    result=byName.get("KappaZeroTwelveEightFifteenHistoryAt");
+  check("PREP.arity",prep.arity===19);
+  check("RAW.arity",rawDecl.arity===16);
+  check("RAW.same_original_entrance",rawDecl.binders.includes("(entrance : KappaZeroTwelveEightFifteenEntranceAt"));
+  check("RAW.actual_atY_required",rawDecl.binders.includes("(atY : GrowingCoupledNineAt W P q h p g (s - 11))"));
+  check("PREP.thirteen_before_z",prep.body.indexOf("have thirteen")<prep.body.indexOf("have rZ :="));
+  check("PREP.all_room_before_z",prep.body.indexOf("have zRoomW")<prep.body.indexOf("have rZ :="));
+  check("PREP.A3_not_thirteen",prep.body.includes("have notThirteen : s ≠ 13"));
+  check("PREP.A3_not_fourteen",prep.body.includes("have notFourteen : s ≠ 14"));
+  check("PREP.fifteen_internal",prep.body.includes("have fifteen : 15 ≤ s := by omega"));
+  check("PREP.both_A_y_quotients",prep.body.includes("rcases aYPrior with ⟨aYOrd, aYRef⟩"));
+  check("PREP.both_A_x_quotients",prep.body.includes("rcases aXPrior with ⟨aXOrd, aXRef⟩"));
+  check("RAW.previous_room_before_quotient",rawDecl.body.indexOf("have previousRoomA")<rawDecl.body.indexOf("have aPreviousPrior"));
+  check("RAW.x_positive_before_growing",rawDecl.body.indexOf("have xPositive")<rawDecl.body.indexOf("have aXForward"));
+  check("RAW.actual_H_cap",rawDecl.body.includes("have hYCap := hAdmissible.2.2.1 (s - 11) yRoomP"));
+  check("RAW.lower_seven",rawDecl.body.includes("have hYLower : 7 ≤ h (s - 11) := by omega"));
+  check("RAW.no_unverified_eight_bound",!rawDecl.body.includes("have hYLower : 8 ≤"));
+  check("RAW.same_upper",rawDecl.body.includes("have rXUpper : r (s - 12) ≤ a (s - 12) := by omega"));
+  check("RAW.same_lower",rawDecl.body.includes("have rXStrict : a (s - 12) < r (s - 12) := by omega"));
+  check("RAW.quotient_pair_used",rawDecl.body.includes("rcases aPreviousPrior with ⟨aPreviousOrd, aPreviousRef⟩"));
+  check("RAW.true_uv_supplier",rawDecl.body.includes("true_uv_at W u v q (s - 11) au av endU endV mapU mapV yRoomW"));
+  check("RESULT.entire_entrance_first",result.body.startsWith("KappaZeroTwelveEightFifteenEntranceAt"));
+  check("RESULT.actual_atY",result.body.includes("GrowingCoupledNineAt W P q h p g (s - 11)"));
+  check("RESULT.actual_trueUV",result.body.includes("TrueUVAt W u v q (s - 11)"));
+  check("RESULT.H11_P4",result.body.includes("h (s - 11) = 11 ∧ p (s - 11) = 4"));
+  check("RESULT.not_flat",result.body.includes("¬ FlatNineAt P h p g (s - 11)"));
+  check("RESULT.alphaA_unfixed",result.body.includes("carry a (s - 12) ≤ 1"));
+  check("RESULT.first_profile",result.body.includes("q (s - 11) = 5 ∧ r (s - 11) = 2 ∧\n      u (s - 11) = 5 ∧ v (s - 11) = 12"));
+  check("RESULT.second_profile",result.body.includes("q (s - 11) = 14 ∧ r (s - 11) = 3 ∧\n      u (s - 11) = 8 ∧ v (s - 11) = 17"));
+  check("RESULT.first_A",result.body.includes("a (s - 12) = 12 ∧ carry a (L - (s - 12)) = 1"));
+  check("RESULT.second_A",result.body.includes("a (s - 12) = 13 ∧ carry a (L - (s - 12)) = 1"));
+  check("SUPPLY.contract_count",supply.selected_contracts.length===27);
+  for(const d of supply.selected_contracts)check("SUPPLY.literal."+d.qualified,eq(d,byQualified.get(d.qualified)));
+  check("SUPPLY.original17",supply.original17.binders===endpoint.binders);
+  check("SUPPLY.whole_parent_type",supply.original17.whole_parent_type===oldEndpoint.type);
+  check("SUPPLY.original_before",supply.actual_suppliers.original_before==="before (i - 12) yBefore; 3+(i-12)=i+2*count-11");
+  check("SUPPLY.root_contribution",typeof supply.math_contributions.root==="string"&&supply.math_contributions.root.length>0);
+  check("ARGUMENT.topic_count",arg.topics.length===38);
+  for(const t of arg.topics)check("ARGUMENT.anchor."+t.topic,Number.isInteger(t.source_offset_utf16)&&source.slice(t.source_offset_utf16,t.source_offset_utf16+t.needle.length)===t.needle);
+  check("HISTORY.original_source_preserved",history.prelude_defect.rejected_artifacts.source.git_blob===id("REJECTED_SOURCE").git_blob);
+  check("HISTORY.no_math_changes",history.mathematical_changes===0);
+  check("HISTORY.runtime_reset",history.interruption_events.some(e=>e.result.includes("runtime replaced")));
+  check("HISTORY.provisional_bound",history.provisional_bound_qualification.includes("selected source uses the sufficient actual growing-Q lower bound7"));
+  const parentDecision=obj("PARENT_PEER_DECISION"),parentReceipt=obj("PARENT_PEER_RECEIPT");
+  check("PARENT.peer_selected_source",eq(parentDecision.source,id("PARENT_SOURCE")));
+  check("PARENT.peer_status",parentDecision.status==="PASS_SOURCE_API_SCOPE_ONLY_UNCOMPILED");
+  check("PARENT.peer_counts",eq(parentDecision.checks,[201,201]));
+  check("PARENT.peer_receipt_decision",eq(parentReceipt.decision,id("PARENT_PEER_DECISION")));
+  check("PARENT.peer_receipt_complete",parentReceipt.complete.git_blob===api.parent.peer_complete);
+  check("PARENT.peer_binding",eq(api.parent.peer_decision,id("PARENT_PEER_DECISION"))&&eq(api.parent.peer_receipt,id("PARENT_PEER_RECEIPT")));
+  for(const [name,x] of [["API",api],["INVERSE",inv],["SUPPLY",supply],["ARGUMENT",arg],["HISTORY",history],["CORRECTION",corr],["PARENT_PEER_DECISION",parentDecision]]){
+    for(const k of ["native","lean","host","provider","ref","enumeration"])
+      check("EXECUTION."+name+"."+k,Object.prototype.hasOwnProperty.call(x.execution||{},k)&&x.execution[k]===0);
+  }
+  const passed=checks.filter(c=>c.pass).length;
+  return {schema:"p196-qw8-qz15-author-report-v1",status:passed===checks.length?"PASS_SOURCE_DATA_ONLY_UNCOMPILED":"FAIL_SOURCE_DATA_CHECKS",source:id("SOURCE"),public:id("PUBLIC"),full:id("FULL"),api:id("API"),checker:id("CHECKER"),manifest:id("MANIFEST"),total:checks.length,passed,failed:checks.length-passed,findings:checks.filter(c=>!c.pass),counts:{fresh:11,inherited:392,total_contracts:403,owners:79,public:pc,full:fc,argument_topics:38},qualification:"Exact text, identities, whole contracts, audit equations and source anchors only. No Lean elaboration, tactic execution, kernel proof, native acceptance or original196 occurrence claim.",execution:{native:0,lean:0,host:0,provider:0,ref:0,enumeration:0,branch:0},checks};
+};
