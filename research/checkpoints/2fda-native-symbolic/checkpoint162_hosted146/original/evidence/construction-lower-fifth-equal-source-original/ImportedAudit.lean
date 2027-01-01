@@ -1,0 +1,128 @@
+import P196.Actual196FirstGrowingFifteenSelectedEqualSource
+
+set_option autoImplicit false
+set_option pp.deepTerms true
+set_option pp.maxSteps 1000000
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization Agent124.FastPred
+open SevenColumn (OverflowTail NoOverflow)
+open Actual196FourteenSourceEighteenZeroReturn
+open Actual196BSecondNongrowingRootOneGrowingRestriction
+open Actual196BSecondNongrowingRootOneNongrowingUniqueness
+open Actual196NineOneThirteenTwelveFourSixObstruction
+open Actual196SixThirteenNineSevenSelectedSeventh
+open SevenColumnProjection
+open Actual196FirstGrowingFifteenTwoMapCoupling
+open Actual196FirstGrowingFifteenHeadEighteenNextPorts
+open Actual196FirstGrowingFifteenHeadEighteenIncoming
+open Actual196FirstGrowingFifteenEThreePortsCoupling
+open Actual196FirstGrowingFifteenEThreeNinthCoupling
+open Actual196FirstGrowingFifteenEThreeEightActual
+open Actual196FirstGrowingFifteenEThreeEightFollowingCoupling
+open Actual196FirstGrowingFifteenEThreeEightFollowingSuccessor
+open Actual196FirstGrowingFifteenEThreeEightFollowingActual
+open Actual196FirstGrowingFifteenEThreeEightNineExclusionActual
+open Actual196FirstGrowingFifteenEThreeEightTwelveIncomingCoupling
+open Actual196FirstGrowingFifteenEThreeTwelveFivePortsActual
+open Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhCoupling
+open Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhActual
+open Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamCoupling
+open Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamActual
+open Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationCoupling
+open Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationActual
+open Actual196FirstGrowingFifteenSelectedSeventhAncestor
+open Actual196C2BOneJZeroCaseOneGrowingHistory
+open Actual196C2BOneJZeroFirstGrowingEighthCoupling
+open Actual196C2BOneJZeroFirstGrowingEighthActual
+open Actual196C2BOneJZeroPositiveEarlierActual
+open Actual196FirstGrowingFifteenIncomingHistory
+open Actual196FirstGrowingFifteenOriginalAttachment
+open Actual196FirstGrowingFifteenETwoOriginalAttachment
+open Actual196FirstGrowingFifteenETwoHeadTailOriginal
+open Actual196FirstGrowingFifteenETwoTenthOriginal
+open Actual196FirstGrowingFifteenRemainingCoupling
+open Actual196FirstGrowingFifteenRemainingOriginal
+open Actual196FirstGrowingFifteenEThreePortsActual
+open Actual196FirstGrowingFifteenEThreePortsOriginal
+open Actual196FirstGrowingFifteenEThreeNinthActual
+open Actual196FirstGrowingFifteenEThreeNinthOriginal
+open Actual196FirstGrowingFifteenEThreeSevenActual
+open Actual196FirstGrowingFifteenEThreeSevenOriginal
+open Actual196FirstGrowingFifteenEThreeEightOriginal
+open Actual196FirstGrowingFifteenEThreeEightFollowingOriginal
+open Actual196FirstGrowingFifteenEThreeEightNineExclusionOriginal
+open Actual196FirstGrowingFifteenEThreeEightTwelveIncomingActual
+open Actual196FirstGrowingFifteenEThreeEightTwelveIncomingOriginal
+open Actual196FirstGrowingFifteenEThreeTwelvePositiveActual
+open Actual196FirstGrowingFifteenEThreeTwelvePositiveOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFivePortsOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationOriginal
+open Actual196FirstGrowingFifteenSelectedSeventhActual
+open Actual196SixThirteenEightTwelveSmallSeventhObstruction
+open Actual196FirstGrowingFifteenSelectedSeventhAncestor
+open Actual196FirstGrowingFifteenSelectedSeventhActual
+open Actual196FirstGrowingFifteenSelectedSeventhOriginal
+open Actual196TwelveTwelveUpperFifthThirdOneAncestry
+open Actual196FirstGrowingFifteenSelectedUpperFifth
+open Actual196SixThirteenFourEvenLowerBitIncoming
+open Actual196FirstGrowingFifteenSelectedThreeFamily
+open Actual196TwelveTwelveLowerBitUpperFifthAncestry
+open Actual196FirstGrowingFifteenSelectedLowerBit
+open Actual196FirstGrowingFifteenSelectedUpperFifthThirdOne
+open Actual196FifteenZeroSixteenSixNineObstruction
+
+open Actual196FirstGrowingFifteenSelectedLowerFifth
+open Actual196TwelveTwelveLowerFifthSixthBound
+
+open Actual196FirstGrowingFifteenSelectedLowerSixth
+open Actual196TwelveTwelveLowerFifthEqualSourceAncestry
+
+open Actual196FirstGrowingFifteenSelectedEqualSource
+
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_four_fifth_even_equal_source_actual
+#print axioms Actual196FirstGrowingFifteenSelectedEqualSource.refine_four_fifth_even_equal_source_actual
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_selected_seventh_equal_source_ancestors
+#print axioms Actual196FirstGrowingFifteenSelectedEqualSource.refine_selected_seventh_equal_source_ancestors
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_fifteen_selected_equal_source_actual
+#print axioms Actual196FirstGrowingFifteenSelectedEqualSource.refine_fifteen_selected_equal_source_actual
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_first_growing_fifteen_selected_equal_source
+#print axioms Actual196FirstGrowingFifteenSelectedEqualSource.refine_first_growing_fifteen_selected_equal_source
+
+example
+    (t L b : Nat) (d : Nat → Nat)
+    (old : FourFifthEvenLowerSixthActualHistory t L b d) :
+    FourFifthEvenEqualSourceActualHistory t L b d :=
+  Actual196FirstGrowingFifteenSelectedEqualSource.refine_four_fifth_even_equal_source_actual
+    t L b d old
+
+example
+    (t L n : Nat) (r : Nat → Nat)
+    (old : SelectedSeventhLowerSixthActualAncestors t L n r) :
+    SelectedSeventhEqualSourceActualAncestors t L n r :=
+  Actual196FirstGrowingFifteenSelectedEqualSource.refine_selected_seventh_equal_source_ancestors
+    t L n r old
+
+example
+    (t tI L N M V K0 W0 v : Nat) (i h g f e a p c s : Nat → Nat)
+    (old : FifteenSelectedLowerSixthActualHistory
+      t tI L N M V K0 W0 v i h g f e a p c s) :
+    FifteenSelectedEqualSourceActualHistory
+      t tI L N M V K0 W0 v i h g f e a p c s :=
+  Actual196FirstGrowingFifteenSelectedEqualSource.refine_fifteen_selected_equal_source_actual
+    t tI L N M V K0 W0 v i h g f e a p c s old
+
+example
+    (t L N M V v : Nat) (e a p c : Nat → Nat)
+    (old : FirstGrowingFifteenSelectedLowerSixthHistory t L N M V v e a p c) :
+    FirstGrowingFifteenSelectedEqualSourceHistory t L N M V v e a p c :=
+  Actual196FirstGrowingFifteenSelectedEqualSource.refine_first_growing_fifteen_selected_equal_source
+    t L N M V v e a p c old
+
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_four_fifth_even_equal_source_actual
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_selected_seventh_equal_source_ancestors
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_fifteen_selected_equal_source_actual
+#check @Actual196FirstGrowingFifteenSelectedEqualSource.refine_first_growing_fifteen_selected_equal_source
