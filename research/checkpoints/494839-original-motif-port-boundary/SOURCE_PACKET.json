@@ -1,0 +1,162 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_PORT_BOUNDARY_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_OUTSIDE_SELECTED_NATIVE15",
+  "subject": {
+    "module": "P196.OriginalMotifPortBoundary",
+    "namespace": "P196.OriginalMotifPortBoundary",
+    "source": {
+      "git_blob": "f148d122b3e6f948a130848653384ee8a203a3a4",
+      "bytes": 5413,
+      "sha256": "f50556b03e6d021fc23fce49c65fe6a873d90acaa8dfdadb4935eb8f3f6e66d1"
+    },
+    "driver": {
+      "git_blob": "17028e080614a53e3653c8a2afddfcd2cffad0f1",
+      "bytes": 1639,
+      "sha256": "f8adf6ce554c688064279904f2510636ffa4d0558a34171b9361f62187a102af"
+    }
+  },
+  "source_utf8": "import P196.OriginalMotifCarryBudget\n\n/-!\nOriginal nonempty motif loops determine their boundary port from the\nactual first/last coefficients and two actual binary carries. In the\nabsence of a boundary coefficient 9 those carries are fixed by the\nthreshold 10. The overflow delay remains tied to the last coefficient.\n\nOnly the public original PairPath realization and admitted carry bounds\nare reused. No scalar motif, returned cycle, prescribed clock, actual196\nattachment, or gain-mass residue vanishing is assumed.\nSOURCE_ONLY_UNCOMPILED, separate from the selected Native15 sources.\n-/\nnamespace P196.OriginalMotifPortBoundary\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPortBalance (portDelay)\nopen P196.OriginalMotifCarryBudget\n  (path_charge_budget transition_charge_bounds)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The same complete original loop supplies both interior carry bits.\nNo scalar matching condition is substituted for the first/last letters. -/\ntheorem motif_port_boundary_bits {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []) :\n    ∃ u v : Nat,\n      u ≤ 1 ∧ v ≤ 1 ∧\n      a.motif.getD 0 0 ≤ 18 ∧\n      a.motif.getD (a.motif.length - 1) 0 ≤ 18 ∧\n      e.port.low = (a.motif.getD (a.motif.length - 1) 0 + u) / 10 ∧\n      e.port.high = (a.motif.getD 0 0 + v) / 10 ∧\n      portDelay e.port =\n        if e.port.overflow = 0 then 0\n        else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 := by\n  obtain ⟨C, hmass, hmin, hmax, hportLow⟩ :=\n    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)\n  obtain ⟨tr, hzero, hend, hstep, houtput⟩ :=\n    PairPath.realization e.loop\n  have hlen : 0 < a.motif.length := List.length_pos_iff.mpr hne\n  have hlow : ∀ i, i ≤ a.motif.length → (tr i).low ≤ 1 := by\n    intro i\n    induction i with\n    | zero =>\n      intro _\n      rw [hzero]\n      exact hportLow\n    | succ i ih =>\n      intro hi\n      exact (transition_charge_bounds (hstep i (by omega))\n        (ih (by omega))).2.2.1\n  have hfirst : Transition e.port (a.motif.getD 0 0) (tr 1) := by\n    have h := hstep 0 (by omega)\n    rw [hzero] at h\n    exact h\n  have hlastIndex : a.motif.length - 1 + 1 = a.motif.length := by omega\n  have hlast :\n      Transition (tr (a.motif.length - 1))\n        (a.motif.getD (a.motif.length - 1) 0) e.port := by\n    have h := hstep (a.motif.length - 1) (by omega)\n    rw [hlastIndex, hend] at h\n    exact h\n  have hLow := congrArg State.low hlast.2.2.2.2\n  change e.port.low =\n    (a.motif.getD (a.motif.length - 1) 0 +\n      (tr (a.motif.length - 1)).low) / 10 at hLow\n  have hHigh : e.port.high =\n      (a.motif.getD 0 0 + (tr 1).high) / 10 :=\n    hfirst.2.2.2.1.symm\n  have hOverflow := congrArg State.overflow hlast.2.2.2.2\n  change e.port.overflow = (tr (a.motif.length - 1)).overflow at hOverflow\n  have hDelay := congrArg State.delay hlast.2.2.2.2\n  change e.port.delay =\n    (if (tr (a.motif.length - 1)).overflow = 0 then -1\n      else Int.ofNat ((a.motif.getD (a.motif.length - 1) 0 +\n        e.port.high) % 10)) at hDelay\n  rw [← hOverflow] at hDelay\n  have hDelayNat : portDelay e.port =\n      if e.port.overflow = 0 then 0\n      else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 := by\n    by_cases ho : e.port.overflow = 0\n    · simp only [portDelay, if_pos ho]\n    · simpa only [portDelay, if_neg ho, hDelay] using\n        (show (Int.ofNat ((a.motif.getD (a.motif.length - 1) 0 +\n          e.port.high) % 10)).toNat =\n            (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 from rfl)\n  exact ⟨(tr (a.motif.length - 1)).low, (tr 1).high,\n    hlow (a.motif.length - 1) (by omega), hfirst.2.2.1,\n    hfirst.1, hlast.1, hLow, hHigh, hDelayNat⟩\n\n/-- Boundary coefficient 9 is the precise unresolved carry case.\nFor every other original boundary coefficient the complete port values\nare fixed, while the original overflow flag remains explicit. -/\ntheorem motif_port_no_nine_boundaries {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ [])\n    (hfirst : a.motif.getD 0 0 ≠ 9)\n    (hlast : a.motif.getD (a.motif.length - 1) 0 ≠ 9) :\n    e.port.low =\n        (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) ∧\n      e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) ∧\n      portDelay e.port =\n        (if e.port.overflow = 0 then 0\n          else (a.motif.getD (a.motif.length - 1) 0 +\n            (if 10 ≤ a.motif.getD 0 0 then 1 else 0)) % 10) := by\n  obtain ⟨u, v, hu, hv, hfBound, hlBound, hLow, hHigh, hDelay⟩ :=\n    motif_port_boundary_bits e hne\n  have hl : e.port.low =\n      (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) := by\n    rw [hLow]\n    by_cases h : 10 ≤ a.motif.getD (a.motif.length - 1) 0\n    · simp only [if_pos h]\n      omega\n    · simp only [if_neg h]\n      omega\n  have hh : e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) := by\n    rw [hHigh]\n    by_cases h : 10 ≤ a.motif.getD 0 0\n    · simp only [if_pos h]\n      omega\n    · simp only [if_neg h]\n      omega\n  refine ⟨hl, hh, ?_⟩\n  simpa only [hh] using hDelay\n\n#print axioms P196.OriginalMotifPortBoundary.motif_port_boundary_bits\n#print axioms P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries\n\nend P196.OriginalMotifPortBoundary\n",
+  "driver_utf8": "import P196.OriginalMotifPortBoundary\n\n/-! Complete original port-boundary imported public theorem types. -/\nnamespace OriginalMotifPortBoundaryImportedPublicTypes\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPortBalance (portDelay)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []),\n    ∃ u v : Nat,\n      u ≤ 1 ∧ v ≤ 1 ∧\n      a.motif.getD 0 0 ≤ 18 ∧\n      a.motif.getD (a.motif.length - 1) 0 ≤ 18 ∧\n      e.port.low = (a.motif.getD (a.motif.length - 1) 0 + u) / 10 ∧\n      e.port.high = (a.motif.getD 0 0 + v) / 10 ∧\n      portDelay e.port =\n        if e.port.overflow = 0 then 0\n        else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 :=\n  @P196.OriginalMotifPortBoundary.motif_port_boundary_bits\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ [])\n    (hfirst : a.motif.getD 0 0 ≠ 9)\n    (hlast : a.motif.getD (a.motif.length - 1) 0 ≠ 9),\n    e.port.low =\n        (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) ∧\n      e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) ∧\n      portDelay e.port =\n        (if e.port.overflow = 0 then 0\n          else (a.motif.getD (a.motif.length - 1) 0 +\n            (if 10 ≤ a.motif.getD 0 0 then 1 else 0)) % 10) :=\n  @P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries\n\n#print axioms P196.OriginalMotifPortBoundary.motif_port_boundary_bits\n#print axioms P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries\n\nend OriginalMotifPortBoundaryImportedPublicTypes\n",
+  "complete_addition": {
+    "git_blob": "efa7b93d722a1e52f734126ba14760b14e61db51",
+    "bytes": 23325,
+    "sha256": "9fbd612427d3b4211fa59c7008934ccdff339fb10b280b7e95a3d80ed37d92e2"
+  },
+  "declarations": {
+    "git_blob": "912ac1a2940e36582e275d257216d8675ebd19f4",
+    "bytes": 7727,
+    "sha256": "fc7089a7d60bffe7c8c84095dc7b6da5de0b8ae107d39da956cdaa1151456de5"
+  },
+  "public_type_document": {
+    "git_blob": "a1631b150e037a755b56976fdfab03ec5e2ab6cd",
+    "bytes": 8673,
+    "sha256": "38732f39b41114e1b6faff9c90a20b4bcebc1b99404c74c30b6b50585cf0e31e"
+  },
+  "public_types": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifPortBoundary",
+      "qualified_name": "P196.OriginalMotifPortBoundary.motif_port_boundary_bits",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "f148d122b3e6f948a130848653384ee8a203a3a4",
+        "bytes": 5413,
+        "sha256": "f50556b03e6d021fc23fce49c65fe6a873d90acaa8dfdadb4935eb8f3f6e66d1"
+      },
+      "driver": {
+        "git_blob": "17028e080614a53e3653c8a2afddfcd2cffad0f1",
+        "bytes": 1639,
+        "sha256": "f8adf6ce554c688064279904f2510636ffa4d0558a34171b9361f62187a102af"
+      },
+      "full_source_header": "theorem motif_port_boundary_bits {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []) :\n    ∃ u v : Nat,\n      u ≤ 1 ∧ v ≤ 1 ∧\n      a.motif.getD 0 0 ≤ 18 ∧\n      a.motif.getD (a.motif.length - 1) 0 ≤ 18 ∧\n      e.port.low = (a.motif.getD (a.motif.length - 1) 0 + u) / 10 ∧\n      e.port.high = (a.motif.getD 0 0 + v) / 10 ∧\n      portDelay e.port =\n        if e.port.overflow = 0 then 0\n        else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10",
+      "full_public_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []),\n    ∃ u v : Nat,\n      u ≤ 1 ∧ v ≤ 1 ∧\n      a.motif.getD 0 0 ≤ 18 ∧\n      a.motif.getD (a.motif.length - 1) 0 ≤ 18 ∧\n      e.port.low = (a.motif.getD (a.motif.length - 1) 0 + u) / 10 ∧\n      e.port.high = (a.motif.getD 0 0 + v) / 10 ∧\n      portDelay e.port =\n        if e.port.overflow = 0 then 0\n        else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10",
+      "full_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []),\n    ∃ u v : Nat,\n      u ≤ 1 ∧ v ≤ 1 ∧\n      a.motif.getD 0 0 ≤ 18 ∧\n      a.motif.getD (a.motif.length - 1) 0 ≤ 18 ∧\n      e.port.low = (a.motif.getD (a.motif.length - 1) 0 + u) / 10 ∧\n      e.port.high = (a.motif.getD 0 0 + v) / 10 ∧\n      portDelay e.port =\n        if e.port.overflow = 0 then 0\n        else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 :=\n  @P196.OriginalMotifPortBoundary.motif_port_boundary_bits",
+      "source_start_utf16": 1128,
+      "source_end_utf16": 3815,
+      "driver_start_utf16": 338,
+      "driver_end_utf16": 840,
+      "header_identity": {
+        "git_blob": "35b92cd30a5f3ea90e2a7b9b4fff57b8c5254b6c",
+        "bytes": 486,
+        "sha256": "9e63b4475b3f35d34656969a35815fd3c18c99b19f2560567fb56fa43750c66a"
+      },
+      "type_identity": {
+        "git_blob": "34addea4c82d623566e8fef9d13000d35d927be9",
+        "bytes": 456,
+        "sha256": "cb25c046ba400ca943ea3916ffc5ccd1b9c11970b041e553d43e1d0f30f886ee"
+      },
+      "example_identity": {
+        "git_blob": "be71589cf3d9bac730e894900107e902cf3b8eb1",
+        "bytes": 528,
+        "sha256": "11bad9fd425437b247b1a66d3e655546dd6329c52894eba8d793d56fed901be5"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifPortBoundary.motif_port_boundary_bits"
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifPortBoundary",
+      "qualified_name": "P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "f148d122b3e6f948a130848653384ee8a203a3a4",
+        "bytes": 5413,
+        "sha256": "f50556b03e6d021fc23fce49c65fe6a873d90acaa8dfdadb4935eb8f3f6e66d1"
+      },
+      "driver": {
+        "git_blob": "17028e080614a53e3653c8a2afddfcd2cffad0f1",
+        "bytes": 1639,
+        "sha256": "f8adf6ce554c688064279904f2510636ffa4d0558a34171b9361f62187a102af"
+      },
+      "full_source_header": "theorem motif_port_no_nine_boundaries {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ [])\n    (hfirst : a.motif.getD 0 0 ≠ 9)\n    (hlast : a.motif.getD (a.motif.length - 1) 0 ≠ 9) :\n    e.port.low =\n        (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) ∧\n      e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) ∧\n      portDelay e.port =\n        (if e.port.overflow = 0 then 0\n          else (a.motif.getD (a.motif.length - 1) 0 +\n            (if 10 ≤ a.motif.getD 0 0 then 1 else 0)) % 10)",
+      "full_public_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ [])\n    (hfirst : a.motif.getD 0 0 ≠ 9)\n    (hlast : a.motif.getD (a.motif.length - 1) 0 ≠ 9),\n    e.port.low =\n        (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) ∧\n      e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) ∧\n      portDelay e.port =\n        (if e.port.overflow = 0 then 0\n          else (a.motif.getD (a.motif.length - 1) 0 +\n            (if 10 ≤ a.motif.getD 0 0 then 1 else 0)) % 10)",
+      "full_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ [])\n    (hfirst : a.motif.getD 0 0 ≠ 9)\n    (hlast : a.motif.getD (a.motif.length - 1) 0 ≠ 9),\n    e.port.low =\n        (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) ∧\n      e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) ∧\n      portDelay e.port =\n        (if e.port.overflow = 0 then 0\n          else (a.motif.getD (a.motif.length - 1) 0 +\n            (if 10 ≤ a.motif.getD 0 0 then 1 else 0)) % 10) :=\n  @P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries",
+      "source_start_utf16": 4018,
+      "source_end_utf16": 5146,
+      "driver_start_utf16": 842,
+      "driver_end_utf16": 1398,
+      "header_identity": {
+        "git_blob": "a81369ad4a262bad01475f5eac8ad175156e8b06",
+        "bytes": 532,
+        "sha256": "4c8bcc6068eb6ca73bac54a04304fd01069c80982aa5c8b1f76d63dd54c68186"
+      },
+      "type_identity": {
+        "git_blob": "be61f5669203bf0d11d3b54645e77b07759e4efb",
+        "bytes": 497,
+        "sha256": "e167563ad9626186f68868d2ccde759a8b59f1f7680bf456f467c737fc9f57d6"
+      },
+      "example_identity": {
+        "git_blob": "f045b12cbee224da34e38c666742e05e0c54dc00",
+        "bytes": 574,
+        "sha256": "3646e8b77d339e7f6b22540681ac530e00bc5af80894c77963f1281e104379b6"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries"
+    }
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifPortBoundary.motif_port_boundary_bits",
+    "P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries"
+  ],
+  "counts": {
+    "own_declarations": 2,
+    "private_declarations": 0,
+    "public_types": 2,
+    "ordered_audits": 2
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+      "bytes": 601578,
+      "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+    },
+    "context": {
+      "git_blob": "59c3433c228ef3189045e495fbf09b591226d4e4",
+      "bytes": 52494,
+      "sha256": "f77ae5a72d1b2df49b34c42f3f09687651362b048a1d7ac6d71e64d354cf61bd"
+    },
+    "adoption": {
+      "git_blob": "949d77e07829870c0c1cea6b2bb04f38d3c42f44",
+      "bytes": 47200,
+      "sha256": "9bb0fe75f047f21b54b22c57c77eec484695abdc3c08ca3db2a6f6a636820a0d"
+    },
+    "ratification": {
+      "git_blob": "16407afd277d44d6d1ab551dc8ec6ad644656d25",
+      "bytes": 3757,
+      "sha256": "54fc17d6cb703b5304cbcd1eff4186d385869ea591a90857d90cc4a6182be962"
+    },
+    "historical135": {
+      "git_blob": "4e2aa503655b6b81a33223e408b830e302e16748",
+      "bytes": 583135,
+      "sha256": "51ff3f87bc7b0d485304bd2686365139b9e609aedcc8381b08869992315a6fc3"
+    }
+  },
+  "reuse": "Public PairPath.realization, path_charge_budget and transition_charge_bounds only; original initial/nextState/Transition/portDelay are retained. No private supplier proof copied, scalar-table replay or full-cycle congruence wrapper.",
+  "scope": "The first and last coefficients of the SAME actual nonempty MotifEdge loop bound its original port values via actual interior carry bits. If both boundary coefficients are not9, the carry thresholds become exact. Neither endpoint asserts a returned cycle, actual196 occurrence or gain-mass residue vanishing.",
+  "ownership_comment": 8284918547,
+  "execution": {
+    "source_compiler_invocations": 0,
+    "driver_invocations": 0,
+    "provider_recompilations": 0,
+    "original_endpoint_requests": 0,
+    "ref_mutations": 0
+  }
+}
