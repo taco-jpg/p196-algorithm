@@ -1,0 +1,5 @@
+# Actual914103 sixth-column continuation
+
+SOURCE_ONLY_UNCOMPILED. The full actual proof and imported audit are now written. For actual[9,14,10,3,10-u,9+u],u<2, the SAME earlier rows are [4,17,4,11,14,14-10u], [2,8,12,5,7,7-5u], [1,4,6,2,13,13-3u], then [10,3+9b,12,9,3,9-2u+9v] withv<=u andu0=>n1. The first three edges are nongrowing; the last is growing. Entire original817a history is retained first; all four canonical clocks, widths, full maps, source words, and physical low/high cuts are returned on the same tuple. The discarded third growing mode would emit a fifth cell at least9, contradicting the forced target7.
+
+Four Lean scalar lemmas accompany the actual proof. Their11 bounded models are checked by the author as finite arithmetic diagnostics, not as theorem verification. Source peer is pending. The817a parent has distinct409 review but remains uncompiled; the original accepted Foundation is its only project provider. The prior incomplete draft is preserved at9f3ec4605d854be5e359d408d4d1d20a612cf3e7. Both terminal b values, permitted v/n values, fourth12/fifth10 branch, and P196 remain open.
