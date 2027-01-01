@@ -27,3 +27,14 @@ For a=0 and empty list, one canonical decimal realization is 5494500, whose actu
 goes by one original G step to exactly the source of the F bridge above. Equivalently: alternating singleton raw 14/4 markers with arbitrary positive q9 gaps. Both endpoints are safe by genuine high witness. The physical incoming/outgoing Opp carry states, first cells of each gap, and actual even terminal are checked. Exact source blob af1ac0d878d5626b275d69a3f375256295c6867e; independent root strict Lean 4.19 and official kernel replay PASS3, propext only.
 
 Thus any actual return into the singleton family or directly into the alternating-doubleton guard-5 family yields a further genuine path to the sparse guard-10 factor. The return into these families from guard 7 remains unproved.
+
+## Alternate three-clock GFG ancestor of sparse guard 7
+
+The original physical chain in `AlternatingSeventeenToSeven.lean` is valid for every a≥1 and arbitrary independent gap parameters in a finite list xs:
+
+- Odd source: `[17,9] 9^a ∏([4,9]9^u[14,9]9^v) [1]`, c=18.
+- G: `[8,7] 9^a ∏([14,14]9^u[4,4]9^v) [11,10]`, true even.
+- F: `[16,15] 9^(a+Σ(4+u+v)) [3,2]`, true even.
+- G: `[7,13,5] 9^(a−1+Σ(4+u+v)) [13,5]`, c=4.
+
+Every row has a strict original high witness other than 11, including when xs is empty. The source imports the unchanged SingletonRelay only. Exact blob 055d3ed2e84b98cb7c40bb3d1332ee500befc790, native strict Lean 4.19.0 and independent root strict + official kernel PASS8; only propext. This is a new genuine common-target family for the guard-7 trajectory; the existence of a regenerative return or a width-decreasing recursive ancestor selection has not been proved.
