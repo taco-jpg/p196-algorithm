@@ -1,0 +1,2041 @@
+#!/usr/bin/env python3
+"""Copy155 existing qualified Lean4.19 providers; verify only the manifest-selected frozen source and full-type pairs."""
+import base64, hashlib, json, os, re, resource, shutil, signal
+import subprocess, sys, tarfile, time, traceback, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+REPO="taco-jpg/p196-algorithm"
+WORKFLOW_PATH=".github/workflows/research-494839-finite196-native20-once.yml"
+CHECKPOINT_ROOT="research/checkpoints/494839-finite196-native20"
+ACTIVATION_PATH=CHECKPOINT_ROOT+"/ACTIVATE.json"
+MANIFEST_PIN={"git_blob":"53ac0713d42e50590440c03946586f588b0ed7e2","bytes":88830,"sha256":"ad90bb2f26db6cdef2ea4fa802ba88adaad9849037a1555f9931ba5a4b53b92e"}
+EXPECTED_COUNTS={"copied_providers":155,"copied_object_bytes":82804432,"new_sources":3,"source_bytes":17651,"drivers":3,"driver_bytes":3881,"public_types":7,"ordered_audits":7}
+CURRENT_CONSUMED_COUNT=1069
+EXPECTED_RUNTIME=json.loads(r"""{"hydration_pin":{"git_blob":"d1e8b150e4cf3bdb5ca39f7c4f0e07c1025d2aba","bytes":1367,"sha256":"51ceb93ebbdd9b9362a0b2d47d30c9e21f89e8f44a94de5ae03c87d9869c4f2a"},"original_result_pin":{"git_blob":"770e671f24a4684ec3a45cb271126d7339249a75","bytes":12685,"sha256":"dad2967eeb63c15bde943fe309cc19781e9f6df2b4790840d19d468471688174"},"version":"Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)","archive":{"bytes":343842845,"filename":"OFFICIAL_LEAN_4_19_0.tar.zst","sha256":"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe","source":"same single official release download"},"official_asset_id":250981932,"official_url":"https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst","executable":{"bytes":8880,"sha256":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023","git_blob":"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d"},"stdlib":"Supplied by the exact official archive; no external package build is required by this selected import cone."}""")
+OFFICIAL_SDK_MODULES=("Std","Lean","Lean.Elab.Tactic.Omega")
+OUT=Path(os.environ["RUNNER_TEMP"])/("p196-finite196-native20-"+os.environ["GITHUB_RUN_ID"])
+INPUTS=OUT.parent/("finite196-native20-inputs-"+os.environ["GITHUB_RUN_ID"])
+TOKEN=os.environ.get("GITHUB_TOKEN","")
+BLOB_CACHE={}
+EMITTED_CLOUD_FILES=set()
+TRANSPORT_EVENT_COUNT=0
+CURRENT_MANIFEST=None
+CURRENT_ACTIVATION=None
+PUBLICATION_COUNTS={"blob_creates":0,"tree_creates":0}
+
+def require(value,message):
+    if not value: raise RuntimeError(message)
+
+def sha(data): return hashlib.sha256(data).hexdigest()
+
+def blobsha(data): return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+
+def check(data,pin,label):
+    require(len(data)==pin["bytes"] and sha(data)==pin["sha256"],label+": size/SHA256")
+    if pin.get("git_blob"): require(blobsha(data)==pin["git_blob"],label+": Git blob")
+    return data
+
+def save(path,obj):
+    with path.open("x",encoding="utf-8") as f:
+        json.dump(obj,f,indent=2,sort_keys=True);f.write("\n");f.flush();os.fsync(f.fileno())
+
+def strings(x):
+    if isinstance(x,str): yield x
+    elif isinstance(x,list):
+        for v in x: yield from strings(v)
+    elif isinstance(x,dict):
+        for v in x.values(): yield from strings(v)
+
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        if not newurl.startswith("https://"): raise RuntimeError("HTTPS redirect required")
+        nxt=super().redirect_request(req,fp,code,msg,headers,newurl)
+        if nxt is not None: nxt.remove_header("Authorization")
+        return nxt
+
+def transport_event(kind,fields):
+    global TRANSPORT_EVENT_COUNT
+    TRANSPORT_EVENT_COUNT+=1
+    record={"schema":"P196_TRANSPORT_EVENT_V1","kind":kind,
+            "automatic_retry":False,**fields}
+    print("P196_TRANSPORT_EVENT "+json.dumps(record,sort_keys=True),flush=True)
+    try:
+        folder=OUT/"transport"
+        folder.mkdir(exist_ok=True)
+        save(folder/("event_%06d.json"%TRANSPORT_EVENT_COUNT),record)
+    except OSError:
+        print("P196_TRANSPORT_EVENT_FILE_UNAVAILABLE",flush=True)
+
+def request(url,auth=False):
+    require(url.startswith("https://"),"HTTPS required")
+    headers={"User-Agent":"p196-native311-reviewed","Accept":"application/vnd.github+json"}
+    if auth:
+        require(urllib.parse.urlsplit(url).hostname=="api.github.com" and bool(TOKEN),"Token host")
+        headers["Authorization"]="Bearer "+TOKEN
+    try:
+        return OPENER.open(urllib.request.Request(url,headers=headers),timeout=60)
+    except urllib.error.HTTPError as exc:
+        parsed=urllib.parse.urlsplit(url)
+        response_headers=exc.headers or {}
+        def safe_header(name):
+            value=response_headers.get(name)
+            return None if value is None else str(value)[:128]
+        transport_event("HTTP_ERROR",{
+            "host":parsed.hostname,"path":parsed.path[:512],
+            "http_status":int(exc.code),
+            "rate_limit_remaining":safe_header("X-RateLimit-Remaining"),
+            "rate_limit_reset":safe_header("X-RateLimit-Reset"),
+            "rate_limit_resource":safe_header("X-RateLimit-Resource"),
+            "retry_after":safe_header("Retry-After"),
+            "request_id":safe_header("X-GitHub-Request-Id")})
+        raise
+
+def download(url,path,pin,auth=False):
+    total=0;h=hashlib.sha256()
+    with request(url,auth) as src,path.open("xb") as dst:
+        while True:
+            b=src.read(1048576)
+            if not b: break
+            total+=len(b);require(total<=pin["bytes"],"Oversize download");h.update(b);dst.write(b)
+        dst.flush();os.fsync(dst.fileno())
+    require(total==pin["bytes"] and h.hexdigest()==pin["sha256"],"Download identity")
+
+def imports_of(source):
+    return [w for line in source.decode("utf-8").splitlines() if line.startswith("import ") for w in line[7:].split()]
+
+def install_runtime(m):
+    r=m["runtime"];archive=OUT.parent/("native311-runtime-"+os.environ["GITHUB_RUN_ID"]+".tar.zst")
+    dest=OUT.parent/("native311-runtime-"+os.environ["GITHUB_RUN_ID"])
+    require(shutil.which("zstd") and sys.version_info>=(3,12),"zstd and Python3.12 required")
+    require(shutil.disk_usage(OUT.parent).free>=3*1024**3,"Runner storage")
+    download(r["official_url"],archive,r["archive"]);dest.mkdir(exist_ok=False)
+    p=subprocess.Popen(["zstd","-d","-q","-c",str(archive)],stdout=subprocess.PIPE)
+    try:
+        with tarfile.open(fileobj=p.stdout,mode="r|") as tf: tf.extractall(dest,filter="data")
+    finally: p.stdout.close()
+    require(p.wait()==0,"Runtime decompression")
+    lean=dest/"lean-4.19.0-linux/bin/lean"
+    check(lean.read_bytes(),r["executable"],"Official executable")
+    save(OUT/"RUNTIME.json",{"archive":r["archive"],"executable":r["executable"],
+        "hydration_receipt":r["hydration_pin"],"version_from_original":r["version"],
+        "version_probe_invocations":0})
+    return lean
+
+def audits(text,expected):
+    pattern=re.compile(r"'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",re.S)
+    rows=[]
+    for match in pattern.finditer(text):
+        ax=[] if match.group(2) is None else [v.strip() for v in match.group(2).split(",") if v.strip()]
+        rows.append({"declaration":match.group(1),"axioms":ax})
+    require([r["declaration"] for r in rows]==expected,"Exact ordered audits required")
+    require(all(set(r["axioms"])<={"propext","Classical.choice","Quot.sound"} for r in rows),"Unapproved axiom")
+    require("sorryAx" not in text,"Admitted proof")
+    return rows
+
+
+OPENER=urllib.request.build_opener(SafeRedirect())
+
+def api_json(path, maximum=16*1024**2):
+    require(path.startswith("/repos/"+REPO+"/"),"Exact repository API scope")
+    with request("https://api.github.com"+path,True) as response:
+        raw=response.read(maximum+1)
+    require(len(raw)<=maximum,"Bounded JSON response")
+    return json.loads(raw)
+
+def get_blob(pin):
+    require(set(("git_blob","bytes","sha256"))<=set(pin),"Complete immutable input pin")
+    key=pin["git_blob"]
+    require(re.fullmatch(r"[0-9a-f]{40}",key) is not None,"Git blob identity")
+    require(isinstance(pin["bytes"],int) and 0<=pin["bytes"]<=64*1024**2,"Bounded input")
+    if key in BLOB_CACHE: return check(BLOB_CACHE[key].read_bytes(),pin,"Cached immutable input")
+    doc=api_json("/repos/"+REPO+"/git/blobs/"+key,4*((pin["bytes"]+2)//3)+1024*1024)
+    require(doc.get("sha")==key and doc.get("encoding")=="base64" and
+            doc.get("size")==pin["bytes"],"Remote Git metadata")
+    raw=base64.b64decode("".join(doc["content"].split()),validate=True)
+    check(raw,pin,"Remote immutable Git blob")
+    path=INPUTS/key
+    with path.open("xb") as f: f.write(raw);f.flush();os.fsync(f.fileno())
+    path.chmod(0o444);BLOB_CACHE[key]=path
+    return raw
+
+def content_at(path,ref):
+    require(re.fullmatch(r"[0-9a-f]{40}",ref) is not None,"Exact content commit")
+    doc=api_json("/repos/"+REPO+"/contents/"+urllib.parse.quote(path,safe="/")+"?ref="+ref)
+    require(doc.get("type")=="file" and doc.get("encoding")=="base64","Prepared stage file")
+    raw=base64.b64decode("".join(doc["content"].split()),validate=True)
+    require(blobsha(raw)==doc.get("sha"),"Stage file identity")
+    return raw
+
+
+def invoke_original_guard(target,limit,lean,imports,index):
+    role=target["role"];dependency=(role=="dependency_cache_rebuild")
+    require(role in ("dependency_cache_rebuild","new_guard_source"),"Exact compiler-entry role")
+    folder=OUT/("source_"+str(index));folder.mkdir(exist_ok=False)
+    source=get_blob(target["source"])
+    require(imports_of(source)==target["imports"],"New source imports")
+    work=OUT.parent/("original-guard-source-"+str(index)+"-"+os.environ["GITHUB_RUN_ID"])
+    path=work/target["relative_source"];path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(source)
+    (folder/"SOURCE.lean.txt").write_bytes(source)
+    obj=folder/(target["module"].split(".")[-1]+".olean")
+    command=[str(lean),"-j","1","-o",str(obj),target["relative_source"]]
+    env=dict(os.environ)
+    for key in ("LEAN_PATH","LEAN_SYSROOT","LEAN_SRC_PATH","GITHUB_TOKEN","GH_TOKEN"): env.pop(key,None)
+    env["LEAN_PATH"]=str(imports);env["LEAN_NUM_THREADS"]="1"
+    def constrain():
+        resource.setrlimit(resource.RLIMIT_AS,(limit["address_space_bytes"],limit["address_space_bytes"]))
+    save(folder/"SOURCE_CONSUMED.json",{"status":"CONSUMED_BEFORE_PROCESS_ENTRY","target":target,
+        "command":command,"limits":limit,"role":role,"historical_object_reused":False,"reentry_allowed":False,"unknown_outcome_requires_preservation":True})
+    emit_cloud_files(folder)
+    started=time.monotonic();timed_out=False
+    with (folder/"STDOUT.txt").open("xb") as out,(folder/"STDERR.txt").open("xb") as err:
+        process=subprocess.Popen(command,cwd=work,env=env,stdout=out,stderr=err,preexec_fn=constrain,start_new_session=True)
+        save(folder/"PROCESS_STARTED.json",{"role":role,"module":target["module"],"pid":process.pid,
+            "source":target["source"],"dependency_cache_compiler_invocations":1 if dependency else 0,
+            "new_guard_source_compiler_invocations":0 if dependency else 1})
+        try: code=process.wait(timeout=limit["timeout_seconds"])
+        except subprocess.TimeoutExpired:
+            timed_out=True;os.killpg(process.pid,signal.SIGKILL);code=process.wait()
+    elapsed=time.monotonic()-started
+    out=(folder/"STDOUT.txt").read_bytes();err=(folder/"STDERR.txt").read_bytes()
+    result={"schema":"P196_ORIGINAL_GUARD_ISOLATED_SOURCE_RECEIPT_V1","module":target["module"],"source":target["source"],
+        "status":"TIMEOUT" if timed_out else "REJECTED","exit_code":code,"elapsed_seconds":elapsed,
+        "limits":limit,"role":role,"original_invocations":0 if dependency else 1,
+        "dependency_cache_compiler_invocations":1 if dependency else 0,
+        "new_guard_source_compiler_invocations":0 if dependency else 1,
+        "historical_object_reused":False,"historical_registry_or_ledger_writes":0,
+        "stdout":{"bytes":len(out),"sha256":sha(out)},"stderr":{"bytes":len(err),"sha256":sha(err)},
+        "adoptable_object":False}
+    if obj.exists():
+        b=obj.read_bytes();result["candidate_object"]={"bytes":len(b),"sha256":sha(b),"git_blob":blobsha(b)}
+    if code==0 and not timed_out and obj.exists():
+        try:
+            result["printed_axioms"]=audits(out.decode("utf-8"),target["audits"])
+            result["status"]="PASS";result["adoptable_object"]=True
+        except (ValueError,RuntimeError) as exc: result["audit_error"]=str(exc)
+    save(folder/"RECEIPT.json",result)
+    print(json.dumps({k:result[k] for k in ("module","status","elapsed_seconds","exit_code","adoptable_object")}),flush=True)
+    return result
+
+def import_type_audit(d,limit,lean,imports,label):
+    folder=OUT/label;folder.mkdir(exist_ok=False);source=get_blob(d["source"])
+    work=OUT.parent/("original-guard-"+label+"-"+os.environ["GITHUB_RUN_ID"])
+    path=work/d["relative_source"];path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(source)
+    (folder/"AUDIT.lean.txt").write_bytes(source);obj=folder/"Audit.olean"
+    command=[str(lean),"-j","1","-o",str(obj),d["relative_source"]]
+    env=dict(os.environ)
+    for key in ("LEAN_PATH","LEAN_SYSROOT","LEAN_SRC_PATH","GITHUB_TOKEN","GH_TOKEN"): env.pop(key,None)
+    env["LEAN_PATH"]=str(imports);env["LEAN_NUM_THREADS"]="1"
+    def constrain():
+        resource.setrlimit(resource.RLIMIT_AS,(limit["address_space_bytes"],limit["address_space_bytes"]))
+    save(folder/"AUDIT_ENTRY.json",{"schema":"P196_ORIGINAL_GUARD_IMPORT_TYPE_AUDIT_ENTRY_V1",
+        "source":d["source"],"command":command,"limits":limit,"original_subject_proof_recompilations":0,
+        "accepted_provider_source_invocations":0,"separate_official_object_checker":False,
+        "automatic_retry_allowed":False})
+    emit_cloud_files(folder);started=time.monotonic();timed_out=False
+    with (folder/"STDOUT.txt").open("xb") as out,(folder/"STDERR.txt").open("xb") as err:
+        process=subprocess.Popen(command,cwd=work,env=env,stdout=out,stderr=err,
+            preexec_fn=constrain,start_new_session=True)
+        try: code=process.wait(timeout=limit["timeout_seconds"])
+        except subprocess.TimeoutExpired:
+            timed_out=True;os.killpg(process.pid,signal.SIGKILL);code=process.wait()
+    out=(folder/"STDOUT.txt").read_bytes();err=(folder/"STDERR.txt").read_bytes()
+    receipt={"schema":"P196_ORIGINAL_GUARD_IMPORTED_PUBLIC_TYPE_AUDIT_V1",
+        "status":"TIMEOUT" if timed_out else "REJECTED","exit_code":code,
+        "source":d["source"],"elapsed_seconds":time.monotonic()-started,"command":command,"limits":limit,
+        "public_type_count":d["public_type_count"],"structure_field_count":d.get("structure_field_count",0),
+        "stdout":{"bytes":len(out),"sha256":sha(out),"git_blob":blobsha(out)},
+        "stderr":{"bytes":len(err),"sha256":sha(err),"git_blob":blobsha(err)},
+        "original_subject_proof_recompilations":0,"accepted_provider_source_invocations":0,
+        "separate_official_object_checker":False}
+    if code==0 and not timed_out and obj.is_file():
+        try:
+            receipt["printed_axioms"]=audits(out.decode("utf-8"),d["audits"]);receipt["status"]="PASS"
+        except (ValueError,RuntimeError) as exc: receipt["audit_error"]=str(exc)
+    save(folder/"RECEIPT.json",receipt);emit_cloud_files(folder)
+    return receipt
+
+def install_fresh_object(target,receipt,imports,index):
+    path=OUT/("source_"+str(index))/(target["module"].split(".")[-1]+".olean")
+    data=check(path.read_bytes(),receipt["candidate_object"],"Fresh compiler object")
+    dest=imports/(target["module"].replace(".","/")+".olean")
+    require(not dest.exists(),"No cache object replacement")
+    dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data);dest.chmod(0o444)
+    check(dest.read_bytes(),receipt["candidate_object"],"Exact fresh cache object")
+    return dest
+
+
+
+def identity(raw):
+    return {"git_blob": blobsha(raw), "bytes": len(raw), "sha256": sha(raw)}
+def encode_json(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+def select_path(value, path):
+    for key in path:
+        value = value[key]
+    return value
+def emit_cloud_files(folder):
+    # Full current bytes stay in OUT; the log records compact identities.
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file():
+            continue
+        name = str(path.relative_to(OUT))
+        if name in EMITTED_CLOUD_FILES:
+            continue
+        print("P196_FINITE196_FILE_CHECKPOINT " + json.dumps(
+            {"path": name, "pin": identity(path.read_bytes())}, sort_keys=True), flush=True)
+        EMITTED_CLOUD_FILES.add(name)
+def write_api(path, value):
+    require(path in ("git/blobs", "git/trees"), "Immutable evidence publication only")
+    data = json.dumps(value, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request("https://api.github.com/repos/" + REPO + "/" + path,
+        method="POST", data=data, headers={"Authorization": "Bearer " + TOKEN,
+        "Accept": "application/vnd.github+json", "Content-Type": "application/json",
+        "User-Agent": "p196-finite196-native20-evidence"})
+    with OPENER.open(req, timeout=180) as response:
+        raw = response.read(33554433)
+    require(len(raw) <= 33554432, "Bounded evidence API response")
+    return json.loads(raw)
+def publish_blob(raw):
+    pin = identity(raw)
+    result = write_api("git/blobs", {"encoding": "base64",
+        "content": base64.b64encode(raw).decode("ascii")})
+    require(result["sha"] == pin["git_blob"], "Published exact immutable blob")
+    PUBLICATION_COUNTS["blob_creates"] += 1
+    return pin
+def activation_guard():
+    global CURRENT_ACTIVATION
+    require(os.environ["GITHUB_REPOSITORY"] == REPO, "Exact repository")
+    require(os.environ["GITHUB_EVENT_NAME"] == "push", "Push activation")
+    require(os.environ["GITHUB_REF"] == "refs/heads/main", "Main activation")
+    require(os.environ["GITHUB_RUN_ATTEMPT"] == "1" and
+        os.environ["GITHUB_RUN_NUMBER"] == "1", "First attempt and first run only")
+    head = os.environ["GITHUB_SHA"]
+    raw = content_at(ACTIVATION_PATH, head)
+    a = json.loads(raw)
+    require(a["schema"] == "P196_FINITE196_NATIVE20_ACTIVATION_V1" and
+        a["status"] == "ROOT_ACTIVATED_FIXED_FRESH_SOURCES", "Exact activation")
+    require(a["controller"] == identity(Path(__file__).read_bytes()), "Executed controller pin")
+    require(a["manifest"] == MANIFEST_PIN, "Frozen manifest pin")
+    require(a["automatic_retry_allowed"] is False, "No automatic compiler retry")
+    commit = api_json("/repos/" + REPO + "/commits/" + head)
+    require([p["sha"] for p in commit["parents"]] == [a["stage_commit"]], "Sole stage parent")
+    require(len(commit["files"]) == 1, "Sole activation change")
+    change = commit["files"][0]
+    require(change["filename"] == ACTIVATION_PATH and change["status"] == "added" and
+        change["sha"] == identity(raw)["git_blob"], "Exact added activation file")
+    check(content_at(CHECKPOINT_ROOT + "/CONTROLLER.py", a["stage_commit"]),
+        a["controller"], "Prepared controller")
+    check(content_at(CHECKPOINT_ROOT + "/MANIFEST.json", a["stage_commit"]),
+        MANIFEST_PIN, "Prepared manifest")
+    check(content_at(WORKFLOW_PATH, a["stage_commit"]), a["workflow"], "Prepared workflow")
+    release = json.loads(get_blob(a["release"]))
+    require(release["status"] == "ROOT_RELEASED_FIXED_FRESH_SOURCE_NATIVE_BATCH" and
+        release["controller"] == a["controller"] and release["manifest"] == MANIFEST_PIN and
+        release["workflow"] == a["workflow"] and release["peer"] == a["peer"],
+        "Reviewed frozen Root release")
+    peer = json.loads(get_blob(a["peer"]))
+    require(peer["status"] == "CLOSED_COMPACT_FINITE196_NATIVE20_CONTROL" and
+        peer["subject"]["controller"] == a["controller"] and
+        peer["subject"]["manifest"] == MANIFEST_PIN and
+        peer["subject"]["workflow"] == a["workflow"] and peer["findings"] == [],
+        "Independent executable control peer")
+    save(OUT / "ACTIVATE.json", a)
+    save(OUT / "ACTIVATION_CUSTODY.json", {"activation": identity(raw),
+        "head": head, "run_id": int(os.environ["GITHUB_RUN_ID"]), "attempt": 1,
+        "run_number": 1, "stage_commit": a["stage_commit"],
+        "controller": a["controller"], "workflow": a["workflow"],
+        "manifest": a["manifest"], "release": a["release"], "peer": a["peer"],
+        "activation_only_added_file": True})
+    CURRENT_ACTIVATION = a
+    return a
+
+def validate_inputs():
+    global CURRENT_MANIFEST
+    raw = get_blob(MANIFEST_PIN)
+    m = json.loads(raw)
+    require(m["schema"] == "P196_FINITE196_NATIVE20_MANIFEST_V1" and
+        m["repository"] == REPO and m["checkpoint_root"] == CHECKPOINT_ROOT and
+        m["workflow_path"] == WORKFLOW_PATH and m["activation_path"] == ACTIVATION_PATH,
+        "Exact batch identity")
+    require(m["counts"] == EXPECTED_COUNTS, "Frozen complete batch counts")
+    require(m["limits"] == {"timeout_seconds": 1200,
+        "address_space_bytes": 6442450944, "jobs": 1}, "Same resource limits")
+    require(m["runtime"] == EXPECTED_RUNTIME, "Same official Lean4.19 runtime")
+    require(m["official_sdk_modules"] == list(OFFICIAL_SDK_MODULES),
+        "Exact reviewed official SDK modules")
+    mounted = json.loads(get_blob(m["baseline"]["qualified106"]))
+    prior = json.loads(get_blob(m["baseline"]["actual98"]))
+    require(prior["schema"] == "P196_ACTUAL98_QUALIFIED_PROVIDER_TABLE_V1" and
+        prior["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE3_PARTITION_ADOPTED" and
+        len(prior["providers"]) == 98 and prior["counts"]["total_object_bytes"] == 54315488 and
+        prior["adoption"] == m["baseline"]["adoption"] and
+        prior["current1004"] == m["baseline"]["current1004"],
+        "Literal current98 original qualification")
+    require(mounted["schema"] == "P196_QUALIFIED106_PROVIDER_TABLE_V1" and
+        mounted["status"] == "ROOT_EXTENDED_EXISTING_QUALIFIED_PROVIDER_TABLE_NO_REEXECUTION" and
+        mounted["retained_actual98"] == m["baseline"]["actual98"] and
+        mounted["adoption"] == m["baseline"]["adoption"] and
+        mounted["current1004"] == m["baseline"]["current1004"] and
+        mounted["providers"][:98] == prior["providers"] and
+        len(mounted["providers"]) == 106 and
+        mounted["counts"]["total_object_bytes"] == 60504424 and
+        mounted["counts"]["new_mathematical_admissions"] == 0,
+        "Exact qualified106 existing-provider extension")
+    old_motif = json.loads(get_blob(mounted["archived_motif_mount"]))
+    old_modular = json.loads(get_blob(mounted["archived_modular_recovery"]))
+    require(mounted["providers"][98:103] == old_motif["providers"] and
+        len(old_motif["providers"]) == 5 and old_motif["compiler_invocations"] == 0 and
+        old_modular["status"] == "THREE_EXACT_ARCHIVED_OBJECTS_RECOVERED_NO_LEAN_EXECUTION" and
+        old_modular["lean_invocations"] == old_modular["ref_updates"] == 0 and
+        len(old_modular["restored"]) == 3,
+        "Five original motif suppliers and three byte-only recovered suppliers")
+    modular_rows = mounted["providers"][103:]
+    require(len(modular_rows) == 3 and
+        all(p["module"] == r["module"] and p["source"] == r["source"] and
+            p["object"] == r["object"] and p["provider_compiler_invocations"] == 0 and
+            p["imported_type_audit_invocations"] == 0 and p["new_full_public_type_credit"] == 0
+            for p, r in zip(modular_rows, old_modular["restored"])),
+        "Original modular source/object qualification retained")
+    prior_adoption = json.loads(get_blob(m["baseline"]["adoption"]))
+    require(prior_adoption["status"] ==
+        "VERIFIED_COMPLETE_PARTITION_FOUR_SOURCE_AND_TYPE_ADMISSIONS" and
+        prior_adoption["origin"]["run_id"] == 53127317652 and
+        prior_adoption["provider_count_after_admission"] == 98 and
+        prior_adoption["findings"] == [] and
+        len(prior_adoption["source_and_type_admissions"]) == 4 and
+        len(prior_adoption["rejected_sources"]) == 0,
+        "Actual native3 complete qualification retained")
+    prior_consumption = json.loads(get_blob(m["baseline"]["current1004"]))
+    require(prior_consumption["schema"] == "P196_CURRENT_ORIGINAL1004_CONSUMPTION_V1" and
+        prior_consumption["status"] == "ROOT_ADOPTED_CURRENT_EXACT1004" and
+        prior_consumption["native3_adoption"] == m["baseline"]["adoption"] and
+        prior_consumption["count"] == 1004 and
+        len(set(prior_consumption["excluded_source_ids"])) == 1004,
+        "Literal prior current1004 consumed identities")
+    failure_adoption = json.loads(get_blob(m["baseline"]["native4_adoption"]))
+    require(failure_adoption["schema"] == "P196_FINITE196_NATIVE4_ROOT_ADOPTION_V1" and
+        failure_adoption["status"] == "ROOT_ADOPTED_COMPLETE_FAILURE_PARTITION_ZERO_ADMISSIONS" and
+        failure_adoption["origin"]["run_id"] == 53132028288 and
+        failure_adoption["prior_adoption"] == m["baseline"]["adoption"] and
+        failure_adoption["qualified_providers"] == m["baseline"]["qualified106"] and
+        failure_adoption["findings"] == [] and
+        failure_adoption["source_and_type_admissions"] == [] and
+        failure_adoption["provider_count_after_admission"] == 106 and
+        failure_adoption["consumed"] == failure_adoption["rejected_sources"] and
+        len(failure_adoption["consumed"]) == 2 and
+        len(failure_adoption["uninvoked"]) == 2,
+        "Exact actual Native4 failure partition retained")
+    previous = json.loads(get_blob(m["baseline"]["current1006"]))
+    expected_consumed = sorted(set(prior_consumption["excluded_source_ids"]) |
+        {x["source"]["git_blob"] for x in failure_adoption["consumed"]})
+    require(previous["schema"] == "P196_CURRENT_ORIGINAL1006_CONSUMPTION_V1" and
+        previous["status"] == "ROOT_ADOPTED_CURRENT_EXACT1006" and
+        previous["prior_context"] == m["baseline"]["current1004"] and
+        previous["native4_adoption"] == m["baseline"]["native4_adoption"] and
+        previous["entered_native4"] == failure_adoption["consumed"] and
+        previous["native4_uninvoked"] == failure_adoption["uninvoked"] and
+        previous["count"] == 1006 and
+        previous["excluded_source_ids"] == expected_consumed and
+        len(expected_consumed) == 1006,
+        "Exact current1006 consumed identities")
+    current_adoption = json.loads(get_blob(m["baseline"]["native5_adoption"]))
+    require(current_adoption["schema"] == "P196_FINITE196_NATIVE5_ROOT_ADOPTION_V1" and
+        current_adoption["status"] == "VERIFIED_COMPLETE_PARTITION_THREE_SOURCE_AND_TYPE_ADMISSIONS_ONE_REJECTION" and
+        current_adoption["origin"]["run_id"] == 53134764104 and
+        current_adoption["prior_adoption"] == m["baseline"]["native4_adoption"] and
+        current_adoption["prior_qualified106"] == m["baseline"]["qualified106"] and
+        current_adoption["findings"] == [] and
+        len(current_adoption["source_and_type_admissions"]) == 3 and
+        len(current_adoption["rejected_sources"]) == 1 and
+        len(current_adoption["consumed"]) == 4 and current_adoption["uninvoked"] == [] and
+        current_adoption["provider_count_after_admission"] == 109,
+        "Exact actual Native5 three-pass one-rejection partition")
+    current_providers = json.loads(get_blob(m["baseline"]["actual109"]))
+    require(current_providers["schema"] == "P196_ACTUAL109_QUALIFIED_PROVIDER_TABLE_V1" and
+        current_providers["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE5_PARTITION_ADOPTED" and
+        current_providers["retained_qualified106"] == m["baseline"]["qualified106"] and
+        current_providers["adoption"] == m["baseline"]["native5_adoption"] and
+        current_providers["current1010"] == m["baseline"]["current1010"] and
+        current_providers["providers"][:106] == mounted["providers"] and
+        current_providers["providers"][106:] == current_adoption["source_and_type_admissions"] and
+        len(current_providers["providers"]) == 109 and
+        current_providers["counts"]["total_object_bytes"] == 61307688 and
+        current_providers["binary_full_readback"] == m["baseline"]["binary_full_readback"],
+        "Exact actual109 original provider scopes")
+    current = json.loads(get_blob(m["baseline"]["current1010"]))
+    current_ids = sorted(set(previous["excluded_source_ids"]) |
+        {x["source"]["git_blob"] for x in current_adoption["consumed"]})
+    require(current["schema"] == "P196_CURRENT_ORIGINAL1010_CONSUMPTION_V1" and
+        current["status"] == "ROOT_ADOPTED_CURRENT_EXACT1010" and
+        current["prior_context"] == m["baseline"]["current1006"] and
+        current["native5_adoption"] == m["baseline"]["native5_adoption"] and
+        current["entered_native5"] == current_adoption["consumed"] and
+        current["native5_uninvoked"] == current_adoption["uninvoked"] and
+        current["count"] == 1010 and
+        current["excluded_source_ids"] == current_ids and len(current_ids) == 1010,
+        "Exact current1010 consumed source identities")
+    latest_adoption = json.loads(get_blob(m["baseline"]["native6_adoption"]))
+    require(latest_adoption["schema"] == "P196_FINITE196_NATIVE6_ROOT_ADOPTION_V1" and
+        latest_adoption["status"] == "VERIFIED_COMPLETE_NATIVE6_PARTITION" and
+        latest_adoption["origin"]["run_id"] == 53138552122 and
+        latest_adoption["origin"]["job_id"] == 164550882147 and
+        latest_adoption["prior_adoption"] == m["baseline"]["native5_adoption"] and
+        latest_adoption["prior_actual109"] == m["baseline"]["actual109"] and
+        latest_adoption["findings"] == [] and latest_adoption["complete_batch"] is True and
+        len(latest_adoption["source_and_type_admissions"]) == 7 and
+        len(latest_adoption["consumed"]) == 7 and
+        latest_adoption["rejected_sources"] == latest_adoption["uninvoked"] ==
+        latest_adoption["unresolved_sources"] == latest_adoption["no_source_entry"] == [] and
+        latest_adoption["original_provider_count"] == 109 and
+        latest_adoption["provider_count_after_admission"] == 116 and
+        latest_adoption["provider_recompilations"] == 0 and
+        latest_adoption["binary_full_readback"] == m["baseline"]["native6_member_readback"],
+        "Exact actual Native6 seven-source complete admission")
+    require([r["source"] for r in latest_adoption["consumed"]] ==
+        [r["source"] for r in latest_adoption["source_and_type_admissions"]] and
+        sum(r["public_types"] for r in latest_adoption["source_and_type_admissions"]) == 80 and
+        sum(len(r["ordered_source_audits"]) for r in
+            latest_adoption["source_and_type_admissions"]) == 45,
+        "Exact entered Native6 identities and original full-type qualification")
+    latest_providers = json.loads(get_blob(m["baseline"]["actual116"]))
+    require(latest_providers["schema"] == "P196_ACTUAL116_QUALIFIED_PROVIDER_TABLE_V1" and
+        latest_providers["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE6_PARTITION_ADOPTED" and
+        latest_providers["retained_actual109"] == m["baseline"]["actual109"] and
+        latest_providers["adoption"] == m["baseline"]["native6_adoption"] and
+        latest_providers["current1017"] == m["baseline"]["current1017"] and
+        latest_providers["providers"][:109] == current_providers["providers"] and
+        latest_providers["providers"][109:] == latest_adoption["source_and_type_admissions"] and
+        len(latest_providers["providers"]) == 116 and
+        latest_providers["counts"]["total_object_bytes"] == 66441208 and
+        latest_providers["binary_full_readback"] == {
+            "prior109": m["baseline"]["binary_full_readback"],
+            "native6": m["baseline"]["native6_member_readback"]},
+        "Exact actual116 retained original provider scopes")
+    latest = json.loads(get_blob(m["baseline"]["current1017"]))
+    latest_ids = sorted(set(current["excluded_source_ids"]) |
+        {x["source"]["git_blob"] for x in latest_adoption["consumed"]})
+    require(latest["schema"] == "P196_CURRENT_ORIGINAL1017_CONSUMPTION_V1" and
+        latest["status"] == "ROOT_ADOPTED_CURRENT_EXACT1017" and
+        latest["prior_context"] == m["baseline"]["current1010"] and
+        latest["native6_adoption"] == m["baseline"]["native6_adoption"] and
+        latest["entered_native6"] == latest_adoption["consumed"] and
+        latest["native6_uninvoked"] == latest_adoption["uninvoked"] and
+        latest["native6_unresolved"] == latest_adoption["unresolved_sources"] and
+        latest["native6_no_source_entry"] == latest_adoption["no_source_entry"] and
+        latest["count"] == 1017 and
+        latest["excluded_source_ids"] == latest_ids and
+        len(set(latest_ids)) == 1017,
+        "Exact current1017 source-consumption union")
+    ratification = json.loads(get_blob(m["baseline"]["native6_ratification"]))
+    require(ratification["schema"] == "P196_FINITE196_NATIVE6_ROOT_RATIFICATION_V1" and
+        ratification["status"] == "ROOT_ADOPTED_COMPLETE_SEVEN_SOURCE_AND_TYPE_PASS_PARTITION" and
+        ratification["adoption"] == m["baseline"]["native6_adoption"] and
+        ratification["current1017"] == m["baseline"]["current1017"] and
+        ratification["actual116"] == m["baseline"]["actual116"] and
+        ratification["actual_observer"] == latest_adoption["observer_result"] and
+        ratification["member_readback"] == m["baseline"]["native6_member_readback"] and
+        ratification["findings"] == [],
+        "Root Native6 ratification of exact saved observation")
+    next_adoption = json.loads(get_blob(m["baseline"]["native7_adoption"]))
+    require(next_adoption["schema"] == "P196_FINITE196_NATIVE7_ROOT_ADOPTION_V1" and
+        next_adoption["status"] == "VERIFIED_COMPLETE_NATIVE7_PARTITION" and
+        next_adoption["origin"]["run_id"] == 53143451248 and
+        next_adoption["origin"]["job_id"] == 164566200286 and
+        next_adoption["prior_adoption"] == m["baseline"]["native6_adoption"] and
+        next_adoption["prior_actual116"] == m["baseline"]["actual116"] and
+        next_adoption["findings"] == [] and next_adoption["complete_batch"] is True and
+        len(next_adoption["source_and_type_admissions"]) == 2 and
+        len(next_adoption["consumed"]) == 4 and len(next_adoption["rejected_sources"]) == 2 and
+        next_adoption["uninvoked"] == next_adoption["unresolved_sources"] ==
+        next_adoption["no_source_entry"] == [] and
+        next_adoption["original_provider_count"] == 116 and
+        next_adoption["provider_count_after_admission"] == 118 and
+        next_adoption["provider_recompilations"] == 0 and
+        next_adoption["binary_full_readback"] == m["baseline"]["native7_member_readback"],
+        "Exact actual Native7 two-admission partial-success partition")
+    require([r["status"] for r in next_adoption["source_dispositions"]] == [
+            "SOURCE_PASS_TYPE_REJECTED", "SOURCE_AND_TYPE_PASS_CANDIDATE",
+            "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_REJECTED"] and
+        [r["module"] for r in next_adoption["source_and_type_admissions"]] == [
+            "P196.OriginalMotifPrefixCycle", "P196.OriginalMotifPositiveReturn"] and
+        sum(r["public_types"] for r in next_adoption["source_and_type_admissions"]) == 15 and
+        sum(len(r["ordered_source_audits"]) for r in
+            next_adoption["source_and_type_admissions"]) == 8,
+        "Original source-PASS/type-rejected distinction and exact two full-type admissions")
+    next_providers = json.loads(get_blob(m["baseline"]["actual118"]))
+    require(next_providers["schema"] == "P196_ACTUAL118_QUALIFIED_PROVIDER_TABLE_V1" and
+        next_providers["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE7_PARTITION_ADOPTED" and
+        next_providers["retained_actual116"] == m["baseline"]["actual116"] and
+        next_providers["adoption"] == m["baseline"]["native7_adoption"] and
+        next_providers["current1021"] == m["baseline"]["current1021"] and
+        next_providers["providers"][:116] == latest_providers["providers"] and
+        next_providers["providers"][116:] == next_adoption["source_and_type_admissions"] and
+        len(next_providers["providers"]) == 118 and
+        next_providers["counts"]["total_object_bytes"] == 66979016 and
+        next_providers["binary_full_readback"] == {
+            "prior116": latest_providers["binary_full_readback"],
+            "native7": m["baseline"]["native7_member_readback"]},
+        "Exact actual118 retained original provider scopes")
+    next_current = json.loads(get_blob(m["baseline"]["current1021"]))
+    next_ids = sorted(set(latest["excluded_source_ids"]) |
+        {x["source"]["git_blob"] for x in next_adoption["consumed"]})
+    require(next_current["schema"] == "P196_CURRENT_ORIGINAL1021_CONSUMPTION_V1" and
+        next_current["status"] == "ROOT_ADOPTED_CURRENT_EXACT1021" and
+        next_current["prior_context"] == m["baseline"]["current1017"] and
+        next_current["native7_adoption"] == m["baseline"]["native7_adoption"] and
+        next_current["entered_native7"] == next_adoption["consumed"] and
+        next_current["native7_uninvoked"] == next_adoption["uninvoked"] and
+        next_current["native7_unresolved"] == next_adoption["unresolved_sources"] and
+        next_current["native7_no_source_entry"] == next_adoption["no_source_entry"] and
+        next_current["count"] == 1021 and
+        next_current["excluded_source_ids"] == next_ids and
+        len(set(next_ids)) == 1021,
+        "Exact current1021 source-consumption union")
+    ratification7 = json.loads(get_blob(m["baseline"]["native7_ratification"]))
+    require(ratification7["schema"] == "P196_FINITE196_NATIVE7_ROOT_RATIFICATION_V1" and
+        ratification7["status"] == "ROOT_ADOPTED_EXACT_NATIVE7_PARTITION" and
+        ratification7["adoption"] == m["baseline"]["native7_adoption"] and
+        ratification7["current1021"] == m["baseline"]["current1021"] and
+        ratification7["actual118"] == m["baseline"]["actual118"] and
+        ratification7["observation"] == next_adoption["observer_result"] and
+        ratification7["observer_peer"] == next_adoption["observer_peer"] and
+        ratification7["complete_current_member_readback"] == m["baseline"]["native7_member_readback"] and
+        ratification7["counts"] == {"prior_providers": 116, "admitted": 2, "providers": 118,
+            "entered": 4, "rejected": 2, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1021, "new_public_types": 15,
+            "new_ordered_audits": 8} and
+        ratification7["provider_object_bytes"] == 66979016 and
+        ratification7["actual_observer_invocations"] == ratification7["actual_adopter_invocations"] ==
+        ratification7["actual_original_log_acquisitions"] == 1,
+        "Root Native7 ratification of exact saved observation")
+    adoption8 = json.loads(get_blob(m["baseline"]["native8_adoption"]))
+    require(adoption8["schema"] == "P196_FINITE196_NATIVE8_ROOT_ADOPTION_V1" and
+        adoption8["status"] == "VERIFIED_COMPLETE_NATIVE8_PARTITION" and
+        adoption8["origin"]["run_id"] == 53146616323 and
+        adoption8["origin"]["job_id"] == 164576174716 and
+        adoption8["prior_adoption"] == m["baseline"]["native7_adoption"] and
+        adoption8["prior_actual118"] == m["baseline"]["actual118"] and
+        adoption8["findings"] == [] and adoption8["complete_batch"] is True and
+        len(adoption8["source_and_type_admissions"]) == 3 and
+        len(adoption8["consumed"]) == 4 and len(adoption8["rejected_sources"]) == 1 and
+        adoption8["uninvoked"] == adoption8["unresolved_sources"] ==
+        adoption8["no_source_entry"] == [] and
+        adoption8["original_provider_count"] == 118 and
+        adoption8["provider_count_after_admission"] == 121 and
+        adoption8["provider_recompilations"] == 0 and
+        adoption8["new_original_object_bytes"] == 1531616 and
+        adoption8["binary_full_readback"] == m["baseline"]["native8_member_readback"],
+        "Exact original Native8 three-admission partition")
+    require([r["status"] for r in adoption8["source_dispositions"]] == [
+            "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_AND_TYPE_PASS_CANDIDATE",
+            "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_REJECTED"] and
+        [r["module"] for r in adoption8["source_and_type_admissions"]] == [
+            "P196.OriginalMotifCycleBudget", "P196.OriginalMotifFourObstruction",
+            "P196.OriginalModNinePhase"] and
+        sum(r["public_types"] for r in adoption8["source_and_type_admissions"]) == 12 and
+        sum(len(r["ordered_source_audits"]) for r in adoption8["source_and_type_admissions"]) == 11,
+        "Exactly three original source and full-type admissions")
+    providers9 = json.loads(get_blob(m["baseline"]["actual121"]))
+    require(providers9["schema"] == "P196_ACTUAL121_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers9["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE8_PARTITION_ADOPTED" and
+        providers9["retained_actual118"] == m["baseline"]["actual118"] and
+        providers9["adoption"] == m["baseline"]["native8_adoption"] and
+        providers9["current1025"] == m["baseline"]["current1025"] and
+        providers9["providers"][:118] == next_providers["providers"] and
+        providers9["providers"][118:] == adoption8["source_and_type_admissions"] and
+        len(providers9["providers"]) == 121 and
+        providers9["counts"]["total_object_bytes"] == 68510632 and
+        providers9["binary_full_readback"] == {
+            "prior118": next_providers["binary_full_readback"],
+            "native8": m["baseline"]["native8_member_readback"]},
+        "Exact original118 rows plus three qualified Native8 objects")
+    current9 = json.loads(get_blob(m["baseline"]["current1025"]))
+    ids9 = sorted(set(next_current["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption8["consumed"]})
+    require(current9["schema"] == "P196_CURRENT_ORIGINAL1025_CONSUMPTION_V1" and
+        current9["status"] == "ROOT_ADOPTED_CURRENT_EXACT1025" and
+        current9["prior_context"] == m["baseline"]["current1021"] and
+        current9["native8_adoption"] == m["baseline"]["native8_adoption"] and
+        current9["entered_native8"] == adoption8["consumed"] and
+        current9["entered_native8_count"] == 4 and
+        current9["native8_uninvoked"] == adoption8["uninvoked"] and
+        current9["native8_unresolved"] == adoption8["unresolved_sources"] and
+        current9["native8_no_source_entry"] == adoption8["no_source_entry"] and
+        current9["count"] == 1025 and
+        current9["excluded_source_ids"] == ids9 and
+        len(set(ids9)) == 1025,
+        "Exact current1025 source-consumption union")
+    ratification8 = json.loads(get_blob(m["baseline"]["native8_ratification"]))
+    require(ratification8["schema"] == "P196_FINITE196_NATIVE8_ROOT_RATIFICATION_V1" and
+        ratification8["status"] == "ROOT_ADOPTED_EXACT_CURRENT_NATIVE_PARTITION" and
+        ratification8["authority"] == {
+            "adoption": m["baseline"]["native8_adoption"],
+            "current1025": m["baseline"]["current1025"],
+            "actual121": m["baseline"]["actual121"]} and
+        ratification8["prior_authority"] == {
+            "adoption": m["baseline"]["native7_adoption"],
+            "current1021": m["baseline"]["current1021"],
+            "actual118": m["baseline"]["actual118"],
+            "ratification": m["baseline"]["native7_ratification"]} and
+        [ratification8["original"][k] for k in ("run_id", "job_id", "head", "stage")] ==
+        [adoption8["origin"][k] for k in ("run_id", "job_id", "head", "stage")] and
+        ratification8["original"]["inventory"] == adoption8["inventory"] and
+        ratification8["verification"]["actual_observation"] == adoption8["observer_result"] and
+        ratification8["verification"]["actual_input"] == adoption8["observer_input"] and
+        ratification8["verification"]["observer"] == adoption8["observer"] and
+        ratification8["verification"]["plan"] == adoption8["observer_plan"] and
+        ratification8["verification"]["observer_peer"] == adoption8["observer_peer"] and
+        ratification8["verification"]["custody"] == adoption8["custody"] and
+        ratification8["verification"]["member_readback"] == m["baseline"]["native8_member_readback"] and
+        ratification8["verification"]["comparisons"] == adoption8["comparisons"] == 743 and
+        ratification8["verification"]["findings"] == 0 and
+        ratification8["verification"]["actual_observer_invocations"] ==
+        ratification8["verification"]["actual_data_adopter_invocations"] ==
+        ratification8["verification"]["original_log_acquisitions"] == 1 and
+        ratification8["counts"] == {"prior_providers": 118, "admitted": 3, "providers": 121,
+            "entered": 4, "rejected": 1, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1025, "new_public_types": 12,
+            "new_ordered_audits": 11, "new_object_bytes": 1531616,
+            "qualified_object_bytes": 68510632},
+        "Root Native8 ratification of exact saved observation and complete member custody")
+    adoption9 = json.loads(get_blob(m["baseline"]["native9_adoption"]))
+    require(adoption9["schema"] == "P196_FINITE196_NATIVE9_ROOT_ADOPTION_V1" and
+        adoption9["status"] == "VERIFIED_COMPLETE_NATIVE9_PARTITION" and
+        adoption9["origin"]["run_id"] == 53150372278 and
+        adoption9["origin"]["job_id"] == 164587973515 and
+        adoption9["prior_adoption"] == m["baseline"]["native8_adoption"] and
+        adoption9["prior_actual121"] == m["baseline"]["actual121"] and
+        adoption9["findings"] == [] and adoption9["complete_batch"] is True and
+        len(adoption9["source_and_type_admissions"]) == 3 and
+        len(adoption9["consumed"]) == 4 and len(adoption9["rejected_sources"]) == 1 and
+        adoption9["uninvoked"] == adoption9["unresolved_sources"] ==
+        adoption9["no_source_entry"] == [] and
+        adoption9["original_provider_count"] == 121 and
+        adoption9["provider_count_after_admission"] == 124 and
+        adoption9["provider_recompilations"] == 0 and
+        adoption9["new_original_object_bytes"] == 1006584 and
+        adoption9["binary_full_readback"] == m["baseline"]["native9_member_readback"],
+        "Exact original Native9 three-admission partition")
+    require([r["status"] for r in adoption9["source_dispositions"]] == [
+            "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_AND_TYPE_PASS_CANDIDATE",
+            "SOURCE_REJECTED", "SOURCE_AND_TYPE_PASS_CANDIDATE"] and
+        [r["module"] for r in adoption9["source_and_type_admissions"]] == [
+            "P196.OriginalMotif196PeriodBound", "P196.OriginalMotifWidthBudget",
+            "P196.OriginalMotifStateCount"] and
+        sum(r["public_types"] for r in adoption9["source_and_type_admissions"]) == 14 and
+        sum(len(r["ordered_source_audits"]) for r in adoption9["source_and_type_admissions"]) == 14,
+        "Exactly three original source and full-type admissions")
+    providers10 = json.loads(get_blob(m["baseline"]["actual124"]))
+    require(providers10["schema"] == "P196_ACTUAL124_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers10["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE9_PARTITION_ADOPTED" and
+        providers10["retained_actual121"] == m["baseline"]["actual121"] and
+        providers10["adoption"] == m["baseline"]["native9_adoption"] and
+        providers10["current1029"] == m["baseline"]["current1029"] and
+        providers10["providers"][:121] == providers9["providers"] and
+        providers10["providers"][121:] == adoption9["source_and_type_admissions"] and
+        len(providers10["providers"]) == 124 and
+        providers10["counts"]["total_object_bytes"] == 69517216 and
+        providers10["binary_full_readback"] == {
+            "prior121": providers9["binary_full_readback"],
+            "native9": m["baseline"]["native9_member_readback"]},
+        "Exact original121 rows plus three qualified Native9 objects")
+    current10 = json.loads(get_blob(m["baseline"]["current1029"]))
+    ids10 = sorted(set(current9["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption9["consumed"]})
+    require(current10["schema"] == "P196_CURRENT_ORIGINAL1029_CONSUMPTION_V1" and
+        current10["status"] == "ROOT_ADOPTED_CURRENT_EXACT1029" and
+        current10["prior_context"] == m["baseline"]["current1025"] and
+        current10["native9_adoption"] == m["baseline"]["native9_adoption"] and
+        current10["entered_native9"] == adoption9["consumed"] and
+        current10["entered_native9_count"] == 4 and
+        current10["native9_uninvoked"] == adoption9["uninvoked"] and
+        current10["native9_unresolved"] == adoption9["unresolved_sources"] and
+        current10["native9_no_source_entry"] == adoption9["no_source_entry"] and
+        current10["count"] == 1029 and
+        current10["excluded_source_ids"] == ids10 and
+        len(set(ids10)) == 1029,
+        "Exact current1029 source-consumption union")
+    ratification9 = json.loads(get_blob(m["baseline"]["native9_ratification"]))
+    require(ratification9["schema"] == "P196_FINITE196_NATIVE9_ROOT_RATIFICATION_V1" and
+        ratification9["status"] == "ROOT_ADOPTED_EXACT_CURRENT_NATIVE_PARTITION" and
+        ratification9["authority"] == {
+            "adoption": m["baseline"]["native9_adoption"],
+            "current1029": m["baseline"]["current1029"],
+            "actual124": m["baseline"]["actual124"]} and
+        ratification9["prior_authority"] == {
+            "adoption": m["baseline"]["native8_adoption"],
+            "current1025": m["baseline"]["current1025"],
+            "actual121": m["baseline"]["actual121"],
+            "ratification": m["baseline"]["native8_ratification"]} and
+        [ratification9["original"][k] for k in ("run_id", "job_id", "head", "stage")] ==
+        [adoption9["origin"][k] for k in ("run_id", "job_id", "head", "stage")] and
+        ratification9["original"]["inventory"] == adoption9["inventory"] and
+        ratification9["verification"]["actual_observation"] == adoption9["observer_result"] and
+        ratification9["verification"]["actual_input"] == adoption9["observer_input"] and
+        ratification9["verification"]["observer"] == adoption9["observer"] and
+        ratification9["verification"]["plan"] == adoption9["observer_plan"] and
+        ratification9["verification"]["observer_peer"] == adoption9["observer_peer"] and
+        ratification9["verification"]["custody"] == adoption9["custody"] and
+        ratification9["verification"]["member_readback"] == m["baseline"]["native9_member_readback"] and
+        ratification9["verification"]["comparisons"] == adoption9["comparisons"] == 743 and
+        ratification9["verification"]["findings"] == 0 and
+        ratification9["verification"]["actual_observer_invocations"] ==
+        ratification9["verification"]["actual_data_adopter_invocations"] ==
+        ratification9["verification"]["original_log_acquisitions"] == 1 and
+        ratification9["counts"] == {"prior_providers": 121, "admitted": 3, "providers": 124,
+            "entered": 4, "rejected": 1, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1029, "new_public_types": 14,
+            "new_ordered_audits": 14, "new_object_bytes": 1006584,
+            "qualified_object_bytes": 69517216},
+        "Root Native9 ratification of exact saved observation and complete member custody")
+    adoption10 = json.loads(get_blob(m["baseline"]["native10_adoption"]))
+    require(adoption10["schema"] == "P196_FINITE196_NATIVE10_ROOT_ADOPTION_V1" and
+        adoption10["status"] == "VERIFIED_COMPLETE_NATIVE10_PARTITION" and
+        adoption10["origin"]["run_id"] == 53154469552 and
+        adoption10["origin"]["job_id"] == 164600849323 and
+        adoption10["prior_adoption"] == m["baseline"]["native9_adoption"] and
+        adoption10["prior_actual124"] == m["baseline"]["actual124"] and
+        adoption10["findings"] == [] and adoption10["complete_batch"] is True and
+        len(adoption10["source_and_type_admissions"]) == 3 and
+        len(adoption10["consumed"]) == 4 and len(adoption10["rejected_sources"]) == 1 and
+        adoption10["uninvoked"] == adoption10["unresolved_sources"] ==
+        adoption10["no_source_entry"] == [] and
+        adoption10["original_provider_count"] == 124 and
+        adoption10["provider_count_after_admission"] == 127 and
+        adoption10["provider_recompilations"] == 0 and
+        adoption10["new_original_object_bytes"] == 1324088 and
+        adoption10["binary_full_readback"] == m["baseline"]["native10_member_readback"],
+        "Exact original Native10 three-admission partition")
+    require([r["status"] for r in adoption10["source_dispositions"]] == [
+            "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_AND_TYPE_PASS_CANDIDATE",
+            "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_REJECTED"] and
+        [r["module"] for r in adoption10["source_and_type_admissions"]] == [
+            "P196.OriginalMotifPortBalance", "P196.OriginalMotifCarryBudget",
+            "P196.OriginalMotifPotentialLoss"] and
+        sum(r["public_types"] for r in adoption10["source_and_type_admissions"]) == 22 and
+        sum(len(r["ordered_source_audits"]) for r in adoption10["source_and_type_admissions"]) == 18,
+        "Exactly three original source and full-type admissions")
+    providers11 = json.loads(get_blob(m["baseline"]["actual127"]))
+    require(providers11["schema"] == "P196_ACTUAL127_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers11["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE10_PARTITION_ADOPTED" and
+        providers11["retained_actual124"] == m["baseline"]["actual124"] and
+        providers11["adoption"] == m["baseline"]["native10_adoption"] and
+        providers11["current1033"] == m["baseline"]["current1033"] and
+        providers11["providers"][:124] == providers10["providers"] and
+        providers11["providers"][124:] == adoption10["source_and_type_admissions"] and
+        len(providers11["providers"]) == 127 and
+        providers11["counts"]["total_object_bytes"] == 70841304 and
+        providers11["binary_full_readback"] == {
+            "prior124": providers10["binary_full_readback"],
+            "native10": m["baseline"]["native10_member_readback"]},
+        "Exact original124 rows plus three qualified Native10 objects")
+    current11 = json.loads(get_blob(m["baseline"]["current1033"]))
+    ids11 = sorted(set(current10["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption10["consumed"]})
+    require(current11["schema"] == "P196_CURRENT_ORIGINAL1033_CONSUMPTION_V1" and
+        current11["status"] == "ROOT_ADOPTED_CURRENT_EXACT1033" and
+        current11["prior_context"] == m["baseline"]["current1029"] and
+        current11["native10_adoption"] == m["baseline"]["native10_adoption"] and
+        current11["entered_native10"] == adoption10["consumed"] and
+        current11["entered_native10_count"] == 4 and
+        current11["native10_uninvoked"] == adoption10["uninvoked"] and
+        current11["native10_unresolved"] == adoption10["unresolved_sources"] and
+        current11["native10_no_source_entry"] == adoption10["no_source_entry"] and
+        current11["count"] == 1033 and
+        current11["excluded_source_ids"] == ids11 and
+        len(set(ids11)) == 1033,
+        "Exact current1033 source-consumption union")
+    ratification10 = json.loads(get_blob(m["baseline"]["native10_ratification"]))
+    require(ratification10["schema"] == "P196_FINITE196_NATIVE10_ROOT_RATIFICATION_V1" and
+        ratification10["status"] == "ROOT_ADOPTED_EXACT_CURRENT_NATIVE_PARTITION" and
+        ratification10["authority"] == {
+            "adoption": m["baseline"]["native10_adoption"],
+            "current1033": m["baseline"]["current1033"],
+            "actual127": m["baseline"]["actual127"]} and
+        ratification10["prior_authority"] == {
+            "adoption": m["baseline"]["native9_adoption"],
+            "current1029": m["baseline"]["current1029"],
+            "actual124": m["baseline"]["actual124"],
+            "ratification": m["baseline"]["native9_ratification"]} and
+        [ratification10["original"][k] for k in ("run_id", "job_id", "head", "stage")] ==
+        [adoption10["origin"][k] for k in ("run_id", "job_id", "head", "stage")] and
+        ratification10["original"]["inventory"] == adoption10["inventory"] and
+        ratification10["verification"]["actual_observation"] == adoption10["observer_result"] and
+        ratification10["verification"]["actual_input"] == adoption10["observer_input"] and
+        ratification10["verification"]["observer"] == adoption10["observer"] and
+        ratification10["verification"]["plan"] == adoption10["observer_plan"] and
+        ratification10["verification"]["observer_peer"] == adoption10["observer_peer"] and
+        ratification10["verification"]["custody"] == adoption10["custody"] and
+        ratification10["verification"]["member_readback"] == m["baseline"]["native10_member_readback"] and
+        ratification10["verification"]["comparisons"] == adoption10["comparisons"] == 743 and
+        ratification10["verification"]["findings"] == 0 and
+        ratification10["verification"]["actual_observer_invocations"] ==
+        ratification10["verification"]["actual_data_adopter_invocations"] ==
+        ratification10["verification"]["original_log_acquisitions"] == 1 and
+        ratification10["counts"] == {"prior_providers": 124, "admitted": 3, "providers": 127,
+            "entered": 4, "rejected": 1, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1033, "new_public_types": 22,
+            "new_ordered_audits": 18, "new_object_bytes": 1324088,
+            "qualified_object_bytes": 70841304},
+        "Root Native10 ratification of exact saved observation and complete member custody")
+    adoption12 = json.loads(get_blob(m["baseline"]["native12_adoption"]))
+    require(adoption12["schema"] == "P196_FINITE196_NATIVE12_ROOT_ADOPTION_V1" and
+        adoption12["status"] == "VERIFIED_COMPLETE_NATIVE12_PARTITION" and
+        adoption12["origin"]["run_id"] == 53158405951 and
+        adoption12["origin"]["job_id"] == 164613153941 and
+        adoption12["prior_actual127"] == m["baseline"]["actual127"] and
+        adoption12["prior_adoption"] == m["baseline"]["native10_adoption"] and
+        adoption12["findings"] == [] and adoption12["complete_batch"] is True and
+        adoption12["comparisons"] == 571 and
+        len(adoption12["source_and_type_admissions"]) == 2 and
+        len(adoption12["consumed"]) == 3 and len(adoption12["rejected_sources"]) == 1 and
+        adoption12["uninvoked"] == adoption12["unresolved_sources"] ==
+        adoption12["no_source_entry"] == [] and
+        adoption12["original_provider_count"] == 127 and
+        adoption12["provider_count_after_admission"] == 129 and
+        adoption12["provider_recompilations"] == 0 and
+        adoption12["new_original_object_bytes"] == 1734744 and
+        adoption12["binary_full_readback"] == m["baseline"]["native12_member_readback"],
+        "Exact original Native12 two-admission partition")
+    require([r["status"] for r in adoption12["source_dispositions"]] == [
+            "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_REJECTED",
+            "SOURCE_AND_TYPE_PASS_CANDIDATE"] and
+        [r["module"] for r in adoption12["source_and_type_admissions"]] == [
+            "P196.OriginalMotifGainResidue", "P196.OriginalMotifPositiveMass"] and
+        sum(r["public_types"] for r in adoption12["source_and_type_admissions"]) == 5 and
+        sum(len(r["ordered_source_audits"]) for r in adoption12["source_and_type_admissions"]) == 5,
+        "Exactly two original source and full-type admissions")
+    history11 = adoption12["historical_native11_pre_entry"]
+    require(history11["closure"] == m["baseline"]["native11_pre_entry_closure"] and
+        history11["status"] == "CLOSED_BEFORE_ANY_SOURCE_OR_TYPE_ENTRY" and
+        all(history11[k] == 0 for k in ("source_entries", "type_entries", "admissions",
+            "consumption_delta", "actual_observer_invocations")) and
+        history11["retained_authority"] == {
+            "adoption": m["baseline"]["native10_adoption"],
+            "actual127": m["baseline"]["actual127"], "current1033": m["baseline"]["current1033"]},
+        "Historical Native11 zero-entry closure confers no source or type credit")
+    providers12 = json.loads(get_blob(m["baseline"]["actual129"]))
+    require(providers12["schema"] == "P196_ACTUAL129_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers12["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE12_PARTITION_ADOPTED" and
+        providers12["retained_actual127"] == m["baseline"]["actual127"] and
+        providers12["adoption"] == m["baseline"]["native12_adoption"] and
+        providers12["current1036"] == m["baseline"]["current1036"] and
+        providers12["providers"][:127] == providers11["providers"] and
+        providers12["providers"][127:] == adoption12["source_and_type_admissions"] and
+        len(providers12["providers"]) == 129 and
+        providers12["counts"]["total_object_bytes"] == 72576048 and
+        providers12["binary_full_readback"] == {
+            "prior127": providers11["binary_full_readback"],
+            "native12": m["baseline"]["native12_member_readback"]},
+        "First127 literal rows plus two original Native12 admitted objects")
+    current12 = json.loads(get_blob(m["baseline"]["current1036"]))
+    ids12 = sorted(set(current11["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption12["consumed"]})
+    require(current12["schema"] == "P196_CURRENT_ORIGINAL1036_CONSUMPTION_V1" and
+        current12["status"] == "ROOT_ADOPTED_CURRENT_EXACT1036" and
+        current12["prior_context"] == m["baseline"]["current1033"] and
+        current12["prior_count"] == 1033 and
+        current12["native12_adoption"] == m["baseline"]["native12_adoption"] and
+        current12["native12_observation"] == adoption12["observer_result"] and
+        current12["native12_inventory"] == adoption12["inventory"] and
+        current12["entered_native12"] == adoption12["consumed"] and
+        current12["entered_native12_count"] == 3 and
+        current12["native12_uninvoked"] == adoption12["uninvoked"] and
+        current12["native12_unresolved"] == adoption12["unresolved_sources"] and
+        current12["native12_no_source_entry"] == adoption12["no_source_entry"] and
+        current12["count"] == 1036 and
+        current12["excluded_source_ids"] == ids12 and
+        len(set(ids12)) == 1036,
+        "Exact current1036 union of actually entered Native12 source identities")
+    ratification12 = json.loads(get_blob(m["baseline"]["native12_ratification"]))
+    require(ratification12["schema"] == "P196_FINITE196_NATIVE12_ROOT_RATIFICATION_V1" and
+        ratification12["status"] == "ROOT_ADOPTED_ACTUAL129_CURRENT1036" and
+        ratification12["adoption"] == m["baseline"]["native12_adoption"] and
+        ratification12["providers"] == m["baseline"]["actual129"] and
+        ratification12["current"] == m["baseline"]["current1036"] and
+        ratification12["observer"] == adoption12["observer_result"] and
+        ratification12["observer_peer"] == adoption12["observer_peer"] and
+        ratification12["findings"] == [] and
+        all(r["pass"] is True for r in ratification12["checks"]) and
+        ratification12["counts"] == {"providers": 129, "object_bytes": 72576048,
+            "consumed": 3, "admissions": 2, "rejected": 1, "public_types": 5,
+            "audits": 5, "exclusions": 1036} and
+        ratification12["no_new_provider_execution"] == 0,
+        "Root ratification of original Native12 observation and exact provider union")
+    held_adoption = json.loads(get_blob(m["baseline"]["held_base_safety_adoption"]))
+    require(held_adoption["schema"] == "P196_HELD_BASE_SAFETY_TYPE1_ROOT_ADOPTION_V1" and
+        held_adoption["status"] == "ROOT_ADOPTED_ORIGINAL_SOURCE_AND_SEPARATE_CORRECTED_FULL_TYPES" and
+        held_adoption["prior_actual129"] == m["baseline"]["actual129"] and
+        held_adoption["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        held_adoption["prior_native12_ratification"] == m["baseline"]["native12_ratification"] and
+        held_adoption["current1036"] == m["baseline"]["current1036"] and
+        held_adoption["findings"] == [] and all(r["pass"] is True for r in held_adoption["checks"]) and
+        held_adoption["prior_provider_scopes_unchanged"] is True and
+        held_adoption["provider_count_after_admission"] == 130 and
+        held_adoption["new_original_object_bytes"] == 214488 and
+        all(held_adoption[k] == 0 for k in ("source_consumption_delta",
+            "source_recompilations", "provider_recompilations", "old_failed_type_credit")) and
+        len(held_adoption["source_and_type_admissions"]) == 1 and
+        held_adoption["verifier"] == m["baseline"]["held_base_safety_verifier"] and
+        held_adoption["verifier_peer"] == m["baseline"]["held_base_safety_verifier_peer"] and
+        held_adoption["actual_observation"] == m["baseline"]["held_base_safety_observation"] and
+        held_adoption["current_member_readback"] == m["baseline"]["held_base_safety_member_readback"],
+        "Separate actual corrected-type admission with no source replay or consumption")
+    held = held_adoption["source_and_type_admissions"][0]
+    require(held["module"] == "P196.OriginalMotifBaseSafety" and
+        held["status"] == "ACTUAL_ORIGINAL_SOURCE_AND_SEPARATE_CORRECTED_TYPES_PASS" and
+        held["source"]["git_blob"] == "d5d0fcf78282c1146b5cb0e6ae32027e420ef565" and
+        held["object"]["git_blob"] == "f9e5d2bd08ddf3ad97511a0676e912d6bdb38b4b" and
+        held["object"]["bytes"] == 214488 and
+        held["driver"]["git_blob"] == "e48e4c2cf02154d1c868498dc442766d24588c52" and
+        held["source_authority"]["adoption"] == m["baseline"]["native7_adoption"] and
+        held["source_authority"]["complete_subject_evidence"] == next_adoption["selected_source_evidence"][0] and
+        held["original_object_member"]["pin"] == held["object"] and
+        held["original_run"]["run_id"] == 53143451248 and
+        held["original_run"]["job_id"] == 164566200286 and
+        held["imported_type_original_run"]["run_id"] == 53157969285 and
+        held["imported_type_original_run"]["job_id"] == 164611789595 and
+        held["public_types"] == 11 and held["structure_fields"] == 4 and
+        held["ordered_source_audits"] == held["ordered_type_audits"] and
+        len(held["ordered_type_audits"]) == 5 and
+        all(held[k] == 0 for k in ("source_consumption_delta", "source_recompilations",
+            "provider_recompilations", "old_failed_driver_credit")) and
+        held["source"]["git_blob"] in ids12,
+        "Literal original Native7 source proof and distinct corrected full-type origin")
+    providers13 = json.loads(get_blob(m["baseline"]["actual130"]))
+    require(providers13["schema"] == "P196_ACTUAL130_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers13["status"] == "ACTUAL_NATIVE12_AND_HELD_BASE_SAFETY_CORRECTED_TYPE_ADOPTED" and
+        providers13["retained_actual129"] == m["baseline"]["actual129"] and
+        providers13["adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        providers13["native12_adoption"] == m["baseline"]["native12_adoption"] and
+        providers13["current1036"] == m["baseline"]["current1036"] and
+        providers13["providers"][:129] == providers12["providers"] and
+        providers13["providers"][129:] == [held] and
+        len(providers13["providers"]) == 130 and
+        providers13["counts"]["total_object_bytes"] == 72790536 and
+        sum(r["object"]["bytes"] for r in providers13["providers"]) == 72790536 and
+        providers13["binary_full_readback"] == {
+            "prior129": providers12["binary_full_readback"],
+            "held_original_source": held_adoption["original_source_readback"],
+            "corrected_type": held_adoption["current_member_readback"]},
+        "First129 literal provider rows plus the separately qualified BaseSafety object")
+    held_ratification = json.loads(get_blob(m["baseline"]["held_base_safety_ratification"]))
+    require(held_ratification["schema"] == "P196_ACTUAL130_ROOT_RATIFICATION_V1" and
+        held_ratification["status"] == "ROOT_ADOPTED_ACTUAL130_CURRENT1036" and
+        held_ratification["providers"] == m["baseline"]["actual130"] and
+        held_ratification["held_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        held_ratification["native12_adoption"] == m["baseline"]["native12_adoption"] and
+        held_ratification["current1036"] == m["baseline"]["current1036"] and
+        held_ratification["counts"] == providers13["counts"] and
+        held_ratification["first129_rows_literal"] is True and
+        held_ratification["source_consumption_delta"] == 0 and
+        held_ratification["source_and_type_origins"] == {
+            "source": held["original_run"], "corrected_type": held["imported_type_original_run"]} and
+        held_ratification["findings"] == [],
+        "Root ratification preserves both real origins and unchanged current1036")
+    adoption13 = json.loads(get_blob(m["baseline"]["native13_adoption"]))
+    require(adoption13["schema"] == "P196_FINITE196_NATIVE13_ROOT_ADOPTION_V1" and
+        adoption13["status"] == "VERIFIED_COMPLETE_NATIVE13_PARTITION" and
+        adoption13["origin"]["run_id"] == 53162233034 and
+        adoption13["origin"]["job_id"] == 164625192905 and
+        adoption13["prior_actual130"] == m["baseline"]["actual130"] and
+        adoption13["prior_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        adoption13["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        adoption13["findings"] == [] and adoption13["complete_batch"] is True and
+        adoption13["comparisons"] == 1006 and
+        len(adoption13["source_and_type_admissions"]) == 5 and
+        len(adoption13["consumed"]) == 5 and
+        adoption13["rejected_sources"] == adoption13["uninvoked"] ==
+        adoption13["unresolved_sources"] == adoption13["no_source_entry"] == [] and
+        adoption13["original_provider_count"] == 130 and
+        adoption13["provider_count_after_admission"] == 135 and
+        adoption13["prior_provider_scopes_unchanged"] is True and
+        adoption13["provider_recompilations"] == 0 and
+        adoption13["new_original_object_bytes"] == 2355504 and
+        adoption13["binary_full_readback"] == m["baseline"]["native13_member_readback"],
+        "Exact original Native13 five-admission partition")
+    require([r["status"] for r in adoption13["source_dispositions"]] ==
+            ["SOURCE_AND_TYPE_PASS_CANDIDATE"] * 5 and
+        [r["module"] for r in adoption13["source_and_type_admissions"]] == [
+            "P196.OriginalMotifOuterLoss", "P196.OriginalMotifHighWindow",
+            "P196.OriginalMotifSquare", "P196.OriginalMotifSquareSafety",
+            "P196.OriginalMotifSquareCycle"] and
+        sum(r["public_types"] for r in adoption13["source_and_type_admissions"]) == 24 and
+        sum(len(r["ordered_source_audits"]) for r in adoption13["source_and_type_admissions"]) == 22,
+        "Five exact original source and complete imported-type admissions")
+    current13 = json.loads(get_blob(m["baseline"]["current1041"]))
+    ids13 = sorted(set(current12["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption13["consumed"]})
+    require(current13["schema"] == "P196_CURRENT_ORIGINAL1041_CONSUMPTION_V1" and
+        current13["status"] == "ROOT_ADOPTED_CURRENT_EXACT1041" and
+        current13["prior_context"] == m["baseline"]["current1036"] and
+        current13["prior_count"] == 1036 and
+        current13["native13_adoption"] == m["baseline"]["native13_adoption"] and
+        current13["native13_observation"] == adoption13["observer_result"] and
+        current13["native13_inventory"] == adoption13["inventory"] and
+        current13["entered_native13"] == adoption13["consumed"] and
+        current13["entered_native13_count"] == 5 and
+        current13["native13_uninvoked"] == adoption13["uninvoked"] and
+        current13["native13_unresolved"] == adoption13["unresolved_sources"] and
+        current13["native13_no_source_entry"] == adoption13["no_source_entry"] and
+        current13["count"] == 1041 and
+        current13["excluded_source_ids"] == ids13 and
+        len(set(ids13)) == 1041,
+        "Exact current1041 union of actually entered Native13 source identities")
+    providers14 = json.loads(get_blob(m["baseline"]["actual135"]))
+    require(providers14["schema"] == "P196_ACTUAL135_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers14["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE13_PARTITION_ADOPTED" and
+        providers14["retained_actual130"] == m["baseline"]["actual130"] and
+        providers14["adoption"] == m["baseline"]["native13_adoption"] and
+        providers14["current1041"] == m["baseline"]["current1041"] and
+        providers14["providers"][:130] == providers13["providers"] and
+        providers14["providers"][130:] == adoption13["source_and_type_admissions"] and
+        len(providers14["providers"]) == 135 and
+        providers14["counts"]["total_object_bytes"] == 75146040 and
+        sum(r["object"]["bytes"] for r in providers14["providers"]) == 75146040 and
+        providers14["binary_full_readback"] == {
+            "prior130": providers13["binary_full_readback"],
+            "native13": m["baseline"]["native13_member_readback"]},
+        "First130 literal qualified rows plus five original Native13 admitted objects")
+    ratification13 = json.loads(get_blob(m["baseline"]["native13_ratification"]))
+    require(ratification13["schema"] == "P196_FINITE196_NATIVE13_ROOT_RATIFICATION_V1" and
+        ratification13["status"] == "ADOPTED_EXACT_FIVE_SOURCE_AND_FULL_TYPE_PASS" and
+        ratification13["authority"] == {
+            "adoption": m["baseline"]["native13_adoption"],
+            "providers": m["baseline"]["actual135"], "current": m["baseline"]["current1041"]} and
+        ratification13["original"]["run_id"] == adoption13["origin"]["run_id"] and
+        ratification13["original"]["job_id"] == adoption13["origin"]["job_id"] and
+        ratification13["evidence"]["observation"] == adoption13["observer_result"] and
+        ratification13["evidence"]["observer_peer"] == adoption13["observer_peer"] and
+        ratification13["evidence"]["member_readback"] == m["baseline"]["native13_member_readback"] and
+        ratification13["evidence"]["custody"] == adoption13["custody"] and
+        ratification13["counts"] == {"prior_providers": 130, "admitted": 5, "providers": 135,
+            "entered": 5, "rejected": 0, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1041, "new_public_types": 24,
+            "new_ordered_audits": 22} and
+        ratification13["total_object_bytes"] == 75146040 and
+        ratification13["new_object_bytes"] == 2355504 and
+        ratification13["first130_rows_literal"] is True and
+        ratification13["actual_observer_invocations"] ==
+        ratification13["actual_adopter_invocations"] ==
+        ratification13["current_original_job_log_requests"] == 1,
+        "Root ratification of exact Native13 original observation and immutable byte custody")
+    adoption14 = json.loads(get_blob(m["baseline"]["native14_adoption"]))
+    require(adoption14["schema"] == "P196_FINITE196_NATIVE14_ROOT_ADOPTION_V1" and
+        adoption14["status"] == "VERIFIED_COMPLETE_NATIVE14_PARTITION" and
+        adoption14["origin"]["run_id"] == 53165808334 and
+        adoption14["origin"]["job_id"] == 164636448421 and
+        adoption14["prior_actual135"] == m["baseline"]["actual135"] and
+        adoption14["prior_adoption"] == m["baseline"]["native13_adoption"] and
+        adoption14["prior_held_base_safety_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        adoption14["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        adoption14["findings"] == [] and adoption14["complete_batch"] is True and
+        adoption14["comparisons"] == 662 and
+        len(adoption14["source_and_type_admissions"]) == 3 and
+        len(adoption14["consumed"]) == 3 and
+        adoption14["rejected_sources"] == adoption14["uninvoked"] ==
+        adoption14["unresolved_sources"] == adoption14["no_source_entry"] == [] and
+        adoption14["original_provider_count"] == 135 and
+        adoption14["provider_count_after_admission"] == 138 and
+        adoption14["prior_provider_scopes_unchanged"] is True and
+        adoption14["provider_recompilations"] == 0 and
+        adoption14["new_original_object_bytes"] == 1761448 and
+        adoption14["binary_full_readback"] == m["baseline"]["native14_member_readback"],
+        "Exact original Native14 three-admission partition")
+    require([r["status"] for r in adoption14["source_dispositions"]] ==
+            ["SOURCE_AND_TYPE_PASS_CANDIDATE"] * 3 and
+        [r["module"] for r in adoption14["source_and_type_admissions"]] == [
+            "P196.OriginalMotifSixClockRecurrence",
+            "P196.OriginalMotifPowerReduction", "P196.OriginalMotifPowerNormalForm"] and
+        sum(r["public_types"] for r in adoption14["source_and_type_admissions"]) == 12 and
+        sum(len(r["ordered_source_audits"]) for r in adoption14["source_and_type_admissions"]) == 12,
+        "Three exact original source and complete imported-type admissions")
+    current14 = json.loads(get_blob(m["baseline"]["current1044"]))
+    ids14 = sorted(set(current13["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption14["consumed"]})
+    require(current14["schema"] == "P196_CURRENT_ORIGINAL1044_CONSUMPTION_V1" and
+        current14["status"] == "ROOT_ADOPTED_CURRENT_EXACT1044" and
+        current14["prior_context"] == m["baseline"]["current1041"] and
+        current14["prior_count"] == 1041 and
+        current14["native14_adoption"] == m["baseline"]["native14_adoption"] and
+        current14["native14_observation"] == adoption14["observer_result"] and
+        current14["native14_inventory"] == adoption14["inventory"] and
+        current14["entered_native14"] == adoption14["consumed"] and
+        current14["entered_native14_count"] == 3 and
+        current14["native14_uninvoked"] == adoption14["uninvoked"] and
+        current14["native14_unresolved"] == adoption14["unresolved_sources"] and
+        current14["native14_no_source_entry"] == adoption14["no_source_entry"] and
+        current14["count"] == 1044 and
+        current14["excluded_source_ids"] == ids14 and
+        len(set(ids14)) == 1044,
+        "Exact current1044 union of actually entered Native14 source identities")
+    providers15 = json.loads(get_blob(m["baseline"]["actual138"]))
+    require(providers15["schema"] == "P196_ACTUAL138_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers15["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE14_PARTITION_ADOPTED" and
+        providers15["retained_actual135"] == m["baseline"]["actual135"] and
+        providers15["adoption"] == m["baseline"]["native14_adoption"] and
+        providers15["current1044"] == m["baseline"]["current1044"] and
+        providers15["providers"][:135] == providers14["providers"] and
+        providers15["providers"][135:] == adoption14["source_and_type_admissions"] and
+        len(providers15["providers"]) == 138 and
+        providers15["counts"]["total_object_bytes"] == 76907488 and
+        sum(r["object"]["bytes"] for r in providers15["providers"]) == 76907488 and
+        providers15["binary_full_readback"] == {
+            "prior135": providers14["binary_full_readback"],
+            "native14": m["baseline"]["native14_member_readback"]},
+        "First135 literal qualified rows plus three original Native14 admitted objects")
+    ratification14 = json.loads(get_blob(m["baseline"]["native14_ratification"]))
+    require(ratification14["schema"] == "P196_FINITE196_NATIVE14_ROOT_RATIFICATION_V1" and
+        ratification14["status"] == "EXACT_ORIGINAL_NATIVE14_COMPLETE_PARTITION_ADOPTED" and
+        ratification14["adoption"] == m["baseline"]["native14_adoption"] and
+        ratification14["actual138"] == m["baseline"]["actual138"] and
+        ratification14["current1044"] == m["baseline"]["current1044"] and
+        ratification14["origin"] == {k: adoption14["origin"][k]
+            for k in ("run_id", "job_id", "head", "stage")} and
+        ratification14["original_inventory"] == adoption14["inventory"] and
+        ratification14["actual_observer"] == adoption14["observer_result"] and
+        ratification14["observer_peer"] == adoption14["observer_peer"] and
+        ratification14["actual_observer_input"] == adoption14["observer_input"] and
+        ratification14["member_readback"] == m["baseline"]["native14_member_readback"] and
+        ratification14["custody"] == adoption14["custody"] and
+        ratification14["counts"] == {"prior_providers": 135, "admitted": 3, "providers": 138,
+            "entered": 3, "rejected": 0, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1044, "new_public_types": 12,
+            "new_ordered_audits": 12} and
+        ratification14["first135_literal"] is True and
+        ratification14["original_route_closed"] is True and
+        ratification14["invocations"] == {"original_job_log": 1, "actual_observer": 1,
+            "actual_data_adopter": 1, "prior_provider_source": 0,
+            "prior_type_reexecution": 0, "old_endpoint": 0},
+        "Root ratification of exact Native14 original observation and immutable byte custody")
+    adoption15 = json.loads(get_blob(m["baseline"]["native15_adoption"]))
+    require(adoption15["schema"] == "P196_FINITE196_NATIVE15_ROOT_ADOPTION_V1" and
+        adoption15["status"] == "VERIFIED_COMPLETE_NATIVE15_PARTITION" and
+        adoption15["origin"]["run_id"] == 53170684688 and
+        adoption15["origin"]["job_id"] == 164651872989 and
+        adoption15["prior_actual138"] == m["baseline"]["actual138"] and
+        adoption15["prior_adoption"] == m["baseline"]["native14_adoption"] and
+        adoption15["prior_held_base_safety_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        adoption15["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        adoption15["findings"] == [] and adoption15["complete_batch"] is True and
+        adoption15["comparisons"] == 654 and
+        len(adoption15["source_and_type_admissions"]) == 2 and
+        len(adoption15["consumed"]) == 4 and len(adoption15["rejected_sources"]) == 2 and
+        adoption15["uninvoked"] == adoption15["unresolved_sources"] ==
+        adoption15["no_source_entry"] == [] and
+        adoption15["original_provider_count"] == 138 and
+        adoption15["provider_count_after_admission"] == 140 and
+        adoption15["prior_provider_scopes_unchanged"] is True and
+        adoption15["provider_recompilations"] == 0 and
+        adoption15["new_original_object_bytes"] == 526200 and
+        adoption15["binary_full_readback"] == m["baseline"]["native15_member_readback"],
+        "Exact original Native15 two-admission and two-rejection partition")
+    require([r["status"] for r in adoption15["source_dispositions"]] ==
+            ["SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_AND_TYPE_PASS_CANDIDATE",
+             "SOURCE_REJECTED", "SOURCE_REJECTED"] and
+        [r["module"] for r in adoption15["source_and_type_admissions"]] == [
+            "P196.OriginalMotifCapLossSeparation", "P196.OriginalMotifAllPhaseNormalForm"] and
+        [r["module"] for r in adoption15["rejected_sources"]] == [
+            "P196.OriginalMotifRightCapBalance", "P196.OriginalMotifGeometricValue"] and
+        sum(r["public_types"] for r in adoption15["source_and_type_admissions"]) == 5 and
+        sum(len(r["ordered_source_audits"]) for r in adoption15["source_and_type_admissions"]) == 5,
+        "Only actual complete source-and-type passes receive proof credit")
+    current15 = json.loads(get_blob(m["baseline"]["current1048"]))
+    ids15 = sorted(set(current14["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption15["consumed"]})
+    require(current15["schema"] == "P196_CURRENT_ORIGINAL1048_CONSUMPTION_V1" and
+        current15["status"] == "ROOT_ADOPTED_CURRENT_EXACT1048" and
+        current15["prior_context"] == m["baseline"]["current1044"] and
+        current15["prior_count"] == 1044 and
+        current15["native15_adoption"] == m["baseline"]["native15_adoption"] and
+        current15["native15_observation"] == adoption15["observer_result"] and
+        current15["native15_inventory"] == adoption15["inventory"] and
+        current15["entered_native15"] == adoption15["consumed"] and
+        current15["entered_native15_count"] == 4 and
+        current15["native15_uninvoked"] == adoption15["uninvoked"] and
+        current15["native15_unresolved"] == adoption15["unresolved_sources"] and
+        current15["native15_no_source_entry"] == adoption15["no_source_entry"] and
+        current15["count"] == 1048 and
+        current15["excluded_source_ids"] == ids15 and
+        len(set(ids15)) == 1048,
+        "Exact current1048 union of actually entered Native15 source identities")
+    providers16 = json.loads(get_blob(m["baseline"]["actual140"]))
+    require(providers16["schema"] == "P196_ACTUAL140_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers16["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE15_PARTITION_ADOPTED" and
+        providers16["retained_actual138"] == m["baseline"]["actual138"] and
+        providers16["adoption"] == m["baseline"]["native15_adoption"] and
+        providers16["current1048"] == m["baseline"]["current1048"] and
+        providers16["providers"][:138] == providers15["providers"] and
+        providers16["providers"][138:] == adoption15["source_and_type_admissions"] and
+        len(providers16["providers"]) == 140 and
+        providers16["counts"]["total_object_bytes"] == 77433688 and
+        sum(r["object"]["bytes"] for r in providers16["providers"]) == 77433688 and
+        providers16["binary_full_readback"] == {
+            "prior138": providers15["binary_full_readback"],
+            "native15": m["baseline"]["native15_member_readback"]},
+        "First138 literal qualified rows plus two original Native15 admitted objects")
+    ratification15 = json.loads(get_blob(m["baseline"]["native15_ratification"]))
+    require(ratification15["schema"] == "P196_FINITE196_NATIVE15_ROOT_RATIFICATION_V1" and
+        ratification15["status"] == "ROOT_ADOPTED_ACTUAL_COMPLETE_PARTITION" and
+        ratification15["adoption"] == m["baseline"]["native15_adoption"] and
+        ratification15["providers"] == m["baseline"]["actual140"] and
+        ratification15["current_consumption"] == m["baseline"]["current1048"] and
+        ratification15["original_run"] == adoption15["origin"] and
+        ratification15["observer"] == adoption15["observer"] and
+        ratification15["observation"] == adoption15["observer_result"] and
+        ratification15["observer_peer"] == adoption15["observer_peer"] and
+        ratification15["current_member_readback"] == m["baseline"]["native15_member_readback"] and
+        ratification15["custody"] == adoption15["custody"] and
+        ratification15["counts"] == {"prior_providers": 138, "admitted": 2, "providers": 140,
+            "entered": 4, "rejected": 2, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1048, "new_public_types": 5,
+            "new_ordered_audits": 5} and
+        ratification15["object_bytes"] == 77433688 and
+        ratification15["retained_provider_rows"] == 138 and
+        ratification15["retained_rows_literal"] is True and
+        ratification15["original_route"] == "CLOSED_DO_NOT_REPLAY" and
+        ratification15["actual_observer_invocations"] == 1 and
+        ratification15["actual_adopter_invocations"] == 1 and
+        ratification15["original_job_log_requests"] == 1 and
+        ratification15["provider_recompilations"] == 0,
+        "Root ratification of exact Native15 original observation and immutable byte custody")
+    adoption16 = json.loads(get_blob(m["baseline"]["native16_adoption"]))
+    require(adoption16["schema"] == "P196_FINITE196_NATIVE16_ROOT_ADOPTION_V1" and
+        adoption16["status"] == "VERIFIED_COMPLETE_NATIVE16_PARTITION" and
+        adoption16["origin"]["run_id"] == 53174599317 and
+        adoption16["origin"]["job_id"] == 164664205805 and
+        adoption16["prior_actual140"] == m["baseline"]["actual140"] and
+        adoption16["prior_adoption"] == m["baseline"]["native15_adoption"] and
+        adoption16["prior_held_base_safety_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        adoption16["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        adoption16["findings"] == [] and adoption16["complete_batch"] is True and
+        adoption16["comparisons"] == 826 and
+        len(adoption16["source_and_type_admissions"]) == 3 and
+        len(adoption16["consumed"]) == 5 and len(adoption16["rejected_sources"]) == 2 and
+        adoption16["uninvoked"] == adoption16["unresolved_sources"] ==
+        adoption16["no_source_entry"] == [] and
+        adoption16["original_provider_count"] == 140 and
+        adoption16["provider_count_after_admission"] == 143 and
+        adoption16["prior_provider_scopes_unchanged"] is True and
+        adoption16["provider_recompilations"] == 0 and
+        adoption16["new_original_object_bytes"] == 1817104 and
+        adoption16["binary_full_readback"] == m["baseline"]["native16_member_readback"],
+        "Exact original Native16 three-admission and two-rejection partition")
+    require([r["status"] for r in adoption16["source_dispositions"]] ==
+            ["SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_AND_TYPE_PASS_CANDIDATE",
+             "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_REJECTED", "SOURCE_REJECTED"] and
+        [r["module"] for r in adoption16["source_and_type_admissions"]] == [
+            "P196.OriginalMotifGeometricValue", "P196.OriginalMotifRightCapBalance",
+            "P196.OriginalMotifPortBoundary"] and
+        [r["module"] for r in adoption16["rejected_sources"]] == [
+            "P196.OriginalMotifCarryCoefficient", "P196.OriginalMotifZeroDefectEntry"] and
+        sum(r["public_types"] for r in adoption16["source_and_type_admissions"]) == 15 and
+        sum(len(r["ordered_source_audits"]) for r in adoption16["source_and_type_admissions"]) == 10,
+        "Only actual complete source-and-type passes receive proof credit")
+    current16 = json.loads(get_blob(m["baseline"]["current1053"]))
+    ids16 = sorted(set(current15["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption16["consumed"]})
+    require(current16["schema"] == "P196_CURRENT_ORIGINAL1053_CONSUMPTION_V1" and
+        current16["status"] == "ROOT_ADOPTED_CURRENT_EXACT1053" and
+        current16["prior_context"] == m["baseline"]["current1048"] and
+        current16["prior_count"] == 1048 and
+        current16["native16_adoption"] == m["baseline"]["native16_adoption"] and
+        current16["native16_observation"] == adoption16["observer_result"] and
+        current16["native16_inventory"] == adoption16["inventory"] and
+        current16["entered_native16"] == adoption16["consumed"] and
+        current16["entered_native16_count"] == 5 and
+        current16["native16_uninvoked"] == adoption16["uninvoked"] and
+        current16["native16_unresolved"] == adoption16["unresolved_sources"] and
+        current16["native16_no_source_entry"] == adoption16["no_source_entry"] and
+        current16["count"] == 1053 and
+        current16["excluded_source_ids"] == ids16 and
+        len(set(ids16)) == 1053,
+        "Exact current1053 union of actually entered Native16 source identities")
+    providers17 = json.loads(get_blob(m["baseline"]["actual143"]))
+    require(providers17["schema"] == "P196_ACTUAL143_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers17["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE16_PARTITION_ADOPTED" and
+        providers17["retained_actual140"] == m["baseline"]["actual140"] and
+        providers17["adoption"] == m["baseline"]["native16_adoption"] and
+        providers17["current1053"] == m["baseline"]["current1053"] and
+        providers17["providers"][:140] == providers16["providers"] and
+        providers17["providers"][140:] == adoption16["source_and_type_admissions"] and
+        len(providers17["providers"]) == 143 and
+        providers17["counts"]["total_object_bytes"] == 79250792 and
+        sum(r["object"]["bytes"] for r in providers17["providers"]) == 79250792 and
+        providers17["binary_full_readback"] == {
+            "prior140": providers16["binary_full_readback"],
+            "native16": m["baseline"]["native16_member_readback"]},
+        "First140 literal qualified rows plus three original Native16 admitted objects")
+    ratification16 = json.loads(get_blob(m["baseline"]["native16_ratification"]))
+    require(ratification16["schema"] == "P196_FINITE196_NATIVE16_ROOT_RATIFICATION_V1" and
+        ratification16["status"] == "ROOT_ADOPTED_ACTUAL_COMPLETE_PARTITION" and
+        ratification16["adoption"] == m["baseline"]["native16_adoption"] and
+        ratification16["providers"] == m["baseline"]["actual143"] and
+        ratification16["current_consumption"] == m["baseline"]["current1053"] and
+        ratification16["original_run"] == adoption16["origin"] and
+        ratification16["observer"] == adoption16["observer"] and
+        ratification16["observation"] == adoption16["observer_result"] and
+        ratification16["observer_peer"] == adoption16["observer_peer"] and
+        ratification16["current_member_readback"] == m["baseline"]["native16_member_readback"] and
+        ratification16["custody"] == adoption16["custody"] and
+        ratification16["counts"] == {"prior_providers": 140, "admitted": 3, "providers": 143,
+            "entered": 5, "rejected": 2, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1053, "new_public_types": 15,
+            "new_ordered_audits": 10} and
+        ratification16["object_bytes"] == 79250792 and
+        ratification16["retained_provider_rows"] == 140 and
+        ratification16["retained_rows_literal"] is True and
+        ratification16["original_route"] == "CLOSED_DO_NOT_REPLAY" and
+        ratification16["actual_observer_invocations"] == 2 and
+        ratification16["complete_observer_results"] == 1 and
+        ratification16["first_observer_invocation_completion"] == "NOT_ASSERTED" and
+        ratification16["actual_adopter_invocations"] == 1 and
+        ratification16["original_job_log_requests"] == 1 and
+        ratification16["provider_recompilations"] == 0,
+        "Root ratification of exact Native16 original observation and immutable byte custody")
+    observer16_history = json.loads(get_blob(m["baseline"]["native16_observer_error_history"]))
+    require(observer16_history["schema"] == "P196_NATIVE16_ROOT_OBSERVER_HOST_ERROR_V1" and
+        observer16_history["status"] == "UNAWAITED_ASYNC_RESULT_NOT_EVIDENCE" and
+        observer16_history["observer"] == adoption16["observer"] and
+        observer16_history["plan"] == adoption16["observer_plan"] and
+        observer16_history["input"] == adoption16["observer_input"] and
+        observer16_history["first_invocation"] == 1 and
+        observer16_history["native_or_original_replays"] == 0 and
+        adoption16["observer_error_history"] == m["baseline"]["native16_observer_error_history"] and
+        ratification16["observer_error_history"] == m["baseline"]["native16_observer_error_history"] and
+        adoption16["actual_observer_invocations"] == 2 and
+        adoption16["complete_results"] == 1 and adoption16["original_job_log_requests"] == 1 and
+        adoption16["observer_execution"] == {
+            "actual_observer_invocations": 2, "complete_results": 1,
+            "original_job_log_requests": 1,
+            "first_invocation_status": "UNAWAITED_ASYNC_RESULT_NOT_EVIDENCE",
+            "first_invocation_completion": "NOT_ASSERTED",
+            "invalid_serialization": observer16_history["invalid_serialization"],
+            "error_history": m["baseline"]["native16_observer_error_history"]},
+        "Exact two pure observer invocations, one retained complete result, no native or original replay")
+    adoption17 = json.loads(get_blob(m["baseline"]["native17_adoption"]))
+    require(adoption17["schema"] == "P196_FINITE196_NATIVE17_ROOT_ADOPTION_V1" and
+        adoption17["status"] == "VERIFIED_COMPLETE_NATIVE17_PARTITION" and
+        adoption17["origin"]["run_id"] == 53178751828 and
+        adoption17["origin"]["job_id"] == 164677375227 and
+        adoption17["origin"]["head"] == "74516e4c13fc6442cdc9639e174fdab25a3c22b2" and
+        adoption17["origin"]["stage"] == "0dbea87d42f7a2b706ec5f02b6baabe2ea99bd5e" and
+        adoption17["prior_actual143"] == m["baseline"]["actual143"] and
+        adoption17["prior_adoption"] == m["baseline"]["native16_adoption"] and
+        adoption17["prior_held_base_safety_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        adoption17["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        adoption17["findings"] == [] and adoption17["complete_batch"] is True and
+        adoption17["comparisons"] == 750 and
+        len(adoption17["source_and_type_admissions"]) == 2 and
+        len(adoption17["consumed"]) == 5 and len(adoption17["rejected_sources"]) == 3 and
+        len(adoption17["uninvoked"]) == 1 and
+        adoption17["unresolved_sources"] == adoption17["no_source_entry"] == [] and
+        adoption17["original_provider_count"] == 143 and
+        adoption17["provider_count_after_admission"] == 145 and
+        adoption17["prior_provider_scopes_unchanged"] is True and
+        adoption17["provider_recompilations"] == 0 and
+        adoption17["new_original_object_bytes"] == 633088 and
+        adoption17["binary_full_readback"] == m["baseline"]["native17_member_readback"],
+        "Exact original Native17 two-admission, three-rejection and one-uninvoked partition")
+    require([r["status"] for r in adoption17["source_dispositions"]] ==
+            ["SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_AND_TYPE_PASS_CANDIDATE",
+             "SOURCE_REJECTED", "SOURCE_REJECTED", "SOURCE_REJECTED", "EXPLICIT_UNINVOKED"] and
+        [r["module"] for r in adoption17["source_and_type_admissions"]] == [
+            "P196.OriginalMotifCarryCoefficient", "P196.OriginalMotifZeroDefectEntry"] and
+        [r["module"] for r in adoption17["rejected_sources"]] == [
+            "P196.OriginalMotifZeroDefectCommutation", "P196.OriginalMotifCentralCarryProbe",
+            "P196.OriginalMotifCycleCarry"] and
+        adoption17["uninvoked"][0]["source"]["git_blob"] ==
+            "b5abca88c49bb5b4646f66e4ee8768c4c606615f" and
+        sum(r["public_types"] for r in adoption17["source_and_type_admissions"]) == 8 and
+        sum(len(r["ordered_source_audits"]) for r in adoption17["source_and_type_admissions"]) == 6,
+        "Only the two actual complete source-and-type passes receive proof credit")
+    current17 = json.loads(get_blob(m["baseline"]["current1058"]))
+    ids17 = sorted(set(current16["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption17["consumed"]})
+    require(current17["schema"] == "P196_CURRENT_ORIGINAL1058_CONSUMPTION_V1" and
+        current17["status"] == "ROOT_ADOPTED_CURRENT_EXACT1058" and
+        current17["prior_context"] == m["baseline"]["current1053"] and
+        current17["prior_count"] == 1053 and
+        current17["native17_adoption"] == m["baseline"]["native17_adoption"] and
+        current17["native17_observation"] == adoption17["observer_result"] and
+        current17["native17_inventory"] == adoption17["inventory"] and
+        current17["entered_native17"] == adoption17["consumed"] and
+        current17["entered_native17_count"] == 5 and
+        current17["native17_uninvoked"] == adoption17["uninvoked"] and
+        current17["native17_unresolved"] == adoption17["unresolved_sources"] and
+        current17["native17_no_source_entry"] == adoption17["no_source_entry"] and
+        current17["count"] == 1058 and
+        current17["excluded_source_ids"] == ids17 and
+        len(set(ids17)) == 1058 and
+        adoption17["uninvoked"][0]["source"]["git_blob"] not in ids17,
+        "Exact current1058 union and retained eligibility of the uninvoked Transport source")
+    providers18 = json.loads(get_blob(m["baseline"]["actual145"]))
+    require(providers18["schema"] == "P196_ACTUAL145_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers18["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE17_PARTITION_ADOPTED" and
+        providers18["retained_actual143"] == m["baseline"]["actual143"] and
+        providers18["adoption"] == m["baseline"]["native17_adoption"] and
+        providers18["current1058"] == m["baseline"]["current1058"] and
+        providers18["providers"][:143] == providers17["providers"] and
+        providers18["providers"][143:] == adoption17["source_and_type_admissions"] and
+        len(providers18["providers"]) == 145 and
+        providers18["counts"]["total_object_bytes"] == 79883880 and
+        sum(r["object"]["bytes"] for r in providers18["providers"]) == 79883880 and
+        providers18["binary_full_readback"] == {
+            "prior143": providers17["binary_full_readback"],
+            "native17": m["baseline"]["native17_member_readback"]},
+        "First143 literal qualified rows plus two original Native17 admitted objects")
+    ratification17 = json.loads(get_blob(m["baseline"]["native17_ratification"]))
+    require(ratification17["schema"] == "P196_FINITE196_NATIVE17_ROOT_RATIFICATION_V1" and
+        ratification17["status"] == "ADOPTED_ACTUAL_SOURCE_AND_FULL_TYPE_RESULTS" and
+        ratification17["adoption"] == m["baseline"]["native17_adoption"] and
+        ratification17["providers"] == m["baseline"]["actual145"] and
+        ratification17["current"] == m["baseline"]["current1058"] and
+        ratification17["prior_providers"] == m["baseline"]["actual143"] and
+        ratification17["first143_rows_literal"] is True and
+        ratification17["origin"] == adoption17["origin"] and
+        ratification17["observer"] == adoption17["observer"] and
+        ratification17["observation"] == adoption17["observer_result"] and
+        ratification17["observer_peer"] == adoption17["observer_peer"] and
+        ratification17["member_readback"] == m["baseline"]["native17_member_readback"] and
+        ratification17["custody"] == adoption17["custody"] and
+        ratification17["physical_evidence_checkpoint"] == adoption17["physical_checkpoint"]["commit"] and
+        ratification17["counts"] == {"prior_providers": 143, "admitted": 2, "providers": 145,
+            "entered": 5, "rejected": 3, "uninvoked": 1, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1058, "new_public_types": 8,
+            "new_ordered_audits": 6} and
+        ratification17["total_object_bytes"] == 79883880 and
+        ratification17["execution"] == {
+            "current_observer_invocations": 1, "current_complete_observer_results": 1,
+            "current_adopter_invocations": 1, "current_original_job_log_requests": 1,
+            "prior_native16_observer_invocations": 2, "prior_native16_complete_observer_results": 1,
+            "native_replays": 0, "provider_reexecution": 0} and
+        ratification17["uninvoked_source"] == adoption17["uninvoked"][0]["source"]["git_blob"],
+        "Root ratification with exact current and prior execution accounting")
+    require(adoption17["observer_execution"] == {
+            "actual_observer_invocations": 1, "complete_results": 1, "original_job_log_requests": 1} and
+        adoption17["actual_observer_invocations"] == 1 and
+        adoption17["complete_results"] == 1 and
+        adoption17["original_job_log_requests"] == 1 and
+        adoption17["prior_native16_observer_execution"] == adoption16["observer_execution"] and
+        adoption17["prior_native16_observer_error_history"] ==
+            m["baseline"]["native16_observer_error_history"] and
+        adoption17["prior_native16_ratification"] == m["baseline"]["native16_ratification"],
+        "One current awaited result and the literal separate prior two-invocation history")
+    adoption18 = json.loads(get_blob(m["baseline"]["native18_adoption"]))
+    require(adoption18["schema"] == "P196_FINITE196_NATIVE18_ROOT_ADOPTION_V1" and
+        adoption18["status"] == "VERIFIED_COMPLETE_NATIVE18_PARTITION" and
+        adoption18["origin"] == {"run_id": 53183837326, "job_id": 164693423954,
+            "head": "4e5f10821acd0414eeb62ea3f66a630ce5afa977",
+            "stage": "3ac89beeee170bd0d270857f63268fd73546ff08", "attempt": 1, "run_number": 1} and
+        adoption18["prior_actual145"] == m["baseline"]["actual145"] and
+        adoption18["prior_adoption"] == m["baseline"]["native17_adoption"] and
+        adoption18["prior_held_base_safety_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        adoption18["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        adoption18["findings"] == [] and adoption18["complete_batch"] is True and
+        adoption18["comparisons"] == 1522 and
+        len(adoption18["source_and_type_admissions"]) == 8 and
+        len(adoption18["consumed"]) == 8 and adoption18["rejected_sources"] == [] and
+        adoption18["uninvoked"] == adoption18["unresolved_sources"] == adoption18["no_source_entry"] == [] and
+        adoption18["original_provider_count"] == 145 and
+        adoption18["provider_count_after_admission"] == 153 and
+        adoption18["prior_provider_scopes_unchanged"] is True and
+        adoption18["provider_recompilations"] == 0 and
+        adoption18["new_original_object_bytes"] == 2362104 and
+        adoption18["binary_full_readback"] == m["baseline"]["native18_member_readback"],
+        "Exact actual Native18 eight-source and complete-type admission partition")
+    require([r["status"] for r in adoption18["source_dispositions"]] ==
+            ["SOURCE_AND_TYPE_PASS_CANDIDATE"] * 8 and
+        [r["module"] for r in adoption18["source_and_type_admissions"]] == [
+            "P196.OriginalMotifZeroDefectCommutation",
+            "P196.OriginalMotifCentralCarryProbe",
+            "P196.OriginalMotifCycleCarry",
+            "P196.OriginalMotifZeroDefectTransport",
+            "P196.OriginalMotifCycleMultiplier",
+            "P196.OriginalMotifCycleCancellation",
+            "P196.OriginalMotifZeroRightNormalForm",
+            "P196.OriginalMotifZeroRightEdge"] and
+        [r["public_types"] for r in adoption18["source_and_type_admissions"]] == [3,1,5,3,2,2,3,3] and
+        [len(r["ordered_source_audits"]) for r in adoption18["source_and_type_admissions"]] == [3,1,3,3,2,2,3,3] and
+        sum(r["public_types"] for r in adoption18["source_and_type_admissions"]) == 22 and
+        sum(len(r["ordered_source_audits"]) for r in adoption18["source_and_type_admissions"]) == 20,
+        "Only actual original eight-source, twenty-two-type and twenty-audit passes")
+    require(adoption18["observer_execution"] == {
+            "actual_observer_invocations": 1, "complete_results": 1, "original_job_log_requests": 1} and
+        adoption18["actual_observer_invocations"] == 1 and
+        adoption18["complete_results"] == 1 and adoption18["original_job_log_requests"] == 1 and
+        adoption18["prior_native17_observer_execution"] == adoption17["observer_execution"] and
+        adoption18["prior_native17_ratification"] == m["baseline"]["native17_ratification"] and
+        adoption18["prior_native16_observer_execution"] == adoption16["observer_execution"] and
+        adoption18["prior_native16_observer_error_history"] == m["baseline"]["native16_observer_error_history"] and
+        adoption18["prior_native16_ratification"] == m["baseline"]["native16_ratification"],
+        "Current Native18 and prior Native17 single results preserve older Native16 two-invocation history")
+    current18 = json.loads(get_blob(m["baseline"]["current1066"]))
+    ids18 = sorted(set(current17["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption18["consumed"]})
+    require(current18["schema"] == "P196_CURRENT_ORIGINAL1066_CONSUMPTION_V1" and
+        current18["status"] == "ROOT_ADOPTED_CURRENT_EXACT1066" and
+        current18["prior_context"] == m["baseline"]["current1058"] and
+        current18["prior_count"] == 1058 and
+        current18["native18_adoption"] == m["baseline"]["native18_adoption"] and
+        current18["native18_observation"] == adoption18["observer_result"] and
+        current18["native18_inventory"] == adoption18["inventory"] and
+        current18["entered_native18"] == adoption18["consumed"] and
+        current18["entered_native18_count"] == 8 and
+        current18["native18_uninvoked"] == current18["native18_unresolved"] ==
+            current18["native18_no_source_entry"] == [] and
+        current18["count"] == 1066 and
+        current18["excluded_source_ids"] == ids18 and
+        len(set(ids18)) == 1066,
+        "Exact current1066 union, eight entered sources and zero uninvoked sources")
+    providers19 = json.loads(get_blob(m["baseline"]["actual153"]))
+    require(providers19["schema"] == "P196_ACTUAL153_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers19["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE18_PARTITION_ADOPTED" and
+        providers19["retained_actual145"] == m["baseline"]["actual145"] and
+        providers19["adoption"] == m["baseline"]["native18_adoption"] and
+        providers19["current1066"] == m["baseline"]["current1066"] and
+        providers19["providers"][:145] == providers18["providers"] and
+        providers19["providers"][145:] == adoption18["source_and_type_admissions"] and
+        len(providers19["providers"]) == 153 and
+        providers19["counts"] == {"prior_qualified": 145, "new_source_and_type_admissions": 8,
+            "providers": 153, "total_object_bytes": 82245984, "new_object_bytes": 2362104,
+            "new_public_types": 22, "new_ordered_audits": 20} and
+        sum(r["object"]["bytes"] for r in providers19["providers"]) == 82245984 and
+        providers19["binary_full_readback"] == {
+            "prior145": providers18["binary_full_readback"],
+            "native18": m["baseline"]["native18_member_readback"]},
+        "First145 literal qualified rows plus eight original Native18 admitted objects")
+    ratification18 = json.loads(get_blob(m["baseline"]["native18_ratification"]))
+    require(ratification18["schema"] == "P196_FINITE196_NATIVE18_ROOT_RATIFICATION_V1" and
+        ratification18["status"] == "ADOPTED_ACTUAL_SOURCE_AND_FULL_TYPE_RESULTS" and
+        ratification18["adoption"] == m["baseline"]["native18_adoption"] and
+        ratification18["providers"] == m["baseline"]["actual153"] and
+        ratification18["current"] == m["baseline"]["current1066"] and
+        ratification18["prior_providers"] == m["baseline"]["actual145"] and
+        ratification18["first145_rows_literal"] is True and
+        ratification18["origin"] == adoption18["origin"] and
+        ratification18["observer"] == adoption18["observer"] and
+        ratification18["observation"] == adoption18["observer_result"] and
+        ratification18["observer_peer"] == adoption18["observer_peer"] and
+        ratification18["member_readback"] == m["baseline"]["native18_member_readback"] and
+        ratification18["custody"] == adoption18["custody"] and
+        ratification18["physical_evidence_checkpoint"] == adoption18["physical_checkpoint"]["commit"] and
+        ratification18["counts"] == {"prior_providers": 145, "admitted": 8, "providers": 153,
+            "entered": 8, "rejected": 0, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1066, "new_public_types": 22,
+            "new_ordered_audits": 20} and
+        ratification18["total_object_bytes"] == 82245984 and
+        ratification18["execution"] == {
+            "current_observer_invocations": 1, "current_complete_observer_results": 1,
+            "current_adopter_invocations": 1, "current_original_job_log_requests": 1,
+            "prior_native17_observer_invocations": 1, "prior_native17_complete_observer_results": 1,
+            "prior_native16_observer_invocations": 2, "prior_native16_complete_observer_results": 1,
+            "native_replays": 0, "provider_reexecution": 0} and
+        ratification18["uninvoked_sources"] == [],
+        "Root current153 ratification with explicit empty uninvoked list and exact history")
+    adoption19 = json.loads(get_blob(m["baseline"]["native19_adoption"]))
+    require(adoption19["schema"] == "P196_FINITE196_NATIVE19_ROOT_ADOPTION_V1" and
+        adoption19["status"] == "VERIFIED_COMPLETE_NATIVE19_PARTITION" and
+        adoption19["origin"] == {"run_id": 53186712915, "job_id": 164702533899,
+            "head": "58fb05e2058db03b21d65720f73928dd20916d20",
+            "stage": "16c278304e17edd83552dd7cf609c65587ddd705", "attempt": 1, "run_number": 1} and
+        adoption19["prior_actual153"] == m["baseline"]["actual153"] and
+        adoption19["prior_adoption"] == m["baseline"]["native18_adoption"] and
+        adoption19["prior_held_base_safety_adoption"] == m["baseline"]["held_base_safety_adoption"] and
+        adoption19["prior_native12_adoption"] == m["baseline"]["native12_adoption"] and
+        adoption19["findings"] == [] and adoption19["complete_batch"] is True and
+        adoption19["comparisons"] == 571 and
+        len(adoption19["source_and_type_admissions"]) == 2 and
+        len(adoption19["consumed"]) == 3 and len(adoption19["rejected_sources"]) == 1 and
+        adoption19["uninvoked"] == adoption19["unresolved_sources"] == adoption19["no_source_entry"] == [] and
+        adoption19["original_provider_count"] == 153 and
+        adoption19["provider_count_after_admission"] == 155 and
+        adoption19["prior_provider_scopes_unchanged"] is True and
+        adoption19["provider_recompilations"] == 0 and
+        adoption19["new_original_object_bytes"] == 558448 and
+        adoption19["binary_full_readback"] == m["baseline"]["native19_member_readback"],
+        "Exact actual Native19 two-admission three-consumed partial-success partition")
+    require([r["status"] for r in adoption19["source_dispositions"]] ==
+            ["SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_AND_TYPE_PASS_CANDIDATE", "SOURCE_REJECTED"] and
+        [r["module"] for r in adoption19["source_and_type_admissions"]] == [
+            "P196.OriginalMotifZeroRightCanonical", "P196.OriginalMotifZeroRightCertificate"] and
+        [r["public_types"] for r in adoption19["source_and_type_admissions"]] == [4,3] and
+        [len(r["ordered_source_audits"]) for r in adoption19["source_and_type_admissions"]] == [1,3] and
+        sum(r["public_types"] for r in adoption19["source_and_type_admissions"]) == 7 and
+        sum(len(r["ordered_source_audits"]) for r in adoption19["source_and_type_admissions"]) == 4 and
+        [r["source"]["git_blob"] for r in adoption19["consumed"]] == [
+            "ebe523d52c589ccb915002cba600368a05218d17",
+            "e02de1f899b4669a3508169c13370a97554e3b33",
+            "6ff2888213081747d3510d49b2939b748714f834"] and
+        adoption19["rejected_sources"][0]["source"]["git_blob"] ==
+            "6ff2888213081747d3510d49b2939b748714f834" and
+        adoption19["rejected_sources"][0]["status"] == "SOURCE_REJECTED" and
+        adoption19["rejected_sources"][0]["consumed"] is True and
+        adoption19["rejected_sources"][0]["admitted"] is False,
+        "Only Canonical and RootCertificate admitted; old Scalar remains consumed and unqualified")
+    require(adoption19["observer_execution"] == {
+            "actual_observer_invocations": 1, "complete_results": 1, "original_job_log_requests": 1} and
+        adoption19["actual_observer_invocations"] == 1 and
+        adoption19["complete_results"] == 1 and adoption19["original_job_log_requests"] == 1 and
+        adoption19["prior_native18_observer_execution"] == adoption18["observer_execution"] and
+        adoption19["prior_native18_ratification"] == m["baseline"]["native18_ratification"] and
+        adoption19["prior_native17_observer_execution"] == adoption17["observer_execution"] and
+        adoption19["prior_native17_ratification"] == m["baseline"]["native17_ratification"] and
+        adoption19["prior_native16_observer_execution"] == adoption16["observer_execution"] and
+        adoption19["prior_native16_observer_error_history"] == m["baseline"]["native16_observer_error_history"] and
+        adoption19["prior_native16_ratification"] == m["baseline"]["native16_ratification"],
+        "Current Native19 and prior18/prior17 single results preserve older Native16 two-invocation history")
+    current19 = json.loads(get_blob(m["baseline"]["current1069"]))
+    ids19 = sorted(set(current18["excluded_source_ids"]) |
+        {r["source"]["git_blob"] for r in adoption19["consumed"]})
+    require(current19["schema"] == "P196_CURRENT_ORIGINAL1069_CONSUMPTION_V1" and
+        current19["status"] == "ROOT_ADOPTED_CURRENT_EXACT1069" and
+        current19["prior_context"] == m["baseline"]["current1066"] and
+        current19["prior_count"] == 1066 and
+        current19["native19_adoption"] == m["baseline"]["native19_adoption"] and
+        current19["native19_observation"] == adoption19["observer_result"] and
+        current19["native19_inventory"] == adoption19["inventory"] and
+        current19["entered_native19"] == adoption19["consumed"] and
+        current19["entered_native19_count"] == 3 and
+        current19["native19_uninvoked"] == current19["native19_unresolved"] ==
+            current19["native19_no_source_entry"] == [] and
+        current19["count"] == CURRENT_CONSUMED_COUNT and
+        current19["excluded_source_ids"] == ids19 and
+        len(set(ids19)) == CURRENT_CONSUMED_COUNT,
+        "Exact current1069 union, three entered sources and zero uninvoked sources")
+    providers20 = json.loads(get_blob(m["baseline"]["actual155"]))
+    require(providers20["schema"] == "P196_ACTUAL155_QUALIFIED_PROVIDER_TABLE_V1" and
+        providers20["status"] == "ACTUAL_COMPLETE_FINITE196_NATIVE19_PARTITION_ADOPTED" and
+        providers20["retained_actual153"] == m["baseline"]["actual153"] and
+        providers20["adoption"] == m["baseline"]["native19_adoption"] and
+        providers20["current1069"] == m["baseline"]["current1069"] and
+        providers20["providers"][:153] == providers19["providers"] and
+        providers20["providers"][153:] == adoption19["source_and_type_admissions"] and
+        len(providers20["providers"]) == EXPECTED_COUNTS["copied_providers"] and
+        providers20["counts"] == {"prior_qualified": 153, "new_source_and_type_admissions": 2,
+            "providers": 155, "total_object_bytes": 82804432, "new_object_bytes": 558448,
+            "new_public_types": 7, "new_ordered_audits": 4} and
+        sum(r["object"]["bytes"] for r in providers20["providers"]) ==
+            EXPECTED_COUNTS["copied_object_bytes"] and
+        providers20["binary_full_readback"] == {
+            "prior153": providers19["binary_full_readback"],
+            "native19": m["baseline"]["native19_member_readback"]},
+        "First153 literal qualified rows plus two original Native19 admitted objects")
+    ratification19 = json.loads(get_blob(m["baseline"]["native19_ratification"]))
+    require(ratification19["schema"] == "P196_FINITE196_NATIVE19_ROOT_RATIFICATION_V1" and
+        ratification19["status"] == "ADOPTED_ACTUAL_SOURCE_AND_FULL_TYPE_RESULTS" and
+        ratification19["adoption"] == m["baseline"]["native19_adoption"] and
+        ratification19["providers"] == m["baseline"]["actual155"] and
+        ratification19["current"] == m["baseline"]["current1069"] and
+        ratification19["prior_providers"] == m["baseline"]["actual153"] and
+        ratification19["first153_rows_literal"] is True and
+        ratification19["origin"] == adoption19["origin"] and
+        ratification19["observer"] == adoption19["observer"] and
+        ratification19["observation"] == adoption19["observer_result"] and
+        ratification19["observer_peer"] == adoption19["observer_peer"] and
+        ratification19["member_readback"] == m["baseline"]["native19_member_readback"] and
+        ratification19["custody"] == adoption19["custody"] and
+        ratification19["physical_evidence_checkpoint"] == adoption19["physical_checkpoint"]["commit"] and
+        ratification19["counts"] == {"prior_providers": 153, "admitted": 2, "providers": 155,
+            "entered": 3, "rejected": 1, "uninvoked": 0, "unresolved": 0,
+            "no_source_entry": 0, "exclusions": 1069, "new_public_types": 7,
+            "new_ordered_audits": 4} and
+        ratification19["total_object_bytes"] == 82804432 and
+        ratification19["execution"] == {
+            "current_observer_invocations": 1, "current_complete_observer_results": 1,
+            "current_adopter_invocations": 1, "current_original_job_log_requests": 1,
+            "prior_native18_observer_invocations": 1, "prior_native18_complete_observer_results": 1,
+            "prior_native17_observer_invocations": 1, "prior_native17_complete_observer_results": 1,
+            "prior_native16_observer_invocations": 2, "prior_native16_complete_observer_results": 1,
+            "native_replays": 0, "provider_reexecution": 0} and
+        ratification19["uninvoked_sources"] == [],
+        "Root current155 ratification with explicit empty uninvoked list and exact history")
+    require(current19["excluded_source_ids"] == m["current_consumption"]["excluded_source_ids"] and
+        m["current_consumption"]["authority"] == m["baseline"]["current1069"] and
+        m["current_consumption"]["count"] == CURRENT_CONSUMED_COUNT,
+        "Complete current1069 exclusion set")
+    providers = providers20["providers"]
+
+    available = {p["module"] for p in providers}
+    require(len(available) == EXPECTED_COUNTS["copied_providers"], "Unique qualified provider modules")
+    targets = m["build_order"]
+    require(len(targets) == EXPECTED_COUNTS["new_sources"] and
+        len({t["source"]["git_blob"] for t in targets}) == EXPECTED_COUNTS["new_sources"],
+        "Complete fresh source identities")
+    verified = []
+    for index, target in enumerate(targets):
+        require(target["index"] == index and target["role"] == "new_guard_source",
+            "Only fresh source roles")
+        module = target["module"]
+        require(re.fullmatch(r"P196\.[A-Za-z0-9_.]+", module) is not None and
+            module not in available and
+            target["relative_source"] == module.replace(".", "/") + ".lean",
+            "Fresh exact source module path")
+        require(target["source"]["git_blob"] not in
+            m["current_consumption"]["excluded_source_ids"], "No old source entry")
+        require(all(i in available or i in OFFICIAL_SDK_MODULES for i in target["imports"]),
+            "Topological qualified import closure")
+        source = get_blob(target["source"])
+        driver = get_blob(target["public_type_audit"]["source"])
+        require(imports_of(source) == target["imports"], "Exact source import text")
+        require(imports_of(driver) == [module], "Driver imports only its reviewed source")
+        require(target["public_type_audit"]["relative_source"] ==
+            module.replace(".", "/") + "ImportedPublicTypes.lean", "Exact driver path")
+        api = json.loads(get_blob(target["api"]))
+        peer = json.loads(get_blob(target["peer"]))
+        require(api["subject"]["module"] == module and api["subject"]["source"] == target["source"] and
+            api["subject"]["driver"] == target["public_type_audit"]["source"],
+            "Whole source and driver API identities")
+        require(select_path(api, target["api_source_text_path"]).encode("utf-8") == source and
+            select_path(api, target["api_driver_text_path"]).encode("utf-8") == driver,
+            "Whole original source and complete driver bytes")
+        require(target["peer_identity_layout"] in ("SUBJECT", "TOP_LEVEL"), "Exact peer identity layout")
+        peer_identity = peer if target["peer_identity_layout"] == "TOP_LEVEL" else peer["subject"]
+        require(peer["status"] == target["peer_status"] and
+            select_path(peer, target["peer_findings_check"]["path"]) ==
+            target["peer_findings_check"]["expected"] and
+            peer_identity["source"] == target["source"] and
+            peer_identity["driver"] == target["public_type_audit"]["source"] and
+            peer_identity["API"] == target["api"], "Independent exact source/type peer")
+        require(len(api["public_types"]) == target["public_type_audit"]["public_type_count"] and
+            select_path(api, target["api_ordered_audits_path"]) == target["audits"], "Complete reviewed public types and audits")
+        source_names = re.findall(r"(?m)^#print axioms\s+([^\s]+)", source.decode("utf-8"))
+        source_names = [s if "." in s else target["namespace"] + "." + s for s in source_names]
+        driver_names = re.findall(r"(?m)^#print axioms\s+([^\s]+)", driver.decode("utf-8"))
+        require(source_names == driver_names == target["audits"] ==
+            target["public_type_audit"]["audits"], "Exact ordered source/type audit text")
+        forbidden = r"\b(?:sorry|admit|native_decide)\b|(?m:^\s*(?:axiom|constant)\b)"
+        require(re.search(forbidden, source.decode("utf-8")) is None and
+            re.search(forbidden, driver.decode("utf-8")) is None,
+            "No admitted proof, custom axiom or native_decide in fresh code")
+        require(m["public_type_audits_by_module"][module] == target["public_type_audit"],
+            "Exact one full-type driver per source")
+        verified.append({"module": module, "source": target["source"],
+            "driver": target["public_type_audit"]["source"],
+            "API": target["api"], "peer": target["peer"]})
+        available.add(module)
+    require(sum(t["public_type_audit"]["public_type_count"] for t in targets) == EXPECTED_COUNTS["public_types"] and
+        sum(len(t["audits"]) for t in targets) == EXPECTED_COUNTS["ordered_audits"] and
+        sum(t["source"]["bytes"] for t in targets) == EXPECTED_COUNTS["source_bytes"] and
+        sum(t["public_type_audit"]["source"]["bytes"] for t in targets) == EXPECTED_COUNTS["driver_bytes"] and
+        len(m["public_type_audits_by_module"]) == EXPECTED_COUNTS["drivers"],
+        "Frozen complete type, audit, source and driver counts")
+    (OUT / "MANIFEST.json").write_bytes(raw)
+    save(OUT / "INPUTS_VERIFIED.json", {"manifest": MANIFEST_PIN,
+        "baseline": m["baseline"], "verified": verified, "counts": m["counts"],
+        "excluded_source_count": CURRENT_CONSUMED_COUNT, "prior_qualification_scope_unchanged": True,
+        "old_source_type_provider_invocations": 0, "old_original_endpoint_requests": 0})
+    CURRENT_MANIFEST = m
+    return m, providers
+
+
+def restore_qualified(m, providers, imports):
+    ready, restored = {}, []
+    modules = {p["module"] for p in providers}
+    for p in providers:
+        name = p["module"]
+        require(re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*", name) is not None,
+            "Safe qualified module path")
+        require(all(i in modules or i in OFFICIAL_SDK_MODULES for i in p["imports"]),
+            "Closed baseline imports")
+        source = get_blob(p["source"])
+        require(imports_of(source) == p["imports"], "Qualified source import identity")
+        raw = get_blob(p["object"])
+        dest = imports / (name.replace(".", "/") + ".olean")
+        require(not dest.exists(), "No prior object replacement")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+        dest.chmod(0o444)
+        check(dest.read_bytes(), p["object"], "Copied original qualified object")
+        ready[name] = {"source": p["source"], "object": p["object"],
+            "origin": "COPIED_ACTUAL155_EXISTING_SCOPE_NO_REEXECUTION"}
+        restored.append({"module": name, "source": p["source"], "object": p["object"],
+            "imports": p["imports"], "qualification":
+                {k: p[k] for k in ("status", "kind", "qualification") if k in p},
+            "provider_compiler_invocations": 0, "prior_type_reexecutions": 0})
+    require(len(ready) == len(restored) == EXPECTED_COUNTS["copied_providers"] and
+        sum(r["object"]["bytes"] for r in restored) == EXPECTED_COUNTS["copied_object_bytes"],
+        "Exact copied objects with original qualification scopes")
+    save(OUT / "RESTORED_QUALIFIED.json", {"authority": m["baseline"],
+        "providers": restored, "provider_count": EXPECTED_COUNTS["copied_providers"],
+        "object_bytes": EXPECTED_COUNTS["copied_object_bytes"],
+        "provider_compiler_invocations": 0, "prior_type_reexecutions": 0,
+        "old_original_endpoint_requests": 0, "old_archive_downloads": 0})
+    return ready
+
+def main():
+    OUT.mkdir(exist_ok=False)
+    INPUTS.mkdir(exist_ok=False)
+    activation_guard()
+    m, providers = validate_inputs()
+    preflight = publish_blob(encode_json({"schema": "P196_FINITE196_NATIVE20_WRITE_PREFLIGHT_V1",
+        "run_id": int(os.environ["GITHUB_RUN_ID"]), "source_invocations": 0}))
+    save(OUT / "EVIDENCE_WRITE_PREFLIGHT.json", preflight)
+    imports = OUT.parent / ("finite196-native20-imports-" + os.environ["GITHUB_RUN_ID"])
+    imports.mkdir(exist_ok=False)
+    ready = restore_qualified(m, providers, imports)
+    lean = install_runtime(m)
+    results, uninvoked, type_results = [], [], []
+    for index, target in enumerate(m["build_order"]):
+        blocked = [i for i in target["imports"] if i not in OFFICIAL_SDK_MODULES and i not in ready]
+        if blocked:
+            folder = OUT / ("source_" + str(index))
+            folder.mkdir(exist_ok=False)
+            row = {"index": index, "module": target["module"], "source": target["source"],
+                "status": "EXPLICIT_UNINVOKED", "blocked_imports": blocked,
+                "compiler_invocations": 0}
+            save(folder / "UNINVOKED.json", row)
+            uninvoked.append(row)
+            continue
+        for name in target["imports"]:
+            if name in ready:
+                check((imports / (name.replace(".", "/") + ".olean")).read_bytes(),
+                    ready[name]["object"], "Unchanged exact dependency " + name)
+        receipt = invoke_original_guard(target, m["limits"], lean, imports, index)
+        final = {"index": index, "module": target["module"], "source": target["source"],
+            "original": receipt, "status": receipt["status"], "usable_fresh_object": False,
+            "historical_object_reused": False, "historical_registry_or_ledger_writes": 0}
+        if receipt["status"] == "PASS":
+            dest = install_fresh_object(target, receipt, imports, index)
+            audit = import_type_audit(target["public_type_audit"], m["limits"], lean,
+                imports, "source_" + str(index) + "_public_types")
+            final["imported_type_audit"] = audit
+            type_results.append(audit)
+            check(dest.read_bytes(), receipt["candidate_object"], "Object unchanged by type audit")
+            if audit["status"] == "PASS":
+                final["usable_fresh_object"] = True
+                ready[target["module"]] = {"source": target["source"],
+                    "object": receipt["candidate_object"], "origin": "FRESH_SOURCE_AND_TYPE_PASS"}
+            else:
+                final["status"] = "IMPORT_TYPE_AUDIT_REJECTED"
+                dest.unlink()
+        save(OUT / ("source_" + str(index)) / "QUALIFIED_RECEIPT.json", final)
+        emit_cloud_files(OUT / ("source_" + str(index)))
+        results.append(final)
+    require(sum(r["original"]["dependency_cache_compiler_invocations"] for r in results) == 0 and
+        sum(r["original"]["new_guard_source_compiler_invocations"] for r in results) == len(results) and
+        len(results) + len(uninvoked) == EXPECTED_COUNTS["new_sources"] and
+        len(type_results) == sum(r["original"]["status"] == "PASS" for r in results),
+        "One original source/type gate per entered identity")
+    save(OUT / "BATCH_RECEIPT.json", {"schema": "P196_FINITE196_NATIVE20_BATCH_RECEIPT_V1",
+        "manifest": MANIFEST_PIN, "run_id": int(os.environ["GITHUB_RUN_ID"]),
+        "head": os.environ["GITHUB_SHA"], "results": results, "uninvoked": uninvoked,
+        "type_results": type_results, "source_compiler_invocations": len(results),
+        "imported_type_compiler_invocations": len(type_results),
+        "prior_provider_compiler_invocations": 0, "prior_type_reexecutions": 0,
+        "old_original_endpoint_requests": 0, "automatic_retry_allowed": False})
+    return 0 if len(results) == EXPECTED_COUNTS["new_sources"] and all(r["usable_fresh_object"] for r in results) else 1
+
+
+def preserve_current_evidence(exit_code):
+    rows, pending, pending_bytes, raw_tree = [], [], 0, None
+    def flush():
+        nonlocal pending, pending_bytes, raw_tree
+        if not pending:
+            return
+        payload = {"tree": pending}
+        if raw_tree is not None:
+            payload["base_tree"] = raw_tree
+        raw_tree = write_api("git/trees", payload)["sha"]
+        PUBLICATION_COUNTS["tree_creates"] += 1
+        pending, pending_bytes = [], 0
+    known = {MANIFEST_PIN["git_blob"]}
+    if CURRENT_MANIFEST is not None:
+        for t in CURRENT_MANIFEST["build_order"]:
+            known.add(t["source"]["git_blob"])
+            known.add(t["public_type_audit"]["source"]["git_blob"])
+    for path in sorted(OUT.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = str(path.relative_to(OUT))
+        require(relative and not any(x in ("", ".", "..") for x in relative.split("/")),
+            "Safe current evidence path")
+        raw = path.read_bytes()
+        pin = identity(raw)
+        row = {"path": relative, "pin": pin}
+        entry = {"path": relative, "mode": "100644", "type": "blob"}
+        if pin["git_blob"] in known:
+            entry["sha"] = pin["git_blob"]
+        else:
+            try:
+                if b"\0" in raw:
+                    raise UnicodeError("binary")
+                content = raw.decode("utf-8", errors="strict")
+                candidate = dict(entry, content=content)
+                if len(json.dumps(candidate, ensure_ascii=False).encode("utf-8")) > 2500000:
+                    entry["sha"] = publish_blob(raw)["git_blob"]
+                else:
+                    entry = candidate
+            except UnicodeError:
+                entry["sha"] = publish_blob(raw)["git_blob"]
+        size = len(json.dumps(entry, ensure_ascii=False).encode("utf-8"))
+        if pending and pending_bytes + size > 3000000:
+            flush()
+        pending.append(entry)
+        pending_bytes += size
+        rows.append(row)
+    flush()
+    require(raw_tree is not None, "Evidence tree exists")
+    actual = api_json("/repos/" + REPO + "/git/trees/" + raw_tree + "?recursive=1")
+    require(actual.get("truncated") is False, "Complete native evidence tree")
+    got = {x["path"]: x for x in actual["tree"] if x["type"] == "blob"}
+    require(set(got) == {r["path"] for r in rows}, "All current evidence paths preserved")
+    for r in rows:
+        require(got[r["path"]]["sha"] == r["pin"]["git_blob"] and
+            got[r["path"]]["mode"] == "100644" and
+            got[r["path"]].get("size") == r["pin"]["bytes"], "Exact evidence tree pins")
+    inventory = {"schema": "P196_FINITE196_NATIVE20_ORIGINAL_MEMBER_INVENTORY_V1",
+        "status": "ALL_CURRENT_NATIVE_MEMBER_BYTES_PRESERVED",
+        "run_id": int(os.environ["GITHUB_RUN_ID"]), "head": os.environ["GITHUB_SHA"],
+        "native_exit_code": exit_code, "raw_tree": raw_tree, "files": rows,
+        "file_count": len(rows), "unique_blob_count": len({r["pin"]["git_blob"] for r in rows}),
+        "total_bytes": sum(r["pin"]["bytes"] for r in rows),
+        "prior_provider_binaries_in_current_artifact": 0,
+        "prior_provider_qualification_unchanged": True}
+    inventory_raw = encode_json(inventory)
+    (OUT / "INVENTORY.json").write_bytes(inventory_raw)
+    inventory_pin = publish_blob(inventory_raw)
+    result = {"schema": "P196_FINITE196_NATIVE20_RESULT_V1",
+        "status": "PASS" if exit_code == 0 else "NATIVE_FAILURE_WITH_PRESERVED_EVIDENCE",
+        "run_id": int(os.environ["GITHUB_RUN_ID"]), "head": os.environ["GITHUB_SHA"],
+        "attempt": 1, "run_number": 1, "native_exit_code": exit_code,
+        "manifest": MANIFEST_PIN, "controller": identity(Path(__file__).read_bytes()),
+        "inventory": inventory_pin, "raw_tree": raw_tree, "members": len(rows),
+        "publication_counts": dict(PUBLICATION_COUNTS),
+        "git_ref_changes": 0, "old_original_endpoint_requests": 0,
+        "native_qualification": "Only actual source PASS plus full-type PASS is eligible for adoption."}
+    result_raw = encode_json(result)
+    (OUT / "RESULT.json").write_bytes(result_raw)
+    result_pin = publish_blob(result_raw)
+    print("P196_FINITE196_NATIVE20_RESULT " + json.dumps(
+        {"pin": result_pin, "result": result}, sort_keys=True), flush=True)
+
+if __name__ == "__main__":
+    exit_code = 1
+    try:
+        exit_code = main()
+    except Exception as exc:
+        if OUT.exists():
+            save(OUT / "CONTROLLER_FAILURE.json", {"error_type": type(exc).__name__,
+                "message": str(exc), "traceback": traceback.format_exc(),
+                "automatic_retry_allowed": False,
+                "consumed_markers": sorted(str(p.relative_to(OUT)) for p in
+                    OUT.glob("source_*/SOURCE_CONSUMED.json"))})
+            if CURRENT_MANIFEST is not None:
+                for i, target in enumerate(CURRENT_MANIFEST["build_order"]):
+                    folder = OUT / ("source_" + str(i))
+                    if not (folder / "SOURCE_CONSUMED.json").exists() and not (folder / "UNINVOKED.json").exists():
+                        folder.mkdir(exist_ok=True)
+                        save(folder / "UNINVOKED.json", {"module": target["module"],
+                            "source": target["source"], "status": "EXPLICIT_UNINVOKED",
+                            "reason": "Controller stopped before this source entry",
+                            "compiler_invocations": 0})
+        print("P196_FINITE196_CONTROLLER_ERROR " + str(exc), flush=True)
+    finally:
+        if OUT.exists():
+            try:
+                preserve_current_evidence(exit_code)
+            except Exception as exc:
+                print("P196_FINITE196_PRESERVATION_ERROR " + str(exc), flush=True)
+                exit_code = 1
+    sys.exit(exit_code)
