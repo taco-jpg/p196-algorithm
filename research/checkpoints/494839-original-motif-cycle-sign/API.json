@@ -1,0 +1,1773 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_CYCLE_SIGN_COMPLETE_API_V1",
+  "status": "SOURCE_ONLY_COMPLETE_CURRENT_API_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifCycleSign",
+    "namespace": "P196.OriginalMotifCycleSign",
+    "source": {
+      "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+      "bytes": 13815,
+      "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+    },
+    "driver": {
+      "git_blob": "1378f9ad89950845ef31d51b5252d83685a0a7ac",
+      "bytes": 2737,
+      "sha256": "37f2c2acb1c4d79406d51fe9324941269659366cfa6c0d0d51a05ab55dd58173"
+    },
+    "full_source_utf8": "import P196.OriginalMotifCycleMultiplier\n\n/-!\nA complete original Frame return determines the total overflow exactly.\nThe true-center and terminal-extra length equation is telescoped first;\nthe admitted returning_cycle_terminal_budget supplies the copy budget.\nThe resulting multiplier is strictly larger than the squared decimal\ncopy scale. The full positional carry trace therefore has the same sign\nas the initial central defect.\n\nAll MotifEdge fields, including both caps and the terminal center, remain\nunchanged. No actual196 occurrence, fixed overflow calendar, Six-labelled\nmotif, or vanishing carry correction is inferred.\nSOURCE_ONLY_UNCOMPILED. No compiler, native, helper, or grid execution.\n-/\nnamespace P196.OriginalMotifCycleSign\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCarryCoefficient\nopen P196.OriginalMotifCycleCarry\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/- The following three private declarations are literal credited adapters\nfrom the qualified OriginalMotifPowerReduction source 4e975106.\nNo private imported name is called. -/\nprivate def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))\n\nprivate theorem trace_overflow (B : List Nat) (p : Nat → State)\n    (hp : Trace B p) :\n    ∀ i, i ≤ B.length → (p i).overflow = (p 0).overflow := by\n  intro i\n  induction i with\n  | zero => exact fun _ => rfl\n  | succ i ih =>\n    intro hi\n    have h := congrArg State.overflow (hp i (by omega)).2.2.2.2\n    change (p (i+1)).overflow = (p i).overflow at h\n    exact h.trans (ih (by omega))\n\nprivate theorem path_overflow_eq {B X : List Nat} {s t : State}\n    (p : PairPath s B X t) : t.overflow = s.overflow := by\n  obtain ⟨a, ha0, hae, ha, _⟩ := p.realization\n  have h := trace_overflow B a ha B.length (Nat.le_refl _)\n  rw [hae, ha0] at h\n  exact h\n\n/- Literal elementary power adapters from the qualified GeometricValue\nsource 6a039101. -/\nprivate theorem int_pow_add (a : Int) (m n : Nat) :\n    a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => simp only [Nat.add_zero, Int.pow_zero, Int.mul_one]\n  | succ n ih =>\n      rw [Nat.add_succ, Int.pow_succ, ih, Int.pow_succ, Int.mul_assoc]\n\nprivate theorem int_pow_mul (a : Int) (m n : Nat) :\n    a ^ (m * n) = (a ^ m) ^ n := by\n  induction n with\n  | zero => simp only [Nat.mul_zero, Int.pow_zero]\n  | succ n ih =>\n      rw [Nat.mul_succ, int_pow_add, ih, Int.pow_succ]\n\n/- Literal positivity adapter from the qualified CycleMultiplier source\ne9845263. -/\nprivate theorem ten_power_gt_one (m : Nat) (hm : 0 < m) :\n    (1 : Int) < 10 ^ m := by\n  cases m with\n  | zero => omega\n  | succ m =>\n      have hpow : (0 : Int) < 10 ^ m := Int.pow_pos (by decide)\n      rw [Int.pow_succ]\n      omega\n\nprivate theorem terminal_center_length_balance (s : State) (c : Option Nat)\n    (hs : s.overflow ≤ 1) :\n    (terminalCenter s c).toList.length +\n        2 * (terminalExtra s c).toList.length =\n      c.toList.length + s.overflow := by\n  have hcases : s.overflow = 0 ∨ s.overflow = 1 := by omega\n  rcases hcases with hz | ho\n  · cases c <;> simp [terminalCenter, terminalExtra, hz]\n  · cases c <;> simp [terminalCenter, terminalExtra, ho]\n\n/-- The actual original overflow is the change in true-center length plus\ntwice the length of the terminal coefficient appended to the right cap. -/\ntheorem edge_center_overflow_balance {a b : Frame} (e : MotifEdge a b) :\n    b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow := by\n  have hp := path_overflow_eq e.prefixPath\n  change e.port.overflow = e.overflow at hp\n  have hs := path_overflow_eq e.suffix\n  have hf : e.finish.overflow = e.overflow := hs.trans hp\n  have hv : e.finish.overflow ≤ 1 := by\n    rw [hf]\n    exact e.start_valid\n  have hb := terminal_center_length_balance e.finish a.center hv\n  rw [e.center_layout, hf] at hb\n  exact hb\n\n/-- On a complete returned Frame path, total actual overflow is twice\nthe unchanged motif length times the complete accumulated copy gain. -/\ntheorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p) := by\n  let x : Nat → Nat := fun j =>\n    if hj : j < p then\n      (terminalExtra (e j hj).finish (f j).center).toList.length\n    else 0\n  have hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length := by\n    intro j hj\n    simp only [x, dif_pos hj]\n  have hb : ∀ n, n ≤ p →\n      (f n).center.toList.length + 2 * budgetSum x n =\n        (f 0).center.toList.length + budgetSum h n := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        simp only [budgetSum, Nat.mul_zero, Nat.add_zero]\n    | succ n ih =>\n        intro hn\n        have hj : n < p := by omega\n        have he := edge_center_overflow_balance (e n hj)\n        rw [← hh n hj, ← hx n hj] at he\n        have hi := ih (by omega)\n        simp only [budgetSum, Nat.mul_add]\n        omega\n  have hc := hb p (Nat.le_refl _)\n  rw [hreturn] at hc\n  have ht := returning_cycle_terminal_budget p f e hreturn g x hg hx\n  omega\n\nprivate theorem binary_overflow_product_ge_decimal\n    (h : Nat → Nat) (p : Nat)\n    (hbinary : ∀ j, j < p → h j ≤ 1) :\n    (10 : Int) ^ budgetSum h p ≤ overflowProduct h p := by\n  revert hbinary\n  induction p with\n  | zero =>\n      intro _\n      change (1 : Int) ≤ 1\n      decide\n  | succ p ih =>\n      intro hbinary\n      have hb : ∀ j, j < p → h j ≤ 1 := by\n        intro j hj\n        exact hbinary j (by omega)\n      have hi := ih hb\n      have hpos : (0 : Int) < 10 ^ budgetSum h p := Int.pow_pos (by decide)\n      change (10 : Int) ^ (budgetSum h p + h p) ≤\n        ((if h p = 0 then 2 else 11 : Nat) : Int) * overflowProduct h p\n      by_cases hz : h p = 0\n      · rw [hz]\n        change (10 : Int) ^ budgetSum h p ≤ 2 * overflowProduct h p\n        omega\n      · have ho : h p = 1 := by\n          have hv := hbinary p (by omega)\n          omega\n        rw [ho]\n        change (10 : Int) ^ (budgetSum h p + 1) ≤ 11 * overflowProduct h p\n        rw [Int.pow_succ]\n        omega\n\nprivate theorem binary_overflow_product_gt_decimal\n    (h : Nat → Nat) (p : Nat) (hp : 0 < p)\n    (hbinary : ∀ j, j < p → h j ≤ 1) :\n    (10 : Int) ^ budgetSum h p < overflowProduct h p := by\n  cases p with\n  | zero => omega\n  | succ p =>\n      have hb : ∀ j, j < p → h j ≤ 1 := by\n        intro j hj\n        exact hbinary j (by omega)\n      have hi := binary_overflow_product_ge_decimal h p hb\n      have hpos : (0 : Int) < 10 ^ budgetSum h p := Int.pow_pos (by decide)\n      change (10 : Int) ^ (budgetSum h p + h p) <\n        ((if h p = 0 then 2 else 11 : Nat) : Int) * overflowProduct h p\n      by_cases hz : h p = 0\n      · rw [hz]\n        change (10 : Int) ^ budgetSum h p < 2 * overflowProduct h p\n        omega\n      · have ho : h p = 1 := by\n          have hv := hbinary p (by omega)\n          omega\n        rw [ho]\n        change (10 : Int) ^ (budgetSum h p + 1) < 11 * overflowProduct h p\n        rw [Int.pow_succ]\n        omega\n\n/-- The original multiplier strictly exceeds the squared decimal motif\ncopy scale on every positive complete return. No motif-label premise occurs. -/\ntheorem returned_cycle_multiplier_gt_square_scale\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p := by\n  have hbinary : ∀ j, j < p → h j ≤ 1 := by\n    intro j hj\n    rw [hh j hj]\n    exact (e j hj).start_valid\n  have ht := binary_overflow_product_gt_decimal h p hp hbinary\n  have hb := returned_cycle_overflow_budget p f e hreturn h g hh hg\n  have he : 2 * ((f 0).motif.length * budgetSum g p) =\n      (f 0).motif.length * (2 * budgetSum g p) := by\n    simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]\n  rw [hb, he, int_pow_mul] at ht\n  exact ht\n\nprivate theorem returned_cycle_positive_scaling\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    ∃ L K : Int, 0 < L ∧ 0 < K ∧\n      L * weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p =\n        K * centralDefect (f 0) := by\n  let T : Int := 10 ^ (f 0).motif.length\n  let G : Nat := budgetSum g p\n  let A : Int := overflowProduct h p\n  have hm : 0 < (f 0).motif.length := List.length_pos_iff.mpr hnonempty\n  have hT : 1 < T := ten_power_gt_one (f 0).motif.length hm\n  have hsquare := returned_cycle_multiplier_gt_square_scale p f e hp\n    hreturn h g hh hg\n  change T ^ (2 * G) < A at hsquare\n  have hpower : 0 < T ^ G := Int.pow_pos (by omega)\n  have hpower_one : 1 ≤ T ^ G := by omega\n  have hmul := Int.mul_le_mul_of_nonneg_left hpower_one\n    (show 0 ≤ T ^ G by omega)\n  have hsmall : T ^ G ≤ T ^ G * T ^ G := by\n    simpa only [Int.mul_one] using hmul\n  have htwo : 2 * G = G + G := by omega\n  rw [htwo, int_pow_add] at hsquare\n  have hfactor : 0 < A - T ^ G := by omega\n  have hscale :\n      0 < (10 : Int) ^ (f 0).left.length * T * T *\n        ((T - 1) * (T - 1)) := by\n    apply Int.mul_pos\n    · apply Int.mul_pos\n      · exact Int.mul_pos (Int.pow_pos (by decide)) (by omega)\n      · omega\n    · exact Int.mul_pos (by omega) (by omega)\n  have ht := returned_cycle_carry_trace p f e hreturn h g hh hg\n  dsimp only at ht\n  change 99 * (T - 1) *\n      weightedCarryTrace T f h g p =\n    (A - T ^ G) *\n      ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n        T * T * ((T - 1) * (T - 1))) at ht\n  refine ⟨99 * (T - 1),\n    (A - T ^ G) * ((10 : Int) ^ (f 0).left.length * T * T *\n      ((T - 1) * (T - 1))), ?_, ?_, ?_⟩\n  · exact Int.mul_pos (by decide) (by omega)\n  · exact Int.mul_pos hfactor hscale\n  · simpa only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using ht\n\nprivate theorem positive_scaling_sign\n    (L K x y : Int) (hL : 0 < L) (hK : 0 < K)\n    (heq : L * x = K * y) :\n    (0 < x ↔ 0 < y) ∧ (x < 0 ↔ y < 0) := by\n  constructor\n  · constructor\n    · intro hx\n      have hleft := Int.mul_pos hL hx\n      by_cases hy : 0 < y\n      · exact hy\n      · have hright := Int.mul_nonpos_of_nonneg_of_nonpos\n          (show 0 ≤ K by omega) (show y ≤ 0 by omega)\n        omega\n    · intro hy\n      have hright := Int.mul_pos hK hy\n      by_cases hx : 0 < x\n      · exact hx\n      · have hleft := Int.mul_nonpos_of_nonneg_of_nonpos\n          (show 0 ≤ L by omega) (show x ≤ 0 by omega)\n        omega\n  · constructor\n    · intro hx\n      have hleft := Int.mul_neg_of_pos_of_neg hL hx\n      by_cases hy : y < 0\n      · exact hy\n      · have hright := Int.mul_nonneg\n          (show 0 ≤ K by omega) (show 0 ≤ y by omega)\n        omega\n    · intro hy\n      have hright := Int.mul_neg_of_pos_of_neg hK hy\n      by_cases hx : x < 0\n      · exact hx\n      · have hleft := Int.mul_nonneg\n          (show 0 ≤ L by omega) (show 0 ≤ x by omega)\n        omega\n\n/-- The complete aggregate original carry correction is positive exactly\nwhen the initial central defect is positive. Individual probes need not\nhave one common sign. -/\ntheorem returned_cycle_trace_positive_iff_defect_positive\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0) := by\n  obtain ⟨L, K, hL, hK, heq⟩ :=\n    returned_cycle_positive_scaling p f e hp hreturn h g hh hg hnonempty\n  exact (positive_scaling_sign L K _ _ hL hK heq).1\n\n/-- The same exact full-cap equation also determines the negative sign.\nNo actual196 occurrence or opposite-sign local bound is supplied. -/\ntheorem returned_cycle_trace_negative_iff_defect_negative\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0 := by\n  obtain ⟨L, K, hL, hK, heq⟩ :=\n    returned_cycle_positive_scaling p f e hp hreturn h g hh hg hnonempty\n  exact (positive_scaling_sign L K _ _ hL hK heq).2\n\n#print axioms P196.OriginalMotifCycleSign.edge_center_overflow_balance\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_overflow_budget\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative\n\nend P196.OriginalMotifCycleSign\n",
+    "full_driver_utf8": "import P196.OriginalMotifCycleSign\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCycleCarry\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b),\n  b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow :=\n  P196.OriginalMotifCycleSign.edge_center_overflow_balance\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p) :=\n  P196.OriginalMotifCycleSign.returned_cycle_overflow_budget\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p :=\n  P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0) :=\n  P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0 :=\n  P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative\n\n#print axioms P196.OriginalMotifCycleSign.edge_center_overflow_balance\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_overflow_budget\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "5c4beff1c2a3d0a95b3558e1860e4a88b681ed7d",
+      "bytes": 33662,
+      "sha256": "8583dd0d930bc66a769f7157e5b93d94f1cb3a52310ba2647f3474656137c6e7"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "Trace",
+      "qualified_name": "P196.OriginalMotifCycleSign.Trace",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 1289,
+      "source_end_utf16": 1411,
+      "source_start_byte": 1289,
+      "source_end_byte": 1417,
+      "full_header": "private def Trace (B : List Nat) (p : Nat → State) : Prop",
+      "full_declaration": "private def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))",
+      "header_identity": {
+        "git_blob": "58e4181161c2cc58c6cb5353039a11a47daf8810",
+        "bytes": 59,
+        "sha256": "ee82418b6af9efad5fe714f5c2248878362873d4655122f272b5c81ff8f13915"
+      },
+      "declaration_identity": {
+        "git_blob": "2c23806da9990920f3ee88735efee027ada48fad",
+        "bytes": 128,
+        "sha256": "8d9402f77f4311ba05462347d384d41d9340f0e3d38338a4a14173daa9ac2406"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "trace_overflow",
+      "qualified_name": "P196.OriginalMotifCycleSign.trace_overflow",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 1413,
+      "source_end_utf16": 1801,
+      "source_start_byte": 1419,
+      "source_end_byte": 1815,
+      "full_header": "private theorem trace_overflow (B : List Nat) (p : Nat → State)\n    (hp : Trace B p) :\n    ∀ i, i ≤ B.length → (p i).overflow = (p 0).overflow",
+      "full_declaration": "private theorem trace_overflow (B : List Nat) (p : Nat → State)\n    (hp : Trace B p) :\n    ∀ i, i ≤ B.length → (p i).overflow = (p 0).overflow := by\n  intro i\n  induction i with\n  | zero => exact fun _ => rfl\n  | succ i ih =>\n    intro hi\n    have h := congrArg State.overflow (hp i (by omega)).2.2.2.2\n    change (p (i+1)).overflow = (p i).overflow at h\n    exact h.trans (ih (by omega))",
+      "header_identity": {
+        "git_blob": "059dd0fe1d422334a6531afd6cc8a014f585630f",
+        "bytes": 150,
+        "sha256": "71f33946e9e44308372bcbc321bb8e43c413d273fdba62ef2fdb1c9d3f4639f0"
+      },
+      "declaration_identity": {
+        "git_blob": "5e18446f6dcc80a9bc9981f55c5789e34442523a",
+        "bytes": 396,
+        "sha256": "06f90a4585ef651dba160b924d7864c6776aaf348a37c2e5879ee9f46ae96b96"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "path_overflow_eq",
+      "qualified_name": "P196.OriginalMotifCycleSign.path_overflow_eq",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 1803,
+      "source_end_utf16": 2062,
+      "source_start_byte": 1817,
+      "source_end_byte": 2080,
+      "full_header": "private theorem path_overflow_eq {B X : List Nat} {s t : State}\n    (p : PairPath s B X t) : t.overflow = s.overflow",
+      "full_declaration": "private theorem path_overflow_eq {B X : List Nat} {s t : State}\n    (p : PairPath s B X t) : t.overflow = s.overflow := by\n  obtain ⟨a, ha0, hae, ha, _⟩ := p.realization\n  have h := trace_overflow B a ha B.length (Nat.le_refl _)\n  rw [hae, ha0] at h\n  exact h",
+      "header_identity": {
+        "git_blob": "cc45417168d5b4eb800d2f639ae9ba7f09a4e23d",
+        "bytes": 116,
+        "sha256": "29730707e3c97a7db74ea83520cb9224b79e4105503e8e3d72bbf8241dbbb59d"
+      },
+      "declaration_identity": {
+        "git_blob": "5ae32bd7a7d51695471cf3db06d3594824614a50",
+        "bytes": 263,
+        "sha256": "6db9b52d12b0538d4059d8da0dc46c8ef7a01d6974abce8ba5e15190cbd6189a"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "int_pow_add",
+      "qualified_name": "P196.OriginalMotifCycleSign.int_pow_add",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 2155,
+      "source_end_utf16": 2415,
+      "source_start_byte": 2173,
+      "source_end_byte": 2433,
+      "full_header": "private theorem int_pow_add (a : Int) (m n : Nat) :\n    a ^ (m + n) = a ^ m * a ^ n",
+      "full_declaration": "private theorem int_pow_add (a : Int) (m n : Nat) :\n    a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => simp only [Nat.add_zero, Int.pow_zero, Int.mul_one]\n  | succ n ih =>\n      rw [Nat.add_succ, Int.pow_succ, ih, Int.pow_succ, Int.mul_assoc]",
+      "header_identity": {
+        "git_blob": "20a5f56f955371edb281d2c0394258def53f9ce2",
+        "bytes": 83,
+        "sha256": "982a2c2343e968b553b92ca3038fb772abda0eb0653532e3c1601e8b26ba9985"
+      },
+      "declaration_identity": {
+        "git_blob": "751b3fd7df3f1b78d3dfa4e48b9164b177ceae17",
+        "bytes": 260,
+        "sha256": "e946c0d4320bf8dc18041fa40b03d3dcd2990e53275faadc5e3c3aa5071d2085"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "int_pow_mul",
+      "qualified_name": "P196.OriginalMotifCycleSign.int_pow_mul",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 2417,
+      "source_end_utf16": 2646,
+      "source_start_byte": 2435,
+      "source_end_byte": 2664,
+      "full_header": "private theorem int_pow_mul (a : Int) (m n : Nat) :\n    a ^ (m * n) = (a ^ m) ^ n",
+      "full_declaration": "private theorem int_pow_mul (a : Int) (m n : Nat) :\n    a ^ (m * n) = (a ^ m) ^ n := by\n  induction n with\n  | zero => simp only [Nat.mul_zero, Int.pow_zero]\n  | succ n ih =>\n      rw [Nat.mul_succ, int_pow_add, ih, Int.pow_succ]",
+      "header_identity": {
+        "git_blob": "633cdd278d040e74649533a7eb54a7c998dfaed7",
+        "bytes": 81,
+        "sha256": "6f9f83e9e4a5d85b31e2aaf8d6f0ecddbaf31cd7f193ff85c65b2591cf564e0a"
+      },
+      "declaration_identity": {
+        "git_blob": "db02aa32c776bced9de5de3790a935e2355729bd",
+        "bytes": 229,
+        "sha256": "88939e90f2f99358e1c4385bf96ee3414d3bdbfc72713eefedca1dee2a140dfb"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "ten_power_gt_one",
+      "qualified_name": "P196.OriginalMotifCycleSign.ten_power_gt_one",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 2733,
+      "source_end_utf16": 2966,
+      "source_start_byte": 2751,
+      "source_end_byte": 2984,
+      "full_header": "private theorem ten_power_gt_one (m : Nat) (hm : 0 < m) :\n    (1 : Int) < 10 ^ m",
+      "full_declaration": "private theorem ten_power_gt_one (m : Nat) (hm : 0 < m) :\n    (1 : Int) < 10 ^ m := by\n  cases m with\n  | zero => omega\n  | succ m =>\n      have hpow : (0 : Int) < 10 ^ m := Int.pow_pos (by decide)\n      rw [Int.pow_succ]\n      omega",
+      "header_identity": {
+        "git_blob": "777725f9fb8f4340957f49e2b97d9e421b8b84e2",
+        "bytes": 80,
+        "sha256": "8a076bfa06a8f52ddbf32f6eed86a3c378481c8b31768ee84c97768386d0cfc5"
+      },
+      "declaration_identity": {
+        "git_blob": "25dc16386d6ad649768defd3fbb1a67d2ad37fbf",
+        "bytes": 233,
+        "sha256": "42719646b7a9b25879008dedb5c439933af0e1bd9884d4e0f2673f61ced3ed4c"
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "terminal_center_length_balance",
+      "qualified_name": "P196.OriginalMotifCycleSign.terminal_center_length_balance",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 2968,
+      "source_end_utf16": 3404,
+      "source_start_byte": 2986,
+      "source_end_byte": 3428,
+      "full_header": "private theorem terminal_center_length_balance (s : State) (c : Option Nat)\n    (hs : s.overflow ≤ 1) :\n    (terminalCenter s c).toList.length +\n        2 * (terminalExtra s c).toList.length =\n      c.toList.length + s.overflow",
+      "full_declaration": "private theorem terminal_center_length_balance (s : State) (c : Option Nat)\n    (hs : s.overflow ≤ 1) :\n    (terminalCenter s c).toList.length +\n        2 * (terminalExtra s c).toList.length =\n      c.toList.length + s.overflow := by\n  have hcases : s.overflow = 0 ∨ s.overflow = 1 := by omega\n  rcases hcases with hz | ho\n  · cases c <;> simp [terminalCenter, terminalExtra, hz]\n  · cases c <;> simp [terminalCenter, terminalExtra, ho]",
+      "header_identity": {
+        "git_blob": "89ee448a94e4b24d228f38115d932668b91e3bca",
+        "bytes": 229,
+        "sha256": "89f8b663d165501bb337a5071c329a87d7dea70191fa34f31340129e5965fe0f"
+      },
+      "declaration_identity": {
+        "git_blob": "c3bdbed5e887cc7ba739efb35597cb222754a9a7",
+        "bytes": 442,
+        "sha256": "f0b97d705ea84d906fad20ef213bcfcf0d8db60bfc1abd6538314fd20faab205"
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "edge_center_overflow_balance",
+      "qualified_name": "P196.OriginalMotifCycleSign.edge_center_overflow_balance",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 3555,
+      "source_end_utf16": 4135,
+      "source_start_byte": 3579,
+      "source_end_byte": 4161,
+      "full_header": "theorem edge_center_overflow_balance {a b : Frame} (e : MotifEdge a b) :\n    b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow",
+      "full_declaration": "theorem edge_center_overflow_balance {a b : Frame} (e : MotifEdge a b) :\n    b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow := by\n  have hp := path_overflow_eq e.prefixPath\n  change e.port.overflow = e.overflow at hp\n  have hs := path_overflow_eq e.suffix\n  have hf : e.finish.overflow = e.overflow := hs.trans hp\n  have hv : e.finish.overflow ≤ 1 := by\n    rw [hf]\n    exact e.start_valid\n  have hb := terminal_center_length_balance e.finish a.center hv\n  rw [e.center_layout, hf] at hb\n  exact hb",
+      "header_identity": {
+        "git_blob": "8dbc7d860aab17131f1accd382cb9dfd8516a7a9",
+        "bytes": 205,
+        "sha256": "36ffaa1e8b97ed79e5245c0db9a02783f76ef44d3972cea279331002c5a550c0"
+      },
+      "declaration_identity": {
+        "git_blob": "d1f9a0bb1851c873c61de8f4d4555b4852efc021",
+        "bytes": 582,
+        "sha256": "99890945aa23e7f5cf7ce3e572362173d04309259d253cb8cebc64e717184e86"
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "returned_cycle_overflow_budget",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 4279,
+      "source_end_utf16": 5552,
+      "source_start_byte": 4305,
+      "source_end_byte": 5604,
+      "full_header": "theorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p)",
+      "full_declaration": "theorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p) := by\n  let x : Nat → Nat := fun j =>\n    if hj : j < p then\n      (terminalExtra (e j hj).finish (f j).center).toList.length\n    else 0\n  have hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length := by\n    intro j hj\n    simp only [x, dif_pos hj]\n  have hb : ∀ n, n ≤ p →\n      (f n).center.toList.length + 2 * budgetSum x n =\n        (f 0).center.toList.length + budgetSum h n := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        simp only [budgetSum, Nat.mul_zero, Nat.add_zero]\n    | succ n ih =>\n        intro hn\n        have hj : n < p := by omega\n        have he := edge_center_overflow_balance (e n hj)\n        rw [← hh n hj, ← hx n hj] at he\n        have hi := ih (by omega)\n        simp only [budgetSum, Nat.mul_add]\n        omega\n  have hc := hb p (Nat.le_refl _)\n  rw [hreturn] at hc\n  have ht := returning_cycle_terminal_budget p f e hreturn g x hg hx\n  omega",
+      "header_identity": {
+        "git_blob": "919cb580954d6567d422cf66e1be949d64a1ba73",
+        "bytes": 347,
+        "sha256": "c2697059ec1951f8a1d3445a1c0b987dd1243863581a01b3502d9c23f702d816"
+      },
+      "declaration_identity": {
+        "git_blob": "336ae51d353c3e20eaa9a7ead2014124d3657887",
+        "bytes": 1299,
+        "sha256": "94cff016c81ebdf6c718d88519b06f242daf3b54ec52a2457ddf4bac82c49208"
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "binary_overflow_product_ge_decimal",
+      "qualified_name": "P196.OriginalMotifCycleSign.binary_overflow_product_ge_decimal",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 5554,
+      "source_end_utf16": 6536,
+      "source_start_byte": 5606,
+      "source_end_byte": 6614,
+      "full_header": "private theorem binary_overflow_product_ge_decimal\n    (h : Nat → Nat) (p : Nat)\n    (hbinary : ∀ j, j < p → h j ≤ 1) :\n    (10 : Int) ^ budgetSum h p ≤ overflowProduct h p",
+      "full_declaration": "private theorem binary_overflow_product_ge_decimal\n    (h : Nat → Nat) (p : Nat)\n    (hbinary : ∀ j, j < p → h j ≤ 1) :\n    (10 : Int) ^ budgetSum h p ≤ overflowProduct h p := by\n  revert hbinary\n  induction p with\n  | zero =>\n      intro _\n      change (1 : Int) ≤ 1\n      decide\n  | succ p ih =>\n      intro hbinary\n      have hb : ∀ j, j < p → h j ≤ 1 := by\n        intro j hj\n        exact hbinary j (by omega)\n      have hi := ih hb\n      have hpos : (0 : Int) < 10 ^ budgetSum h p := Int.pow_pos (by decide)\n      change (10 : Int) ^ (budgetSum h p + h p) ≤\n        ((if h p = 0 then 2 else 11 : Nat) : Int) * overflowProduct h p\n      by_cases hz : h p = 0\n      · rw [hz]\n        change (10 : Int) ^ budgetSum h p ≤ 2 * overflowProduct h p\n        omega\n      · have ho : h p = 1 := by\n          have hv := hbinary p (by omega)\n          omega\n        rw [ho]\n        change (10 : Int) ^ (budgetSum h p + 1) ≤ 11 * overflowProduct h p\n        rw [Int.pow_succ]\n        omega",
+      "header_identity": {
+        "git_blob": "4f9d3591e174374199ad299ae42b28f0ac0d89fb",
+        "bytes": 182,
+        "sha256": "e014dd025385ea3475a5e5319f9de45bb56848f3ffc5fe821c4eb9c905beccaf"
+      },
+      "declaration_identity": {
+        "git_blob": "fc8ed1d32650caa32f3e1a798b37fbf81d0acd8f",
+        "bytes": 1008,
+        "sha256": "8fe704a6204e610d62970aef43c8c153259b9895feadd851b3e4a12717c08582"
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "binary_overflow_product_gt_decimal",
+      "qualified_name": "P196.OriginalMotifCycleSign.binary_overflow_product_gt_decimal",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 6538,
+      "source_end_utf16": 7477,
+      "source_start_byte": 6616,
+      "source_end_byte": 7571,
+      "full_header": "private theorem binary_overflow_product_gt_decimal\n    (h : Nat → Nat) (p : Nat) (hp : 0 < p)\n    (hbinary : ∀ j, j < p → h j ≤ 1) :\n    (10 : Int) ^ budgetSum h p < overflowProduct h p",
+      "full_declaration": "private theorem binary_overflow_product_gt_decimal\n    (h : Nat → Nat) (p : Nat) (hp : 0 < p)\n    (hbinary : ∀ j, j < p → h j ≤ 1) :\n    (10 : Int) ^ budgetSum h p < overflowProduct h p := by\n  cases p with\n  | zero => omega\n  | succ p =>\n      have hb : ∀ j, j < p → h j ≤ 1 := by\n        intro j hj\n        exact hbinary j (by omega)\n      have hi := binary_overflow_product_ge_decimal h p hb\n      have hpos : (0 : Int) < 10 ^ budgetSum h p := Int.pow_pos (by decide)\n      change (10 : Int) ^ (budgetSum h p + h p) <\n        ((if h p = 0 then 2 else 11 : Nat) : Int) * overflowProduct h p\n      by_cases hz : h p = 0\n      · rw [hz]\n        change (10 : Int) ^ budgetSum h p < 2 * overflowProduct h p\n        omega\n      · have ho : h p = 1 := by\n          have hv := hbinary p (by omega)\n          omega\n        rw [ho]\n        change (10 : Int) ^ (budgetSum h p + 1) < 11 * overflowProduct h p\n        rw [Int.pow_succ]\n        omega",
+      "header_identity": {
+        "git_blob": "22c68b52030610ccae92ec4b0e45b24b7639ef23",
+        "bytes": 193,
+        "sha256": "aafb00902fcf045adf215a3bff50d89fb88d43295a6fdac443be79e52b39e137"
+      },
+      "declaration_identity": {
+        "git_blob": "5982a10eafc04a4795734902167e9162ff7ccff3",
+        "bytes": 955,
+        "sha256": "a78ce38dd2982b3d451e7443b13320c2ef996520d4c2628055e6e2ccf1584e4c"
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "returned_cycle_multiplier_gt_square_scale",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 7630,
+      "source_end_utf16": 8479,
+      "source_start_byte": 7724,
+      "source_end_byte": 8591,
+      "full_header": "theorem returned_cycle_multiplier_gt_square_scale\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p",
+      "full_declaration": "theorem returned_cycle_multiplier_gt_square_scale\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p := by\n  have hbinary : ∀ j, j < p → h j ≤ 1 := by\n    intro j hj\n    rw [hh j hj]\n    exact (e j hj).start_valid\n  have ht := binary_overflow_product_gt_decimal h p hp hbinary\n  have hb := returned_cycle_overflow_budget p f e hreturn h g hh hg\n  have he : 2 * ((f 0).motif.length * budgetSum g p) =\n      (f 0).motif.length * (2 * budgetSum g p) := by\n    simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]\n  rw [hb, he, int_pow_mul] at ht\n  exact ht",
+      "header_identity": {
+        "git_blob": "498f890ea7236c5c2a9809279bf5069e2fffc508",
+        "bytes": 402,
+        "sha256": "0967045787c45b03f2c2cc83bf39754b0fbe7f12e94307822f41642f314ba943"
+      },
+      "declaration_identity": {
+        "git_blob": "8edd4ff6b0a381f1e5868bbca95b0049f308b7b4",
+        "bytes": 867,
+        "sha256": "82d35def2f3e6a27aab1fe545082425876b45f033cd3daddcc91a5f4f2b4eaf8"
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "returned_cycle_positive_scaling",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_positive_scaling",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 8481,
+      "source_end_utf16": 10527,
+      "source_start_byte": 8593,
+      "source_end_byte": 10676,
+      "full_header": "private theorem returned_cycle_positive_scaling\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    ∃ L K : Int, 0 < L ∧ 0 < K ∧\n      L * weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p =\n        K * centralDefect (f 0)",
+      "full_declaration": "private theorem returned_cycle_positive_scaling\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    ∃ L K : Int, 0 < L ∧ 0 < K ∧\n      L * weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p =\n        K * centralDefect (f 0) := by\n  let T : Int := 10 ^ (f 0).motif.length\n  let G : Nat := budgetSum g p\n  let A : Int := overflowProduct h p\n  have hm : 0 < (f 0).motif.length := List.length_pos_iff.mpr hnonempty\n  have hT : 1 < T := ten_power_gt_one (f 0).motif.length hm\n  have hsquare := returned_cycle_multiplier_gt_square_scale p f e hp\n    hreturn h g hh hg\n  change T ^ (2 * G) < A at hsquare\n  have hpower : 0 < T ^ G := Int.pow_pos (by omega)\n  have hpower_one : 1 ≤ T ^ G := by omega\n  have hmul := Int.mul_le_mul_of_nonneg_left hpower_one\n    (show 0 ≤ T ^ G by omega)\n  have hsmall : T ^ G ≤ T ^ G * T ^ G := by\n    simpa only [Int.mul_one] using hmul\n  have htwo : 2 * G = G + G := by omega\n  rw [htwo, int_pow_add] at hsquare\n  have hfactor : 0 < A - T ^ G := by omega\n  have hscale :\n      0 < (10 : Int) ^ (f 0).left.length * T * T *\n        ((T - 1) * (T - 1)) := by\n    apply Int.mul_pos\n    · apply Int.mul_pos\n      · exact Int.mul_pos (Int.pow_pos (by decide)) (by omega)\n      · omega\n    · exact Int.mul_pos (by omega) (by omega)\n  have ht := returned_cycle_carry_trace p f e hreturn h g hh hg\n  dsimp only at ht\n  change 99 * (T - 1) *\n      weightedCarryTrace T f h g p =\n    (A - T ^ G) *\n      ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n        T * T * ((T - 1) * (T - 1))) at ht\n  refine ⟨99 * (T - 1),\n    (A - T ^ G) * ((10 : Int) ^ (f 0).left.length * T * T *\n      ((T - 1) * (T - 1))), ?_, ?_, ?_⟩\n  · exact Int.mul_pos (by decide) (by omega)\n  · exact Int.mul_pos hfactor hscale\n  · simpa only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using ht",
+      "header_identity": {
+        "git_blob": "a99b104c56877c2c8addb0a07ef478bbf5b7d4e5",
+        "bytes": 493,
+        "sha256": "8e6683aeb8966db88075d1d98b7b87b978976bc463af82a2b365c4672423a77a"
+      },
+      "declaration_identity": {
+        "git_blob": "34f11c44254b469ac99809e4abf1bb1662313e91",
+        "bytes": 2083,
+        "sha256": "e70061cca2df1ab07b818913c9429125db9d17587127cfa104cfa8aaee78af94"
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "positive_scaling_sign",
+      "qualified_name": "P196.OriginalMotifCycleSign.positive_scaling_sign",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 10529,
+      "source_end_utf16": 11606,
+      "source_start_byte": 10678,
+      "source_end_byte": 11791,
+      "full_header": "private theorem positive_scaling_sign\n    (L K x y : Int) (hL : 0 < L) (hK : 0 < K)\n    (heq : L * x = K * y) :\n    (0 < x ↔ 0 < y) ∧ (x < 0 ↔ y < 0)",
+      "full_declaration": "private theorem positive_scaling_sign\n    (L K x y : Int) (hL : 0 < L) (hK : 0 < K)\n    (heq : L * x = K * y) :\n    (0 < x ↔ 0 < y) ∧ (x < 0 ↔ y < 0) := by\n  constructor\n  · constructor\n    · intro hx\n      have hleft := Int.mul_pos hL hx\n      by_cases hy : 0 < y\n      · exact hy\n      · have hright := Int.mul_nonpos_of_nonneg_of_nonpos\n          (show 0 ≤ K by omega) (show y ≤ 0 by omega)\n        omega\n    · intro hy\n      have hright := Int.mul_pos hK hy\n      by_cases hx : 0 < x\n      · exact hx\n      · have hleft := Int.mul_nonpos_of_nonneg_of_nonpos\n          (show 0 ≤ L by omega) (show x ≤ 0 by omega)\n        omega\n  · constructor\n    · intro hx\n      have hleft := Int.mul_neg_of_pos_of_neg hL hx\n      by_cases hy : y < 0\n      · exact hy\n      · have hright := Int.mul_nonneg\n          (show 0 ≤ K by omega) (show 0 ≤ y by omega)\n        omega\n    · intro hy\n      have hright := Int.mul_neg_of_pos_of_neg hK hy\n      by_cases hx : x < 0\n      · exact hx\n      · have hleft := Int.mul_nonneg\n          (show 0 ≤ L by omega) (show 0 ≤ x by omega)\n        omega",
+      "header_identity": {
+        "git_blob": "5948017f99004d11f96abfe715d638ea2c1732d3",
+        "bytes": 155,
+        "sha256": "b4da86ea615dd1a2a2bf82c8ecc3d2751d193e736f37bc55fc64075a5035a31b"
+      },
+      "declaration_identity": {
+        "git_blob": "e5f24031a957bfa9a1ef8a06fe8c0158ab2286eb",
+        "bytes": 1113,
+        "sha256": "84f9f6f655db48c806c5c04e038f1930937f512863ee334a8541e70a651f48c4"
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "returned_cycle_trace_positive_iff_defect_positive",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 11778,
+      "source_end_utf16": 12389,
+      "source_start_byte": 11963,
+      "source_end_byte": 12594,
+      "full_header": "theorem returned_cycle_trace_positive_iff_defect_positive\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0)",
+      "full_declaration": "theorem returned_cycle_trace_positive_iff_defect_positive\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0) := by\n  obtain ⟨L, K, hL, hK, heq⟩ :=\n    returned_cycle_positive_scaling p f e hp hreturn h g hh hg hnonempty\n  exact (positive_scaling_sign L K _ _ hL hK heq).1",
+      "header_identity": {
+        "git_blob": "b7580d690d5dfcd490736355bb2237074ad233e0",
+        "bytes": 464,
+        "sha256": "1038e1704147d685767737de9ac36e0598300cee66211ef82b69b26e410a92f9"
+      },
+      "declaration_identity": {
+        "git_blob": "8b71a63b60ec24a4b7d583792163f08ccb00a446",
+        "bytes": 631,
+        "sha256": "b151be2e6983e6cf88fa017cf754c16655ac18b3fa468830a9ed229950de57c7"
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "returned_cycle_trace_negative_iff_defect_negative",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 12532,
+      "source_end_utf16": 13143,
+      "source_start_byte": 12737,
+      "source_end_byte": 13368,
+      "full_header": "theorem returned_cycle_trace_negative_iff_defect_negative\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0",
+      "full_declaration": "theorem returned_cycle_trace_negative_iff_defect_negative\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0 := by\n  obtain ⟨L, K, hL, hK, heq⟩ :=\n    returned_cycle_positive_scaling p f e hp hreturn h g hh hg hnonempty\n  exact (positive_scaling_sign L K _ _ hL hK heq).2",
+      "header_identity": {
+        "git_blob": "b38f6bab25781e4412063eb826e3afdf75543929",
+        "bytes": 464,
+        "sha256": "2132224cf43a2e27a933e65426301e2b37bfb5a9bd5d98acf63eaf76c8df4a0e"
+      },
+      "declaration_identity": {
+        "git_blob": "f9fd5f7701e0adc042f5e70b65bc32493d589649",
+        "bytes": 631,
+        "sha256": "6729cca58cc1ab595ec22ebb8ae466543c9bf0cc9bb84bff6b67af71036528ca"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "edge_center_overflow_balance",
+      "qualified_name": "P196.OriginalMotifCycleSign.edge_center_overflow_balance",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 3555,
+      "source_end_utf16": 4135,
+      "complete_source_type": "theorem edge_center_overflow_balance {a b : Frame} (e : MotifEdge a b) :\n    b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow",
+      "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b),\n  b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow",
+      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b),\n  b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow :=\n  P196.OriginalMotifCycleSign.edge_center_overflow_balance",
+      "type_identity": {
+        "git_blob": "920af804e830f636808730fa1a651cbe8c1de419",
+        "bytes": 169,
+        "sha256": "3dada0aad59256a9950b11400dca3f1f89efbc82e1e89be207c006d18afe151d"
+      },
+      "example_identity": {
+        "git_blob": "8b49f86b58c2be7021a243585e59d7572a18addb",
+        "bytes": 241,
+        "sha256": "0b27dd2eab9de5da9da3238fcc26a2c0c973f32c29c17f98d7ec9f951adc97ec"
+      },
+      "driver_start_utf16": 269,
+      "driver_end_utf16": 508,
+      "axiom_audit": "P196.OriginalMotifCycleSign.edge_center_overflow_balance"
+    },
+    {
+      "index": 1,
+      "name": "returned_cycle_overflow_budget",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 4279,
+      "source_end_utf16": 5552,
+      "complete_source_type": "theorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p)",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p)",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p) :=\n  P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+      "type_identity": {
+        "git_blob": "311694c89d03841c5cbe09d12ec53b9e0b0827d3",
+        "bytes": 305,
+        "sha256": "a824b0f3b373c6e7b06d843aeed2f6c425517e84b5c2e0e424d26c0f51dd8c32"
+      },
+      "example_identity": {
+        "git_blob": "35b6e26fab28c68512998b8fb94dbde9c02775e2",
+        "bytes": 379,
+        "sha256": "d288aebf3a92ba0ccd4d9892429495e40477b5e5633d759ba633327513169c9a"
+      },
+      "driver_start_utf16": 510,
+      "driver_end_utf16": 875,
+      "axiom_audit": "P196.OriginalMotifCycleSign.returned_cycle_overflow_budget"
+    },
+    {
+      "index": 2,
+      "name": "returned_cycle_multiplier_gt_square_scale",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 7630,
+      "source_end_utf16": 8479,
+      "complete_source_type": "theorem returned_cycle_multiplier_gt_square_scale\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p :=\n  P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale",
+      "type_identity": {
+        "git_blob": "16bc3555d313c450505822498a177a61f5aa7b3a",
+        "bytes": 349,
+        "sha256": "a73881e126d8d1045cb82440e06bdfd9f9ed6b62f08e22f420140f80bd81b30c"
+      },
+      "example_identity": {
+        "git_blob": "17fc9386510721fa79110bb6a9b2ef8859a67a3f",
+        "bytes": 434,
+        "sha256": "36b191af53eb4a86729d22c08d844fc30d9c2acbba1fdaf05f31990bbeee1100"
+      },
+      "driver_start_utf16": 877,
+      "driver_end_utf16": 1297,
+      "axiom_audit": "P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale"
+    },
+    {
+      "index": 3,
+      "name": "returned_cycle_trace_positive_iff_defect_positive",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 11778,
+      "source_end_utf16": 12389,
+      "complete_source_type": "theorem returned_cycle_trace_positive_iff_defect_positive\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0)",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0)",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0) :=\n  P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive",
+      "type_identity": {
+        "git_blob": "9f5dd3d9e0a59025e39a458801eb1a754c16a6da",
+        "bytes": 403,
+        "sha256": "669f5091f63c8719873395d7c43933522732267d5c35fc5e5ed996f844c48b17"
+      },
+      "example_identity": {
+        "git_blob": "7c871b4bc1987be410da25ac108ca9a5745d8243",
+        "bytes": 496,
+        "sha256": "2e4c74c70c1eb54d05b14bc261fb451d1e329792931e97d564f0c609778c4df2"
+      },
+      "driver_start_utf16": 1299,
+      "driver_end_utf16": 1777,
+      "axiom_audit": "P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive"
+    },
+    {
+      "index": 4,
+      "name": "returned_cycle_trace_negative_iff_defect_negative",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 12532,
+      "source_end_utf16": 13143,
+      "complete_source_type": "theorem returned_cycle_trace_negative_iff_defect_negative\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0 :=\n  P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative",
+      "type_identity": {
+        "git_blob": "b8b1cd03e84f24056cf75022c6a3225b7997da89",
+        "bytes": 403,
+        "sha256": "6a7c25559e088f8368d524bbc6618931fef1d395e773086b244a43dae6c4bcd8"
+      },
+      "example_identity": {
+        "git_blob": "5658cf5d003e63fe5a29c7a9cecc143e71430989",
+        "bytes": 496,
+        "sha256": "b8989a8ebaebe48000c1eec32af8a8073c1f5e7bef82c9fbf921370d19cb3114"
+      },
+      "driver_start_utf16": 1779,
+      "driver_end_utf16": 2257,
+      "axiom_audit": "P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "06c7bfc8e220b612381071a213c216e708d05dbf",
+    "bytes": 15116,
+    "sha256": "dbec4da444dc726ff121b3b611242b7f6de36113b856f18e8ccb237dcfbd3e9d"
+  },
+  "complete_public_type_driver": "import P196.OriginalMotifCycleSign\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCycleCarry\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b),\n  b.center.toList.length +\n        2 * (terminalExtra e.finish a.center).toList.length =\n      a.center.toList.length + e.overflow :=\n  P196.OriginalMotifCycleSign.edge_center_overflow_balance\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p) :=\n  P196.OriginalMotifCycleSign.returned_cycle_overflow_budget\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n  ((10 : Int) ^ (f 0).motif.length) ^ (2 * budgetSum g p) <\n      overflowProduct h p :=\n  P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (0 < weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p) ↔\n      0 < centralDefect (f 0) :=\n  P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n  (weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p < 0) ↔\n      centralDefect (f 0) < 0 :=\n  P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative\n\n#print axioms P196.OriginalMotifCycleSign.edge_center_overflow_balance\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_overflow_budget\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive\n#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative\n",
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifCycleSign.edge_center_overflow_balance",
+    "P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+    "P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale",
+    "P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive",
+    "P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifCycleSign.edge_center_overflow_balance",
+    "#print axioms P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+    "#print axioms P196.OriginalMotifCycleSign.returned_cycle_multiplier_gt_square_scale",
+    "#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_positive_iff_defect_positive",
+    "#print axioms P196.OriginalMotifCycleSign.returned_cycle_trace_negative_iff_defect_negative"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "cd664e062204476f8773e727681dabfc8c975d57",
+      "bytes": 131985,
+      "sha256": "77562545fb47387dc46355d7bc543092a1c1441299875b920a3e36e4fee78c95"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "initial",
+      "qualified_name": "Agent107.FoldedTransducer.initial",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 681,
+      "source_end_utf16": 757,
+      "source_start_byte": 681,
+      "source_end_byte": 761,
+      "full_header": "def initial (h : Nat) : State",
+      "full_declaration": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩",
+      "header_identity": {
+        "git_blob": "3f2c37f9b2b9341ac43406f36530277f4cec9d2f",
+        "bytes": 29,
+        "sha256": "2c11dd76fef18781be0ea5c0ed0b05b25b3f0678f1c44cb9b6455cd700aa5138"
+      },
+      "declaration_identity": {
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578",
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "nextState",
+      "qualified_name": "Agent107.FoldedTransducer.nextState",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 759,
+      "source_end_utf16": 910,
+      "source_start_byte": 763,
+      "source_end_byte": 918,
+      "full_header": "def nextState (s : State) (q b : Nat) : State",
+      "full_declaration": "def nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩",
+      "header_identity": {
+        "git_blob": "66fec2f6b607872c79d6dfe99d1d520cdc5fac9f",
+        "bytes": 45,
+        "sha256": "145656e81dab3caee29ff4442d1101e850ae174ca73500904811f1a6be4cf923"
+      },
+      "declaration_identity": {
+        "git_blob": "1f51f5845dbf85b784a5e2dafc253bcebb32457f",
+        "bytes": 155,
+        "sha256": "6e52a875e440fb657d07e5ecfb41e1d27aa622003b9db85ac54afaaae2ccb564"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Transition",
+      "qualified_name": "Agent107.FoldedTransducer.Transition",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1052,
+      "source_end_utf16": 1340,
+      "source_start_byte": 1060,
+      "source_end_byte": 1362,
+      "full_header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high\n\ninstance (s : State) (q : Nat) (t : State) : Decidable (Transition s q t) := by\n  unfold Transition\n  infer_instance",
+      "header_identity": {
+        "git_blob": "dc187b2e831b277bd258c0163e989ce1ebaa9e37",
+        "bytes": 55,
+        "sha256": "81e8962b3a197dcfe323fb31e12bb497e42888be164d88aa76cb56a90416db68"
+      },
+      "declaration_identity": {
+        "git_blob": "3b0926bbd90c152b067b3d271f5917ca4b07e6da",
+        "bytes": 302,
+        "sha256": "0d031563a996165223593be38e7b1890acc1786ae72c1ec2e9573700a804a40a"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "source_start_byte": 1693,
+      "source_end_byte": 1842,
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalCenter",
+      "qualified_name": "Agent107.FoldedTransducer.terminalCenter",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1812,
+      "source_end_utf16": 2020,
+      "source_start_byte": 1844,
+      "source_end_byte": 2052,
+      "full_header": "def terminalCenter (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalCenter (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then c.map (fun v => 2 * ((v + s.low) % 10))\n  else match c with\n    | none => some (2 * s.delay.toNat)\n    | some _ => none",
+      "header_identity": {
+        "git_blob": "389c7f11d79d39e9e10407b433e0c2dca540709b",
+        "bytes": 60,
+        "sha256": "179a219ca7f7a749b72aca3ec34af9d6c644aa8451194fac196d01695a577325"
+      },
+      "declaration_identity": {
+        "git_blob": "3cde8eee2d6cafaef13c1553dc99b7eecd52d233",
+        "bytes": 208,
+        "sha256": "ff027a87985ba7e34ecfe054eebf11a4f17bd53bab077a9b5fac59cda40c5216"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "source_start_byte": 2581,
+      "source_end_byte": 2671,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "kind": "inductive",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "source_start_byte": 657,
+      "source_end_byte": 938,
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          100
+        ]
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame.word",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1622,
+      "source_end_utf16": 1732,
+      "source_start_byte": 1624,
+      "source_end_byte": 1738,
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "budgetSum",
+      "qualified_name": "P196.OriginalMotifCycleBudget.budgetSum",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 4303,
+      "source_end_utf16": 4386,
+      "source_start_byte": 4349,
+      "source_end_byte": 4436,
+      "full_header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n",
+      "header_identity": {
+        "git_blob": "4cab99386a15f0f74bface87fcb25c420b1829a9",
+        "bytes": 45,
+        "sha256": "1b6300d99a24728b85f6c3d18a328426f7e4415a93f2bf2e69438a01e8224c91"
+      },
+      "declaration_identity": {
+        "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+        "bytes": 87,
+        "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "returning_cycle_terminal_budget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_terminal_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 4527,
+      "source_end_utf16": 5709,
+      "source_start_byte": 4577,
+      "source_end_byte": 5787,
+      "full_header": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p",
+      "full_declaration": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p := by\n  have hm : ∀ n, n ≤ p → (f n).motif.length = (f 0).motif.length := by\n    intro n\n    induction n with\n    | zero => intro _; rfl\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hb : ∀ n, n ≤ p →\n      (f n).left.length + (f n).right.length +\n        (f 0).motif.length * budgetSum g n =\n      (f 0).left.length + (f 0).right.length + budgetSum x n := by\n    intro n\n    induction n with\n    | zero => intro _; simp [budgetSum]\n    | succ n ih =>\n      intro hn\n      have hj : n < p := by omega\n      have he := edge_total_budget (e n hj)\n      rw [hm (n+1) hn, ← hg n hj, ← hx n hj] at he\n      have hi := ih (by omega)\n      simp only [budgetSum, Nat.mul_add]\n      omega\n  have h := hb p (Nat.le_refl _)\n  rw [hreturn] at h\n  omega",
+      "header_identity": {
+        "git_blob": "7e447cdbec00ecd97f3e8204f945654113eaba5b",
+        "bytes": 387,
+        "sha256": "371244763a1ffc26d98a56799e401ad51704dac8669c75ebce38a26715dbf654"
+      },
+      "declaration_identity": {
+        "git_blob": "8c8ce220ea4395c8601927625cdc4b6b3db5c592",
+        "bytes": 1210,
+        "sha256": "a55a4e2633dbf43363c4da2a605e3bb9261028e49a37e012847622aae4e0cc28"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifGeometricValue",
+      "namespace": "P196.OriginalMotifGeometricValue",
+      "name": "centralDefect",
+      "qualified_name": "P196.OriginalMotifGeometricValue.centralDefect",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
+      },
+      "source_start_utf16": 1260,
+      "source_end_utf16": 1507,
+      "source_start_byte": 1260,
+      "source_end_byte": 1515,
+      "full_header": "def centralDefect (f : Frame) : Int",
+      "full_declaration": "def centralDefect (f : Frame) : Int :=\n  coefficientValue f.motif +\n    ((10 : Int) ^ f.motif.length - 1) *\n      (V (⟨f.right, f.center⟩ : Word) : Int) -\n    (10 : Int) ^ width (⟨f.right, f.center⟩ : Word) *\n      coefficientValue f.motif.reverse",
+      "header_identity": {
+        "git_blob": "1dc744757c19a3a7756726c76ac08e77123efb71",
+        "bytes": 35,
+        "sha256": "82242a4c4f913f45bce4a601c40031734a26dec555c0d9b34a3469d45ba1e704"
+      },
+      "declaration_identity": {
+        "git_blob": "b374bbd6fd88592e21cd3bf412a21471a2b16f7b",
+        "bytes": 255,
+        "sha256": "7acb1d35aca3cd9aff9c17e7cd1dc9cf8dd3000c11d2088c857610a7f388df02"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          140
+        ]
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.OriginalMotifCarryCoefficient",
+      "namespace": "P196.OriginalMotifCarryCoefficient",
+      "name": "reflectedCarryValue",
+      "qualified_name": "P196.OriginalMotifCarryCoefficient.reflectedCarryValue",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 1122,
+      "source_end_utf16": 1276,
+      "source_start_byte": 1124,
+      "source_end_byte": 1278,
+      "full_header": "def reflectedCarryValue (f : Frame) (k : Nat) : Int",
+      "full_declaration": "def reflectedCarryValue (f : Frame) (k : Nat) : Int :=\n  let q := columns (f.word k)\n  let L := width (f.word k)\n  (value (reflected (carry q) L) L : Nat)",
+      "header_identity": {
+        "git_blob": "23e10799a38e6cad134dab45501c362b1c3278a3",
+        "bytes": 51,
+        "sha256": "8e2f57a72828b7113c44052d4b6797472ca1ac1c4a562c641bfd1974bd7dff13"
+      },
+      "declaration_identity": {
+        "git_blob": "80f3b5cc2a73afd2ab4445691e84aaee5e9bb8fd",
+        "bytes": 154,
+        "sha256": "8e451dba72e35ed1297c843f7baf0791d5a36252b2661d74842c04014a6f7436"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          143
+        ]
+      }
+    },
+    {
+      "index": 16,
+      "module": "P196.OriginalMotifCarryCoefficient",
+      "namespace": "P196.OriginalMotifCarryCoefficient",
+      "name": "quadraticProbe",
+      "qualified_name": "P196.OriginalMotifCarryCoefficient.quadraticProbe",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 950,
+      "source_end_utf16": 1043,
+      "source_start_byte": 950,
+      "source_end_byte": 1045,
+      "full_header": "def quadraticProbe (T : Int) (v : Nat → Int) : Int",
+      "full_declaration": "def quadraticProbe (T : Int) (v : Nat → Int) : Int :=\n  (T * T + 1) * v 1 - v 2 - T * T * v 0",
+      "header_identity": {
+        "git_blob": "8d64c81586a76263857a351b6b53e8df6e88642b",
+        "bytes": 52,
+        "sha256": "e9d750f67540375539b4d2746c108ed42648f4379e19074c442b349bb001ad9f"
+      },
+      "declaration_identity": {
+        "git_blob": "e48fbbf8ed61fa69f1fd8a2d69fd79186123eff0",
+        "bytes": 95,
+        "sha256": "abddff8d51e42652b18bd3c81045b219533f9956320705a8d836b7242d3a012b"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          143
+        ]
+      }
+    },
+    {
+      "index": 17,
+      "module": "P196.OriginalMotifCycleCarry",
+      "namespace": "P196.OriginalMotifCycleCarry",
+      "name": "overflowProduct",
+      "qualified_name": "P196.OriginalMotifCycleCarry.overflowProduct",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "573169d294dc2e2c9d1c86721585496582b65b96",
+        "bytes": 14051,
+        "sha256": "bba3fbb1b77e9d3f2589bd86022887483e33fdccd71fac0123610b96d5e26f20"
+      },
+      "source_start_utf16": 1022,
+      "source_end_utf16": 1163,
+      "source_start_byte": 1022,
+      "source_end_byte": 1167,
+      "full_header": "def overflowProduct (h : Nat → Nat) : Nat → Int",
+      "full_declaration": "def overflowProduct (h : Nat → Nat) : Nat → Int\n  | 0 => 1\n  | n + 1 =>\n      ((if h n = 0 then 2 else 11 : Nat) : Int) * overflowProduct h n",
+      "header_identity": {
+        "git_blob": "ba85f69a04431d2ffd3a856c5278127836993bf2",
+        "bytes": 51,
+        "sha256": "0bcc2b422ad63df3d069239514d79cb7f9499e169b08167b7924d283c8a3449a"
+      },
+      "declaration_identity": {
+        "git_blob": "eb9cc7997279db433122536e0557968e09eb59a2",
+        "bytes": 145,
+        "sha256": "6bea28181a289926d396459a61cb97d692c0492b4879a2c958c1a53039aca6e3"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          147
+        ]
+      }
+    },
+    {
+      "index": 18,
+      "module": "P196.OriginalMotifCycleCarry",
+      "namespace": "P196.OriginalMotifCycleCarry",
+      "name": "weightedCarryTrace",
+      "qualified_name": "P196.OriginalMotifCycleCarry.weightedCarryTrace",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "573169d294dc2e2c9d1c86721585496582b65b96",
+        "bytes": 14051,
+        "sha256": "bba3fbb1b77e9d3f2589bd86022887483e33fdccd71fac0123610b96d5e26f20"
+      },
+      "source_start_utf16": 1310,
+      "source_end_utf16": 1630,
+      "source_start_byte": 1314,
+      "source_end_byte": 1640,
+      "full_header": "def weightedCarryTrace (T : Int) (f : Nat → Frame)\n    (h g : Nat → Nat) : Nat → Int",
+      "full_declaration": "def weightedCarryTrace (T : Int) (f : Nat → Frame)\n    (h g : Nat → Nat) : Nat → Int\n  | 0 => 0\n  | n + 1 =>\n      ((if h n = 0 then 2 else 11 : Nat) : Int) *\n        weightedCarryTrace T f h g n +\n      ((if h n = 0 then 1 else 10 : Nat) : Int) *\n        T ^ budgetSum g n * quadraticProbe T (reflectedCarryValue (f n))",
+      "header_identity": {
+        "git_blob": "819012050d59a5fc9a9663de01a26f9188fbffe5",
+        "bytes": 90,
+        "sha256": "8a3ec839c4770d483c7fc90a5d53531961f1ea89b3b1e1966580068440707820"
+      },
+      "declaration_identity": {
+        "git_blob": "43d5d45f4c5d73b64d84435e512df3a1935e1c77",
+        "bytes": 326,
+        "sha256": "456d428f5776d20cbcce4f508cdf5b91ebd925d17218b4bf224c122f159d4f5f"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          147
+        ]
+      }
+    },
+    {
+      "index": 19,
+      "module": "P196.OriginalMotifCycleCarry",
+      "namespace": "P196.OriginalMotifCycleCarry",
+      "name": "returned_cycle_carry_trace",
+      "qualified_name": "P196.OriginalMotifCycleCarry.returned_cycle_carry_trace",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "573169d294dc2e2c9d1c86721585496582b65b96",
+        "bytes": 14051,
+        "sha256": "bba3fbb1b77e9d3f2589bd86022887483e33fdccd71fac0123610b96d5e26f20"
+      },
+      "source_start_utf16": 3905,
+      "source_end_utf16": 7457,
+      "source_start_byte": 3915,
+      "source_end_byte": 7497,
+      "full_header": "theorem returned_cycle_carry_trace\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    let T : Int := 10 ^ (f 0).motif.length\n    let G : Nat := budgetSum g p\n    99 * (T - 1) * weightedCarryTrace T f h g p =\n      (overflowProduct h p - T ^ G) *\n        ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1)))",
+      "full_declaration": "theorem returned_cycle_carry_trace\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    let T : Int := 10 ^ (f 0).motif.length\n    let G : Nat := budgetSum g p\n    99 * (T - 1) * weightedCarryTrace T f h g p =\n      (overflowProduct h p - T ^ G) *\n        ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1))) := by\n  let T : Int := 10 ^ (f 0).motif.length\n  let G : Nat := budgetSum g p\n  let S : Nat → Int := fun j =>\n    (10 : Int) ^ (f j).left.length * centralDefect (f j) *\n      T ^ (budgetSum g j + 1) * T * ((T - 1) * (T - 1))\n  let B : Int :=\n    (10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n      T * T * ((T - 1) * (T - 1))\n  have hlen : ∀ j, j ≤ p → (f j).motif.length = (f 0).motif.length := by\n    intro j\n    induction j with\n    | zero => intro _; rfl\n    | succ j ih =>\n        intro hj\n        exact (edge_motif_length (e j (by omega))).trans (ih (by omega))\n  have hstep (j : Nat) (hj : j < p) :\n      S (j + 1) +\n        99 * (T - 1) *\n          (((if h j = 0 then 1 else 10 : Nat) : Int) *\n            T ^ budgetSum g j *\n              quadraticProbe T (reflectedCarryValue (f j))) =\n        ((if h j = 0 then 2 else 11 : Nat) : Int) * S j := by\n    have he := scaled_edge (e j hj) (budgetSum g j)\n    dsimp only at he\n    rw [hlen j (by omega), ← hg j hj, ← hh j hj] at he\n    simpa only [S, budgetSum] using he\n  have hfinite : ∀ n, n ≤ p →\n      S n + 99 * (T - 1) * weightedCarryTrace T f h g n =\n        overflowProduct h n * S 0 := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        simp only [weightedCarryTrace, overflowProduct, Int.mul_zero,\n          Int.add_zero, Int.one_mul]\n    | succ n ih =>\n        intro hn\n        have hs := hstep n (by omega)\n        have hp := ih (by omega)\n        let F : Int := (if h n = 0 then 2 else 11 : Nat)\n        let C : Int :=\n          ((if h n = 0 then 1 else 10 : Nat) : Int) *\n            T ^ budgetSum g n *\n              quadraticProbe T (reflectedCarryValue (f n))\n        change S (n + 1) +\n          99 * (T - 1) * (F * weightedCarryTrace T f h g n + C) =\n            (F * overflowProduct h n) * S 0\n        calc\n          _ = (S (n + 1) + 99 * (T - 1) * C) +\n                F * (99 * (T - 1) * weightedCarryTrace T f h g n) := by\n                  simp only [Int.mul_add, Int.mul_assoc, Int.mul_left_comm,\n                    Int.mul_comm, Int.add_assoc, Int.add_left_comm, Int.add_comm]\n          _ = F * S n +\n                F * (99 * (T - 1) * weightedCarryTrace T f h g n) := by\n                  rw [hs]\n          _ = F * (S n + 99 * (T - 1) * weightedCarryTrace T f h g n) := by\n                  rw [Int.mul_add]\n          _ = F * (overflowProduct h n * S 0) := by rw [hp]\n          _ = (F * overflowProduct h n) * S 0 := (Int.mul_assoc _ _ _).symm\n  have hs0 : S 0 = B := by\n    simp only [S, B, budgetSum, Nat.zero_add, Int.pow_succ, Int.pow_zero,\n      Int.one_mul]\n  have hsp : S p = T ^ G * B := by\n    change (10 : Int) ^ (f p).left.length * centralDefect (f p) *\n      T ^ (G + 1) * T * ((T - 1) * (T - 1)) = T ^ G * B\n    rw [hreturn, Int.pow_succ]\n    simp only [B, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n  have hf := hfinite p (Nat.le_refl p)\n  rw [hsp, hs0] at hf\n  change 99 * (T - 1) * weightedCarryTrace T f h g p =\n    (overflowProduct h p - T ^ G) * B\n  rw [Int.sub_mul]\n  omega",
+      "header_identity": {
+        "git_blob": "e9e3cb22ec4904a52a0730e39d5fcd5767b0dc9d",
+        "bytes": 549,
+        "sha256": "59a88b95127212ecd114f686f4dde6dd641111235178ed0963a0b44061c23f61"
+      },
+      "declaration_identity": {
+        "git_blob": "3032364938b20ef3558f03eaf1ac267433ea1eb6",
+        "bytes": 3582,
+        "sha256": "ac65bd0b02a0b840f434084059b4600a361b44634c218eda42ecaded6c3d5ad1"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          147
+        ]
+      }
+    },
+    {
+      "index": 20,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath.realization",
+      "qualified_name": "P196.OriginalForwardImage.PairPath.realization",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 1533,
+      "source_end_utf16": 2863,
+      "source_start_byte": 1549,
+      "source_end_byte": 2912,
+      "full_header": "theorem PairPath.realization {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    ∃ p : Nat → State,\n      p 0 = s ∧ p xs.length = t ∧\n      (∀ i, i < xs.length →\n        Transition (p i) (xs.getD i 0) (p (i+1))) ∧\n      ys = List.ofFn (fun i : Fin xs.length =>\n        emit (p i.val) (xs.getD i.val 0) (p (i.val+1)).high)",
+      "full_declaration": "theorem PairPath.realization {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    ∃ p : Nat → State,\n      p 0 = s ∧ p xs.length = t ∧\n      (∀ i, i < xs.length →\n        Transition (p i) (xs.getD i 0) (p (i+1))) ∧\n      ys = List.ofFn (fun i : Fin xs.length =>\n        emit (p i.val) (xs.getD i.val 0) (p (i.val+1)).high) := by\n  induction h with\n  | nil s =>\n    refine ⟨fun _ => s, rfl, rfl, ?_, rfl⟩\n    intro i hi\n    simp only [List.length_nil] at hi\n    omega\n  | @cons s t u q xs ys he ht ih =>\n    obtain ⟨p, h0, hend, htrans, hout⟩ := ih\n    let p' : Nat → State\n      | 0 => s\n      | i+1 => p i\n    refine ⟨p', rfl, ?_, ?_, ?_⟩\n    · exact hend\n    · intro i hi\n      cases i with\n      | zero =>\n        change Transition s q (p 0)\n        rw [h0]\n        exact he\n      | succ i =>\n        change Transition (p i) (xs.getD i 0) (p (i+1))\n        apply htrans i\n        simp only [List.length_cons] at hi\n        omega\n    · change emit s q t.high :: ys =\n        List.ofFn (fun i : Fin (xs.length+1) =>\n          emit (p' i.val) ((q :: xs).getD i.val 0) (p' (i.val+1)).high)\n      rw [List.ofFn_succ]\n      change emit s q t.high :: ys =\n        emit s q (p 0).high ::\n          List.ofFn (fun i : Fin xs.length =>\n            emit (p i.val) (xs.getD i.val 0) (p (i.val+1)).high)\n      rw [h0, ← hout]",
+      "header_identity": {
+        "git_blob": "e2b9c270564e52ac7ecb7dfa9a3bfa81f9d93ff5",
+        "bytes": 351,
+        "sha256": "e70c2f0dea99e9df94a10e8fce38cab178fe738675d3a4ed07b27bd0ace0962d"
+      },
+      "declaration_identity": {
+        "git_blob": "09a14e7fe1bc2645d12b3c8320861f4ce88da0d9",
+        "bytes": 1363,
+        "sha256": "f01d924a15ba6c183cef9f42f595f74a3cca5f0d06e4dea14918c0b0d7ef6a2f"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          100
+        ]
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "5254537d4db2b55b949e2e37019efe96f59d618f",
+      "bytes": 745941,
+      "sha256": "d966f9aee367f95daf5d39265c1f8031ee0d251a96acdfd0843d64c496d88f92"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "40fc9cb15d4c1a506f24cf2969a90924f7b23af1",
+      "bytes": 467917,
+      "sha256": "e5712e165914275ac37a425672b8a935c5d26d08f80fd7dc3a3e210f2532ed63"
+    },
+    "path": [
+      "nodes"
+    ]
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+      "bytes": 697264,
+      "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+    },
+    "context": {
+      "git_blob": "b7f426a22c7c6d14da290566b303c0d0b3089eeb",
+      "bytes": 53708,
+      "sha256": "59f482d051e3f3952ae4e171bdc2870cd9a3a2393acae4019c7a166f04f3c3ef"
+    },
+    "adoption": {
+      "git_blob": "86d0cf87e78f2db50e8ced33d311631a63c8cd1a",
+      "bytes": 39514,
+      "sha256": "318f68971aeef584a9eec4640dc56b361021852a51bd84f351fd0082ac25a957"
+    },
+    "ratification": {
+      "git_blob": "5d7cae83d7adfbabef03ec04eed0755036ad6c1c",
+      "bytes": 3985,
+      "sha256": "d2d75033eeab0036323ac3b6a033f58d52378e2e4f28850c9bba2148ccfba91d"
+    }
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifCycleMultiplier",
+      "source": {
+        "git_blob": "e9845263b4fb63f28bc68bd6476865db13f84e1f",
+        "bytes": 6362,
+        "sha256": "edb37f00ca0d261d077f588a793ed941561bb6a11bb2ff8d977ab3ee66039d9c"
+      },
+      "driver": {
+        "git_blob": "8ee6a8ed3a2d4f3cd970d94837eff2b63b1ed343",
+        "bytes": 1210,
+        "sha256": "079cda4b4c16cd223f0466bd8d1c07608129ef1632ce309297ae8852464398ae"
+      },
+      "API": {
+        "git_blob": "9ba700df2b95d43bd1b85a3c0ca6987f320a1dae",
+        "bytes": 80124,
+        "sha256": "75d1e2c34819371b68c6fdea0d919e02ded45656def77c5482d28fdf6a5d527a"
+      },
+      "peer": {
+        "git_blob": "e877df439e1423e282aac58cb2f6e2a82eed781f",
+        "bytes": 2314,
+        "sha256": "adeb1c3b8c1e530cd5c7a89b7498fb5ac89ca04c14d3780a212d6dc012d63a10"
+      },
+      "object": {
+        "bytes": 204992,
+        "git_blob": "bbabb385367f347c266e6e223404b8f05e97843e",
+        "sha256": "9515b5d120ce2f305315ae47a502e683e387825d30706265950d720994d1f045"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "e5d1c35772ad2d3e7df49fb3f35e0ecb4fd84707",
+          "bytes": 697264,
+          "sha256": "85d544c0abb37dd8463d2b555f21a9200e29199e83d36a78a9c31ab29452bba7"
+        },
+        "path": [
+          "providers",
+          149
+        ]
+      },
+      "status": "ACTUAL155_QUALIFIED_SOURCE_IMPORTED_TYPE_AND_OBJECT",
+      "API_history": "Retained earlier API-native-pending fields are qualified only by the exact current Root authority."
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "a0a232ccd56ef93e497c2b1521549fd4567a3350",
+    "bytes": 34774,
+    "sha256": "0af97d2861f323b568eb5a7e239e864e51876769aded0b986b2c021b8f57d6b7"
+  },
+  "literal_reuse": {
+    "git_blob": "3fa895684a3ba79953ef4b2db4b8575149e9bd63",
+    "bytes": 62524,
+    "sha256": "f801c15f95af933391e015a42a3bc071a2286f982dc1ae37a2328875bf5b9490"
+  },
+  "source_packet": {
+    "git_blob": "bc025a02bece39ff40096598a83bb6f3d37c81b8",
+    "bytes": 28001,
+    "sha256": "4e226848941c8d09715534a263603b0a9c369b508515a36364cc63629906e609"
+  },
+  "pre_entry_inverse": {
+    "git_blob": "d6bf20a0bf5e9aa74b41f4dba45eceaf5314f296",
+    "bytes": 29462,
+    "sha256": "ce2ea67bf97b673f1bf97000d439abbf5a49344e6382b49a0b808dd11203c9db"
+  },
+  "metadata_assembly_history": {
+    "git_blob": "f569870c3bf1cb0bc31527c6cd4f05241575c94d",
+    "bytes": 5053,
+    "sha256": "8ced1b705de6c197977f300753cd505edc4d4260908a97933ea72a48df5eb81b"
+  },
+  "mathematical_scope": [
+    "Exact original true-center and terminal-extra length balance.",
+    "Complete returned-cycle total overflow equals twice motif length times accumulated copy gain.",
+    "Strict multiplier greater than the squared decimal copy scale for every positive full return.",
+    "Exact positive and negative aggregate-carry sign equivalences for a nonempty motif."
+  ],
+  "open_obligations": [
+    "No returned-cycle existence or actual196 attachment is supplied.",
+    "No local-probe common-sign premise is inferred.",
+    "An actual196-specific carry bound incompatible with the required aggregate sign remains open."
+  ],
+  "counts": {
+    "declarations": 16,
+    "private_declarations": 11,
+    "public_declarations": 5,
+    "structures": 0,
+    "structure_fields": 0,
+    "full_public_types": 5,
+    "axiom_audits": 5,
+    "project_contracts": 21,
+    "whole_project_suppliers": 7,
+    "SDK_contracts": 32,
+    "whole_SDK_sources": 9,
+    "qualified_parents": 18,
+    "pending_parents": 0,
+    "own": 1,
+    "closure_modules": 19,
+    "source_bytes": 13815,
+    "driver_bytes": 2737
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "25f8212ca3e13ffa85cbd7424eddf7c30ad29699",
+      "bytes": 6026,
+      "sha256": "b1ec7d6dcfc204c9bf6862d972c879fb204876d974560671d180c0721e24d340"
+    },
+    "inputs": {
+      "git_blob": "933abb067d325fd8d05c0568815c2ca4072aa01a",
+      "bytes": 2535,
+      "sha256": "967a1fd7949c9ec19230eec215e8244e820c276f8a568e34c75f088dda7bd678"
+    },
+    "result": {
+      "git_blob": "7022178ee1a1b847e9a78491721b1e6e173141e3",
+      "bytes": 65316,
+      "sha256": "ab4dd0f8b8b555008b4d433e956faff4549ec4c77ce42a49d16b58b15587cbde"
+    },
+    "comparisons": 661,
+    "findings": 0
+  },
+  "distinct_peer": {
+    "owner": "semantic_review",
+    "status": "BODY_AND_FULL_TYPE_CORE_CLOSED_FINAL_API_JOIN_PENDING",
+    "body_review": {
+      "git_blob": "eead07da70467b0887c4e243abb3788cd1a5f66f",
+      "bytes": 10416,
+      "sha256": "46ea7139b4803a32790a7f8d1476896f3e9d4a4cc974e634fb03ecafda49fe7f"
+    },
+    "body_checks": {
+      "git_blob": "574cb97d0dc9496c06fdace5704aaccd9967c0ef",
+      "bytes": 5245,
+      "sha256": "a72ac887d80dc2701460a769bfb4106643da545f74f753274a65725af135267a"
+    },
+    "comparisons": 69,
+    "mathematical_topics": 8,
+    "findings": []
+  },
+  "WORK": {
+    "git_blob": "0476b265b4eed9fa2488d7319a8fe3537217de86",
+    "bytes": 3109,
+    "sha256": "871fd9af3625c824091393638478bb8929010f610e07da2c6ec2b91c7591bbbb"
+  },
+  "ownership_issue": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8289466873",
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}
