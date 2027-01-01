@@ -787,6 +787,72 @@ class Fixed210ManifestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             A.verify_provider_locator(bad, provider, side)
 
+        observed, absent_originals = {}, set()
+        first_present, first_absent = None, None
+        for blob, binding in self.table.items():
+            if binding.get("kind") != "native-provider-metadata":
+                continue
+            value = self.value(blob)
+            present, absent = 0, 0
+            for row in value[binding["constraints"]["providers_key"]]:
+                records = row["locators"]["object"]
+                records = [records] if type(records) is dict else records
+                for record in records:
+                    if record["kind"] != "existing_native_zlib_json_packet":
+                        continue
+                    self.assertEqual(A.verify_provider_locator(record, row, "object"), record["kind"])
+                    if "decoder_field_authority" in record:
+                        present += 1
+                        first_present = first_present or (blob, row, record)
+                    else:
+                        absent += 1
+                        first_absent = first_absent or (blob, row, record)
+            if present or absent:
+                observed[blob] = (present, absent)
+            if absent:
+                absent_originals.add(blob[:6])
+        self.assertEqual(sorted(observed.values()), [(10, 0)] * 4 + [(13, 4)] * 7)
+        self.assertEqual(absent_originals, {"09910d", "0cb97f", "215376", "30f128",
+                                          "4ebd6d", "8d873a", "bb03b0"})
+        self.assertEqual(sum(x[0] for x in observed.values()), 131)
+        self.assertEqual(sum(x[1] for x in observed.values()), 28)
+        self.assertIsNotNone(first_present)
+        self.assertIsNotNone(first_absent)
+        for selected in (first_present, first_absent):
+            blob, row, record = selected
+            for invalid in (None, True, {}, "not-a-pin", {**record["packet"], "bytes": True}):
+                with self.subTest(blob=blob, invalid=invalid):
+                    bad = copy.deepcopy(record)
+                    bad["decoder_field_authority"] = invalid
+                    with self.assertRaises((ValueError, TypeError, KeyError)):
+                        A.verify_provider_locator(bad, row, "object")
+            for required in ("packet", "compressed_identity", "encoded_identity"):
+                bad = copy.deepcopy(record)
+                del bad[required]
+                with self.assertRaises((ValueError, TypeError, KeyError)):
+                    A.verify_provider_locator(bad, row, "object")
+            changed = self.value(blob)
+            binding = self.binding(blob)
+            found = False
+            for provider_row in changed[binding["constraints"]["providers_key"]]:
+                if provider_row["module"] != row["module"]:
+                    continue
+                records = provider_row["locators"]["object"]
+                records = [records] if type(records) is dict else records
+                for changed_record in records:
+                    if changed_record != record:
+                        continue
+                    if "decoder_field_authority" in changed_record:
+                        del changed_record["decoder_field_authority"]
+                    else:
+                        changed_record["decoder_field_authority"] = copy.deepcopy(record["packet"])
+                    found = True
+                    break
+            self.assertTrue(found)
+            with self.assertRaises(ValueError):
+                A.compare_record(changed, binding)
+            self.refused(*self.call(blob, value=changed, public=True))
+
     def test41_complete_embedded_utf8_is_checked_without_executing_source(self):
         provider, side, locator = self.provider_locator("existing_archive_descriptor")
         self.assertGreater(A.embedded_text_bindings(locator), 0)

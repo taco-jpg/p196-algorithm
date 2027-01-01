@@ -578,8 +578,12 @@ def verify_provider_locator(locator, provider, side):
                and F.equal(B.content_pin(record["raw"]), expected)
                and F.equal(B.content_pin(record["source"]), B.content_pin(provider["source"])),
                "Exact source/object packet metadata without current decoding")
-        for key in ("packet", "compressed_identity", "encoded_identity", "decoder_field_authority"):
+        for key in ("packet", "compressed_identity", "encoded_identity"):
             B.content_pin(locator[key])
+        # Some exact original packets omit this metadata; absence is not a pin.
+        # Whole-byte and table joins still bind the original presence or absence.
+        if "decoder_field_authority" in locator:
+            B.content_pin(locator["decoder_field_authority"])
     return kind
 
 
