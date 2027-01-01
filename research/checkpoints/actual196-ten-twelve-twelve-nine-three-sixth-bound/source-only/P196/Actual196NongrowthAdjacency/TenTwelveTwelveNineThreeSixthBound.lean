@@ -94,8 +94,7 @@ private theorem growing_one_six_eleven_five_twelve_sixth_bound
   obtain ⟨_selected,_high3Zero,q3,_low4Scalar,high4Zero⟩ := boundary
   have low4 : carry q 4=1 := by
     change (q 3+carry q 3)/10=1
-    rw [q3,low3,_selected]
-    decide
+    rw [q3,low3,_selected] <;> decide
   have back4 := threeBoundPrior[high_transition] q K 4 ad (by omega)
   rw [high4Zero] at back4
   have emit4 := threeBoundPrior[growing_emission] q K 4 ad (by decide) (by omega) mode
@@ -104,8 +103,7 @@ private theorem growing_one_six_eleven_five_twelve_sixth_bound
   have q4 : q 4=2 := by omega
   have low5 : carry q 5=0 := by
     change (q 4+carry q 4)/10=0
-    rw [q4,low4]
-    decide
+    rw [q4,low4] <;> decide
   have emit5 := threeBoundPrior[growing_emission] q K 5 ad (by decide) (by omega) mode
   change nextColumns q K 5=(q 5+carry q 5)%10+(q 4+carry q (K-5))%10 at emit5
   rw [y5,q4,low5] at emit5
@@ -137,7 +135,8 @@ theorem actual_one_six_eleven_five_twelve_sixth_bound
   have head : nextColumns (columnSum e K) K 0=1 := (columns 0 (by omega)).trans first
   have mode : carry (columnSum e K) K=1 := by
     have bounded := carry_bounded (columnSum e K) K ad.2.2.1 K (Nat.le_refl K)
-    by_contra notOne
+    apply Classical.byContradiction
+    intro notOne
     have zero : carry (columnSum e K) K=0 := by omega
     obtain ⟨source,_low,_high⟩ := threeBoundPrior[ng_zero_zero]
       (columnSum e K 0) 1 (carry (columnSum e K) 1) (carry (columnSum e K) (K-1))
@@ -317,7 +316,8 @@ theorem actual_two_thirteen_two_twelve_five_sixth_bound
   have second : columnSum d W 1=13 := congrArg (fun xs : List Nat => xs.getD 1 0) word
   have mode : carry (columnSum e K) K=0 := by
     have bounded := carry_bounded (columnSum e K) K ad.2.2.1 K (Nat.le_refl K)
-    by_contra notZero
+    apply Classical.byContradiction
+    intro notZero
     have one : carry (columnSum e K) K=1 := by omega
     exact growing_two_thirteen_impossible (columnSum e K) K ad (by omega) one
       ((columns 0 (by omega)).trans first) ((columns 1 (by omega)).trans second)
@@ -427,8 +427,7 @@ private theorem growing_five_six_six_four_eleven_sixth_bound
       (ad.2.2.1 3 (by omega)) high2 high3 high4 back3 emit3
   have low4 : carry q 4=1 := by
     change (q 3+carry q 3)/10=1
-    rw [q3,low3,selected]
-    decide
+    rw [q3,low3,selected] <;> decide
   have back4 := threeBoundPrior[high_transition] q K 4 ad (by omega)
   rw [high4Zero] at back4
   have emit4 := threeBoundPrior[growing_emission] q K 4 ad (by decide) (by omega) mode
@@ -437,8 +436,7 @@ private theorem growing_five_six_six_four_eleven_sixth_bound
   have q4 : q 4=1 := by omega
   have low5 : carry q 5=0 := by
     change (q 4+carry q 4)/10=0
-    rw [q4,low4]
-    decide
+    rw [q4,low4] <;> decide
   have emit5 := threeBoundPrior[growing_emission] q K 5 ad (by decide) (by omega) mode
   change nextColumns q K 5=(q 5+carry q 5)%10+(q 4+carry q (K-5))%10 at emit5
   rw [y5,q4,low5] at emit5
