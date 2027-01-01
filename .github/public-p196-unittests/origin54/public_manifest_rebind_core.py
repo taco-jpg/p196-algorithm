@@ -489,10 +489,13 @@ def selected_origin_metadata(raw, context, unowned, current, read_current, B, L)
     for path, request in selected.items():
         body = payload(read_current, path, current[path], L)
         need(L.ident(body) == request["identity"], "Whole origin bytes and SHA256")
+        origin = request["post_baseline_origin"]
+        if type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact54-origins.v1":
+            origin = {field: origin[field] for field in sorted(origin)}
         result[path] = {
             "bytes": request["identity"]["bytes"], "sha256": request["identity"]["sha256"],
             "reference_policy": "historical", "immutable_evidence": True,
-            "post_baseline_origin": copy.deepcopy(request["post_baseline_origin"]),
+            "post_baseline_origin": copy.deepcopy(origin),
         }
     return result
 
