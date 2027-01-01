@@ -38,7 +38,7 @@ int main(int argc,char**argv){int maxw=argc>1?atoi(argv[1]):6;int minw=argc>2?at
   while(!edges.empty()){
    auto z=edges.begin()->first;unordered_map<uint64_t,size_t> local;vector<uint64_t> path;
    while(edges.count(z)&&!local.count(z)){local[z]=path.size();path.push_back(z);z=edges.at(z);}
-   if(local.count(z)){size_t len=path.size()-local[z];cycles++;maxcycle=max(maxcycle,len);cout<<"WITNESS width="<<w<<" phase="<<phase<<" period="<<24*len<<" cap=";auto a=decode(z,w);for(int i=0;i<=w;i++)cout<<a[i]<<",";cout<<endl;}
+   if(local.count(z)){size_t len=path.size()-local[z];cycles++;maxcycle=max(maxcycle,len);cout<<"WITNESS width="<<w<<" phase="<<phase<<" period="<<24*len<<" cap=";auto a=decode(z,w);for(int i=0;i<=w;++i)cout<<a[i]<<",";cout<<endl;}
    for(auto x:path)edges.erase(x);
   }
   cout<<"width "<<w<<" phase "<<phase<<" initial "<<N<<" edges "<<e<<" cycles "<<cycles<<" max "<<maxcycle<<" counts";for(auto x:count)cout<<" "<<x;cout<<endl;
