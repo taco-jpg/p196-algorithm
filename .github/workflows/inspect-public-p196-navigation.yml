@@ -1,0 +1,125 @@
+name: Inspect exact archived-carrier owners and references
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-p196-navigation-owner/**'
+      - '.github/workflows/inspect-public-p196-navigation.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out exact ordinary inspection controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-p196-maintenance/
+            /.github/public-p196-navigation-owner/
+      - name: Check out the exact public physical snapshot
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 6dcb4511fb96149b763d46e41fea18332fd97c21
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Obtain the one exact original baseline
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse HEAD)" = 6dcb4511fb96149b763d46e41fea18332fd97c21
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse 'HEAD^{tree}')" = ac615a5e754218785814109a65b89900d91d0d95
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '517b895d18591aaa1fb7730d1e016de89cc23153^{tree}')" = b193c5ab4e7b8ac1a74d177cb43a082746c9b80c
+      - name: Run the bounded read-only owner and reference census
+        timeout-minutes: 35
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import ast, hashlib, os
+          from pathlib import Path
+          def pin(raw):
+              return {"bytes":len(raw), "sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          selected = {"inspect_owners.py":{"bytes":14335,"sha256":"be3f6b2704a89afcd6b2eb438a09c536f723f75cd4e1e17272ebbd331ea6bef0","git_blob":"7cc54409b2d77d49a5447afc8b2f20fa16cbefc6"},"inspection.json":{"bytes":3811,"sha256":"05f540ad37e4ed8a9b074a7b69f65c99acfb3735c7f78ef031fcb7490e00e7bd","git_blob":"3ada37be41196b29f3229a13b6d6624eda041470"},"maintenance.json":{"bytes":9308,"sha256":"a4b5d6e3c00194df030fe5531f87a283a1fc31fe306bcc783b4b3442db92dde7","git_blob":"cecafdafd9dafe5ab10c481369a49f2a1c8eabb4"}}
+          retained = {"public_maintenance.py":{"bytes":13286,"sha256":"3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b","git_blob":"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91"},"process_runtime.py":{"bytes":23330,"sha256":"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517","git_blob":"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"}}
+          workspace = Path(os.environ["GITHUB_WORKSPACE"])
+          stage = Path(os.environ["RUNNER_TEMP"]) / "p196-navigation-owner-controls"
+          stage.mkdir(mode=0o700)
+          for name, expected in {**selected, **retained}.items():
+              source = workspace / "controls/.github" / ("public-p196-maintenance" if name in retained else "public-p196-navigation-owner") / name
+              if source.is_symlink() or not source.is_file():
+                  raise ValueError("regular pinned control required")
+              raw = source.read_bytes()
+              if pin(raw) != expected:
+                  raise ValueError("whole control identity: " + name)
+              if name.endswith(".py"):
+                  compile(raw, str(source), "exec", flags=ast.PyCF_ONLY_AST, dont_inherit=True)
+              with (stage / name).open("xb") as handle:
+                  handle.write(raw)
+              if pin((stage / name).read_bytes()) != expected:
+                  raise ValueError("staged identity: " + name)
+          PY
+          python3 -I -B "$RUNNER_TEMP/p196-navigation-owner-controls/public_maintenance.py" --config "$RUNNER_TEMP/p196-navigation-owner-controls/maintenance.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-navigation-owner-evidence"
+      - name: Display the complete bounded report and failure diagnostics
+        if: always()
+        timeout-minutes: 5
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-navigation-owner-evidence"
+          report = root / "navigation/navigation.json"
+          if report.is_file():
+              raw = report.read_bytes()
+              if len(raw) > 4194304:
+                  raise ValueError("report display bound")
+              json.loads(raw)
+              print("P196_NAVIGATION_OWNER_REFERENCE " + raw.decode().rstrip("\n"), flush=True)
+              print("P196_NAVIGATION_REPORT_IDENTITY " + json.dumps({
+                  "bytes":len(raw), "sha256":hashlib.sha256(raw).hexdigest(),
+                  "git_blob":hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}, sort_keys=True), flush=True)
+          result = root / "result.json"
+          if result.is_file():
+              raw = result.read_bytes()
+              if len(raw) > 1048576:
+                  raise ValueError("controller result display bound")
+              value = json.loads(raw)
+              print("P196_NAVIGATION_CONTROLLER " + raw.decode().rstrip("\n"), flush=True)
+              if value.get("status") != "PASS_SELECTED_PUBLIC_COMMANDS":
+                  for name in ("controller-exception.txt", "after-accounting-exception.txt",
+                               "phases/005-navigation-owner-reference.stderr"):
+                      path = root / name
+                      if path.is_file():
+                          content = path.read_bytes()
+                          print("P196_NAVIGATION_FAILURE_FILE " + json.dumps({"path":name, "bytes":len(content)}), flush=True)
+                          if len(content) <= 1048576:
+                              print(content.decode("utf-8", errors="replace"), flush=True)
+                          else:
+                              print(content[:32768].decode("utf-8", errors="replace"), flush=True)
+                              print("[bounded display; complete bytes retained in artifact]", flush=True)
+                              print(content[-32768:].decode("utf-8", errors="replace"), flush=True)
+          else:
+              print("No complete controller result; retained workflow failure is not an owner determination.", flush=True)
+          PY
+      - name: Preserve complete ordinary inspection evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-navigation-owner-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-navigation-owner-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
