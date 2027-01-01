@@ -1,0 +1,1254 @@
+{
+  "schema": "P196_STOCK_LINEAGE_GUARD31_CHECKER_ONLY_HISTORY_V1",
+  "initial_checker_utf8": "function checkLineage31Repair(x,H) {\n const checks=[],findings=[];\n const canon=v=>v&&typeof v===\"object\"?(Array.isArray(v)?v.map(canon):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])]))):v;\n const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));\n const ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)findings.push(name);};\n const pin=(n,r,p)=>ck(n,eq(H.textPin(r),p));\n pin(\"original source\",x.before,x.old.subject.source);\n pin(\"current source\",x.after,x.current.subject.source);\n pin(\"unchanged driver\",x.driver,x.old.subject.driver);\n pin(\"exact diagnostic\",x.stdout,x.current.current_authority.original_stdout);\n ck(\"whole current source\",x.current.whole_source_utf8===x.after);\n ck(\"driver metadata unchanged\",eq(x.current.complete_public_type_driver,x.old.complete_public_type_driver));\n ck(\"single proof region\",x.inverse.regions.length===1);\n const r=x.inverse.regions[0],at=r.offset_before_utf16,bt=r.offset_after_utf16;\n ck(\"whole original inverse\",x.inverse.before_utf8===x.before);\n ck(\"whole current inverse\",x.inverse.after_utf8===x.after);\n ck(\"forward\",x.before.slice(0,at)+r.after+x.before.slice(at+r.before.length)===x.after);\n ck(\"reverse\",x.after.slice(0,bt)+r.before+x.after.slice(bt+r.after.length)===x.before);\n ck(\"rejected source identity\",eq(x.receipt.source,x.old.subject.source));\n ck(\"rejected native process\",x.receipt.status===\"REJECTED\"&&x.receipt.exit_code===1&&x.receipt.original_invocations===1&&!x.receipt.adoptable_object);\n ck(\"rejected qualification\",x.qualified.status===\"REJECTED\"&&x.qualified.usable_fresh_object===false&&eq(x.qualified.original,x.receipt));\n const errors=[...x.stdout.matchAll(/^P196\\/CarrySwitchStockLineage\\.lean:(\\d+):(\\d+): error:/gm)].map(m=>[+m[1],+m[2]]);\n ck(\"seven exact helper errors\",eq(errors,[[111,61],[118,45],[120,55],[134,52],[141,33],[141,33],[143,74]]));\n ck(\"failed sorryAx retained\",x.stdout.includes(\"sorryAx\"));\n ck(\"25 declarations\",x.current.own_declarations.length===25&&x.old.own_declarations.length===25);\n for(let i=0;i<x.old.own_declarations.length;i++){\n  const o=x.old.own_declarations[i],n=x.current.own_declarations[i];\n  ck(o.name+\" name/visibility\",o.name===n.name&&o.visibility===n.visibility);\n  ck(o.name+\" header literal\",o.full_header===n.full_header);\n  ck(o.name+\" current extent\",x.after.slice(n.source_start_utf16,n.source_end_utf16)===n.full_declaration);\n  pin(o.name+\" declaration identity\",n.full_declaration,n.declaration_identity);\n  pin(o.name+\" header identity\",n.full_header,n.header_identity);\n  if(o.name!==\"rank_equal_step\")ck(o.name+\" whole literal\",o.full_declaration===n.full_declaration);\n }\n ck(\"four definitions literal\",x.old.own_declarations.filter(d=>d.kind===\"def\").length===4&&x.old.own_declarations.filter(d=>d.kind===\"def\").every(o=>x.current.own_declarations.find(n=>n.name===o.name).full_declaration===o.full_declaration));\n ck(\"15 full types\",x.current.public_types.length===15);\n for(let i=0;i<x.old.public_types.length;i++){\n  const o=x.old.public_types[i],n=x.current.public_types[i];\n  ck(n.name+\" type literal\",o.full_type===n.full_type&&o.full_header===n.full_header);\n  ck(n.name+\" example literal\",o.full_imported_example===n.full_imported_example);\n  ck(n.name+\" example extent\",x.driver.slice(n.driver_start_utf16,n.driver_end_utf16)===n.full_imported_example);\n  ck(n.name+\" source pin\",eq(n.source,x.current.subject.source));\n  ck(n.name+\" header extent\",x.after.slice(n.source_header_start_utf16,n.source_header_end_utf16)===n.full_header);\n }\n const audits=s=>[...s.matchAll(/^#print axioms (\\S+)\\s*$/gm)].map(m=>m[1]);\n ck(\"11 source audits literal\",eq(audits(x.before),audits(x.after))&&audits(x.after).length===11);\n ck(\"driver ordered audits\",eq(audits(x.after),audits(x.driver)));\n ck(\"API audits literal\",eq(x.current.ordered_audits,x.old.ordered_audits));\n ck(\"77 inherited full contracts literal\",eq(x.current.direct_defining_contracts,x.old.direct_defining_contracts)&&x.current.direct_defining_contracts.contracts.length===77);\n ck(\"45-module cone\",x.current.complete_source_closure.modules.length===45);\n const prior=x.old.complete_source_closure.modules.filter(m=>m.object);\n ck(\"44 prior objects\",prior.length===44);\n for(const o of prior)ck(o.module+\" provider literal\",eq(o,x.current.complete_source_closure.modules.find(m=>m.module===o.module)));\n const own=x.current.complete_source_closure.modules.find(m=>m.module===x.current.subject.module);\n ck(\"own uncompiled\",own.object===null&&own.status===\"FRESH_MEASURED_GUARD31_REPAIR_UNCOMPILED\"&&eq(own.source,x.current.subject.source));\n for(const d of x.donors.local_donors){\n  ck(d.name+\" original donor extent\",x.donorSource.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);\n  pin(d.name+\" donor hash\",d.full_declaration,d.declaration_identity);\n }\n const proof=x.current.own_declarations.find(d=>d.name===\"rank_equal_step\").full_declaration;\n const push=x.donors.local_donors.find(d=>d.name===\"rank_push\").full_declaration.split(\" := by\\n\")[1].replace(/\\bps\\b/g,\"qs\");\n const mark=x.donors.local_donors.find(d=>d.name===\"mark_add\").full_declaration.split(\" := by\\n\")[1];\n const adapted=push.replace(\"have hm := mark_add o p\",\"have hm : mark (addLength o p) ≤ mark o+mark p := by\\n\"+mark);\n const start=proof.indexOf(\" := by\\n\",proof.indexOf(\"  have hPush\"))+7;\n const local=proof.slice(start,proof.indexOf(\"  have hBound\"));\n const norm=s=>s.replace(/\\s+/g,\"\");\n ck(\"local bound equals qualified donor cases\",norm(local)===norm(adapted));\n ck(\"public global bound retained\",proof.includes(\"have hLe := normalize_rank_le ps\"));\n ck(\"scalar equality before conjunction\",proof.includes(\"have hBound := hPush (normalizeProfile ps)\\n  have ht : rank (normalizeProfile ps)=rank ps := by omega\\n  refine ⟨ht,?_⟩\\n  rw [ht]\\n  exact h\"));\n ck(\"no private imported reference\",!proof.includes(\"_private\")&&!proof.includes(\"rank_push\"));\n ck(\"no bypass tokens\",!/(^|\\W)(sorry|admit|native_decide|axiom|unsafe)(\\W|$)/m.test(x.after));\n ck(\"imports unchanged\",eq(x.before.match(/^import .+$/gm),x.after.match(/^import .+$/gm)));\n return {schema:\"P196_STOCK_LINEAGE_GUARD31_AUTHOR_CHECKS_V1\",comparisons:checks.length,findings,checks,execution:{static_javascript_only:true,native:0,source:0,provider:0,type:0,original_endpoint:0,refs:0}};\n}",
+  "initial_result": {
+    "schema": "P196_STOCK_LINEAGE_GUARD31_AUTHOR_CHECKS_V1",
+    "comparisons": 304,
+    "findings": [
+      "driver ordered audits",
+      "local bound equals qualified donor cases"
+    ],
+    "checks": [
+      {
+        "name": "original source",
+        "pass": true
+      },
+      {
+        "name": "current source",
+        "pass": true
+      },
+      {
+        "name": "unchanged driver",
+        "pass": true
+      },
+      {
+        "name": "exact diagnostic",
+        "pass": true
+      },
+      {
+        "name": "whole current source",
+        "pass": true
+      },
+      {
+        "name": "driver metadata unchanged",
+        "pass": true
+      },
+      {
+        "name": "single proof region",
+        "pass": true
+      },
+      {
+        "name": "whole original inverse",
+        "pass": true
+      },
+      {
+        "name": "whole current inverse",
+        "pass": true
+      },
+      {
+        "name": "forward",
+        "pass": true
+      },
+      {
+        "name": "reverse",
+        "pass": true
+      },
+      {
+        "name": "rejected source identity",
+        "pass": true
+      },
+      {
+        "name": "rejected native process",
+        "pass": true
+      },
+      {
+        "name": "rejected qualification",
+        "pass": true
+      },
+      {
+        "name": "seven exact helper errors",
+        "pass": true
+      },
+      {
+        "name": "failed sorryAx retained",
+        "pass": true
+      },
+      {
+        "name": "25 declarations",
+        "pass": true
+      },
+      {
+        "name": "stockLengths name/visibility",
+        "pass": true
+      },
+      {
+        "name": "stockLengths header literal",
+        "pass": true
+      },
+      {
+        "name": "stockLengths current extent",
+        "pass": true
+      },
+      {
+        "name": "stockLengths declaration identity",
+        "pass": true
+      },
+      {
+        "name": "stockLengths header identity",
+        "pass": true
+      },
+      {
+        "name": "stockLengths whole literal",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences header literal",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences current extent",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences header identity",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences whole literal",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length name/visibility",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length header literal",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length current extent",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length declaration identity",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length header identity",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length whole literal",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD name/visibility",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD header literal",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD current extent",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD declaration identity",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD header identity",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD whole literal",
+        "pass": true
+      },
+      {
+        "name": "none_ne_some_zero name/visibility",
+        "pass": true
+      },
+      {
+        "name": "none_ne_some_zero header literal",
+        "pass": true
+      },
+      {
+        "name": "none_ne_some_zero current extent",
+        "pass": true
+      },
+      {
+        "name": "none_ne_some_zero declaration identity",
+        "pass": true
+      },
+      {
+        "name": "none_ne_some_zero header identity",
+        "pass": true
+      },
+      {
+        "name": "none_ne_some_zero whole literal",
+        "pass": true
+      },
+      {
+        "name": "rank_equal_step name/visibility",
+        "pass": true
+      },
+      {
+        "name": "rank_equal_step header literal",
+        "pass": true
+      },
+      {
+        "name": "rank_equal_step current extent",
+        "pass": true
+      },
+      {
+        "name": "rank_equal_step declaration identity",
+        "pass": true
+      },
+      {
+        "name": "rank_equal_step header identity",
+        "pass": true
+      },
+      {
+        "name": "push_stock_differences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "push_stock_differences header literal",
+        "pass": true
+      },
+      {
+        "name": "push_stock_differences current extent",
+        "pass": true
+      },
+      {
+        "name": "push_stock_differences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "push_stock_differences header identity",
+        "pass": true
+      },
+      {
+        "name": "push_stock_differences whole literal",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences header literal",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences current extent",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences header identity",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences whole literal",
+        "pass": true
+      },
+      {
+        "name": "finite_prefix_differences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "finite_prefix_differences header literal",
+        "pass": true
+      },
+      {
+        "name": "finite_prefix_differences current extent",
+        "pass": true
+      },
+      {
+        "name": "finite_prefix_differences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "finite_prefix_differences header identity",
+        "pass": true
+      },
+      {
+        "name": "finite_prefix_differences whole literal",
+        "pass": true
+      },
+      {
+        "name": "block_prefix_differences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "block_prefix_differences header literal",
+        "pass": true
+      },
+      {
+        "name": "block_prefix_differences current extent",
+        "pass": true
+      },
+      {
+        "name": "block_prefix_differences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "block_prefix_differences header identity",
+        "pass": true
+      },
+      {
+        "name": "block_prefix_differences whole literal",
+        "pass": true
+      },
+      {
+        "name": "run_prefix_differences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "run_prefix_differences header literal",
+        "pass": true
+      },
+      {
+        "name": "run_prefix_differences current extent",
+        "pass": true
+      },
+      {
+        "name": "run_prefix_differences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "run_prefix_differences header identity",
+        "pass": true
+      },
+      {
+        "name": "run_prefix_differences whole literal",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences header literal",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences current extent",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences header identity",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences whole literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences name/visibility",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences header literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences current extent",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences declaration identity",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences header identity",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences whole literal",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns name/visibility",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns header literal",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns current extent",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns declaration identity",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns header identity",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns whole literal",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit name/visibility",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit header literal",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit current extent",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit declaration identity",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit header identity",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit whole literal",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift name/visibility",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift header literal",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift current extent",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift declaration identity",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift header identity",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift whole literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine name/visibility",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine header literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine current extent",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine declaration identity",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine header identity",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine whole literal",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor name/visibility",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor header literal",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor current extent",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor declaration identity",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor header identity",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor whole literal",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine name/visibility",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine header literal",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine current extent",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine declaration identity",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine header identity",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine whole literal",
+        "pass": true
+      },
+      {
+        "name": "realizes_fits name/visibility",
+        "pass": true
+      },
+      {
+        "name": "realizes_fits header literal",
+        "pass": true
+      },
+      {
+        "name": "realizes_fits current extent",
+        "pass": true
+      },
+      {
+        "name": "realizes_fits declaration identity",
+        "pass": true
+      },
+      {
+        "name": "realizes_fits header identity",
+        "pass": true
+      },
+      {
+        "name": "realizes_fits whole literal",
+        "pass": true
+      },
+      {
+        "name": "realizes_center name/visibility",
+        "pass": true
+      },
+      {
+        "name": "realizes_center header literal",
+        "pass": true
+      },
+      {
+        "name": "realizes_center current extent",
+        "pass": true
+      },
+      {
+        "name": "realizes_center declaration identity",
+        "pass": true
+      },
+      {
+        "name": "realizes_center header identity",
+        "pass": true
+      },
+      {
+        "name": "realizes_center whole literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_successor name/visibility",
+        "pass": true
+      },
+      {
+        "name": "greatest_successor header literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_successor current extent",
+        "pass": true
+      },
+      {
+        "name": "greatest_successor declaration identity",
+        "pass": true
+      },
+      {
+        "name": "greatest_successor header identity",
+        "pass": true
+      },
+      {
+        "name": "greatest_successor whole literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step name/visibility",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step header literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step current extent",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step declaration identity",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step header identity",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step whole literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_iterate name/visibility",
+        "pass": true
+      },
+      {
+        "name": "greatest_iterate header literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_iterate current extent",
+        "pass": true
+      },
+      {
+        "name": "greatest_iterate declaration identity",
+        "pass": true
+      },
+      {
+        "name": "greatest_iterate header identity",
+        "pass": true
+      },
+      {
+        "name": "greatest_iterate whole literal",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps name/visibility",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps header literal",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps current extent",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps declaration identity",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps header identity",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps whole literal",
+        "pass": true
+      },
+      {
+        "name": "four definitions literal",
+        "pass": true
+      },
+      {
+        "name": "15 full types",
+        "pass": true
+      },
+      {
+        "name": "stockLengths type literal",
+        "pass": true
+      },
+      {
+        "name": "stockLengths example literal",
+        "pass": true
+      },
+      {
+        "name": "stockLengths example extent",
+        "pass": true
+      },
+      {
+        "name": "stockLengths source pin",
+        "pass": true
+      },
+      {
+        "name": "stockLengths header extent",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences type literal",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences example literal",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences example extent",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences source pin",
+        "pass": true
+      },
+      {
+        "name": "stockDifferences header extent",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length type literal",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length example literal",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length example extent",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length source pin",
+        "pass": true
+      },
+      {
+        "name": "stock_lengths_length header extent",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD type literal",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD example literal",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD example extent",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD source pin",
+        "pass": true
+      },
+      {
+        "name": "stock_differences_getD header extent",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences type literal",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences example literal",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences example extent",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences source pin",
+        "pass": true
+      },
+      {
+        "name": "normalize_stock_differences header extent",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences type literal",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences example literal",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences example extent",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences source pin",
+        "pass": true
+      },
+      {
+        "name": "complete_fragment_stock_differences header extent",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences type literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences example literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences example extent",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences source pin",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_differences header extent",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns type literal",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns example literal",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns example extent",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns source pin",
+        "pass": true
+      },
+      {
+        "name": "referenceRuns header extent",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit type literal",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit example literal",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit example extent",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit source pin",
+        "pass": true
+      },
+      {
+        "name": "reference_runs_fit header extent",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift type literal",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift example literal",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift example extent",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift source pin",
+        "pass": true
+      },
+      {
+        "name": "signedStockShift header extent",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine type literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine example literal",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine example extent",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine source pin",
+        "pass": true
+      },
+      {
+        "name": "successor_stock_affine header extent",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor type literal",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor example literal",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor example extent",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor source pin",
+        "pass": true
+      },
+      {
+        "name": "actual_runs_normalized_successor header extent",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine type literal",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine example literal",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine example extent",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine source pin",
+        "pass": true
+      },
+      {
+        "name": "actual_stock_step_affine header extent",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step type literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step example literal",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step example extent",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step source pin",
+        "pass": true
+      },
+      {
+        "name": "greatest_actual_stock_step header extent",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps type literal",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps example literal",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps example extent",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps source pin",
+        "pass": true
+      },
+      {
+        "name": "original_common_window_signed_steps header extent",
+        "pass": true
+      },
+      {
+        "name": "11 source audits literal",
+        "pass": true
+      },
+      {
+        "name": "driver ordered audits",
+        "pass": false
+      },
+      {
+        "name": "API audits literal",
+        "pass": true
+      },
+      {
+        "name": "77 inherited full contracts literal",
+        "pass": true
+      },
+      {
+        "name": "45-module cone",
+        "pass": true
+      },
+      {
+        "name": "44 prior objects",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchCofinalProfile provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchCofinalMaximal provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchMaximalCatalogue provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.Foundations.LychrelDigitSums provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.N152CarrySeparation.CarrySeparation provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchDifferencePropagation provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchPhysicalEvolution provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.N152CarrySeparation.TraceExit provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.N152CarrySeparation.NeutralRunInverse provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchBalance provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchPrefixSum provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchSeedBound provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchPhysicalSeeds provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchForwardCones provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchFiniteBoundary provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchPhysicalWindows provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalBoundary provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.SaturatedProfile.TemplateStep provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.RunLengthDynamics.ThreeRun.Normalize provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.RunLengthDynamics.ThreeRun.Count provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalRuns provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchCofinalRuns provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchMaximalRuns provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalPredecessor provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchGlobalRank provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalGlobalRank provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchGlobalRankTransport provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalPeriodicFamily provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchConditionedActual provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalCommonWindow provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchRunNormalize provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchRunPairing provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchRunControl provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchProfileFragments provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchPhysicalProfileSuccessor provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalProfileSuccessor provider literal",
+        "pass": true
+      },
+      {
+        "name": "P196.CarrySwitchOriginalPhysicalPeriodicity provider literal",
+        "pass": true
+      },
+      {
+        "name": "own uncompiled",
+        "pass": true
+      },
+      {
+        "name": "mark_add original donor extent",
+        "pass": true
+      },
+      {
+        "name": "mark_add donor hash",
+        "pass": true
+      },
+      {
+        "name": "rank_push original donor extent",
+        "pass": true
+      },
+      {
+        "name": "rank_push donor hash",
+        "pass": true
+      },
+      {
+        "name": "local bound equals qualified donor cases",
+        "pass": false
+      },
+      {
+        "name": "public global bound retained",
+        "pass": true
+      },
+      {
+        "name": "scalar equality before conjunction",
+        "pass": true
+      },
+      {
+        "name": "no private imported reference",
+        "pass": true
+      },
+      {
+        "name": "no bypass tokens",
+        "pass": true
+      },
+      {
+        "name": "imports unchanged",
+        "pass": true
+      }
+    ],
+    "execution": {
+      "static_javascript_only": true,
+      "native": 0,
+      "source": 0,
+      "provider": 0,
+      "type": 0,
+      "original_endpoint": 0,
+      "refs": 0
+    }
+  },
+  "current_checker": {
+    "git_blob": "4d6c395aeb9ae3ade7846ae8142321899934279b",
+    "bytes": 7307,
+    "sha256": "a215959478d7bb8c802600f9e961235acc77400a27f4da1f8d2e06a80d54dcaf"
+  },
+  "current_checks": {
+    "git_blob": "3395efa9f0b8365d4a8b5c2460330eba72afdbec",
+    "bytes": 26918,
+    "sha256": "9e74849f2732f0a81dbf23c59654078508e5b4cf2ab3b799052bf1b879249c19"
+  },
+  "corrections": [
+    "Compare source audit names after their literal namespace qualification with the unchanged fully qualified driver commands.",
+    "Extract each original donor proof after the first ':= by' delimiter; preserve nested local proof bodies instead of truncating them."
+  ],
+  "source_driver_API_changes": 0
+}

@@ -1,0 +1,3 @@
+# Growing ternary tail criterion
+
+Independent strict Lean 4.19 and lean4checker replay passed growing_tail_exists (only propext, Classical.choice, Quot.sound). Given infinite true strict-GF local rows with ordinary high head, eventual exact periodic ternary tail and frontier bounded by B+(t+1)/4, this lemma extracts a finite positive seed and proves actual DecimalLychrelExistence using original physical terminal and complete-step semantics. All hypotheses must still be constructed, especially the growing tail and frontier bound. This is a sufficient conditional theorem, not a completed existence proof.

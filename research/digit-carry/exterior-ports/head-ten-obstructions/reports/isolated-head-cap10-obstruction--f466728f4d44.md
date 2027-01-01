@@ -1,0 +1,5 @@
+# Scoped exact isolated cap-ten obstruction
+
+Given the provided true AB head-six phase-zero prefix superset (45 words), exact layered prefix SCC construction and extension give recurrent phase-zero counts 40, 71, 219, 396, 692 for widths six through ten. For fixed isolated postbirth cap length at most ten, pulse first non-scalar at j=16 and protected spacing at least 24, exact scalar idle evolution and necessary recurrent-prefix test eliminate all 692 by clock 18; 16 lose the guard while 676 fail recurrent prefix membership. Thus none idles long enough for K=12 under these narrowly specified isolated periodic assumptions. It does not exclude overlapping head-pulse contact, larger caps, other calendars, or nonperiodic head renewal.
+
+Exact source/receipt packet 9d230fa391510866a7891676c7303b195478f95c. Independent root replay of both pure JavaScript functions matches all stored layered graph and idle results byte-for-byte by JSON comparison: tested=692, longest=18, survivors=0, guard loss=16. No Lean kernel theorem nor all-width/no-existence claim.

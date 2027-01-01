@@ -1,0 +1,1435 @@
+{
+  "schema": "P196_GUARD30_ORIGINAL_PROFILE_SUCCESSOR_MEASURED_REPAIR_API_V1",
+  "status": "COMPLETE_SOURCE_TYPES_AND_DRIVER_FRESH_MEASURED_RANK_REPAIR_NATIVE_PENDING",
+  "owner": "runtime_setup measured repair; original mathematical source ownership retained",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalProfileSuccessor",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+    "source": {
+      "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+      "bytes": 16397,
+      "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+    },
+    "driver": {
+      "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+      "bytes": 4207,
+      "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+    }
+  },
+  "full_source_utf8": "import P196.CarrySwitchPhysicalProfileSuccessor\nimport P196.CarrySwitchOriginalPredecessor\n\n/-! Deterministic actual one-step successor of a realized original profile.\nThe source and target controls, finite values, infinite reserves, true centers\nand actual times n/n+1 are retained together. No rank-retention or cycle\npremise is introduced. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalProfileSuccessor\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchGlobalRank\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchOriginalPredecessor\nopen N152CarrySeparation.CarrySwitchProfileFragments\nopen N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor\nopen Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  List.ofFn (fun i => (pattern[i],p i))\n\ndef targetMarked (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  successor (markedPattern pattern p) center.head?\n\ndef targetPattern (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat :=\n  (targetMarked pattern center p).map Prod.fst\n\ndef targetCenter (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat :=\n  (successorCenter (markedPattern pattern p) center.head?).toList\n\ndef targetProfile (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) :\n    Fin (targetPattern pattern center p).length → Option Nat :=\n  fun i => ((targetMarked pattern center p).getD i.val (0,none)).2\n\nprivate theorem marked_get (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (i : Nat) (hi : i<pattern.length) :\n    (markedPattern pattern p).getD i (0,none)=(pattern[i],p ⟨i,hi⟩) := by\n  rw [getD_at _ i (0,none) (by\n    simpa only [markedPattern,List.length_ofFn] using hi)]\n  simp only [markedPattern,List.getElem_ofFn]\n  change (pattern[i],p ⟨i,hi⟩)=(pattern[i],p ⟨i,hi⟩)\n  rfl\n\nprivate theorem marked_fits (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (rs : List Run) (K : Nat)\n    (hLabels : rs.map Prod.fst=pattern)\n    (hFit : ∀ i, coordinateMatch (p i) K ((rs.getD i.val (0,0)).2)) :\n    Fits K (markedPattern pattern p) rs := by\n  have hLength : rs.length=pattern.length := by\n    have h := congrArg List.length hLabels\n    simpa only [List.length_map] using h\n  apply fits_of_getD\n  · simpa only [markedPattern,List.length_ofFn] using hLength.symm\n  · intro i hi\n    have hiP : i<pattern.length := by\n      simpa only [markedPattern,List.length_ofFn] using hi\n    have hiR : i<rs.length := by omega\n    have hiMap : i<(rs.map Prod.fst).length := by\n      simpa only [List.length_map] using hiR\n    rw [marked_get pattern p i hiP]\n    refine ⟨?_,hFit ⟨i,hiP⟩⟩\n    have h := congrArg (fun xs : List Nat => xs.getD i 0) hLabels\n    change (rs.map Prod.fst).getD i 0=pattern.getD i 0 at h\n    rw [getD_at (rs.map Prod.fst) i 0 hiMap,getD_at pattern i 0 hiP,\n      List.getElem_map] at h\n    rw [getD_at rs i (0,0) hiR]\n    exact h.symm\n\nprivate theorem original_center_option (q : Nat → Nat) (L : Nat)\n    (center : List Nat) (h : centerWord q L=center) :\n    inputCenter L q=center.head? := by\n  have ht : (inputCenter L q).toList=center := by\n    unfold inputCenter\n    change (if L%2=0 then none else some (q (L/2))).toList=center\n    have hc := h\n    unfold centerWord at hc\n    by_cases he : L%2=0\n    · simpa only [if_pos he,Option.toList] using hc\n    · simpa only [if_neg he,Option.toList] using hc\n  have hh := congrArg List.head? ht\n  cases hc : inputCenter L q with\n  | none => simpa only [hc,Option.toList,List.head?_nil] using hh\n  | some a => simpa only [hc,Option.toList,List.head?_cons] using hh\n\n/-- The displayed target vector uses exactly the existing infiniteRank. -/\ntheorem original_successor_rank\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat) :\n    infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p := by\n  have h := successor_rank_le (markedPattern pattern p) center.head?\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank] at h\n  have hSource : rank (markedPattern pattern p)=infiniteRank pattern.length p :=\n    rank_ofFn pattern.length (fun i => (pattern[i],p i))\n  have hTarget : rank (targetMarked pattern center p)=\n      infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) := by\n    change rank (targetMarked pattern center p)=\n      infiniteRank ((targetMarked pattern center p).map Prod.fst).length\n        (fun i => ((targetMarked pattern center p).getD i.val (0,none)).2)\n    have hAt (n : Nat) (hn : n=(targetMarked pattern center p).length) :\n        rank (targetMarked pattern center p)=\n          infiniteRank n\n            (fun i : Fin n => ((targetMarked pattern center p).getD i.val (0,none)).2) := by\n      subst n\n      exact rank_eq_getD (targetMarked pattern center p)\n    exact hAt _ (by simp only [List.length_map])\n  change rank (targetMarked pattern center p)≤rank (markedPattern pattern p) at h\n  rw [hTarget,hSource] at h\n  exact h\n\n/-- A realized original profile has a deterministic realized successor on\nthe SAME actual n/n+1 rows. Source and target reserves hold simultaneously.\nThe target rank cannot exceed the source rank. -/\ntheorem original_realized_profile_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p) :\n    JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p := by\n  let ms := markedPattern pattern p\n  have hJoint : JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) := by\n    intro K\n    let H := max K 1\n    have hH : 0<H := by\n      have hh := Nat.le_max_right K 1\n      dsimp only [H]\n      omega\n    have hKH : K≤H := Nat.le_max_left K 1\n    have hKSource : K≤H+2 := by omega\n    obtain ⟨n,hn,hControl,hFits⟩ := hProfile (H+2)\n    change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n      centerWord (rows q L n) (fullWidth q L n)=center at hControl\n    have hSourceRuns := reducedRuns_spec\n      (halfWord (rows q L n) (fullWidth q L n))\n    have hMarked : Fits (H+2) ms (actualRuns q L n) :=\n      marked_fits pattern p (actualRuns q L n) (H+2) hControl.2.1 hFits\n    obtain ⟨ss,hReduced,hExpand,hOut,hCenter,hRank,hUnique⟩ :=\n      original_profile_successor (rows q L n) (fullWidth q L n)\n        (original_row_bounds q L ha n).1 ms (actualRuns q L n) H hH\n        hSourceRuns.1 hSourceRuns.2 hMarked\n    have hc := original_center_option (rows q L n) (fullWidth q L n)\n      center hControl.2.2\n    rw [hc] at hOut hCenter\n    have hCanonical : actualRuns q L (n+1)=ss :=\n      reducedRuns_eq (halfWord (rows q L (n+1)) (fullWidth q L (n+1)))\n        ss hReduced hExpand\n    have hTarget : ActualControl q L threshold (targetPattern pattern center p)\n        (targetCenter pattern center p) K (n+1) := by\n      change threshold+12≤n+1 ∧\n        (actualRuns q L (n+1)).map Prod.fst=targetPattern pattern center p ∧\n        centerWord (rows q L (n+1)) (fullWidth q L (n+1))=\n          targetCenter pattern center p\n      refine ⟨by omega,?_,hCenter⟩\n      rw [hCanonical]\n      exact (fits_labels H (targetMarked pattern center p) ss hOut).symm\n    refine ⟨n,by omega,hControl,hTarget,?_,?_⟩\n    · intro i\n      exact coordinateMatch_downward (p i) K (H+2)\n        (actualLengths q L pattern.length n i) hKSource (hFits i)\n    · intro i\n      have hi : i.val<(targetMarked pattern center p).length := by\n        simpa only [targetPattern,List.length_map] using i.isLt\n      have ht := (fits_getD H (targetMarked pattern center p) ss\n        hOut i.val hi).2\n      have htK := coordinateMatch_downward\n        ((targetMarked pattern center p).getD i.val (0,none)).2 K H\n        (ss.getD i.val (0,0)).2 hKH ht\n      change coordinateMatch ((targetMarked pattern center p).getD i.val (0,none)).2\n        K ((actualRuns q L (n+1)).getD i.val (0,0)).2\n      rw [hCanonical]\n      exact htK\n  refine ⟨hJoint,?_,original_successor_rank pattern center p⟩\n  intro K\n  obtain ⟨n,hn,hSource,hTarget,hSourceFits,hTargetFits⟩ := hJoint K\n  exact ⟨n+1,by omega,hTarget,hTargetFits⟩\n\n\nprivate theorem coordinate_cofinal_unique (o u : Option Nat)\n    (h : ∀ K, ∃ n, coordinateMatch o K n ∧ coordinateMatch u K n) :\n    o=u := by\n  cases o with\n  | none =>\n      cases u with\n      | none => rfl\n      | some b =>\n          obtain ⟨n,hn,hb⟩ := h (b+1)\n          change b+1≤n at hn\n          change n=b at hb\n          omega\n  | some a =>\n      cases u with\n      | none =>\n          obtain ⟨n,ha,hn⟩ := h (a+1)\n          change n=a at ha\n          change a+1≤n at hn\n          omega\n      | some b =>\n          obtain ⟨n,ha,hb⟩ := h 0\n          change n=a at ha\n          change n=b at hb\n          exact congrArg some (ha.symm.trans hb)\n\nprivate theorem fits_cofinal_unique (ps qs : List MarkedRun)\n    (h : ∀ K, ∃ rs : List Run, Fits K ps rs ∧ Fits K qs rs) :\n    ps=qs := by\n  induction ps generalizing qs with\n  | nil =>\n      cases qs with\n      | nil => rfl\n      | cons q qs =>\n          rcases q with ⟨b,u⟩\n          obtain ⟨rs,hp,hq⟩ := h 0\n          cases rs with\n          | nil => exact False.elim hq\n          | cons r rs => exact False.elim hp\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases qs with\n      | nil =>\n          obtain ⟨rs,hp,hq⟩ := h 0\n          cases rs with\n          | nil => exact False.elim hp\n          | cons r rs => exact False.elim hq\n      | cons q qs =>\n          rcases q with ⟨b,u⟩\n          have hab : a=b := by\n            obtain ⟨rs,hp,hq⟩ := h 0\n            cases rs with\n            | nil => exact False.elim hp\n            | cons r rs =>\n                rcases r with ⟨c,n⟩\n                exact hp.1.trans hq.1.symm\n          have hou : o=u := by\n            apply coordinate_cofinal_unique o u\n            intro K\n            obtain ⟨rs,hp,hq⟩ := h K\n            cases rs with\n            | nil => exact False.elim hp\n            | cons r rs =>\n                rcases r with ⟨c,n⟩\n                exact ⟨n,hp.2.1,hq.2.1⟩\n          have hTail : ∀ K, ∃ rs : List Run, Fits K ps rs ∧ Fits K qs rs := by\n            intro K\n            obtain ⟨rs,hp,hq⟩ := h K\n            cases rs with\n            | nil => exact False.elim hp\n            | cons r rs =>\n                rcases r with ⟨c,n⟩\n                exact ⟨rs,hp.2.2,hq.2.2⟩\n          have ht := ih qs hTail\n          subst b\n          subst u\n          exact congrArg (List.cons (a,o)) ht\n\nprivate theorem joint_target_same_word\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) (K : Nat) :\n    ∃ ss : List Run,\n      Fits K (targetMarked sp sc p) ss ∧ Fits K (markedPattern tp r) ss ∧\n      tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p := by\n  let H := max K 1\n  have hH : 0<H := by\n    have hh := Nat.le_max_right K 1\n    dsimp only [H]\n    omega\n  have hKH : K≤H := Nat.le_max_left K 1\n  have hKSource : K≤H+2 := by omega\n  obtain ⟨n,hn,hSC,hTC,hS,hT⟩ := hJoint (H+2)\n  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=sp ∧\n    centerWord (rows q L n) (fullWidth q L n)=sc at hSC\n  change threshold+12≤n+1 ∧ (actualRuns q L (n+1)).map Prod.fst=tp ∧\n    centerWord (rows q L (n+1)) (fullWidth q L (n+1))=tc at hTC\n  have hSourceRuns := reducedRuns_spec\n    (halfWord (rows q L n) (fullWidth q L n))\n  have hMarked := marked_fits sp p (actualRuns q L n) (H+2) hSC.2.1 hS\n  obtain ⟨ss,hReduced,hExpand,hOut,hCenter,hRank,hUnique⟩ :=\n    original_profile_successor (rows q L n) (fullWidth q L n)\n      (original_row_bounds q L ha n).1 (markedPattern sp p)\n      (actualRuns q L n) H hH hSourceRuns.1 hSourceRuns.2 hMarked\n  have hc := original_center_option (rows q L n) (fullWidth q L n)\n    sc hSC.2.2\n  rw [hc] at hOut hCenter\n  have hCanonical : actualRuns q L (n+1)=ss :=\n    reducedRuns_eq (halfWord (rows q L (n+1)) (fullWidth q L (n+1)))\n      ss hReduced hExpand\n  have hTargetMarked : Fits (H+2) (markedPattern tp r) ss := by\n    have ht := marked_fits tp r (actualRuns q L (n+1)) (H+2) hTC.2.1 hT\n    rw [hCanonical] at ht\n    exact ht\n  have hTargetLabels : ss.map Prod.fst=tp := by\n    simpa only [hCanonical] using hTC.2.1\n  have hComputedLabels : (targetMarked sp sc p).map Prod.fst=ss.map Prod.fst :=\n    fits_labels H (targetMarked sp sc p) ss hOut\n  have hLabels : tp=targetPattern sp sc p :=\n    hTargetLabels.symm.trans hComputedLabels.symm\n  have hTrueCenter : tc=targetCenter sp sc p := hTC.2.2.symm.trans hCenter\n  exact ⟨ss,\n    fits_downward K H hKH (targetMarked sp sc p) ss hOut,\n    fits_downward K (H+2) hKSource (markedPattern tp r) ss hTargetMarked,\n    hLabels,hTrueCenter⟩\n\n/-- Every jointly realized original target is the computed successor, with\nits exact labels, true center and finite/infinite coordinates. The comparison\nuses the SAME target word for each simultaneous reserve. -/\ntheorem joint_actual_target_is_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    markedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p := by\n  have hAll := joint_target_same_word q L threshold ha sp sc tp tc p r hJoint\n  have hMarks : markedPattern tp r=targetMarked sp sc p := by\n    apply fits_cofinal_unique\n    intro K\n    obtain ⟨ss,hComputed,hGiven,hLabels,hCenter⟩ := hAll K\n    exact ⟨ss,hGiven,hComputed⟩\n  obtain ⟨ss,hComputed,hGiven,hLabels,hCenter⟩ := hAll 0\n  exact ⟨hMarks,hLabels,hCenter⟩\n\n/-- Rank nonincrease for any existing SAME-n/n+1 original joint profiles.\nNo independently chosen target or rank-retention premise is required. -/\ntheorem joint_actual_profiles_rank_nonincrease\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    infiniteRank tp.length r≤infiniteRank sp.length p := by\n  have hTarget := joint_actual_target_is_successor q L threshold ha\n    sp sc tp tc p r hJoint\n  have h := successor_rank_le (markedPattern sp p) sc.head?\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank] at h\n  change rank (targetMarked sp sc p)≤rank (markedPattern sp p) at h\n  have hs : rank (markedPattern sp p)=infiniteRank sp.length p :=\n    rank_ofFn sp.length (fun i => (sp[i],p i))\n  have ht : rank (markedPattern tp r)=infiniteRank tp.length r :=\n    rank_ofFn tp.length (fun i => (tp[i],r i))\n  rw [← hTarget.1,ht,hs] at h\n  exact h\n\n#print axioms original_successor_rank\n#print axioms original_realized_profile_successor\n#print axioms joint_actual_target_is_successor\n#print axioms joint_actual_profiles_rank_nonincrease\nend N152CarrySeparation.CarrySwitchOriginalProfileSuccessor\n",
+  "full_driver_utf8": "import P196.CarrySwitchOriginalProfileSuccessor\n\nset_option autoImplicit false\nset_option Elab.async false\nnoncomputable section\nnamespace N152CarrySeparation.CarrySwitchOriginalProfileSuccessor\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchGlobalRank\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchOriginalPredecessor\nopen N152CarrySeparation.CarrySwitchProfileFragments\nopen N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor\nopen Agent107.FoldedTransducer\n\nexample :\n  (∀ (pattern : List Nat) (p : Fin pattern.length → Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.markedPattern\n\nexample :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetMarked\n\nexample :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   List Nat) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetPattern\n\nexample :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   List Nat) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetCenter\n\nexample :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   Fin (targetPattern pattern center p).length → Option Nat) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetProfile\n\nexample :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   infiniteRank (targetPattern pattern center p).length\n           (targetProfile pattern center p) ≤ infiniteRank pattern.length p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_successor_rank\n\nexample :\n  (∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (pattern center : List Nat) (p : Fin pattern.length → Option Nat) (hProfile : Profile (ActualControl q L threshold pattern center)\n         (actualLengths q L pattern.length) p),\n   JointActualProfiles q L threshold pattern center\n         (targetPattern pattern center p) (targetCenter pattern center p)\n         p (targetProfile pattern center p) ∧\n       Profile (ActualControl q L threshold (targetPattern pattern center p)\n         (targetCenter pattern center p))\n         (actualLengths q L (targetPattern pattern center p).length)\n         (targetProfile pattern center p) ∧\n       infiniteRank (targetPattern pattern center p).length\n         (targetProfile pattern center p)≤infiniteRank pattern.length p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_realized_profile_successor\n\nexample :\n  (∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (sp sc tp tc : List Nat) (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat) (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\n   markedPattern tp r=targetMarked sp sc p ∧\n       tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_target_is_successor\n\nexample :\n  (∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (sp sc tp tc : List Nat) (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat) (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\n   infiniteRank tp.length r≤infiniteRank sp.length p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_profiles_rank_nonincrease\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_successor_rank\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_realized_profile_successor\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_target_is_successor\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_profiles_rank_nonincrease\n\nend N152CarrySeparation.CarrySwitchOriginalProfileSuccessor\nend\n",
+  "complete_declarations": [
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "def",
+      "name": "markedPattern",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.markedPattern",
+      "visibility": "public",
+      "source_start_utf16": 1054,
+      "source_end_utf16": 1194,
+      "full_header": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun",
+      "binders": "(pattern : List Nat)\n    (p : Fin pattern.length → Option Nat)",
+      "return_type": "List MarkedRun",
+      "full_type": "∀ (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat),\n  List MarkedRun",
+      "full_declaration": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  List.ofFn (fun i => (pattern[i],p i))",
+      "header_identity": {
+        "git_blob": "c6d764be296dc02569980a222cb04aaa1aab7d3f",
+        "bytes": 99,
+        "sha256": "ef9a5f533b4cc6051f6026b011d038f747bb45df1b8578531eb3b226b6196b5d"
+      },
+      "declaration_identity": {
+        "git_blob": "d73fe0954bd418e5417332cfb57220d940a143ed",
+        "bytes": 142,
+        "sha256": "21051367911996fd64611f71dc14d82c9c30bbb177319317541b6ca6b6eb7479"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "def",
+      "name": "targetMarked",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetMarked",
+      "visibility": "public",
+      "source_start_utf16": 1196,
+      "source_end_utf16": 1353,
+      "full_header": "def targetMarked (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun",
+      "binders": "(pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat)",
+      "return_type": "List MarkedRun",
+      "full_type": "∀ (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat),\n  List MarkedRun",
+      "full_declaration": "def targetMarked (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  successor (markedPattern pattern p) center.head?",
+      "header_identity": {
+        "git_blob": "4ef3020e708feaba6013a2c83090369ac51652e8",
+        "bytes": 105,
+        "sha256": "758928b05282097ad7cec093b0326304e102455c2c5c2ba0a281894eb29a022b"
+      },
+      "declaration_identity": {
+        "git_blob": "6fc4525810efd63fa8d38ef3160299df175ab9b6",
+        "bytes": 159,
+        "sha256": "d33cf047fdc13fa5ed18c5becf93c3af5f4faf8b817d1395cdea5a327855d3dc"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "center",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "def",
+      "name": "targetPattern",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetPattern",
+      "visibility": "public",
+      "source_start_utf16": 1355,
+      "source_end_utf16": 1503,
+      "full_header": "def targetPattern (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat",
+      "binders": "(pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat)",
+      "return_type": "List Nat",
+      "full_type": "∀ (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat),\n  List Nat",
+      "full_declaration": "def targetPattern (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat :=\n  (targetMarked pattern center p).map Prod.fst",
+      "header_identity": {
+        "git_blob": "318870b556ed76f09d0cda89124a938bafe25b40",
+        "bytes": 100,
+        "sha256": "18447585fb193c2669161196e71a6687cf41ea4a644033d119da38d483e1f525"
+      },
+      "declaration_identity": {
+        "git_blob": "717f38b784de3d75fbae27c58930884fc20680dc",
+        "bytes": 150,
+        "sha256": "d0836059391027b7582221ac44534dc8f35732f94829abe10feaa4c03a6754fb"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "center",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "def",
+      "name": "targetCenter",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetCenter",
+      "visibility": "public",
+      "source_start_utf16": 1505,
+      "source_end_utf16": 1671,
+      "full_header": "def targetCenter (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat",
+      "binders": "(pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat)",
+      "return_type": "List Nat",
+      "full_type": "∀ (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat),\n  List Nat",
+      "full_declaration": "def targetCenter (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat :=\n  (successorCenter (markedPattern pattern p) center.head?).toList",
+      "header_identity": {
+        "git_blob": "c2869c24a9dde1337a8df5c042229237525d88e2",
+        "bytes": 99,
+        "sha256": "2b3fc1417dcfd604e57678d7df2611fb3afd29ce19321e76df77b294621e6ab9"
+      },
+      "declaration_identity": {
+        "git_blob": "fc9d5c1fd7725015ce379f9f242052e1a8f68e03",
+        "bytes": 168,
+        "sha256": "b8dd0ee1df20f649b21b8fc6efd0a3352397c83c31ec75a663aadd53f859f85f"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "center",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "def",
+      "name": "targetProfile",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetProfile",
+      "visibility": "public",
+      "source_start_utf16": 1673,
+      "source_end_utf16": 1893,
+      "full_header": "def targetProfile (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) :\n    Fin (targetPattern pattern center p).length → Option Nat",
+      "binders": "(pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat)",
+      "return_type": "Fin (targetPattern pattern center p).length → Option Nat",
+      "full_type": "∀ (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat),\n  Fin (targetPattern pattern center p).length → Option Nat",
+      "full_declaration": "def targetProfile (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) :\n    Fin (targetPattern pattern center p).length → Option Nat :=\n  fun i => ((targetMarked pattern center p).getD i.val (0,none)).2",
+      "header_identity": {
+        "git_blob": "db6064d6c65f36301df69e3c0e65e405d3a58c26",
+        "bytes": 154,
+        "sha256": "6212d877441e235e2e1e58833ffcb86ededcb8bb16399878a53e12cb586a9975"
+      },
+      "declaration_identity": {
+        "git_blob": "77c67e1bb031cf9a7f0a772812d722d9b4de17be",
+        "bytes": 224,
+        "sha256": "f348380f0bba5f51c7494a5894ddd5c4677de326b9e4b9732dca3c40ddb9e714"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "center",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "marked_get",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.marked_get",
+      "visibility": "private",
+      "source_start_utf16": 1895,
+      "source_end_utf16": 2289,
+      "full_header": "private theorem marked_get (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (i : Nat) (hi : i<pattern.length) :\n    (markedPattern pattern p).getD i (0,none)=(pattern[i],p ⟨i,hi⟩)",
+      "binders": "(pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (i : Nat) (hi : i<pattern.length)",
+      "return_type": "(markedPattern pattern p).getD i (0,none)=(pattern[i],p ⟨i,hi⟩)",
+      "full_type": "∀ (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (i : Nat) (hi : i<pattern.length),\n  (markedPattern pattern p).getD i (0,none)=(pattern[i],p ⟨i,hi⟩)",
+      "full_declaration": "private theorem marked_get (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (i : Nat) (hi : i<pattern.length) :\n    (markedPattern pattern p).getD i (0,none)=(pattern[i],p ⟨i,hi⟩) := by\n  rw [getD_at _ i (0,none) (by\n    simpa only [markedPattern,List.length_ofFn] using hi)]\n  simp only [markedPattern,List.getElem_ofFn]\n  change (pattern[i],p ⟨i,hi⟩)=(pattern[i],p ⟨i,hi⟩)\n  rfl",
+      "header_identity": {
+        "git_blob": "c216a359d7194c06a94d85075bebc2705c63ee8d",
+        "bytes": 199,
+        "sha256": "5e8755c1fb79ac500ac704d972a0b8e936bedaa3968677d303829b58ecd57d10"
+      },
+      "declaration_identity": {
+        "git_blob": "b8a67482b65929c70c8a029747d178a151c617a5",
+        "bytes": 408,
+        "sha256": "fa7b8b129017722ff27486d7546e54d33e98816e5c12d7d0a0c612089ab2dcd4"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "p",
+        "i",
+        "hi"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "marked_fits",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.marked_fits",
+      "visibility": "private",
+      "source_start_utf16": 2291,
+      "source_end_utf16": 3367,
+      "full_header": "private theorem marked_fits (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (rs : List Run) (K : Nat)\n    (hLabels : rs.map Prod.fst=pattern)\n    (hFit : ∀ i, coordinateMatch (p i) K ((rs.getD i.val (0,0)).2)) :\n    Fits K (markedPattern pattern p) rs",
+      "binders": "(pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (rs : List Run) (K : Nat)\n    (hLabels : rs.map Prod.fst=pattern)\n    (hFit : ∀ i, coordinateMatch (p i) K ((rs.getD i.val (0,0)).2))",
+      "return_type": "Fits K (markedPattern pattern p) rs",
+      "full_type": "∀ (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (rs : List Run) (K : Nat)\n    (hLabels : rs.map Prod.fst=pattern)\n    (hFit : ∀ i, coordinateMatch (p i) K ((rs.getD i.val (0,0)).2)),\n  Fits K (markedPattern pattern p) rs",
+      "full_declaration": "private theorem marked_fits (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) (rs : List Run) (K : Nat)\n    (hLabels : rs.map Prod.fst=pattern)\n    (hFit : ∀ i, coordinateMatch (p i) K ((rs.getD i.val (0,0)).2)) :\n    Fits K (markedPattern pattern p) rs := by\n  have hLength : rs.length=pattern.length := by\n    have h := congrArg List.length hLabels\n    simpa only [List.length_map] using h\n  apply fits_of_getD\n  · simpa only [markedPattern,List.length_ofFn] using hLength.symm\n  · intro i hi\n    have hiP : i<pattern.length := by\n      simpa only [markedPattern,List.length_ofFn] using hi\n    have hiR : i<rs.length := by omega\n    have hiMap : i<(rs.map Prod.fst).length := by\n      simpa only [List.length_map] using hiR\n    rw [marked_get pattern p i hiP]\n    refine ⟨?_,hFit ⟨i,hiP⟩⟩\n    have h := congrArg (fun xs : List Nat => xs.getD i 0) hLabels\n    change (rs.map Prod.fst).getD i 0=pattern.getD i 0 at h\n    rw [getD_at (rs.map Prod.fst) i 0 hiMap,getD_at pattern i 0 hiP,\n      List.getElem_map] at h\n    rw [getD_at rs i (0,0) hiR]\n    exact h.symm",
+      "header_identity": {
+        "git_blob": "dd8e505d50339e2cdaea11cd858822d19a5bbf74",
+        "bytes": 270,
+        "sha256": "1bdb8506b75747923e0826d0f3c17b12067194e617d672ef1516532c5feae5cb"
+      },
+      "declaration_identity": {
+        "git_blob": "059c1ad2f66d825933a10c6ad26b881b11e1ceb4",
+        "bytes": 1090,
+        "sha256": "cf3d2d4f21bc68863ff02ae15b792e36d68f8186280c8b6690aaa19f0add415a"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "p",
+        "rs",
+        "K",
+        "hLabels",
+        "hFit"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "original_center_option",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_center_option",
+      "visibility": "private",
+      "source_start_utf16": 3369,
+      "source_end_utf16": 4043,
+      "full_header": "private theorem original_center_option (q : Nat → Nat) (L : Nat)\n    (center : List Nat) (h : centerWord q L=center) :\n    inputCenter L q=center.head?",
+      "binders": "(q : Nat → Nat) (L : Nat)\n    (center : List Nat) (h : centerWord q L=center)",
+      "return_type": "inputCenter L q=center.head?",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat)\n    (center : List Nat) (h : centerWord q L=center),\n  inputCenter L q=center.head?",
+      "full_declaration": "private theorem original_center_option (q : Nat → Nat) (L : Nat)\n    (center : List Nat) (h : centerWord q L=center) :\n    inputCenter L q=center.head? := by\n  have ht : (inputCenter L q).toList=center := by\n    unfold inputCenter\n    change (if L%2=0 then none else some (q (L/2))).toList=center\n    have hc := h\n    unfold centerWord at hc\n    by_cases he : L%2=0\n    · simpa only [if_pos he,Option.toList] using hc\n    · simpa only [if_neg he,Option.toList] using hc\n  have hh := congrArg List.head? ht\n  cases hc : inputCenter L q with\n  | none => simpa only [hc,Option.toList,List.head?_nil] using hh\n  | some a => simpa only [hc,Option.toList,List.head?_cons] using hh",
+      "header_identity": {
+        "git_blob": "6761402aa7a915de2fb894a961a3f5b0a526855e",
+        "bytes": 153,
+        "sha256": "6887b91bd106fe1a74e6ea4866743412524e05bed3e033b656562f67651e7749"
+      },
+      "declaration_identity": {
+        "git_blob": "7c8c10da74a9c4c39bcc129649e20f943eb6e57e",
+        "bytes": 678,
+        "sha256": "b859330f85da2c4662c561dd2d1cd76216ea79722c5f3f7008e9bc342d0fbc5e"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "center",
+        "h"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "original_successor_rank",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_successor_rank",
+      "visibility": "public",
+      "source_start_utf16": 4120,
+      "source_end_utf16": 5459,
+      "full_header": "theorem original_successor_rank\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat) :\n    infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p",
+      "binders": "(pattern center : List Nat) (p : Fin pattern.length → Option Nat)",
+      "return_type": "infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p",
+      "full_type": "∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n  infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p",
+      "full_declaration": "theorem original_successor_rank\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat) :\n    infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p := by\n  have h := successor_rank_le (markedPattern pattern p) center.head?\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank] at h\n  have hSource : rank (markedPattern pattern p)=infiniteRank pattern.length p :=\n    rank_ofFn pattern.length (fun i => (pattern[i],p i))\n  have hTarget : rank (targetMarked pattern center p)=\n      infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) := by\n    change rank (targetMarked pattern center p)=\n      infiniteRank ((targetMarked pattern center p).map Prod.fst).length\n        (fun i => ((targetMarked pattern center p).getD i.val (0,none)).2)\n    have hAt (n : Nat) (hn : n=(targetMarked pattern center p).length) :\n        rank (targetMarked pattern center p)=\n          infiniteRank n\n            (fun i : Fin n => ((targetMarked pattern center p).getD i.val (0,none)).2) := by\n      subst n\n      exact rank_eq_getD (targetMarked pattern center p)\n    exact hAt _ (by simp only [List.length_map])\n  change rank (targetMarked pattern center p)≤rank (markedPattern pattern p) at h\n  rw [hTarget,hSource] at h\n  exact h",
+      "header_identity": {
+        "git_blob": "7ea99e7e01dbe6ab1fb584a89b3a59539145dab6",
+        "bytes": 237,
+        "sha256": "17f2fe27b9213b3f0e978f138312801f33b6abb2b2f0d794f25481216fc2293d"
+      },
+      "declaration_identity": {
+        "git_blob": "fbd4159616ff9075c1a93e4a16a859a55da05a57",
+        "bytes": 1349,
+        "sha256": "0872cdc30e37afd0bdb51b2dde9d3bd84912b8dca84b5e400c463e559a522e3c"
+      },
+      "explicit_arguments": [
+        "pattern",
+        "center",
+        "p"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "original_realized_profile_successor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_realized_profile_successor",
+      "visibility": "public",
+      "source_start_utf16": 5661,
+      "source_end_utf16": 9220,
+      "full_header": "theorem original_realized_profile_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p) :\n    JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p",
+      "binders": "(q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p)",
+      "return_type": "JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p),\n  JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p",
+      "full_declaration": "theorem original_realized_profile_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p) :\n    JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p := by\n  let ms := markedPattern pattern p\n  have hJoint : JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) := by\n    intro K\n    let H := max K 1\n    have hH : 0<H := by\n      have hh := Nat.le_max_right K 1\n      dsimp only [H]\n      omega\n    have hKH : K≤H := Nat.le_max_left K 1\n    have hKSource : K≤H+2 := by omega\n    obtain ⟨n,hn,hControl,hFits⟩ := hProfile (H+2)\n    change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n      centerWord (rows q L n) (fullWidth q L n)=center at hControl\n    have hSourceRuns := reducedRuns_spec\n      (halfWord (rows q L n) (fullWidth q L n))\n    have hMarked : Fits (H+2) ms (actualRuns q L n) :=\n      marked_fits pattern p (actualRuns q L n) (H+2) hControl.2.1 hFits\n    obtain ⟨ss,hReduced,hExpand,hOut,hCenter,hRank,hUnique⟩ :=\n      original_profile_successor (rows q L n) (fullWidth q L n)\n        (original_row_bounds q L ha n).1 ms (actualRuns q L n) H hH\n        hSourceRuns.1 hSourceRuns.2 hMarked\n    have hc := original_center_option (rows q L n) (fullWidth q L n)\n      center hControl.2.2\n    rw [hc] at hOut hCenter\n    have hCanonical : actualRuns q L (n+1)=ss :=\n      reducedRuns_eq (halfWord (rows q L (n+1)) (fullWidth q L (n+1)))\n        ss hReduced hExpand\n    have hTarget : ActualControl q L threshold (targetPattern pattern center p)\n        (targetCenter pattern center p) K (n+1) := by\n      change threshold+12≤n+1 ∧\n        (actualRuns q L (n+1)).map Prod.fst=targetPattern pattern center p ∧\n        centerWord (rows q L (n+1)) (fullWidth q L (n+1))=\n          targetCenter pattern center p\n      refine ⟨by omega,?_,hCenter⟩\n      rw [hCanonical]\n      exact (fits_labels H (targetMarked pattern center p) ss hOut).symm\n    refine ⟨n,by omega,hControl,hTarget,?_,?_⟩\n    · intro i\n      exact coordinateMatch_downward (p i) K (H+2)\n        (actualLengths q L pattern.length n i) hKSource (hFits i)\n    · intro i\n      have hi : i.val<(targetMarked pattern center p).length := by\n        simpa only [targetPattern,List.length_map] using i.isLt\n      have ht := (fits_getD H (targetMarked pattern center p) ss\n        hOut i.val hi).2\n      have htK := coordinateMatch_downward\n        ((targetMarked pattern center p).getD i.val (0,none)).2 K H\n        (ss.getD i.val (0,0)).2 hKH ht\n      change coordinateMatch ((targetMarked pattern center p).getD i.val (0,none)).2\n        K ((actualRuns q L (n+1)).getD i.val (0,0)).2\n      rw [hCanonical]\n      exact htK\n  refine ⟨hJoint,?_,original_successor_rank pattern center p⟩\n  intro K\n  obtain ⟨n,hn,hSource,hTarget,hSourceFits,hTargetFits⟩ := hJoint K\n  exact ⟨n+1,by omega,hTarget,hTargetFits⟩",
+      "header_identity": {
+        "git_blob": "74810228a6f9d5273c733780c4c49bd6a2e56492",
+        "bytes": 827,
+        "sha256": "1067fcb4744cb4a49e6b3548dd9a5b8a53ebfe931a60084501e8888138bb5471"
+      },
+      "declaration_identity": {
+        "git_blob": "9ceaecb89a86bb24279be4e5587f0bc41e2125be",
+        "bytes": 3615,
+        "sha256": "0b8cce37731331fb1e0fbc85d5617b207a1f26a09857e9f6dc4b971700445344"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "pattern",
+        "center",
+        "p",
+        "hProfile"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "coordinate_cofinal_unique",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.coordinate_cofinal_unique",
+      "visibility": "private",
+      "source_start_utf16": 9223,
+      "source_end_utf16": 9873,
+      "full_header": "private theorem coordinate_cofinal_unique (o u : Option Nat)\n    (h : ∀ K, ∃ n, coordinateMatch o K n ∧ coordinateMatch u K n) :\n    o=u",
+      "binders": "(o u : Option Nat)\n    (h : ∀ K, ∃ n, coordinateMatch o K n ∧ coordinateMatch u K n)",
+      "return_type": "o=u",
+      "full_type": "∀ (o u : Option Nat)\n    (h : ∀ K, ∃ n, coordinateMatch o K n ∧ coordinateMatch u K n),\n  o=u",
+      "full_declaration": "private theorem coordinate_cofinal_unique (o u : Option Nat)\n    (h : ∀ K, ∃ n, coordinateMatch o K n ∧ coordinateMatch u K n) :\n    o=u := by\n  cases o with\n  | none =>\n      cases u with\n      | none => rfl\n      | some b =>\n          obtain ⟨n,hn,hb⟩ := h (b+1)\n          change b+1≤n at hn\n          change n=b at hb\n          omega\n  | some a =>\n      cases u with\n      | none =>\n          obtain ⟨n,ha,hn⟩ := h (a+1)\n          change n=a at ha\n          change a+1≤n at hn\n          omega\n      | some b =>\n          obtain ⟨n,ha,hb⟩ := h 0\n          change n=a at ha\n          change n=b at hb\n          exact congrArg some (ha.symm.trans hb)",
+      "header_identity": {
+        "git_blob": "e7693df7789ebd23f39c30ae48008285a9662447",
+        "bytes": 142,
+        "sha256": "28e180af6ab8492bf89b8edaacb32cd0a84148967717e56f3f553c5f298ca652"
+      },
+      "declaration_identity": {
+        "git_blob": "976fb156c63416deac3d53df50fd0650ad7fd8b0",
+        "bytes": 672,
+        "sha256": "8b01018db415238f2d99eeffa0091d7221e69db3728f4b317ff02805452dbe45"
+      },
+      "explicit_arguments": [
+        "o",
+        "u",
+        "h"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "fits_cofinal_unique",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.fits_cofinal_unique",
+      "visibility": "private",
+      "source_start_utf16": 9875,
+      "source_end_utf16": 11537,
+      "full_header": "private theorem fits_cofinal_unique (ps qs : List MarkedRun)\n    (h : ∀ K, ∃ rs : List Run, Fits K ps rs ∧ Fits K qs rs) :\n    ps=qs",
+      "binders": "(ps qs : List MarkedRun)\n    (h : ∀ K, ∃ rs : List Run, Fits K ps rs ∧ Fits K qs rs)",
+      "return_type": "ps=qs",
+      "full_type": "∀ (ps qs : List MarkedRun)\n    (h : ∀ K, ∃ rs : List Run, Fits K ps rs ∧ Fits K qs rs),\n  ps=qs",
+      "full_declaration": "private theorem fits_cofinal_unique (ps qs : List MarkedRun)\n    (h : ∀ K, ∃ rs : List Run, Fits K ps rs ∧ Fits K qs rs) :\n    ps=qs := by\n  induction ps generalizing qs with\n  | nil =>\n      cases qs with\n      | nil => rfl\n      | cons q qs =>\n          rcases q with ⟨b,u⟩\n          obtain ⟨rs,hp,hq⟩ := h 0\n          cases rs with\n          | nil => exact False.elim hq\n          | cons r rs => exact False.elim hp\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases qs with\n      | nil =>\n          obtain ⟨rs,hp,hq⟩ := h 0\n          cases rs with\n          | nil => exact False.elim hp\n          | cons r rs => exact False.elim hq\n      | cons q qs =>\n          rcases q with ⟨b,u⟩\n          have hab : a=b := by\n            obtain ⟨rs,hp,hq⟩ := h 0\n            cases rs with\n            | nil => exact False.elim hp\n            | cons r rs =>\n                rcases r with ⟨c,n⟩\n                exact hp.1.trans hq.1.symm\n          have hou : o=u := by\n            apply coordinate_cofinal_unique o u\n            intro K\n            obtain ⟨rs,hp,hq⟩ := h K\n            cases rs with\n            | nil => exact False.elim hp\n            | cons r rs =>\n                rcases r with ⟨c,n⟩\n                exact ⟨n,hp.2.1,hq.2.1⟩\n          have hTail : ∀ K, ∃ rs : List Run, Fits K ps rs ∧ Fits K qs rs := by\n            intro K\n            obtain ⟨rs,hp,hq⟩ := h K\n            cases rs with\n            | nil => exact False.elim hp\n            | cons r rs =>\n                rcases r with ⟨c,n⟩\n                exact ⟨rs,hp.2.2,hq.2.2⟩\n          have ht := ih qs hTail\n          subst b\n          subst u\n          exact congrArg (List.cons (a,o)) ht",
+      "header_identity": {
+        "git_blob": "a52849839bc6b764d81afaf34bdecca135af5796",
+        "bytes": 138,
+        "sha256": "d42232c60cebe837e43d375a240a534116ad67de864871a557553ed7aebd9c72"
+      },
+      "declaration_identity": {
+        "git_blob": "8b2058206316e956fce93b4067ee17dde02e706d",
+        "bytes": 1726,
+        "sha256": "0c174de39c747bdacc23993f8137f2c1440828d3a20e0b583a1f58d843f0c379"
+      },
+      "explicit_arguments": [
+        "ps",
+        "qs",
+        "h"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "joint_target_same_word",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_target_same_word",
+      "visibility": "private",
+      "source_start_utf16": 11539,
+      "source_end_utf16": 13856,
+      "full_header": "private theorem joint_target_same_word\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) (K : Nat) :\n    ∃ ss : List Run,\n      Fits K (targetMarked sp sc p) ss ∧ Fits K (markedPattern tp r) ss ∧\n      tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "binders": "(q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) (K : Nat)",
+      "return_type": "∃ ss : List Run,\n      Fits K (targetMarked sp sc p) ss ∧ Fits K (markedPattern tp r) ss ∧\n      tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) (K : Nat),\n  ∃ ss : List Run,\n      Fits K (targetMarked sp sc p) ss ∧ Fits K (markedPattern tp r) ss ∧\n      tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "full_declaration": "private theorem joint_target_same_word\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) (K : Nat) :\n    ∃ ss : List Run,\n      Fits K (targetMarked sp sc p) ss ∧ Fits K (markedPattern tp r) ss ∧\n      tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p := by\n  let H := max K 1\n  have hH : 0<H := by\n    have hh := Nat.le_max_right K 1\n    dsimp only [H]\n    omega\n  have hKH : K≤H := Nat.le_max_left K 1\n  have hKSource : K≤H+2 := by omega\n  obtain ⟨n,hn,hSC,hTC,hS,hT⟩ := hJoint (H+2)\n  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=sp ∧\n    centerWord (rows q L n) (fullWidth q L n)=sc at hSC\n  change threshold+12≤n+1 ∧ (actualRuns q L (n+1)).map Prod.fst=tp ∧\n    centerWord (rows q L (n+1)) (fullWidth q L (n+1))=tc at hTC\n  have hSourceRuns := reducedRuns_spec\n    (halfWord (rows q L n) (fullWidth q L n))\n  have hMarked := marked_fits sp p (actualRuns q L n) (H+2) hSC.2.1 hS\n  obtain ⟨ss,hReduced,hExpand,hOut,hCenter,hRank,hUnique⟩ :=\n    original_profile_successor (rows q L n) (fullWidth q L n)\n      (original_row_bounds q L ha n).1 (markedPattern sp p)\n      (actualRuns q L n) H hH hSourceRuns.1 hSourceRuns.2 hMarked\n  have hc := original_center_option (rows q L n) (fullWidth q L n)\n    sc hSC.2.2\n  rw [hc] at hOut hCenter\n  have hCanonical : actualRuns q L (n+1)=ss :=\n    reducedRuns_eq (halfWord (rows q L (n+1)) (fullWidth q L (n+1)))\n      ss hReduced hExpand\n  have hTargetMarked : Fits (H+2) (markedPattern tp r) ss := by\n    have ht := marked_fits tp r (actualRuns q L (n+1)) (H+2) hTC.2.1 hT\n    rw [hCanonical] at ht\n    exact ht\n  have hTargetLabels : ss.map Prod.fst=tp := by\n    simpa only [hCanonical] using hTC.2.1\n  have hComputedLabels : (targetMarked sp sc p).map Prod.fst=ss.map Prod.fst :=\n    fits_labels H (targetMarked sp sc p) ss hOut\n  have hLabels : tp=targetPattern sp sc p :=\n    hTargetLabels.symm.trans hComputedLabels.symm\n  have hTrueCenter : tc=targetCenter sp sc p := hTC.2.2.symm.trans hCenter\n  exact ⟨ss,\n    fits_downward K H hKH (targetMarked sp sc p) ss hOut,\n    fits_downward K (H+2) hKSource (markedPattern tp r) ss hTargetMarked,\n    hLabels,hTrueCenter⟩",
+      "header_identity": {
+        "git_blob": "64aacf704b2a4173a88752bcd51c841f631bbbff",
+        "bytes": 456,
+        "sha256": "0b4d9edd5b3991145b97edc11299e8bb0d9700ec6535f364dbd3928db14c456a"
+      },
+      "declaration_identity": {
+        "git_blob": "f10502d1e29b229d668a90c452808aee473e35ac",
+        "bytes": 2359,
+        "sha256": "104ffd0d9c33a0e985cd3a1a32c7e6813025fac02089453618d5af2d94e9b57b"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "sp",
+        "sc",
+        "tp",
+        "tc",
+        "p",
+        "r",
+        "hJoint",
+        "K"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "joint_actual_target_is_successor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_target_is_successor",
+      "visibility": "public",
+      "source_start_utf16": 14071,
+      "source_end_utf16": 14823,
+      "full_header": "theorem joint_actual_target_is_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    markedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "binders": "(q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r)",
+      "return_type": "markedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\n  markedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "full_declaration": "theorem joint_actual_target_is_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    markedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p := by\n  have hAll := joint_target_same_word q L threshold ha sp sc tp tc p r hJoint\n  have hMarks : markedPattern tp r=targetMarked sp sc p := by\n    apply fits_cofinal_unique\n    intro K\n    obtain ⟨ss,hComputed,hGiven,hLabels,hCenter⟩ := hAll K\n    exact ⟨ss,hGiven,hComputed⟩\n  obtain ⟨ss,hComputed,hGiven,hLabels,hCenter⟩ := hAll 0\n  exact ⟨hMarks,hLabels,hCenter⟩",
+      "header_identity": {
+        "git_blob": "c10fcbafa79db852781b0175b4850df94928294a",
+        "bytes": 393,
+        "sha256": "ec43110a86af74b2b1cef212909413e4b6538cbe085d6142fd38e218178eca0d"
+      },
+      "declaration_identity": {
+        "git_blob": "c04261fa1311c0af8e8941acdc492e3d3fc47801",
+        "bytes": 778,
+        "sha256": "96bf2c9eeb6a89bd78791e791ecc001c6126f3cfa984d5e5a4e6b998e76e82d0"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "sp",
+        "sc",
+        "tp",
+        "tc",
+        "p",
+        "r",
+        "hJoint"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "kind": "theorem",
+      "name": "joint_actual_profiles_rank_nonincrease",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_profiles_rank_nonincrease",
+      "visibility": "public",
+      "source_start_utf16": 14972,
+      "source_end_utf16": 15867,
+      "full_header": "theorem joint_actual_profiles_rank_nonincrease\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    infiniteRank tp.length r≤infiniteRank sp.length p",
+      "binders": "(q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r)",
+      "return_type": "infiniteRank tp.length r≤infiniteRank sp.length p",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\n  infiniteRank tp.length r≤infiniteRank sp.length p",
+      "full_declaration": "theorem joint_actual_profiles_rank_nonincrease\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    infiniteRank tp.length r≤infiniteRank sp.length p := by\n  have hTarget := joint_actual_target_is_successor q L threshold ha\n    sp sc tp tc p r hJoint\n  have h := successor_rank_le (markedPattern sp p) sc.head?\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank] at h\n  change rank (targetMarked sp sc p)≤rank (markedPattern sp p) at h\n  have hs : rank (markedPattern sp p)=infiniteRank sp.length p :=\n    rank_ofFn sp.length (fun i => (sp[i],p i))\n  have ht : rank (markedPattern tp r)=infiniteRank tp.length r :=\n    rank_ofFn tp.length (fun i => (tp[i],r i))\n  rw [← hTarget.1,ht,hs] at h\n  exact h",
+      "header_identity": {
+        "git_blob": "54f4e16614287ade34416b0d8b022bef092f3497",
+        "bytes": 350,
+        "sha256": "5de95eb33374b8d0bf3cda80e78ef978e1a6a78deb4eae462a6762fc0acdb8a9"
+      },
+      "declaration_identity": {
+        "git_blob": "74b4bef164fa0987dbce2896e9c797fb5334717b",
+        "bytes": 911,
+        "sha256": "0d602c19ccf1a11b59da52d8788d1e2ec522045d390db45fce60b955a8859703"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "sp",
+        "sc",
+        "tp",
+        "tc",
+        "p",
+        "r",
+        "hJoint"
+      ]
+    }
+  ],
+  "public_types": [
+    {
+      "source_index": 0,
+      "type_index": 0,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.markedPattern",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        0
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "markedPattern",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        0
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  List.ofFn (fun i => (pattern[i],p i))",
+      "complete_source_header": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun",
+      "complete_source_type": "∀ (pattern : List Nat) (p : Fin pattern.length → Option Nat),\nList MarkedRun",
+      "source_header_identity": {
+        "git_blob": "c6d764be296dc02569980a222cb04aaa1aab7d3f",
+        "bytes": 99,
+        "sha256": "ef9a5f533b4cc6051f6026b011d038f747bb45df1b8578531eb3b226b6196b5d"
+      },
+      "source_header_start_utf16": 1054,
+      "source_header_end_utf16": 1151,
+      "complete_imported_example": "example :\n  (∀ (pattern : List Nat) (p : Fin pattern.length → Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.markedPattern",
+      "imported_example_identity": {
+        "git_blob": "8c0b797fea7bca90ac1cfbd6fe33b20ca260117a",
+        "bytes": 173,
+        "sha256": "500148eb3d12d9e87389baccee63694a0c25caf3d216238fb77149329fb36a97"
+      },
+      "driver_example_start_utf16": 717,
+      "driver_example_end_utf16": 886,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 1,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetMarked",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        1
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "targetMarked",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        1
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def targetMarked (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  successor (markedPattern pattern p) center.head?",
+      "complete_source_header": "def targetMarked (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun",
+      "complete_source_type": "∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\nList MarkedRun",
+      "source_header_identity": {
+        "git_blob": "4ef3020e708feaba6013a2c83090369ac51652e8",
+        "bytes": 105,
+        "sha256": "758928b05282097ad7cec093b0326304e102455c2c5c2ba0a281894eb29a022b"
+      },
+      "source_header_start_utf16": 1196,
+      "source_header_end_utf16": 1299,
+      "complete_imported_example": "example :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetMarked",
+      "imported_example_identity": {
+        "git_blob": "1437b180ffc1e325d0da90e836220cd55339574f",
+        "bytes": 179,
+        "sha256": "8e414d2149c8c97d2ac697f97da059a61a4fcfdd1d5ad133c3a2f4d0f13ebcc4"
+      },
+      "driver_example_start_utf16": 888,
+      "driver_example_end_utf16": 1063,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 2,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetPattern",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        2
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "targetPattern",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        2
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def targetPattern (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat :=\n  (targetMarked pattern center p).map Prod.fst",
+      "complete_source_header": "def targetPattern (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat",
+      "complete_source_type": "∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\nList Nat",
+      "source_header_identity": {
+        "git_blob": "318870b556ed76f09d0cda89124a938bafe25b40",
+        "bytes": 100,
+        "sha256": "18447585fb193c2669161196e71a6687cf41ea4a644033d119da38d483e1f525"
+      },
+      "source_header_start_utf16": 1355,
+      "source_header_end_utf16": 1453,
+      "complete_imported_example": "example :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   List Nat) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetPattern",
+      "imported_example_identity": {
+        "git_blob": "c43dab5916d5eea5f8e50f2d97d95307d9c93c72",
+        "bytes": 174,
+        "sha256": "3a0785530f7d2e8c900168623ef3e9c0b82b2110b229acaf0df2d78b7f6c2fb3"
+      },
+      "driver_example_start_utf16": 1065,
+      "driver_example_end_utf16": 1235,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 3,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetCenter",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        3
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "targetCenter",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        3
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def targetCenter (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat :=\n  (successorCenter (markedPattern pattern p) center.head?).toList",
+      "complete_source_header": "def targetCenter (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) : List Nat",
+      "complete_source_type": "∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\nList Nat",
+      "source_header_identity": {
+        "git_blob": "c2869c24a9dde1337a8df5c042229237525d88e2",
+        "bytes": 99,
+        "sha256": "2b3fc1417dcfd604e57678d7df2611fb3afd29ce19321e76df77b294621e6ab9"
+      },
+      "source_header_start_utf16": 1505,
+      "source_header_end_utf16": 1602,
+      "complete_imported_example": "example :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   List Nat) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetCenter",
+      "imported_example_identity": {
+        "git_blob": "aee34c43cfeab687bcbb5c4c1ce39dd26a9a9695",
+        "bytes": 173,
+        "sha256": "3931b8f90843bdeb6dfc84e83dca820106d033d259e37445525613872f59e1e7"
+      },
+      "driver_example_start_utf16": 1237,
+      "driver_example_end_utf16": 1406,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 4,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetProfile",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        4
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "targetProfile",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        4
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def targetProfile (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) :\n    Fin (targetPattern pattern center p).length → Option Nat :=\n  fun i => ((targetMarked pattern center p).getD i.val (0,none)).2",
+      "complete_source_header": "def targetProfile (pattern center : List Nat)\n    (p : Fin pattern.length → Option Nat) :\n    Fin (targetPattern pattern center p).length → Option Nat",
+      "complete_source_type": "∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\nFin (targetPattern pattern center p).length → Option Nat",
+      "source_header_identity": {
+        "git_blob": "db6064d6c65f36301df69e3c0e65e405d3a58c26",
+        "bytes": 154,
+        "sha256": "6212d877441e235e2e1e58833ffcb86ededcb8bb16399878a53e12cb586a9975"
+      },
+      "source_header_start_utf16": 1673,
+      "source_header_end_utf16": 1823,
+      "complete_imported_example": "example :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   Fin (targetPattern pattern center p).length → Option Nat) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.targetProfile",
+      "imported_example_identity": {
+        "git_blob": "0162ba4429d4170c4836b8d3c6d5797f6af181c7",
+        "bytes": 224,
+        "sha256": "6257ec91456d29c84c23811638b7ae3e27f9d86ae42cc2c585d52ad3ca5d3a79"
+      },
+      "driver_example_start_utf16": 1408,
+      "driver_example_end_utf16": 1626,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 5,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_successor_rank",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        8
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "original_successor_rank",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        5
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem original_successor_rank\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat) :\n    infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p := by\n  have h := successor_rank_le (markedPattern pattern p) center.head?\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank] at h\n  have hSource : rank (markedPattern pattern p)=infiniteRank pattern.length p :=\n    rank_ofFn pattern.length (fun i => (pattern[i],p i))\n  have hTarget : rank (targetMarked pattern center p)=\n      infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) := by\n    change rank (targetMarked pattern center p)=\n      infiniteRank ((targetMarked pattern center p).map Prod.fst).length\n        (fun i => ((targetMarked pattern center p).getD i.val (0,none)).2)\n    have hAt (n : Nat) (hn : n=(targetMarked pattern center p).length) :\n        rank (targetMarked pattern center p)=\n          infiniteRank n\n            (fun i : Fin n => ((targetMarked pattern center p).getD i.val (0,none)).2) := by\n      subst n\n      exact rank_eq_getD (targetMarked pattern center p)\n    exact hAt _ (by simp only [List.length_map])\n  change rank (targetMarked pattern center p)≤rank (markedPattern pattern p) at h\n  rw [hTarget,hSource] at h\n  exact h",
+      "complete_source_header": "theorem original_successor_rank\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat) :\n    infiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p",
+      "complete_source_type": "∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\ninfiniteRank (targetPattern pattern center p).length\n        (targetProfile pattern center p) ≤ infiniteRank pattern.length p",
+      "source_header_identity": {
+        "git_blob": "7ea99e7e01dbe6ab1fb584a89b3a59539145dab6",
+        "bytes": 237,
+        "sha256": "17f2fe27b9213b3f0e978f138312801f33b6abb2b2f0d794f25481216fc2293d"
+      },
+      "source_header_start_utf16": 4120,
+      "source_header_end_utf16": 4353,
+      "complete_imported_example": "example :\n  (∀ (pattern center : List Nat) (p : Fin pattern.length → Option Nat),\n   infiniteRank (targetPattern pattern center p).length\n           (targetProfile pattern center p) ≤ infiniteRank pattern.length p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_successor_rank",
+      "imported_example_identity": {
+        "git_blob": "3988ee0fcd266ff29295ed95240ec484719a588b",
+        "bytes": 306,
+        "sha256": "39e4a62db574d0d688734e6599c734eb0a7889e88a31333503e3bbecf8ebf11c"
+      },
+      "driver_example_start_utf16": 1628,
+      "driver_example_end_utf16": 1928,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 6,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_realized_profile_successor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        9
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "original_realized_profile_successor",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        6
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem original_realized_profile_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p) :\n    JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p := by\n  let ms := markedPattern pattern p\n  have hJoint : JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) := by\n    intro K\n    let H := max K 1\n    have hH : 0<H := by\n      have hh := Nat.le_max_right K 1\n      dsimp only [H]\n      omega\n    have hKH : K≤H := Nat.le_max_left K 1\n    have hKSource : K≤H+2 := by omega\n    obtain ⟨n,hn,hControl,hFits⟩ := hProfile (H+2)\n    change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n      centerWord (rows q L n) (fullWidth q L n)=center at hControl\n    have hSourceRuns := reducedRuns_spec\n      (halfWord (rows q L n) (fullWidth q L n))\n    have hMarked : Fits (H+2) ms (actualRuns q L n) :=\n      marked_fits pattern p (actualRuns q L n) (H+2) hControl.2.1 hFits\n    obtain ⟨ss,hReduced,hExpand,hOut,hCenter,hRank,hUnique⟩ :=\n      original_profile_successor (rows q L n) (fullWidth q L n)\n        (original_row_bounds q L ha n).1 ms (actualRuns q L n) H hH\n        hSourceRuns.1 hSourceRuns.2 hMarked\n    have hc := original_center_option (rows q L n) (fullWidth q L n)\n      center hControl.2.2\n    rw [hc] at hOut hCenter\n    have hCanonical : actualRuns q L (n+1)=ss :=\n      reducedRuns_eq (halfWord (rows q L (n+1)) (fullWidth q L (n+1)))\n        ss hReduced hExpand\n    have hTarget : ActualControl q L threshold (targetPattern pattern center p)\n        (targetCenter pattern center p) K (n+1) := by\n      change threshold+12≤n+1 ∧\n        (actualRuns q L (n+1)).map Prod.fst=targetPattern pattern center p ∧\n        centerWord (rows q L (n+1)) (fullWidth q L (n+1))=\n          targetCenter pattern center p\n      refine ⟨by omega,?_,hCenter⟩\n      rw [hCanonical]\n      exact (fits_labels H (targetMarked pattern center p) ss hOut).symm\n    refine ⟨n,by omega,hControl,hTarget,?_,?_⟩\n    · intro i\n      exact coordinateMatch_downward (p i) K (H+2)\n        (actualLengths q L pattern.length n i) hKSource (hFits i)\n    · intro i\n      have hi : i.val<(targetMarked pattern center p).length := by\n        simpa only [targetPattern,List.length_map] using i.isLt\n      have ht := (fits_getD H (targetMarked pattern center p) ss\n        hOut i.val hi).2\n      have htK := coordinateMatch_downward\n        ((targetMarked pattern center p).getD i.val (0,none)).2 K H\n        (ss.getD i.val (0,0)).2 hKH ht\n      change coordinateMatch ((targetMarked pattern center p).getD i.val (0,none)).2\n        K ((actualRuns q L (n+1)).getD i.val (0,0)).2\n      rw [hCanonical]\n      exact htK\n  refine ⟨hJoint,?_,original_successor_rank pattern center p⟩\n  intro K\n  obtain ⟨n,hn,hSource,hTarget,hSourceFits,hTargetFits⟩ := hJoint K\n  exact ⟨n+1,by omega,hTarget,hTargetFits⟩",
+      "complete_source_header": "theorem original_realized_profile_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p) :\n    JointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p",
+      "complete_source_type": "∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (pattern center : List Nat) (p : Fin pattern.length → Option Nat) (hProfile : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p),\nJointActualProfiles q L threshold pattern center\n      (targetPattern pattern center p) (targetCenter pattern center p)\n      p (targetProfile pattern center p) ∧\n    Profile (ActualControl q L threshold (targetPattern pattern center p)\n      (targetCenter pattern center p))\n      (actualLengths q L (targetPattern pattern center p).length)\n      (targetProfile pattern center p) ∧\n    infiniteRank (targetPattern pattern center p).length\n      (targetProfile pattern center p)≤infiniteRank pattern.length p",
+      "source_header_identity": {
+        "git_blob": "74810228a6f9d5273c733780c4c49bd6a2e56492",
+        "bytes": 827,
+        "sha256": "1067fcb4744cb4a49e6b3548dd9a5b8a53ebfe931a60084501e8888138bb5471"
+      },
+      "source_header_start_utf16": 5661,
+      "source_header_end_utf16": 6478,
+      "complete_imported_example": "example :\n  (∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (pattern center : List Nat) (p : Fin pattern.length → Option Nat) (hProfile : Profile (ActualControl q L threshold pattern center)\n         (actualLengths q L pattern.length) p),\n   JointActualProfiles q L threshold pattern center\n         (targetPattern pattern center p) (targetCenter pattern center p)\n         p (targetProfile pattern center p) ∧\n       Profile (ActualControl q L threshold (targetPattern pattern center p)\n         (targetCenter pattern center p))\n         (actualLengths q L (targetPattern pattern center p).length)\n         (targetProfile pattern center p) ∧\n       infiniteRank (targetPattern pattern center p).length\n         (targetProfile pattern center p)≤infiniteRank pattern.length p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_realized_profile_successor",
+      "imported_example_identity": {
+        "git_blob": "bf20a777f367b43fc885e53647fab3ef06e0b881",
+        "bytes": 912,
+        "sha256": "ac91bb6b8e7bc2c0925fec032ccbe774967c38cb97656bfe648560f5b2cba52b"
+      },
+      "driver_example_start_utf16": 1930,
+      "driver_example_end_utf16": 2830,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 7,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_target_is_successor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        13
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "joint_actual_target_is_successor",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        7
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem joint_actual_target_is_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    markedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p := by\n  have hAll := joint_target_same_word q L threshold ha sp sc tp tc p r hJoint\n  have hMarks : markedPattern tp r=targetMarked sp sc p := by\n    apply fits_cofinal_unique\n    intro K\n    obtain ⟨ss,hComputed,hGiven,hLabels,hCenter⟩ := hAll K\n    exact ⟨ss,hGiven,hComputed⟩\n  obtain ⟨ss,hComputed,hGiven,hLabels,hCenter⟩ := hAll 0\n  exact ⟨hMarks,hLabels,hCenter⟩",
+      "complete_source_header": "theorem joint_actual_target_is_successor\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    markedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "complete_source_type": "∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (sp sc tp tc : List Nat) (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat) (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\nmarkedPattern tp r=targetMarked sp sc p ∧\n    tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p",
+      "source_header_identity": {
+        "git_blob": "c10fcbafa79db852781b0175b4850df94928294a",
+        "bytes": 393,
+        "sha256": "ec43110a86af74b2b1cef212909413e4b6538cbe085d6142fd38e218178eca0d"
+      },
+      "source_header_start_utf16": 14071,
+      "source_header_end_utf16": 14454,
+      "complete_imported_example": "example :\n  (∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (sp sc tp tc : List Nat) (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat) (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\n   markedPattern tp r=targetMarked sp sc p ∧\n       tp=targetPattern sp sc p ∧ tc=targetCenter sp sc p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_target_is_successor",
+      "imported_example_identity": {
+        "git_blob": "e8d906f2076e2c4e993d8278854a26c73d0fb6ec",
+        "bytes": 450,
+        "sha256": "816f2e63fc74f7373b42bbb6807fe1f477fd5510ff498fd5b965033c20e21ba3"
+      },
+      "driver_example_start_utf16": 2832,
+      "driver_example_end_utf16": 3270,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    },
+    {
+      "source_index": 0,
+      "type_index": 8,
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_profiles_rank_nonincrease",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "complete_declarations",
+        14
+      ],
+      "source_declaration_text_key": "full_declaration",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "joint_actual_profiles_rank_nonincrease",
+      "type_contract_path": [
+        "targets",
+        4,
+        "types",
+        8
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem joint_actual_profiles_rank_nonincrease\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    infiniteRank tp.length r≤infiniteRank sp.length p := by\n  have hTarget := joint_actual_target_is_successor q L threshold ha\n    sp sc tp tc p r hJoint\n  have h := successor_rank_le (markedPattern sp p) sc.head?\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank] at h\n  change rank (targetMarked sp sc p)≤rank (markedPattern sp p) at h\n  have hs : rank (markedPattern sp p)=infiniteRank sp.length p :=\n    rank_ofFn sp.length (fun i => (sp[i],p i))\n  have ht : rank (markedPattern tp r)=infiniteRank tp.length r :=\n    rank_ofFn tp.length (fun i => (tp[i],r i))\n  rw [← hTarget.1,ht,hs] at h\n  exact h",
+      "complete_source_header": "theorem joint_actual_profiles_rank_nonincrease\n    (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (sp sc tp tc : List Nat)\n    (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat)\n    (hJoint : JointActualProfiles q L threshold sp sc tp tc p r) :\n    infiniteRank tp.length r≤infiniteRank sp.length p",
+      "complete_source_type": "∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (sp sc tp tc : List Nat) (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat) (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\ninfiniteRank tp.length r≤infiniteRank sp.length p",
+      "source_header_identity": {
+        "git_blob": "54f4e16614287ade34416b0d8b022bef092f3497",
+        "bytes": 350,
+        "sha256": "5de95eb33374b8d0bf3cda80e78ef978e1a6a78deb4eae462a6762fc0acdb8a9"
+      },
+      "source_header_start_utf16": 14972,
+      "source_header_end_utf16": 15314,
+      "complete_imported_example": "example :\n  (∀ (q : Nat → Nat) (L threshold : Nat) (ha : FoldedDecimal.Admissible L q) (sp sc tp tc : List Nat) (p : Fin sp.length → Option Nat) (r : Fin tp.length → Option Nat) (hJoint : JointActualProfiles q L threshold sp sc tp tc p r),\n   infiniteRank tp.length r≤infiniteRank sp.length p) :=\n  @N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_profiles_rank_nonincrease",
+      "imported_example_identity": {
+        "git_blob": "f925b0754d4103bffcd40b8f1678f5e6a5f12ed3",
+        "bytes": 404,
+        "sha256": "f01557083fa7b8c494ae90a92d7c9ebfc981109941f7c89ad161412e33a958fe"
+      },
+      "driver_example_start_utf16": 3272,
+      "driver_example_end_utf16": 3666,
+      "historical_api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "historical_type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "prior_current_api": {
+        "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+        "bytes": 108750,
+        "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+      }
+    }
+  ],
+  "ordered_source_audits": [
+    "original_successor_rank",
+    "original_realized_profile_successor",
+    "joint_actual_target_is_successor",
+    "joint_actual_profiles_rank_nonincrease"
+  ],
+  "ordered_driver_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_successor_rank",
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_realized_profile_successor",
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_target_is_successor",
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_profiles_rank_nonincrease"
+  ],
+  "ordered_qualified_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_successor_rank",
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.original_realized_profile_successor",
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_target_is_successor",
+    "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.joint_actual_profiles_rank_nonincrease"
+  ],
+  "source_audit_commands": [
+    "#print axioms original_successor_rank",
+    "#print axioms original_realized_profile_successor",
+    "#print axioms joint_actual_target_is_successor",
+    "#print axioms joint_actual_profiles_rank_nonincrease"
+  ],
+  "original_failure": {
+    "guard": 29,
+    "run": "53071973724",
+    "job": "164341336304",
+    "source": {
+      "git_blob": "266a5824aafe807669fd732d4315994f69d17143",
+      "bytes": 16130,
+      "sha256": "6b817153b9bc60b5e11bbf024f4fd8fd843b7218f3bf65919dae02cd87480400"
+    },
+    "stdout": {
+      "git_blob": "69a5bd31bd92a28576f98a79969f680f11bafdc5",
+      "bytes": 1169,
+      "sha256": "ca9f6bb340428cc17e235206db28382f61c4fb5cd26d48f059bf6b4f3d20a066"
+    },
+    "receipt": {
+      "git_blob": "50645c6bc2b1908930bed5edfdcae52ad522e171",
+      "bytes": 982,
+      "sha256": "0f7a9314610c2bedcd409ef33e9c9c4cfb3ec01d372ef578cf6c853ce3324e62"
+    },
+    "source_status": "REJECTED",
+    "imported_type_status": "NOT_ENTERED",
+    "object_adoptable": false,
+    "scope": "Whole original source rejection; no isolated theorem admission from clean later audit lines.",
+    "reported_partition": {
+      "entered": 1,
+      "rejected": 1,
+      "uninvoked": 13,
+      "type_entries": 0,
+      "new_admissions": 0
+    },
+    "root_complete_partition_adoption": "PENDING_ROOT_DELIVERY_EXACT_SOURCE_RECEIPT_ALREADY_BOUND",
+    "previous_guard28_failure": {
+      "adoption": {
+        "git_blob": "f5a2388ec775adb28678ba1d2f257020496e7a77",
+        "bytes": 13178,
+        "sha256": "e39837201b259192a8089261b7483113352ce49d2dac9d5f966217bbfe3e7725"
+      },
+      "record": {
+        "index": 1,
+        "module": "P196.CarrySwitchOriginalProfileSuccessor",
+        "source": {
+          "git_blob": "b480013c9774dd254bd47d6d0a0a0ed58090aedc",
+          "bytes": 15834,
+          "sha256": "618c67d6160db658ac31316e59d682cadb4d169859d35573bdad3d434e558ed4"
+        },
+        "status": "REJECTED",
+        "evidence": {
+          "consumed": {
+            "git_blob": "40239e6f7c834608a3b58d0dafc6ca3a272e0a39",
+            "bytes": 5050,
+            "sha256": "07afad2fb652b01ac940adb6a5b9a0b0407b5cd61a22f6ef84206f45442a9dbd"
+          },
+          "started": {
+            "git_blob": "278fa83f879657994b341b89c087a8680a4f6986",
+            "bytes": 376,
+            "sha256": "2314231110a472e38665b053931f7c14cc18076823d497c54ef530e824709035"
+          },
+          "source_receipt": {
+            "git_blob": "fc94fa5d9e159bf002cd12fb23766b03c04f95d1",
+            "bytes": 982,
+            "sha256": "1f27b2c9c9d07e79a3fecddf17635538187ad648966da0b70c31c060d5a6cc54"
+          },
+          "qualified_receipt": {
+            "git_blob": "7db11108b17ca78800f23385d1e430d610d18279",
+            "bytes": 1537,
+            "sha256": "86b1f23623f6f8983f729e2ac7fcef62d48fc1d8328e481c09c9026e7f67583c"
+          },
+          "source_stdout": {
+            "git_blob": "10425f9da9c2dcd3b7df24147a18e3d57d3d00d0",
+            "bytes": 2102,
+            "sha256": "39ad33242b0b17fe7d0578e3b670aa2776eac99105dcef809beedcdec355817c"
+          },
+          "source_stderr": {
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "stdout": {
+        "git_blob": "10425f9da9c2dcd3b7df24147a18e3d57d3d00d0",
+        "bytes": 2102,
+        "sha256": "39ad33242b0b17fe7d0578e3b670aa2776eac99105dcef809beedcdec355817c"
+      },
+      "receipt": {
+        "git_blob": "fc94fa5d9e159bf002cd12fb23766b03c04f95d1",
+        "bytes": 982,
+        "sha256": "1f27b2c9c9d07e79a3fecddf17635538187ad648966da0b70c31c060d5a6cc54"
+      },
+      "historical_source_status": "WHOLE_SOURCE_REJECTED_CONSUMED_NO_OBJECT_ADMISSION",
+      "driver_status": "EXPLICITLY_NOT_ENTERED"
+    }
+  },
+  "whole_inverse": {
+    "git_blob": "919ae820dd57e4aef9ebc05f0eab24edba00fff0",
+    "bytes": 35434,
+    "sha256": "099b8be604b3ff634831931c8349f62ee6f2b7e597d6d57d524428565b63addc"
+  },
+  "changed_declarations": [
+    "original_successor_rank"
+  ],
+  "current_closure": {
+    "git_blob": "2e2d540860eb17fcc34d7781dc74246ea9534220",
+    "bytes": 61768,
+    "sha256": "bd5dd37f72e1d409a8a171b93de6233c41bab7d4964d2d1ac23dbbb3220d6ab0"
+  },
+  "defining_contracts": {
+    "git_blob": "4d4fee92f72be64d6f1c9cf634f5ff986218c0de",
+    "bytes": 141743,
+    "sha256": "75e2c583636a2af306106d4fc4844aa533fbc88142e87dc916563e965f5e0f04"
+  },
+  "full_public_type_packet": {
+    "git_blob": "c15b2493a9a182ff4a68ea361ff065a6777ef3fd",
+    "bytes": 45160,
+    "sha256": "3555f24c3b5e3d3f504a8af42853010664b8c782c4a6bcd61c14b33d3b6a7e9c"
+  },
+  "inherited_authority": {
+    "historical_full_api": {
+      "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+      "bytes": 2710242,
+      "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+    },
+    "historical_complete_driver_packet": {
+      "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+      "bytes": 110173,
+      "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+    },
+    "current_root_adoption": {
+      "git_blob": "f5a2388ec775adb28678ba1d2f257020496e7a77",
+      "bytes": 13178,
+      "sha256": "e39837201b259192a8089261b7483113352ce49d2dac9d5f966217bbfe3e7725"
+    },
+    "historical_documents_unchanged": true,
+    "prior_current_API": {
+      "git_blob": "74b3a32ffbc6e874cc5a329d45af68f693ab8ce3",
+      "bytes": 108750,
+      "sha256": "cac129f64946bec3cbc68312566b6699c7c104b33d407506b353746f678393fa"
+    },
+    "prior_whole_source_peer": {
+      "git_blob": "e918d7897fe01dfa2be2d9d5571495cc6beb908c",
+      "bytes": 10247,
+      "sha256": "df927aba9493bb1fcee751c777b7433c849d2c7324f3f2052317bf8513ef83a6"
+    },
+    "current_qualified_provider_table": {
+      "git_blob": "2e41793fb733d1594f9ae887fa6bd20e1551b974",
+      "bytes": 81876,
+      "sha256": "bb060ef7f2e8990a646a7c85e230dcdfc009e204ac97ef842e4ab4f87f332a96"
+    }
+  },
+  "counts": {
+    "declarations": 15,
+    "definitions": 5,
+    "proofs": 10,
+    "private_proofs": 6,
+    "changed_bodies": 1,
+    "unchanged_other_declarations": 14,
+    "public_types": 9,
+    "audits": 4,
+    "current_modules": 33,
+    "actual_providers": 32,
+    "pending_providers": 0
+  },
+  "repair_rationale": "The original hTarget goal retains infiniteRank indexed by the mapped-list length under a dependent Fin lambda. A local hAt abstracts that Nat index, substitutes its ordinary equality to targetMarked.length, and applies the unchanged qualified rank_eq_getD. The final application solves only List.length_map. No statement or other body changes.",
+  "declaration_extent_qualification": {
+    "current": "Exact declaration ends before the following documentation comment; UTF16 spans and identities are explicit.",
+    "historical": "Four historical declaration extents include following documentation. Historical bytes remain preserved; full source inverse verifies unchanged documentation.",
+    "headers": "All15 headers and all9 full public types/driver examples are byte-identical."
+  },
+  "independent_peer": {
+    "status": "PENDING_DISTINCT_FRONTIER_REVIEW",
+    "subject": {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "driver": {
+        "git_blob": "9d10af5dfc32ba130f577f632ca43370366eeb29",
+        "bytes": 4207,
+        "sha256": "bb754d624fb0755caaa09f10c01ae452e6cf36cc17a62657473532d8531fce4b"
+      }
+    }
+  },
+  "static": {
+    "checker": {
+      "git_blob": "ff35226531cb8a421186b3489bf0f24abaecf90b",
+      "bytes": 4177,
+      "sha256": "f9acd3ccf53f5c49153ec5ed04f191b51a2a5e02b6c21a4efd613d157d91432c"
+    },
+    "inputs": {
+      "git_blob": "ef506efe903c915613476aa646f09254a9bb8436",
+      "bytes": 2369,
+      "sha256": "891daab1dee47e8dac7ba689766f11e48fede8e3248e987eef70f7d6ee47eb80"
+    },
+    "checks": {
+      "git_blob": "9b5a5bbff9fdf751955e00bc32dc2f46c9723ac2",
+      "bytes": 38993,
+      "sha256": "42c9135dd7c9d9afa1d9989bfc3e306ed0d76de58e7a51d3b5a6e9b79fba6cf4"
+    },
+    "comparisons": 336,
+    "findings": 0
+  },
+  "execution": {
+    "source": 0,
+    "driver": 0,
+    "provider": 0,
+    "original_native_endpoints": 0,
+    "refs": 0
+  },
+  "readiness": "Fresh f4b source is uncompiled and requires the distinct peer plus Root's future single guarded native entry. All32 inherited providers and unchanged driver declarations remain exact; consumed266a is not eligible for replay."
+}

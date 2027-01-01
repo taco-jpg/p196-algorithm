@@ -1,0 +1,3 @@
+# Low ternary and hexagonal true-center families
+
+Independent strict Lean 4.19 and lean4checker replay passed all three modules (17 named endpoints; axioms only propext and Quot.sound, or none). Source blob hashes verified exactly against the original provider. TernaryLowCenter gives original physical local body/terminal phase links; TernaryTemporalCharge derives exact necessary stationary head charge and period gates. HexLowCenter gives a separate six-column body, true center and 24-step periodic profile with phase links. These are finite symbolic body/center families and necessary gates; a compatible physical exterior still needs to be constructed. They do not establish an infinite orbit of an actual seed.

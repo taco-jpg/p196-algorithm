@@ -1,0 +1,324 @@
+import P196.CarrySwitchOriginalPhysicalPeriodicity
+import P196.CarrySwitchPhysicalWindows
+
+/-!
+Attach the existing original width scheduler to the SAME actual finite
+windows of a full Candidate orbit. Growth is selected by the original
+terminal carry, including the true center. A profile return gives a
+positive even growth count and a half-width drift; it does not give
+recurrence of the complete row. All greatest-profile conclusions retain
+original admissibility and the eventual low-switch bound.
+SOURCE_ONLY_NOT_COMPILED. No original provider is executed here.
+-/
+namespace N152CarrySeparation.CarrySwitchOriginalProfileGrowth
+
+open DecimalDigits FoldedDecimal OverflowCarryNormalization
+open PaperThreeRun
+open Agent107.FoldedTransducer
+open N152CarrySeparation.CarrySwitchSeedBound
+open N152CarrySeparation.CarrySwitchPhysicalSeeds
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchPhysicalWindows
+open N152CarrySeparation.CarrySwitchRunControl
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchCofinalMaximal
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The original full-width increment determined by the pattern and true center. -/
+def profileGrowth (c : Candidate) : Nat :=
+  if finalCarry c.1.1 c.1.2.head? = 0 then 0 else 1
+
+/-- The total original growth count along the supplied deterministic profile orbit. -/
+def profileGrowthCount (c : Candidate) : Nat → Nat
+  | 0 => 0
+  | t+1 => profileGrowthCount c t +
+      profileGrowth (iterate profileSuccessor t c)
+
+private theorem center_head (q : Nat → Nat) (L : Nat) :
+    (centerWord q L).head? = inputCenter L q := by
+  by_cases he : L % 2 = 0
+  · simp [centerWord, inputCenter, he]
+  · simp [centerWord, inputCenter, he]
+
+private theorem center_length (q : Nat → Nat) (L : Nat) :
+    (centerWord q L).length = L % 2 := by
+  have hm : L % 2 < 2 := Nat.mod_lt L (by omega)
+  by_cases he : L % 2 = 0
+  · simp [centerWord, he]
+  · have ho : L % 2 = 1 := by omega
+    simp [centerWord, ho]
+
+/-- A realized full profile determines the actual terminal carry, not only
+a numerical value or a contracted-core carry. -/
+theorem realizes_final_carry
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate) (K n : Nat)
+    (hRealizes : Realizes q L threshold c K n) :
+    carry (rows q L n) (fullWidth q L n) =
+      finalCarry c.1.1 c.1.2.head? := by
+  have hControl := hRealizes.1
+  change threshold+12 ≤ n ∧
+    (actualRuns q L n).map Prod.fst = c.1.1 ∧
+    centerWord (rows q L n) (fullWidth q L n) = c.1.2 at hControl
+  have hRuns := reducedRuns_spec
+    (halfWord (rows q L n) (fullWidth q L n))
+  have hTerminal := original_terminal_control
+    (rows q L n) (fullWidth q L n)
+    (original_row_bounds q L ha n).1 (actualRuns q L n)
+    (reduced_positive _ hRuns.1) hRuns.2
+  have hCenter : inputCenter (fullWidth q L n) (rows q L n) =
+      c.1.2.head? :=
+    (center_head (rows q L n) (fullWidth q L n)).symm.trans
+      (congrArg List.head? hControl.2.2)
+  have hCarry := hTerminal.2.2.1
+  rw [hControl.2.1, hCenter] at hCarry
+  exact hCarry
+
+theorem realizes_width_step
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate) (K n : Nat)
+    (hRealizes : Realizes q L threshold c K n) :
+    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c := by
+  have hCarry := realizes_final_carry q L threshold ha c K n hRealizes
+  change nextWidth (rows q L n) (fullWidth q L n) =
+    fullWidth q L n + profileGrowth c
+  by_cases hg : finalCarry c.1.1 c.1.2.head? = 0
+  · simp only [nextWidth, profileGrowth, hCarry, if_pos hg, Nat.add_zero]
+  · simp only [nextWidth, profileGrowth, hCarry, if_neg hg]
+
+/-- One supplied common window identifies every step with the same original
+orbit, so its total profile growth is exactly the full-width change. -/
+theorem common_window_width_drift
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate) (t K n : Nat)
+    (hWindow : CommonWindow q L threshold profileSuccessor c t K n) :
+    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t := by
+  revert hWindow
+  induction t with
+  | zero =>
+      intro _
+      rfl
+  | succ t ih =>
+      intro hWindow
+      have hPrior := ih (fun j hj =>
+        hWindow j (Nat.le_trans hj (Nat.le_succ t)))
+      have hStep := realizes_width_step q L threshold ha
+        (iterate profileSuccessor t c) K (n+t)
+        (hWindow t (Nat.le_succ t))
+      change fullWidth q L ((n+t)+1) =
+        fullWidth q L n +
+          (profileGrowthCount c t + profileGrowth (iterate profileSuccessor t c))
+      rw [hStep, hPrior]
+      omega
+
+/-- The existing original scheduler bounds apply at any actual start time.
+No new carry scheduler or trajectory search is used. -/
+theorem original_window_width_bounds
+    (q : Nat → Nat) (L start t : Nat)
+    (ha : FoldedDecimal.Admissible L q) :
+    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧
+      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3 := by
+  have hAd := (original_row_bounds q L ha start).1
+  have hLower := DecimalWidthGrowth.width_lower_bound
+    (rows q L start) (fullWidth q L start) t hAd
+  have hUpper := DecimalWidthGrowth.width_upper_bound
+    (rows q L start) (fullWidth q L start) t hAd
+  have hWidth := congrArg Prod.fst (iterPairs_time_add q L start t)
+  change fullWidth q L (start+t) =
+    (iterPairs (rows q L start) (fullWidth q L start) t).1 at hWidth
+  rw [← hWidth] at hLower hUpper
+  exact ⟨hLower, hUpper⟩
+
+/-- Every finite initial segment of a greatest actual profile orbit has
+the original scheduler's growth bounds, witnessed by one actual window. -/
+theorem profile_growth_count_bounds
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold ≤ t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)
+    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat) :
+    t ≤ 4 * profileGrowthCount c t + 4 ∧
+      2 * profileGrowthCount c t ≤ t + 3 := by
+  obtain ⟨n, hn, hRows, hSteps⟩ :=
+    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_common_window_witness
+      q L B threshold ha hLow c hc t 0 0
+  have hWindow : CommonWindow q L threshold profileSuccessor c t 0 n :=
+    fun j hj => (hRows j hj).2.2.2
+  have hDrift := common_window_width_drift q L threshold ha c t 0 n hWindow
+  have hBounds := original_window_width_bounds q L n t ha
+  omega
+
+theorem profile_growth_count_add (c : Candidate) (a b : Nat) :
+    profileGrowthCount c (a+b) =
+      profileGrowthCount c a +
+        profileGrowthCount (iterate profileSuccessor a c) b := by
+  induction b with
+  | zero => rfl
+  | succ b ih =>
+      change profileGrowthCount c (a+b) +
+          profileGrowth (iterate profileSuccessor (a+b) c) =
+        profileGrowthCount c a +
+          (profileGrowthCount (iterate profileSuccessor a c) b +
+            profileGrowth (iterate profileSuccessor b
+              (iterate profileSuccessor a c)))
+      rw [ih, iterate_add]
+      omega
+
+theorem profile_growth_count_period_mul
+    (c : Candidate) (p k : Nat)
+    (hReturn : iterate profileSuccessor p c = c) :
+    profileGrowthCount c (p*k) = k * profileGrowthCount c p := by
+  induction k with
+  | zero =>
+      simp only [Nat.mul_zero, profileGrowthCount, Nat.zero_mul]
+  | succ k ih =>
+      have hMul : p*(k+1) = p+p*k := by
+        rw [Nat.mul_add, Nat.mul_one]
+        omega
+      calc
+        profileGrowthCount c (p*(k+1)) =
+            profileGrowthCount c p + profileGrowthCount c (p*k) := by
+          rw [hMul, profile_growth_count_add, hReturn]
+        _ = profileGrowthCount c p + k * profileGrowthCount c p := by rw [ih]
+        _ = (k+1) * profileGrowthCount c p := by
+          rw [Nat.add_mul, Nat.one_mul]
+          omega
+
+/-- Returning the full Candidate returns its true-center list. The original
+width parity therefore returns, and the half-width drift is exactly g/2. -/
+theorem common_window_period_drift
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate) (p K n : Nat)
+    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)
+    (hReturn : iterate profileSuccessor p c = c) :
+    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧
+      profileGrowthCount c p % 2 = 0 ∧
+      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2 := by
+  have hDrift := common_window_width_drift q L threshold ha c p K n hWindow
+  have hStart : Realizes q L threshold c K n := by
+    simpa only [iterate, Nat.add_zero] using hWindow 0 (Nat.zero_le p)
+  have hEnd : Realizes q L threshold c K (n+p) := by
+    simpa only [hReturn] using hWindow p (Nat.le_refl p)
+  have hStartControl := hStart.1
+  have hEndControl := hEnd.1
+  change threshold+12 ≤ n ∧
+    (actualRuns q L n).map Prod.fst = c.1.1 ∧
+    centerWord (rows q L n) (fullWidth q L n) = c.1.2 at hStartControl
+  change threshold+12 ≤ n+p ∧
+    (actualRuns q L (n+p)).map Prod.fst = c.1.1 ∧
+    centerWord (rows q L (n+p)) (fullWidth q L (n+p)) = c.1.2 at hEndControl
+  have hCenter := hEndControl.2.2.trans hStartControl.2.2.symm
+  have hParity := congrArg List.length hCenter
+  simp only [center_length] at hParity
+  have hEven : profileGrowthCount c p % 2 = 0 := by omega
+  refine ⟨hDrift, hEven, ?_⟩
+  unfold halfWidth
+  omega
+
+/-- Five repetitions of the finite profile period absorb the scheduler's
+bounded endpoints. Every repetition is supplied through a finite actual
+common window; no complete-row recurrence or infinite witness is assumed. -/
+theorem profile_period_growth_constraints
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold ≤ t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0 < p)
+    (hReturn : iterate profileSuccessor p c = c) :
+    0 < profileGrowthCount c p ∧
+      profileGrowthCount c p % 2 = 0 ∧
+      2 * profileGrowthCount c p ≤ p ∧
+      p ≤ 4 * profileGrowthCount c p := by
+  have hLong := profile_growth_count_bounds q L B threshold ha hLow c hc (p*5)
+  have hCount := profile_growth_count_period_mul c p 5 hReturn
+  rw [hCount] at hLong
+  obtain ⟨n, hn, hRows, hSteps⟩ :=
+    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_common_window_witness
+      q L B threshold ha hLow c hc p 0 0
+  have hWindow : CommonWindow q L threshold profileSuccessor c p 0 n :=
+    fun j hj => (hRows j hj).2.2.2
+  have hEven := (common_window_period_drift
+    q L threshold ha c p 0 n hWindow hReturn).2.1
+  exact ⟨by omega, hEven, by omega, by omega⟩
+
+theorem profile_period_at_least_four
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold ≤ t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0 < p)
+    (hReturn : iterate profileSuccessor p c = c) :
+    4 ≤ p := by
+  have h := profile_period_growth_constraints q L B threshold ha hLow c hc p hp hReturn
+  omega
+
+/-- The entire inherited finite family and actual common-window conclusions
+are retained, with positive even period growth and n >= 4 added. -/
+theorem original_periodic_growth_family
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold ≤ t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :
+    ∃ n, ∃ points : Fin n → Candidate,
+      4 ≤ n ∧ 0 < n ∧
+      (∀ i j, points i = points j → i = j) ∧
+      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧
+      (∀ i, 0 < rank (points i)) ∧
+      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧
+      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧
+      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧
+      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧
+        iterate profileSuccessor p (points i) = points i ∧
+        0 < profileGrowthCount (points i) p ∧
+        profileGrowthCount (points i) p % 2 = 0 ∧
+        2 * profileGrowthCount (points i) p ≤ p ∧
+        p ≤ 4 * profileGrowthCount (points i) p) ∧
+      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t)) := by
+  obtain ⟨n, points, hn, hInjective, hRange, hPositive, hOutgoing,
+      hRestricted, hEdges, hPeriods, hWindows⟩ :=
+    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_periodic_common_window_family
+      q L B threshold ha hLow
+  let zero : Fin n := ⟨0, hn⟩
+  obtain ⟨p, hp, hpn, hReturn⟩ := hPeriods zero
+  have hGreatest : GreatestActual q L threshold (points zero) :=
+    (hRange (points zero)).mp ⟨zero, rfl⟩
+  have hFour := profile_period_at_least_four
+    q L B threshold ha hLow (points zero) hGreatest p hp hReturn
+  refine ⟨n, points, by omega, hn, hInjective, hRange, hPositive, hOutgoing,
+    hRestricted, hEdges, ?_, hWindows⟩
+  intro i
+  obtain ⟨p, hp, hpn, hReturn⟩ := hPeriods i
+  have hGreatest : GreatestActual q L threshold (points i) :=
+    (hRange (points i)).mp ⟨i, rfl⟩
+  have hGrowth := profile_period_growth_constraints
+    q L B threshold ha hLow (points i) hGreatest p hp hReturn
+  exact ⟨p, hp, hpn, hReturn, hGrowth⟩
+
+#print axioms realizes_final_carry
+#print axioms realizes_width_step
+#print axioms common_window_width_drift
+#print axioms original_window_width_bounds
+#print axioms profile_growth_count_bounds
+#print axioms profile_growth_count_add
+#print axioms profile_growth_count_period_mul
+#print axioms common_window_period_drift
+#print axioms profile_period_growth_constraints
+#print axioms profile_period_at_least_four
+#print axioms original_periodic_growth_family
+
+end N152CarrySeparation.CarrySwitchOriginalProfileGrowth

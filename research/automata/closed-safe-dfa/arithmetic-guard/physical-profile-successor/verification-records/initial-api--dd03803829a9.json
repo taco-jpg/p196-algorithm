@@ -1,0 +1,992 @@
+{
+  "schema": "P196_MEASURED_SOURCE_REPAIR_COMPLETE_TYPE_API_V1",
+  "status": "FRESH_MEASURED_REPAIR_SOURCE_ONLY_NOT_COMPILED",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalProfileGrowth",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+    "source": {
+      "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+      "bytes": 14446,
+      "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+    },
+    "full_source": "import P196.CarrySwitchOriginalPhysicalPeriodicity\nimport P196.CarrySwitchPhysicalWindows\n\n/-!\nAttach the existing original width scheduler to the SAME actual finite\nwindows of a full Candidate orbit. Growth is selected by the original\nterminal carry, including the true center. A profile return gives a\npositive even growth count and a half-width drift; it does not give\nrecurrence of the complete row. All greatest-profile conclusions retain\noriginal admissibility and the eventual low-switch bound.\nSOURCE_ONLY_NOT_COMPILED. No original provider is executed here.\n-/\nnamespace N152CarrySeparation.CarrySwitchOriginalProfileGrowth\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen PaperThreeRun\nopen Agent107.FoldedTransducer\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchPhysicalWindows\nopen N152CarrySeparation.CarrySwitchRunControl\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The original full-width increment determined by the pattern and true center. -/\ndef profileGrowth (c : Candidate) : Nat :=\n  if finalCarry c.1.1 c.1.2.head? = 0 then 0 else 1\n\n/-- The total original growth count along the supplied deterministic profile orbit. -/\ndef profileGrowthCount (c : Candidate) : Nat → Nat\n  | 0 => 0\n  | t+1 => profileGrowthCount c t +\n      profileGrowth (iterate profileSuccessor t c)\n\nprivate theorem center_head (q : Nat → Nat) (L : Nat) :\n    (centerWord q L).head? = inputCenter L q := by\n  by_cases he : L % 2 = 0\n  · simp [centerWord, inputCenter, he]\n  · simp [centerWord, inputCenter, he]\n\nprivate theorem center_length (q : Nat → Nat) (L : Nat) :\n    (centerWord q L).length = L % 2 := by\n  have hm : L % 2 < 2 := Nat.mod_lt L (by omega)\n  by_cases he : L % 2 = 0\n  · simp [centerWord, he]\n  · have ho : L % 2 = 1 := by omega\n    simp [centerWord, ho]\n\n/-- A realized full profile determines the actual terminal carry, not only\na numerical value or a contracted-core carry. -/\ntheorem realizes_final_carry\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head? := by\n  have hControl := hRealizes.1\n  change threshold+12 ≤ n ∧\n    (actualRuns q L n).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L n) (fullWidth q L n) = c.1.2 at hControl\n  have hRuns := reducedRuns_spec\n    (halfWord (rows q L n) (fullWidth q L n))\n  have hTerminal := original_terminal_control\n    (rows q L n) (fullWidth q L n)\n    (original_row_bounds q L ha n).1 (actualRuns q L n)\n    (reduced_positive _ hRuns.1) hRuns.2\n  have hCenter : inputCenter (fullWidth q L n) (rows q L n) =\n      c.1.2.head? :=\n    (center_head (rows q L n) (fullWidth q L n)).symm.trans\n      (congrArg List.head? hControl.2.2)\n  have hCarry := hTerminal.2.2.1\n  rw [hControl.2.1, hCenter] at hCarry\n  exact hCarry\n\ntheorem realizes_width_step\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c := by\n  have hCarry := realizes_final_carry q L threshold ha c K n hRealizes\n  change nextWidth (rows q L n) (fullWidth q L n) =\n    fullWidth q L n + profileGrowth c\n  by_cases hg : finalCarry c.1.1 c.1.2.head? = 0\n  · simp only [nextWidth, profileGrowth, hCarry, if_pos hg, Nat.add_zero]\n  · simp only [nextWidth, profileGrowth, hCarry, if_neg hg]\n\n/-- One supplied common window identifies every step with the same original\norbit, so its total profile growth is exactly the full-width change. -/\ntheorem common_window_width_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n) :\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t := by\n  revert hWindow\n  induction t with\n  | zero =>\n      intro _\n      rfl\n  | succ t ih =>\n      intro hWindow\n      have hPrior := ih (fun j hj =>\n        hWindow j (Nat.le_trans hj (Nat.le_succ t)))\n      have hStep := realizes_width_step q L threshold ha\n        (iterate profileSuccessor t c) K (n+t)\n        (hWindow t (Nat.le_succ t))\n      change fullWidth q L ((n+t)+1) =\n        fullWidth q L n +\n          (profileGrowthCount c t + profileGrowth (iterate profileSuccessor t c))\n      rw [hStep, hPrior]\n      omega\n\n/-- The existing original scheduler bounds apply at any actual start time.\nNo new carry scheduler or trajectory search is used. -/\ntheorem original_window_width_bounds\n    (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3 := by\n  have hAd := (original_row_bounds q L ha start).1\n  have hLower := DecimalWidthGrowth.width_lower_bound\n    (rows q L start) (fullWidth q L start) t hAd\n  have hUpper := DecimalWidthGrowth.width_upper_bound\n    (rows q L start) (fullWidth q L start) t hAd\n  have hWidth := congrArg Prod.fst (iterPairs_time_add q L start t)\n  change fullWidth q L (start+t) =\n    (iterPairs (rows q L start) (fullWidth q L start) t).1 at hWidth\n  rw [← hWidth] at hLower hUpper\n  exact ⟨hLower, hUpper⟩\n\n/-- Every finite initial segment of a greatest actual profile orbit has\nthe original scheduler's growth bounds, witnessed by one actual window. -/\ntheorem profile_growth_count_bounds\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat) :\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3 := by\n  obtain ⟨n, hn, hRows, hSteps⟩ :=\n    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_common_window_witness\n      q L B threshold ha hLow c hc t 0 0\n  have hWindow : CommonWindow q L threshold profileSuccessor c t 0 n :=\n    fun j hj => (hRows j hj).2.2.2\n  have hDrift := common_window_width_drift q L threshold ha c t 0 n hWindow\n  have hBounds := original_window_width_bounds q L n t ha\n  omega\n\ntheorem profile_growth_count_add (c : Candidate) (a b : Nat) :\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b := by\n  induction b with\n  | zero => rfl\n  | succ b ih =>\n      change profileGrowthCount c (a+b) +\n          profileGrowth (iterate profileSuccessor (a+b) c) =\n        profileGrowthCount c a +\n          (profileGrowthCount (iterate profileSuccessor a c) b +\n            profileGrowth (iterate profileSuccessor b\n              (iterate profileSuccessor a c)))\n      rw [ih, iterate_add]\n      omega\n\ntheorem profile_growth_count_period_mul\n    (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c) :\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p := by\n  induction k with\n  | zero =>\n      simp only [Nat.mul_zero, profileGrowthCount, Nat.zero_mul]\n  | succ k ih =>\n      have hMul : p*(k+1) = p+p*k := by\n        rw [Nat.mul_add, Nat.mul_one]\n        omega\n      calc\n        profileGrowthCount c (p*(k+1)) =\n            profileGrowthCount c p + profileGrowthCount c (p*k) := by\n          rw [hMul, profile_growth_count_add, hReturn]\n        _ = profileGrowthCount c p + k * profileGrowthCount c p := by rw [ih]\n        _ = (k+1) * profileGrowthCount c p := by\n          rw [Nat.add_mul, Nat.one_mul]\n          omega\n\n/-- Returning the full Candidate returns its true-center list. The original\nwidth parity therefore returns, and the half-width drift is exactly g/2. -/\ntheorem common_window_period_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c) :\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2 := by\n  have hDrift := common_window_width_drift q L threshold ha c p K n hWindow\n  have hStart : Realizes q L threshold c K n := by\n    simpa only [iterate, Nat.add_zero] using hWindow 0 (Nat.zero_le p)\n  have hEnd : Realizes q L threshold c K (n+p) := by\n    simpa only [hReturn] using hWindow p (Nat.le_refl p)\n  have hStartControl := hStart.1\n  have hEndControl := hEnd.1\n  change threshold+12 ≤ n ∧\n    (actualRuns q L n).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L n) (fullWidth q L n) = c.1.2 at hStartControl\n  change threshold+12 ≤ n+p ∧\n    (actualRuns q L (n+p)).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L (n+p)) (fullWidth q L (n+p)) = c.1.2 at hEndControl\n  have hCenter := hEndControl.2.2.trans hStartControl.2.2.symm\n  have hParity := congrArg List.length hCenter\n  simp only [center_length] at hParity\n  have hEven : profileGrowthCount c p % 2 = 0 := by omega\n  refine ⟨hDrift, hEven, ?_⟩\n  unfold halfWidth\n  omega\n\n/-- Five repetitions of the finite profile period absorb the scheduler's\nbounded endpoints. Every repetition is supplied through a finite actual\ncommon window; no complete-row recurrence or infinite witness is assumed. -/\ntheorem profile_period_growth_constraints\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p := by\n  have hLong := profile_growth_count_bounds q L B threshold ha hLow c hc (p*5)\n  have hCount := profile_growth_count_period_mul c p 5 hReturn\n  rw [hCount] at hLong\n  obtain ⟨n, hn, hRows, hSteps⟩ :=\n    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_common_window_witness\n      q L B threshold ha hLow c hc p 0 0\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 0 n :=\n    fun j hj => (hRows j hj).2.2.2\n  have hEven := (common_window_period_drift\n    q L threshold ha c p 0 n hWindow hReturn).2.1\n  exact ⟨by omega, hEven, by omega, by omega⟩\n\ntheorem profile_period_at_least_four\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    4 ≤ p := by\n  have h := profile_period_growth_constraints q L B threshold ha hLow c hc p hp hReturn\n  omega\n\n/-- The entire inherited finite family and actual common-window conclusions\nare retained, with positive even period growth and n >= 4 added. -/\ntheorem original_periodic_growth_family\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t)) := by\n  obtain ⟨n, points, hn, hInjective, hRange, hPositive, hOutgoing,\n      hRestricted, hEdges, hPeriods, hWindows⟩ :=\n    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_periodic_common_window_family\n      q L B threshold ha hLow\n  let zero : Fin n := ⟨0, hn⟩\n  obtain ⟨p, hp, hpn, hReturn⟩ := hPeriods zero\n  have hGreatest : GreatestActual q L threshold (points zero) :=\n    (hRange (points zero)).mp ⟨zero, rfl⟩\n  have hFour := profile_period_at_least_four\n    q L B threshold ha hLow (points zero) hGreatest p hp hReturn\n  refine ⟨n, points, by omega, hn, hInjective, hRange, hPositive, hOutgoing,\n    hRestricted, hEdges, ?_, hWindows⟩\n  intro i\n  obtain ⟨p, hp, hpn, hReturn⟩ := hPeriods i\n  have hGreatest : GreatestActual q L threshold (points i) :=\n    (hRange (points i)).mp ⟨i, rfl⟩\n  have hGrowth := profile_period_growth_constraints\n    q L B threshold ha hLow (points i) hGreatest p hp hReturn\n  exact ⟨p, hp, hpn, hReturn, hGrowth⟩\n\n#print axioms realizes_final_carry\n#print axioms realizes_width_step\n#print axioms common_window_width_drift\n#print axioms original_window_width_bounds\n#print axioms profile_growth_count_bounds\n#print axioms profile_growth_count_add\n#print axioms profile_growth_count_period_mul\n#print axioms common_window_period_drift\n#print axioms profile_period_growth_constraints\n#print axioms profile_period_at_least_four\n#print axioms original_periodic_growth_family\n\nend N152CarrySeparation.CarrySwitchOriginalProfileGrowth\n",
+    "driver": {
+      "name": "CarrySwitchOriginalProfileGrowthImportedAudit.lean",
+      "git_blob": "4d2d939c52310b16352b4bf20f481c085aa1f466",
+      "bytes": 7177,
+      "sha256": "b7225dcabff8f1a9c9b0637e6ebf3c05983bfacc7afee3c3b6f40fd9364d30ab"
+    }
+  },
+  "counts": {
+    "complete_declarations": 15,
+    "public_types": 13,
+    "private_proofs": 2,
+    "source_audits": 11,
+    "driver_audits": 11,
+    "changed_proof_bodies": 1,
+    "changed_lines": 2,
+    "qualified_current_parents": 44
+  },
+  "imports": [
+    "P196.CarrySwitchOriginalPhysicalPeriodicity",
+    "P196.CarrySwitchPhysicalWindows"
+  ],
+  "own_declarations": [
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "def",
+      "name": "profileGrowth",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowth",
+      "visibility": "public",
+      "source_start_utf16": 1589,
+      "source_end_utf16": 1683,
+      "full_header": "def profileGrowth (c : Candidate) : Nat",
+      "binders": "(c : Candidate)",
+      "return_type": "Nat",
+      "full_type": "∀ (c : Candidate),\n    Nat",
+      "full_declaration": "def profileGrowth (c : Candidate) : Nat :=\n  if finalCarry c.1.1 c.1.2.head? = 0 then 0 else 1",
+      "header_identity": {
+        "git_blob": "7eacb98fde9c99b6af602d8d354dec125f8f99cd",
+        "bytes": 39,
+        "sha256": "a03495fc84727a4ce80f3fd3b0c623365ff24be5032381cee78b255910704b9c"
+      },
+      "declaration_identity": {
+        "git_blob": "a2c139ff2e10a0df2fbc083894c059c8d37a2cf3",
+        "bytes": 94,
+        "sha256": "290653053eff82deb82e722e88d711b751bd2f2bffac9609f666b7e269791ce6"
+      },
+      "imported_example": "example : ∀ (c : Candidate),\n    Nat :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowth",
+      "driver_start_utf16": 936,
+      "driver_end_utf16": 1044,
+      "imported_example_identity": {
+        "git_blob": "2c030cca4e268b122bdcc71c2507776b473bed0d",
+        "bytes": 110,
+        "sha256": "9288b4147ef07ccdd4cbc7f675b2570afcfd48407cabbc504de29a4261f15e93"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "def",
+      "name": "profileGrowthCount",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowthCount",
+      "visibility": "public",
+      "source_start_utf16": 1772,
+      "source_end_utf16": 1920,
+      "full_header": "def profileGrowthCount (c : Candidate) : Nat → Nat",
+      "binders": "(c : Candidate)",
+      "return_type": "Nat → Nat",
+      "full_type": "∀ (c : Candidate),\n    Nat → Nat",
+      "full_declaration": "def profileGrowthCount (c : Candidate) : Nat → Nat\n  | 0 => 0\n  | t+1 => profileGrowthCount c t +\n      profileGrowth (iterate profileSuccessor t c)",
+      "header_identity": {
+        "git_blob": "6f15aaba096fe8674c3a5c5f298f59448e65f634",
+        "bytes": 52,
+        "sha256": "6fa4ae10363f16c63509825a05f5a12bde379f27cce18cd8ad91b473497a6d22"
+      },
+      "declaration_identity": {
+        "git_blob": "cc997ba4a434a60e2efb444833c08f5c966de75b",
+        "bytes": 150,
+        "sha256": "e6a97d93fe08fdb42a953f556233e6a5888a04a29f3065f5bc6ec772d366666a"
+      },
+      "imported_example": "example : ∀ (c : Candidate),\n    Nat → Nat :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowthCount",
+      "driver_start_utf16": 1046,
+      "driver_end_utf16": 1165,
+      "imported_example_identity": {
+        "git_blob": "0ffebf4f8b4b6243a6f3bf18e548fb50c316c27d",
+        "bytes": 123,
+        "sha256": "193e24469924e5ba6b4d73f3b0ea9fa5971ddae56e09e1778a32454cea59feb6"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "center_head",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.center_head",
+      "visibility": "private",
+      "source_start_utf16": 1922,
+      "source_end_utf16": 2132,
+      "full_header": "private theorem center_head (q : Nat → Nat) (L : Nat) :\n    (centerWord q L).head? = inputCenter L q",
+      "binders": "(q : Nat → Nat) (L : Nat)",
+      "return_type": "(centerWord q L).head? = inputCenter L q",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat),\n    (centerWord q L).head? = inputCenter L q",
+      "full_declaration": "private theorem center_head (q : Nat → Nat) (L : Nat) :\n    (centerWord q L).head? = inputCenter L q := by\n  by_cases he : L % 2 = 0\n  · simp [centerWord, inputCenter, he]\n  · simp [centerWord, inputCenter, he]",
+      "header_identity": {
+        "git_blob": "64b371abf5734dc6b60f9ef9fc6786e3276cdbf2",
+        "bytes": 102,
+        "sha256": "ac56e503f25dedb2e7dbc025dc354e5e13635521271b6352c4eb4b5cb495a788"
+      },
+      "declaration_identity": {
+        "git_blob": "66252798101caf3e852d84ff2d3b5a16b7a6f90c",
+        "bytes": 214,
+        "sha256": "cbbe11311af33971fc55dac0d4f65ca9641947fe03b8e32243c8186bad536706"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "center_length",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.center_length",
+      "visibility": "private",
+      "source_start_utf16": 2134,
+      "source_end_utf16": 2396,
+      "full_header": "private theorem center_length (q : Nat → Nat) (L : Nat) :\n    (centerWord q L).length = L % 2",
+      "binders": "(q : Nat → Nat) (L : Nat)",
+      "return_type": "(centerWord q L).length = L % 2",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat),\n    (centerWord q L).length = L % 2",
+      "full_declaration": "private theorem center_length (q : Nat → Nat) (L : Nat) :\n    (centerWord q L).length = L % 2 := by\n  have hm : L % 2 < 2 := Nat.mod_lt L (by omega)\n  by_cases he : L % 2 = 0\n  · simp [centerWord, he]\n  · have ho : L % 2 = 1 := by omega\n    simp [centerWord, ho]",
+      "header_identity": {
+        "git_blob": "88a55e6ccf0ce9c697a10e833e3949aa1cf5493e",
+        "bytes": 95,
+        "sha256": "95858ab07402ba1d5be5863457ebdca3a4da2d0edf2daac4910d6d7702c8529d"
+      },
+      "declaration_identity": {
+        "git_blob": "ed71a7cfb83fbc26eec27c28c5f2fd03c6c90ce4",
+        "bytes": 266,
+        "sha256": "13a410cbbb89cadc48b1e930da4b9fcabf36728265bb0825ea0932647e5564b4"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "realizes_final_carry",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry",
+      "visibility": "public",
+      "source_start_utf16": 2522,
+      "source_end_utf16": 3494,
+      "full_header": "theorem realizes_final_carry\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head?",
+      "binders": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n)",
+      "return_type": "carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head?",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head?",
+      "full_declaration": "theorem realizes_final_carry\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head? := by\n  have hControl := hRealizes.1\n  change threshold+12 ≤ n ∧\n    (actualRuns q L n).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L n) (fullWidth q L n) = c.1.2 at hControl\n  have hRuns := reducedRuns_spec\n    (halfWord (rows q L n) (fullWidth q L n))\n  have hTerminal := original_terminal_control\n    (rows q L n) (fullWidth q L n)\n    (original_row_bounds q L ha n).1 (actualRuns q L n)\n    (reduced_positive _ hRuns.1) hRuns.2\n  have hCenter : inputCenter (fullWidth q L n) (rows q L n) =\n      c.1.2.head? :=\n    (center_head (rows q L n) (fullWidth q L n)).symm.trans\n      (congrArg List.head? hControl.2.2)\n  have hCarry := hTerminal.2.2.1\n  rw [hControl.2.1, hCenter] at hCarry\n  exact hCarry",
+      "header_identity": {
+        "git_blob": "262fa19dae68e7e412fddb3d51042eca84a264d7",
+        "bytes": 269,
+        "sha256": "88332cdbc7cb03431a5bb51857a39f493839e86774d96b0d1187f31fe8b6b1eb"
+      },
+      "declaration_identity": {
+        "git_blob": "dc025b3ced798dee7e2af31dadbd80464f29320d",
+        "bytes": 980,
+        "sha256": "ade5f659c2a9af2adab254616fb227745bb8adae71f4377697427ffa97aa432e"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head? :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry",
+      "driver_start_utf16": 1167,
+      "driver_end_utf16": 1491,
+      "imported_example_identity": {
+        "git_blob": "70f048fd28a9ce85460a908e514be29fadbb47d2",
+        "bytes": 328,
+        "sha256": "724e981aee151008137ecf88a2176f78af9827c0b872cd81d2c0f0d783da5bbf"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "realizes_width_step",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step",
+      "visibility": "public",
+      "source_start_utf16": 3496,
+      "source_end_utf16": 4094,
+      "full_header": "theorem realizes_width_step\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c",
+      "binders": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n)",
+      "return_type": "fullWidth q L (n+1) = fullWidth q L n + profileGrowth c",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c",
+      "full_declaration": "theorem realizes_width_step\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c := by\n  have hCarry := realizes_final_carry q L threshold ha c K n hRealizes\n  change nextWidth (rows q L n) (fullWidth q L n) =\n    fullWidth q L n + profileGrowth c\n  by_cases hg : finalCarry c.1.1 c.1.2.head? = 0\n  · simp only [nextWidth, profileGrowth, hCarry, if_pos hg, Nat.add_zero]\n  · simp only [nextWidth, profileGrowth, hCarry, if_neg hg]",
+      "header_identity": {
+        "git_blob": "3c58a002a0ef0e5e7789790d9ca8813623447f48",
+        "bytes": 250,
+        "sha256": "9db573473917e4b16479dc94f62973640c7ac83d8f9942cc94ea6d8bdd7ac8d0"
+      },
+      "declaration_identity": {
+        "git_blob": "9693ad66cbe4c1b5ea4612f5d21aebb39f028a3c",
+        "bytes": 602,
+        "sha256": "6c22b1f90adada365d1171cda97f5951105e82fe1e032f94f0f593b913b73746"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step",
+      "driver_start_utf16": 1493,
+      "driver_end_utf16": 1798,
+      "imported_example_identity": {
+        "git_blob": "0417332d507c1ae9b142f91d73f3f5672cc1c2c4",
+        "bytes": 309,
+        "sha256": "135f5bc4ea140bfb1dc8316f7a32aee475eb36ec3d190cbe23f1cae756ba0e67"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "common_window_width_drift",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift",
+      "visibility": "public",
+      "source_start_utf16": 4244,
+      "source_end_utf16": 5057,
+      "full_header": "theorem common_window_width_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n) :\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t",
+      "binders": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n)",
+      "return_type": "fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n),\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t",
+      "full_declaration": "theorem common_window_width_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n) :\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t := by\n  revert hWindow\n  induction t with\n  | zero =>\n      intro _\n      rfl\n  | succ t ih =>\n      intro hWindow\n      have hPrior := ih (fun j hj =>\n        hWindow j (Nat.le_trans hj (Nat.le_succ t)))\n      have hStep := realizes_width_step q L threshold ha\n        (iterate profileSuccessor t c) K (n+t)\n        (hWindow t (Nat.le_succ t))\n      change fullWidth q L ((n+t)+1) =\n        fullWidth q L n +\n          (profileGrowthCount c t + profileGrowth (iterate profileSuccessor t c))\n      rw [hStep, hPrior]\n      omega",
+      "header_identity": {
+        "git_blob": "4fc3080dde101d5aedb38630a4b1fed538008ce3",
+        "bytes": 286,
+        "sha256": "414cc7388bc43219032b5c94730ec94dca68ad50d71ea419fa7cba5ce06e7c53"
+      },
+      "declaration_identity": {
+        "git_blob": "8cfb81434d7e3ea5fba95baac489cd09250b73bb",
+        "bytes": 815,
+        "sha256": "0487c46d343f3cedc0537131015ae4232639428717015d0fd0a6637479baa824"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n),\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift",
+      "driver_start_utf16": 1800,
+      "driver_end_utf16": 2141,
+      "imported_example_identity": {
+        "git_blob": "191d862708c12438a1713717d732959e815ec50f",
+        "bytes": 345,
+        "sha256": "2cb5aa90cea774eab874b3535d1b9d3dd1e64121d467b3bdf00cfcace63a3ffb"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "original_window_width_bounds",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds",
+      "visibility": "public",
+      "source_start_utf16": 5190,
+      "source_end_utf16": 5935,
+      "full_header": "theorem original_window_width_bounds\n    (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3",
+      "binders": "(q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q)",
+      "return_type": "t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3",
+      "full_type": "∀ (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q),\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3",
+      "full_declaration": "theorem original_window_width_bounds\n    (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3 := by\n  have hAd := (original_row_bounds q L ha start).1\n  have hLower := DecimalWidthGrowth.width_lower_bound\n    (rows q L start) (fullWidth q L start) t hAd\n  have hUpper := DecimalWidthGrowth.width_upper_bound\n    (rows q L start) (fullWidth q L start) t hAd\n  have hWidth := congrArg Prod.fst (iterPairs_time_add q L start t)\n  change fullWidth q L (start+t) =\n    (iterPairs (rows q L start) (fullWidth q L start) t).1 at hWidth\n  rw [← hWidth] at hLower hUpper\n  exact ⟨hLower, hUpper⟩",
+      "header_identity": {
+        "git_blob": "5c39cc6b71993a49219d79579f8f69d046e2c657",
+        "bytes": 260,
+        "sha256": "0b8c6c03d487291a502fb497707036996a3efa10ee569ef8d421f0b6a4a42df6"
+      },
+      "declaration_identity": {
+        "git_blob": "e9c6b58eb0d8a560eba0d9aef112cfd9cc5ba12c",
+        "bytes": 759,
+        "sha256": "6a66f6973bffa20d145db16e0064a8d4790703dc0968cc68206fcf54724cdf86"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q),\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds",
+      "driver_start_utf16": 2143,
+      "driver_end_utf16": 2452,
+      "imported_example_identity": {
+        "git_blob": "054f02e85cf2b6c922878f8287b93de9681e9c0a",
+        "bytes": 319,
+        "sha256": "a5a9a6184d3aa29d67b4423e8c8f29824f7f3963fc0a50c16a7db41f2b1c38cd"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "profile_growth_count_bounds",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds",
+      "visibility": "public",
+      "source_start_utf16": 6084,
+      "source_end_utf16": 6879,
+      "full_header": "theorem profile_growth_count_bounds\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat) :\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3",
+      "binders": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat)",
+      "return_type": "t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat),\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3",
+      "full_declaration": "theorem profile_growth_count_bounds\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat) :\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3 := by\n  obtain ⟨n, hn, hRows, hSteps⟩ :=\n    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_common_window_witness\n      q L B threshold ha hLow c hc t 0 0\n  have hWindow : CommonWindow q L threshold profileSuccessor c t 0 n :=\n    fun j hj => (hRows j hj).2.2.2\n  have hDrift := common_window_width_drift q L threshold ha c t 0 n hWindow\n  have hBounds := original_window_width_bounds q L n t ha\n  omega",
+      "header_identity": {
+        "git_blob": "4daf317d38fa5153f3ce687ca8c5f502231e3012",
+        "bytes": 386,
+        "sha256": "2a0089620f89dde251d95b3e3d060b1a813e1fd5d172223241f640a6f7b96af5"
+      },
+      "declaration_identity": {
+        "git_blob": "1a05f3b9e45f53997526240dada88aad5d7d6ac6",
+        "bytes": 815,
+        "sha256": "613df533bdc33a3091c742bf1ad1faa26e589430f6e436352a38a0c567df276e"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat),\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds",
+      "driver_start_utf16": 2454,
+      "driver_end_utf16": 2881,
+      "imported_example_identity": {
+        "git_blob": "2b1e5052b13d276dfa28c192b019062bbe51c0a5",
+        "bytes": 445,
+        "sha256": "54b1eb5e614e70bc9a52bfe078162416ad545e4c98fd6245e4ffcb1a548c24c6"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "profile_growth_count_add",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add",
+      "visibility": "public",
+      "source_start_utf16": 6881,
+      "source_end_utf16": 7466,
+      "full_header": "theorem profile_growth_count_add (c : Candidate) (a b : Nat) :\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b",
+      "binders": "(c : Candidate) (a b : Nat)",
+      "return_type": "profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b",
+      "full_type": "∀ (c : Candidate) (a b : Nat),\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b",
+      "full_declaration": "theorem profile_growth_count_add (c : Candidate) (a b : Nat) :\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b := by\n  induction b with\n  | zero => rfl\n  | succ b ih =>\n      change profileGrowthCount c (a+b) +\n          profileGrowth (iterate profileSuccessor (a+b) c) =\n        profileGrowthCount c a +\n          (profileGrowthCount (iterate profileSuccessor a c) b +\n            profileGrowth (iterate profileSuccessor b\n              (iterate profileSuccessor a c)))\n      rw [ih, iterate_add]\n      omega",
+      "header_identity": {
+        "git_blob": "a8f005ad1acc66b089ef3897fc88dac0f8b1f9a5",
+        "bytes": 186,
+        "sha256": "f06b90b76d2ea5a8e34bcf6cbdc26c2264a75da21323a7062d49c75572e1691a"
+      },
+      "declaration_identity": {
+        "git_blob": "584d3f163bb185ab2129f4bc4e53866dc8b2ee05",
+        "bytes": 585,
+        "sha256": "04af4e10ad76f6f29cd65871523bc443ed74736ceb8a9aa400ff1d4ab8dd1c4e"
+      },
+      "imported_example": "example : ∀ (c : Candidate) (a b : Nat),\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add",
+      "driver_start_utf16": 2883,
+      "driver_end_utf16": 3130,
+      "imported_example_identity": {
+        "git_blob": "f319bc06e8c342113b333837fde9b3a8df275ab5",
+        "bytes": 249,
+        "sha256": "c4b55c44e63bae646ba26ee21227bdb019e6aca41873c818043df325b1e7850a"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "profile_growth_count_period_mul",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul",
+      "visibility": "public",
+      "source_start_utf16": 7468,
+      "source_end_utf16": 8221,
+      "full_header": "theorem profile_growth_count_period_mul\n    (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c) :\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p",
+      "binders": "(c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c)",
+      "return_type": "profileGrowthCount c (p*k) = k * profileGrowthCount c p",
+      "full_type": "∀ (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c),\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p",
+      "full_declaration": "theorem profile_growth_count_period_mul\n    (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c) :\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p := by\n  induction k with\n  | zero =>\n      simp only [Nat.mul_zero, profileGrowthCount, Nat.zero_mul]\n  | succ k ih =>\n      have hMul : p*(k+1) = p+p*k := by\n        rw [Nat.mul_add, Nat.mul_one]\n        omega\n      calc\n        profileGrowthCount c (p*(k+1)) =\n            profileGrowthCount c p + profileGrowthCount c (p*k) := by\n          rw [hMul, profile_growth_count_add, hReturn]\n        _ = profileGrowthCount c p + k * profileGrowthCount c p := by rw [ih]\n        _ = (k+1) * profileGrowthCount c p := by\n          rw [Nat.add_mul, Nat.one_mul]\n          omega",
+      "header_identity": {
+        "git_blob": "71cae4cf2516396c4cdb3af0935097894eeaf5ab",
+        "bytes": 182,
+        "sha256": "e3471e487dd5f431f26eb432660de33e2099965ab7afbad907feacc86c98c19c"
+      },
+      "declaration_identity": {
+        "git_blob": "823895418722b31b89b1a9f7264307e148a97909",
+        "bytes": 753,
+        "sha256": "85bf5eceee6b8d8d0e27567f8fa8dc3e447062dab387981ec2024bc66a751ec1"
+      },
+      "imported_example": "example : ∀ (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c),\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul",
+      "driver_start_utf16": 3132,
+      "driver_end_utf16": 3371,
+      "imported_example_identity": {
+        "git_blob": "5e613c15d103074e4d5f3781fd61666820885504",
+        "bytes": 241,
+        "sha256": "1e1e85872e4f1aa8b3954c37956226d450f77c6ae3991283c40ccc40b9d4fc84"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "common_window_period_drift",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift",
+      "visibility": "public",
+      "source_start_utf16": 8375,
+      "source_end_utf16": 9764,
+      "full_header": "theorem common_window_period_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c) :\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2",
+      "binders": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c)",
+      "return_type": "fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2",
+      "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c),\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2",
+      "full_declaration": "theorem common_window_period_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c) :\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2 := by\n  have hDrift := common_window_width_drift q L threshold ha c p K n hWindow\n  have hStart : Realizes q L threshold c K n := by\n    simpa only [iterate, Nat.add_zero] using hWindow 0 (Nat.zero_le p)\n  have hEnd : Realizes q L threshold c K (n+p) := by\n    simpa only [hReturn] using hWindow p (Nat.le_refl p)\n  have hStartControl := hStart.1\n  have hEndControl := hEnd.1\n  change threshold+12 ≤ n ∧\n    (actualRuns q L n).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L n) (fullWidth q L n) = c.1.2 at hStartControl\n  change threshold+12 ≤ n+p ∧\n    (actualRuns q L (n+p)).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L (n+p)) (fullWidth q L (n+p)) = c.1.2 at hEndControl\n  have hCenter := hEndControl.2.2.trans hStartControl.2.2.symm\n  have hParity := congrArg List.length hCenter\n  simp only [center_length] at hParity\n  have hEven : profileGrowthCount c p % 2 = 0 := by omega\n  refine ⟨hDrift, hEven, ?_⟩\n  unfold halfWidth\n  omega",
+      "header_identity": {
+        "git_blob": "fc0c90bfabca21fe7c0eecfcce572205c29370c7",
+        "bytes": 454,
+        "sha256": "223d583d299d3cd0ed74c5a6864b3cb8dba254e643ebda8f7461080fcbe86fbb"
+      },
+      "declaration_identity": {
+        "git_blob": "df7a7c22dc7d9addcc40572661e8c3307ecbea9a",
+        "bytes": 1411,
+        "sha256": "c97e8ae0b311b478bfc3dce2a221d5911a453ee0392727257e9a95beff24c121"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c),\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift",
+      "driver_start_utf16": 3373,
+      "driver_end_utf16": 3878,
+      "imported_example_identity": {
+        "git_blob": "da0747da80133c5c65446464367a06b5e5af30a2",
+        "bytes": 513,
+        "sha256": "ebd87a6dd798aa49117e36b97c927c7b01f3889fd15183f84594908c68f14f2d"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "profile_period_growth_constraints",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints",
+      "visibility": "public",
+      "source_start_utf16": 9988,
+      "source_end_utf16": 11084,
+      "full_header": "theorem profile_period_growth_constraints\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p",
+      "binders": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c)",
+      "return_type": "0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p",
+      "full_declaration": "theorem profile_period_growth_constraints\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p := by\n  have hLong := profile_growth_count_bounds q L B threshold ha hLow c hc (p*5)\n  have hCount := profile_growth_count_period_mul c p 5 hReturn\n  rw [hCount] at hLong\n  obtain ⟨n, hn, hRows, hSteps⟩ :=\n    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_common_window_witness\n      q L B threshold ha hLow c hc p 0 0\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 0 n :=\n    fun j hj => (hRows j hj).2.2.2\n  have hEven := (common_window_period_drift\n    q L threshold ha c p 0 n hWindow hReturn).2.1\n  exact ⟨by omega, hEven, by omega, by omega⟩",
+      "header_identity": {
+        "git_blob": "9fe0ab174b46ab7fbac08648a6521829ebac7331",
+        "bytes": 528,
+        "sha256": "f4abe2cf8bda53590178766937471fd056574750d66f36bc091e3f5f4079c43a"
+      },
+      "declaration_identity": {
+        "git_blob": "a77e3f594ffab5c622b88696e02d925ba533e1f6",
+        "bytes": 1124,
+        "sha256": "fa5aee3df5d5670bc140281be93cf3e8486d70da6030c3ce668381c81d50aab2"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints",
+      "driver_start_utf16": 3880,
+      "driver_end_utf16": 4445,
+      "imported_example_identity": {
+        "git_blob": "85d85a10779da37ac7c3c52377138562a4613b99",
+        "bytes": 587,
+        "sha256": "a6cbe9283719ffa9a1c71365e08648ac5545728a99b674931781aaa8326f3808"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "profile_period_at_least_four",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four",
+      "visibility": "public",
+      "source_start_utf16": 11086,
+      "source_end_utf16": 11553,
+      "full_header": "theorem profile_period_at_least_four\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    4 ≤ p",
+      "binders": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c)",
+      "return_type": "4 ≤ p",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    4 ≤ p",
+      "full_declaration": "theorem profile_period_at_least_four\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    4 ≤ p := by\n  have h := profile_period_growth_constraints q L B threshold ha hLow c hc p hp hReturn\n  omega",
+      "header_identity": {
+        "git_blob": "9bc025696dbe91eda14305943b1d7aa5325e7912",
+        "bytes": 377,
+        "sha256": "46fdc84f1853dc4936e0c6ab10f66097ee8eef4af8d8fcc1576e5574a5592795"
+      },
+      "declaration_identity": {
+        "git_blob": "63dbaf0a9de312cef0e90164bd1a32a565b90682",
+        "bytes": 479,
+        "sha256": "70264012721942964ce53fffe46b4ff64693f615669ff5ba5e64996a8f4629d4"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    4 ≤ p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four",
+      "driver_start_utf16": 4447,
+      "driver_end_utf16": 4869,
+      "imported_example_identity": {
+        "git_blob": "af735e453ef8fef99212960250b177ace65e3d5b",
+        "bytes": 436,
+        "sha256": "dcb3269363206c92c28597b4f83e3ad6c6d64c76ab785b84b27f0ab468d921d7"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "name": "CarrySwitchOriginalProfileGrowth.lean",
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "kind": "theorem",
+      "name": "original_periodic_growth_family",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family",
+      "visibility": "public",
+      "source_start_utf16": 11699,
+      "source_end_utf16": 13695,
+      "full_header": "theorem original_periodic_growth_family\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t))",
+      "binders": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)",
+      "return_type": "∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t))",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B),\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t))",
+      "full_declaration": "theorem original_periodic_growth_family\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t)) := by\n  obtain ⟨n, points, hn, hInjective, hRange, hPositive, hOutgoing,\n      hRestricted, hEdges, hPeriods, hWindows⟩ :=\n    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_periodic_common_window_family\n      q L B threshold ha hLow\n  let zero : Fin n := ⟨0, hn⟩\n  obtain ⟨p, hp, hpn, hReturn⟩ := hPeriods zero\n  have hGreatest : GreatestActual q L threshold (points zero) :=\n    (hRange (points zero)).mp ⟨zero, rfl⟩\n  have hFour := profile_period_at_least_four\n    q L B threshold ha hLow (points zero) hGreatest p hp hReturn\n  refine ⟨n, points, by omega, hn, hInjective, hRange, hPositive, hOutgoing,\n    hRestricted, hEdges, ?_, hWindows⟩\n  intro i\n  obtain ⟨p, hp, hpn, hReturn⟩ := hPeriods i\n  have hGreatest : GreatestActual q L threshold (points i) :=\n    (hRange (points i)).mp ⟨i, rfl⟩\n  have hGrowth := profile_period_growth_constraints\n    q L B threshold ha hLow (points i) hGreatest p hp hReturn\n  exact ⟨p, hp, hpn, hReturn, hGrowth⟩",
+      "header_identity": {
+        "git_blob": "27aebdd52d6d767c446c9298db0149ed7dda952c",
+        "bytes": 1106,
+        "sha256": "1a424cb907ec7aedc4e6373d0ac3557e391b717a484b8e8844b6231422cc2d95"
+      },
+      "declaration_identity": {
+        "git_blob": "cbd42366eefc61cb2344508b9f25f623ae56af17",
+        "bytes": 2110,
+        "sha256": "aff07b819cad9d4b794d7214b09f6b9aae9e10a941b9e630d826a1c672e5e5c1"
+      },
+      "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B),\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t)) :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family",
+      "driver_start_utf16": 4871,
+      "driver_end_utf16": 5952,
+      "imported_example_identity": {
+        "git_blob": "480277fa6a8dda40a2cda58348d72925525197b0",
+        "bytes": 1165,
+        "sha256": "81ebf8bc73536d9b9eb97aaf9505ffa437d18bb0e33a4a3d7e59da7ac88cf49e"
+      }
+    }
+  ],
+  "public_type_order": [
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowth",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowthCount",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family"
+  ],
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four",
+    "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family"
+  ],
+  "full_type_packet": {
+    "name": "FULL_TYPES.json",
+    "git_blob": "50eafa369b6ce48d24345eec9972bae819dc2ab3",
+    "bytes": 25855,
+    "sha256": "512285d2183c333f0717db5bd5dd52073e0dd9f29d2dae41efae4f7ebedf703b"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "name": "CarrySwitchOriginalProfileGrowthImportedAudit.lean",
+      "git_blob": "4d2d939c52310b16352b4bf20f481c085aa1f466",
+      "bytes": 7177,
+      "sha256": "b7225dcabff8f1a9c9b0637e6ebf3c05983bfacc7afee3c3b6f40fd9364d30ab"
+    },
+    "full_source": "import P196.CarrySwitchOriginalProfileGrowth\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen PaperThreeRun\nopen Agent107.FoldedTransducer\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchPhysicalWindows\nopen N152CarrySeparation.CarrySwitchRunControl\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage\nopen N152CarrySeparation.CarrySwitchOriginalProfileGrowth\n\nset_option autoImplicit false\nset_option Elab.async false\n\nnoncomputable section\n\nexample : ∀ (c : Candidate),\n    Nat :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowth\n\nexample : ∀ (c : Candidate),\n    Nat → Nat :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowthCount\n\nexample : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head? :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry\n\nexample : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step\n\nexample : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n),\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift\n\nexample : ∀ (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q),\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds\n\nexample : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat),\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds\n\nexample : ∀ (c : Candidate) (a b : Nat),\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add\n\nexample : ∀ (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c),\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul\n\nexample : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c),\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift\n\nexample : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints\n\nexample : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    4 ≤ p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four\n\nexample : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B),\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t)) :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four\n#print axioms N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family\n\nend\n",
+    "noncomputable": true,
+    "executed": false,
+    "types": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowth",
+        "kind": "def",
+        "full_header": "def profileGrowth (c : Candidate) : Nat",
+        "full_type": "∀ (c : Candidate),\n    Nat",
+        "imported_example": "example : ∀ (c : Candidate),\n    Nat :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowth",
+        "source_start_utf16": 1589,
+        "source_end_utf16": 1683,
+        "driver_start_utf16": 936,
+        "driver_end_utf16": 1044,
+        "header_identity": {
+          "git_blob": "7eacb98fde9c99b6af602d8d354dec125f8f99cd",
+          "bytes": 39,
+          "sha256": "a03495fc84727a4ce80f3fd3b0c623365ff24be5032381cee78b255910704b9c"
+        },
+        "imported_example_identity": {
+          "git_blob": "2c030cca4e268b122bdcc71c2507776b473bed0d",
+          "bytes": 110,
+          "sha256": "9288b4147ef07ccdd4cbc7f675b2570afcfd48407cabbc504de29a4261f15e93"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowthCount",
+        "kind": "def",
+        "full_header": "def profileGrowthCount (c : Candidate) : Nat → Nat",
+        "full_type": "∀ (c : Candidate),\n    Nat → Nat",
+        "imported_example": "example : ∀ (c : Candidate),\n    Nat → Nat :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowthCount",
+        "source_start_utf16": 1772,
+        "source_end_utf16": 1920,
+        "driver_start_utf16": 1046,
+        "driver_end_utf16": 1165,
+        "header_identity": {
+          "git_blob": "6f15aaba096fe8674c3a5c5f298f59448e65f634",
+          "bytes": 52,
+          "sha256": "6fa4ae10363f16c63509825a05f5a12bde379f27cce18cd8ad91b473497a6d22"
+        },
+        "imported_example_identity": {
+          "git_blob": "0ffebf4f8b4b6243a6f3bf18e548fb50c316c27d",
+          "bytes": 123,
+          "sha256": "193e24469924e5ba6b4d73f3b0ea9fa5971ddae56e09e1778a32454cea59feb6"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry",
+        "kind": "theorem",
+        "full_header": "theorem realizes_final_carry\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head?",
+        "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head?",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    carry (rows q L n) (fullWidth q L n) =\n      finalCarry c.1.1 c.1.2.head? :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_final_carry",
+        "source_start_utf16": 2606,
+        "source_end_utf16": 3578,
+        "driver_start_utf16": 1167,
+        "driver_end_utf16": 1491,
+        "header_identity": {
+          "git_blob": "262fa19dae68e7e412fddb3d51042eca84a264d7",
+          "bytes": 269,
+          "sha256": "88332cdbc7cb03431a5bb51857a39f493839e86774d96b0d1187f31fe8b6b1eb"
+        },
+        "imported_example_identity": {
+          "git_blob": "70f048fd28a9ce85460a908e514be29fadbb47d2",
+          "bytes": 328,
+          "sha256": "724e981aee151008137ecf88a2176f78af9827c0b872cd81d2c0f0d783da5bbf"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step",
+        "kind": "theorem",
+        "full_header": "theorem realizes_width_step\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n) :\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c",
+        "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (hRealizes : Realizes q L threshold c K n),\n    fullWidth q L (n+1) = fullWidth q L n + profileGrowth c :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.realizes_width_step",
+        "source_start_utf16": 3580,
+        "source_end_utf16": 4178,
+        "driver_start_utf16": 1493,
+        "driver_end_utf16": 1798,
+        "header_identity": {
+          "git_blob": "3c58a002a0ef0e5e7789790d9ca8813623447f48",
+          "bytes": 250,
+          "sha256": "9db573473917e4b16479dc94f62973640c7ac83d8f9942cc94ea6d8bdd7ac8d0"
+        },
+        "imported_example_identity": {
+          "git_blob": "0417332d507c1ae9b142f91d73f3f5672cc1c2c4",
+          "bytes": 309,
+          "sha256": "135f5bc4ea140bfb1dc8316f7a32aee475eb36ec3d190cbe23f1cae756ba0e67"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift",
+        "kind": "theorem",
+        "full_header": "theorem common_window_width_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n) :\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t",
+        "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n),\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n),\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift",
+        "source_start_utf16": 4328,
+        "source_end_utf16": 5141,
+        "driver_start_utf16": 1800,
+        "driver_end_utf16": 2141,
+        "header_identity": {
+          "git_blob": "4fc3080dde101d5aedb38630a4b1fed538008ce3",
+          "bytes": 286,
+          "sha256": "414cc7388bc43219032b5c94730ec94dca68ad50d71ea419fa7cba5ce06e7c53"
+        },
+        "imported_example_identity": {
+          "git_blob": "191d862708c12438a1713717d732959e815ec50f",
+          "bytes": 345,
+          "sha256": "2cb5aa90cea774eab874b3535d1b9d3dd1e64121d467b3bdf00cfcace63a3ffb"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds",
+        "kind": "theorem",
+        "full_header": "theorem original_window_width_bounds\n    (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3",
+        "full_type": "∀ (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q),\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q),\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds",
+        "source_start_utf16": 5274,
+        "source_end_utf16": 6019,
+        "driver_start_utf16": 2143,
+        "driver_end_utf16": 2452,
+        "header_identity": {
+          "git_blob": "5c39cc6b71993a49219d79579f8f69d046e2c657",
+          "bytes": 260,
+          "sha256": "0b8c6c03d487291a502fb497707036996a3efa10ee569ef8d421f0b6a4a42df6"
+        },
+        "imported_example_identity": {
+          "git_blob": "054f02e85cf2b6c922878f8287b93de9681e9c0a",
+          "bytes": 319,
+          "sha256": "a5a9a6184d3aa29d67b4423e8c8f29824f7f3963fc0a50c16a7db41f2b1c38cd"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds",
+        "kind": "theorem",
+        "full_header": "theorem profile_growth_count_bounds\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat) :\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3",
+        "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat),\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) (t : Nat),\n    t ≤ 4 * profileGrowthCount c t + 4 ∧\n      2 * profileGrowthCount c t ≤ t + 3 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_bounds",
+        "source_start_utf16": 6168,
+        "source_end_utf16": 6963,
+        "driver_start_utf16": 2454,
+        "driver_end_utf16": 2881,
+        "header_identity": {
+          "git_blob": "4daf317d38fa5153f3ce687ca8c5f502231e3012",
+          "bytes": 386,
+          "sha256": "2a0089620f89dde251d95b3e3d060b1a813e1fd5d172223241f640a6f7b96af5"
+        },
+        "imported_example_identity": {
+          "git_blob": "2b1e5052b13d276dfa28c192b019062bbe51c0a5",
+          "bytes": 445,
+          "sha256": "54b1eb5e614e70bc9a52bfe078162416ad545e4c98fd6245e4ffcb1a548c24c6"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add",
+        "kind": "theorem",
+        "full_header": "theorem profile_growth_count_add (c : Candidate) (a b : Nat) :\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b",
+        "full_type": "∀ (c : Candidate) (a b : Nat),\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b",
+        "imported_example": "example : ∀ (c : Candidate) (a b : Nat),\n    profileGrowthCount c (a+b) =\n      profileGrowthCount c a +\n        profileGrowthCount (iterate profileSuccessor a c) b :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_add",
+        "source_start_utf16": 6965,
+        "source_end_utf16": 7550,
+        "driver_start_utf16": 2883,
+        "driver_end_utf16": 3130,
+        "header_identity": {
+          "git_blob": "a8f005ad1acc66b089ef3897fc88dac0f8b1f9a5",
+          "bytes": 186,
+          "sha256": "f06b90b76d2ea5a8e34bcf6cbdc26c2264a75da21323a7062d49c75572e1691a"
+        },
+        "imported_example_identity": {
+          "git_blob": "f319bc06e8c342113b333837fde9b3a8df275ab5",
+          "bytes": 249,
+          "sha256": "c4b55c44e63bae646ba26ee21227bdb019e6aca41873c818043df325b1e7850a"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul",
+        "kind": "theorem",
+        "full_header": "theorem profile_growth_count_period_mul\n    (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c) :\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p",
+        "full_type": "∀ (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c),\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p",
+        "imported_example": "example : ∀ (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c),\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul",
+        "source_start_utf16": 7552,
+        "source_end_utf16": 8305,
+        "driver_start_utf16": 3132,
+        "driver_end_utf16": 3371,
+        "header_identity": {
+          "git_blob": "71cae4cf2516396c4cdb3af0935097894eeaf5ab",
+          "bytes": 182,
+          "sha256": "e3471e487dd5f431f26eb432660de33e2099965ab7afbad907feacc86c98c19c"
+        },
+        "imported_example_identity": {
+          "git_blob": "5e613c15d103074e4d5f3781fd61666820885504",
+          "bytes": 241,
+          "sha256": "1e1e85872e4f1aa8b3954c37956226d450f77c6ae3991283c40ccc40b9d4fc84"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift",
+        "kind": "theorem",
+        "full_header": "theorem common_window_period_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c) :\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2",
+        "full_type": "∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c),\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c),\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2 :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift",
+        "source_start_utf16": 8459,
+        "source_end_utf16": 9848,
+        "driver_start_utf16": 3373,
+        "driver_end_utf16": 3878,
+        "header_identity": {
+          "git_blob": "fc0c90bfabca21fe7c0eecfcce572205c29370c7",
+          "bytes": 454,
+          "sha256": "223d583d299d3cd0ed74c5a6864b3cb8dba254e643ebda8f7461080fcbe86fbb"
+        },
+        "imported_example_identity": {
+          "git_blob": "da0747da80133c5c65446464367a06b5e5af30a2",
+          "bytes": 513,
+          "sha256": "ebd87a6dd798aa49117e36b97c927c7b01f3889fd15183f84594908c68f14f2d"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints",
+        "kind": "theorem",
+        "full_header": "theorem profile_period_growth_constraints\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p",
+        "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    0 < profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      2 * profileGrowthCount c p ≤ p ∧\n      p ≤ 4 * profileGrowthCount c p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_growth_constraints",
+        "source_start_utf16": 10072,
+        "source_end_utf16": 11168,
+        "driver_start_utf16": 3880,
+        "driver_end_utf16": 4445,
+        "header_identity": {
+          "git_blob": "9fe0ab174b46ab7fbac08648a6521829ebac7331",
+          "bytes": 528,
+          "sha256": "f4abe2cf8bda53590178766937471fd056574750d66f36bc091e3f5f4079c43a"
+        },
+        "imported_example_identity": {
+          "git_blob": "85d85a10779da37ac7c3c52377138562a4613b99",
+          "bytes": 587,
+          "sha256": "a6cbe9283719ffa9a1c71365e08648ac5545728a99b674931781aaa8326f3808"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four",
+        "kind": "theorem",
+        "full_header": "theorem profile_period_at_least_four\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c) :\n    4 ≤ p",
+        "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    4 ≤ p",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0 < p)\n    (hReturn : iterate profileSuccessor p c = c),\n    4 ≤ p :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_period_at_least_four",
+        "source_start_utf16": 11170,
+        "source_end_utf16": 11637,
+        "driver_start_utf16": 4447,
+        "driver_end_utf16": 4869,
+        "header_identity": {
+          "git_blob": "9bc025696dbe91eda14305943b1d7aa5325e7912",
+          "bytes": 377,
+          "sha256": "46fdc84f1853dc4936e0c6ab10f66097ee8eef4af8d8fcc1576e5574a5592795"
+        },
+        "imported_example_identity": {
+          "git_blob": "af735e453ef8fef99212960250b177ace65e3d5b",
+          "bytes": 436,
+          "sha256": "dcb3269363206c92c28597b4f83e3ad6c6d64c76ab785b84b27f0ab468d921d7"
+        }
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family",
+        "kind": "theorem",
+        "full_header": "theorem original_periodic_growth_family\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t))",
+        "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B),\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t))",
+        "imported_example": "example : ∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B),\n    ∃ n, ∃ points : Fin n → Candidate,\n      4 ≤ n ∧ 0 < n ∧\n      (∀ i j, points i = points j → i = j) ∧\n      (∀ c, (∃ i, points i = c) ↔ GreatestActual q L threshold c) ∧\n      (∀ i, 0 < rank (points i)) ∧\n      (∀ i, ∃ j, profileSuccessor (points i) = points j) ∧\n      (∀ i j, profileSuccessor (points i) = profileSuccessor (points j) → i = j) ∧\n      (∀ i, ActualEdge q L threshold (points i) (profileSuccessor (points i))) ∧\n      (∀ i, ∃ p, 0 < p ∧ p ≤ n ∧\n        iterate profileSuccessor p (points i) = points i ∧\n        0 < profileGrowthCount (points i) p ∧\n        profileGrowthCount (points i) p % 2 = 0 ∧\n        2 * profileGrowthCount (points i) p ≤ p ∧\n        p ≤ 4 * profileGrowthCount (points i) p) ∧\n      (∀ i t, Live (CommonWindow q L threshold profileSuccessor (points i) t)) :=\n  N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_periodic_growth_family",
+        "source_start_utf16": 11783,
+        "source_end_utf16": 13779,
+        "driver_start_utf16": 4871,
+        "driver_end_utf16": 5952,
+        "header_identity": {
+          "git_blob": "27aebdd52d6d767c446c9298db0149ed7dda952c",
+          "bytes": 1106,
+          "sha256": "1a424cb907ec7aedc4e6373d0ac3557e391b717a484b8e8844b6231422cc2d95"
+        },
+        "imported_example_identity": {
+          "git_blob": "480277fa6a8dda40a2cda58348d72925525197b0",
+          "bytes": 1165,
+          "sha256": "81ebf8bc73536d9b9eb97aaf9505ffa437d18bb0e33a4a3d7e59da7ac88cf49e"
+        }
+      }
+    ]
+  },
+  "direct_defining_contracts": {
+    "inherited_complete_API": {
+      "git_blob": "93946e54006d3b9acc0730f3182ddb2d65dc53a0",
+      "bytes": 295247,
+      "sha256": "87dc5b285efed4875af8d14c199280f8189d33f63e5dc01c7c6e6d4080f5ce8a"
+    },
+    "path": [
+      "direct_defining_contracts"
+    ],
+    "contract_count": 41,
+    "status": "INHERITED_COMPLETE_PUBLIC_CONTRACTS_UNCHANGED_BY_THIS_PRIVATE_PROOF_REPAIR",
+    "current_qualified_dependency_closure": {
+      "git_blob": "642663f8ac79758c8e7b7b93832336f5d6d65d64",
+      "bytes": 39718,
+      "sha256": "f4ca6b9e034bc912eede3be477356b61b0b811eda92ddb72b9ab81f7f5776926"
+    }
+  },
+  "complete_source_closure": {
+    "document": {
+      "git_blob": "642663f8ac79758c8e7b7b93832336f5d6d65d64",
+      "bytes": 39718,
+      "sha256": "f4ca6b9e034bc912eede3be477356b61b0b811eda92ddb72b9ab81f7f5776926"
+    },
+    "modules_path": [
+      "modules"
+    ],
+    "topological_order_path": [
+      "topological_order"
+    ]
+  },
+  "measured_original30": {
+    "adoption": {
+      "git_blob": "9e88f3b45ee895799b7a754704903a4db3cda52e",
+      "bytes": 23866,
+      "sha256": "41c8fa2be339a3584fbf8e487045995c3098080ab7af73308dd40c4d236d4c8b"
+    },
+    "stdout": {
+      "git_blob": "dc00e6b4fc005ce04c339d2714689f50914ed8a9",
+      "bytes": 1947,
+      "sha256": "2ebfd67a37701b29811d483a15983d636be3850c70b32795cf6a7ddcaabc3379"
+    },
+    "receipt": {
+      "git_blob": "91e23f9eba43decea487444e39dcdb27e2e0cefe",
+      "bytes": 979,
+      "sha256": "0c4413ab85a323c82f399f594adca941a4dba67339ddcff12ca8726cf0deb7d6"
+    },
+    "rejected_source": {
+      "git_blob": "0821711dc7040ad96c04af19f5391e5a4a4f709f",
+      "bytes": 14530,
+      "sha256": "45a5576fd5cc6a0a352f96e339d300b2bd7660935efbd0be11e30fe250c4a42a"
+    }
+  },
+  "complete_inverse": {
+    "git_blob": "ca057401110cea411d745bd6c3458b21dabc4932",
+    "bytes": 31012,
+    "sha256": "3c7c84a0f4a6571491cb7ce6e442497b6aecd79f1cc97f16ef227744f3887145"
+  },
+  "unchanged_public_headers": true,
+  "unchanged_driver": true,
+  "unchanged_audit_order": true,
+  "qualification": "Only center_length proof reduction changes. Both source0/source1 imports now have actual30 source-and-type admission;44 selected current dependency objects are available. No native result is claimed for this fresh source.",
+  "execution": {
+    "source": 0,
+    "driver": 0,
+    "provider": 0,
+    "original_endpoint": 0
+  }
+}

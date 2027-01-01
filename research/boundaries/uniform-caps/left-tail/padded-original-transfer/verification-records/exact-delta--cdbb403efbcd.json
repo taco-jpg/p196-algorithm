@@ -1,0 +1,194 @@
+{
+  "adapted_complete_texts": [
+    {
+      "after": "def upload_package(label, paths):\n    global NETWORK_BLOCKED\n    network_allowed()\n    if len(ARTIFACT_HISTORY) >= 15:\n        raise RuntimeError(\"Finite fifteen controller artifacts exhausted; one separate fallback is reserved\")\n    package, package_id = package_files(label, paths)\n    private = ROOT / \"transport_private\"\n    private.mkdir(exist_ok=True)\n    out_path, err_path = private / (label + \".out\"), private / (label + \".err\")\n    output_path = private / (label + \".outputs\")\n    output_path.touch(mode=0o600, exist_ok=False)\n    name = \"ffba-head13-earlier-rows-first-entry-continuation-repair01-artifact-only-\" + RUN + \"-\" + label\n    env = transport_environment()\n    env.update({\n        \"INPUT_NAME\": name, \"INPUT_PATH\": str(package),\n        \"INPUT_IF-NO-FILES-FOUND\": \"error\", \"INPUT_OVERWRITE\": \"false\",\n        \"INPUT_COMPRESSION-LEVEL\": \"0\", \"INPUT_INCLUDE-HIDDEN-FILES\": \"false\",\n        \"INPUT_RETENTION-DAYS\": str(M[\"preservation\"][\"retention_days\"]),\n        \"GITHUB_OUTPUT\": str(output_path),\n    })\n    start = time.monotonic()\n    timeout = False\n    with out_path.open(\"xb\") as out, err_path.open(\"xb\") as err:\n        network_allowed()\n        process = subprocess.Popen([os.environ[\"FFBA_NODE_BINARY\"], str(UPLOADER)],\n            cwd=ROOT, env=env, stdout=out, stderr=err, start_new_session=True)\n        try:\n            code = process.wait(timeout=M[\"preservation\"][\"transport_seconds\"])\n        except subprocess.TimeoutExpired:\n            timeout = True\n            os.killpg(process.pid, signal.SIGKILL)\n            code = process.wait(timeout=30)\n\n\n    logs = {}\n    network_log = \"\"\n    for stream, path in ((\"stdout\", out_path), (\"stderr\", err_path)):\n        raw = path.read_bytes()\n        cleaned, count = redact_transport(raw.decode(errors=\"replace\"))\n        network_log += cleaned + \"\\n\"\n        public_path = EVIDENCE / \"transport\" / (label + \".\" + stream + \".txt\")\n        public_path.parent.mkdir(parents=True, exist_ok=True)\n        public_path.write_text(cleaned)\n        public_frame(\"transport/\" + label + \".\" + stream + \".txt\", cleaned.encode())\n        logs[stream] = {\"original_identity\": ident(raw), \"published_identity\": file_identity(public_path),\n                        \"redactions\": count, \"published_path\": str(public_path.relative_to(EVIDENCE))}\n        path.unlink()\n    transport = {\"label\": label, \"artifact_name\": name, \"package\": package_id,\n                 \"exit_code\": code, \"wall_timeout\": timeout,\n                 \"elapsed_seconds\": time.monotonic() - start, \"logs\": logs}\n    write_json(\"transport/\" + label + \".json\", transport)\n    print(\"FFBA_TRANSPORT_RESULT \" + json.dumps(transport, sort_keys=True), flush=True)\n    if re.search(r\"\\b(?:HTTP|status|error|response)\\b[^\\n]*\\b(?:401|403|429)\\b|rate limit exceeded|secondary rate limit\", network_log, re.I):\n        NETWORK_BLOCKED = {\"transport\": \"official_uploader\", \"label\": label,\n                           \"status\": \"OBSERVED_AUTH_OR_RATE_BLOCK_NO_RETRY\", \"observed_at\": time.time()}\n        write_json(\"network_backoff.json\", NETWORK_BLOCKED)\n        raise RuntimeError(\"Uploader authorization/rate block; no further network publication\")\n    if code != 0 or timeout:\n        raise RuntimeError(\"Evidence upload failed; source entries remain consumed\")\n    outputs = parse_action_outputs(output_path)\n    output_path.unlink()\n    if not re.fullmatch(r\"[0-9]+\", outputs.get(\"artifact-id\", \"\")):\n        raise RuntimeError(\"Uploader did not return an artifact id\")\n    digest = outputs.get(\"artifact-digest\", \"\")\n    if not re.fullmatch(r\"[0-9a-f]{64}\", digest):\n        raise RuntimeError(\"Uploader did not return an exact outer-archive digest\")\n    write_json(\"artifact_upload_outputs/\" + label + \".json\", {\n        \"artifact_id\": int(outputs[\"artifact-id\"]), \"artifact_name\": name,\n        \"outer_archive_sha256\": digest, \"run\": RUN, \"head\": HEAD,\n        \"official_upload_exit_code\": code, \"package\": package_id,\n        \"metadata_status\": \"NOT_YET_OBSERVED\", \"upload_retries\": 0})\n    metadata = uploaded_artifact_metadata(outputs[\"artifact-id\"], label)\n    if metadata[\"expired\"] or metadata[\"name\"] != name or metadata.get(\"digest\") != \"sha256:\" + digest:\n        raise RuntimeError(\"Uploaded artifact metadata mismatch\")\n    run = metadata[\"workflow_run\"]\n    if str(run[\"id\"]) != RUN or run[\"head_sha\"] != HEAD:\n        raise RuntimeError(\"Uploaded artifact belongs to a different run/head\")\n    result = {\"artifact_id\": metadata[\"id\"], \"artifact_name\": name,\n              \"run\": RUN, \"head\": HEAD, \"outer_archive\": {\n                  \"bytes\": metadata[\"size_in_bytes\"], \"sha256\": digest},\n              \"package\": package_id, \"package_member\": package.name,\n              \"transport\": transport, \"immutable_overwrite\": False}\n    ARTIFACT_HISTORY.append(result)\n    write_json(\"artifacts/\" + label + \".json\", result)\n    print(\"FFBA_IMMUTABLE_ARTIFACT \" + json.dumps(result, sort_keys=True), flush=True)\n    return result\n\n\n",
+      "before": "def upload_package(label, paths):\n    global NETWORK_BLOCKED\n    network_allowed()\n    if len(ARTIFACT_HISTORY) >= 15:\n        raise RuntimeError(\"Finite fifteen controller artifacts exhausted; one separate fallback is reserved\")\n    package, package_id = package_files(label, paths)\n    private = ROOT / \"transport_private\"\n    private.mkdir(exist_ok=True)\n    out_path, err_path = private / (label + \".out\"), private / (label + \".err\")\n    output_path = private / (label + \".outputs\")\n    output_path.touch(mode=0o600, exist_ok=False)\n    name = \"ffba-head13-earlier-rows-first-entry-continuation-artifact-only-\" + RUN + \"-\" + label\n    env = transport_environment()\n    env.update({\n        \"INPUT_NAME\": name, \"INPUT_PATH\": str(package),\n        \"INPUT_IF-NO-FILES-FOUND\": \"error\", \"INPUT_OVERWRITE\": \"false\",\n        \"INPUT_COMPRESSION-LEVEL\": \"0\", \"INPUT_INCLUDE-HIDDEN-FILES\": \"false\",\n        \"INPUT_RETENTION-DAYS\": str(M[\"preservation\"][\"retention_days\"]),\n        \"GITHUB_OUTPUT\": str(output_path),\n    })\n    start = time.monotonic()\n    timeout = False\n    with out_path.open(\"xb\") as out, err_path.open(\"xb\") as err:\n        network_allowed()\n        process = subprocess.Popen([os.environ[\"FFBA_NODE_BINARY\"], str(UPLOADER)],\n            cwd=ROOT, env=env, stdout=out, stderr=err, start_new_session=True)\n        try:\n            code = process.wait(timeout=M[\"preservation\"][\"transport_seconds\"])\n        except subprocess.TimeoutExpired:\n            timeout = True\n            os.killpg(process.pid, signal.SIGKILL)\n            code = process.wait(timeout=30)\n\n\n    logs = {}\n    network_log = \"\"\n    for stream, path in ((\"stdout\", out_path), (\"stderr\", err_path)):\n        raw = path.read_bytes()\n        cleaned, count = redact_transport(raw.decode(errors=\"replace\"))\n        network_log += cleaned + \"\\n\"\n        public_path = EVIDENCE / \"transport\" / (label + \".\" + stream + \".txt\")\n        public_path.parent.mkdir(parents=True, exist_ok=True)\n        public_path.write_text(cleaned)\n        public_frame(\"transport/\" + label + \".\" + stream + \".txt\", cleaned.encode())\n        logs[stream] = {\"original_identity\": ident(raw), \"published_identity\": file_identity(public_path),\n                        \"redactions\": count, \"published_path\": str(public_path.relative_to(EVIDENCE))}\n        path.unlink()\n    transport = {\"label\": label, \"artifact_name\": name, \"package\": package_id,\n                 \"exit_code\": code, \"wall_timeout\": timeout,\n                 \"elapsed_seconds\": time.monotonic() - start, \"logs\": logs}\n    write_json(\"transport/\" + label + \".json\", transport)\n    print(\"FFBA_TRANSPORT_RESULT \" + json.dumps(transport, sort_keys=True), flush=True)\n    if re.search(r\"\\b(?:HTTP|status|error|response)\\b[^\\n]*\\b(?:401|403|429)\\b|rate limit exceeded|secondary rate limit\", network_log, re.I):\n        NETWORK_BLOCKED = {\"transport\": \"official_uploader\", \"label\": label,\n                           \"status\": \"OBSERVED_AUTH_OR_RATE_BLOCK_NO_RETRY\", \"observed_at\": time.time()}\n        write_json(\"network_backoff.json\", NETWORK_BLOCKED)\n        raise RuntimeError(\"Uploader authorization/rate block; no further network publication\")\n    if code != 0 or timeout:\n        raise RuntimeError(\"Evidence upload failed; source entries remain consumed\")\n    outputs = parse_action_outputs(output_path)\n    output_path.unlink()\n    if not re.fullmatch(r\"[0-9]+\", outputs.get(\"artifact-id\", \"\")):\n        raise RuntimeError(\"Uploader did not return an artifact id\")\n    digest = outputs.get(\"artifact-digest\", \"\")\n    if not re.fullmatch(r\"[0-9a-f]{64}\", digest):\n        raise RuntimeError(\"Uploader did not return an exact outer-archive digest\")\n    write_json(\"artifact_upload_outputs/\" + label + \".json\", {\n        \"artifact_id\": int(outputs[\"artifact-id\"]), \"artifact_name\": name,\n        \"outer_archive_sha256\": digest, \"run\": RUN, \"head\": HEAD,\n        \"official_upload_exit_code\": code, \"package\": package_id,\n        \"metadata_status\": \"NOT_YET_OBSERVED\", \"upload_retries\": 0})\n    metadata = uploaded_artifact_metadata(outputs[\"artifact-id\"], label)\n    if metadata[\"expired\"] or metadata[\"name\"] != name or metadata.get(\"digest\") != \"sha256:\" + digest:\n        raise RuntimeError(\"Uploaded artifact metadata mismatch\")\n    run = metadata[\"workflow_run\"]\n    if str(run[\"id\"]) != RUN or run[\"head_sha\"] != HEAD:\n        raise RuntimeError(\"Uploaded artifact belongs to a different run/head\")\n    result = {\"artifact_id\": metadata[\"id\"], \"artifact_name\": name,\n              \"run\": RUN, \"head\": HEAD, \"outer_archive\": {\n                  \"bytes\": metadata[\"size_in_bytes\"], \"sha256\": digest},\n              \"package\": package_id, \"package_member\": package.name,\n              \"transport\": transport, \"immutable_overwrite\": False}\n    ARTIFACT_HISTORY.append(result)\n    write_json(\"artifacts/\" + label + \".json\", result)\n    print(\"FFBA_IMMUTABLE_ARTIFACT \" + json.dumps(result, sort_keys=True), flush=True)\n    return result\n\n\n",
+      "name": "upload_package"
+    }
+  ],
+  "adapted_declarations": [
+    "upload_package"
+  ],
+  "base": {
+    "bytes": 320605,
+    "git_blob": "df832715ce4d3e9b95ced2344f82712bb317f92b",
+    "sha256": "492df5f04d6d6bce7a4a9cc39c0f4e3a7da260c13b19a2e412c03c588af8a2ca"
+  },
+  "declaration_count": 80,
+  "exact_forward": true,
+  "exact_inverse": true,
+  "failed_route": {
+    "Root_reported_current_claims_created": 0,
+    "attempt": 1,
+    "endpoint_reacquisition": 0,
+    "exception": "Manifest is not the exact frozen authorization",
+    "head": "c383c746d8cd136fa579953180d20cd852383d43",
+    "job_id": 164366503371,
+    "log": {
+      "bytes": 36877,
+      "git_blob": "28309848618c739646321c169156ecfc114501ec",
+      "sha256": "d49523de2c6b44545f2e75ea56c04c2b889aa252b8932f45d549305d6fe22f1c"
+    },
+    "manifest": {
+      "bytes": 88750,
+      "git_blob": "d125ae2332009c0c585faf8500b572cee6495e9a",
+      "sha256": "201c694cc6723f15135792cd045e7f93a727c1ce3784c8b56ff56cac4fb4c1dc"
+    },
+    "run_id": "53079774854",
+    "selected_Popen_observed": 0,
+    "stage": "READ_ONLY_PREFLIGHT"
+  },
+  "guard_code_unchanged": true,
+  "new_declarations": [],
+  "provider_catalog": {
+    "bytes": 403563,
+    "git_blob": "76010ad4f6b36ff6d5b855c00edfd337981d83f9",
+    "sha256": "398f14e75dd65219ae71c3536242aabb4767e92d37f7d0c01f1f6760cbe5b9e1"
+  },
+  "qualification": "Only namespace constants and artifact naming change. Every native, authority, copy-only custody, denial, budget and strict manifest-status predicate remains byte-identical. The new route is inert until Root's exact freeze, separate static stage and ACTIVATE-only child.",
+  "rejected_status": "ROOT_FROZEN_INACTIVE_REQUIRES_EXACT_ACTIVATE_ONLY_CHILD",
+  "required_frozen_status": "ROOT_FROZEN_FOR_ONE_EXECUTION",
+  "schema": "FFBA_ISOLATED12D_STATUS_NAMESPACE_REPAIR01_EXACT_DELTA_V1",
+  "selected": {
+    "bytes": 320641,
+    "git_blob": "d39dec0f4417878a7cd6c8bb1ad43b1e4f7078e8",
+    "sha256": "ad00cce4ce8810e6a214067b5d419f3ca7e136282e9f31ddab150a8ce9ee5acb"
+  },
+  "source_catalog": {
+    "bytes": 38276,
+    "git_blob": "b1b20659c393a9e880ef3fb3ba54a0c678ab11e4",
+    "sha256": "0eb60578df5ff52c0060723150e262bae2495db967509850f722bd5526ad2961"
+  },
+  "source_identity": {
+    "bytes": 14952,
+    "git_blob": "12d241d49009082da68ddba379f77fc3619f8815",
+    "sha256": "d29afc755c4e280db3ffa967503d3efa3b54a98bc56152ab75710340e17495bb"
+  },
+  "span_count": 4,
+  "spans": [
+    {
+      "after": "PREFIX = \"research/checkpoints/ffba-left-tail-verified52/root361-head13-earlier-rows-first-entry-continuation-repair01-artifact-only\"",
+      "before": "PREFIX = \"research/checkpoints/ffba-left-tail-verified52/root361-head13-earlier-rows-first-entry-continuation-artifact-only\"",
+      "label": "distinct inert static prefix",
+      "offset_utf16_at_step": 949,
+      "offset_utf8_at_step": 949,
+      "sequence": 1
+    },
+    {
+      "after": "ROOT = Path(os.environ[\"RUNNER_TEMP\"]) / (\"ffba-head13-earlier-rows-first-entry-continuation-repair01-artifact-only-\" + RUN)",
+      "before": "ROOT = Path(os.environ[\"RUNNER_TEMP\"]) / (\"ffba-head13-earlier-rows-first-entry-continuation-artifact-only-\" + RUN)",
+      "label": "distinct local evidence directory",
+      "offset_utf16_at_step": 1200,
+      "offset_utf8_at_step": 1200,
+      "sequence": 2
+    },
+    {
+      "after": "CLAIM_MARKER = \"FFBA_HEAD13_EARLIER_ROWS_FIRST_ENTRY_CONTINUATION_REPAIR01_ARTIFACT_ONLY_HOSTED_RESERVED\"",
+      "before": "CLAIM_MARKER = \"FFBA_HEAD13_EARLIER_ROWS_FIRST_ENTRY_CONTINUATION_ARTIFACT_ONLY_HOSTED_RESERVED\"",
+      "label": "distinct Root owner reservation marker",
+      "offset_utf16_at_step": 1639,
+      "offset_utf8_at_step": 1639,
+      "sequence": 3
+    },
+    {
+      "after": "name = \"ffba-head13-earlier-rows-first-entry-continuation-repair01-artifact-only-\" + RUN + \"-\" + label",
+      "before": "name = \"ffba-head13-earlier-rows-first-entry-continuation-artifact-only-\" + RUN + \"-\" + label",
+      "label": "distinct artifact namespace",
+      "offset_utf16_at_step": 214454,
+      "offset_utf8_at_step": 214454,
+      "sequence": 4
+    }
+  ],
+  "status": "INACTIVE_MEASURED_FREEZE_STATUS_ROUTE_CORRECTION_NO_SOURCE_ENTRY",
+  "unchanged_budget": {
+    "bytes": 31966,
+    "git_blob": "e31193a6fa764c35e26b6ff7c64d013d30f265fd",
+    "sha256": "010f587538e9981fde12f37932a9e6ec6abf8ddbbd46ef20be71905607725bee"
+  },
+  "unchanged_declarations": [
+    "ident",
+    "checked",
+    "write_json",
+    "blob",
+    "module_path",
+    "limit_child",
+    "required_run",
+    "literal_strings",
+    "audit_output",
+    "NoRedirect",
+    "download_public",
+    "run_process",
+    "assert_runtime_integrity",
+    "setup_runtime",
+    "request_stop",
+    "live_claim",
+    "pinned_json",
+    "file_identity",
+    "check_file",
+    "clean_environment",
+    "install_provider",
+    "assert_provider_integrity",
+    "download_exact_donor",
+    "unique_zip_member",
+    "identity_fields_match",
+    "validate_old_audit",
+    "original_compile_payload",
+    "validate_copied_original_dependency_plan",
+    "validate_copied_continuation_origin",
+    "validate_root_file_owned_entry",
+    "validate_repair3_owned_entry",
+    "validate_repair6_owned_entry",
+    "validate_next5_owned_entry",
+    "validate_owned_receipt",
+    "hydrate_providers",
+    "build_imported_audit",
+    "EntryBudgetReached",
+    "configure_deadline",
+    "require_entry_budget",
+    "preflight",
+    "redact_transport",
+    "public_exception",
+    "transport_environment",
+    "parse_action_outputs",
+    "setup_uploader",
+    "package_files",
+    "uploaded_artifact_metadata",
+    "network_allowed",
+    "current_summary",
+    "preserve_compile_stage",
+    "preserve_final_stage",
+    "audit_bridge_probe",
+    "preserve_initial_context",
+    "capture_emitted_object",
+    "current_entry_path",
+    "validate_zero_entry_evidence",
+    "read_original_zero_entry_authority",
+    "assert_continuation_paths_absent",
+    "revalidate_continuation_before_process",
+    "check_target",
+    "record_unentered",
+    "finish_unentered",
+    "run_cohort",
+    "collect_incomplete_target",
+    "final_evidence_artifact",
+    "HttpWallDeadline",
+    "public_frame",
+    "emit_target_evidence",
+    "observe_http_failure",
+    "api",
+    "read_only_diagnostic_preflight",
+    "direct_dependency_plan",
+    "resolve_direct_dependencies",
+    "root_binding_expected",
+    "root_file_creation_authority",
+    "read_root_binding",
+    "await_root_bindings",
+    "reserve_original",
+    "main"
+  ],
+  "zero_entry_continuation_policy": {
+    "bytes": 24345,
+    "git_blob": "565986b1d1fe78d23779d219b0743fa187ad1047",
+    "sha256": "2bc79f831f06e575a2d52ed9f453e0b792b1d1cd8a624f9fc8132cc684e35a61"
+  }
+}

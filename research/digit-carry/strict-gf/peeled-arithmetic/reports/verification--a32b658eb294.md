@@ -1,0 +1,3 @@
+# Independent verification
+
+Reviewed the exact decimal reversal/complement derivation and four-phase table in README. The signed B′ guard is a genuine sufficient construction: if the width-range guard holds forever, every pair of original reverse-add steps has leading/trailing 9/8 and then 1/7, ensuring nonpalindromicity. Independently checked the algebra and exact original BigInt arithmetic for 14,400 representative phase/width inputs (10,520 satisfying the immediate guard); all passed. This numerical check complements the explicit algebra and does not establish the all-time guard for any finite seed. No inference of Lychrel existence, and no Lean kernel claim for this text derivation.
