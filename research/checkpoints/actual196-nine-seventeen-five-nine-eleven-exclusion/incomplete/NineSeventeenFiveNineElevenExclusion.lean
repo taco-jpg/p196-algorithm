@@ -169,7 +169,8 @@ theorem actual_nine_seventeen_five_nine_eleven_impossible
     (can : Canonical (orbit 196 t) d L)
     (word : wordPrefix (columnSum d L) 5=[9,17,5,9,11]) : False := by
   have six : 6≤L := by
-    by_contra narrow
+    apply Classical.byContradiction
+    intro narrow
     have first : columnSum d L 0=9 :=
       congrArg (fun xs : List Nat => xs.getD 0 0) word
     have last : columnSum d L 4=11 :=
@@ -185,7 +186,8 @@ theorem actual_nine_seventeen_five_nine_eleven_impossible
   change nextWidth qE K=L at widthE
   have imageE := (fourThirteenOld[image_five] qE K L d room columnsE).trans word
   have zeroE : DecimalDigits.carry qE K=0 := by
-    by_contra nonzero
+    apply Classical.byContradiction
+    intro nonzero
     have modeBound := DecimalDigits.carry_bounded qE K adE.2.2.1 K (by omega)
     have one : DecimalDigits.carry qE K=1 := by omega
     have width : K+1=L := by simpa [nextWidth,one] using widthE
@@ -204,7 +206,8 @@ theorem actual_nine_seventeen_five_nine_eleven_impossible
   change nextWidth qF H=K at widthF
   have imageF := (fourThirteenOld[image_five] qF H K e (by omega) columnsF).trans wordE
   have zeroF : DecimalDigits.carry qF H=0 := by
-    by_contra nonzero
+    apply Classical.byContradiction
+    intro nonzero
     have modeBound := DecimalDigits.carry_bounded qF H adF.2.2.1 H (by omega)
     have one : DecimalDigits.carry qF H=1 := by omega
     have width : H+1=K := by simpa [nextWidth,one] using widthF
