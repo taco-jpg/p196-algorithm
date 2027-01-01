@@ -136,6 +136,7 @@ private theorem phase32_twelve_two_cell_factor
 
 abbrev TwelvePreimageTail
     (a c : Nat) (T U : List Nat) (b : Nat) (K : List Nat) : Prop :=
+  let _ := a;
   ∃ x S u L,
     T=x::S ∧ bounded S ∧ S≠[] ∧
     x/10=c ∧
