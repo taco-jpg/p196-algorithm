@@ -380,7 +380,8 @@ class CompactAccountingIntegrationTests(unittest.TestCase):
             (case.repo / A.CSV_PATH).read_bytes(), case.fields, A.MAP)[0], len(current_map))
         view = case.reader()
         for path in A.OUTPUTS:
-            self.assertEqual(view.read_before(path), case.originals[path])
+            old = A.S.LEGACY_PATH if path == A.S.SOURCE_PATH else path
+            self.assertEqual(view.read_before(old), case.originals[old])
         for path in A.OUTPUTS[1:]:
             self.assertEqual((case.repo / path).read_bytes(), generated[path])
         for path in A.LIVE:
