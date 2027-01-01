@@ -903,3 +903,14 @@ def inspect(name, value, rows, *, root, validator_role=None):
         return result
     import audit_fixed127_manifests as extension
     return extension.inspect(name, value, rows, root=root, validator_role=validator_role)
+
+
+# Exact fixed179 roles precede older shared-schema dispatch; all earlier code stays literal.
+_fixed127_chain_inspect = inspect
+
+
+def inspect(name, value, rows, *, root, validator_role=None):
+    import audit_fixed179_manifests as extension
+    if extension.claims(name, value, validator_role):
+        return extension.inspect(name, value, rows, root=root, validator_role=validator_role)
+    return _fixed127_chain_inspect(name, value, rows, root=root, validator_role=validator_role)
