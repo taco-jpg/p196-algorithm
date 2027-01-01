@@ -1,6 +1,6 @@
 # Single-stock supplied periodic certificate
 
-Status: SOURCE_ONLY_NATIVE_PENDING. Exact current source 894942c5f9ea1b1f3ff02193b0a26c592f685983; complete six-type driver 611664b4f2fa0632bb78c672af1b9b8b72e941d0.
+Status: SOURCE_ONLY_NATIVE_PENDING. Exact current source 894942c5f9ea1b1f3ff02193b0a26c592f685983; complete six-type driver 993969ad8bd6b637d65f8e1ad126a966db5355f5.
 
 ## New mathematical reduction
 
@@ -27,3 +27,18 @@ All38 project contracts are sliced from18 complete defining sources. The depende
 The general arbitrary-rank endpoint was added after the initial five-theorem source; complete before/after history is cb906c9803b4f56f04a4e21c5414d42bcf6007d9. All five initial statements/bodies and private helpers are literal. Author metadata normalization handles the inherited Finite196 declaration record's module omission 和 start_utf16/end_utf16 aliases explicitly; no supplier source changed.
 
 Only pure JavaScript identity, declaration, type, graph, inverse 和 qualification checks were run. No Lean elaboration, imported-type driver, compiler, proof replay, original endpoint, archive acquisition, provider restoration, activation or ref action occurred.
+
+## Distinct-review driver and metadata corrections
+
+Semantic found that the six prior driver examples introduced explicit local parameters while their right sides were bare fully qualified theorem functions. The current driver states each complete expected type with `example : ∀ ... , conclusion := theorem`. All six source theorem headers and proof bodies remain exact; source894942 is unchanged. Whole driver inverse d00f5e09178c0ee4a3ba9b1351526a337abd4b6c preserves old611664 and all six replacement regions. This is a static review finding, not a native failure. The original checks remain historical; a bounded current driver/type/closure join verifies the successor.
+
+The official List.length_eq_zero abbreviation's header extractor had stopped at the deprecated attribute's internal assignment. Its current metadata header includes the full attribute and abbreviation name; the exact full declaration and complete official source remain literal. No supplier or theorem source changed.
+
+
+## Exact preventive cast-one correction
+
+The source successor ffbdd33a4b855a07e794764a81054798649f6a90 adds only Int.natCast_one before Int.one_mul in the two period endpoint simplifications. The exact official Lean v4.19.0 protected theorem is retained with its whole source. All eleven declaration headers, six public types/examples/audits, corrected driver 993969ad8bd6b637d65f8e1ad126a966db5355f5 and nine other declaration bodies are literal. The Nat-only default-zero helper has no Int.ofNat-zero target. This is the same elaboration class measured in the separate FinitePeriod and Finite196 subjects; this SingleStock source has never entered native. The complete two-site inverse is 5998c224c6217008abd06ac23756c4d3bb009c84.
+
+The Finite196 dependency now uses the exact fresh cc511f34db793b9a9c7511bb2b26c1f7bc37f574 source through inverse 5e761857023f87579fc596672dc1280730f35067. Historical provider/API/peer scopes are retained explicitly; no new admission is inferred.
+
+The fresh Finite196 API a77ed188fe8e30df00a247bfab4fe1ed1972cda6 and complete distinct source/type peer 270af3c8195458994e6e43f0779855f77773170d now close the current source-owner binding. The prior f481 source/API/peer remain historical. This does not assert native success for the repaired cc511 source.
