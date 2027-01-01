@@ -1,0 +1,137 @@
+import P196.Foundations.LychrelDigitSums
+
+/- Candidate source, NOT kernel-checked in this runtime.
+   Copy to a suitable Lean module and replay with Lean 4.19.0.
+   No declaration here asserts decimal Lychrel existence. -/
+namespace ActiveCutRecoding
+open DecimalDigits FoldedDecimal
+
+def X (q : Nat → Nat) (L i : Nat) : Int :=
+  (q i : Int) - 10 * (carry q (i+1) : Int) + (carry q (L-i) : Int)
+
+def Y (q : Nat → Nat) (L i : Nat) : Int :=
+  (q i : Int) - 10 * (carry q (L-i) : Int) + (carry q (i+1) : Int)
+
+theorem growth_recode_interior (q : Nat → Nat) (L i : Nat)
+    (hi0 : 0 < i) (hi : i < L)
+    (hs : ∀ j, j < L → q j = q (L-1-j))
+    (hc : carry q L = 1) :
+    (nextColumns q L i : Int) = X q L i + Y q L (i-1) := by
+  have h := next_column_overflow_interior q L i hi0 hi hs hc
+  have h1 : i-1+1=i := by omega
+  have h2 : L-(i-1)=L-i+1 := by omega
+  unfold X Y
+  rw [h1,h2]
+  omega
+
+theorem growth_recode_outer (q : Nat → Nat) (L : Nat)
+    (hL : 0 < L) (hc : carry q L = 1) :
+    (nextColumns q L 0 : Int) = X q L 0 := by
+  have h := next_column_overflow_outer q L hL hc
+  simp [X,hc]
+  omega
+
+theorem local_F (q r : Nat → Nat) (L i : Nat)
+    (hi : i < L)
+    (hq : ∀ j, j < L → q j = q (L-1-j))
+    (hr : ∀ j, j < L → r j = r (L-1-j))
+    (hq0 : carry q L=0) (hr0 : carry r L=0)
+    (ha : carry q (i+1)=carry r (i+1))
+    (hb : carry q (L-i)=carry r (L-i))
+    (hc : carry q i=carry r i)
+    (hd : carry q (L-1-i)=carry r (L-1-i)) :
+    (nextColumns q L i : Int) - (nextColumns r L i : Int) =
+      2 * ((q i : Int) - (r i : Int)) := by
+  have h1 := next_column_no_overflow q L i hi hq hq0
+  have h2 := next_column_no_overflow r L i hi hr hr0
+  rw [←ha,←hb,←hc,←hd] at h2
+  omega
+
+theorem local_G (q r : Nat → Nat) (L i : Nat)
+    (hi0 : 0 < i) (hi : i < L)
+    (hq : ∀ j, j < L → q j = q (L-1-j))
+    (hr : ∀ j, j < L → r j = r (L-1-j))
+    (hq1 : carry q L=1) (hr1 : carry r L=1)
+    (ha : carry q (i+1)=carry r (i+1))
+    (hb : carry q (L-i+1)=carry r (L-i+1))
+    (hc : carry q i=carry r i)
+    (hd : carry q (L-i)=carry r (L-i)) :
+    (nextColumns q L i : Int) - (nextColumns r L i : Int) =
+      ((q i : Int) - (r i : Int)) +
+      ((q (i-1) : Int) - (r (i-1) : Int)) := by
+  have h1 := next_column_overflow_interior q L i hi0 hi hq hq1
+  have h2 := next_column_overflow_interior r L i hi0 hi hr hr1
+  rw [←ha,←hb,←hc,←hd] at h2
+  omega
+
+/-- True means growth; false means width preservation. -/
+def gainFactor (g : Nat → Bool) : Nat → Int
+  | 0 => 1
+  | t+1 => if g t then gainFactor g t else 2 * gainFactor g t
+
+/-- Only the moving triangular strip needs identical carry contributions.
+    No assertion of equal carries elsewhere, or of globally equal lower
+    words, is made. -/
+theorem local_triangle (d : Nat → Nat → Int) (g : Nat → Bool)
+    (a T : Nat)
+    (hzero : ∀ j, a ≤ j → j < a+T → d 0 j=0)
+    (hstep : ∀ t j, t < T → a+t+1 ≤ j → j ≤ a+T →
+      d (t+1) j = if g t then d t j+d t (j-1) else 2*d t j) :
+    ∀ t, t ≤ T →
+      (∀ j, a+t ≤ j → j < a+T → d t j=0) ∧
+      d t (a+T)=gainFactor g t * d 0 (a+T) := by
+  intro t
+  induction t with
+  | zero =>
+    intro _
+    constructor
+    · intro j hj hj'
+      exact hzero j (by omega) hj'
+    · simp [gainFactor]
+  | succ t ih =>
+    intro ht
+    obtain ⟨hz,hm⟩ := ih (by omega)
+    constructor
+    · intro j hj hj'
+      have h1 := hz j (by omega) hj'
+      have h2 := hz (j-1) (by omega) (by omega)
+      have hh := hstep t j (by omega) (by omega) (by omega)
+      cases hcal : g t <;> simpa [hcal,h1,h2] using hh
+    · have hh := hstep t (a+T) (by omega) (by omega) (by omega)
+      have hp := hz (a+T-1) (by omega) (by omega)
+      cases hcal : g t with
+      | false =>
+        simpa [hcal,hm,gainFactor,Int.mul_assoc] using hh
+      | true =>
+        simpa [hcal,hm,hp,gainFactor] using hh
+
+/-- Once the gain factor reaches 32, a bounded physical column cannot
+    conceal a nonzero initial difference. -/
+theorem local_triangle_obstruction
+    (d : Nat → Nat → Int) (g : Nat → Bool) (a T : Nat)
+    (hzero : ∀ j, a ≤ j → j < a+T → d 0 j=0)
+    (hstep : ∀ t j, t < T → a+t+1 ≤ j → j ≤ a+T →
+      d (t+1) j = if g t then d t j+d t (j-1) else 2*d t j)
+    (hgain : 32 ≤ gainFactor g T)
+    (hbound : -18 ≤ d T (a+T) ∧ d T (a+T) ≤ 18) :
+    d 0 (a+T)=0 := by
+  have h := (local_triangle d g a T hzero hstep T (by omega)).2
+  by_contra hn
+  have hs : d 0 (a+T) ≤ -1 ∨ 1 ≤ d 0 (a+T) := by omega
+  rcases hs with hs|hs
+  · have hp := Int.mul_le_mul_of_nonneg_left hs
+        (by omega : 0 ≤ gainFactor g T)
+    simp only [Int.mul_neg,Int.mul_one] at hp
+    omega
+  · have hp := Int.mul_le_mul_of_nonneg_left hs
+        (by omega : 0 ≤ gainFactor g T)
+    simp only [Int.mul_one] at hp
+    omega
+
+#print axioms growth_recode_interior
+#print axioms growth_recode_outer
+#print axioms local_F
+#print axioms local_G
+#print axioms local_triangle
+#print axioms local_triangle_obstruction
+end ActiveCutRecoding
