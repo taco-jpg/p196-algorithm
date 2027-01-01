@@ -1,4 +1,4 @@
-"""Unselected real-Git fixtures for the exact proposed 121874-path boundary.
+"""Unselected real-Git fixtures for the exact proposed 124129-path boundary.
 
 Run only with separately reviewed CLI/publisher afterimages. This file changes
 no production limit. No network, publication, native compiler, original source
@@ -15,7 +15,7 @@ import public_manifest_binding_cli as CLI
 import publish_public_outputs as P
 
 LEGACY_COUNT = 120000
-SELECTED_COUNT = 121874
+SELECTED_COUNT = 124129
 EXCESS_COUNT = SELECTED_COUNT + 1
 EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 

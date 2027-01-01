@@ -634,6 +634,27 @@ def selected_origin_metadata(raw, context, unowned, current, read_current, B, L)
                  "Exact54 canonical request digest")
         need(L.canonical(L.ident(L.canonical(requests))) == L.canonical(identity),
              "Exact54 whole canonical request identity")
+    elif type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact75-origins.v1":
+        need(type(profile) is dict and set(profile) == {
+            "schema", "request_count", "request_identity"}
+             and profile["schema"] == "p196.public-manifest.exact75-origins.v1"
+             and type(profile["request_count"]) is int
+             and profile["request_count"] == 75,
+             "Exact75 optional origin profile")
+        need(type(requests) is list and len(requests) == 75,
+             "Exact75 complete optional origin request domain")
+        identity = profile["request_identity"]
+        need(type(identity) is dict and set(identity) == {"bytes", "git_blob", "sha256"}
+             and type(identity["bytes"]) is int
+             and 0 < identity["bytes"] <= MAX_MANIFEST_BYTES,
+             "Exact75 bounded canonical request identity")
+        for field, length in (("git_blob", 40), ("sha256", 64)):
+            digest = identity[field]
+            need(type(digest) is str and len(digest) == length
+                 and all(c in "0123456789abcdef" for c in digest),
+                 "Exact75 canonical request digest")
+        need(L.canonical(L.ident(L.canonical(requests))) == L.canonical(identity),
+             "Exact75 whole canonical request identity")
     else:
         need(type(profile) is dict and set(profile) == {
             "schema", "request_count", "request_identity"}
@@ -716,6 +737,8 @@ def selected_origin_metadata(raw, context, unowned, current, read_current, B, L)
         need(L.ident(body) == request["identity"], "Whole origin bytes and SHA256")
         origin = request["post_baseline_origin"]
         if type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact54-origins.v1":
+            origin = {field: origin[field] for field in sorted(origin)}
+        elif type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact75-origins.v1":
             origin = {field: origin[field] for field in sorted(origin)}
         result[path] = {
             "bytes": request["identity"]["bytes"], "sha256": request["identity"]["sha256"],

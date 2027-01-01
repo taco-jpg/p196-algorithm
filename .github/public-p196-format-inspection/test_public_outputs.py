@@ -903,7 +903,7 @@ class Cases(unittest.TestCase):
         with canonical_publication_fixture(self.f) as f:
             self.assertEqual(P.BLOB_CAP,100663296)
             self.assertEqual(P.S.PHYSICAL_LIMIT,P.BLOB_CAP)
-            self.assertEqual(P.MAX_PATHS,121874)
+            self.assertEqual(P.MAX_PATHS,124129)
             self.assertEqual(f["config"]["original_endpoint_requests"],0)
             self.assertFalse(f["config"]["native_acceptance"])
             self.assertIsNone(f["config"]["current_owner"])

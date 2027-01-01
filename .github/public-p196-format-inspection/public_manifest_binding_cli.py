@@ -23,7 +23,7 @@ import traceback
 SCHEMA = "p196.public-manifest-binding-cli.v1"
 MAX_BLOB = 100663296
 MAX_EVIDENCE = 2147483648
-MAX_PATHS = 121874
+MAX_PATHS = 124129
 MAP_PATH = "docs/history/physical_migration.json"
 BASE = "517b895d18591aaa1fb7730d1e016de89cc23153"
 OBSERVED = "869a38e8edb46b7d79802296fa0acb639d7a11a6"
