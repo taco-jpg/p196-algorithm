@@ -1,0 +1,3 @@
+# Strict-GF physical head safety and helical center walls
+
+Independent strict Lean 4.19 compilation and kernel replay succeeded for original head-safety and physical adapter (six exported endpoints) and HelicalLowWall (two endpoints including all 22 given p6/p8/p10 bridges). Only the standard propext, Classical.choice and Quot.sound axioms were reported. The original head safety statement is conditional on infinite actual strict-GF chronology with the specified initial head. The exact four-clock helical local walls attach a bulk to a true p3 center but a compatible recurring or growing exterior is not yet supplied. No actual Lychrel existence result.
