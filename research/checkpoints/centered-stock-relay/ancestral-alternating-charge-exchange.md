@@ -189,3 +189,75 @@ for x,T,expected_cuts,charges in [(0,9,[9,18,0,18],(8,4,6)),(2,4,[9,18,18,0],(5,
         num+=int(str(num)[::-1]);p,c=q,d
 print("finite all-width carry obstruction, physical repeat loops, direct integer replays PASS; no recurrence")
 ```
+
+## 6. Two releases with separately neutral downstream chambers
+
+A further exact charge-cancellation construction avoids choosing the two guard widths by a brute-force scan. At the end of an even ancestral strip [9-b,b]^k the physical G state is (0,0,b). A bridge [d,10+t,x,c] with 0<=d,t,x<=8 and 1<=c<=8 has output
+
+    [b+d, d+1+t, t+x+1, x+c]
+
+and leaves G state (0,0,c) for an independent following strip [9-c,c]^m. Indeed the actual high incoming carry to d is 1, while its low incoming carry is 0; the high guard 10+t sets the low carry to 1, x resets it to 0, and the last c has both carries zero. This is a carry-state identity, not independent synthetic clocks for the two gates.
+
+Choose b=6,c=7. Require that the whole chamber to the right of the first new nine stock has charge zero. Its charge is
+
+    b+2c+2(d+t+x+1) = 22+2(d+t+x) == 0 (mod 9),
+
+so d+t+x == 7 mod9. Require d>=4 to force high carry 1 into the first new stock, and x<=1 so the terminal stock starts with low carry 0 and then switches to low carry 1 in the first F. For the original guard [10+T,X,6], its output mass is 2(T+X)+7; combined neutrality with C0 requires T+X == 7 mod9. Choose T=1,X=6 and d=4,t=3,x=0. The resulting single even source and its genuine odd successor are
+
+    P* [11,6,6] (3,6)^k [4,13,0,7] (2,7)^m ; even
+    P  [1,8,12] 9^(2k) [10,8,4,7] 9^(2m) ; center 7.
+
+The two separate new stock lengths are independent. For u,v,w,k,m>=16 the following five stock cuts and four charge intervals have the exact physical progression:
+
+| phase | center digit | stock cuts | interval charges after old high cut |
+|---:|---:|---|---|
+|-1|even|9,18,9,3,2|7,5,6,0|
+|0|7|9,18,9,9,9|6,3,2,7|
+|1|4|9,18,9,0,9|2,7,5,4|
+|2|9|9,18,9,0,9|3,6,0,0|
+|3|9|9,18,18,0,0|6,3,0,0|
+|4|8|9,18,18,0,0|3,6,0,0|
+
+In phase0 the two inner-nine ports (l,h) are (1,1) and (0,1), respectively. The last stock changes to (1,0) in phase1, and its centered suffix charge goes 7 -> 4 -> 0 by the exact F charge recurrence 2Q+sigma. At phase2 its port becomes (1,1); the third stock simultaneously has (0,0). Thus phase3 creates new high and terminal low stocks in the SAME genuine clock, while the earlier new low stock is retained. The wall between the two low stocks at phase3 is exactly [7,9,18,2], of mass36. Both the wall and the actual centered suffix beyond the final low cut are separately neutral, not just neutral in combination. The other two intervals still have charges6 and3. This gives a two-release charge cancellation with an independent downstream neutral chamber, which the single-gate construction did not supply. It is not a return, and the terminal centered defect is positive; neutral modulo9 is not equal to an empty defect.
+
+Append the following check to the reproduction above (same definitions). The identical self-loop pumping argument gives the stated independent parameters and original carries; the finite base also replays actual decimal integers. No Lean receipt is claimed.
+
+```python
+n=21;k=m=16
+P=A+[9]*n+B+[18]*n+C+[9]*n
+path=inverse_prefix(P)
+p=[q for _,q,_ in path]+[11,6,6]+[3,6]*k+[4,13,0,7]+[2,7]*m
+c=None
+assert step(p,c)==(P+[1,8,12]+[9]*(2*k)+[10,8,4,7]+[9]*(2*m),7,1)
+cuts=[39,89,139,169,205]
+for i in cuts[:3]:assert path[i][0]==path[i][2]
+assert p[169:171]==[3,6] and p[205:207]==[2,7]
+expected=[
+    (None,[9,18,9,3,2],(7,5,6,0)),
+    (7,[9,18,9,9,9],(6,3,2,7)),
+    (4,[9,18,9,0,9],(2,7,5,4)),
+    (9,[9,18,9,0,9],(3,6,0,0)),
+    (9,[9,18,18,0,0],(6,3,0,0)),
+    (8,[9,18,18,0,0],(3,6,0,0)),
+]
+num=seed(p,c)
+for clock in range(-1,5):
+    assert fold(num)==(p,c) and num!=int(str(num)[::-1])
+    l,h,H=carries(p,c);q,d,g=step(p,c)
+    assert g==h[0]
+    for j,i in enumerate(cuts):
+        width=2 if clock==-1 and j>=3 else 1
+        assert (l[i],h[i])==(l[i+width],h[i+width])
+        if g:assert H[i-1]==H[i+width-1]
+    a,b,e,f=cuts[1:]
+    ch=(sum(p[a:b])%9,sum(p[b:e])%9,sum(p[e:f])%9,(sum(p[f:])+(c or 0))%9)
+    assert (c,[p[i] for i in cuts],ch)==expected[clock+1]
+    if clock==3:
+        i=e
+        while p[i]==0:i+=1
+        j=f
+        while p[j]==0:j-=1
+        assert p[i:j+1]==[7,9,18,2]
+    num+=int(str(num)[::-1]);p,c=q,d
+print("two releases with separate neutral downstream chambers PASS; no recurrence")
+```
