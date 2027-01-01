@@ -19,4 +19,4 @@ A conditional theorem is verified only as its full statement. This intake does n
 
 ## Reproduction and obligations
 
-[Restore an exact original version](../../../../reproduction/original-snapshots/d249-to-cb552/README.md) without executing it. Complete original source/package/provider closure, correct module names, imported types, fresh official replay and axiom checks remain required for any new canonical identity. The sole authoritative obligation inventory is [OPEN_PROBLEMS.md](../../../OPEN_PROBLEMS.md); the proposed appendix is inert until separately applied. P196 remains unresolved.
+[Restore an exact original version](../../../../reproduction/verification/original-snapshots/d249-to-cb552/README.md) without executing it. Complete original source/package/provider closure, correct module names, imported types, fresh official replay and axiom checks remain required for any new canonical identity. The sole authoritative obligation inventory is [OPEN_PROBLEMS.md](../../../OPEN_PROBLEMS.md); the proposed appendix is inert until separately applied. P196 remains unresolved.
