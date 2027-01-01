@@ -38,6 +38,7 @@ def cutOutput (digit L : Nat) (q : Nat → Nat) (cut n : Nat) :
 /-- A supplied equality in this exact DFA, after this exact actual prefix. -/
 def CutLoop {N : Nat} (M : DFA N) (digit L : Nat)
     (q : Nat → Nat) (cut n : Nat) : Prop :=
+  let _ := L
   M.run (M.run M.start (inputWindow q 0 cut)) (List.replicate n digit) =
     M.run M.start (inputWindow q 0 cut)
 
