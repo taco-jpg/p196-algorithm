@@ -1,0 +1,573 @@
+{
+  "schema": "P196_GUARD27_ACTIVATION_PEER_REVIEWER_ONLY_EXTRACTOR_CORRECTION_V1",
+  "initial_checker": "function checkGuard27ActivationCorrection(I,H){\n const checks=[],eq=(name,a,b)=>checks.push({name,pass:H.equal(a,b)}),ok=(name,p)=>checks.push({name,pass:!!p}),P=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256}),J=n=>JSON.parse(I[n].raw);\n for(const [n,w]of Object.entries(I)){eq(\"Complete correction input \"+n,H.textPin(w.raw),P(w.pin));ok(\"Whole readback \"+n,w.readback===true);}\n const inv=J(\"activation_correction_inverse\"),before=I.controller.raw,after=I.activation_corrected_controller.raw,bw=I.workflow.raw,aw=I.activation_corrected_workflow.raw,oldInt=J(\"interface\"),ni=J(\"activation_corrected_interface\"),nt=J(\"activation_corrected_template\"),ot=J(\"template\"),map=J(\"activation_corrected_map\"),qual=J(\"activation_author_qualification\");\n eq(\"Exactly two corrected documents\",inv.documents.map(x=>x.name),[\"controller\",\"workflow\"]);\n for(const [n,newName]of [[\"controller\",\"activation_corrected_controller\"],[\"workflow\",\"activation_corrected_workflow\"]]){\n  const d=inv.documents.find(x=>x.name===n);eq(\"Complete before pin \"+n,d.before,P(I[n].pin));eq(\"Complete after pin \"+n,d.after,P(I[newName].pin));eq(\"Complete before text \"+n,d.before_utf8,I[n].raw);eq(\"Complete after text \"+n,d.after_utf8,I[newName].raw);eq(\"Single exact region \"+n,d.regions.length,1);\n  let text=d.before_utf8;for(const [j,r]of d.regions.entries()){eq(\"ASCII byte coordinate \"+n+\":\"+j,H.utf8(text.slice(0,r.offset)).length,r.offset);eq(\"Exact old span \"+n+\":\"+j,text.slice(r.offset,r.offset+r.before.length),r.before);text=text.slice(0,r.offset)+r.after+text.slice(r.offset+r.before.length);}eq(\"Whole forward \"+n,text,d.after_utf8);\n  for(const r of [...d.regions].reverse()){eq(\"Exact new span \"+n,text.slice(r.offset,r.offset+r.after.length),r.after);text=text.slice(0,r.offset)+r.before+text.slice(r.offset+r.after.length);}eq(\"Whole reverse \"+n,text,d.before_utf8);\n }\n eq(\"Only one old filename occurrence\",before.split('\"original-guard26-ACTIVATE.json\"').length-1,1);\n eq(\"Exact sole controller correction\",after,before.replace('\"original-guard26-ACTIVATE.json\"','\"original-guard27-ACTIVATE.json\"'));\n eq(\"Exact sole workflow pin correction\",aw,bw.replace(\"CONTROLLER_PIN=\"+JSON.stringify(P(I.controller.pin)),\"CONTROLLER_PIN=\"+JSON.stringify(P(I.activation_corrected_controller.pin))));\n const oldRead=before.match(/Path\\(os\\.environ\\[\"RUNNER_TEMP\"\\]\\)\\)\\/\"([^\"]+)\"\\)\\.read_bytes\\(\\)/)?.[1],newRead=after.match(/Path\\(os\\.environ\\[\"RUNNER_TEMP\"\\]\\)\\)\\/\"([^\"]+)\"\\)\\.read_bytes\\(\\)/)?.[1];\n const writer=aw.match(/\\(root\\/\"([^\"]+)\"\\)\\.write_bytes\\(activation_raw\\)/)?.[1];\n eq(\"Historical mismatch explicitly retained\",[oldRead,writer],[\"original-guard26-ACTIVATE.json\",\"original-guard27-ACTIVATE.json\"]);\n eq(\"Corrected reader writer filename equality\",newRead,writer);eq(\"Corrected exact filename\",newRead,\"original-guard27-ACTIVATE.json\");\n ok(\"Controller reader uses RUNNER_TEMP\",after.includes('Path(os.environ[\"RUNNER_TEMP\"])'));\n ok(\"Workflow writer uses RUNNER_TEMP\",aw.includes('root=pathlib.Path(os.environ[\"RUNNER_TEMP\"])'));\n eq(\"No obsolete26 temporary filename remains\",after.match(/original-guard26-[^\"'\\s]*/g)||[],[]);\n eq(\"No obsolete26 workflow temporary path\",aw.match(/original-guard26-[^\"'\\s]*/g)||[],[]);\n const controllerWrite=aw.match(/\\(root\\/\"([^\"]+)\"\\)\\.write_bytes\\(raw\\)/)?.[1],controllerExecute=aw.match(/run: python3 \"\\$RUNNER_TEMP\\/([^\"]+)\"/)?.[1];\n eq(\"Written controller is executed\",controllerWrite,controllerExecute);eq(\"Current controller temporary filename\",controllerWrite,\"original-guard27-controller.py\");\n ok(\"Guard executes before current validation\",after.includes(\"a=activation_guard();m=validate_inputs(a)\"));\n ok(\"Current controller output directory\",after.includes('OUT=Path(os.environ[\"RUNNER_TEMP\"])/(\"p196-original-guard27-\"+os.environ[\"GITHUB_RUN_ID\"])'));\n ok(\"Current workflow output directory\",aw.includes(\"path: ${{ runner.temp }}/p196-original-guard27-${{ github.run_id }}/\"));\n ok(\"Current input directory\",after.includes('INPUTS=OUT.parent/(\"p196-original-guard27-inputs-\"+os.environ[\"GITHUB_RUN_ID\"])'));\n ok(\"Current restored cache directory\",after.includes('imports=OUT.parent/(\"original-guard27-restored-cache-\"+os.environ[\"GITHUB_RUN_ID\"])'));\n const checkpoint=after.match(/^CHECKPOINT_ROOT=\"([^\"]+)\"/m)?.[1],workflowPath=after.match(/^WORKFLOW_PATH=\"([^\"]+)\"/m)?.[1],actPath=aw.match(/^\\s*ACTIVATION_PATH=\"([^\"]+)\"/m)?.[1];\n eq(\"Current checkpoint root\",checkpoint,\"research/checkpoints/494839-original-guard27\");eq(\"Activation contents route matches controller\",actPath,checkpoint+\"/ACTIVATE.json\");ok(\"Trigger matches activation path\",aw.includes(\"      - \"+actPath));eq(\"Current workflow path\",workflowPath,\".github/workflows/research-494839-original-guard27-once.yml\");\n const funcs=t=>{const starts=Array.from(t.matchAll(/^def ([A-Za-z_0-9]+)\\(/gm));return Object.fromEntries(starts.map((x,i)=>[x[1],t.slice(x.index,i+1<starts.length?starts[i+1].index:t.length)]));},bf=funcs(before),af=funcs(after);\n eq(\"Function set unchanged\",Object.keys(af),Object.keys(bf));\n for(const k of Object.keys(bf))eq(\"Exact function preservation \"+k,af[k],k===\"activation_guard\"?bf[k].replace('\"original-guard26-ACTIVATE.json\"','\"original-guard27-ACTIVATE.json\"'):bf[k]);\n eq(\"Interface immutable list qualifies changed guard\",ni.immutable_functions,oldInt.immutable_functions.filter(x=>x!==\"activation_guard\"));\n const normalized=JSON.parse(JSON.stringify(ni));normalized.primary=oldInt.primary;normalized.whole_inverses=oldInt.whole_inverses;normalized.paths=oldInt.paths;normalized.immutable_functions=oldInt.immutable_functions;delete normalized.activation_filename_correction;\n eq(\"Other complete interface content unchanged\",normalized,oldInt);\n eq(\"Current interface primary controller\",ni.primary.controller,P(I.activation_corrected_controller.pin));eq(\"Current interface primary workflow\",ni.primary.workflow,P(I.activation_corrected_workflow.pin));eq(\"Current interface template\",ni.primary.template,P(I.activation_corrected_template.pin));\n for(const k of [\"authority\",\"manifest\",\"selection\"])eq(\"Unchanged primary \"+k,ni.primary[k],oldInt.primary[k]);\n eq(\"Current interface correction inverse\",ni.whole_inverses.activation_filename_correction,P(I.activation_correction_inverse.pin));\n eq(\"Remaining inverse chain literal\",Object.fromEntries(Object.entries(ni.whole_inverses).filter(([k])=>k!==\"activation_filename_correction\")),oldInt.whole_inverses);\n eq(\"Current path contract temp\",ni.paths.activation_temporary_filename,newRead);eq(\"Current path contract stage\",ni.paths.controller_stage_path,checkpoint+\"/CONTROLLER.py\");\n eq(\"Other path contracts literal\",Object.fromEntries(Object.entries(ni.paths).filter(([k])=>![\"controller_stage_path\",\"activation_temporary_filename\"].includes(k))),oldInt.paths);\n eq(\"Template only two changed bindings\",nt,{...ot,controller:P(I.activation_corrected_controller.pin),workflow:P(I.activation_corrected_workflow.pin)});eq(\"Template stage remains null\",nt.stage_commit,null);\n eq(\"Correction map historical map\",map.historical_map,P(I.final_map.pin));eq(\"Correction map historical append\",map.historical_append,P(I.final_append.pin));eq(\"Current correction placements8\",map.entries.length,8);\n const projected=new Map(J(\"final_map\").entries.concat(J(\"final_append\").entries).map(x=>[x.path,x]));\n for(const row of map.entries)projected.set(row.path,row);\n eq(\"Uppercase custody path mapped\",projected.get(checkpoint+\"/CONTROLLER.py\")?.sha,I.activation_corrected_controller.pin.git_blob);\n eq(\"Lowercase author alias mapped\",projected.get(checkpoint+\"/controller.py\")?.sha,I.activation_corrected_controller.pin.git_blob);\n eq(\"Workflow mapped\",projected.get(workflowPath)?.sha,I.activation_corrected_workflow.pin.git_blob);\n for(const n of [\"controller\",\"authority\",\"workflow\"]){const tail=n===\"controller\"?\"controller.py.txt\":n===\"authority\"?\"authority.json\":\"workflow.yml.txt\";eq(\"Historical disabled copy retained \"+n,projected.get(checkpoint+\"/disabled_history/\"+tail)?.sha,I[n].pin.git_blob);}\n ok(\"Controller stage custody requires uppercase alias\",after.includes('stage_files=[(CHECKPOINT_ROOT+\"/CONTROLLER.py\",self_pin),'));\n for(const [k,n]of [[\"current_disabled_controller\",\"activation_corrected_controller\"],[\"current_disabled_workflow\",\"activation_corrected_workflow\"],[\"whole_inverse\",\"activation_correction_inverse\"],[\"historical_author_interface\",\"interface\"],[\"historical_author_map\",\"final_map\"]])eq(\"Current owner qualification \"+k,qual[k],P(I[n].pin));\n eq(\"No new source or driver or data changes\",qual.source_or_driver_or_data_changes,0);\n eq(\"Root freeze field contract unchanged\",ni.root_freeze_fields,oldInt.root_freeze_fields);\n return{schema:\"P196_GUARD27_ACTIVATION_CORRECTION_INDEPENDENT_CHECKS_V1\",comparisons:checks.length,checks,findings:checks.filter(x=>!x.pass),historical_defect:\"Controller26 versus workflow27 temporary activation filename\",stage_path_obligation:\"Both current uppercase CONTROLLER.py and lowercase controller.py aliases must receive the corrected Root-frozen controller identity.\",scope:{source_changes:0,driver_changes:0,data_changes:0,controller_body_regions:1,workflow_pin_regions:1},execution:0};\n}\n",
+  "initial_result": {
+    "schema": "P196_GUARD27_ACTIVATION_CORRECTION_INDEPENDENT_CHECKS_V1",
+    "comparisons": 132,
+    "checks": [
+      {
+        "name": "Complete correction input controller",
+        "pass": true
+      },
+      {
+        "name": "Whole readback controller",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input workflow",
+        "pass": true
+      },
+      {
+        "name": "Whole readback workflow",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input authority",
+        "pass": true
+      },
+      {
+        "name": "Whole readback authority",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input interface",
+        "pass": true
+      },
+      {
+        "name": "Whole readback interface",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input template",
+        "pass": true
+      },
+      {
+        "name": "Whole readback template",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input final_map",
+        "pass": true
+      },
+      {
+        "name": "Whole readback final_map",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input final_append",
+        "pass": true
+      },
+      {
+        "name": "Whole readback final_append",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_corrected_controller",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_corrected_controller",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_corrected_workflow",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_corrected_workflow",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_correction_inverse",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_correction_inverse",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_corrected_interface",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_corrected_interface",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_corrected_template",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_corrected_template",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_corrected_map",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_corrected_map",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_path_scan",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_path_scan",
+        "pass": true
+      },
+      {
+        "name": "Complete correction input activation_author_qualification",
+        "pass": true
+      },
+      {
+        "name": "Whole readback activation_author_qualification",
+        "pass": true
+      },
+      {
+        "name": "Exactly two corrected documents",
+        "pass": true
+      },
+      {
+        "name": "Complete before pin controller",
+        "pass": true
+      },
+      {
+        "name": "Complete after pin controller",
+        "pass": true
+      },
+      {
+        "name": "Complete before text controller",
+        "pass": true
+      },
+      {
+        "name": "Complete after text controller",
+        "pass": true
+      },
+      {
+        "name": "Single exact region controller",
+        "pass": true
+      },
+      {
+        "name": "ASCII byte coordinate controller:0",
+        "pass": true
+      },
+      {
+        "name": "Exact old span controller:0",
+        "pass": true
+      },
+      {
+        "name": "Whole forward controller",
+        "pass": true
+      },
+      {
+        "name": "Exact new span controller",
+        "pass": true
+      },
+      {
+        "name": "Whole reverse controller",
+        "pass": true
+      },
+      {
+        "name": "Complete before pin workflow",
+        "pass": true
+      },
+      {
+        "name": "Complete after pin workflow",
+        "pass": true
+      },
+      {
+        "name": "Complete before text workflow",
+        "pass": true
+      },
+      {
+        "name": "Complete after text workflow",
+        "pass": true
+      },
+      {
+        "name": "Single exact region workflow",
+        "pass": true
+      },
+      {
+        "name": "ASCII byte coordinate workflow:0",
+        "pass": true
+      },
+      {
+        "name": "Exact old span workflow:0",
+        "pass": true
+      },
+      {
+        "name": "Whole forward workflow",
+        "pass": true
+      },
+      {
+        "name": "Exact new span workflow",
+        "pass": true
+      },
+      {
+        "name": "Whole reverse workflow",
+        "pass": true
+      },
+      {
+        "name": "Only one old filename occurrence",
+        "pass": true
+      },
+      {
+        "name": "Exact sole controller correction",
+        "pass": true
+      },
+      {
+        "name": "Exact sole workflow pin correction",
+        "pass": true
+      },
+      {
+        "name": "Historical mismatch explicitly retained",
+        "pass": false
+      },
+      {
+        "name": "Corrected reader writer filename equality",
+        "pass": false
+      },
+      {
+        "name": "Corrected exact filename",
+        "pass": false
+      },
+      {
+        "name": "Controller reader uses RUNNER_TEMP",
+        "pass": true
+      },
+      {
+        "name": "Workflow writer uses RUNNER_TEMP",
+        "pass": true
+      },
+      {
+        "name": "No obsolete26 temporary filename remains",
+        "pass": true
+      },
+      {
+        "name": "No obsolete26 workflow temporary path",
+        "pass": true
+      },
+      {
+        "name": "Written controller is executed",
+        "pass": true
+      },
+      {
+        "name": "Current controller temporary filename",
+        "pass": true
+      },
+      {
+        "name": "Guard executes before current validation",
+        "pass": true
+      },
+      {
+        "name": "Current controller output directory",
+        "pass": true
+      },
+      {
+        "name": "Current workflow output directory",
+        "pass": true
+      },
+      {
+        "name": "Current input directory",
+        "pass": true
+      },
+      {
+        "name": "Current restored cache directory",
+        "pass": true
+      },
+      {
+        "name": "Current checkpoint root",
+        "pass": true
+      },
+      {
+        "name": "Activation contents route matches controller",
+        "pass": true
+      },
+      {
+        "name": "Trigger matches activation path",
+        "pass": true
+      },
+      {
+        "name": "Current workflow path",
+        "pass": true
+      },
+      {
+        "name": "Function set unchanged",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation require",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation sha",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation blobsha",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation check",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation save",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation strings",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation transport_event",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation request",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation download",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation imports_of",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation install_runtime",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation audits",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation emit_cloud_files",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation api_json",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation get_blob",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation content_at",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation activation_guard",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation select_path",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation validate_inputs",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation restore_saved38",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation restore_adopted_guard25",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation restore_adopted_guard26",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation invoke_original_guard",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation import_type_audit",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation install_fresh_object",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation finalize_prior_cloud_inventory",
+        "pass": true
+      },
+      {
+        "name": "Exact function preservation main",
+        "pass": true
+      },
+      {
+        "name": "Interface immutable list qualifies changed guard",
+        "pass": true
+      },
+      {
+        "name": "Other complete interface content unchanged",
+        "pass": true
+      },
+      {
+        "name": "Current interface primary controller",
+        "pass": true
+      },
+      {
+        "name": "Current interface primary workflow",
+        "pass": true
+      },
+      {
+        "name": "Current interface template",
+        "pass": true
+      },
+      {
+        "name": "Unchanged primary authority",
+        "pass": true
+      },
+      {
+        "name": "Unchanged primary manifest",
+        "pass": true
+      },
+      {
+        "name": "Unchanged primary selection",
+        "pass": true
+      },
+      {
+        "name": "Current interface correction inverse",
+        "pass": true
+      },
+      {
+        "name": "Remaining inverse chain literal",
+        "pass": true
+      },
+      {
+        "name": "Current path contract temp",
+        "pass": false
+      },
+      {
+        "name": "Current path contract stage",
+        "pass": true
+      },
+      {
+        "name": "Other path contracts literal",
+        "pass": true
+      },
+      {
+        "name": "Template only two changed bindings",
+        "pass": true
+      },
+      {
+        "name": "Template stage remains null",
+        "pass": true
+      },
+      {
+        "name": "Correction map historical map",
+        "pass": true
+      },
+      {
+        "name": "Correction map historical append",
+        "pass": true
+      },
+      {
+        "name": "Current correction placements8",
+        "pass": true
+      },
+      {
+        "name": "Uppercase custody path mapped",
+        "pass": true
+      },
+      {
+        "name": "Lowercase author alias mapped",
+        "pass": true
+      },
+      {
+        "name": "Workflow mapped",
+        "pass": true
+      },
+      {
+        "name": "Historical disabled copy retained controller",
+        "pass": true
+      },
+      {
+        "name": "Historical disabled copy retained authority",
+        "pass": true
+      },
+      {
+        "name": "Historical disabled copy retained workflow",
+        "pass": true
+      },
+      {
+        "name": "Controller stage custody requires uppercase alias",
+        "pass": true
+      },
+      {
+        "name": "Current owner qualification current_disabled_controller",
+        "pass": true
+      },
+      {
+        "name": "Current owner qualification current_disabled_workflow",
+        "pass": true
+      },
+      {
+        "name": "Current owner qualification whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "Current owner qualification historical_author_interface",
+        "pass": true
+      },
+      {
+        "name": "Current owner qualification historical_author_map",
+        "pass": true
+      },
+      {
+        "name": "No new source or driver or data changes",
+        "pass": true
+      },
+      {
+        "name": "Root freeze field contract unchanged",
+        "pass": true
+      }
+    ],
+    "findings": [
+      {
+        "name": "Historical mismatch explicitly retained",
+        "pass": false
+      },
+      {
+        "name": "Corrected reader writer filename equality",
+        "pass": false
+      },
+      {
+        "name": "Corrected exact filename",
+        "pass": false
+      },
+      {
+        "name": "Current path contract temp",
+        "pass": false
+      }
+    ],
+    "historical_defect": "Controller26 versus workflow27 temporary activation filename",
+    "stage_path_obligation": "Both current uppercase CONTROLLER.py and lowercase controller.py aliases must receive the corrected Root-frozen controller identity.",
+    "scope": {
+      "source_changes": 0,
+      "driver_changes": 0,
+      "data_changes": 0,
+      "controller_body_regions": 1,
+      "workflow_pin_regions": 1
+    },
+    "execution": 0
+  },
+  "old_pattern": "\\[\"RUNNER_TEMP\"\\]\\)\\)\\/",
+  "new_pattern": "\\[\"RUNNER_TEMP\"\\]\\)\\/",
+  "occurrences": 2,
+  "reason": "The reader-path extraction pattern initially expected one extra closing parenthesis. The literal controller read expression and author correction were already correct. Only the reviewer extractor changed.",
+  "author_artifact_changes": 0,
+  "current_result_comparisons": 132,
+  "current_findings": 0
+}
