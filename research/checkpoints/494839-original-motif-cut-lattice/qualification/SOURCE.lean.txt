@@ -1,0 +1,244 @@
+import P196.OriginalMotifCycleBudget
+import P196.OriginalMotifBaseSafety
+
+/-! Arbitrary-copy cut lattice on the literal original accepting trace.
+No replacement checker and no finite scan. All statements are source-only.
+The trace-prepend adapter is the same private adapter as the row25 packet. -/
+namespace P196.OriginalMotifCutLattice
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage P196.OriginalMotifCertificate
+open P196.OriginalMotifCycleBudget P196.OriginalMotifBaseSafety
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+private theorem path_append {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →
+      PairPath s (xs ++ zs) (ys ++ ws) u := by
+  induction hp with
+  | nil s =>
+      intro u zs ws hq
+      exact hq
+  | cons he ht ih =>
+      intro u zs ws hq
+      exact PairPath.cons he (ih hq)
+
+private theorem loop_power {s : State} {B C : List Nat}
+    (h : PairPath s B C s) (n : Nat) :
+    PairPath s (motifPower B n) (motifPower C n) s := by
+  induction n with
+  | zero => exact PairPath.nil s
+  | succ n ih => exact path_append h ih
+
+/-- Prefix extension preserves every later trace state, including the
+marked end of the first motif copy. -/
+private theorem path_prepend_trace {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    ∀ (zs : List Nat) (p : Nat → State), p 0 = t →
+      (∀ i, i < zs.length →
+        Transition (p i) (zs.getD i 0) (p (i + 1))) →
+      ∃ r : Nat → State,
+        r 0 = s ∧
+        (∀ j, r (xs.length + j) = p j) ∧
+        ∀ i, i < (xs ++ zs).length →
+          Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1)) := by
+  induction hp with
+  | nil s =>
+      intro zs p h0 htrace
+      refine ⟨p, h0, ?_, ?_⟩
+      · intro j
+        simp only [List.length_nil, Nat.zero_add]
+      · exact htrace
+  | @cons s t u q xs ys he ht ih =>
+      intro zs p h0 htrace
+      obtain ⟨r, hr0, hrshift, hrtrace⟩ := ih zs p h0 htrace
+      let r' : Nat → State
+        | 0 => s
+        | i + 1 => r i
+      refine ⟨r', rfl, ?_, ?_⟩
+      · intro j
+        change r' ((xs.length + 1) + j) = p j
+        rw [show (xs.length + 1) + j = (xs.length + j) + 1 by omega]
+        exact hrshift j
+      · intro i hi
+        cases i with
+        | zero =>
+            change Transition s q (r 0)
+            rw [hr0]
+            exact he
+        | succ i =>
+            change Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1))
+            apply hrtrace i
+            simp only [List.cons_append, List.length_cons] at hi
+            omega
+
+
+private theorem power_add (B : List Nat) (m n : Nat) :
+    motifPower B (m+n) = motifPower B m ++ motifPower B n := by
+  induction m with
+  | zero => simp [motifPower]
+  | succ m ih =>
+      simpa only [Nat.succ_add, motifPower, List.append_assoc] using
+        congrArg (fun xs : List Nat => B ++ xs) ih
+
+private theorem power_length (B : List Nat) (n : Nat) :
+    (motifPower B n).length = B.length * n := by
+  induction n with
+  | zero => simp [motifPower]
+  | succ n ih =>
+      simp only [motifPower, List.length_append, ih, Nat.mul_succ]
+      omega
+
+private theorem getD_prefix (xs ys : List Nat) (i : Nat) (hi : i < xs.length) :
+    (xs ++ ys).getD i 0 = xs.getD i 0 := by
+  induction xs generalizing i with
+  | nil => simp at hi
+  | cons x xs ih =>
+      cases i with
+      | zero => rfl
+      | succ i =>
+          change (xs ++ ys).getD i 0 = xs.getD i 0
+          exact ih i (Nat.lt_of_succ_lt_succ hi)
+
+private theorem getD_boundary (xs ys : List Nat) :
+    (xs ++ ys).getD xs.length 0 = ys.getD 0 0 := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => exact ih
+
+private theorem word_half (xs : List Nat) (c : Option Nat) :
+    width (⟨xs,c⟩ : Word) / 2 = xs.length := by
+  cases c <;> simp only [width, fullCoefficients, Option.toList_none,
+    Option.toList_some, List.length_append, List.length_reverse,
+    List.length_nil, List.length_cons] <;> omega
+
+private theorem word_col (xs : List Nat) (c : Option Nat) (i : Nat)
+    (hi : i < xs.length) :
+    columns (⟨xs,c⟩ : Word) i = xs.getD i 0 := by
+  change (xs ++ (c.toList ++ xs.reverse)).getD i 0 = xs.getD i 0
+  exact getD_prefix xs _ i hi
+
+private theorem word_center (xs : List Nat) (c : Option Nat) :
+    inputCenter (width (⟨xs,c⟩ : Word))
+      (columns (⟨xs,c⟩ : Word)) = c := by
+  unfold inputCenter
+  rw [word_half]
+  cases c with
+  | none =>
+      have hm : width (⟨xs,none⟩ : Word) % 2 = 0 := by
+        simp only [width, fullCoefficients, Option.toList_none,
+          List.length_append, List.length_reverse, List.length_nil]
+        omega
+      rw [if_pos hm]
+  | some v =>
+      have hm : width (⟨xs,some v⟩ : Word) % 2 ≠ 0 := by
+        simp only [width, fullCoefficients, Option.toList_some,
+          List.length_append, List.length_reverse, List.length_cons, List.length_nil]
+        omega
+      rw [if_neg hm]
+      change some ((xs ++ ([v] ++ xs.reverse)).getD xs.length 0) = some v
+      rw [getD_boundary] <;> rfl
+
+/-- Every marked splice of a complete path is the actual physical state. -/
+theorem actual_splice_state (b : Nat) (hb : b ≤ 1)
+    (xs ys zs ws : List Nat) (t u : State) (c : Option Nat)
+    (hp : PairPath (initial b) xs ys t)
+    (ht : PairPath t zs ws u) (hc : Terminal u c) :
+    actualState (width (⟨xs ++ zs,c⟩ : Word))
+      (columns (⟨xs ++ zs,c⟩ : Word)) xs.length = t := by
+  obtain ⟨q,hq0,hqend,hqtrace,_⟩ := ht.realization
+  obtain ⟨r,hr0,hrshift,hrtrace⟩ :=
+    path_prepend_trace hp zs q hq0 hqtrace
+  let w : Word := ⟨xs ++ zs,c⟩
+  have hhalf : width w / 2 = (xs ++ zs).length := word_half _ _
+  have hcenter : inputCenter (width w) (columns w) = c := word_center _ _
+  have hfinish : r ((xs ++ zs).length) = u := by
+    rw [List.length_append, hrshift, hqend]
+  have hacc : Accepts (width w) (columns w) r := by
+    refine ⟨⟨b,hb,hr0⟩, ?_, ?_⟩
+    · intro i hi
+      have hi' : i < (xs ++ zs).length := by simpa only [hhalf] using hi
+      change Transition (r i) (columns (⟨xs ++ zs,c⟩ : Word) i) (r (i+1))
+      rw [word_col _ _ _ hi']
+      exact hrtrace i hi'
+    · rw [hhalf, hfinish, hcenter]
+      exact hc
+  have hready : Ready w :=
+    (pairPath_semantics b hb (xs ++ zs) (ys ++ ws) u c
+      (path_append hp ht) hc).1
+  have hbnd : xs.length ≤ width w / 2 := by
+    rw [hhalf, List.length_append]
+    omega
+  have hcut : r xs.length = t := by
+    simpa only [Nat.add_zero, hq0] using hrshift 0
+  exact (accepting_state_eq_actual _ _ r (ready_admissible hready)
+    hacc xs.length hbnd).symm.trans hcut
+
+/-- Every copy boundary, including the final boundary, has exactly the
+same full actual state. The stride is the literal motif length. -/
+theorem edge_actual_cut_lattice {a b : Frame} (e : MotifEdge a b)
+    (k j : Nat) (hj : j ≤ k+1) :
+    a.left.length + a.motif.length*j ≤ width (a.word k)/2 ∧
+    actualState (width (a.word k)) (columns (a.word k))
+      (a.left.length + a.motif.length*j) = e.port := by
+  let xs := a.left ++ motifPower a.motif j
+  let zs := motifPower a.motif (k+1-j) ++ a.right
+  have hsum : j + (k+1-j) = k+1 := by omega
+  have hpow : motifPower a.motif (k+1) =
+      motifPower a.motif j ++ motifPower a.motif (k+1-j) := by
+    rw [← power_add, hsum]
+  have hw : a.word k = (⟨xs ++ zs,a.center⟩ : Word) := by
+    change (⟨(a.left ++ motifPower a.motif (k+1)) ++ a.right,a.center⟩ : Word) = _
+    simp only [hpow, xs, zs, List.append_assoc]
+  have hl : xs.length = a.left.length + a.motif.length*j := by
+    simp only [xs, List.length_append, power_length]
+  have hp : PairPath (initial e.overflow) xs
+      (e.outLeft ++ motifPower e.outMotif j) e.port :=
+    path_append e.prefixPath (loop_power e.loop j)
+  have ht : PairPath e.port zs
+      (motifPower e.outMotif (k+1-j) ++ e.outRight) e.finish :=
+    path_append (loop_power e.loop (k+1-j)) e.suffix
+  have hs := actual_splice_state e.overflow e.start_valid
+    xs _ zs _ e.port e.finish a.center hp ht e.terminal
+  refine ⟨?_, ?_⟩
+  · rw [hw, word_half, ← hl, List.length_append]
+    omega
+  · rw [hw, ← hl]
+    exact hs
+
+/-- Iterate only the unchanged original word update. -/
+def advanceWord : Nat → Word → Word
+  | 0,w => w
+  | n+1,w => advanceWord n (stepWord w)
+
+/-- A fixed motif stride and at least k+2 copy boundaries persist through
+every future original clock. No return, mass, or center assumption. -/
+theorem certificate_future_cut_lattice {p : Nat}
+    (C : BaseSafeMotifCertificate p) (i : Fin p) (k n : Nat) :
+    ∃ l : Nat, ∃ s : State, ∀ j : Nat, j ≤ k+1 →
+      l + (C.frame i).motif.length*j ≤
+        width (advanceWord n ((C.frame i).word k))/2 ∧
+      actualState (width (advanceWord n ((C.frame i).word k)))
+        (columns (advanceWord n ((C.frame i).word k)))
+        (l + (C.frame i).motif.length*j) = s := by
+  induction n generalizing i k with
+  | zero =>
+      exact ⟨(C.frame i).left.length, (C.edge i).port,
+        fun j hj => edge_actual_cut_lattice (C.edge i) k j hj⟩
+  | succ n ih =>
+      obtain ⟨l,s,h⟩ := ih (C.next i) (k+(C.edge i).added)
+      refine ⟨l,s, ?_⟩
+      intro j hj
+      have hh := h j (by omega)
+      rw [edge_motif_length (C.edge i)] at hh
+      simpa only [advanceWord, (motif_edge_sound (C.edge i) k).2] using hh
+
+#print axioms P196.OriginalMotifCutLattice.actual_splice_state
+#print axioms P196.OriginalMotifCutLattice.edge_actual_cut_lattice
+#print axioms P196.OriginalMotifCutLattice.certificate_future_cut_lattice
+end P196.OriginalMotifCutLattice

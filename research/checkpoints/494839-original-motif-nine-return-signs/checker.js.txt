@@ -1,0 +1,104 @@
+function checkNineReturnSigns(I,H) {
+  const checks=[], findings=[];
+  function check(id,ok,detail){checks.push({id,pass:!!ok});if(!ok)findings.push({id,detail:detail??null});}
+  function pin(id,raw,p){check(id,H.equal(H.textPin(raw),p),p);}
+  function declaration(id,r,raw){
+    check(id+".full_slice",raw.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);
+    check(id+".header_prefix",r.full_declaration.startsWith(r.full_header));
+    pin(id+".header_pin",r.full_header,r.header_identity);
+    pin(id+".declaration_pin",r.full_declaration,r.declaration_identity);
+    check(id+".start_byte",H.textPin(raw.slice(0,r.source_start_utf16)).bytes===r.source_start_byte);
+    check(id+".end_byte",H.textPin(raw.slice(0,r.source_end_utf16)).bytes===r.source_end_byte);
+  }
+  const own="P196.OriginalMotifNineReturnSigns";
+  const names=["nine_preserving_prefix_order","nine_preserving_port_defect_sign","returned_singleton_nine_two_signs"];
+  pin("source",I.source.raw,I.source.pin);pin("driver",I.driver.raw,I.driver.pin);
+  check("source.fresh",!I.current.excluded_source_ids.includes(I.source.pin.git_blob));
+  check("source.exact_imports",H.equal([...I.source.raw.matchAll(/^import\s+([^\n]+)/gm)].map(x=>x[1]),["P196.OriginalMotifNineRightDefect","P196.OriginalMotifWidthBudget"]));
+  check("source.no_unproved_or_native_tactic",!/\b(sorry|admit|native_decide|run_tac|by_contra)\b/.test(I.source.raw));
+  check("declarations.whole_source",I.declarations.full_source_utf8===I.source.raw);
+  check("declarations.count",I.declarations.declarations.length===27);
+  check("declarations.public",H.equal(I.declarations.declarations.filter(x=>!x.private).map(x=>x.name),names));
+  for(const r of I.declarations.declarations){check("own."+r.name+".source",H.equal(r.source,I.source.pin));declaration("own."+r.name,r,I.source.raw);}
+  const audits=names.map(n=>"#print axioms "+own+"."+n);
+  check("source.audits",H.equal(I.source.raw.match(/^#print axioms .*$/gm),audits));
+  check("driver.audits",H.equal(I.driver.raw.match(/^#print axioms .*$/gm),audits));
+  check("types.count",I.types.types.length===3);
+  check("types.whole_driver",I.types.full_driver_utf8===I.driver.raw);
+  check("types.names",H.equal(I.types.ordered_axiom_audits,names.map(n=>own+"."+n)));
+  check("driver.only_own_import",H.equal([...I.driver.raw.matchAll(/^import\s+([^\n]+)/gm)].map(x=>x[1]),[own]));
+  check("driver.three_complete_examples",(I.driver.raw.match(/^example : ∀ /gm)||[]).length===3);
+  for(const r of I.types.types){
+    const d=I.declarations.declarations.find(x=>x.name===r.name);
+    check("type."+r.name+".whole_source_header",r.complete_source_type===d.full_header);
+    check("type."+r.name+".whole_driver_extent",I.driver.raw.slice(r.driver_start_utf16,r.driver_end_utf16)===r.complete_imported_example);
+    check("type."+r.name+".complete_quantification",r.complete_imported_example==="example : "+r.complete_imported_type+" :=\n  "+r.qualified_name);
+    pin("type."+r.name+".type_pin",r.complete_imported_type,r.type_identity);
+    pin("type."+r.name+".example_pin",r.complete_imported_example,r.example_identity);
+    check("type."+r.name+".audit",r.axiom_audit==="#print axioms "+r.qualified_name);
+  }
+  for(const s of I.contracts.whole_sources)pin("supplier."+s.module,s.full_source_utf8,s.source);
+  check("contracts.count",I.contracts.contracts.length===29);
+  for(const r of I.contracts.contracts){
+    const s=I.contracts.whole_sources.find(x=>x.module===r.module);
+    check("contract."+r.qualified_name+".source",H.equal(r.source,s.source));
+    check("contract."+r.qualified_name+".public",r.private===false&&!/^private\b/.test(r.full_header));
+    declaration("contract."+r.qualified_name,r,s.full_source_utf8);
+    const n=I.closure.nodes.find(x=>x.module===r.module);
+    check("contract."+r.qualified_name+".owner_qualification",H.equal(r.current_qualification,n.qualification));
+  }
+  check("SDK.release",I.sdk.release==="Lean v4.19.0");
+  check("SDK.count",I.sdk.contracts.length===51);
+  for(const s of I.sdk.whole_sources)pin("SDK.whole."+s.module,s.full_source_utf8,s.source);
+  for(const r of I.sdk.contracts){const s=I.sdk.whole_sources.find(x=>x.module===r.module);check("SDK."+r.qualified_name+".source",H.equal(r.source,s.source));declaration("SDK."+r.qualified_name,r,s.full_source_utf8);}
+  check("authority.provider_count",I.providers.providers.length===163);
+  check("authority.exclusion_count",I.current.excluded_source_ids.length===1080);
+  check("closure.root",I.closure.root===own);
+  check("closure.count",I.closure.nodes.length===40);
+  check("closure.topology",H.equal(I.closure.nodes.map(x=>x.module),I.closure.topological_order));
+  const nameset=new Set(I.closure.nodes.map(x=>x.module));
+  check("closure.unique_modules",nameset.size===40);
+  let q=0,p=0;
+  for(const n of I.closure.nodes){
+    pin("closure."+n.module+".whole",n.full_source_utf8,n.source);
+    const actual=[...n.full_source_utf8.matchAll(/^import\s+([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+    check("closure."+n.module+".imports",H.equal(actual,n.imports));
+    for(const m of actual.filter(x=>x.startsWith("P196."))){
+      check("edge."+n.module+"."+m+".present",I.closure.edges.some(x=>x.from===n.module&&x.to===m));
+      check("edge."+n.module+"."+m+".topological",I.closure.topological_order.indexOf(m)<n.index);
+    }
+    if(n.module===own){check("closure.own.source",H.equal(n.source,I.source.pin));check("closure.own.no_object",n.object===null);continue;}
+    const index=I.providers.providers.findIndex(x=>x.module===n.module);
+    if(index>=0){q++;const row=I.providers.providers[index];
+      check("provider."+n.module+".module_locator",H.equal(n.qualification.path,["providers",index]));
+      check("provider."+n.module+".authority",H.equal(n.qualification.authority,I.provider_pin));
+      check("provider."+n.module+".whole_row",H.equal(n.qualification.complete_original_scope,row));
+      check("provider."+n.module+".source",H.equal(n.source,row.source));
+      check("provider."+n.module+".object",H.equal(n.object,row.object));
+    }else{p++;check("pending.only_nine",n.module==="P196.OriginalMotifNineRightDefect");
+      check("pending.no_object",n.object===null);
+      check("pending.API",H.equal(n.qualification.API,I.nine_api_pin));
+      check("pending.peer",H.equal(n.qualification.peer,I.nine_peer_pin));
+      check("pending.peer_source",H.equal(I.nine_peer.subject.source,n.source));
+      check("pending.peer_API",H.equal(I.nine_peer.subject.API,I.nine_api_pin));
+    }
+  }
+  check("closure.qualified_count",q===38);check("closure.pending_count",p===1);
+  for(const r of I.qualification.qualified_parent_rows){const i=I.providers.providers.findIndex(x=>x.module===r.module);check("qualification."+r.module+".index",i>=0&&H.equal(r.path,["providers",i]));check("qualification."+r.module+".whole_scope",H.equal(r.complete_original_scope,I.providers.providers[i]));}
+  check("reuse.count",I.reuse.records.length===14);
+  for(const s of I.reuse.whole_sources)pin("reuse.whole."+s.module,s.full_source_utf8,s.source);
+  for(const r of I.reuse.records){
+    const s=I.reuse.whole_sources.find(x=>x.module===r.donor_module);
+    declaration("reuse."+r.name+".donor",r.donor_extent,s.full_source_utf8);
+    declaration("reuse."+r.name+".own",r.current_extent,I.source.raw);
+    check("reuse."+r.name+".literal",r.donor_extent.full_declaration===r.current_extent.full_declaration);
+    check("reuse."+r.name+".no_private_import",r.imported_private_name===false);
+  }
+  check("addition.complete_two_files",I.addition.files.length===2);
+  for(const r of I.addition.files){pin("addition."+r.path+".before",r.before_utf8,r.before);pin("addition."+r.path+".after",r.after_utf8,r.after);check("addition."+r.path+".empty_before",r.before_utf8==="");}
+  check("addition.source",I.addition.files[0].after_utf8===I.source.raw);
+  check("addition.driver",I.addition.files[1].after_utf8===I.driver.raw);
+  check("scope.no_execution",Object.values(I.work.execution).every(x=>x===0));
+  check("scope.source_only",I.work.status==="SOURCE_ONLY_UNCOMPILED");
+  return {schema:"P196_NINE_RETURN_SIGNS_PURE_STATIC_CHECKS_V1",status:findings.length?"FINDINGS":"PASS",comparisons:checks.length,findings,checks,execution:{source:0,driver:0,native:0,grid:0},limit:"Pure text, pin, full declaration, dependency, and imported-type assembly checks. Mathematical elaboration is not claimed."};
+}
