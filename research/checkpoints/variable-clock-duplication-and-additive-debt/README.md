@@ -119,6 +119,60 @@ Necessary conditions for an eventual constant offset a: mod9 gives a=0 mod9, sin
 
 Exploratory controls (not used in any proof): direct integer replay of all shorter roots of widths 1 through 5 found no exact zero-stock catch-up and no catch-up with one or two separator zeros at that growth. A small proportional candidate scout (1<=x<=20000, 2<=C<=30, 0<|a|<=990, 99 divides a, C does not divide a) found only transient equal-offset traces; this is not a bounded-root existence argument or an all-width exclusion.
 
+## 4. Continued affine construction attempt: constant single-digit scale is impossible
+
+**Theorem.** For any integer C in {2,...,9} and any fixed signed integer a, two actual positive orbits cannot satisfy y_t=C*x_t+a at every sufficiently late ordinary synchronous clock. In particular the constant nonzero offset sufficient condition in Section 3 has no realization with a one-digit multiplier. This also covers a=0 and does not assume any residue class or fixed width difference.
+
+Indeed, the constant-offset hypothesis implies R(y_t)=C R(x_t) at every clock of its tail. Write the true width of x as L, W=10^(L-1), and choose a tail with |a|<W. Then y has width L or L+1. If h and b are the actual leading digits of x and y, the units digit of the exact reversal identity gives b=(C*h) mod 10, irrespective of trailing zeros.
+
+If the gap is zero, C*h<=9: C*h>=11 would imply y>10W; C*h=10 would give b=0. Also, multiplying the padded reversed x by C from its least significant end with zero initial carry and zero final overflow gives y's units digit = C*(x's units digit)+d_1, where d_1>=0 is the actual last incoming multiplication carry. Thus both outer digits of x are <=floor(9/C), and their sum is <=8. Such a clock cannot grow x.
+
+If the gap is one, write C*h=10k+r, 0<=r<=9. We must have r=b>=1. Since x is in [hW,(h+1)W) and |a|<W, division of y by 10W gives b in {k,k+1}. Equality r=k would force C*h=11k, impossible for positive C,h<=9. Thus r=k+1 and C*h=11k+1. Moreover r+C>=10 is necessary: if r+C<=9 then y<(10k+r+C+1)W<=10(k+1)W, contradicting b=k+1.
+
+The complete small scalar arithmetic is:
+
+| C | h solving C*h=11k+1 | r | r+C |
+|---|---|---|---|
+| 2 | 6 | 2 | 4 |
+| 3 | 4 | 2 | 5 |
+| 4 | 3 | 2 | 6 |
+| 5 | 9 | 5 | 10 |
+| 6 | 2 | 2 | 8 |
+| 7 | 8 | 6 | 13 |
+| 8 | 7 | 6 | 14 |
+| 9 | 5 | 5 | 14 |
+
+These are simply the solutions of the displayed equality with h in 1,...,9 and k=floor(C*h/10), not a digit-width scan. Thus no gap-one state is possible for C=2,3,4,6. For C=5,7,8,9 a gap-one state's x must have leading digit at least 5. At a gap-zero state for those C the next x does not grow and its leading digit is at most 2*floor(9/C)+1=3, so it cannot enter gap one.
+
+After any sufficiently late actual growth of x, x has leading digit 1; the preceding restrictions imply that y then has the same width. That state cannot grow x or enter gap one at the next clock, and the same reasoning repeats forever. This contradicts the unbounded true widths of positive actual orbits. QED.
+
+### Exact signed multiplication-carry equations for the variable-debt escape
+
+Here is a further algebraic reduction retaining all carries, including bounded negative endpoint borrows. At an actual aligned clock write
+
+    y=C*x+e,    R(y)=C*R(x)+f,    f=e_next-e.
+
+Let x have true width L, y width N=L+d (d>=0), and let x_i,y_i denote actual units-first digits, with x_i=0 outside [0,L). Forward signed multiplication has carries c_0=e,c_N=0, and reflected signed multiplication has carries p_N=f,p_0=0. The digit equations for 0<=i<N are
+
+    y_i=C*x_i+c_i-10*c_(i+1)
+       =C*x_(i-d)+p_(i+1)-10*p_i.
+
+These are true Euclidean carries, not independent ports. They exist because both integer equalities hold, including the padded reversed width; arbitrary signed initial carries are allowed.
+
+Subtract the two equations after multiplying by 10^i and summing. Evaluate the reflected expression at 10 and the forward expression at 1/10. Equivalently use the two finite digit polynomials and cancel endpoint terms. The exact identities are
+
+    99 sum_(i=1)^(N-1) p_i*10^(i-1)
+       =C*(10^d-1)*x + f*10^(N-1) - e,
+
+    99 sum_(i=1)^(N-1) c_i*10^(N-1-i)
+       =C*(10^d-1)*R(x) + e*10^(N-1) - f.
+
+This supplies a simultaneous two-boundary resource law even across changes of d. In particular for d=0 and e,f both multiples of 99, the two weighted carry words equal a bounded signed low-end constant plus a high-end multiple of 10^(N-1). For 2<=C<=9 and bounded |e|,|f|, each ordinary multiplication carry is in [-1,C-1] after a bounded number of columns from its starting boundary: the Euclidean recurrence is floor((C*digit+carry)/10), with digit in 0,...,9. Once this interval is reached it is invariant; the initial carry contracts into it in a number of steps depending only on the bound and C.
+
+Consequently at d=0 these carry words have zero coefficients throughout a common interior, outside a uniformly bounded number of columns at both ends. Proof: reduce each weighted equation divided by 99 modulo the power of ten covering the portion away from the starting boundary. Its signed digits lie in [-1,8]; they are unique modulo that power because this alphabet contains exactly one representative of each residue mod10, recursively. The fixed bounded integer on the low end has a finite signed expansion in [-1,8] (repeated quotient by 10 with the unique digit remainder; the quotient decreases in magnitude until zero), of uniformly bounded length. All later digits in the reduced portion must therefore be zero. This applies in opposite orientations to the two carry words. The digit equations now imply y_i=C*x_i in the common interior, so x_i<=floor(9/C) there.
+
+This is an exact necessary interior constraint for the bounded variable debt route, not an all-time invariant: the caps, the d>0 phases, and the finite positive root still need to be constructed. The use of signed carries here is essential; replacing them by nonnegative ones when e or f is negative would be invalid.
+
 ## Verification and remaining gap
 
-These are all-width integer paper proofs. No Lean 4.19 executable was available in the research runtime; network installation was unavailable. No kernel compilation, official replay, endpoint axiom audit, or accepted Lean module is claimed. The exact original reverse-add arithmetic is retained throughout; there is no alternate map or conditional statement labeled as a witness. The next substantive target is a genuinely nonzero proportional debt with finitely many exact doublings (or a macro relation permitting nontrivial intermediate excursions), instantiated by finite actual roots. P196 and decimal Lychrel existence remain unresolved.
+These are all-width integer paper proofs. No Lean 4.19 executable was available in the research runtime; network installation was unavailable. No kernel compilation, official replay, endpoint axiom audit, or accepted Lean module is claimed. The exact original reverse-add arithmetic is retained throughout; there is no alternate map or conditional statement labeled as a witness. The next substantive target is genuinely variable proportional debt (or a constant scale C>=10 not excluded here), with finitely many exact doublings, or a macro relation permitting nontrivial intermediate excursions, instantiated by finite actual roots. The signed equations above impose uniform zero-carry interiors at gap-zero clocks when both debts are multiples of 99, but do not close the variable-width caps. P196 and decimal Lychrel existence remain unresolved.
