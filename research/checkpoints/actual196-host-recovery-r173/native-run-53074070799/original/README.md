@@ -1,3 +1,5 @@
-# Original Native135 and second-target failure
+# Native135 original strict evidence
 
-First4307 passed all three original gates, establishing the unchanged actual own-six15101049 exclusion. Accepted object7b307288 is preserved. Second2f104 failed one reverse-index omega goal; no failed object is admitted. Both outcomes and every original exported stream/source/receipt remain exact. No accepted supplier proof work. P196 OPEN.
+Original run 53074070799 / job 164348106328 / head 2a6a4c3fa4b2ebe6caaacda5d3cf08138f60dc7f. Accepted targets passed strict Lean4.19 compilation, SAME-object official replay 和 full imported audit. All original evidence is preserved byte-for-byte. No accepted supplier was rebuilt/replayed.
+
+Actual canonical own-width>=6 prefix [1,5,10,10,4,9] is impossible. Original second BZero target failed one nested-index normalization; no acceptance for it.
