@@ -90,8 +90,11 @@ theorem frame_long_block_scalar (f : Frame) (k : Nat)
   have hx1 : xs.length ≤ x := Nat.le_max_left _ _
   have hx2 : f.left.length ≤ x := Nat.le_max_right _ _
   have hx3 : x ≤ xs.length+f.left.length := by
-    dsimp [x]
-    exact max_le (by omega) (by omega)
+    by_cases h : xs.length ≤ f.left.length
+    · rw [show x = f.left.length by dsimp [x]; exact Nat.max_eq_right h]
+      omega
+    · rw [show x = xs.length by dsimp [x]; exact Nat.max_eq_left (by omega)]
+      omega
   have hx4 : x+m ≤ xs.length+n := by dsimp [m] at *; omega
   have hx5 : x+m ≤ b := by dsimp [m] at *; omega
   have hblock : ∀ j, x ≤ j → j < x+m → (f.word k).pairs.getD j 0 = a := by
@@ -99,7 +102,8 @@ theorem frame_long_block_scalar (f : Frame) (k : Nat)
     have hjx : xs.length ≤ j := by omega
     have hsub : j-xs.length < n := by omega
     rw [hw,show j = xs.length+(j-xs.length) by omega,shiftD]
-    rw [leftD _ _ _ (by simpa only [List.length_replicate] using hsub)]
+    rw [leftD (List.replicate n a) ys (j-xs.length)
+      (by simpa only [List.length_replicate] using hsub)]
     exact repD a n _ hsub
   have hper : ∀ j, f.left.length ≤ j → j+m < b →
       (f.word k).pairs.getD (j+m) 0 = (f.word k).pairs.getD j 0 := by
@@ -122,7 +126,8 @@ theorem frame_long_block_scalar (f : Frame) (k : Nat)
     have h := hall (f.left.length+j) (by omega) hroom
     change (((f.left ++ motifPower f.motif (k+1)) ++ f.right).getD
       (f.left.length+j) 0) = a at h
-    rw [leftD _ _ _ hroom,shiftD] at h
+    rw [leftD (f.left ++ motifPower f.motif (k+1)) f.right _ hroom,
+      shiftD f.left (motifPower f.motif (k+1)) j] at h
     change (f.motif ++ motifPower f.motif k).getD j 0 = a at h
     exact (leftD _ _ _ hj).symm.trans h
   rw [singletonPower]
@@ -236,10 +241,7 @@ theorem actual_profile_forces_scalar_phase
   let f := C.frame s.1
   have hrow : iterPairs (iterPairs q L u).2 (iterPairs q L u).1 t =
       iterPairs q L r := by
-    rw [iterPairs_restart]
-    congr 1
-    dsimp [t]
-    omega
+    rw [iterPairs_restart,show u+t = r by dsimp [t]; omega]
   have hf := certificate_iterPairs_frame C v k
     (iterPairs q L u).2 (iterPairs q L u).1
     (CarryHistory.iterPairs_admissible q L u ha) he t
