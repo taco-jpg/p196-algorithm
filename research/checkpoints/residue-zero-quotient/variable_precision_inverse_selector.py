@@ -172,3 +172,58 @@ def check_second_layer(limit=5000):
     print(f'second-layer checks: {counts}; middle padding counts: {pads}; PASS')
 
 if __name__=='__main__': check_second_layer()
+
+
+def middle_from_two_ledgers(T,m,e,b,g,c):
+    """Unique middle quotient compatible with both ledgers, if any.
+    This checks the middle and pair sums, not sector/safety of earlier source.
+    """
+    if m<1 or e not in (0,1) or g not in (0,1): return None
+    if len(b)!=m+3 or b[0]!=0 or b[-1]!=0 or any(x not in (0,1) for x in b):return None
+    w=m+2-e; v=w-g; L=m+e
+    if len(c)!=v+1 or c[0]!=0 or c[-1]!=g or any(x not in (0,1) for x in c):return None
+    a=anti_decode(10**e*T-Bval(b),L)
+    if a is None: return None
+    def A(i): return a[i+e] if 0<=i+e<L else 0
+    def E(i):
+        j=v-1-i
+        z=b[j]-b[i]+10*(b[i+1]-b[j+1])+10*(c[i+1]-c[j+1])-c[i]+c[j]
+        return z+(A(i)-A(i-2) if g==0 else A(i+1)-A(i-1))
+    if g==0:
+        q=[]
+        for i in range(m):
+            x=E(i)
+            if x%2:return None
+            q.append((q[i-2] if i>=2 else 0)+x//2)
+    else:
+        def rec(x):
+            q=[x]
+            for i in range(m):
+                q.append((q[i-2] if i>=2 else 0)+(q[i-1] if i>=1 else 0)-q[i]+E(i))
+            return q
+        f=rec(0); coeff=(-1)**m*(m//2+1)
+        assert rec(1)[m]-f[m]==coeff
+        if (-f[m])%coeff:return None
+        q=rec(-f[m]//coeff)[:-1]
+    if not q or not 1<=q[-1]<=9 or any(not 0<=x<=9 for x in q): return None
+    k=value(q)
+    if ledger(k)!=(m,e,b) or step(k)!=T:return None
+    d=digits(99*k,w)
+    if g and d[v]!=1:return None
+    s=[d[i]+10*c[i+1]-c[i] for i in range(v)]
+    if s!=s[::-1] or s[0]<1 or any(not 0<=x<=18 for x in s) or (v%2 and s[v//2]%2):return None
+    return k
+
+def check_two_ledger_rigidity(limit=5000):
+    counts={0:0,1:0}
+    for prior in range(1,limit+1):
+        K=step(prior); T=step(K); m,e,b=ledger(K)
+        N=99*prior; v=len(str(N)); w=len(str(99*K)); g=w-v
+        pd=digits(N,v); c=[0]
+        for i in range(v):c.append((pd[i]+pd[v-1-i]+c[-1])//10)
+        assert middle_from_two_ledgers(T,m,e,b,g,c)==K
+        counts[g]+=1
+    assert middle_from_two_ledgers(65,2,0,(0,1,1,0,0),0,[0,0,1,1,0])==38
+    print('two-ledger rigidity reconstruction:',counts,'PASS')
+
+if __name__=='__main__':check_two_ledger_rigidity()
