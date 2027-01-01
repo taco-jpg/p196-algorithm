@@ -1,0 +1,12 @@
+async function publish(files,label,message){
+ const p="root95:r173:",D=eval("("+load(p+"Decode")+")"),m={exports:{}};new Function("module",load(p+"HashHelper"))(m);const {H,U}=m.exports,repo="taco-jpg/p196-algorithm";
+ const pin=f=>{if(f.encoding==="base64"){const b=U.b64decode(f.content);return{bytes:b.length,sha256:U.sha256(b),git_blob:U.gitBlob(b)};}return H(f.content);};
+ let done=load(p+"Published:"+label),progress=load(p+"Progress:"+label);
+ if(!done){if(!progress){const parent=load(p+"OwnedHead"),c=JSON.parse(D(await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/commits/"+parent})).content);progress={parent,base:c.tree.sha,entries:[]};store(p+"Progress:"+label,progress);}
+ for(let i=progress.entries.length;i<files.length;i++){const f=files[i],q=pin(f),r=D(await tools.mcp__codex_apps__github_create_blob({repository_full_name:repo,content:f.content,encoding:f.encoding||"utf-8"}));if(r.sha!==q.git_blob)throw Error("upload pin "+f.path);progress.entries.push({path:f.path,mode:"100644",type:"blob",sha:r.sha,pin:q});store(p+"Progress:"+label,progress);}
+ const t=D(await tools.mcp__codex_apps__github_create_tree({repository_full_name:repo,base_tree_sha:progress.base,tree_elements:progress.entries.map(({pin,...x})=>x)})),c=D(await tools.mcp__codex_apps__github_create_commit({repository_full_name:repo,parent_sha:progress.parent,tree_sha:t.sha,message}));done={commit:c.sha,parent:progress.parent,tree:t.sha,entries:progress.entries};store(p+"Published:"+label,done);store(p+"OwnedHead",c.sha);notify({published:c.sha,label,files:files.length});}
+ let reads=load(p+"Readback:"+label)||[];
+ for(let i=reads.length;i<files.length;i+=4){const part=files.slice(i,i+4),results=await Promise.allSettled(part.map((f,j)=>f.encoding==="base64"?tools.mcp__codex_apps__github_fetch_file({repository_full_name:repo,ref:done.commit,path:f.path,encoding:"base64"}):tools.mcp__codex_apps__github_fetch_blob({repository_full_name:repo,blob_sha:done.entries[i+j].sha})));
+ for(let k=0;k<results.length;k++){const r=results[k],f=part[k];if(r.status!=="fulfilled")throw r.reason;const v=D(r.value);let q;if(f.encoding==="base64"){const b=U.b64decode(v.content.replace(/\s/g,""));q={bytes:b.length,sha256:U.sha256(b),git_blob:U.gitBlob(b)};}else q=H(v.content);const expected=done.entries[i+k].pin;if(q.git_blob!==expected.git_blob||q.sha256!==expected.sha256||q.bytes!==expected.bytes)throw Error("readback "+f.path);reads.push({path:f.path,pin:q,exact:true});store(p+"Readback:"+label,reads);}}
+ return done;
+}
