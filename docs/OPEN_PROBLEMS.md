@@ -337,7 +337,7 @@ All 425 source bodies with textual private declarations require identity-aware r
 
 ## Fixed d249-to-cb552 source reproduction and canonical obligations
 
-This section concerns the exact 50-commit original interval ending at cb552184365e17fd856a61ab65962f601dddcd5d. All 4,409 original path/version obligations, including 11 before-images, are retained by the [original-version resolver](../reproduction/original-snapshots/d249-to-cb552/README.md). The [complete status table](history/intakes/d249-to-cb552/source-status.json) binds 221 source/audit bodies and 78 historical events. It is an evidence correspondence, not a second obligation inventory.
+This section concerns the exact 50-commit original interval ending at cb552184365e17fd856a61ab65962f601dddcd5d. All 4,409 original path/version obligations, including 11 before-images, are retained by the [original-version resolver](../reproduction/verification/original-snapshots/d249-to-cb552/README.md). The [complete status table](history/intakes/d249-to-cb552/source-status.json) binds 221 source/audit bodies and 78 historical events. It is an evidence correspondence, not a second obligation inventory.
 
 ### Exact original admissions requiring coherent reproduction or canonical correspondence
 
