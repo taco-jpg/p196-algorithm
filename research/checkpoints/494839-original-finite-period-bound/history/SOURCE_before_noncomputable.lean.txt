@@ -1,0 +1,110 @@
+import P196.CarrySwitchOriginalShortRunObstruction
+
+/-! The exact reserve-length obstruction for a supplied finite-dominance
+period. This is a separate successor consumer, outside the fixed Native2
+five-source cohort. The original ShortRun source, types and audits remain
+unchanged. The rank/Fits extraction below retains its same original row
+and is adapted with credit from ShortRun 069ee4a2795b7fe4afdc8da496eb9790c9647147.
+No finite search is executed or assumed to be a compiled Lean proof.
+SOURCE_ONLY_UNCOMPILED. -/
+namespace N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound
+
+open N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage (stockLengths)
+open N152CarrySeparation.CarrySwitchStockCycleReturns (actualStock)
+open N152CarrySeparation.CarrySwitchOriginalShortRunObstruction
+  (supplied_finite_dominance_nonnegative)
+open N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate
+  (supplied_nondepleting_period_growth)
+open N152CarrySeparation.CarrySwitchGlobalRank
+  (infiniteRank infiniteRank_positive_iff)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The largest run length in the supplied original half-row; zero if empty. -/
+def maximalRunLength (q : Nat → Nat) (L n : Nat) : Nat :=
+  (actualRuns q L n).foldr (fun r m => max r.2 m) 0
+
+private theorem run_length_le_fold_max
+    (rs : List (Nat × Nat)) (i : Nat) (hi : i<rs.length) :
+    (rs.getD i (0,0)).2≤rs.foldr (fun r m => max r.2 m) 0 := by
+  induction rs generalizing i with
+  | nil =>
+      simp only [List.length_nil] at hi
+      omega
+  | cons r rs ih =>
+      cases i with
+      | zero =>
+          rw [List.getD_cons_zero]
+          change r.2≤max r.2 (rs.foldr (fun r m => max r.2 m) 0)
+          exact Nat.le_max_left _ _
+      | succ i =>
+          have hi' : i<rs.length := by
+            simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hi
+          rw [List.getD_cons_succ]
+          change (rs.getD i (0,0)).2≤
+            max r.2 (rs.foldr (fun r m => max r.2 m) 0)
+          exact Nat.le_trans (ih i hi') (Nat.le_max_right _ _)
+
+/-- Every supplied finite-dominance period needs a same-row actual run
+of at least its full initial reserve, not merely the universal bound eleven. -/
+theorem finite_dominance_requires_reserve_run
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q) (c : Candidate)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)
+    (hDominates : ∀ i : Nat,
+      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →
+      actualStock q L c n 0 i≤actualStock q L c n p i) :
+    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,
+      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 := by
+  have hNonnegative := supplied_finite_dominance_nonnegative
+    q L threshold ha c p hp hReturn n hStart hDominates
+  obtain ⟨hRank,_,_,_,_,hpFour,_⟩ :=
+    supplied_nondepleting_period_growth
+      q L threshold ha c p hp hReturn hNonnegative n hStart
+  change 0<infiniteRank c.1.1.length c.2 at hRank
+  obtain ⟨i,hiNone⟩ := (infiniteRank_positive_iff _ _).mp hRank
+  have hLower := hStart.2 i
+  rw [hiNone] at hLower
+  change 2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 at hLower
+  have hLength : (actualRuns q L n).length=c.1.1.length := by
+    have h := congrArg List.length hStart.1.2.1
+    simpa only [List.length_map] using h
+  have hi : i.val<(actualRuns q L n).length := by
+    rw [hLength]
+    exact i.isLt
+  exact ⟨hpFour,⟨i.val,hi⟩,hLower⟩
+
+/-- A complete finite upper bound for candidate periods starting at this
+same actual row. The floor bound depends only on its finite maximal runs. -/
+theorem finite_dominant_period_le_row_maximum
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q) (c : Candidate)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)
+    (hDominates : ∀ i : Nat,
+      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →
+      actualStock q L c n 0 i≤actualStock q L c n p i) :
+    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧
+      p≤(maximalRunLength q L n-3)/2 := by
+  obtain ⟨hpFour,i,hi⟩ := finite_dominance_requires_reserve_run
+    q L threshold ha c p hp hReturn n hStart hDominates
+  have hMax :
+      ((actualRuns q L n).getD i.val (0,0)).2≤maximalRunLength q L n :=
+    run_length_le_fold_max (actualRuns q L n) i.val i.isLt
+  have hReserve := Nat.le_trans hi hMax
+  exact ⟨hpFour,hReserve,by omega⟩
+
+#print axioms finite_dominance_requires_reserve_run
+#print axioms finite_dominant_period_le_row_maximum
+
+end N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound

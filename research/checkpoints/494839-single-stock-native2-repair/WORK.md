@@ -1,0 +1,13 @@
+# SingleStock measured Native2 repair
+
+Current source: 9ae3a56be97c1773694f2891afa4feb51ef83fdb. Current driver: 993969ad8bd6b637d65f8e1ad126a966db5355f5. Status: fresh source only, native pending.
+
+The saved original Native2 diagnostic c0505eaea776458cf02e9f48a7c9f412aa949131 reports exactly two proof elaboration errors. In stock_lengths_length_le_rank, the empty run list did not reduce while the mark option was unknown. The repaired branch performs cases on that option and closes both resulting zero-length bounds. In supplied_single_stock_period_growth, rewriting the generic coercion addition theorem did not match the explicit Int.ofNat constructor in the mass equality. After the exact natural mass rewrite, the repaired proof exposes the definitionally equal integer sum with change and finishes the same additive equality by omega. The official Lean 4.19 Int.ofNat_add declaration is proved by rfl and is already in the retained standard contract packet.
+
+The complete two-region inverse is 70bcedb4e95cd9c5731249a9e5133e4b75297c67. All eleven declaration headers, nine other complete declarations, six full imported examples, six theorem audits, imports and every public hypothesis/result remain byte-literal. Driver 993969ad8bd6b637d65f8e1ad126a966db5355f5 is unchanged. The independent prior whole peer d9872c93d441815c229d71e5a84d134be67158c9 remains historical; Semantic's current two-region peer is pending its metadata join.
+
+The exact original batch 3667dabbe40a76f4f229afa32ea8d2aafe6d46be records the consumed old source ffbdd33a4b855a07e794764a81054798649f6a90 as rejected, with no imported-driver invocation. The other three selected modules pass their source/type processes; ShortRun is explicitly uninvoked. These batch facts do not themselves manufacture object custody or a new provider admission. Root owns those qualifications and the fresh next cohort. The inherited Original37 supplier snapshot is retained explicitly as historical, while this source is new and uninvoked.
+
+The mathematical reduction is unchanged: total stock gain implies coordinatewise dominance for lists of length at most one, giving nonnegative signed drift at the same supplied row; the public supplied tail and original width scheduler give positive rank, even positive width gain and period/reserve bounds. Literal196 soundness still requires the exact full Candidate return, finite supplied row, phase safety and numeric prefix. No return or concrete certificate is constructed.
+
+Verification: 261 pure static comparisons, zero findings. The one checker-only pin property-order mismatch is preserved at e3407a466ed7f7b8188829ada14a91d9b9f1db27. No Lean, compiler, provider, endpoint, archive, observer, reference or activation action was performed.
