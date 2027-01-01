@@ -231,3 +231,43 @@ Unresolved: produce the genuine finite positive seed and
 all-time proof. Lean 4.19 is not installed in this execution
 environment; no kernel check is claimed. No custom axiom,
 sorry/admit/native_decide, Work, or Codex is used.
+
+
+## 7. Stronger pushdown-language rigidity (no slenderness theorem needed)
+
+In fact the usual context-free pumping lemma suffices to extend
+section 6 to **any infinite context-free exact target language**.
+If such a language consists of physically valid folded target
+words with safe ancestry from fixed finite positive roots, take
+a word longer than its pumping length. The pumping lemma
+provides fixed words u,v,w,x,y with |v|+|x|>0 and
+
+    u v^k w x^k y
+
+in the language for every k>=0. Neither pumped word can contain
+an end marker: pumping zero or two copies would violate the
+requirement of exactly one explicit terminal marker at the end.
+At least one pumped word is nonempty. Absorb any empty pumped
+word into its separator. The resulting language is an affine
+one- or two-stock family with positive width slope and fixed true
+center parity. Apply sections 3--5. It forces a genuine
+uniform growing return with all intermediate clocks safe.
+
+Thus a single pushdown automaton recognizing an infinite language
+of complete accepted target words with fixed-root ancestry
+cannot bypass the need for an actual affine-stock return.
+This statement concerns the language of complete targets,
+not merely a language of local control traces or an overapproximation:
+such projected languages need not satisfy the ancestry hypothesis.
+It also does not cover arbitrary multi-stack machines or an
+external non-context-free filter coupling physical head and center.
+No claim is made that a pushdown proof is impossible, only that
+its successful target language would entail a direct return.
+
+For background, the stronger standard slender-context-free
+characterization as finite unions of paired loops is established
+by Lucian Ilie, "On a conjecture about slender context-free
+languages", Theoretical Computer Science (1994), publisher:
+https://www.sciencedirect.com/science/article/pii/0304397594000425 .
+That classification is unnecessary here; one pumped subfamily is
+enough. No external computation or nonstandard axiom is required.
