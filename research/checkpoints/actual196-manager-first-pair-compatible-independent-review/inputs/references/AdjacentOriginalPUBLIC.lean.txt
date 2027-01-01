@@ -1,0 +1,171 @@
+import P196.Direct196Nongrowth.ThreeEntryIncomingAdjacent
+
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.ThreeEntryIncomingAdjacent.PublicAudit
+
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.FirstHitReduction
+open Direct196Nongrowth.IncomingEntryFrontier
+
+example (W L : Nat) (q r : Nat → Nat) (i : Nat) :
+    Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingPhysicalCell W L q r i ↔
+    (r i + 10 * (carry q (i + 1) + carry q (W - i + 1)) =
+    q i + q (i - 1) + carry q i + carry q (W - i) ∧
+  carry q i = (q (i - 1) + carry q (i - 1)) / 10 ∧
+  carry q (W - i) = (q i + carry q (W - 1 - i)) / 10 ∧
+  carry q (i + 1) = (q i + carry q i) / 10 ∧
+  carry q (W - i + 1) = (q (i - 1) + carry q (W - i)) / 10 ∧
+  carry q i ≤ 1 ∧ carry q (W - i) ≤ 1 ∧
+  carry q (i + 1) ≤ 1 ∧ carry q (W - i + 1) ≤ 1 ∧ i < L) := by
+  exact Iff.rfl
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingPhysicalCell
+
+example (W : Nat) (q : Nat → Nat) (i : Nat) :
+    Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingPairRestrictions W q i ↔
+    ((q (i - 1) + q i + carry q i + carry q (W - i)) % 5 ≠ 3 ∧
+  (q (i - 1) ≤ 8 → q i ≤ 8 →
+    (q (i - 1) + q i) % 5 ≠ 3) ∧
+  (q (i - 1) ≤ 8 → 10 ≤ q i →
+    (q (i - 1) + q i) % 5 ≠ 2) ∧
+  (10 ≤ q (i - 1) → q i ≤ 8 →
+    (q (i - 1) + q i) % 5 ≠ 2) ∧
+  (10 ≤ q (i - 1) → 10 ≤ q i →
+    (q (i - 1) + q i) % 5 ≠ 1) ∧
+  (q (i - 1) = 9 → q i = 9 →
+    1 ≤ carry q i + carry q (W - i))) := by
+  exact Iff.rfl
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingPairRestrictions
+
+example (W L : Nat) (g e : Nat → Nat) :
+    Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingAdjacentData W L g e ↔
+    (let q := columnSum g W
+  let r := columnSum e L
+  Admissible W q ∧ Admissible L r ∧ W + 1 = L ∧
+  (∀ i, i < L → nextColumns q W i = r i) ∧
+  (r 0 + 10 * carry q 1 = q 0 + 1) ∧
+  r W = r 0 ∧
+  (∀ i, i < L →
+    DoubleLowGuard (r i)
+      (carry r i + carry r (L - 1 - i))
+      (carry (nextColumns r L) i +
+        carry (nextColumns r L) (L - 1 - i))) ∧
+  (∀ i, 0 < i → i < W →
+    IncomingPhysicalCell W L q r i ∧ IncomingPairRestrictions W q i)) := by
+  exact Iff.rfl
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingAdjacentData
+
+example
+    (t L W : Nat) (d e g : Nat → Nat)
+    (old : IncomingEntryProfiledRun t L 3 W d e g)
+    (canonical : Canonical (orbit 196 (t - 3)) g W)
+    (growing : carry (columnSum g W) W = 1) :
+    IncomingEntryProfiledRun t L 3 W d e g ∧
+      IncomingAdjacentData W L g e := by
+  exact Direct196Nongrowth.ThreeEntryIncomingAdjacent.same_selected_three_incoming_adjacent t L W d e g old canonical growing
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.same_selected_three_incoming_adjacent
+#print axioms Direct196Nongrowth.ThreeEntryIncomingAdjacent.same_selected_three_incoming_adjacent
+
+example
+    (t L W : Nat) (d e g : Nat → Nat)
+    (old : IncomingEntryProfiledRun t L 3 W d e g)
+    (canonical : Canonical (orbit 196 (t - 3)) g W)
+    (growing : carry (columnSum g W) W = 1)
+    (i : Nat) (positive : 0 < i) (room : i < W)
+    (left : columnSum g W (i - 1) ≤ 8)
+    (right : columnSum g W i ≤ 8)
+    (bad : (columnSum g W (i - 1) + columnSum g W i) % 5 = 3) :
+    False := by
+  exact Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_low_low_family_impossible t L W d e g old canonical growing i positive room left right bad
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_low_low_family_impossible
+#print axioms Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_low_low_family_impossible
+
+example
+    (t L W : Nat) (d e g : Nat → Nat)
+    (old : IncomingEntryProfiledRun t L 3 W d e g)
+    (canonical : Canonical (orbit 196 (t - 3)) g W)
+    (growing : carry (columnSum g W) W = 1)
+    (i : Nat) (positive : 0 < i) (room : i < W)
+    (mixed :
+      (columnSum g W (i - 1) ≤ 8 ∧ 10 ≤ columnSum g W i) ∨
+      (10 ≤ columnSum g W (i - 1) ∧ columnSum g W i ≤ 8))
+    (bad : (columnSum g W (i - 1) + columnSum g W i) % 5 = 2) :
+    False := by
+  exact Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_mixed_family_impossible t L W d e g old canonical growing i positive room mixed bad
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_mixed_family_impossible
+#print axioms Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_mixed_family_impossible
+
+example
+    (t L W : Nat) (d e g : Nat → Nat)
+    (old : IncomingEntryProfiledRun t L 3 W d e g)
+    (canonical : Canonical (orbit 196 (t - 3)) g W)
+    (growing : carry (columnSum g W) W = 1)
+    (i : Nat) (positive : 0 < i) (room : i < W)
+    (left : 10 ≤ columnSum g W (i - 1))
+    (right : 10 ≤ columnSum g W i)
+    (bad : (columnSum g W (i - 1) + columnSum g W i) % 5 = 1) :
+    False := by
+  exact Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_high_high_family_impossible t L W d e g old canonical growing i positive room left right bad
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_high_high_family_impossible
+#print axioms Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_high_high_family_impossible
+
+example
+    (t L W : Nat) (d e g : Nat → Nat)
+    (old : IncomingEntryProfiledRun t L 3 W d e g)
+    (canonical : Canonical (orbit 196 (t - 3)) g W)
+    (growing : carry (columnSum g W) W = 1)
+    (i : Nat) (positive : 0 < i) (room : i < W)
+    (left : columnSum g W (i - 1) = 9)
+    (right : columnSum g W i = 9)
+    (zero : carry (columnSum g W) i +
+      carry (columnSum g W) (W - i) = 0) :
+    False := by
+  exact Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_nine_nine_zero_impossible t L W d e g old canonical growing i positive room left right zero
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_nine_nine_zero_impossible
+#print axioms Direct196Nongrowth.ThreeEntryIncomingAdjacent.three_incoming_nine_nine_zero_impossible
+
+example (t L k W : Nat) (d e g : Nat → Nat) :
+    Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingAdjacentProfiledRun t L k W d e g ↔
+    (IncomingEntryProfiledRun t L k W d e g ∧
+    (k = 3 → IncomingAdjacentData W L g e)) := by
+  exact Iff.rfl
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingAdjacentProfiledRun
+
+example (t L : Nat) (d : Nat → Nat) :
+    Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingAdjacentCases t L d ↔
+    ((carry (columnSum d L) L = 1 ∧
+    (NonfullA t L d ∨ EntryFrontier.NonfullB t L d)) ∨
+  (carry (columnSum d L) L = 0 ∧
+    (∀ i, i < L → columnSum d L i ≤ 9) ∧
+    ∃ (k : Nat) (g : Nat → Nat) (W : Nat) (e : Nat → Nat),
+      1 ≤ k ∧ k ≤ 4 ∧ Canonical (orbit 196 (t - k)) g W ∧
+      carry (columnSum g W) W = 1 ∧
+      (∀ s, t - k < s → s ≤ t → ∀ (f : Nat → Nat) (K : Nat),
+        Canonical (orbit 196 s) f K → carry (columnSum f K) K = 0) ∧
+      IncomingAdjacentProfiledRun t L k W d e g)) := by
+  exact Iff.rfl
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.IncomingAdjacentCases
+
+example
+    (t L : Nat) (d : Nat → Nat)
+    (time : 110 ≤ t) (canonical : Canonical (orbit 196 t) d L)
+    (minimal : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))
+    (palindrome : Palindrome (orbit 196 (t + 1))) :
+    IncomingEntryCases t L d ∧ IncomingAdjacentCases t L d := by
+  exact Direct196Nongrowth.ThreeEntryIncomingAdjacent.first_hit_incoming_adjacent_cases t L d time canonical minimal palindrome
+
+#check Direct196Nongrowth.ThreeEntryIncomingAdjacent.first_hit_incoming_adjacent_cases
+#print axioms Direct196Nongrowth.ThreeEntryIncomingAdjacent.first_hit_incoming_adjacent_cases
+
+end Direct196Nongrowth.ThreeEntryIncomingAdjacent.PublicAudit
