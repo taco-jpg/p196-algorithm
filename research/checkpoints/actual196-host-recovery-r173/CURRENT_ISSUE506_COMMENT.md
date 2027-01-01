@@ -1,10 +1,18 @@
+### Latest: Native135 actual15101049 exclusion accepted; new140 queued
+
+Original53074070799/job164348106328/head2a6a4c3fa4b2ebe6caaacda5d3cf08138f60dc7f accepted4307e000 through all three strictgates. Object3163352/7b307288638bb03d77f5381b5c270d9285c72569, RESULT7469/a79cf9193a34546c6356ce4d2161edb18b77abdc. The unchanged actual_one_five_ten_ten_four_nine_impossible excludes actual own6[1,5,10,10,4,9]. Full50files6124152rawB preserve both outcomes. No accepted supplier rebuilt/replayed; count135, P196 OPEN.
+
+Second2f104 failed one reverse-index omega goal at305. Exact+7B source5322ce0b replaces only line301rw by simp only using the same equalities, preserving19headers/fourtypes30callers/predicates/audit. OriginalfailedRESULT50677270 和 stdoutcce0cb3f are in d78a83a2025742204018c83fff1d0640915b9f1e. M193 narrowpeer pending.
+
+NEW1510108 coree6be27fa 和 SAMEa0 attachment79cdecbc enter53074485003/heade716c8ea77d69da0c85d962533f66c53399cb09e; Root468/0 preparation024430cb20bd6ce46f0833b6d6141e47b6300b6c uses140originalproviders132019686B, separate533/381 peers. Allone146 Root461 ready. Z1d066→2cc pair146 preparation323f0b91 has821/0, unchanged143068784B roles and402/650 sourcepeers; Rootcontrol pending. No queued activation canceled.
+
 ### Latest correction: original BZero154 compile failure retained; exact25-site repair pending
 
-Original53072595626/job164343334584/heada901073d472a5db9f4cfece3edb29a5e1dfa0903 failed4fda at25 residual literal list-append equalities. Full stdout27332/9cf14b07fbb0352b12a9228a2d6e93f57c1365b3 和27 originalfiles/2820630rawB are preserved. Dependent2f104 was NOT_RUN. Lane native count remains134; no failed object admitted.
+Original53072595626/job164343334584/heada901073d472a5db9f4cfece3edb29a5e1dfa0903 failed4fda at25 residual literal list-append equalities. Full stdout27332/9cf14b07fbb0352b12a9228a2d6e93f57c1365b3 和27 originalfiles/2820630rawB are preserved at82c0853233f7cf05574f932552756bcc05f4a1ab, research/checkpoints/actual196-host-recovery-r173/native-run-53072595626/original, with original log3817219/dc896f3ba9130f16fe854111b3361d398a88c01e. Dependent2f104 was NOT_RUN. Lane native count remains134; no failed object admitted.
 
 Root measured successor4307e000d2861e693d25122ef12182cc9c4d1a51 adds only ` <;> rfl` to the25 exact finalrw sites (+200B). All52headers, solepublictype 和 auditdcf9c1e3 are literal. Receiver owns distinct narrow repair peer; Root399 whole-source review is retained as prior scope, not native acceptance.
 
-NEW actual1510108 draft e6be27fa now also has SAMEa0 refinement79cdecbc/audit982bb84a at3f27af59846f17556140fc3df88777ab8a3ad9a2. OriginalNative113 public restriction eliminatesa1; fulloriginalhistory 和 SAMEe/K/columnmap/ports remain. Core+attachment exactclosure140originalproviders132019686B; M191 distinctpeer underway. Both new sources remain UNCOMPILED. P196 OPEN.
+NEW actual1510108 draft e6be27fa now also has SAMEa0 refinement79cdecbc/audit982bb84a at3f27af59846f17556140fc3df88777ab8a3ad9a2. OriginalNative113 public restriction eliminatesa1; fulloriginalhistory 和 SAMEe/K/columnmap/ports remain. Core+attachment exactclosure140originalproviders132019686B. Core distinct533/0 closed ata6da3b0c1ab0925c744c41cb7a5093c549b89ed5, report22202/5416d5754e3354797f426ed3b2797d50f24f5bf9; M191 now reviews only the smalla0 attachment. Both new sources remain UNCOMPILED. P196 OPEN.
 
 ### Latest: Native133/134 accepted; next BZero154 和 new residual1510108
 
