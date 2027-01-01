@@ -30,6 +30,12 @@ def request_bytes(method, path, maximum, value=None):
         "User-Agent": "p196-original37-evidence-only-recovery"})
     with OPENER.open(req, timeout=180) as response:
         raw = response.read(maximum + 1)
+    if method == "GET" and path == "actions/artifacts/18389517534/zip":
+        (ROOT / "ACQUIRED_ORIGINAL37_UNVERIFIED.bin").write_bytes(raw)
+        save_progress({"phase": "BOUNDED_ORIGINAL_RESPONSE_SAVED_BEFORE_IDENTITY_GUARDS",
+            "observed_response": identity(raw), "configured_maximum": maximum,
+            "exceeds_bound": len(raw) > maximum,
+            "complete_original_archive_authenticated": False})
     if len(raw) > maximum:
         raise RuntimeError("Response size bound: " + path)
     return raw
@@ -137,7 +143,7 @@ def main():
     archive = request_bytes("GET", "actions/artifacts/18389517534/zip", limits["archive_bytes"])
     assert len(archive) == artifact["size_in_bytes"]
     assert hashlib.sha256(archive).hexdigest() == artifact["digest"].split(":", 1)[1]
-    (ROOT / "ORIGINAL37.zip").write_bytes(archive)
+    (ROOT / "ACQUIRED_ORIGINAL37_UNVERIFIED.bin").replace(ROOT / "ORIGINAL37.zip")
     archive_pin = put_blob(archive)
     print("P196_ORIGINAL37_ARCHIVE_SAVED " + json.dumps(archive_pin, sort_keys=True), flush=True)
     save_progress({"phase": "WHOLE_ORIGINAL_ZIP_SAVED", "archive": archive_pin})
