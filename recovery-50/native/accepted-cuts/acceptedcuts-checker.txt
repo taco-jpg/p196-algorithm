@@ -1,0 +1,53 @@
+return function(H,sourceRaw){
+"use strict";
+const S=JSON.parse(sourceRaw), checks=[], add=(name,value)=>{checks.push({name,pass:!!value});if(!value)throw Error(name);};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b), R={};
+add("source schema",S.schema==="p196.canonical-accepted-cuts.compatibility-source.v1");
+for(const [role,row]of Object.entries(S.records)){add("whole:"+role,typeof row.complete_utf8==="string"&&eq(H.pin(row.complete_utf8),row.identity));R[role]=row.complete_utf8;}
+const P=JSON.parse(R["pair.json"]), before=P.before_complete_utf8,after=P.after_complete_utf8;
+add("whole before",eq(H.pin(before),P.before));add("whole after",eq(H.pin(after),P.after));
+add("fixed before body",P.before.git_blob==="b28d2355a4a82a1296e2180d5ac5de75708acc13"&&P.before.bytes===10819);
+add("fixed after body",P.after.git_blob==="1382895691ebfa3c64d667e46ed1f7cb5b6b0d7c"&&P.after.bytes===10832);
+const anchor="def CutLoop {N : Nat} (M : DFA N) (digit L : Nat)\n    (q : Nat → Nat) (cut n : Nat) : Prop :=\n";
+const offset=before.indexOf(anchor)+anchor.length,insert="  let _ := L\n";
+add("single complete declaration anchor",before.split(anchor).length===2);
+add("exact13 body-only insertion",P.span.offset_utf16===offset&&P.span.before===""&&P.span.after===insert&&H.pin(insert).bytes===13);
+add("whole forward",before.slice(0,offset)+insert+before.slice(offset)===after);
+add("whole inverse",after.slice(0,offset)+after.slice(offset+insert.length)===before);
+const headers=raw=>[...raw.matchAll(/^(?:private )?(?:def|theorem) ([A-Za-z_][A-Za-z0-9_']*)/gm)].map(m=>({name:m[1],header:raw.slice(m.index,raw.indexOf(":=",m.index)+2)}));
+const BH=headers(before),AH=headers(after);
+add("declaration domains",eq(BH.map(x=>x.name),AH.map(x=>x.name)));
+for(let i=0;i<BH.length;i++)add("literal full declaration header:"+BH[i].name,BH[i].header===AH[i].header);
+for(const pattern of [/^import .+$/gm,/^set_option .+$/gm,/^(?:namespace|end|open) .+$/gm,/^#print axioms .+$/gm])
+ add("literal source line domain:"+pattern.source,eq(before.match(pattern),after.match(pattern)));
+add("eight literal axiom queries",(after.match(/^#print axioms /gm)||[]).length===8);
+const end=before.indexOf("\n\nprivate theorem",offset),oldExpr=before.slice(offset,end);
+add("literal Prop expression after anonymous let",after.slice(offset+insert.length,end+insert.length)===oldExpr);
+add("simple existing Nat parameter use only",insert==="  let _ := L\n"&&!insert.includes("sorry")&&!insert.includes("admit")&&!insert.includes("cast"));
+const provider=JSON.parse(R["actual-current-file.json"]);
+add("fresh whole current source path",provider.sha===P.before.git_blob&&provider.content===before);
+const obs=JSON.parse(R["Root-observation.json"]),stdout=R["original-stdout.txt"];
+add("complete stdout identity",eq(H.pin(stdout),P.original_diagnostic.stdout));
+add("Root observation identity",eq(H.pin(R["Root-observation.json"]),P.original_diagnostic.Root_observation));
+add("fixed failed run",obs.run===53066396865&&obs.job===164323328261&&obs.target==="e3ee4727e26457ad4082efc999cb1da0c04a7c98");
+const errors=stdout.split("\n").filter(x=>/^error:/.test(x));
+add("complete error domain",errors.length===2&&errors[0]==="error: ././././P196/Automata/FoldedTransducer/HomogeneousIntervals/AcceptedCuts.lean:39:41: unused variable `L`"&&errors[1]==="error: Lean exited with code 1");
+add("Root retains whole diagnostic domain",eq(errors,obs.failure_errors)&&obs.LOG===1&&obs.ZIP===0&&obs.old_original_endpoints_closed===true&&obs.native_acceptance===null);
+const op=S.operation;
+add("one exact same-path modification",op.operation==="M"&&op.path===P.path&&op.before.mode==="100644"&&op.before.type==="blob"&&op.after.mode==="100644"&&op.after.type==="blob"&&op.before.git_blob===P.before.git_blob&&op.after.git_blob===P.after.git_blob&&op.before.bytes===10819&&op.after.bytes===10832);
+add("current-source-only status",S.status==="SOURCE_ONLY_NATIVE_UNRUN"&&S.actual_target===null&&S.ref_updates===null&&S.native_acceptance===null);
+function valid(candidate){return candidate===before.slice(0,offset)+insert+before.slice(offset);}
+const models=[
+ ["exact source pair",after,true],
+ ["missing use",before,false],
+ ["public binder rename",after.replace("(digit L : Nat)","(digit _L : Nat)"),false],
+ ["wrong parameter use",after.replace(insert,"  let _ := digit\n"),false],
+ ["warning suppression",after+"set_option linter.unusedVariables false\n",false],
+ ["changed theorem",after.replace("CutLoop M digit L q cut 0","CutLoop M digit L q cut 1"),false],
+ ["missing axiom query",after.replace("#print axioms cutInput_zero\n",""),false]
+];
+for(const [name,value,want]of models)add("qualified JS model:"+name,valid(value)===want);
+return {schema:"p196.canonical-accepted-cuts.compatibility-check.v1",status:"PASS_SOURCE_ONLY",source_records:Object.keys(R).length,conditions:checks.length,checks,
+ declaration_headers:BH,imports:before.match(/^import .+$/gm),axiom_queries:before.match(/^#print axioms .+$/gm),
+ pair:{before:P.before,after:P.after,span:P.span},models:models.length,qualification:"Complete byte inverse and declaration correspondence plus qualified JS negative models. No Lean/Python execution, inferred successful elaboration, new theorem, official replay, actual tree or ref update.",native_acceptance:null};
+};

@@ -1,0 +1,73 @@
+return function(H,sourceRaw,externalByRole){
+"use strict";
+const S=JSON.parse(sourceRaw),checks=[],check=(n,v)=>{checks.push({name:n,pass:!!v});if(!v)throw Error(n);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),R={};
+check("schema",S.schema==="p196.canonical52.accepted-cuts.control-source.v1");
+for(const row of S.records){const raw=row.complete_utf8??externalByRole[row.role];check("whole role:"+row.role,typeof raw==="string"&&eq(H.pin(raw),row.identity));R[row.role]=raw;}
+const prior=JSON.parse(R["predecessor/SOURCE.json"]),before={};
+for(const row of prior.records)if(typeof row.complete_utf8==="string"){check("whole predecessor role:"+row.role,eq(H.pin(row.complete_utf8),row.pin));before[row.role]=row.complete_utf8;}
+check("exact680 predecessor",H.pin(R["predecessor/SOURCE.json"]).git_blob==="e3c011bdab0c9019a0ef7480fa83ef00e01cd4e5"&&prior.expected_result.git_blob==="078b0ac9d430054ecdd9e78136af8d95502ae5e2");
+const patch=JSON.parse(R["repair/SOURCE.json"]),patchResult=new Function(R["repair/checker.js"])()(H,R["repair/SOURCE.json"]);
+check("exact50 source replay",eq(H.pin(JSON.stringify(patchResult,null,2)+"\n"),patch.checker?S.source_patch_result:null));
+const pairRaw=patch.records["pair.json"].complete_utf8,pair=JSON.parse(pairRaw),module=pair.path.slice(5,-5).replaceAll("/",".");
+const currentIndex=JSON.parse(R["current/paths.json"]),current={};
+for(const row of currentIndex.paths){const path=row.path,name=path.split("/").pop();let raw;
+if(R["current/"+path]!==undefined)raw=R["current/"+path];else if(before[name]!==undefined)raw=before[name];else raw=R["literal/"+name];
+check("whole current source:"+path,typeof raw==="string"&&H.pin(raw).git_blob===row.git_blob&&H.pin(raw).bytes===row.bytes&&H.pin(raw).sha256===row.sha256);current[path]=raw;
+}
+check("ten exact current paths",Object.keys(current).length===10&&currentIndex.commit==="61870a24081a940b9bb119c6ec5d038707570518");
+const built=new Function(R["builder.js"])()(H,R["predecessor/SOURCE.json"],pairRaw,R["Root/actual.json"],R["Root/adoption.json"],current);
+for(const [name,raw]of Object.entries(built.outputs))check("exact constructed output:"+name,raw===R["after/"+name]);
+for(const [path,raw]of Object.entries(built.files))check("exact rendered file:"+path,H.pin(raw).git_blob===JSON.parse(R["after/file-map.json"]).after.find(x=>x.path===path)?.identity.git_blob);
+const correspondence=JSON.parse(R["correspondence.json"]);let spanCount=0;
+for(const p of correspondence.pairs){const a=before[p.role]??current[p.role],b=R["after/"+p.role]??built.files[p.role];
+check("whole correspondence before:"+p.role,eq(H.pin(a),p.before));check("whole correspondence after:"+p.role,eq(H.pin(b),p.after));
+let x=a;for(const t of [...p.spans].reverse()){check("forward span:"+p.role+":"+t.before_offset,x.slice(t.before_offset,t.before_offset+t.before.length)===t.before);x=x.slice(0,t.before_offset)+t.after+x.slice(t.before_offset+t.before.length);}check("whole forward:"+p.role,x===b);
+x=b;for(const t of [...p.spans].reverse()){check("inverse span:"+p.role+":"+t.after_offset,x.slice(t.after_offset,t.after_offset+t.after.length)===t.after);x=x.slice(0,t.after_offset)+t.before+x.slice(t.after_offset+t.after.length);}check("whole inverse:"+p.role,x===a);spanCount+=p.spans.length;
+}
+check("complete11pairs32spans",correspondence.pairs.length===11&&spanCount===32);
+const oldSel=JSON.parse(before["selection.json"]),sel=JSON.parse(R["after/selection.json"]),oldClosure=JSON.parse(before["closure.json"]),closure=JSON.parse(R["after/closure.json"]);
+check("33+19 domains",sel.new_sources.length===33&&sel.current_dependencies.length===19&&closure.new_modules.length===33&&closure.current_modules.length===19);
+for(const row of oldSel.new_sources){const now=sel.new_sources.find(x=>x.module===row.module),want=JSON.parse(JSON.stringify(row));if(row.module===module)want.source=pair.after;check("only selected source identity changes:"+row.module,eq(now,want));}
+for(const row of oldSel.current_dependencies)check("literal current dependency:"+row.module,eq(row,sel.current_dependencies.find(x=>x.module===row.module)));
+for(const key of ["counts","registry","fixed_native_inputs","gitattributes","toolchain","lean_commit","lean_native_sha256","checker","installer","resource_policy","object_bounds","topological_order"])
+ check("literal native selection field:"+key,eq(sel[key],oldSel[key]));
+for(const old of oldSel.operations){const now=sel.operations.find(x=>x.path===old.path),want=JSON.parse(JSON.stringify(old));if(old.path===pair.path)want.after={mode:"100644",type:"blob",git_blob:pair.after.git_blob,bytes:pair.after.bytes};check("exact36A operation:"+old.path,eq(now,want)&&now.operation==="A"&&now.before===null);}
+check("13 more source bytes only",closure.counts.new_source_bytes===oldClosure.counts.new_source_bytes+13&&closure.counts.current_source_bytes===oldClosure.counts.current_source_bytes);
+const oldTarget=oldSel.target_lean_tree,newTarget=sel.target_lean_tree;
+check("contract only target pin",before["canonical_delta_contract.py"].replace(oldTarget,newTarget)===R["after/canonical_delta_contract.py"]);
+const stripTest=s=>s.replace(/^CONTRACT_PIN=.*$/m,"CONTRACT_PIN=<pin>").replace(/^SELECTION_PIN=.*$/m,"SELECTION_PIN=<pin>");
+check("entire test code literal except two pins",stripTest(before["test_canonical_delta.py"])===stripTest(R["after/test_canonical_delta.py"]));
+const methods=[...before["test_canonical_delta.py"].matchAll(/^    def (test\d+\w*)\(/gm)].map(x=>x[1]);check("all24 methods unchanged",methods.length===24&&eq(methods,[...R["after/test_canonical_delta.py"].matchAll(/^    def (test\d+\w*)\(/gm)].map(x=>x[1])));
+check("entire native driver literal except pins",before["canonical_delta_verify.py"].replace(/^PINS=.*$/m,"PINS=<pins>")===R["after/canonical_delta_verify.py"].replace(/^PINS=.*$/m,"PINS=<pins>"));
+const stripRenderer=s=>s.replace(/^const FIXED=.*;$/m,"const FIXED=<pins>;").replace(/^const PREDECESSOR=.*;$/m,"const PREDECESSOR=<pins>;");
+check("entire renderer mechanism literal",stripRenderer(before["renderer.js"])===stripRenderer(R["after/renderer.js"]));
+const workflow=Object.entries(built.files).find(([p])=>p.endsWith(".yml"))[1],oldWorkflow=current[oldSel.new_workflow_path],diagnosticMarker="      - name: Print complete bounded selected native diagnostics";
+check("complete diagnostic step literal",workflow.slice(workflow.indexOf(diagnosticMarker))===oldWorkflow.slice(oldWorkflow.indexOf(diagnosticMarker)));
+check("all run blocks within21000",workflow.split("run: |\n").slice(1).every(x=>x.split("      - name:")[0].length<=21000));
+for(const text of ["permissions:\n  contents: read","persist-credentials: false","cancel-in-progress: false","timeout-minutes: 360","python3 -I -B","include-hidden-files: true","overwrite: false"])check("literal workflow gate:"+text,workflow.includes(text)&&oldWorkflow.includes(text));
+const OQ=JSON.parse(before["type-query-plan.json"]),NQ=JSON.parse(R["after/type-query-plan.json"]);
+const queryWant=JSON.parse(JSON.stringify(OQ));queryWant.records.find(x=>x.module===module).source=pair.after;check("all266 type queries literal",eq(queryWant,NQ)&&NQ.explicit_names===266);
+const actual=JSON.parse(R["Root/actual.json"]).actuals.isolated52,plan=JSON.parse(R["Root/physical-SOURCE.json"]).plans.isolated52,T=new Function(R["helpers/raw-tree.js"])();
+const typed=rows=>rows.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}));
+const changed=new Map(actual.complete_changed_directory_providers.map(x=>[x.path,x.provider]));
+check("six actual changed directories",changed.size===6);
+for(const [path,provider]of changed){check("whole actual provider:"+path,eq(H.pin(provider.complete_provider_utf8),provider.identity));const A=JSON.parse(provider.complete_provider_utf8),old=plan.before_directory_providers[path];check("whole before provider:"+path,eq(H.pin(old.complete_provider_utf8),old.identity));const B=JSON.parse(old.complete_provider_utf8);
+check("complete native providers:"+path,A.truncated===false&&B.truncated===false);
+check("after native tree hash:"+path,T(H,A.tree).sha===A.sha);check("before native tree hash:"+path,T(H,B.tree).sha===B.sha);
+const child=path?pair.path.slice(path.length+1):pair.path,head=child.split("/")[0],expected=typed(B.tree);
+const row=expected.find(e=>e.path===head);check("exact changed entry exists:"+path,!!row);
+if(!child.includes("/")){check("leaf before identity",row.sha===pair.before.git_blob&&row.size===pair.before.bytes);row.sha=pair.after.git_blob;row.size=pair.after.bytes;}
+else{const childPath=path?path+"/"+head:head,sub=changed.get(childPath);check("complete child chain:"+path,!!sub);row.sha=JSON.parse(sub.complete_provider_utf8).sha;}
+check("all sibling entries literal:"+path,eq(expected,typed(A.tree)));
+}
+const commit=actual.actual_commit;check("whole actual commit",eq(H.pin(commit.complete_provider_utf8),commit.identity));const C=JSON.parse(commit.complete_provider_utf8);
+check("sole baseline parent unchanged",eq(C.parents.map(x=>x.sha),["9d2ea7767e50b3f4494d81e620ed6aeb817bf767"]));check("actual Root and Lean joined",C.sha===actual.target.commit&&C.tree.sha===actual.target.tree&&JSON.parse(changed.get("lean").complete_provider_utf8).sha===sel.target_lean_tree);
+const adoption=JSON.parse(R["Root/adoption.json"]),binding=JSON.parse(R["after/binding.json"]);
+check("genuine source adoption bound",eq(binding.Root_source_adoption,H.pin(R["Root/adoption.json"]))&&eq(binding.physical_actual,H.pin(R["Root/actual.json"]))&&adoption.isolated_target.commit===binding.target.commit&&adoption.all_native_acceptance===null);
+const renderer=new Function(R["after/renderer.js"])(),fixedFiles=Object.fromEntries(Object.entries(built.files).filter(([p])=>p.startsWith(".github/public-p196-canonical-delta/")&&!p.endsWith("/root_binding.json")&&!p.endsWith("/control_manifest.json")).map(([p,v])=>[p.split("/").pop(),v]));
+let models=0;function refuse(label,fn){let failed=false;try{fn();}catch(_){failed=true;}check("qualified JS refusal:"+label,failed);models++;}
+for(const [label,edit]of [["missing Root source",b=>b.Root_source_adoption=null],["private restore",b=>b.private_restore=true],["wrong Lean",b=>b.target.lean_tree="0".repeat(40)],["extra authority",b=>b.grant=true],["mistyped files",b=>b.target.files=true],["wrong selection",b=>b.selection.git_blob="0".repeat(40)]]){const b=JSON.parse(JSON.stringify(binding));edit(b);refuse(label,()=>renderer(H,fixedFiles,b,"render"));}
+const bad={...fixedFiles,"canonical_delta_verify.py":fixedFiles["canonical_delta_verify.py"]+"\n"};refuse("changed native control",()=>renderer(H,bad,binding,"render"));
+check("source-only outputs",S.native_execution===null&&S.actual_CI===null&&S.ref_updates===null&&JSON.parse(R["after/render.json"]).actual_52_native===null);
+return {schema:"p196.canonical52.accepted-cuts.control-check.v1",status:"PASS_SOURCE_REBIND_ONLY",conditions:checks.length,checks,qualified_JS_models:models,pairs:correspondence.pairs.length,spans:spanCount,prior680_source_reused:prior.expected_result,exact_patch_replay:H.pin(JSON.stringify(patchResult,null,2)+"\n"),old7492_controls_changed:false,actual_target:actual.target,current_CI_preimages:currentIndex.commit,expected_CI_delta:{A:0,M:7,D:0},actual24:null,actual52:null,native_acceptance:null};
+};

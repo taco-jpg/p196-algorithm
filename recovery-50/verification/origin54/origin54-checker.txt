@@ -1,0 +1,138 @@
+return function check(H,sourceRaw,externalRawByRole){
+"use strict";
+const source=JSON.parse(sourceRaw),checks=[],raw={},values={};
+function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+function norm(x){return Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;}
+const canonical=x=>JSON.stringify(norm(x)),eq=(a,b)=>canonical(a)===canonical(b);
+need(source.schema==="p196.public-manifest.exact54-origin.SOURCE.v1"&&source.status==="INERT_SOURCE_ONLY","source schema/scope");
+for(const rec of [...source.records,...source.external_records]){
+ need(!Object.hasOwn(raw,rec.role),"unique role "+rec.role);
+ const body=Object.hasOwn(rec,"complete_utf8")?rec.complete_utf8:externalRawByRole[rec.role];
+ need(typeof body==="string"&&eq(H.pin(body),rec.identity),"whole authenticated role "+rec.role);raw[rec.role]=body;
+}
+const json=role=>values[role]||(values[role]=JSON.parse(raw[role]));
+const pairs=json("correspondence").pairs;
+need(pairs.length===3,"three complete pairs");
+function apply(body,spans,inverse){
+ let at=0,out="";for(const s of spans){
+  const off=inverse?s.after_offset_utf16:s.before_offset_utf16,from=inverse?s.after:s.before,to=inverse?s.before:s.after;
+  need(Number.isSafeInteger(off)&&off>=at&&body.slice(off,off+from.length)===from,"exact "+(inverse?"inverse":"forward")+" span");
+  out+=body.slice(at,off)+to;at=off+from.length;
+ }return out+body.slice(at);
+}
+for(const pair of pairs){
+ const before=raw[pair.role+"-before"],after=raw[pair.role+"-after"];
+ need(eq(H.pin(before),pair.before)&&eq(H.pin(after),pair.after),"pair whole identities "+pair.role);
+ need(apply(before,pair.spans,false)===after,"whole forward "+pair.role);
+ need(apply(after,pair.spans,true)===before,"whole inverse "+pair.role);
+}
+const corePair=pairs.find(p=>p.role==="core"),testPair=pairs.find(p=>p.role==="tests");
+need(corePair.spans.length===1&&corePair.spans[0].before===""&&H.utf8(corePair.spans[0].after).length===1306,"one additive1306 production span");
+need(testPair.spans.length===1&&testPair.spans[0].before==="","one appended test span");
+need(raw["core-after"].includes('MAX_MANIFEST_BYTES = 100663296'),"unchanged96MiB");
+const insertion=corePair.spans[0].after;
+for(const s of ['elif type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact54-origins.v1":','and type(profile["request_count"]) is int','and profile["request_count"] == 54','type(requests) is list and len(requests) == 54','type(identity["bytes"]) is int','0 < identity["bytes"] <= MAX_MANIFEST_BYTES','type(digest) is str','L.canonical(L.ident(L.canonical(requests))) == L.canonical(identity)'])need(insertion.includes(s),"exact54 strict predicate "+s);
+const oldStart=raw["core-before"].indexOf("def selected_origin_metadata"),oldTail=raw["core-before"].slice(raw["core-before"].indexOf("    if not requests:",oldStart));
+need(raw["core-after"].endsWith(oldTail),"all existing owner/body/row predicates and remaining source literal");
+need(raw["core-after"].includes('len(requests) <= 20')&&raw["core-after"].includes('profile["request_count"] == 24'),"default20 and exact24 literal");
+const names=b=>[...b.matchAll(/^    def (test\d+_[^(]+)\(/gm)].map(m=>m[1]);
+const oldNames=names(raw["tests-before"]),newNames=names(raw["tests-after"]);
+need(oldNames.length===108&&newNames.length===118&&eq(newNames.slice(0,108),oldNames),"all108 old names and ten appended");
+need(raw["tests-after"].slice(0,testPair.spans[0].after_offset_utf16)===raw["tests-before"].slice(0,testPair.spans[0].before_offset_utf16),"all108 whole old methods and helpers literal prefix");
+for(let n=109;n<=118;n++)need(newNames.filter(x=>x.startsWith("test"+n+"_")).length===1,"new method "+n);
+const requiredFixtureMarkers={
+109:["run(f)","CH.frozen_post_baseline_origins","original_snapshot_membership","inverse(","No original fetch","native_acceptance"],
+110:["origin_fixture(54)","origin24_fixture(54)","(0, 1, 20, 24, 38, 53, 55)","origin_fixture(20)"],
+111:['"boolean-count"','"float-count"','"numeric-git"','"pin-extra"','"oversize"'],
+112:["requests[53]","requests[24], requests[53]","dict(reversed"],
+113:["(24, 37, 38, 53)","subject/moved.txt","reference.txt","unique fresh unowned addition"],
+114:["(37, 38, 53)",'"float-size"','"wrong-sha"','"wrong-body"'],
+115:["Duplicate original source owner","Original source already has an existing owner","old-owner.json"],
+116:['"live-policy"','"native-field"','"authority-field"','"numeric-commit"','"unsafe-source"'],
+117:["100663296","MAX_MANIFEST_BYTES","Unchanged 96 MiB manifest limit","inverse("],
+118:["origin24_predecessor_core as PREVIOUS","patch.dict(run.__globals__","self.assertEqual(actual, previous)"]
+};
+const appended=testPair.spans[0].after;
+for(const [number,needles]of Object.entries(requiredFixtureMarkers)){
+ const at=appended.indexOf("    def test"+number+"_"),next=appended.indexOf("\n    def ",at+5),body=appended.slice(at,next<0?undefined:next);
+ for(const s of needles)need(body.includes(s),"fixture"+number+" reaches "+s);
+}
+const mb=json("test-map-before"),ma=json("test-map-after");
+need(mb.files.length===10&&ma.files.length===11&&ma.file_count===11,"finite11 fixture files");
+need(eq(ma.files[0].identity,H.pin(raw["core-after"]))&&eq(ma.files[1].identity,H.pin(raw["tests-after"])),"new core/test map pins");
+for(let i=2;i<10;i++)need(eq(mb.files[i],ma.files[i]),"literal fixture dependency "+mb.files[i].path);
+need(eq(ma.files[10],{path:"origin24_predecessor_core.py",mode:"100644",identity:H.pin(raw["core-before"])}),"exact prior24 comparison fixture");
+need(ma.total_bytes===ma.files.reduce((n,x)=>n+x.identity.bytes,0)&&eq(ma.exact_case_methods,newNames),"complete fixture bytes and methods");
+need(ma.expected_cases===118&&ma.literal_predecessor_cases===108&&ma.new_cases===10&&ma.actual_cases===null,"118 owned cases pending");
+for(const s of ["suite.countTestCases()==118","result.testsRun==118","not result.skipped","not result.expectedFailures","not result.unexpectedSuccesses"])need(ma.command.at(-1).includes(s),"actual118 command guard "+s);
+need(raw["L-literal"].includes("sort_keys=True,separators=(',',':'),allow_nan=False).encode()"),"literal maintained canonical encoding");
+const roles={};for(const name of Object.keys(source.data_invocation.inputs))roles[name]=raw[source.data_invocation.inputs[name]];
+const built=new Function(raw.builder)()(H,roles),context=json("context"),derived=json("derivation");
+need(JSON.stringify(built.context,null,2)+"\n"===raw.context,"exact whole context reproduction");
+need(built.canonical_requests===raw.requests,"exact whole canonical request reproduction");
+need(built.conditions===658&&derived.conditions===658&&eq(built.checks,derived.checks),"exact658 request joins");
+need(eq(derived.context,H.pin(raw.context))&&eq(derived.canonical_requests,H.pin(raw.requests)),"derived whole output pins");
+need(eq(context.context_fields.post_baseline_origin_profile.request_identity,H.pin(raw.requests)),"profile binds actual complete54 list");
+need(context.context_fields.post_baseline_origins.length===54&&context.default_without_profile_limit===20&&context.maximum_manifest_bytes===100663296,"finite54 domain / unchanged bounds");
+for(const name of ["current_runtime_unowned_proof","current_final_map","current_actual118","current_core_adoption","current_Root_INPUT","current_ref_selection"])need(context[name]===null,"explicit unbound "+name);
+const projection=json("ffba-versions"),pi=json("projection-index");
+need(eq(pi.result,H.pin(raw["ffba-versions"]))&&pi.conditions===203,"carried exact203 occurrence projection");
+need(eq(projection.retained_advisory_identity_correction,pi.ledger_identity_correction),"retain advisory ledger-pin correction");
+need(pi.observer_correction.git_blob==="d9b531f340c3fc61eae1d784bc491b0785fa0b93","retain projector observer failure");
+
+const models=[];
+const clone=x=>JSON.parse(JSON.stringify(x)),pinList=x=>H.pin(canonical(x));
+const isDict=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const integer=x=>typeof x==="number"&&Number.isSafeInteger(x);
+function profileModel(requests,profile){
+ if(profile===null||profile===undefined)return Array.isArray(requests)&&requests.length<=20;
+ if(!isDict(profile)||!eq(Object.keys(profile).sort(),["request_count","request_identity","schema"]))return false;
+ const count=profile.schema==="p196.public-manifest.exact54-origins.v1"?54:profile.schema==="p196.public-manifest.exact24-origins.v1"?24:null;
+ if(count===null||!integer(profile.request_count)||profile.request_count!==count||!Array.isArray(requests)||requests.length!==count)return false;
+ const identity=profile.request_identity;
+ if(!isDict(identity)||!eq(Object.keys(identity).sort(),["bytes","git_blob","sha256"])||!integer(identity.bytes)||identity.bytes<=0||identity.bytes>100663296)return false;
+ if(typeof identity.git_blob!=="string"||typeof identity.sha256!=="string"||!/^[a-f0-9]{40}$/.test(identity.git_blob)||!/^[a-f0-9]{64}$/.test(identity.sha256))return false;
+ return eq(pinList(requests),identity);
+}
+function model(name,requests,profile,expected){const actual=profileModel(requests,profile);need(actual===expected,"profile model "+name);models.push({name,expected,actual});}
+const list=context.context_fields.post_baseline_origins,p54=context.context_fields.post_baseline_origin_profile;
+model("whole actual54 source context",list,p54,true);
+model("literal default20",list.slice(0,20),null,true);
+model("default21 still refuses",list.slice(0,21),null,false);
+const p24={schema:"p196.public-manifest.exact24-origins.v1",request_count:24,request_identity:pinList(list.slice(0,24))};
+model("literal exact24",list.slice(0,24),p24,true);
+model("exact24 cannot select54",list,p24,false);
+model("54 cannot use no profile",list,null,false);
+for(const n of [0,24,38,53,55]){const r=Array.from({length:n},(_,i)=>list[i%54]);model("exact54 rejects length"+n,r,{...p54,request_identity:pinList(r)},false);}
+for(const fault of ["unknown-schema","extra","boolean-count","float-count","boolean-bytes","float-bytes","zero-bytes","oversize","numeric-git","bad-sha","stale-whole"]){
+ const p=clone(p54);
+ if(fault==="unknown-schema")p.schema+=".unknown";
+ else if(fault==="extra")p.capacity=55;
+ else if(fault==="boolean-count")p.request_count=true;
+ else if(fault==="float-count")p.request_count={python_type:"float",value:54};
+ else if(fault==="boolean-bytes")p.request_identity.bytes=true;
+ else if(fault==="float-bytes")p.request_identity.bytes={python_type:"float",value:p.request_identity.bytes};
+ else if(fault==="zero-bytes")p.request_identity.bytes=0;
+ else if(fault==="oversize")p.request_identity.bytes=100663297;
+ else if(fault==="numeric-git")p.request_identity.git_blob=1111111111111111;
+ else if(fault==="bad-sha")p.request_identity.sha256="g".repeat(64);
+ else p.request_identity.sha256="0".repeat(64);
+ model(fault,list,p,false);
+}
+let changed=clone(list);[changed[24],changed[53]]=[changed[53],changed[24]];model("list order is bound",changed,p54,false);
+changed=clone(list);changed[53].post_baseline_origin.source_path+=".changed";model("last selected context is bound",changed,p54,false);
+changed=list.map(r=>Object.fromEntries(Object.entries(r).reverse()));model("dictionary order is immaterial",changed,p54,true);
+const iface=json("interface");
+need(eq(iface.context,H.pin(raw.context))&&eq(iface.profile,p54)&&eq(iface.runtime_core,H.pin(raw["core-after"]))&&eq(iface.runtime_tests,H.pin(raw["tests-after"])),"interface complete closure");
+need(iface.fixture.case_count===118&&iface.fixture.actual===null&&iface.mechanism.manifest_cap_bytes===100663296,"interface actual/runtime qualifications");
+need(source.current_runtime===null&&source.current_authority===null&&source.ref_updates===0&&source.original_endpoint_requests===0,"inert source boundary");
+return{schema:"p196.public-manifest.exact54-origin.source-result.v1",status:"PASS_SOURCE_ONLY",SOURCE:H.pin(sourceRaw),
+source_conditions:checks.length,request_conditions:built.conditions,checks,models,
+model_qualification:"Actual bounded JavaScript profile models only. Explicit tagged float values model Python's rejected type domain; these are not execution of the Python core or its118 owned cases.",
+pairs:3,spans:pairs.reduce((n,p)=>n+p.spans.length,0),prior_methods:108,new_methods:10,required_actual_cases:118,actual_cases:null,
+context:H.pin(raw.context),canonical_requests:H.pin(raw.requests),
+carried_projection:{identity:H.pin(raw["ffba-versions"]),conditions:203,scope:"Whole source projection was read and joined; the complete99 ledger was not reacquired or reexecuted."},
+unchanged_bounds:{default_origins:20,prior_explicit:24,current_explicit:54,maximum_manifest_bytes:100663296},
+current_runtime_unowned:null,final_map:null,native_acceptance:null,original_endpoint_requests:0,ref_writes:0,
+qualification:"Exact54 is a separately typed, whole-list-bound profile. Every original core byte outside the one insertion and all108 original methods remain literal. Actual32-path custody and all27 Guard roles,17 FFBA later path/version rows and the distinct d2 prior primary are distinct from current runtime origin admission. No old status or failed/disabled evidence is promoted."};
+};

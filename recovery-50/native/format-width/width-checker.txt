@@ -1,0 +1,15 @@
+return function(H,SOURCEraw,externalByRole,mode){
+const EXPECTED={"SOURCE":{"bytes":1174423,"sha256":"4729c20ec254126730a2e6f955eb8e137cddf347d8c87b34d520e4ddfe05c746","git_blob":"0254ab106629872038e94c45cdfa1dd2767f1431"},"checker":{"bytes":13736,"sha256":"99764dd99d64d38b751ad830b3747c81ce54a74886e379fe6b0274bec8eb0130","git_blob":"35d55f8f54c45e66c6cd6235077d458d698fc6c5"},"result":{"bytes":43412,"sha256":"0bdcebf4363153587fe9f7e66bc31d1c5e8bcf4fad660b50be8512e50e806e66","git_blob":"6c40e0a39945a8320573974d2792900faff19e30"}};
+const equal=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+if(!equal(H.pin(SOURCEraw),EXPECTED.SOURCE))throw Error("EXACT_SOURCE");
+const S=JSON.parse(SOURCEraw),checker=S.records["checker.js"].complete_utf8;
+if(!equal(H.pin(checker),EXPECTED.checker))throw Error("EXACT_CHECKER");
+const result=new Function(checker)()(H,SOURCEraw,externalByRole),raw=JSON.stringify(result,null,2)+"\n";
+if(!equal(H.pin(raw),EXPECTED.result))throw Error("EXACT_COMPLETE_RESULT");
+if(mode==="check")return raw;
+const R=Object.fromEntries(Object.entries(S.records).map(([k,r])=>[k,Object.hasOwn(r,"complete_utf8")?r.complete_utf8:externalByRole[r.external_role]]));
+const inputs=Object.fromEntries(Object.entries(S.constructor_roles).map(([k,r])=>[k,R[r]])),out=new Function(R["builder.js"])()(H,inputs);
+if(mode==="files")return out.files;
+if(mode==="render")return out.rendered;
+throw Error("CHECK_FILES_OR_RENDER_REQUIRED");
+};

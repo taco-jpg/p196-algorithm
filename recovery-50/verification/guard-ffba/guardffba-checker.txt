@@ -1,0 +1,103 @@
+return function(H,T,SOURCEraw,rawByRole){
+"use strict";
+const S=JSON.parse(SOURCEraw),checks=[],raws={};
+const canon=v=>Array.isArray(v)?"["+v.map(canon).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}":JSON.stringify(v);
+const same=(a,b)=>canon(a)===canon(b);
+function c(k,v){if(!v)throw Error(k);checks.push(k);}
+function pin(raw,want,k){c(k+":complete string",typeof raw==="string");const p=H.pin(raw);for(const a of ["bytes","sha256","git_blob"])c(k+":"+a,p[a]===want[a]);return p;}
+c("source schema",S.schema==="p196.fixed99.guards-ffba.tools-integration.SOURCE.v1");
+c("source-only status",S.status==="SOURCE_ONLY__NOT_MATERIALIZED_OR_EXECUTED");
+c("24 exact records",S.records.length===24);
+for(const r of S.records){c("unique record:"+r.role,typeof r.role==="string"&&!Object.hasOwn(raws,r.role));const raw=typeof r.complete_utf8==="string"?r.complete_utf8:rawByRole[r.role];pin(raw,r.identity,r.role);raws[r.role]=raw;}
+const j=r=>JSON.parse(raws[r]),P=j("proposal"),F=j("fresh"),I=j("helper-inverse"),U=j("interface"),M=j("test-map"),R=j("runtime-proposal"),V=j("membership"),G=j("Guard-SOURCE"),A=j("FFBA-SOURCE"),AR=j("FFBA-RESULT"),O=j("origin54-SOURCE"),OR=j("origin54-RESULT");
+c("exact base",same(P.base,{commit:"5bfedef44424a3cfc098b5a94b81f62d37957d7e",tree:"9571634cacfa6cbd40de84dc20d23670c0aa874b",files:116336,tools:"fc737749dabe657087911cdeeb0e6b2643656bc0",tests:"d59757caf7dbc15a1e8e0d64656d062f43a9dfd6"}));
+c("prior complete membership count",V.candidate.commit===P.base.commit&&V.candidate.tree===P.base.tree&&V.candidate.files===P.base.files);
+c("unmaterialized target",P.target.commit===null&&P.actual_target===null);
+c("six operations",P.operations.length===6&&P.whole_payload_identities.length===6&&same(P.changes,{A:5,M:1,D:0,R:0}));
+c("exact computed count",P.target.files===116341&&P.target.files===P.base.files+5);
+const providers={};
+for(const p of F.providers){pin(p.complete_provider_utf8,p.identity,"provider:"+p.role);c("unique provider:"+p.role,!providers[p.role]);providers[p.role]=JSON.parse(p.complete_provider_utf8);}
+c("four providers",Object.keys(providers).length===4);
+c("base commit/root",providers.commit.sha===P.base.commit&&providers.commit.tree.sha===P.base.tree);
+c("base ordered parents",same(providers.commit.parents.map(x=>x.sha),["9d2ea7767e50b3f4494d81e620ed6aeb817bf767","54da205c5da1f573e5b4916d997c5ef56d7c4ddd"]));
+const typed=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});
+const sorted=es=>es.map(typed).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const tuple=e=>({mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size});
+const before={},after={};
+for(const [path,role,hash]of [["","root",P.base.tree],["tools","tools",P.base.tools],["tools/tests","tests",P.base.tests]]){
+ const p=providers[role];c("complete provider:"+role,p.truncated===false&&p.sha===hash);before[path]=p.tree.map(typed);c("native before:"+role,T(H,before[path]).sha===hash);
+ c("unique entries:"+role,new Set(p.tree.map(x=>x.path)).size===p.tree.length);after[path]=before[path].map(x=>({...x}));
+}
+const roles={"tools/audit_fixed99_ffba_manifests.py":"FFBA-helper","tools/audit_fixed_interval_manifests.py":"current-helper","tools/fixed99_ffba_manifest_bindings.json":"FFBA-table","tools/fixed99_manifest_bindings.json":"Guard-table","tools/tests/test_audit_fixed99_ffba_manifests.py":"FFBA-tests","tools/tests/test_audit_fixed99_manifests.py":"Guard-tests"},seen=new Set();
+function strict(v,k){c(k+":four keys",v!==null&&same(Object.keys(v).sort(),["bytes","git_blob","mode","type"]));c(k+":strict integer",typeof v.bytes==="number"&&Number.isSafeInteger(v.bytes)&&v.bytes>=0);c(k+":mode/type",v.mode==="100644"&&v.type==="blob");c(k+":Git",typeof v.git_blob==="string"&&/^[0-9a-f]{40}$/.test(v.git_blob));}
+for(let n=0;n<6;n++){const o=P.operations[n],w=P.whole_payload_identities[n];c("exact operation path:"+n,Object.hasOwn(roles,o.path)&&!seen.has(o.path));seen.add(o.path);strict(o.after,"after:"+o.path);c("whole identity path:"+n,w.path===o.path&&w.kind===o.op);const id=pin(raws[roles[o.path]],w.after,"payload:"+o.path);c("exact payload tuple:"+n,id.git_blob===o.after.git_blob&&id.bytes===o.after.bytes);
+ const at=o.path.lastIndexOf("/"),dir=o.path.slice(0,at),name=o.path.slice(at+1),list=after[dir],i=list.findIndex(x=>x.path===name);
+ if(o.op==="A"){c("absence:"+o.path,i<0&&o.before===null&&w.before===null);list.push({path:name,mode:o.after.mode,type:o.after.type,sha:o.after.git_blob,size:o.after.bytes});}
+ else{c("one helper modification",o.op==="M"&&o.path==="tools/audit_fixed_interval_manifests.py"&&i>=0);strict(o.before,"before:"+o.path);c("exact before tuple",same(tuple(list[i]),o.before));pin(raws["before-helper"],w.before,"whole helper before");list[i]={path:name,mode:o.after.mode,type:o.after.type,sha:o.after.git_blob,size:o.after.bytes};}}
+function boundary(list,name,hash){const i=list.findIndex(x=>x.path===name);c("existing tree boundary:"+name,i>=0&&list[i].type==="tree");list[i]={...list[i],sha:hash};}
+boundary(after.tools,"tests",T(H,after["tools/tests"]).sha);boundary(after[""],"tools",T(H,after.tools).sha);
+c("three complete recipes",P.computed_directories.length===3);
+for(const d of P.computed_directories){c("recipe tuples:"+d.path,same(sorted(after[d.path]),sorted(d.entries)));c("recipe native after:"+d.path,T(H,d.entries).sha===d.after);c("recipe native before:"+d.path,T(H,before[d.path]).sha===d.before);}
+c("exact target root",T(H,after[""]).sha===P.target.tree&&P.target.tree==="80975ab3f0d8f07c08b2da362cdb0297a6eb11b7");
+c("exact target tools/tests",T(H,after.tools).sha===P.target.tools&&T(H,after["tools/tests"]).sha===P.target.tests);
+const inverse={};for(const [p,es]of Object.entries(after))inverse[p]=es.map(e=>({...e}));
+for(const o of [...P.operations].reverse()){const at=o.path.lastIndexOf("/"),dir=o.path.slice(0,at),name=o.path.slice(at+1),list=inverse[dir],i=list.findIndex(x=>x.path===name);c("inverse tuple:"+o.path,i>=0&&same(tuple(list[i]),o.after));if(o.op==="A")list.splice(i,1);else list[i]={path:name,mode:o.before.mode,type:o.before.type,sha:o.before.git_blob,size:o.before.bytes};}
+boundary(inverse.tools,"tests",T(H,inverse["tools/tests"]).sha);boundary(inverse[""],"tools",T(H,inverse.tools).sha);
+for(const path of ["tools/tests","tools",""])c("complete inverse:"+path,same(sorted(inverse[path]),sorted(before[path])));
+c("whole native inverse",T(H,inverse[""]).sha===P.base.tree);
+const prior=before[""].filter(x=>x.path!=="tools"),next=after[""].filter(x=>x.path!=="tools");
+c("twelve root boundaries literal",prior.length===12&&P.literal_other_root_entries===12&&same(sorted(prior),sorted(next)));
+c("active Lean literal",prior.find(x=>x.path==="lean").sha===P.entire_active_Lean&&P.entire_active_Lean==="029e3ef7c974ed364520afa92b00bc7d40877398");
+
+const old=raws["before-helper"],guard=raws["Guard-helper"],current=raws["current-helper"];
+pin(old,I.before,"helper inverse before");pin(guard,I.intermediate,"helper inverse middle");pin(current,I.after,"helper inverse after");
+c("two insertion spans",I.spans.length===2&&I.spans.every(x=>x.before===""));
+let forward=old,delta=0;for(const s of I.spans){c("correspondence offset",s.after_offset_utf16===s.before_offset_utf16+delta);forward=forward.slice(0,s.after_offset_utf16)+s.after+forward.slice(s.after_offset_utf16);delta+=s.after.length;}
+c("whole helper forward",forward===current);let back=current;
+for(const s of [...I.spans].reverse()){c("exact inserted bytes",back.slice(s.after_offset_utf16,s.after_offset_utf16+s.after.length)===s.after);back=back.slice(0,s.after_offset_utf16)+back.slice(s.after_offset_utf16+s.after.length);}
+c("whole helper inverse",back===old);c("Guard early route",I.spans[0].before_offset_utf16===32863&&H.pin(I.spans[0].after).bytes===142);
+c("whole Guard prefix literal",current.startsWith(guard));c("exact515-byte FFBA suffix",H.pin(current.slice(guard.length)).bytes===515);
+c("fallback prior inspector",current.slice(guard.length).includes("return _fixed99_guard_inspect(name, value, rows, root=root, validator_role=validator_role)"));
+function rec(source,role){const a=source.records.filter(x=>x.role===role);c("single antecedent:"+role,a.length===1);return a[0];}
+for(const [role,source,selected]of [["Guard-helper",G,"current-helper"],["Guard-table",G,"current-table"],["Guard-tests",G,"new-tests"],["current-helper",A,"hook"],["FFBA-helper",A,"helper"],["FFBA-table",A,"table"],["FFBA-tests",A,"tests"],["test-map",A,"test-map"],["runtime-proposal",A,"runtime-proposal"],["case-runner",A,"case-runner"]])pin(raws[role],rec(source,selected).identity,"antecedent:"+role);
+c("frozen Guard source",same(H.pin(raws["Guard-SOURCE"]),A.preserved.frozen_Guard_SOURCE));
+c("exact FFBA result source",same(AR.source,H.pin(raws["FFBA-SOURCE"])));
+c("FFBA result scope",AR.check_count===640&&AR.old_methods_preserved===146&&AR.new_methods_unrun===40&&AR.Python===null);
+const groupRoles=["old66-tests","old40-tests","Guard-tests","FFBA-tests"],counts=[66,40,40,40],ids=[];
+for(let i=0;i<4;i++){const names=[...raws[groupRoles[i]].matchAll(/^    def (test[A-Za-z0-9_]*)\(/gm)].map(x=>x[1]);c("method count:"+groupRoles[i],names.length===counts[i]&&new Set(names).size===counts[i]);c("runtime group:"+groupRoles[i],R.required_owned_groups[i].methods===counts[i]);for(const name of names)ids.push(R.required_owned_groups[i].module+"."+R.required_owned_groups[i].class_name+"."+name);}
+c("exact186 named methods",ids.length===186&&new Set(ids).size===186);
+for(const role of ["old66-tests","old40-tests"])pin(raws[role],rec(G,role).identity,"whole old methods:"+role);
+c("old106 preserved",G.exact_domains.old_test_methods===106&&A.preserved.old146_test_method_bodies===true);
+const safe=p=>typeof p==="string"&&p.length>0&&!p.startsWith("/")&&!p.includes("\\")&&!p.split("/").some(x=>x==="."||x===".."||x==="");
+const map=new Map();let bytes=0;
+for(const f of M.files){c("unique safe fixture:"+f.path,safe(f.path)&&!map.has(f.path));c("fixture identity:"+f.path,f.mode==="100644"&&f.type==="blob"&&Number.isSafeInteger(f.identity.bytes)&&f.identity.bytes>=0&&typeof f.identity.git_blob==="string"&&/^[0-9a-f]{40}$/.test(f.identity.git_blob)&&typeof f.identity.sha256==="string"&&/^[0-9a-f]{64}$/.test(f.identity.sha256));map.set(f.path,f);bytes+=f.identity.bytes;}
+c("66 exact inputs",M.file_count===66&&M.files.length===66&&R.complete_input_count===66&&U.fixture_input_files===66);
+c("14416093 input bytes",bytes===14416093&&M.total_bytes===bytes&&R.complete_input_bytes===bytes&&U.fixture_input_bytes===bytes);
+c("map domain186",M.unchanged_old_case_count===146&&M.new_case_count===40&&M.required_total_cases===186);
+c("runtime/map exact join",same(R.exact_test_map,H.pin(raws["test-map"]))&&same(U.literal_test_map,H.pin(raws["test-map"])));
+c("four exact groups",R.required_owned_groups.length===4&&same(U.owned_case_groups,R.required_owned_groups));
+c("fourteen tools inputs",Object.keys(R.tools_source_pins).length===14&&U.source_tool_files===14);
+for(const [path,id]of Object.entries(R.tools_source_pins)){c("tools map join:"+path,same(id,map.get(path)?.identity));const at=path.lastIndexOf("/"),dir=path.slice(0,at),name=path.slice(at+1),entry=after[dir].find(x=>x.path===name);c("projected tools member:"+path,!!entry&&entry.sha===id.git_blob&&entry.size===id.bytes&&entry.mode==="100644"&&entry.type==="blob");}
+c("dispatcher remains literal",R.tools_source_pins["tools/audit_checkpoints.py"].git_blob==="2d65a9ff4c05ac44d7f832d302ba65ff9cbf7d77");
+c("52 fixture-only files",R.fixture_ci_files.length===52);
+for(const f of R.fixture_ci_files)c("CI fixture join:"+f.logical,safe(f.ci_path)&&f.ci_path.startsWith(".github/")&&same(f.identity,map.get(f.logical)?.identity));
+c("whole case runner unchanged",R.owned_case_stage.argv[4]===raws["case-runner"]);
+c("owned exact invocation",same(R.owned_case_stage.argv.slice(0,4),["python3","-I","-B","-c"])&&same(R.owned_case_stage.argv.slice(5),["<external-evidence>","<public-controls>"])&&R.owned_case_stage.critical===true);
+c("complete unfiltered discovery",same(R.unfiltered_repository_discovery,{stage:"repository-unittest-discovery",argv:["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py","-v"],critical:true})&&same(U.whole_unfiltered_repository_discovery,R.unfiltered_repository_discovery));
+
+const paths=new Set();
+for(const [role,domain,n]of [["Guard-table","guard",27],["FFBA-table","additional",17]]){
+ const table=j(role),rows=Object.values(table);c("sixteen bindings:"+role,rows.length===16);c("role occurrence count:"+role,rows.reduce((a,x)=>a+x.original_roles.length,0)===n);c("sixteen actual members:"+role,V.selected[domain].length===16);
+ for(const [git,row]of Object.entries(table)){c("table Git key:"+git,row.identity.git_blob===git);c("unique canonical path:"+git,safe(row.canonical_path)&&!paths.has(row.canonical_path));paths.add(row.canonical_path);const member=V.selected[domain].find(x=>x.path===row.canonical_path);c("exact actual body tuple:"+git,!!member&&same(member.tuple,["100644","blob",git,row.identity.bytes]));c("origin remains unadmitted:"+git,member.runtime_origin_admission===null);c("runtime original source pin:"+git,same(R.canonical_original_source_pins[row.canonical_path],row.identity));}}
+c("32 original paths",paths.size===32&&Object.keys(R.canonical_original_source_pins).length===32);
+c("membership dispositions",same(V.counts,{guard_actual_additions:14,guard_actual_existing_aliases:2,additional_actual_additions:15,additional_actual_existing_aliases:1}));
+c("origin exact result source",same(OR.SOURCE,H.pin(raws["origin54-SOURCE"])));
+c("separate exact54 branch",O.proposal.selected_requests===54&&O.proposal.default20==="unchanged"&&O.proposal.prior_exact24==="unchanged"&&O.proposal.manifest_cap_bytes===100663296);
+c("origin results qualified",OR.source_conditions===203&&OR.request_conditions===658&&OR.required_actual_cases===118&&OR.actual_cases===null&&OR.final_map===null&&OR.native_acceptance===null);
+c("origin not installed",U.origin_profile.selected_into_runtime===false&&U.origin_profile.actual_Python===null);
+c("no core or existing map operation",P.operations.every(x=>!x.path.includes("maintenance_preservation")&&!x.path.includes("MIGRATION")));
+for(const k of ["future_target_commit","current_configuration","current_workflow","Root_INPUT","actual186","actual118","native_execution","ref_updates"])c("unbound:"+k,U[k]===null);
+c("no original endpoint",U.original_endpoint_requests===0&&S.original_endpoint_requests===0);
+c("no ref update",S.ref_updates===null&&P.ref_writes===0);
+return JSON.stringify({schema:"p196.fixed99.guards-ffba.tools-integration.result.v1",status:"PASS_SOURCE_AND_COMPUTED_TREE_ONLY",SOURCE:H.pin(SOURCEraw),checks:checks.length,conditions:checks,records:S.records.length,base:P.base,computed_target:P.target,changes:P.changes,computed_directories:P.computed_directories.map(x=>({path:x.path,before:x.before,after:x.after,entries:x.entries.length})),complete_root_inverse:P.base.tree,helper_inverse:{pairs:2,combined_spans:2,FFBA_suffix_bytes:515},literal_root_boundaries:12,active_Lean:P.entire_active_Lean,old_owned_methods:146,new_owned_methods:40,required_actual_cases:186,actual_cases:null,fixture_inputs:66,fixture_bytes:bytes,canonical_original_bodies:32,Guard_original_roles:27,FFBA_role_versions:17,origin_profile:{exact_requests:54,required_actual_cases:118,actual_cases:null,current_runtime_admission:null},source_carry:{Guard:H.pin(raws["Guard-SOURCE"]),FFBA:H.pin(raws["FFBA-SOURCE"]),FFBA_result:H.pin(raws["FFBA-RESULT"]),origin54:H.pin(raws["origin54-SOURCE"]),origin54_result:H.pin(raws["origin54-RESULT"])},actual_commit:null,authority:null,original_endpoint_requests:0,ref_updates:null,qualification:"This reproduces only the exact six-file composition, native directory recipes, source/test/interface joins and whole inverse. Earlier complete source/body checks are carried at exact pins. No original-body recrawl, new Python execution, actual target materialization, runtime origin admission, native acceptance or publication is supplied."},null,2)+"\n";
+};

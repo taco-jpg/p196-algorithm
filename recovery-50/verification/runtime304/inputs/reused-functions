@@ -1,0 +1,87 @@
+def need(ok, code):
+    if not ok:
+        raise ValueError(code)
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+
+def read_exact(root, relative, expected, maximum=MAX_INPUT):
+    parts = Path(relative).parts
+    need(parts and not Path(relative).is_absolute()
+         and all(part not in ("", ".", "..") for part in parts), "SAFE_SELECTED_PATH")
+    current = root
+    need(stat.S_ISDIR(current.lstat().st_mode), "REGULAR_SELECTED_ROOT")
+    for part in parts[:-1]:
+        current = current / part
+        need(stat.S_ISDIR(current.lstat().st_mode), "REGULAR_SELECTED_PARENT")
+    path = root / relative
+    before = path.lstat()
+    need(type(expected["bytes"]) is int and 0 <= expected["bytes"] <= maximum
+         and stat.S_ISREG(before.st_mode) and before.st_size == expected["bytes"],
+         "EXACT_REGULAR_INPUT_SIZE:" + relative)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        need((opened.st_dev, opened.st_ino, opened.st_mode, opened.st_size)
+             == (before.st_dev, before.st_ino, before.st_mode, before.st_size), "OPENED_INPUT_IDENTITY")
+        raw = stream.read(expected["bytes"] + 1)
+        after = os.fstat(stream.fileno())
+    closed = path.lstat()
+    stable = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_size,
+                            value.st_mtime_ns, value.st_ctime_ns)
+    need(stable(before) == stable(opened) == stable(after) == stable(closed),
+         "STABLE_COMPLETE_SELECTED_INPUT")
+    need(pin(raw) == expected, "EXACT_SELECTED_INPUT_IDENTITY:" + relative)
+    return raw
+
+def write_report(path, value):
+    raw = encoded(value)
+    need(len(raw) <= MAX_REPORT, "BOUNDED_COMPLETE_CASE_REPORT")
+    with path.open("xb") as stream:
+        need(stream.write(raw) == len(raw), "COMPLETE_CASE_REPORT_WRITE")
+        stream.flush()
+        os.fsync(stream.fileno())
+    read_exact(path.parent, path.name, pin(raw), MAX_REPORT)
+    return pin(raw)
+
+def module_at(name, path):
+    need(name not in sys.modules, "NEW_OWNED_MODULE_NAME")
+    spec = importlib.util.spec_from_file_location(name, path)
+    need(spec is not None and spec.loader is not None, "EXACT_MODULE_LOADER")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+def invoke_main(module, arguments):
+    prior = sys.argv
+    try:
+        sys.argv = [str(module.__file__)] + arguments
+        status = module.main()
+        need(type(status) is int and status == 0, "LITERAL_FIXTURE_CONTROL_SUCCESS")
+    finally:
+        sys.argv = prior
+
+def flatten(suite):
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from flatten(item)
+        else:
+            yield item
+
+class RecordedResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.started_ids = []
+        self.passed_ids = []
+    def startTest(self, test):
+        self.started_ids.append(test.id())
+        super().startTest(test)
+    def addSuccess(self, test):
+        self.passed_ids.append(test.id())
+        super().addSuccess(test)
+
