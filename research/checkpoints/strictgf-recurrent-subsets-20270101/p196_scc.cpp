@@ -7,7 +7,6 @@ void init(){for(int g=0;g<2;g++)for(int s=0;s<40;s++)for(int q=0;q<19;q++){int l
 int get(U s,int i){return (s>>(6*i))&63;}
 U start(){U s=0;for(int i=0;i<T;i++)s|=U(g[i]?11:0)<<(6*i);return s;}
 struct Arc {U t;int x,y;};
-// Compare output of T clocks at every ordinary position to original q.
 void rec(U s,int i,int x,int q,U t,vector<Arc>& a,int phase,int col,bool equal=true){if(i==T){if(!equal||q==x)a.push_back({t,x,q});return;}if(col<3&&q!=head[(phase+i)%8][col])return;for(auto e:one[g[i]][get(s,i)][q])rec(s,i+1,x,e.y,t|(U(e.s)<<(6*i)),a,phase,col,equal);}
 vector<Arc> arcs(U s,int phase,int col=3,int fixed=-1,bool equal=true){vector<Arc> a;for(int x=(fixed>=0?fixed:0);x<=(fixed>=0?fixed:18);x++)rec(s,0,x,x,0,a,phase,col,equal);return a;}
 struct VH{size_t operator()(vector<U> const& a) const {U h=0;for(U x:a)h=(h^x)*0x9e3779b97f4a7c15ULL;return h;}};
