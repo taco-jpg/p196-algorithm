@@ -44,6 +44,19 @@ def main():
         q.update(graph_binding_complete=True,literal_shared_plan=C.pin(C.encoded(current)),
                  literal_four_plan=C.pin(C.encoded(four)),expected_common_modules=current["common_modules"],
                  expected_exclusive_modules=current["exclusive_modules"],measured_graph_sha256=current["graph_sha256"])
+        # Preserve actual source observations before a refusal at the prefix boundary.
+        # These records grant no prefix, product, compilation or replay admission.
+        observations={
+            "observed-current-inputs-before.json":{"source":runtime.source_key(),"files":source["files"]},
+            "observed-current-graph-and-weights.json":{"schema":"p196.public-resume.complete-graph-and-weights.v1",
+                "snapshot":observed["snapshot"],"graph":source["graph"],"weights":source["weights"],
+                "registry_sha256":source["registry_sha256"],"source_tree_sha256":source["source_tree_sha256"]},
+            "observed-current-four-plan.json":four,
+            "observed-current-shared-plan.json":current}
+        for name,value in observations.items():
+            raw=C.encoded(value);C.need(len(raw)<=16777216,"Finite whole unselected source observation")
+            C.atomic(runtime.evidence/name,value,initial=True)
+            C.match(runtime.evidence/name,C.pin(raw),16777216)
         boundary=D.R.prepare_boundary(source,observed)
         C.need(boundary["current_selection"]==current,"Complete independently joined current source plan")
         unselected=C.strict((Path(__file__).with_name("resume_binding.json")).read_bytes())
