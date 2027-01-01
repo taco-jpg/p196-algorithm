@@ -17,7 +17,7 @@ import urllib.parse
 import zipfile
 
 HELPER_PIN = {"bytes":13351,"sha256":"4c01edc7730aacebcf2004a5c1921d05165654c5f389fa0eb7763aeac27d5617","git_blob":"7a25652c7b04949e34d5268930c4c6a98a8bb0de"}
-CONFIG_PIN = {"bytes":9361,"sha256":"f4ba631b3aade8cbff1569b53abb847c126817db15921829d350d0c4778ff0d1","git_blob":"3913ed490fab612dbdae85a8da4fa803bbaa21d7"}
+CONFIG_PIN = {"bytes":9360,"sha256":"dbc56f5ab69aad7c4e07523e69b694d1f71f7de84ec638826f82414d682b4d5c","git_blob":"25a96299e5d74f1903deba4e9352ff14e6458c3d"}
 
 def initial_pin(raw):
     return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
