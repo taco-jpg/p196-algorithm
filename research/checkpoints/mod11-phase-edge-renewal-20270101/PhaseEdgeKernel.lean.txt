@@ -1,0 +1,84 @@
+import Std.Tactic
+
+/-!
+Local arithmetic kernel for the mod-11 phase-edge research checkpoint.
+DRAFT: not compiled or independently kernel-replayed in the author's environment.
+The global physical-word argument is in issue #506, comment 8288358104.
+No nonstandard axioms or kernel-bypassing tactics.
+-/
+
+namespace Mod11PhaseEdge
+
+theorem gauge_preserves_column
+    (a d p k q tPrev t tNext : Int)
+    (h : a = d + p + k - 10*q) :
+    a = (d + 10*tNext - t) + (p + 10*t - tPrev) +
+        (k + tPrev + t) - 10*(q + t + tNext) := by
+  omega
+
+theorem cut_recurrence (a d p k q h hn : Int)
+    (ha : a = d + p + k - 10*q)
+    (hh : h = p + k) (hhn : hn = d + q) :
+    a = h + hn - 11*q := by
+  omega
+
+theorem phase_edge_congruence
+    (a b c d u v ci cj m n : Int)
+    (hu : u = a + d + ci + 11*m)
+    (hv : v = b + c + cj + 11*n) :
+    (u-v)%11 = ((a-b)-(c-d)+ci-cj)%11 := by
+  omega
+
+theorem stock_repeat_stable (s u : Nat) (hs : s <= 18) (hu : u <= 1) :
+    (s + (s+u)/10)/10 = (s+u)/10 := by
+  omega
+
+theorem stable_stock_pair (s u v : Nat)
+    (hs : s <= 18) (hu : u <= 1) (hv : v <= 1)
+    (hcu : (s+u)/10 = u) (hcv : (s+v)/10 = v) :
+    ((s+u-10*u)+(s+v-10*v))%2 = 0 ∨
+      (s+u-10*u)+(s+v-10*v) = 9 := by
+  omega
+
+def stock (s : Nat) : Bool :=
+  (s % 2 == 0) || (s == 9)
+
+def phase (s : Nat) : Nat := (6*s)%11
+
+def localCheck (a b r u v : Nat) : Bool :=
+  let A := phase a
+  let B := phase b
+  let d := (A+11-B)%11
+  let U := (r+u)/10
+  let V := (r+v)/10
+  let UU := (b+U)/10
+  let VV := (a+V)/10
+  let x := (d+u+11-U)%11
+  let y := (U+11-UU)%11
+  let z := (22-d+v-V)%11
+  let w := (V+11-VV)%11
+  let admissible := stock a && stock b && (r%11 == (A+B)%11) &&
+    ((a == 9) || (u == a/10)) && ((b == 9) || (v == b/10))
+  let aligned := ((x == 0) == (w == 0)) && ((y == 0) == (z == 0))
+  let separated := ((x == 0) || (y == 0)) && ((z == 0) || (w == 0))
+  if admissible && aligned && separated then
+    (x == 0) && (y == 0) && (z == 0) && (w == 0)
+  else true
+
+-- Finite local arithmetic, not a bound on width or number of packets.
+-- All physical-width induction and true-center obligations remain separate.
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem local_erasure :
+    ∀ a b r : Fin 19, ∀ u v : Fin 2,
+      localCheck a.val b.val r.val u.val v.val = true := by
+  decide
+
+#print axioms gauge_preserves_column
+#print axioms cut_recurrence
+#print axioms phase_edge_congruence
+#print axioms stock_repeat_stable
+#print axioms stable_stock_pair
+#print axioms local_erasure
+
+end Mod11PhaseEdge
