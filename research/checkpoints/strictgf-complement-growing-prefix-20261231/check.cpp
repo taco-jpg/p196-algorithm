@@ -109,6 +109,82 @@ int main(){
   cout<<"phase "<<phase<<" head states "<<nhead<<" reachable "<<Q.size()
       <<" aligned "<<aligned<<" aligned-live "<<good<<" max complement pairs "<<maxRank<<"\n";
   assert(nhead==16&&Q.size()==234300&&good==0);
+  // Drop full-port conjugacy: require only complementary RAW labels
+  // in the first and second macro, keeping their independent port histories.
+  unordered_map<int,int> ids;for(int i=0;i<(int)Q.size();i++)ids[Q[i]]=i;
+  vector<vector<int>> rr(Q.size());vector<int> degree(Q.size()),rnk(Q.size());
+  long long pairEdges=0;
+  for(int i=0;i<(int)Q.size();i++){
+   int p=Q[i]/N,q=Q[i]%N;
+   for(int x=0;x<19;x++)for(auto a:A[p][x])if(a.y==18-x)
+    for(auto b:A[q][a.y])if(b.y==x){
+     int j=ids.at(pack(a.t,b.t));degree[i]++;rr[j].push_back(i);pairEdges++;
+    }
+  }
+  vector<int> dq;for(int i=0;i<(int)Q.size();i++)if(!degree[i])dq.push_back(i);
+  for(size_t i=0;i<dq.size();i++)for(int j:rr[dq[i]]){
+   rnk[j]=max(rnk[j],rnk[dq[i]]+1);if(!--degree[j])dq.push_back(j);
+  }
+  cout<<"  raw-complement independent-history edges "<<pairEdges
+      <<" live "<<Q.size()-dq.size()<<" maximum dead rank "<<*max_element(rnk.begin(),rnk.end())<<"\n";
+  if(dq.size()!=Q.size()){
+   int i=0;while(!degree[i])i++;int v=Q[i];
+   vector<int>w;for(int a=v;seen.at(a).first>=0;a=seen.at(a).first)w.push_back(seen.at(a).second);reverse(w.begin(),w.end());
+   cout<<"  live anchor continuation:";for(int x:w)cout<<" "<<x;cout<<"; p/q ports:";
+   for(int x:dec(v/N))cout<<" "<<x;cout<<" /";for(int x:dec(v%N))cout<<" "<<x;cout<<"\n";
+  }
+  // Alternating 4-clock path morphism: (P,Q) rotates to (Q,P)
+  // and the actual terminal letter is promoted with a two-macro return.
+  // Only zero-cap, arbitrary raw label pairs (no complement condition).
+  // Store the two phase orientations in the same phase-zero canonical graph.
+  vector<vector<int>> er(2*Q.size());vector<int> od(2*Q.size());int nvalid=0;long long ne=0;
+  for(int i=0;i<(int)Q.size();i++)for(int a=0;a<2;a++){
+   int p=Q[i]/N,q=Q[i]%N;if(a)swap(p,q);if(T[p]<0)continue;nvalid++;
+   int x=T[p];for(auto b:A[q][x])for(auto c:A[p][b.y])if(c.y==x&&T[b.t]>=0){
+    int z=a?pack(b.t,c.t):pack(c.t,b.t);auto it=ids.find(z);if(it==ids.end())abort();
+    int u=2*it->second+1-a,v=2*i+a;od[v]++;er[u].push_back(v);ne++;
+   }
+  }
+  vector<int> zq;for(int i=0;i<(int)od.size();i++)if(!od[i])zq.push_back(i);
+  for(size_t i=0;i<zq.size();i++)for(int p:er[zq[i]])if(!--od[p])zq.push_back(p);
+  cout<<"  alternating-zero-cap valid "<<nvalid<<" edges "<<ne<<" surviving "<<od.size()-zq.size()<<"\n";
+  // Two-phase growing-prefix invariant with a genuinely changing cap
+  // of zero or one pair; promotion may consume zero, one, or two pairs.
+  const int M=20, NV=2*(int)Q.size()*M;
+  vector<int> outm(NV),inm(NV);vector<pair<int,int>> em;long long nvm=0;
+  auto ok=[&](int p,int cap){if(!cap)return T[p]>=0;for(auto e:A[p][cap-1])if(T[e.t]>=0)return true;return false;};
+  for(int i=0;i<(int)Q.size();i++)for(int a=0;a<2;a++){
+   int p=Q[i]/N,q=Q[i]%N;if(a)swap(p,q);
+   for(int cap=0;cap<20;cap++){
+    if(!ok(p,cap))continue;nvm++;int v=(2*i+a)*M+cap;
+    vector<vector<int>> words;
+    if(!cap)words.push_back({T[p]});else for(auto b:A[p][cap-1])if(T[b.t]>=0)words.push_back({b.y,T[b.t]});
+    vector<int> targets;
+    for(auto w:words){
+     function<void(int,int,int)> prom=[&](int j,int pp,int qq){
+      int rem=w.size()-j;
+      if(rem<=1){int c=rem?1+w[j]:0;if(ok(pp,c)){
+       int z=a?pack(pp,qq):pack(qq,pp);auto it=ids.find(z);if(it==ids.end())abort();targets.push_back((2*it->second+1-a)*M+c);
+      }}
+      if(j==(int)w.size())return;
+      for(auto b:A[pp][w[j]])for(auto c:A[qq][b.y])if(c.y==w[j])prom(j+1,b.t,c.t);
+     };prom(0,q,p);
+    }
+    sort(targets.begin(),targets.end());targets.erase(unique(targets.begin(),targets.end()),targets.end());
+    for(int u:targets){outm[v]++;inm[u]++;em.push_back({v,u});}
+   }
+  }
+  vector<int> ofs(NV+1);for(int i=0;i<NV;i++)ofs[i+1]=ofs[i]+inm[i];
+  vector<int> preds(em.size());for(auto [v,u]:em)preds[ofs[u]+(--inm[u])]=v;
+  vector<int> deadm;for(int v=0;v<NV;v++)if(!outm[v])deadm.push_back(v);
+  for(size_t i=0;i<deadm.size();i++)for(int j=ofs[deadm[i]];j<ofs[deadm[i]+1];j++)if(!--outm[preds[j]])deadm.push_back(preds[j]);
+  cout<<"  alternating-mixed-cap valid "<<nvm<<" edges "<<em.size()<<" surviving "<<NV-deadm.size()<<"\n";
+  if(NV!=(int)deadm.size()){
+   int v=0;while(!outm[v])v++;int i=(v/M)/2,a=(v/M)%2,cap=v%M;
+   cout<<"  LIVE index "<<i<<" orientation "<<a<<" cap "<<cap<<"\n";
+   int q0=Q[i];vector<int>w;for(int b=q0;seen.at(b).first>=0;b=seen.at(b).first)w.push_back(seen.at(b).second);reverse(w.begin(),w.end());cout<<"  anchor:";for(int x:w)cout<<" "<<x;cout<<"\n";
+   return 0;
+  }
   if(first>=0){vector<int>w;for(int v=first;seen.at(v).first>=0;v=seen.at(v).first)w.push_back(seen.at(v).second);
    reverse(w.begin(),w.end());cout<<"  first finite alignment, added pairs:";for(int x:w)cout<<" "<<x;
    cout<<"; port:";for(int x:dec(first/N))cout<<" "<<x;cout<<"\n";}
