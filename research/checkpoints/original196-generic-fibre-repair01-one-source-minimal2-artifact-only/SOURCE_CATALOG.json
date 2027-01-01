@@ -1,0 +1,259 @@
+{
+  "schema": "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "PREPARED_SOURCE_AND_COPIED_CONTEXT_ROOT_CONTROL_PENDING",
+  "source_count": 1,
+  "sources": [
+    {
+      "module": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate",
+      "relative_source": "P196/OriginalCountObserver/FiniteFibreDecisionCertificate.lean",
+      "source_identity": {
+        "bytes": 14011,
+        "sha256": "947fdec075b9d800a986783c65a318bf4f96892c746f656e4c09a92f2efdccec",
+        "git_blob": "0da6458bd5f104e230522520da5220d7a671663a"
+      },
+      "full_source_utf8": "import P196.OriginalCountObserver.SubsetFibreInverse\nimport P196.OriginalCountObserver.SubsetFibrePrefixMatching\n\n/-!\nCertificate interface for the fixed stage33 inverse tree.\nA query is evaluated on one complete reached mask. Each child query is\nchecked against the exact one-letter inverse on a supplied reachable carrier.\nA terminal certificate checks a complete finite prefix family, optionally\nrestricted by a proved necessary filter. No search result is assumed.\n-/\nnamespace P196.OriginalCountObserver.FiniteFibreDecisionCertificate\n\nopen SubsetFibreInverse SubsetFibrePrefixMatching\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 8000000\n\nuniverse u\nvariable {State : Type u}\n\nstructure Query (State : Type u) where\n  count : Nat\n  allowed : State → Bool\n  hit : Fin count → State → Bool\n\ndef Query.spec (q : Query State) : Fibre State (Fin q.count) where\n  allowed := fun s => q.allowed s = true\n  hit := fun i s => q.hit i s = true\n\ndef listMask (xs : List State) : Mask State := fun s => s ∈ xs\n\ndef transition (next : Nat → State → List State)\n    (a : Nat) (s t : State) : Prop := t ∈ next a s\n\ndef advance (next : Nat → State → List State)\n    (a : Nat) (xs : List State) : List State :=\n  xs.flatMap (next a)\n\ndef run (next : Nat → State → List State) :\n    List Nat → List State → List State\n  | [], initial => initial\n  | a :: rest, initial => run next rest (advance next a initial)\n\ntheorem advance_mask (next : Nat → State → List State)\n    (a : Nat) (xs : List State) :\n    listMask (advance next a xs) =\n      post (transition next) a (listMask xs) := by\n  funext t\n  apply propext\n  change t ∈ xs.flatMap (next a) ↔ ∃ s, s ∈ xs ∧ t ∈ next a s\n  exact List.mem_flatMap\n\ntheorem run_mask (next : Nat → State → List State)\n    (xs : List Nat) (initial : List State) :\n    listMask (run next xs initial) =\n      postWord (transition next) xs (listMask initial) := by\n  induction xs generalizing initial with\n  | nil => rfl\n  | cons a rest ih =>\n      change listMask (run next rest (advance next a initial)) = _\n      rw [ih, advance_mask] <;> rfl\n\ntheorem run_snoc (next : Nat → State → List State)\n    (xs : List Nat) (a : Nat) (initial : List State) :\n    run next (xs ++ [a]) initial = advance next a (run next xs initial) := by\n  induction xs generalizing initial with\n  | nil => rfl\n  | cons b rest ih =>\n      exact ih (advance next b initial)\n\ndef test (q : Query State) (xs : List State) : Bool :=\n  xs.all q.allowed &&\n    (List.finRange q.count).all (fun i => xs.any (q.hit i))\n\ntheorem test_exact (q : Query State) (xs : List State) :\n    test q xs = true ↔ Holds q.spec (listMask xs) := by\n  rw [test, Bool.and_eq_true, List.all_eq_true, List.all_eq_true]\n  constructor\n  · rintro ⟨ha, hh⟩\n    refine ⟨ha, ?_⟩\n    intro i\n    exact List.any_eq_true.mp\n      (hh i (List.mem_ofFn.mpr ⟨i, rfl⟩))\n  · rintro ⟨ha, hh⟩\n    refine ⟨ha, ?_⟩\n    intro i hi\n    exact List.any_eq_true.mpr (hh i)\n\n/-- All quantifiers in this check range over a finite carrier or finite\nsuccessor list. Each child hit is justified by one original parent hit. -/\ndef PullbackCheck (next : Nat → State → List State) (a : Nat)\n    (carrier : List State) (parent child : Query State) : Prop :=\n  (∀ s, s ∈ carrier →\n    (∀ t, t ∈ next a s → parent.allowed t = true) →\n    child.allowed s = true) ∧\n  ∀ i : Fin child.count, ∃ j : Fin parent.count,\n    ∀ s, s ∈ carrier →\n      (∀ t, t ∈ next a s → parent.allowed t = true) →\n      (∃ t, t ∈ next a s ∧ parent.hit j t = true) →\n      child.hit i s = true\n\ntheorem pullback_checked (next : Nat → State → List State) (a : Nat)\n    (carrier xs : List State) (parent child : Query State)\n    (hCarrier : ∀ s, s ∈ xs → s ∈ carrier)\n    (hCheck : PullbackCheck next a carrier parent child)\n    (hParent : Holds parent.spec\n      (post (transition next) a (listMask xs))) :\n    Holds child.spec (listMask xs) := by\n  have hi : Holds (inverse (transition next) a parent.spec) (listMask xs) :=\n    (inverse_fibre_exact (transition next) a parent.spec (listMask xs)).mpr hParent\n  refine ⟨?_, ?_⟩\n  · intro s hs\n    exact hCheck.1 s (hCarrier s hs) (hi.1 s hs)\n  · intro i\n    obtain ⟨j, hj⟩ := hCheck.2 i\n    obtain ⟨s, hs, hAllowed, t, hNext, hHit⟩ := hi.2 j\n    exact ⟨s, hs, hj s (hCarrier s hs) hAllowed ⟨t, hNext, hHit⟩⟩\n\n/-- The witness is an original parent-clause index. It is not an empty\nclause synthesized after an unverified normalization. -/\ndef PruneCheck (next : Nat → State → List State) (a : Nat)\n    (carrier : List State) (parent : Query State) (j : Fin parent.count) : Prop :=\n  ∀ s, s ∈ carrier →\n    (∀ t, t ∈ next a s → parent.allowed t = true) →\n    ∀ t, t ∈ next a s → parent.hit j t = false\n\ntheorem prune_checked (next : Nat → State → List State) (a : Nat)\n    (carrier xs : List State) (parent : Query State) (j : Fin parent.count)\n    (hCarrier : ∀ s, s ∈ xs → s ∈ carrier)\n    (hCheck : PruneCheck next a carrier parent j) :\n    ¬ Holds parent.spec (post (transition next) a (listMask xs)) := by\n  intro hParent\n  have hi : Holds (inverse (transition next) a parent.spec) (listMask xs) :=\n    (inverse_fibre_exact (transition next) a parent.spec (listMask xs)).mpr hParent\n  obtain ⟨s, hs, hAllowed, t, hNext, hHit⟩ := hi.2 j\n  have hf := hCheck s (hCarrier s hs) hAllowed t hNext\n  have hFalse : (false : Bool) = true := hf.symm.trans hHit\n  cases hFalse\n\ndef Eligible (n : Nat) (xs : List Nat) : Prop :=\n  xs.length = n ∧\n    (∀ a, a ∈ xs → a < 19) ∧ FirstAllowed (fun a => 0 < a) xs\n\nprivate theorem nonempty_snoc (xs : List Nat) (hne : xs ≠ []) :\n    ∃ ys a, xs = ys ++ [a] := by\n  rcases List.eq_nil_or_concat xs with he | ⟨ys, a, he⟩\n  · exact False.elim (hne he)\n  · exact ⟨ys, a, by simpa only [List.concat_eq_append] using he⟩\n\ntheorem eligible_snoc (n : Nat) (xs : List Nat) (a : Nat)\n    (h : Eligible (n + 1) (xs ++ [a])) :\n    Eligible n xs ∧ a < 19 ∧ (n = 0 → 0 < a) := by\n  have hlen : xs.length = n := by\n    have hh := h.1\n    simp only [List.length_append, List.length_singleton] at hh\n    omega\n  have hLetter : a < 19 :=\n    h.2.1 a (List.mem_append.mpr (Or.inr List.mem_cons_self))\n  have hBound : ∀ b, b ∈ xs → b < 19 :=\n    fun b hb => h.2.1 b (List.mem_append.mpr (Or.inl hb))\n  have hFirst : FirstAllowed (fun b => 0 < b) xs := by\n    cases xs with\n    | nil => exact True.intro\n    | cons b rest => exact h.2.2\n  refine ⟨⟨hlen, hBound, hFirst⟩, hLetter, ?_⟩\n  intro hn\n  have hz : xs = [] := List.length_eq_zero.mp (hlen.trans hn)\n  subst xs\n  exact h.2.2\n\ndef Supported (next : Nat → State → List State) (initial : List State)\n    (n : Nat) (carrier : List State) : Prop :=\n  ∀ xs, Eligible n xs → ∀ s, s ∈ run next xs initial → s ∈ carrier\n\ntheorem supported_zero (next : Nat → State → List State)\n    (initial carrier : List State)\n    (h : ∀ s, s ∈ initial → s ∈ carrier) :\n    Supported next initial 0 carrier := by\n  intro xs hx\n  have he : xs = [] := List.length_eq_zero.mp hx.1\n  subst xs\n  exact h\n\ntheorem supported_succ (next : Nat → State → List State)\n    (initial before after : List State) (n : Nat)\n    (hBefore : Supported next initial n before)\n    (hStep : ∀ a : Fin 19, (n = 0 → 0 < a.val) →\n      ∀ s, s ∈ before → ∀ t, t ∈ next a.val s → t ∈ after) :\n    Supported next initial (n + 1) after := by\n  intro xs hx t ht\n  have hne : xs ≠ [] := by\n    intro he\n    have hh := hx.1\n    rw [he] at hh\n    simp only [List.length_nil] at hh\n    omega\n  obtain ⟨ys, a, he⟩ := nonempty_snoc xs hne\n  subst xs\n  obtain ⟨hy, ha, hpos⟩ := eligible_snoc n ys a hx\n  rw [run_snoc] at ht\n  obtain ⟨s, hs, hnext⟩ := List.mem_flatMap.mp ht\n  exact hStep ⟨a, ha⟩ hpos s (hBefore ys hy s hs) t hnext\n\ndef tailWords : Nat → List (List Nat)\n  | 0 => [[]]\n  | n + 1 =>\n      (List.range 19).flatMap (fun a => (tailWords n).map (List.cons a))\n\ndef prefixFamily : Nat → List (List Nat)\n  | 0 => [[]]\n  | n + 1 =>\n      (List.range 18).flatMap (fun a => (tailWords n).map (List.cons (a + 1)))\n\nprivate theorem tail_words_complete (n : Nat) (xs : List Nat)\n    (hLength : xs.length = n) (hBound : ∀ a, a ∈ xs → a < 19) :\n    xs ∈ tailWords n := by\n  induction n generalizing xs with\n  | zero =>\n      have he : xs = [] := List.length_eq_zero.mp hLength\n      subst xs\n      exact List.mem_cons_self\n  | succ n ih =>\n      cases xs with\n      | nil => simp only [List.length_nil] at hLength; omega\n      | cons a rest =>\n          have ha : a < 19 := hBound a List.mem_cons_self\n          have hr : rest.length = n := by\n            simp only [List.length_cons] at hLength\n            omega\n          have hb : ∀ b, b ∈ rest → b < 19 :=\n            fun b h => hBound b (List.mem_cons_of_mem a h)\n          exact List.mem_flatMap.mpr\n            ⟨a, List.mem_range.mpr ha,\n              List.mem_map.mpr ⟨rest, ih rest hr hb, rfl⟩⟩\n\ntheorem prefix_family_complete (n : Nat) (xs : List Nat)\n    (h : Eligible n xs) : xs ∈ prefixFamily n := by\n  cases n with\n  | zero =>\n      have he : xs = [] := List.length_eq_zero.mp h.1\n      subst xs\n      exact List.mem_cons_self\n  | succ n =>\n      cases xs with\n      | nil => have hh := h.1; simp only [List.length_nil] at hh; omega\n      | cons a rest =>\n          have ha : a < 19 := h.2.1 a List.mem_cons_self\n          have hp : 0 < a := h.2.2\n          have hr : rest.length = n := by\n            have hh := h.1\n            simp only [List.length_cons] at hh\n            omega\n          have hb : ∀ b, b ∈ rest → b < 19 :=\n            fun b hh => h.2.1 b (List.mem_cons_of_mem a hh)\n          refine List.mem_flatMap.mpr\n            ⟨a - 1, List.mem_range.mpr (by omega), ?_⟩\n          apply List.mem_map.mpr\n          refine ⟨rest, tail_words_complete n rest hr hb, ?_⟩\n          have he : a - 1 + 1 = a := by omega\n          rw [he]\n\ndef Complete (next : Nat → State → List State) (initial : List State)\n    (n : Nat) (q : Query State) (answers : List (List Nat)) : Prop :=\n  ∀ xs, Eligible n xs → test q (run next xs initial) = true → xs ∈ answers\n\ntheorem leaf_checked (next : Nat → State → List State)\n    (initial : List State) (n : Nat) (q : Query State)\n    (answers : List (List Nat))\n    (hCheck : (prefixFamily n).all (fun xs =>\n      decide (test q (run next xs initial) = true → xs ∈ answers)) = true) :\n    Complete next initial n q answers := by\n  intro xs hx ht\n  have hc := List.all_eq_true.mp hCheck xs (prefix_family_complete n xs hx)\n  exact (of_decide_eq_true hc) ht\n\n/-- The finite filter is required only to be necessary. Both its test and\nevery positive clause retain the same complete prefix word. -/\ntheorem filtered_leaf_checked (next : Nat → State → List State)\n    (initial : List State) (n : Nat) (q : Query State)\n    (answers : List (List Nat)) (keep : List Nat → Bool)\n    (hNecessary : ∀ xs, Eligible n xs →\n      test q (run next xs initial) = true → keep xs = true)\n    (hCheck : ((prefixFamily n).filter keep).all (fun xs =>\n      decide (test q (run next xs initial) = true → xs ∈ answers)) = true) :\n    Complete next initial n q answers := by\n  intro xs hx ht\n  have hm : xs ∈ (prefixFamily n).filter keep :=\n    List.mem_filter.mpr ⟨prefix_family_complete n xs hx, hNecessary xs hx ht⟩\n  exact (of_decide_eq_true (List.all_eq_true.mp hCheck xs hm)) ht\n\ntheorem split_checked (next : Nat → State → List State)\n    (initial carrier : List State) (n : Nat) (parent : Query State)\n    (answers : List (List Nat))\n    (hCarrier : Supported next initial n carrier)\n    (hBranches : ∀ a : Fin 19,\n      (∃ j : Fin parent.count, PruneCheck next a.val carrier parent j) ∨\n      (∃ child : Query State, ∃ childAnswers : List (List Nat),\n        PullbackCheck next a.val carrier parent child ∧\n        Complete next initial n child childAnswers ∧\n        ∀ xs, xs ∈ childAnswers → xs ++ [a.val] ∈ answers)) :\n    Complete next initial (n + 1) parent answers := by\n  intro xs hx ht\n  have hne : xs ≠ [] := by\n    intro he\n    have hh := hx.1\n    rw [he] at hh\n    simp only [List.length_nil] at hh\n    omega\n  obtain ⟨ys, a, he⟩ := nonempty_snoc xs hne\n  subst xs\n  obtain ⟨hy, ha, _⟩ := eligible_snoc n ys a hx\n  have hp : Holds parent.spec\n      (post (transition next) a (listMask (run next ys initial))) := by\n    rw [← advance_mask]\n    apply (test_exact parent _).mp\n    simpa only [run_snoc] using ht\n  rcases hBranches ⟨a, ha⟩ with hPrune | hChild\n  · obtain ⟨j, hj⟩ := hPrune\n    exact False.elim\n      (prune_checked next a carrier (run next ys initial) parent j\n        (hCarrier ys hy) hj hp)\n  · obtain ⟨child, childAnswers, hPull, hComplete, hAppend⟩ := hChild\n    have hh : Holds child.spec (listMask (run next ys initial)) :=\n      pullback_checked next a carrier (run next ys initial) parent child\n        (hCarrier ys hy) hPull hp\n    exact hAppend ys (hComplete ys hy ((test_exact child _).mpr hh))\n\n/-- Same-ID terminal incidence uses the accepted prefix theorem directly. -/\ntheorem same_index_test {Index : Type} (q : Query State)\n    (family : Index → List State) (k : Index) :\n    test q (family k) = true ↔\n      matching q.spec (fun j => listMask (family j)) k :=\n  by\n    letI : DecidablePred q.spec.allowed := fun s =>\n      show Decidable (q.allowed s = true) from inferInstance\n    exact Iff.trans (test_exact q (family k))\n      (matching_exact q.spec (fun j => listMask (family j)) k).symm\n\n#print axioms pullback_checked\n#print axioms prune_checked\n#print axioms supported_succ\n#print axioms prefix_family_complete\n#print axioms leaf_checked\n#print axioms filtered_leaf_checked\n#print axioms split_checked\n#print axioms same_index_test\n\nend P196.OriginalCountObserver.FiniteFibreDecisionCertificate\n",
+      "imports": [
+        "P196.OriginalCountObserver.SubsetFibreInverse",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked",
+        "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test"
+      ],
+      "expected_audit_count": 8,
+      "expected_imported_audit_count": 8,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked",
+          "source_directive": "#print axioms pullback_checked",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked",
+          "source_directive": "#print axioms prune_checked",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ",
+          "source_directive": "#print axioms supported_succ",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete",
+          "source_directive": "#print axioms prefix_family_complete",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked",
+          "source_directive": "#print axioms leaf_checked",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked",
+          "source_directive": "#print axioms filtered_leaf_checked",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked",
+          "source_directive": "#print axioms split_checked",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test",
+          "qualified_name": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test",
+          "source_directive": "#print axioms same_index_test",
+          "type_check_command": "#check @P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms pullback_checked",
+        "#print axioms prune_checked",
+        "#print axioms supported_succ",
+        "#print axioms prefix_family_complete",
+        "#print axioms leaf_checked",
+        "#print axioms filtered_leaf_checked",
+        "#print axioms split_checked",
+        "#print axioms same_index_test"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.FiniteFibreDecisionCertificate\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked\n\n#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test\n",
+      "imported_audit_source_identity": {
+        "bytes": 783,
+        "sha256": "5d48705c2b80dad484f3e761349cb20adf319b96676a2fae4b1989a3f6476698",
+        "git_blob": "59118d44e3c0d0cc24f2d912b4fc78f89ad9b1ca"
+      },
+      "audit_template_qualification": "Exact unchanged runtime builder: one blank line after each public #print axioms; no additional #check command is selected.",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Reusable finite inverse-certificate semantics. This module does not assert a concrete observer fibre or all-time safety.",
+      "predecessor": {
+        "source": {
+          "bytes": 13883,
+          "sha256": "b4016a8103bbe628661efaf78a2311ae65bbf629c2d78b0afd93e6d86531251b",
+          "git_blob": "27a2eeb40209a286211c29655cb4267722821a76"
+        },
+        "original_receipt": {
+          "bytes": 43272,
+          "sha256": "c1229a1a1169181f8b3c6fd878285284a852d06ff4f832da1e82afe3e7cd4298",
+          "git_blob": "5dbc4f3dc062c641a2d4c3257b4579100164313a"
+        },
+        "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+        "original_native_entries": 1,
+        "disposition": "CONSUMED_COMPILE_REJECTION_NO_REENTRY",
+        "exact_source_delta": {
+          "bytes": 1248,
+          "sha256": "f54cacafa3b8be57d275cbf0cf1f8fbfaf4662c6b4b7cf99202219e1f8793320",
+          "git_blob": "4e16761641ce6e8a1e8badd49dfb0d9a5dc7c7dd"
+        }
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_MEASURED_REPAIR_REVIEW_NATIVE_PENDING",
+        "author": {
+          "bytes": 4213,
+          "sha256": "31a76fd0a726b853158dbe86d85b1105b7d85e6bd805d5fc86813557ebef6f94",
+          "git_blob": "46693d204fa0de2e709140f9786bcc0134ea04c8"
+        },
+        "complete_API": {
+          "bytes": 141066,
+          "sha256": "3ccbfc010c81b9b588b1d25ecea64cd415d95ecf351466f4c49f3c7270a325ac",
+          "git_blob": "9b31bfc6c22a00bf331287008826c6d49462b4a0"
+        },
+        "exact_delta": {
+          "bytes": 1248,
+          "sha256": "f54cacafa3b8be57d275cbf0cf1f8fbfaf4662c6b4b7cf99202219e1f8793320",
+          "git_blob": "4e16761641ce6e8a1e8badd49dfb0d9a5dc7c7dd"
+        },
+        "PEER": {
+          "bytes": 8787,
+          "sha256": "0a73100f07611b91d6b056317621d6492e67e2d8a728add004bb256639e7890f",
+          "git_blob": "1ee74efeb9dc4ff574be6c57bc94778f6812740e"
+        },
+        "complete_peer_API": {
+          "bytes": 798939,
+          "sha256": "3b9d9ebfeadae89912ca779e3d9110c96be51e9a74f512641de0b79db0353a76",
+          "git_blob": "0be1c190d506164bed1848f0d2bbb5e7fec1f939"
+        },
+        "peer_INDEX": {
+          "bytes": 1841,
+          "sha256": "2e5fdaca368bb525f457725e98ae2dc72b0910e02c941bc365a168f87d58ac7a",
+          "git_blob": "0967220379e6e02d5a087a46bfe94c15669dd502"
+        },
+        "CHECKS": {
+          "bytes": 7965,
+          "sha256": "aa23796ee6a87f7122fff4c84ad657f56fc6e62291dff2f0894396060fb8cdce",
+          "git_blob": "248e2f22ffc45913dec60fe96247f1d3c98aeaad",
+          "full_readback_exact": true
+        },
+        "mandatory_prior_whole_source_review": {
+          "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+          "author": {
+            "bytes": 2094,
+            "sha256": "fdf1f534a5d8a516a781caec10eae9a4b0bcb8e503f09076c1c67672956a72f6",
+            "git_blob": "344becdf84f15adb40e7902c02a04aad185cbc3d"
+          },
+          "complete_API": {
+            "bytes": 216613,
+            "sha256": "c1470504c9ffd36b9dde90f46f1ebeadc2ca4ae0c9c57793d11efb0af36de208",
+            "git_blob": "0e54dce25082dfc92d4f6095bde02fa5020986ec"
+          },
+          "INDEX": {
+            "bytes": 2076,
+            "sha256": "7d03d96affe42cc6d47bc46691f86d6df6111b8277bdb5265049e82fd29ece46",
+            "git_blob": "d73b14ca58661ae862469a4b1dd060201d5e9d9e"
+          },
+          "PEER": {
+            "bytes": 5426,
+            "sha256": "d51714ffab4a11dbbc37221ad2bc09a6649a35ee5129fe87ac9a14f63b1e56ec",
+            "git_blob": "8ee4e37443934266becdb5678d366363b7af887b"
+          },
+          "complete_peer_API": {
+            "bytes": 301517,
+            "sha256": "b2260e8c56b3fcb08008570afd6d3c1ac6d960124817f127bc4ad08985ef96e7",
+            "git_blob": "dfd60bca823ed28e0456877976604962954be49f"
+          },
+          "qualification": "Root closed the exact generic source review; both imported original modules have separate complete original FULL PASS and physical raw-copy evidence. Source native entries remain zero."
+        },
+        "qualification": "Only the local DecidablePred instance is added after the measured first compiler rejection. All public headers, 29 other declarations, imports and eight ordered audits remain literal; current source has zero native entries."
+      }
+    }
+  ],
+  "copied_context_count": 2,
+  "actual_selected_required_union": 2,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 3,
+  "accepted_closure_roots": [
+    "P196.OriginalCountObserver.SubsetFibreInverse",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching"
+  ],
+  "audit_vector": [
+    8
+  ],
+  "ordered_inline_audits": [
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test"
+  ],
+  "ordered_imported_audits": [
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked",
+    "P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test"
+  ],
+  "selected_target_dependencies": [],
+  "exact_project_imports": [
+    {
+      "target_index": 1,
+      "module": "P196.OriginalCountObserver.FiniteFibreDecisionCertificate",
+      "imports": [
+        "P196.OriginalCountObserver.SubsetFibreInverse",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching"
+      ]
+    }
+  ],
+  "p196_impossibility_claims": 0,
+  "qualification": "Fresh measured generic local-decidability repair; both exact original copied providers and all audit templates remain unchanged. Consumed 27a is excluded and never re-entered. This static packet grants no native credit."
+}
