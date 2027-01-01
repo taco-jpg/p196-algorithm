@@ -1,0 +1,68 @@
+return function(H,T,SOURCEraw) {
+  const S=JSON.parse(SOURCEraw),checks=[],raw={};
+  const need=(value,label)=>{checks.push({label,passed:!!value});if(!value)throw Error(label);};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(const r of S.records){need(!Object.hasOwn(raw,r.role),"unique role "+r.role);need(same(H.pin(r.complete_utf8),r.identity),"whole role "+r.role);raw[r.role]=r.complete_utf8;}
+  const pair=JSON.parse(raw["pair.json"]),before=pair.before.complete_utf8,after=pair.after.complete_utf8;
+  need(same(H.pin(before),pair.before.identity)&&same(H.pin(after),pair.after.identity),"whole workflow pair");
+  need(pair.path===".github/workflows/verify-public-p196-unittests.yml"&&pair.spans.length===1,"one exact selected workflow span");
+  const span=pair.spans[0];
+  need(span.offset_utf16===22247&&span.offset_bytes===H.utf8(before.slice(0,span.offset_utf16)).length,"exact byte and text offset");
+  need(span.before==="133"&&span.after==="247"&&before.slice(span.offset_utf16,span.offset_utf16+3)===span.before,"exact three changed bytes");
+  need(before.slice(0,span.offset_utf16)+span.after+before.slice(span.offset_utf16+3)===after,"whole forward");
+  need(after.slice(0,span.offset_utf16)+span.before+after.slice(span.offset_utf16+3)===before,"whole inverse");
+  need(before.includes('None, None, expected44, 5, 212133)')&&after.includes('None, None, expected44, 5, 212247)'),"exact publisher receipt constant");
+  need(before.split("212133").length===2&&after.split("212247").length===2,"unique changed count literal");
+  need(before.length===after.length&&H.utf8(before).length===31446,"unchanged file size");
+  const start=before.indexOf("          def read_case_report("),stop=before.indexOf("          historical = read_case_report(",start);
+  need(start>0&&stop>start&&before.slice(start,stop)===after.slice(start,stop),"complete receipt function literal");
+  for(const marker of ["EXACT_INLINE_INPUT_BYTES","EXACT_INPUT_MAP_DOMAIN","WHOLE_CURRENT_FIXTURE_INPUT","FOCUSED_PHYSICAL_SOURCE_CONFIG_JOIN","EXACT_ACTUAL_CASE_COUNT","EXACT_CASE_IDENTITIES_","EXACT_SUCCESS_PHASE_RECEIPT"])need(after.includes(marker),"literal gate "+marker);
+  const cfg=JSON.parse(raw["config.json"]);
+  need(same(H.pin(raw["config.json"]),S.configuration),"exact unchanged config");
+  need(cfg.commands.length===5&&cfg.commands[4].argv.includes("discover"),"five commands with unfiltered discovery");
+  const groups=[];
+  for(const [index,count,inputCount,byteCount] of [[2,44,5,212247],[3,38,11,368661]]){
+    const script=cfg.commands[index].argv[4],matches=script.split("\n").filter(x=>x.startsWith("EXPECTED_INPUTS = "));
+    need(matches.length===1,"one inline input assignment "+count);
+    const selected=JSON.parse(matches[0].slice("EXPECTED_INPUTS = ".length));
+    need(selected&&typeof selected==="object"&&!Array.isArray(selected)&&Object.keys(selected).length===inputCount,"exact input domain "+count);
+    let actual=0;const rows=[];
+    for(const [path,pin] of Object.entries(selected)){
+      need(same(Object.keys(pin).sort(),["bytes","git_blob","sha256"]),"strict pin fields "+path);
+      need(Number.isSafeInteger(pin.bytes)&&pin.bytes>=0&&typeof pin.git_blob==="string"&&/^[0-9a-f]{40}$/.test(pin.git_blob)&&typeof pin.sha256==="string"&&/^[0-9a-f]{64}$/.test(pin.sha256),"strict pin shape "+path);
+      const body=raw["body:"+pin.git_blob];need(typeof body==="string"&&same(H.pin(body),pin),"whole selected input "+path);
+      actual+=H.utf8(body).length;rows.push({path,identity:H.pin(body)});
+      if(count===38)need(same(cfg.source_pins[path],pin),"focused current physical source pin "+path);
+    }
+    need(actual===byteCount,"independent full UTF8 input sum "+count);
+    need(!Object.hasOwn(selected,"tools/test_maintenance_preservation_format.py"),"test23 is outside inline domain "+count);
+    groups.push({command_index:index,cases:count,input_count:inputCount,input_bytes:actual,rows});
+  }
+  const current=raw["body:90f04df3711c5ef49297666a56c7e8a5e3871652"],old=raw["body:3aeed67b31f0723e17aba83f143cf42e68689d33"];
+  need(H.utf8(current).length===55649&&H.utf8(old).length===55535,"exact publisher predecessor/current bytes");
+  need(H.utf8(current).length-H.utf8(old).length===114&&groups[0].input_bytes-114===212133,"exact stale-total cause is prior publisher delta");
+  need(after.includes("expected38, 11, 368661)")&&after.includes("expected186, 66, 14416093)")&&after.includes("expected138, 12, 433014)"),"all other receipt domain literals unchanged");
+  need(!same(H.pin(before),H.pin(after))&&same(H.pin(after),S.operative_after),"exact operative afterimage");
+  const commit=JSON.parse(raw["current-commit.json"]);need(commit.sha==="d0084c0c4e4b94a33a6f2000e1b3e923a7d6e503","exact actual preimage CI commit");
+  const trees={};for(const p of S.native_providers){need(same(H.pin(p.complete_utf8),p.identity),"whole native provider "+p.path);const j=JSON.parse(p.complete_utf8);need(j.truncated===false&&T(H,j.tree).sha===j.sha,"complete native tree "+p.path);trees[p.path]=j;}
+  need(commit.tree.sha===trees[""].sha&&trees[""].tree.find(x=>x.path===".github").sha===trees[".github"].sha&&trees[".github"].tree.find(x=>x.path==="workflows").sha===trees[".github/workflows"].sha,"complete actual CI path ancestry");
+  const leaf=trees[".github/workflows"].tree.find(x=>x.path==="verify-public-p196-unittests.yml");
+  need(leaf.type==="blob"&&leaf.mode==="100644"&&leaf.sha===H.pin(before).git_blob&&leaf.size===H.pin(before).bytes,"current actual workflow preimage");
+  need(trees[".github"].tree.find(x=>x.path==="public-p196-unittests").sha===trees[".github/public-p196-unittests"].sha,"actual config directory ancestry");
+  const configLeaf=trees[".github/public-p196-unittests"].tree.find(x=>x.path==="config.json");
+  need(configLeaf.type==="blob"&&configLeaf.mode==="100644"&&configLeaf.sha===S.configuration.git_blob&&configLeaf.size===S.configuration.bytes,"actual selected current config leaf");
+  const pure=(rows,count,bytes)=>Number.isSafeInteger(count)&&Number.isSafeInteger(bytes)&&Array.isArray(rows)&&rows.length===count&&rows.every(x=>Number.isSafeInteger(x.bytes)&&x.bytes>=0)&&rows.reduce((a,x)=>a+x.bytes,0)===bytes;
+  const vals=groups[0].rows.map(x=>({bytes:x.identity.bytes})),models=[];
+  const model=(label,value)=>{need(value,"qualified model "+label);models.push({label,passed:true});};
+  model("exact-current-five-whole-inputs",pure(vals,5,212247));
+  model("stale-total-refuses",!pure(vals,5,212133));
+  model("missing-input-refuses",!pure(vals.slice(1),5,212247));
+  model("extra-input-refuses",!pure([...vals,{bytes:0}],5,212247));
+  model("wrong-count-refuses",!pure(vals,6,212247));
+  model("boolean-count-refuses",!pure(vals,true,212247));
+  model("boolean-byte-total-refuses",!pure(vals,5,true));
+  model("changed-input-byte-total-refuses",!pure(vals.map((x,i)=>({bytes:x.bytes+(i===0?1:0)})),5,212247));
+  model("permutation-preserves-count-and-sum",pure([...vals].reverse(),5,212247));
+  need(S.policy_changes.length===0&&S.commands_changed===false&&S.tests_changed===false&&S.ref_updates.length===0,"no policy, command, test or ref change");
+  return JSON.stringify({schema:"p196.unit-receipt-publisher44-byte-total-result.v1",status:"PASS_SOURCE_LITERAL_REPAIR_ONLY",conditions:checks.length,assertions_digest:H.pin(JSON.stringify(checks)),qualified_JS_models:models,actual_before_commit:commit.sha,configuration:S.configuration,workflow_before:H.pin(before),workflow_after:H.pin(after),changed_span:span,input_sums:groups,cause:{expected_before:212133,actual_current:212247,delta:114,old_publisher:H.pin(old),current_publisher:H.pin(current),test23_related:false},prior_runtime_observation:S.prior_runtime_observation,Python:null,corrected_printer_execution:null,ref_updates:[]},null,2)+"\n";
+};

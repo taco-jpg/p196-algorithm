@@ -1,0 +1,117 @@
+return function verify(H,T,sourceRaw,R){
+"use strict";
+const S=JSON.parse(sourceRaw),checks=[];const check=(label,ok,detail=null)=>{checks.push({label,passed:!!ok,detail});if(!ok)throw Error(label);};
+const canon=x=>Array.isArray(x)?x.map(canon):(x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x);
+const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+check("Exact SOURCE schema",S.schema==="p196.current54-catalog-measurement.CI-SOURCE.v1");
+check("No unbound input role",eq(Object.keys(R).sort(),S.records.map(x=>x.role).sort()));
+for(const r of S.records)check("Whole input "+r.role,typeof R[r.role]==="string"&&eq(H.pin(R[r.role]),r.identity));
+const P=JSON.parse(R["current54-plan"]),full=JSON.parse(R["current54-config"]),C=JSON.parse(R.config),proposal=JSON.parse(R.proposal),helper=R.helper,w=R.workflow,scope=R["scope-checker"];
+const composed=new Function(R.composer)()(H,R);
+check("Complete config reproduction",composed.config===R.config);
+check("Complete workflow reproduction",composed.workflow===w);
+check("Complete inline scope reproduction",composed.scope===scope);
+check("Fixed d211 target",eq(C.target,S.target)&&eq(P.target,S.target)&&eq(proposal.target_source,S.target));
+check("Twenty-four exact extensions",P.extensions.length===24);
+check("Current54 request domain",P.context.post_baseline_origins.length===54&&P.context.post_baseline_origin_profile.request_count===54);
+check("Literal current plan",eq(C.control_pins["public_binding_plan.json"],H.pin(R["current54-plan"])));
+check("Unchanged plan limits",eq(P.limits,{manifest_bytes:100663296,tracked_paths:120000,evidence_bytes:2147483648}));
+check("First five commands literal",eq(C.commands.slice(0,5),full.commands.slice(0,5)));
+check("Exactly six commands",C.commands.length===6&&C.commands[5].stage==="measure-exact-catalog-output-sizes");
+check("All six remain critical",C.commands.every(x=>x.critical===true));
+check("Exact selected measurement argv",eq(C.commands[5].argv,["python3","-I","-B","<public-controls>/measure_catalog_output_sizes.py","--plan","<public-controls>/public_binding_plan.json","--output","<external-evidence>/catalog-output-size.json"]));
+check("Literal29 source pins",eq(C.source_pins,full.source_pins)&&Object.keys(C.source_pins).length===29);
+check("All42 prior control pins",Object.entries(full.control_pins).every(([k,v])=>eq(C.control_pins[k],v))&&Object.keys(C.control_pins).length===43);
+check("Exact helper control pin",eq(C.control_pins["measure_catalog_output_sizes.py"],H.pin(helper)));
+for(const field of ["schema","repository","mode","remote_writes","target","reviewed_manifest_transformation","declared_obsolete_generated_paths","physical_adoption","catalog_source_encoding"])check("Literal config field "+field,eq(C[field],full[field]));
+const prior=JSON.parse(R["current54-result"]);
+check("Explicitly carried312/12 source evidence",prior.conditions===312&&prior.models.count===12&&prior.models.names.length===12&&eq(prior.source,H.pin(R["current54-source"])));
+check("Carried full39 and54 scope",prior.command_count===39&&prior.current_origin_count===54&&prior.extension_count===24);
+const pair=JSON.parse(R.pairs);check("Three complete pairs",pair.pairs.length===3);
+let spans=0;
+for(const row of pair.pairs){
+ const b=R["old-"+row.role],a=R[row.role];check("Whole pair predecessor "+row.role,b===row.complete_before_utf8&&eq(H.pin(b),row.before));check("Whole pair successor "+row.role,a===row.complete_after_utf8&&eq(H.pin(a),row.after));
+ const apply=(raw,inverse)=>{let at=0,out="";for(const p of row.spans){const from=inverse?p.after_utf8:p.before_utf8,to=inverse?p.before_utf8:p.after_utf8,start=inverse?p.after_start:p.before_start;check("Ordered exact span "+row.role+" "+spans+" "+inverse,Number.isInteger(start)&&start>=at&&raw.slice(start,start+from.length)===from);check("Whole span identities "+row.role+" "+spans+" "+inverse,eq(H.pin(p.before_utf8),p.before_identity)&&eq(H.pin(p.after_utf8),p.after_identity));out+=raw.slice(at,start)+to;at=start+from.length;spans++;}return out+raw.slice(at);};
+ check("Complete forward "+row.role,apply(b,false)===a);check("Complete inverse "+row.role,apply(a,true)===b);
+}
+function body(raw,name){const at=raw.indexOf("\ndef "+name+"(");if(at<0)throw Error("Function "+name);const end=raw.indexOf("\ndef ",at+1);return raw.slice(at+1,end<0?raw.indexOf('\nif __name__',at):end).replace(/\n+$/,"");}
+for(const name of ["need","pin","file_pin","gzip_inverse","emit","model_checks"])check("Literal predecessor helper function "+name,body(R["old-helper"],name)===body(helper,name));
+for(const text of [
+'resource.getrlimit(resource.RLIMIT_FSIZE) == (BLOB_CAP, BLOB_CAP)',
+'resource.getrlimit(resource.RLIMIT_AS) == (8589934592,8589934592)',
+'resource.getrlimit(resource.RLIMIT_CPU) == (1200,1200)',
+'resource.getrlimit(resource.RLIMIT_STACK) == (67108864,67108864)',
+'need(len(record["owned_models"]) == 20',
+'"Every captured generated file remains byte-identical"',
+'finally:\n        C.source_catalog_receipt = original',
+'original is S.source_catalog_receipt',
+'receipt = original(compressed, raw)',
+'not (repo / NEW_SOURCE).exists() and not (repo / NEW_SOURCE).is_symlink()',
+'type(derive["current_files"]) is int and derive["current_files"] == 116379',
+'pin(request_raw) == ORIGIN_REQUEST_PIN',
+'"renderer_bytes_compared"] is True',
+'file_pin(repo, MAP_PATH, manifest)',
+'"PASS_MEASUREMENT_ONLY"',
+'"FAILED_MEASUREMENT"',
+'receipt = emit(output, record)'
+])check("Required helper guard "+text,helper.includes(text));
+check("Single real catalog render call",body(helper,"render_with_receipt").includes("outputs, summary = C.render()"));
+check("No generated output installation helper",!helper.includes("atomic_write(")&&!helper.includes("os.replace(")&&!helper.includes("subprocess")&&!helper.includes("urlopen")&&!helper.includes("requests."));
+check("All bounded model ids in final scope",eq(composed.parameters.MODEL_IDS,S.execution.measurement_model_ids)&&composed.parameters.MODEL_IDS.length===20);
+check("Actual inventory pin compared with driver",scope.includes('inventory["publisher_inventory_no_sizes"] == result["before_inventory"]'));
+check("Complete report displayed before capacity assertion",scope.indexOf("P196_CURRENT54_CATALOG_MEASUREMENT_REPORT")<scope.indexOf('assert report["all_outputs_fit_unchanged_cap"] is True'));
+check("Complete raw model and output scope",scope.includes('len(report["before_generated"]) == 19')&&scope.includes('len(before) == 21')&&scope.includes('report["output_count"] == 14'));
+check("Dynamic exact derived map",scope.includes('"new_blob":current_map["git_blob"]')&&!scope.includes("c424c7f830ad31479726ae582171530e1a51e6f6"));
+const oldw=R["old-workflow"],failure="      - name: Display bounded failure diagnostics";
+check("Failure display and complete artifact upload literal",w.slice(w.indexOf(failure))===oldw.slice(oldw.indexOf(failure)));
+check("Narrow activation prefix literal",w.slice(0,w.indexOf("      - name: Check out the complete adopted physical repository"))===oldw.slice(0,oldw.indexOf("      - name: Check out the complete adopted physical repository")));
+check("Contents read and no credential persistence",w.includes("  contents: read\n")&&(w.match(/persist-credentials: false/g)||[]).length===2&&!w.includes("contents: write")&&!w.includes("secrets.")&&!w.includes("GITHUB_TOKEN"));
+check("No publisher call",!C.commands.some(x=>x.argv.some(a=>a.includes("publish_public_outputs")||a.includes("run_public_publisher_cases"))));
+const runs=[...w.matchAll(/^        run: \|\n((?:^          .*\n|^          \n)+)/gm)].map(x=>x[1].split("\n").map(y=>y.startsWith("          ")?y.slice(10):y).join("\n"));
+check("All three run blocks bounded",runs.length===3&&runs.every(x=>H.pin(x).bytes<=21000));
+for(const n of [350,20,310,2,10])check("Literal workflow timeout "+n,w.includes("timeout-minutes: "+n+"\n"));
+const fetch=x=>x.split("\n").find(r=>r.includes(" fetch --no-tags --depth=1 origin ")).split(" origin ")[1].trim().split(" ");
+check("Old exact25 fetches plus current target only",eq(fetch(w),fetch(oldw).concat(S.target.commit))&&fetch(oldw).length===25);
+const asserted=[...w.matchAll(/rev-parse '([0-9a-f]{40})\^\{tree\}'\)" = ([0-9a-f]{40})/g)].map(x=>({commit:x[1],tree:x[2]}));
+check("All26 fetched endpoints have whole-tree assertions",asserted.length===26&&eq(asserted.map(x=>x.commit),fetch(w))&&eq(asserted.at(-1),S.target));
+const driver=R["overlay:public_maintenance.py"];
+const labels=[...driver.matchAll(/git_read\(\s*"([^"]+)"/g)].map(x=>x[1]);
+check("Actual driver phase labels",eq(composed.parameters.PHASES,labels.slice(0,4).concat(C.commands.map(x=>x.stage),labels.slice(4))));
+for(const guard of ['"cpu_seconds":1200','"wall_seconds":1800','"address_space_bytes":8589934592','"stack_bytes":67108864','"affinity_count":1','"stream_bytes_combined":67108864','MAX_BLOB = 100663296','MAX_EVIDENCE = 2147483648'])check("Literal driver resource "+guard,driver.includes(guard));
+const native=JSON.parse(R.providers),providers={},dirs={},original={};
+for(const r of native.records){check("Whole native provider "+r.role,eq(H.pin(r.complete_utf8),r.identity));const p=JSON.parse(r.complete_utf8);providers[r.role]=p;if(Array.isArray(p.tree)){check("Complete native Git tree "+r.role,p.truncated!==true&&T(H,p.tree).sha===p.sha);const path=r.role==="root"?"":r.role;dirs[path]=p.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})}));original[path]=JSON.parse(JSON.stringify(dirs[path]));}}
+check("Actual fixed base commit/root",providers.commit.sha===proposal.base.commit&&providers.commit.tree.sha===proposal.base.tree&&providers.root.sha===proposal.base.tree);
+check("Observed branch matched fixed base",providers.ref.object.sha===proposal.base.commit);
+check("Base files and expected count",proposal.base.files===701&&proposal.expected_after.files===713&&proposal.expected_after.commit===null);
+check("Exact12A3M domain",proposal.operations.length===15&&proposal.operations.filter(x=>x.kind==="A").length===12&&proposal.operations.filter(x=>x.kind==="M").length===3&&eq(proposal.delta,{A:12,M:3,D:0,prior_literal_leaves:698}));
+const prefix=".github/public-p196-catalog-measurement",names=composed.overlays;
+const expectedPaths=[prefix+"/config.json",prefix+"/measure_catalog_output_sizes.py",".github/workflows/measure-public-p196-catalog.yml",...names.map(x=>prefix+"/"+x)];
+check("Only exact15 selected paths",eq(proposal.operations.map(x=>x.path),expectedPaths));
+function tuple(e){return e?{mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size}:null;}
+function apply(op,inverse){const at=op.path.lastIndexOf("/"),parent=op.path.slice(0,at),name=op.path.slice(at+1);if(!dirs[parent])dirs[parent]=[];const list=dirs[parent],index=list.findIndex(e=>e.path===name),old=index<0?null:tuple(list[index]),before=inverse?op.after:op.before,after=inverse?op.before:op.after;check("Exact operation beforeimage "+op.path+" "+inverse,eq(old,before));if(after===null){list.splice(index,1);}else{const entry={path:name,mode:after.mode,type:after.type,sha:after.git_blob,size:after.bytes};if(index<0)list.push(entry);else list[index]=entry;}}
+function fold(){for(const path of Object.keys(dirs).filter(x=>x).sort((a,b)=>b.split("/").length-a.split("/").length||a.localeCompare(b))){const at=path.lastIndexOf("/"),parent=at<0?"":path.slice(0,at),name=path.slice(at+1),list=dirs[parent],index=list.findIndex(x=>x.path===name);if(dirs[path].length===0&&!Object.hasOwn(original,path)){if(index>=0)list.splice(index,1);continue;}const e={path:name,mode:"040000",type:"tree",sha:T(H,dirs[path]).sha};if(index<0)list.push(e);else list[index]=e;}return T(H,dirs[""]).sha;}
+for(const op of proposal.operations){const raw=R[op.source_role];check("Whole operation body "+op.path,typeof raw==="string"&&eq(H.pin(raw),op.after_identity)&&eq(op.after,{mode:"100644",type:"blob",git_blob:op.after_identity.git_blob,bytes:op.after_identity.bytes}));apply(op,false);}
+check("Complete independently reconstructed target root",fold()===proposal.expected_after.tree);
+check("Five exact changed directory recipes",proposal.trees.length===5);
+for(const row of proposal.trees){check("Exact after directory "+row.path,eq(row.after.map(tupleEntry).sort(sortEntry),dirs[row.path].map(tupleEntry).sort(sortEntry))&&T(H,row.after).sha===row.after_sha);check("Exact before directory "+row.path,row.before===null?!Object.hasOwn(original,row.path):eq(row.before.map(tupleEntry).sort(sortEntry),original[row.path].map(tupleEntry).sort(sortEntry))&&T(H,row.before).sha===row.before_sha);}
+function tupleEntry(e){return{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})};}
+function sortEntry(a,b){return a.path.localeCompare(b.path);}
+const controls={};for(const e of original[".github/public-p196-reconcile"])if(e.type==="blob")controls[e.path]=e;for(const part of ["inputs","extensions"])for(const e of original[".github/public-p196-reconcile/"+part])controls[part+"/"+e.path]=e;
+for(const name of names){const pin=H.pin(R["overlay:"+name]);controls[name]={sha:pin.git_blob,size:pin.bytes,mode:"100644",type:"blob"};}
+const hp=H.pin(helper);controls["measure_catalog_output_sizes.py"]={sha:hp.git_blob,size:hp.bytes,mode:"100644",type:"blob"};
+for(const [name,pin]of Object.entries(C.control_pins)){const e=controls[name];check("Every43 staged control tuple "+name,!!e&&e.mode==="100644"&&e.type==="blob"&&e.sha===pin.git_blob&&e.size===pin.bytes);}
+for(const op of proposal.operations.slice().reverse())apply(op,true);
+check("Complete inverse root",fold()===proposal.base.tree&&proposal.complete_inverse_to_base===proposal.base.tree);
+for(const [path,entries]of Object.entries(original))check("Every old directory restored "+path,eq(entries.map(tupleEntry).sort(sortEntry),dirs[path].map(tupleEntry).sort(sortEntry)));
+const correction=JSON.parse(R["phase-correction"]);check("Unhosted observer label correction retained",correction.status==="CORRECTED_BEFORE_CI_SELECTION"&&correction.before_value==="after-status"&&correction.after_value==="after-tree-inventory"&&eq(correction.after,H.pin(w))&&eq(correction.authority,H.pin(driver)));
+const models=[];
+function projected(raw){if(typeof raw!=="string"||!raw.endsWith("\0"))throw Error("Complete NUL");const rows=raw.slice(0,-1).split("\0");if(rows.length===0||rows.length>120000)throw Error("Paths");const seen=new Set(),out=[];for(const row of rows){const at=row.indexOf("\t");if(at<0)throw Error("Header");const h=row.slice(0,at).trim().split(/\s+/),name=row.slice(at+1);if(h.length!==4||!["100644","100755"].includes(h[0])||h[1]!=="blob"||!/^[0-9a-f]{40}$/.test(h[2])||!/^[0-9]+$/.test(h[3])||!name||seen.has(name))throw Error("Tuple");seen.add(name);out.push(h.slice(0,3).join(" ")+"\t"+name+"\0");}return{body:out.join(""),count:rows.length};}
+const raw="100644 blob "+"a".repeat(40)+"      3\tplain.txt\0"+"100755 blob "+"b".repeat(40)+"     17\tdocs/中.json\0";
+const expected="100644 blob "+"a".repeat(40)+"\tplain.txt\0"+"100755 blob "+"b".repeat(40)+"\tdocs/中.json\0";
+check("JS independent exact size-free byte model",eq(projected(raw),{body:expected,count:2}));models.push({id:"exact-inventory-projection",status:"PASS",qualification:"JavaScript format model, not Python execution."});
+for(const [label,bad]of [["missing-nul",raw.slice(0,-1)],["duplicate-path",raw+raw.split("\0")[0]+"\0"],["float-size",raw.replace("      3\t","    3.0\t")]]){let refused=false;try{projected(bad);}catch(e){refused=true;}check("JS inventory refusal "+label,refused);models.push({id:label,status:"PASS",qualification:"JavaScript format model, not Python execution."});}
+for(const [label,role,mutate]of [["wrong-target","current54-config",x=>x.target.tree="0".repeat(40)],["missing-command","current54-config",x=>x.commands.pop()],["extra-origin","current54-plan",x=>x.context.post_baseline_origins.push(x.context.post_baseline_origins[0])],["raised-path-cap","current54-plan",x=>x.limits.tracked_paths=120001]]){const input={...R},obj=JSON.parse(input[role]);mutate(obj);input[role]=JSON.stringify(obj);let refused=false;try{new Function(R.composer)()(H,input);}catch(e){refused=true;}check("Actual JS constructor refusal "+label,refused);models.push({id:label,status:"PASS",qualification:"Actual authored JavaScript constructor; no Python/native claim."});}
+check("All8 finite JS models",models.length===8);
+check("All future runtime results remain null",S.runtime===null&&S.publisher_INPUT===null&&S.ref_update===null&&S.main_publication===false);
+return{schema:"p196.current54-catalog-measurement.CI-check-result.v1",source:H.pin(sourceRaw),conditions:checks.length,checks,composition:{config:H.pin(R.config),workflow:H.pin(w),scope:H.pin(scope)},proposal:H.pin(R.proposal),expected_root:proposal.expected_after.tree,delta:proposal.delta,complete_inverse:proposal.base.tree,whole_pairs:3,exact_spans:spans/2,staged_controls:43,source_pins:29,selected_commands:6,total_driver_phases:15,required_same_job_binding_cases:138,required_measurement_models:20,models,explicit_reuse:{current54_result:H.pin(R["current54-result"]),conditions:312,models:12,qualification:"Authenticated and carried; prior source/endpoint checks are not re-executed here."},Python_executed:false,measurement_result:null,CI_activation:null,original_endpoint_requests:0,publisher_INPUT:null,main_publication:false};
+};

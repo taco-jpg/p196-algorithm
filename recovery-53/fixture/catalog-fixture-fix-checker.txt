@@ -1,0 +1,129 @@
+return function(H,T,SOURCEraw,external){
+"use strict";
+const source=JSON.parse(SOURCEraw),checks=[],bodies={};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function need(ok,label){checks.push({label,passed:!!ok});if(!ok)throw Error(label);}
+need(source.schema==="p196.compact-accounting-gzip-fixture.SOURCE.v1","exact source schema");
+for(const record of source.records){
+ need(!Object.hasOwn(bodies,record.role),"unique role "+record.role);
+ need(typeof record.complete_utf8==="string"&&eq(H.pin(record.complete_utf8),record.identity),"whole role "+record.role);
+ bodies[record.role]=record.complete_utf8;
+}
+for(const record of source.external_records){
+ const raw=external[record.role];
+ need(typeof raw==="string"&&eq(H.pin(raw),record.identity),"whole external "+record.role);
+ need(!Object.hasOwn(bodies,record.role),"unique external "+record.role);bodies[record.role]=raw;
+}
+const pair=JSON.parse(bodies["pair.json"]),corr=JSON.parse(bodies["correspondence.json"]),actual=JSON.parse(bodies["actual.json"]);
+const before=pair.before.complete_utf8,after=pair.after.complete_utf8;
+need(eq(H.pin(before),{bytes:pair.before.bytes,sha256:pair.before.sha256,git_blob:pair.before.git_blob}),"whole before test");
+need(eq(H.pin(after),{bytes:pair.after.bytes,sha256:pair.after.sha256,git_blob:pair.after.git_blob}),"whole after test");
+need(pair.path==="tools/test_maintenance_preservation_format.py"&&pair.spans.length===1,"one selected test block");
+function bytesSame(a,b){return a.length===b.length&&a.every((x,i)=>x===b[i]);}
+function splice(raw,spans,label){
+ const bytes=H.utf8(raw),parts=[];let cursor=0,total=0;
+ for(const span of spans){
+  const old=H.utf8(span.before),neu=H.utf8(span.after);
+  need(Number.isSafeInteger(span.offset)&&span.offset>=cursor&&span.offset+old.length<=bytes.length,label+" ordered span");
+  need(bytesSame(bytes.slice(span.offset,span.offset+old.length),old),label+" exact preimage");
+  const prefix=bytes.slice(cursor,span.offset);parts.push(prefix,neu);total+=prefix.length+neu.length;cursor=span.offset+old.length;
+ }
+ const rest=bytes.slice(cursor);parts.push(rest);total+=rest.length;const out=new Uint8Array(total);let at=0;for(const chunk of parts){out.set(chunk,at);at+=chunk.length;}return out;
+}
+const bodyPairs={
+ test:[before,after],
+ "ci-config":[bodies["ci-config-before.json"],bodies["ci-config-after.json"]],
+ "ci-workflow":[bodies["ci-workflow-before.yml"],bodies["ci-workflow-after.yml"]]
+};
+need(corr.pairs.length===3,"three complete pairs");
+need(eq(corr.pairs.map(x=>x.forward.length),[1,3,9]),"exact thirteen spans");
+for(const row of corr.pairs){
+ const [old,neu]=bodyPairs[row.role];
+ need(eq(H.pin(old),row.before)&&eq(H.pin(neu),row.after),"pair identities "+row.role);
+ need(bytesSame(splice(old,row.forward,row.role+" forward"),H.utf8(neu)),"whole forward "+row.role);
+ need(bytesSame(splice(neu,row.inverse,row.role+" inverse"),H.utf8(old)),"whole inverse "+row.role);
+}
+const expectedOld='        for path in A.OUTPUTS:\n            self.assertEqual(view.read_before(path), case.originals[path])\n';
+const expectedNew='        for path in A.OUTPUTS:\n            old = A.S.LEGACY_PATH if path == A.S.SOURCE_PATH else path\n            self.assertEqual(view.read_before(old), case.originals[old])\n';
+need(pair.spans[0].before===expectedOld&&pair.spans[0].after===expectedNew,"exact stale owner lookup repair");
+function methods(raw){
+ const result={},markers=[...raw.matchAll(/^(?:    def ([A-Za-z_][A-Za-z_0-9]*)\(|class |if __name__)/gm)];
+ for(let i=0;i<markers.length;i++){const m=markers[i];if(m[1]?.startsWith("test_"))result[m[1]]=raw.slice(m.index,markers[i+1]?.index??raw.length);}
+ return result;
+}
+const bm=methods(before),am=methods(after),changedName="test_23_real_catalog_accounting_accepts_compact_and_closes_size";
+need(Object.keys(bm).length===24&&eq(Object.keys(bm),Object.keys(am)),"all twenty-four methods retained");
+for(const name of Object.keys(bm))if(name!==changedName)need(bm[name]===am[name],"literal method "+name);
+for(const needle of [
+ 'self.assertEqual(A.replay(current_map, evidence["inverse"], L), original_map)',
+ 'self.assertEqual(A.csv_size_cell(',
+ '(case.repo / A.CSV_PATH).read_bytes(), case.fields, A.MAP)[0], len(current_map))',
+ 'for path in A.OUTPUTS[1:]:',
+ 'self.assertEqual((case.repo / path).read_bytes(), generated[path])',
+ 'self.assertEqual((case.repo / path).read_bytes(), case.initial[path])',
+ 'self.assertEqual(receipt["catalog_invocations"], 1)',
+ 'self.assertLessEqual(len(receipt["attempts"]), 3)',
+ 'self.assertTrue(receipt["other_thirteen_outputs_unchanged"])',
+ 'self.assertEqual(case.process.call_count, 1)'
+])need(bm[changedName].includes(needle)&&am[changedName].includes(needle),"retained selected assertion "+needle);
+const A=bodies["accounting.py"],F=bodies["fixtures.py"],S=bodies["codec.py"],M=bodies["physical_migration.py"];
+const legacy="docs/catalog/sources.json",current="docs/catalog/sources.json.gz";
+need(S.includes('LEGACY_PATH = "'+legacy+'"')&&S.includes('SOURCE_PATH = "'+current+'"'),"literal codec paths");
+need(F.includes("old_name = accounting.S.LEGACY_PATH if name == accounting.S.SOURCE_PATH else name")&&F.includes("self.originals[old_name], self.initial[name] = original, prior"),"fixture baseline owns old path");
+need(F.includes("old = accounting.S.LEGACY_PATH if name == accounting.S.SOURCE_PATH else name")&&F.includes("self.assertEqual(view.read_before(old), self.originals[old])"),"same maintained fixture ownership convention");
+need(A.includes("old_names = {name: LIVE[name] if live else S.LEGACY_PATH if name == S.SOURCE_PATH else name"),"accounting selects original owner");
+need(A.includes('"original_path": old')&&A.includes('"original": original, "prior": prior'),"accounting carries original path and bytes");
+need(M.includes('old = self._old_for_new.get(current, name)')&&M.includes('old_mode = self._bind_before(old, row)')&&M.includes('before = self._original_blob(old, row)'),"unchanged reader checks original baseline");
+const outputs=[...A.slice(A.indexOf("OUTPUTS = ("),A.indexOf("\n)",A.indexOf("OUTPUTS = ("))).matchAll(/"([^"]+)"/g)].map(x=>x[1]);
+need(outputs.length===14&&outputs.filter(x=>x===current).length===1&&!outputs.includes(legacy),"fourteen output paths");
+const originals=Object.fromEntries(outputs.map((path,i)=>[path===current?legacy:path,"original-"+i]));
+need(!Object.hasOwn(originals,current)&&Object.hasOwn(originals,legacy),"qualified model reproduces old lookup failure");
+const model=outputs.map(path=>({current:path,old:path===current?legacy:path}));
+for(const row of model)need(Object.hasOwn(originals,row.old),"qualified original lookup "+row.current);
+need(model.filter(x=>x.current!==x.old).length===1,"only gzip owner remapped");
+const providers={};
+for(const[role,record]of Object.entries(actual.complete_native_providers)){
+ need(eq(H.pin(record.complete_utf8),{bytes:record.bytes,sha256:record.sha256,git_blob:record.git_blob}),"complete native provider "+role);
+ providers[role]=JSON.parse(record.complete_utf8);
+}
+const bc=providers["base-native-commit.json"],ac=providers["actual-commit.json"],br=providers["base-root.json"],ar=providers["actual-root.json"],bt=providers["base-tools.json"],at=providers["actual-tools.json"];
+need(bc.sha===actual.base.commit&&bc.tree.sha===actual.base.tree,"actual base commit/root");
+need(ac.sha===actual.target.commit&&ac.tree.sha===actual.target.tree&&eq(ac.parents.map(x=>x.sha),[actual.base.commit]),"actual sole-parent target");
+for(const[role,tree]of [["base-root",br],["base-tools",bt],["actual-root",ar],["actual-tools",at]]){
+ need(tree.truncated===false&&T(H,tree.tree).sha===tree.sha,"complete native tree "+role);
+}
+need(br.sha===bc.tree.sha&&ar.sha===ac.tree.sha,"both root provider links");
+need(br.tree.find(x=>x.path==="tools").sha===bt.sha&&ar.tree.find(x=>x.path==="tools").sha===at.sha,"both tools provider links");
+const tuple=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});
+need(br.tree.length===13&&ar.tree.length===13&&bt.tree.length===173&&at.tree.length===173,"literal directory entry domains");
+for(const old of br.tree){const neu=ar.tree.find(x=>x.path===old.path);need(!!neu,"retained root entry "+old.path);if(old.path!=="tools")need(eq(tuple(old),tuple(neu)),"literal root entry "+old.path);}
+for(const old of bt.tree){const neu=at.tree.find(x=>x.path===old.path);need(!!neu,"retained tools entry "+old.path);if(old.path!=="test_maintenance_preservation_format.py")need(eq(tuple(old),tuple(neu)),"literal tools entry "+old.path);}
+const oldLeaf=bt.tree.find(x=>x.path==="test_maintenance_preservation_format.py"),newLeaf=at.tree.find(x=>x.path==="test_maintenance_preservation_format.py");
+need(oldLeaf.mode===newLeaf.mode&&oldLeaf.mode==="100644"&&oldLeaf.type===newLeaf.type&&oldLeaf.type==="blob","selected leaf type and mode");
+need(oldLeaf.sha===H.pin(before).git_blob&&oldLeaf.size===H.pin(before).bytes&&newLeaf.sha===H.pin(after).git_blob&&newLeaf.size===H.pin(after).bytes,"actual complete test leaf bindings");
+const inverseTools=at.tree.map(x=>x.path===newLeaf.path?oldLeaf:x),inverseRoot=ar.tree.map(x=>x.path==="tools"?br.tree.find(y=>y.path==="tools"):x);
+need(T(H,inverseTools).sha===bt.sha&&T(H,inverseRoot).sha===br.sha,"whole native tree inverse");
+need(actual.plan.operations.length===1&&actual.plan.operations[0].operation==="M"&&actual.plan.operations[0].path===pair.path,"exact physical one-file replacement");
+const adoption=JSON.parse(bodies["base-adoption.json"]),previous=JSON.parse(bodies["base-addition-adoption.json"]),metadata=JSON.parse(bodies["base-metadata-actual.json"]),additions=JSON.parse(bodies["fixed230-operations.json"]);
+need(adoption.commit===bc.sha&&adoption.tree===bc.tree.sha&&adoption.files===120524,"adopted base count binding");
+need(previous.commit===adoption.parent&&previous.files===120524&&previous.counts.A===4145,"explicit prior addition adoption reuse");
+need(actual.base.files===120524&&actual.target.files===120524&&actual.scope.all_other_files_literal===120523,"count transported through one existing leaf replacement");
+const cb=JSON.parse(bodies["ci-config-before.json"]),ca=JSON.parse(bodies["ci-config-after.json"]);
+need(eq(cb.target,{commit:previous.parent.commit,tree:previous.parent.tree}),"original CI target matches carried parent");
+need(eq(ca.target,{commit:ac.sha,tree:ac.tree.sha}),"rerun target actual binding");
+need(eq(cb.commands,ca.commands)&&cb.commands.length===5,"all five commands literal");
+need(eq(cb.control_pins,ca.control_pins),"all runtime controls literal");
+need(eq(Object.keys(cb.source_pins),Object.keys(ca.source_pins))&&Object.keys(ca.source_pins).length===153,"same complete source-pin domain");
+for(const[path,pin]of Object.entries(cb.source_pins))need(path===pair.path?eq(ca.source_pins[path],H.pin(after)):eq(pin,ca.source_pins[path]),"current source pin "+path);
+const stripped=v=>{const w=JSON.parse(JSON.stringify(v));delete w.target;delete w.source_pins[pair.path];return w;};
+need(eq(stripped(cb),stripped(ca)),"only selected config target and test pin change");
+need(additions.parent.commit===cb.target.commit&&additions.parent.tree===cb.target.tree&&additions.operations.length===4145,"closed additions carry joins exact original CI target");
+for(const op of additions.operations)need(op.operation==="A"&&op.before===null&&!Object.hasOwn(cb.source_pins,op.path),"no selected source altered by closed A-only carry "+op.path);
+need(eq(metadata.commit_provider.parsed.sha,adoption.commit)&&metadata.full_file_count===120524&&metadata.operations.length===3,"closed metadata carry binding");
+for(const op of metadata.operations)need(op.operation==="M"&&!Object.hasOwn(cb.source_pins,op.path),"no selected source altered by metadata "+op.path);
+need(ca.commands[4].stage==="repository-unittest-discovery"&&eq(ca.commands[4].argv,["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py","-v"])&&ca.commands.every(x=>x.critical===true),"unfiltered discovery remains critical");
+const failure=bodies["failure-stderr.txt"];
+need(failure.includes("KeyError: 'docs/catalog/sources.json.gz'")&&failure.includes("Ran 1524 tests")&&failure.includes("FAILED (errors=1)"),"complete retained failure qualification");
+need(source.runtime.python===null&&source.runtime.native_acceptance===null&&source.runtime.ref_updates.length===0,"no runtime or ref claim");
+return JSON.stringify({schema:"p196.compact-accounting-gzip-fixture.source-result.v1",status:"PASS_SOURCE_ACTUAL_CORRESPONDENCE_ONLY",conditions:checks.length,failures:0,checks,target:actual.target,source_pair:H.pin(bodies["pair.json"]),correspondence:H.pin(bodies["correspondence.json"]),actual:H.pin(bodies["actual.json"]),method_count:24,literal_other_methods:23,physical:{A:0,M:1,D:0,files:120524,all_other_files_literal:120523},ci:{proposed_M:2,commands:5,owned_cases:[186,138,44,38],source_pins:153,unfiltered_discovery:true,activated:false},qualified_models:[{name:"one renamed original owner",current,legacy,outputs:14,old_lookup_missing:true,new_lookup_complete:true}],carry_scope:"Exact adopted A4145/metadata3M preservation evidence is explicitly reused; only selected-source disjointness and joins are rerun, not a new global intake audit.",python:null,native_acceptance:null,ref_updates:[]},null,2)+"\n";
+};

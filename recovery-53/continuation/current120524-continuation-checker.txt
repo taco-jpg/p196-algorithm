@@ -1,0 +1,55 @@
+return function(H,SOURCEraw,rawByExactRole){
+"use strict";
+const S=JSON.parse(SOURCEraw),checks=[];
+const canonical=v=>Array.isArray(v)?"["+v.map(canonical).join(",")+"]":v!==null&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}":JSON.stringify(v);
+const eq=(a,b)=>canonical(a)===canonical(b);
+function ck(label,ok,detail=null){checks.push({label,pass:!!ok,detail});if(!ok)throw Error("SOURCE_REFUSAL "+label);}
+ck("Exact finite source schema",S.schema==="p196.current54.fixed230-finite-continuation-SOURCE.v1");
+ck("Exact source-only pending status",S.status==="SEALED_SOURCE_ONLY_CAPACITY_AND_ROLE_ADMISSION_PENDING"&&S.execution_selected===false);
+ck("Complete external domain",eq(Object.keys(rawByExactRole).sort(),S.records.map(r=>r.role).sort()));
+for(const r of S.records){ck("Whole record "+r.role,typeof rawByExactRole[r.role]==="string"&&eq(H.pin(rawByExactRole[r.role]),r.identity));}
+const inputs={};for(const role of S.builder_inputs)inputs[role]=rawByExactRole[role];
+ck("All14 antecedent roles",S.builder_inputs.length===14);
+const built=new Function(rawByExactRole.builder)()(H,inputs);
+for(const role of ["core_extension","CLI_extension","plan","config","result"])ck("Exact current constructor output "+role,built[role]===rawByExactRole[role]);
+const result=JSON.parse(built.result),P=JSON.parse(built.plan),C=JSON.parse(built.config),E=JSON.parse(built.CLI_extension),core=JSON.parse(built.core_extension);
+ck("All54105 builder checks",result.conditions===54105);
+ck("Twelve bounded constructor models",result.models.length===12&&result.models.every(m=>m.status==="PASS"));
+ck("Bare core exact schema",eq(Object.keys(core).sort(),["operations","source_commit","target_commit"]));
+ck("Wrapper operation byte grammar",JSON.stringify(core.operations)===JSON.stringify(E.operations));
+ck("Exact three stage provenance",E.complete_endpoint_proof.stages.length===3&&E.complete_endpoint_proof.stages.map(x=>x.kind).join(",")==="4145A,3M,1M");
+ck("Physical selection distinct from runtime",E.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"&&result.known_path_gate.admitted===false&&result.historical_roles.new_roles_selected===0);
+ck("Both target pairs current",eq(P.target,S.target)&&eq(C.target,S.target));
+ck("Literal120000 and96MiB",P.limits.tracked_paths===120000&&P.limits.manifest_bytes===100663296);
+ck("Explicit excess524",result.known_path_gate.current===120524&&result.known_path_gate.excess===524);
+ck("Current54 preserved",P.context.post_baseline_origins.length===54&&P.context.post_baseline_origin_profile.schema==="p196.public-manifest.exact54-origins.v1"&&P.context.post_baseline_origin_profile.request_count===54);
+ck("No workflow or original request",S.scope.workflow_changes===0&&S.scope.original_endpoint_requests===0&&S.scope.ref_writes===0);
+const catalog=JSON.parse(rawByExactRole.pairs);
+ck("Exactly two complete pairs",catalog.pairs.length===2);
+let total=0;
+for(const pair of catalog.pairs){
+ ck("Pair role "+pair.role,["plan","config"].includes(pair.role));
+ ck("Whole before identity "+pair.role,eq(H.pin(pair.before.complete_utf8),pair.before.identity));
+ ck("Whole after identity "+pair.role,eq(H.pin(pair.after.complete_utf8),pair.after.identity));
+ ck("Pair complete before "+pair.role,pair.before.complete_utf8===rawByExactRole["prior-"+pair.role]);
+ ck("Pair complete after "+pair.role,pair.after.complete_utf8===built[pair.role]);
+ const spans=pair.spans;ck("Five exact field spans "+pair.role,spans.length===5);total+=spans.length;
+ const a=pair.after.complete_utf8,b=pair.before.complete_utf8;
+ let lastB=0,lastA=0;
+ for(const s of spans){
+  ck("Ordered nonoverlapping span "+pair.role+" "+s.field,Number.isSafeInteger(s.before_character_offset)&&Number.isSafeInteger(s.after_character_offset)&&s.before_character_offset>=lastB&&s.after_character_offset>=lastA);
+  ck("Whole exact old span "+pair.role+" "+s.field,b.slice(s.before_character_offset,s.before_character_offset+s.before.length)===s.before);
+  ck("Whole exact new span "+pair.role+" "+s.field,a.slice(s.after_character_offset,s.after_character_offset+s.after.length)===s.after);
+  ck("Old span bytes "+pair.role+" "+s.field,H.utf8(b.slice(0,s.before_character_offset)).length===s.before_byte_offset&&eq(H.pin(s.before),s.before_identity));
+  ck("New span bytes "+pair.role+" "+s.field,H.utf8(a.slice(0,s.after_character_offset)).length===s.after_byte_offset&&eq(H.pin(s.after),s.after_identity));
+  lastB=s.before_character_offset+s.before.length;lastA=s.after_character_offset+s.after.length;
+ }
+ let fw=b,inv=a;
+ for(const s of spans.slice().reverse()){fw=fw.slice(0,s.before_character_offset)+s.after+fw.slice(s.before_character_offset+s.before.length);inv=inv.slice(0,s.after_character_offset)+s.before+inv.slice(s.after_character_offset+s.after.length);}
+ ck("Complete byte forward "+pair.role,fw===a);ck("Complete byte inverse "+pair.role,inv===b);
+ const before=JSON.parse(b),after=JSON.parse(a);
+ for(const field of pair.unchanged_top_level_fields)ck("Literal field values "+pair.role+" "+field,JSON.stringify(before[field])===JSON.stringify(after[field]));
+}
+ck("Ten complete exact spans",total===10);
+return JSON.stringify({schema:"p196.current54.fixed230-finite-continuation-source-check.v1",status:"PASS_SOURCE_ONLY_CAPACITY_BLOCKED",SOURCE:H.pin(SOURCEraw),conditions:checks.length,checks,builder_result:H.pin(built.result),builder_conditions:54105,qualified_JavaScript_models:12,source:S.source,target:S.target,operations:{A:4145,M:4,D:0,R:0},retained_prior_extensions:24,total_extensions:25,retained_origin_requests:54,retained_source_pins:29,retained_commands:39,complete_pairs:2,exact_spans:10,path_gate:{limit:120000,current:120524,excess:524,admitted:false},manifest_gate:{limit:100663296,current_complete_bytes:null,admitted:false},Python_executed:false,original_endpoint_requests:0,ref_writes:0,workflow_changes:0,publisher_INPUT:null,main_publication:false},null,2)+"\n";
+};

@@ -1,0 +1,75 @@
+return function(H,T,INPUTraw,external){
+ const input=JSON.parse(INPUTraw),checks=[],raw={};
+ const need=(ok,label)=>{checks.push({label,passed:!!ok});if(!ok)throw Error(label);};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const r of input.records){need(!Object.hasOwn(raw,r.role),"unique "+r.role);need(eq(H.pin(r.complete_utf8),r.identity),"whole "+r.role);raw[r.role]=r.complete_utf8;}
+ for(const r of input.external_records){need(typeof external[r.role]==="string"&&eq(H.pin(external[r.role]),r.identity),"whole external "+r.role);raw[r.role]=external[r.role];}
+ const ops=JSON.parse(raw["operations.json"]),plan=JSON.parse(raw["plan.json"]);
+ need(ops.operations.length===4145&&ops.counts.before_files===116379&&ops.counts.after_files===120524,"closed exact addition/file counts");
+ need(plan.operations_identity.git_blob===H.pin(raw["operations.json"]).git_blob&&plan.parent.commit===ops.parent.commit,"exact plan/operation join");
+ need(plan.target_tree==="bfb509418f110b3d985e6ea169cd6b2829e3e161"&&plan.inverse_tree===ops.parent.tree,"exact target/inverse roots");
+ const seen=new Set(),rows=[],parentCounts=new Map();let totalBytes=0,maxBlob=0,maxPathBytes=0,maxDepth=0,inventoryBytes=0;
+ for(const op of ops.operations){
+  need(op.operation==="A"&&op.before===null&&!seen.has(op.path),"unique addition "+seen.size);seen.add(op.path);
+  need(op.after.type==="blob"&&op.after.mode==="100644"&&Number.isSafeInteger(op.after.bytes)&&op.after.bytes>=0&&/^[0-9a-f]{40}$/.test(op.after.git_blob),"complete typed leaf "+seen.size);
+  need(!/[^\x00-\x7f]/.test(op.path)&&op.path.split("/").every(x=>x&&x!=="."&&x!==".."),"ASCII safe route "+seen.size);
+  totalBytes+=op.after.bytes;maxBlob=Math.max(maxBlob,op.after.bytes);maxPathBytes=Math.max(maxPathBytes,H.utf8(op.path).length);maxDepth=Math.max(maxDepth,op.path.split("/").length);
+  const at=op.path.lastIndexOf("/"),parent=at<0?"":op.path.slice(0,at),name=op.path.slice(at+1);
+  parentCounts.set(parent,(parentCounts.get(parent)||0)+1);
+  const recipe=plan.recipes[parent],leaf=recipe?.after_entries.find(x=>x.path===name);
+  need(leaf&&leaf.mode===op.after.mode&&leaf.type===op.after.type&&leaf.sha===op.after.git_blob&&leaf.size===op.after.bytes,"actual recipe leaf "+seen.size);
+  rows.push({path:op.path,blob:op.after.git_blob,mode:op.after.mode,reason:"Preserved public addition."});
+  inventoryBytes+=H.utf8(op.after.mode+" "+op.after.type+" "+op.after.git_blob+"\t"+op.path+"\0").length;
+ }
+ rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const legacy=row=>"    "+JSON.stringify(row,null,2).replace(/\n/g,"\n    ");
+ const compact=row=>"    {\n      "+JSON.stringify(row).slice(1,-1)+"\n    }";
+ let legacyBytes=0,compactBytes=0,oldCompactBytes=0;
+ for(const row of rows){
+  const old={...row,reason:"Preserved public addition"};
+  legacyBytes+=H.utf8(",\n"+legacy(row)).length;
+  compactBytes+=H.utf8(",\n"+compact(row)).length;
+  oldCompactBytes+=H.utf8(",\n"+compact(old)).length;
+  need(eq(JSON.parse(legacy(row)),JSON.parse(compact(row))),"same complete flat row "+row.path);
+ }
+ need(compactBytes===1063617&&legacyBytes===1167242&&oldCompactBytes===1059472&&compactBytes-oldCompactBytes===4145,"exact current period-qualified flat blocks");
+ need(raw["core.py"].includes('"reason": "Preserved public addition."')&&raw["core.py"].includes("render_compact_row"),"literal current reason/renderer source");
+ const summaries=[];let newDirectories=0,maxFanout={path:null,count:-1},maxTreeBytes={path:null,bytes:-1};
+ for(const[path,r]of Object.entries(plan.recipes)){
+  need(r.path===path&&T(H,r.after_entries).sha===r.after_tree,"complete after native recipe "+path);
+  const inverse=new Map(r.after_entries.map(x=>[x.path,x]));
+  for(const change of r.changes){
+   need(eq(inverse.get(change.name),change.after),"exact changed entry "+path+"/"+change.name);
+   if(change.before===null)inverse.delete(change.name);else inverse.set(change.name,change.before);
+  }
+  if(r.before_tree===null){need(inverse.size===0,"new directory whole inverse "+path);newDirectories++;}
+  else need(T(H,[...inverse.values()]).sha===r.before_tree,"complete before native inverse "+path);
+  const size=T(H,r.after_entries).bytes;
+  if(r.after_entries.length>maxFanout.count)maxFanout={path,count:r.after_entries.length};
+  if(size>maxTreeBytes.bytes)maxTreeBytes={path,bytes:size};
+  summaries.push({path,entries:r.after_entries.length,bytes:size,new_directory:r.before_tree===null});
+ }
+ need(summaries.length===492&&newDirectories===361&&maxFanout.count===433&&maxTreeBytes.bytes===28878,"exact changed-directory domain/fanout");
+ need(totalBytes===918626031&&maxBlob===8130186&&maxPathBytes===196&&maxDepth===8,"exact added payload and path bounds");
+ need(raw["cli.py"].includes("MAX_PATHS = 120000")&&raw["publisher.py"].includes("MAX_PATHS = 120000"),"both unchanged path caps");
+ need(raw["cli.py"].includes('need(len(entries) <= MAX_PATHS, "Selected finite public tracked-path limit")'),"CLI complete tuple count gate");
+ need(raw["publisher.py"].includes('need(fields.pop() == b"" and len(fields) <= MAX_PATHS, "NUL_TERMINATED_INVENTORY")'),"publisher complete inventory count gate");
+ need(raw["core.py"].includes("MAX_MANIFEST_BYTES = 100663296")&&raw["cli.py"].includes("MAX_BLOB = 100663296")&&raw["publisher.py"].includes("BLOB_CAP = 100663296"),"all unchanged 96MiB physical/map guards");
+ need(raw["cli.py"].includes("MAX_EVIDENCE = 2147483648")&&raw["publisher.py"].includes("OUTPUT_TOTAL = 2147483648"),"unchanged 2GiB evidence/output caps");
+ need(raw["publisher.py"].includes("MAX_DIRECTORIES = 200000")&&raw["publisher.py"].includes("MAX_CHANGED_DIRECTORIES = 64")&&raw["publisher.py"].includes("STREAM_CAP = 67108864"),"unchanged directory and stream caps");
+ const methods=[...raw["test_draft.py"].matchAll(/^    def (test\d+_[^(]+)\(/gm)].map(x=>x[1]);
+ need(methods.length===8&&new Set(methods).size===8,"eight proposed real-boundary cases");
+ for(const token of ['cls.git("update-index", "-z", "--index-info", data=rows)','cls.git("write-tree")','cls.git("commit-tree", tree','self.assertEqual(inventory[name], expected_cli)','self.assertEqual(parsed[name], expected_publisher)','self.assertEqual(hierarchy["root"], self.snapshots[count]["selected"]["tree"])','with self.assertRaisesRegex(ValueError, "Selected finite public tracked-path limit")','with self.assertRaisesRegex(P.C.Refusal, "NUL_TERMINATED_INVENTORY")'])need(raw["test_draft.py"].includes(token),"literal real Git fixture boundary "+token);
+ need(!raw["test_draft.py"].includes("mock.")&&!raw["test_draft.py"].includes("update-ref")&&!raw["test_draft.py"].includes("push"),"no mocked Git or ref/publication fixture");
+ need(raw["B.py"].includes("need(raw.startswith(b'{\\n') and raw.endswith(b'}\\n'), 'Map outer format')"),"literal outer streaming envelope");
+ need(raw["B.py"].includes("b'    {\\n', 'Expected canonical record object'"),"literal framed record reader");
+ need(raw["L.py"].includes('result = b"    {\\n      " + bytes(compact) + b"\\n    }"'),"literal supported compact row envelope");
+ need(raw["core.py"].includes('need(isinstance(after, dict) and after != before, "Ineffective row replacement")'),"semantic replacement refuses formatting-only misuse");
+ const example={path:"docs/example.json",reason:'Preserve spaces and "quotes".',values:[1,true,null]};
+ const full=JSON.stringify({schema_version:1,new_files:[example]},null,2)+"\n",minified=JSON.stringify(JSON.parse(full))+"\n";
+ need(full.startsWith("{\n")&&!minified.startsWith("{\n")&&eq(JSON.parse(full),JSON.parse(minified)),"qualified same-value whole minification still breaks outer guard");
+ const old=JSON.parse(raw["old_row_measurement.json"]);
+ need(old.current_compact_block_bytes===undefined,"preserved predecessor row receipt has no invented current field");
+ need(input.current_map_measurement===null&&input.policy_selected===false&&input.production_edits.length===0,"actual current map and policy remain unselected");
+ return JSON.stringify({schema:"p196.fixed230.capacity-analysis-result.v1",status:"STATIC_CAPACITY_SCOPE_CLOSED_ACTUAL_MAP_PENDING",conditions:checks.length,assertion_digest:H.pin(JSON.stringify(checks)),physical:{source:ops.parent,target_tree:plan.target_tree,additions:4145,files:120524,path_cap:120000,overage:524,added_payload_bytes:totalBytes,largest_added_blob:maxBlob},exact_current_flat_row_block:{fields:["path","blob","mode","reason"],reason:"Preserved public addition.",rows:4145,compact_bytes:compactBytes,legacy_bytes:legacyBytes,predecessor_no_period_compact_bytes:oldCompactBytes,period_delta:4145},publisher_inventory_added_bytes:inventoryBytes,changed_directories:{count:summaries.length,new:newDirectories,largest_fanout:maxFanout,largest_tree_payload:maxTreeBytes,max_new_path_bytes:maxPathBytes,max_new_path_depth:maxDepth,max_direct_added_leaf_count:Math.max(...parentCounts.values()),global_unchanged_directory_census:null},proposed_minimum_capacity:{bound:120524,scope:"The closed fixed230 tree and subsequent count-neutral M stages only. No allowance for the uncollected next177 interval.",selected:false,actual_full_map_fit:null},test_draft:{identity:H.pin(raw["test_draft.py"]),methods,Python:null,selected:false},map_formatter:{whole_document_minification:"INCOMPATIBLE_WITH_LITERAL_FRAMED_READER",framed_selected_legacy_rows:"Possible separate exact-byte inverse proposal only if an actual current map demonstrates a need and sufficient measured savings; no formatter change is selected."},unchanged:{manifest_and_physical_file_bytes:100663296,evidence_and_output_bytes:2147483648,publisher_inventory_stream_bytes:67108864,publisher_directories:200000,publisher_changed_output_directories:64},native_acceptance:null,ref_updates:[]},null,2)+"\n";
+};
