@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recover one exact original catalog-measurement artifact without executing its contents."""
+"""Recover exact catalog evidence from its saved first-recovery wrapper; never reacquire the original."""
 import argparse
 import base64
 import hashlib
@@ -18,12 +18,18 @@ import urllib.request
 import warnings
 import zipfile
 
-ARTIFACT = 18373585201
-RUN = 53066396941
-HEAD = "61870a24081a940b9bb119c6ec5d038707570518"
-NAME = "p196-public-catalog-size-53066396941-1"
-EXPECTED_BYTES = 118695238
-EXPECTED_SHA256 = "c88cf5ec49f7f9c8a53a95b14178c1aa9b581232a3622dde906a8a8f9e0ba941"
+ARTIFACT = 18373941825
+RUN = 53070715786
+HEAD = "72a658868411c68225da3d746381586417e80bbe"
+NAME = "p196-catalog-size-recovery-53070715786-1"
+EXPECTED_BYTES = 119060963
+EXPECTED_SHA256 = "e68e1eff1f4f47622a53efc35e9b5b173690bad4e9893a3486ff0a6e83fd637b"
+ORIGINAL_ARTIFACT = 18373585201
+ORIGINAL_PIN = {"bytes":118695238,"git_blob":"95a46670c5934ad7e5bf0770e3df447aefbcbf94","sha256":"c88cf5ec49f7f9c8a53a95b14178c1aa9b581232a3622dde906a8a8f9e0ba941"}
+FIRST_RECEIPT_PIN = {"bytes":2676,"sha256":"f71ffb3f5e18f5c60a99047092759f5f93b8472348fd60f5efa6a7d08998d5d6","git_blob":"6b702478cfce881e07f1c9349aedacb6510fd30c"}
+FIRST_INVENTORY_PIN = {"bytes":358762,"sha256":"dab85dc2ffbc66693a592e29c884b94f0151308c88e759d2b35ae278a3c95085","git_blob":"5bb163d62fd0c05d89dc641491493fc4a7e49d17"}
+ORIGINAL_PARTS_INDEX_PIN = {"bytes":1828,"sha256":"61ff7b1e860eaa80e226caa7037a64fde350267611a55be6a7b3d1fea9a66f63","git_blob":"fbd0f7d012538c05adafe994e75a949bb9d3a6a7"}
+ORIGINAL_PARTS = [{"identity":{"bytes":16777216,"git_blob":"5eb630a6c2f38378733bb6c7b4465d7a151b3b87","sha256":"3d776d1accb0be107cbbc4af47b0326b9565bc84ce1d419452cf8a093c8cff1b"},"index":0,"offset":0,"path":"original-archive/part-000.bin"},{"identity":{"bytes":16777216,"git_blob":"f50ea53290ecdcd60c5f45c307a52846d7d69ece","sha256":"dd968a046594b1bfd8a0fcdb5855d557423a2dbd259479751daed018f1d37358"},"index":1,"offset":16777216,"path":"original-archive/part-001.bin"},{"identity":{"bytes":16777216,"git_blob":"928e42c2cd5e6972efbf123af4aac396223bc880","sha256":"ba04613a0b94fa904f1006dc3805df5d9c3df623548ed8db6055081f9633d3e0"},"index":2,"offset":33554432,"path":"original-archive/part-002.bin"},{"identity":{"bytes":16777216,"git_blob":"5eb9ea32c32b21fcf83bf355e8cc56df216186ca","sha256":"ea58ba9f933e0cf1a72f775a084a4034abd0a822e0698b45635e1ae070189ffa"},"index":3,"offset":50331648,"path":"original-archive/part-003.bin"},{"identity":{"bytes":16777216,"git_blob":"e8e4e4881fefdbc504f7852594ba7cd8a79a35ba","sha256":"2f5c15c9fda5deb4146dd9f3a545c1d7f13e192b74bc2846e0bc061a4177c217"},"index":4,"offset":67108864,"path":"original-archive/part-004.bin"},{"identity":{"bytes":16777216,"git_blob":"a43cf2a21c0645be3bbf1d4d3c668675079f29b6","sha256":"1036f4099eae8511dd76af1a0724d4380e5406811f3fcf89b19d266558a73ac0"},"index":5,"offset":83886080,"path":"original-archive/part-005.bin"},{"identity":{"bytes":16777216,"git_blob":"96fb42fcc625c9b043de949798ca905683bad464","sha256":"5414e631c1acf8f0c9885e7df55bd34493f88dcb07cedf70a63bd55686f3d65d"},"index":6,"offset":100663296,"path":"original-archive/part-006.bin"},{"identity":{"bytes":1254726,"git_blob":"487ec573b000c4f946d6c7334e8245c631dece51","sha256":"c629bcb00c82307dbcd3e1164b70a7426e4a81a87a5dcb5fdf1bf5e21074d35f"},"index":7,"offset":117440512,"path":"original-archive/part-007.bin"}]
 API = "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/" + str(ARTIFACT)
 TARGET = {"commit":"0d4fd0cc34071efcd228e320e540b9988a424251","tree":"2dd0c843e09bac501fdcbacff8d8b4275f1855fd"}
 RESULT_PIN = {"bytes":37571,"git_blob":"00eb29b5b542f9184fca7006e7e57f25dce6b147","sha256":"acc4e45b70848996f28cfc854e1076648ee9c97ad186cac126d59803d122819f"}
@@ -89,7 +95,7 @@ def emit_payload(role, raw):
     emit("PAYLOAD_END", {"role":role, "identity":identity, "parts":chunks})
 
 
-def inventory(archive):
+def inventory(archive, archive_bytes=EXPECTED_BYTES):
     entries = archive.infolist()
     need(0 < len(entries) <= 5000, "Archive member bound")
     seen, rows, total = set(), [], 0
@@ -105,8 +111,8 @@ def inventory(archive):
         mode = entry.external_attr >> 16
         need(not stat.S_ISLNK(mode) and stat.S_IFMT(mode) in (0, stat.S_IFREG, stat.S_IFDIR),
              "Archive special file")
-        need(0 <= entry.file_size <= 2147483648 and 0 <= entry.compress_size <= EXPECTED_BYTES
-             and 0 <= entry.header_offset < EXPECTED_BYTES, "Archive size or offset")
+        need(0 <= entry.file_size <= 2147483648 and 0 <= entry.compress_size <= archive_bytes
+             and 0 <= entry.header_offset < archive_bytes, "Archive size or offset")
         total += entry.file_size
         need(total <= 2147483648, "Aggregate uncompressed bound")
         seen.add(name)
@@ -123,14 +129,11 @@ def locate(archive, rows):
     parent = str(PurePosixPath(reports[0]).parent)
     prefix = "" if parent == "." else parent + "/"
     names = {row["path"] for row in rows if not row["directory"]}
-    phase = prefix + "phases/010-measure-exact-catalog-output-sizes/"
+    phase = prefix + "phases/010-measure-exact-catalog-output-sizes"
     wanted = [reports[0], prefix + "result.json"]
-    wanted += sorted(name for name in names if name.startswith(phase)
-                     and "/" not in name[len(phase):])
-    need(all(name in names for name in wanted) and len(wanted) >= 4
-         and phase + "stdout.log" in wanted and phase + "stderr.log" in wanted,
-         "Complete report, controller result, and original phase streams")
-    need(len(wanted) <= 12, "Bounded exact phase member count")
+    wanted += [phase + suffix for suffix in (".result.json", ".started.json", ".stderr", ".stdout")]
+    need(all(name in names for name in wanted) and len(wanted) == 6,
+         "Complete report, controller result, and exact four flat original phase files")
     payloads, total = {}, 0
     for name in wanted:
         entry = archive.getinfo(name)
@@ -195,16 +198,93 @@ def make_zip(entries):
     return stream.getvalue()
 
 
+def retain_part(out, path, raw):
+    target = out / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as stream:
+        need(stream.write(raw) == len(raw), "Complete retained part write")
+        stream.flush()
+        os.fsync(stream.fileno())
+    need(target.read_bytes() == raw, "Whole retained part readback")
+
+
+def restore_parts(archive, rows, prefix, expected_parts, expected_whole, out=None):
+    need(type(expected_parts) is list and len(expected_parts) == 8, "Exact eight saved original parts")
+    selected = [row["path"] for row in rows if not row["directory"]
+                and row["path"].startswith(prefix + "original-archive/")]
+    expected_names, chunks, offset = [], [], 0
+    for index, part in enumerate(expected_parts):
+        need(type(part) is dict and set(part) == {"index", "offset", "path", "identity"}
+             and type(part["index"]) is int and part["index"] == index
+             and type(part["offset"]) is int and part["offset"] == offset
+             and part["path"] == "original-archive/part-%03d.bin" % index,
+             "Contiguous exact saved part selector")
+        identity = part["identity"]
+        need(type(identity) is dict and set(identity) == {"bytes", "sha256", "git_blob"}
+             and type(identity["bytes"]) is int and 0 < identity["bytes"] <= PART,
+             "Typed bounded saved part identity")
+        name = prefix + part["path"]
+        expected_names.append(name)
+        entry = archive.getinfo(name)
+        need(not entry.is_dir() and entry.file_size == identity["bytes"], "Exact saved part size")
+        raw = archive.read(entry)
+        need(pin(raw) == identity, "Whole saved part CRC and identity")
+        if out is not None:
+            retain_part(out, part["path"], raw)
+        chunks.append(raw)
+        offset += len(raw)
+    need(set(selected) == set(expected_names) and len(selected) == 8,
+         "No missing or additional saved original part")
+    need(type(expected_whole["bytes"]) is int and 0 < expected_whole["bytes"] <= 134217728
+         and offset == expected_whole["bytes"], "Exact reconstructed original byte count")
+    raw = b"".join(chunks)
+    need(pin(raw) == expected_whole, "Complete original ZIP reconstructed byte identity")
+    return raw
+
+
+def recover_saved(archive, rows, out):
+    names = {row["path"] for row in rows if not row["directory"]}
+    receipts = [name for name in names if PurePosixPath(name).name == "receipt.json"]
+    need(len(receipts) == 1, "Unique saved first-recovery receipt")
+    parent = str(PurePosixPath(receipts[0]).parent)
+    prefix = "" if parent == "." else parent + "/"
+    selected = {}
+    for file, expected in (("receipt.json", FIRST_RECEIPT_PIN),
+                           ("archive-parts.json", ORIGINAL_PARTS_INDEX_PIN),
+                           ("inventory.json", FIRST_INVENTORY_PIN)):
+        name = prefix + file
+        need(name in names, "Complete saved first-recovery records")
+        entry = archive.getinfo(name)
+        need(entry.file_size == expected["bytes"] and entry.file_size <= 2097152,
+             "Exact saved record size")
+        raw = archive.read(entry)
+        need(pin(raw) == expected, "Whole saved original record identity")
+        selected[file] = raw
+        retain_part(out, "first-recovery/" + file, raw)
+        if file != "inventory.json":
+            emit_payload("first-recovery:" + file, raw)
+    receipt = strict_json(selected["receipt.json"])
+    need(receipt["artifact_id"] == ORIGINAL_ARTIFACT and receipt["original_ZIP_requests"] == 1
+         and receipt["whole_archive_retained"] is True and receipt["status"] == "FAILED"
+         and receipt["archive_observed"] == ORIGINAL_PIN
+         and selected["archive-parts.json"] == json_bytes(ORIGINAL_PARTS),
+         "Closed original acquisition and literal eight-part record")
+    original = restore_parts(archive, rows, prefix, ORIGINAL_PARTS, ORIGINAL_PIN, out)
+    return original, prefix
+
+
 def self_tests():
     regular = stat.S_IFREG | 0o644
     valid = [("e/catalog-output-size.json", b"{}", regular), ("e/result.json", b"{}", regular),
-             ("e/phases/010-measure-exact-catalog-output-sizes/stdout.log", b"ok", regular),
-             ("e/phases/010-measure-exact-catalog-output-sizes/stderr.log", b"", regular)]
+             ("e/phases/010-measure-exact-catalog-output-sizes.result.json", b"{}", regular),
+             ("e/phases/010-measure-exact-catalog-output-sizes.started.json", b"{}", regular),
+             ("e/phases/010-measure-exact-catalog-output-sizes.stdout", b"ok", regular),
+             ("e/phases/010-measure-exact-catalog-output-sizes.stderr", b"", regular)]
     count = 0
     with zipfile.ZipFile(io.BytesIO(make_zip(valid))) as archive:
         rows, _ = inventory(archive)
         prefix, report, payloads = locate(archive, rows)
-        need(prefix == "e/" and report == "e/catalog-output-size.json" and len(payloads) == 4,
+        need(prefix == "e/" and report == "e/catalog-output-size.json" and len(payloads) == 6,
              "Safe archive model")
         count += 1
     bad_cases = [
@@ -239,7 +319,72 @@ def self_tests():
         count += 1
     else:
         raise ValueError("CRC corruption accepted")
-    need(count == 8, "Exact eight before-network archive checks")
+    nested = valid[:2] + [
+        ("e/phases/010-measure-exact-catalog-output-sizes/stdout.log", b"ok", regular),
+        ("e/phases/010-measure-exact-catalog-output-sizes/stderr.log", b"", regular)]
+    layouts = [nested] + [valid[:index] + valid[index + 1:] for index in range(1, 6)]
+    for entries in layouts:
+        try:
+            with zipfile.ZipFile(io.BytesIO(make_zip(entries))) as archive:
+                rows, _ = inventory(archive)
+                locate(archive, rows)
+        except (ValueError, zipfile.BadZipFile):
+            count += 1
+        else:
+            raise ValueError("Incomplete or obsolete phase layout accepted")
+    parts, entries, offset = [], [], 0
+    original = b""
+    for index in range(8):
+        raw = bytes([65 + index]) * (index + 1)
+        path = "original-archive/part-%03d.bin" % index
+        parts.append({"index":index, "offset":offset, "path":path, "identity":pin(raw)})
+        entries.append((path, raw, regular))
+        original += raw
+        offset += len(raw)
+    def saved_model(selected, expected_parts, expected_whole):
+        with zipfile.ZipFile(io.BytesIO(make_zip(selected))) as archive:
+            rows, _ = inventory(archive)
+            return restore_parts(archive, rows, "", expected_parts, expected_whole)
+    need(saved_model(entries, parts, pin(original)) == original, "Whole eight-part byte inverse model")
+    count += 1
+    bad_parts = []
+    bad_parts.append((entries[:-1], parts, pin(original)))
+    changed = list(entries)
+    changed[3] = (changed[3][0], b"z" * len(changed[3][1]), regular)
+    bad_parts.append((changed, parts, pin(original)))
+    for key, value in (("index", True), ("offset", 1.0), ("path", parts[0]["path"])):
+        table = strict_json(json_bytes(parts))
+        table[1][key] = value
+        bad_parts.append((entries, table, pin(original)))
+    wrong_whole = pin(original)
+    wrong_whole["sha256"] = "0" * 64
+    bad_parts.append((entries, parts, wrong_whole))
+    bad_parts.append((entries + [("original-archive/part-008.bin", b"x", regular)], parts, pin(original)))
+    unsafe = strict_json(json_bytes(parts))
+    unsafe[0]["path"] = "../part-000.bin"
+    bad_parts.append((entries, unsafe, pin(original)))
+    for selected, table, whole in bad_parts:
+        try:
+            saved_model(selected, table, whole)
+        except (ValueError, KeyError, zipfile.BadZipFile):
+            count += 1
+        else:
+            raise ValueError("Invalid saved original part model accepted")
+    damaged = bytearray(make_zip(entries))
+    with zipfile.ZipFile(io.BytesIO(damaged)) as archive:
+        entry = archive.getinfo(parts[2]["path"])
+        name_size, extra_size = struct.unpack_from("<HH", damaged, entry.header_offset + 26)
+        offset = entry.header_offset + 30 + name_size + extra_size
+    damaged[offset] ^= 1
+    try:
+        with zipfile.ZipFile(io.BytesIO(damaged)) as archive:
+            rows, _ = inventory(archive)
+            restore_parts(archive, rows, "", parts, pin(original))
+    except (ValueError, zipfile.BadZipFile):
+        count += 1
+    else:
+        raise ValueError("Corrupt saved original part CRC accepted")
+    need(count == 24, "Exact24 before-network archive and reconstruction checks")
     return count
 
 
@@ -249,7 +394,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def recover(out):
-    need(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "Original endpoint recovery must be first run attempt")
+    need(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "Saved-wrapper recovery must be first run attempt")
     need(os.environ.get("GITHUB_REPOSITORY") == "taco-jpg/p196-algorithm", "Exact repository")
     out.mkdir(parents=True, exist_ok=False)
     resource.setrlimit(resource.RLIMIT_AS, (1073741824, 1073741824))
@@ -258,9 +403,12 @@ def recover(out):
     resource.setrlimit(resource.RLIMIT_NOFILE, (128, 128))
     signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(TimeoutError("Recovery wall bound")))
     signal.alarm(360)
-    state = {"schema":"p196.organization.catalog-measurement-first-zip-recovery.v1", "status":"FAILED",
+    state = {"schema":"p196.organization.catalog-measurement-saved-wrapper-recovery.v1", "status":"FAILED",
              "artifact_id":ARTIFACT, "run_id":RUN, "head":HEAD, "target":TARGET,
              "original_LOG_requests":0, "metadata_requests":0, "original_ZIP_requests":0,
+             "saved_wrapper_ZIP_requests":0, "closed_original_artifact":ORIGINAL_ARTIFACT,
+             "closed_original_first_receipt":FIRST_RECEIPT_PIN,
+             "reconstructed_original_retained":False, "archive_scope":"saved-first-recovery-wrapper",
              "storage_requests":0, "ref_writes":0, "native_execution":False, "native_acceptance":False,
              "archive_contents_executed":False, "archive_parts":[], "whole_archive_retained":False}
     try:
@@ -268,7 +416,7 @@ def recover(out):
         opener = urllib.request.build_opener(NoRedirect)
         headers = {"Authorization":"Bearer " + os.environ["P196_GITHUB_TOKEN"],
                    "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28",
-                   "User-Agent":"p196-catalog-report-exact-original-reader"}
+                   "User-Agent":"p196-catalog-report-saved-wrapper-reader"}
         state["metadata_requests"] += 1
         with opener.open(urllib.request.Request(API, headers=headers), timeout=30) as response:
             meta_raw = response.read(65537)
@@ -277,14 +425,14 @@ def recover(out):
         need(meta["id"] == ARTIFACT and meta["name"] == NAME and meta["size_in_bytes"] == EXPECTED_BYTES
              and meta["expired"] is False and meta["digest"] == "sha256:" + EXPECTED_SHA256
              and meta["workflow_run"]["id"] == RUN and meta["workflow_run"]["head_sha"] == HEAD
-             and meta["workflow_run"]["repository_id"] == 1417407400, "Exact original artifact metadata")
+             and meta["workflow_run"]["repository_id"] == 1417407400, "Exact saved recovery artifact metadata")
         (out / "metadata.json").write_bytes(meta_raw)
         emit_payload("metadata.json", meta_raw)
-        state["original_ZIP_requests"] += 1
+        state["saved_wrapper_ZIP_requests"] += 1
         try:
             response = opener.open(urllib.request.Request(API + "/zip", headers=headers), timeout=30)
         except urllib.error.HTTPError as redirect:
-            need(redirect.code in (301, 302, 303, 307, 308), "Original artifact redirect")
+            need(redirect.code in (301, 302, 303, 307, 308), "Saved artifact redirect")
             location = redirect.headers.get("Location", "")
             parsed = urllib.parse.urlsplit(location)
             host = parsed.hostname or ""
@@ -297,25 +445,38 @@ def recover(out):
         with response:
             raw = response.read(EXPECTED_BYTES + 1)
         state["archive_observed"] = pin(raw)
-        (out / "original-archive").mkdir()
         for index, offset in enumerate(range(0, len(raw), PART)):
             part = raw[offset:offset + PART]
-            path = "original-archive/part-%03d.bin" % index
-            (out / path).write_bytes(part)
+            path = "saved-wrapper-archive/part-%03d.bin" % index
+            retain_part(out, path, part)
             state["archive_parts"].append({"index":index, "offset":offset, "path":path, "identity":pin(part)})
-        (out / "archive-parts.json").write_bytes(json_bytes(state["archive_parts"]))
+        retain_part(out, "archive-parts.json", json_bytes(state["archive_parts"]))
         need(len(raw) == EXPECTED_BYTES and hashlib.sha256(raw).hexdigest() == EXPECTED_SHA256,
-             "Complete original ZIP identity")
+             "Complete saved wrapper ZIP identity")
         state["whole_archive_retained"] = True
         emit_payload("archive-parts.json", (out / "archive-parts.json").read_bytes())
-        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-            rows, total = inventory(archive)
+        with zipfile.ZipFile(io.BytesIO(raw)) as wrapper:
+            wrapper_rows, wrapper_total = inventory(wrapper)
+            wrapper_inventory = json_bytes({"schema":"p196.saved-wrapper-zip-member-inventory.v1",
+                                            "archive":pin(raw), "member_count":len(wrapper_rows),
+                                            "uncompressed_bytes":wrapper_total, "members":wrapper_rows,
+                                            "unselected_member_CRCs_not_read":True})
+            need(len(wrapper_inventory) <= 2097152, "Complete wrapper inventory bound")
+            retain_part(out, "wrapper-inventory.json", wrapper_inventory)
+            emit("WRAPPER_INVENTORY", {"identity":pin(wrapper_inventory), "members":len(wrapper_rows)})
+            original, saved_prefix = recover_saved(wrapper, wrapper_rows, out)
+        del raw
+        state.update(reconstructed_original_retained=True, original_archive_observed=pin(original),
+                     original_archive_parts=ORIGINAL_PARTS, saved_member_prefix=saved_prefix,
+                     wrapper_inventory=pin(wrapper_inventory))
+        with zipfile.ZipFile(io.BytesIO(original)) as archive:
+            rows, total = inventory(archive, ORIGINAL_PIN["bytes"])
             inventory_raw = json_bytes({"schema":"p196.original-zip-member-inventory.v1",
-                                        "archive":pin(raw), "member_count":len(rows),
+                                        "archive":pin(original), "member_count":len(rows),
                                         "uncompressed_bytes":total, "members":rows,
                                         "unselected_member_CRCs_not_read":True})
-            need(len(inventory_raw) <= 2097152, "Complete inventory bound")
-            (out / "inventory.json").write_bytes(inventory_raw)
+            need(pin(inventory_raw) == FIRST_INVENTORY_PIN, "Literal complete2067-member original inventory")
+            retain_part(out, "inventory.json", inventory_raw)
             emit_payload("inventory.json", inventory_raw)
             prefix, report_path, payloads = locate(archive, rows)
         (out / "selected").mkdir()
