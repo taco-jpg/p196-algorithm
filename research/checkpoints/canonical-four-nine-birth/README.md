@@ -1,0 +1,5 @@
+# Canonical four-nine birth into the verified multiwall timer
+
+Finite physical entrance, not a Lychrel proof. An even original decimal row with four independent pumpable raw9 stocks evolves actual FFGFF to exactly MultiwallTimerData.thickRow 11 a b c d, true odd centre0; final stocks 9,18,9,0, all four prefix charges and total mass mod9 zero. Initial cut charges 8,4,1,5. Fixed guards may contain extremes; the four pumpable raw stocks are all9. Every row contains a high non11 witness. Existing thick phase24 follows after 13 more clocks, providing entrance to variable-time recharge but no renewal.
+
+Exact source dc4712c366a328a8e96cbdf4871d560f51e53586, packet ad88d5b0bcbb6fd012321332391c148d748e5068. Imports existing MultiwallTimerData 00298c7ccb28fc8f200d6d7bc48d21e7c1891b78 and NeutralSwitchNumeric. Native and independent root Lean4.19 strict warningAsError PASS, independent official lean4checker exit0. Nine printed endpoints only standard axioms; canonical_target axiom-free. Root independently replayed 7 pump vectors,35 original BigInt clocks,10405 physical carry columns, all six rows nonpal. No recurrence/existence claim.
