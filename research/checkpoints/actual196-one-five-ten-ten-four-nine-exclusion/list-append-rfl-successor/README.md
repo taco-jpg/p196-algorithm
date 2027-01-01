@@ -1,0 +1,3 @@
+# Measured25-site list append closure repair
+
+Original4fda failed strict run53072595626/job164343334584. Exactly25 reported goals remain after originalrw, all literal cons/append definitional equalities. The selected4307e000 source adds only ` <;> rfl` at those25sites (+200B). All52theorem headers, solepublictype, sourceimports, scalar/carry/history constraints and fullaudit remain unchanged. Original399whole-peer covers unchanged mathematics; distinctReceiver repair review is pending. No source or object is accepted until strictcompile/SAME-object replay/full audit all pass. Dependent2f104 was NOT_RUN; no accepted supplier rebuilt.
