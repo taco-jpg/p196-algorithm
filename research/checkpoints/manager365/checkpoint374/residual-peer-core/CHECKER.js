@@ -1,0 +1,23 @@
+"use strict";
+return function check(I){const {H,P}=Function(I.HELPERS)(),rs=[],eq=(name,a,b)=>rs.push({name,passed:JSON.stringify(a)===JSON.stringify(b)}),ok=(name,p)=>rs.push({name,passed:!!p});
+ const a=JSON.parse(I.API),pa=JSON.parse(I.PARENT_API),g=JSON.parse(I.GENERATOR),m=JSON.parse(I.INPUTS);
+ for(const x of m.inputs)eq("identity."+x.role,H.ident(I[x.role]),x.identity);
+ const ds=[...I.SOURCE.matchAll(/^(?:private )?(def|theorem)\s+(\w+)/gm)].map(x=>P.apiDecl(I.SOURCE,x[2],a.source.git_blob,x[1]));
+ eq("source.exact_API",ds,a.declarations);eq("source.arities",ds.map(d=>d.arity),[7,17,15]);
+ eq("copied.helper",ds[0].declaration,pa.declarations.find(x=>x.name==="actual_growing_eq").declaration);
+ const old=[...pa.declarations,...pa.used_contracts];eq("inherited.count",a.used_contracts.length,67);
+ for(const d of old)eq("inherited."+d.qualified,a.used_contracts.find(x=>x.qualified===d.qualified&&x.owner===d.owner),d);
+ const donor=P.apiDecl(I.DONOR,"actual_five_cut_high_predecessor",H.ident(I.DONOR).git_blob,"theorem");
+ eq("donor.exact",a.used_contracts.find(x=>x.qualified===donor.qualified),donor);
+ const examples=ds.slice(1).map(d=>P.publicExample(d));eq("generator.examples",g.public_examples,examples);
+ eq("generator.public",g.public_prefix+examples.join("\n\n")+g.public_suffix,I.PUBLIC);
+ eq("generator.full",g.full_prefix+I.PARENT_FULL+g.full_suffix,I.FULL);
+ const pb=P.assertionBlocks(I.PUBLIC),fb=P.assertionBlocks(I.FULL),ob=P.assertionBlocks(I.PARENT_FULL);
+ eq("audit.literal_parent",fb.slice(0,ob.length),ob);
+ const census=bs=>[bs.length,bs.reduce((n,b)=>{const h=b.split(":= by")[0].replace(/^example\b\s*/,"");return n+P.binderArgs(h.slice(0,P.topColon(h))).length;},0),bs.filter(b=>/\b(?:Iff\.)?rfl\s*$/.test(b)).length];
+ eq("public.census",census(pb),[2,32,0]);eq("full.census",census(fb),[491,5160,272]);
+ for(const role of ["SOURCE","PUBLIC","FULL"]){const s=P.scanLean(I[role]);ok("safe."+role,!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(s));ok("open."+role,!/^\s*open\s+open\b/m.test(s));const n=s.search(/^(?:def|theorem|example|private\s+(?:def|theorem))\b/m);ok("imports."+role,n<0||!/^import\b/m.test(s.slice(n)));}
+ for(const d of ds.slice(1))for(const role of ["PUBLIC","FULL"])eq("axiom."+role+"."+d.name,I[role].split("#print axioms "+d.qualified+"\n").length-1,1);
+ ok("scope.no_before_or_traversal",!/\b(?:before|TenPhaseWalk|HighDirectFlatWalk)\s*\(/.test(P.scanLean(ds[1].declaration+ds[2].declaration)));
+ const fail=rs.filter(x=>!x.passed);return{schema:"R374_RESIDUAL_TEN_PEER_CORE_V1",status:"SOURCE_ONLY_UNCOMPILED",checks:rs.length,passed:rs.length-fail.length,failed:fail.length,failures:fail,records:rs,math_topics:9,qualification:"Independent source/API/audit review; author final custody pending; no Lean or actual axiom output.",native:0};
+};
