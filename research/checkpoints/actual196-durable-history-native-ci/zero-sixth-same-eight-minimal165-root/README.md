@@ -1,0 +1,3 @@
+# First native zero-sixth core and SAME1510108 attachment
+
+Root547/0, closed distinct360, sourceb9f471 then2d825. Literal155 providers plus10 exact original accepted providers gives165/330roles/172990406B, within unchanged176MiB/400-role gate. Complete167node256project17runtime graph.4fulltypes26callers7expansions, both public interfaces unchanged by physical reverse repair. The original false f4 scalar stays rejected and preserved. No accepted supplier rebuild/replay. Original observer546/1 empty-array schema mismatch is retained and corrected without changing candidate. Native NOT_RUN. P196 OPEN.
