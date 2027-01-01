@@ -1,0 +1,25 @@
+    c = UNRUN_CONTINUATION
+    def pinned_original(row):
+        raw = fetch_authority(raw_base + row["commit"] + "/" + row["path"], 2 * CHUNK)
+        p = row["pin"]
+        require(len(raw) == p["bytes"] and sha_bytes(raw) == p["sha256"] and
+                git_blob_sha1(raw) == p["git_blob"],
+                "Original UNRUN evidence failed its complete immutable identity")
+        return raw
+    original_receipt_raw = pinned_original(c["original_public_receipt"])
+    original_claim_raw = pinned_original(c["original_source_claim"])
+    original_activation_raw = pinned_original(c["original_activation"])
+    original_run = unique_json(fetch_authority(api + "/actions/runs/" +
+                                               str(c["original_run"]), CHUNK))
+    original_claim_path = c["original_source_claim"]["path"]
+    for observed_commit in (prep, head):
+        require(fetch_authority(raw_base + observed_commit + "/" + original_claim_path,
+                                65536) == original_claim_raw,
+                "Original consumed C2 claim changed or disappeared")
+    original_history = unique_json(fetch_authority(api + "/commits?sha=" + head +
+        "&path=" + original_claim_path + "&per_page=2", 2 * CHUNK))
+    require(isinstance(original_history, list) and len(original_history) == 1 and
+            original_history[0]["sha"] == c["original_head"],
+            "Original C2 claim was deleted, recreated or amended")
+    original_evidence = validate_unrun_evidence(activation, unique_json(original_receipt_raw),
+        unique_json(original_claim_raw), unique_json(original_activation_raw), original_run)

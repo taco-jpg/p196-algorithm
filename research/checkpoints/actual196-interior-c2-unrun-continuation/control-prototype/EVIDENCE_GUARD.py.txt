@@ -1,0 +1,93 @@
+def validate_unrun_evidence(activation, receipt, old_claim, old_activation, old_run):
+    c = UNRUN_CONTINUATION
+    require(activation.get("unrun_continuation") == c,
+            "Missing exact separately reviewed UNRUN continuation")
+    require([t["module"] for t in TARGETS] == [
+        "P196.Direct196Nongrowth.ThreeEntryElevenReturnInterior", c["module"]] and
+        TARGETS[0]["source_git_sha1"] != "486804960c0c2cc0e0cbf622ad2950a73d7fbd5d" and
+        TARGETS[1]["source_git_sha1"] == "72ad2ee7af2269df4cf000d11451ae42ef5e7515" and
+        TARGETS[1]["audit_git_sha1"] == "50413d13f2ac3eb4a238e3df573ce89341c0a634",
+        "Continuation changed the untouched C2 source or repeated failed Interior")
+    require(old_run["id"] == c["original_run"] and
+        old_run["head_sha"] == c["original_head"] and old_run["run_attempt"] == 1 and
+        old_run["status"] == "completed" and old_run["conclusion"] == "failure" and
+        old_run["event"] == "push",
+        "Original run is not the exact closed failed original attempt")
+    gh = receipt["github"]
+    require(gh["GITHUB_RUN_ID"] == str(c["original_run"]) and
+        gh["GITHUB_SHA"] == c["original_head"] and gh["GITHUB_RUN_ATTEMPT"] == "1" and
+        gh["GITHUB_REPOSITORY"] == REPOSITORY and gh["GITHUB_ACTOR"] == "sodium-qed" and
+        gh["GITHUB_ACTOR_ID"] == "128518157",
+        "Original receipt does not bind the original authenticated run")
+    require(receipt["status"] == "FAILED_PARTIAL_0_ADMITTED" and
+        receipt["accepted_modules"] == [] and receipt["component_verified_prefix"] == [] and
+        receipt["generated_objects_preserved"] == [] and
+        receipt["canonical_pool_admission"] is False,
+        "Original attempt contains an admission or generated accepted object")
+    require(receipt["target_order"] == [t["module"] for t in TARGETS] and
+        len(receipt["modules"]) == 2 and
+        receipt["modules"][0]["status"] == "FAILED_PARTIAL_COMPONENT_NOT_ACCEPTED" and
+        receipt["modules"][0]["accepted"] is False and
+        receipt["modules"][1]["module"] == c["module"] and
+        receipt["modules"][1]["status"] == "UNRUN" and
+        receipt["modules"][1]["accepted"] is False,
+        "C2 was not wholly unrun in the original attempt")
+    stages = receipt["stages"]
+    require(len(stages) == 4 and
+        [s["label"] for s in stages] == [
+            "setup00_restore_original_provider_data", "setup01_unpack_lean",
+            "setup02_build_official_checker",
+            "01_P196.Direct196Nongrowth.ThreeEntryElevenReturnInterior_compile"] and
+        all(s["protected_unchanged"] is True for s in stages) and
+        stages[-1]["status"] == "FAILED_ACTUAL_STAGE" and
+        stages[-1]["kind"] == "compile" and stages[-1]["returncode"] == 1 and
+        receipt["p196_verification_subprocesses_started"] == 1 and
+        all(c["module"] not in " ".join(s["command"]) for s in stages),
+        "Original execution includes C2 or differs from its complete failed prefix")
+    require(receipt["accepted_source_recompilations_started"] == 0 and
+        receipt["accepted_provider_replays_started"] == 0 and
+        receipt["accepted_provider_stage_reruns_started"] == 0 and
+        len(receipt["restored_accepted_sources"]) == 201 and
+        len(receipt["restored_accepted_objects"]) == 201 and
+        receipt["runtime_inputs_unchanged"] is True and
+        receipt["final_input_integrity_errors"] == [],
+        "Original provider/runtime final bindings differ")
+    require(type(receipt["current_runner_charge_ns"]) is int and
+        receipt["current_runner_charge_ns"] == UNRUN_PRIOR_CHARGE_NS and
+        receipt["current_runner_charge_seconds"] == c["prior_whole_charge_seconds"] and
+        receipt["runner_budget_seconds"] == 750 and
+        c["cumulative_cap_ns"] == RUNNER_BUDGET_NS and
+        c["remaining_before_new_bootstrap_ns"] == RUNNER_BUDGET_NS-UNRUN_PRIOR_CHARGE_NS,
+        "Original whole charge or cumulative envelope differs")
+    require(old_activation["activation_id"] == c["original_activation_id"] and
+        old_activation["target_order"] == receipt["target_order"] and
+        old_activation["owner_authorization"]["claim_paths"][1] ==
+            c["original_source_claim"]["path"] and
+        old_claim["activation_id"] == c["original_activation_id"] and
+        old_claim["schema"] == "p196-github-owner-consumed-source-attempt-v1" and
+        old_claim["status"] == "CONSUMED_FOR_ONE_NATIVE_ATTEMPT" and
+        old_claim["writer"] == {"login": "sodium-qed", "id": 128518157} and
+        old_claim["bootstrap_failure_refunds_attempt"] is False,
+        "Original immutable consumed claim or activation differs")
+    for key in ("module", "source_pin", "source_git_sha1", "audit_pin", "audit_git_sha1"):
+        require(old_claim["contract"][key] == TARGETS[1][key],
+                "Continuation changed a claimed C2 input")
+    require(old_claim["activation"] == {
+        "bytes": c["original_activation"]["pin"]["bytes"],
+        "sha256": c["original_activation"]["pin"]["sha256"],
+        "git_blob_sha1": c["original_activation"]["pin"]["git_blob"]},
+        "Original consumed claim lost its activation binding")
+    reconciled = [row for row in activation["prior_accounting"]["unique_native_reconciliations"]
+                  if row.get("run") == c["original_run"]]
+    require(len(reconciled) == 1 and
+        reconciled[0]["whole_charge_added_once"] == c["prior_whole_charge_seconds"] and
+        Decimal(activation["prior_accounting"]["all_column50_known_lower_bound_seconds"]) >=
+            Decimal(receipt["all_column50_known_lower_bound_seconds"]),
+        "Original charge was dropped, duplicated or refunded")
+    return {"status": "PASS_ORIGINAL_C2_ZERO_STAGES_AND_IMMUTABLE_CHARGE",
+            "run": c["original_run"], "head": c["original_head"],
+            "prior_whole_charge_ns": UNRUN_PRIOR_CHARGE_NS,
+            "cumulative_cap_ns": RUNNER_BUDGET_NS,
+            "remaining_before_new_bootstrap_ns": RUNNER_BUDGET_NS-UNRUN_PRIOR_CHARGE_NS,
+            "original_claim_immutable": True, "automatic_refund": False}
+

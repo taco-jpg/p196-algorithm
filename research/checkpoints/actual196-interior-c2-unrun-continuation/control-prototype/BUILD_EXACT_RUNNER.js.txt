@@ -1,0 +1,26 @@
+function(targets,importedReview,prefix){
+ const P="root95:r173:",hm={exports:{}};new Function("module",load(P+"HashHelper"))(hm);const H=hm.exports.H;
+ let s=load(P+"NextProfileRunner"),frames=[];
+ const edit=(name,old,replacement)=>{if(s.split(old).length!==2)throw Error(name+" frame count");s=s.replace(old,replacement);frames.push({name,old,replacement});};
+ const line=n=>s.match(new RegExp("^"+n+" = .+$","m"))?.[0];
+ const C=load(P+"UnrunContinuationProvenance"),key=H(JSON.stringify({prefix,targets:targets.map(t=>({source:t.source_pin,audit:t.audit_pin})),continuation:C})).sha256,reviewPin=H(importedReview);
+ edit("packet",line("PACKET"),"PACKET = "+JSON.stringify(prefix));
+ edit("target-metadata",line("TARGETS"),"TARGETS = json.loads(r'''"+JSON.stringify(targets)+"''')");
+ edit("activation-key",line("ACTIVATION_KEY"),"ACTIVATION_KEY = "+JSON.stringify(key));
+ edit("imported-review-pin",line("IMPORTED_AUDIT_REVIEW_PIN"),'IMPORTED_AUDIT_REVIEW_PIN = ('+reviewPin.bytes+', "'+reviewPin.sha256+'")');
+ const constOld="RUNNER_BUDGET_NS = 750 * 10**9";
+ edit("unrun-provenance",constOld,constOld+"\nUNRUN_PRIOR_CHARGE_NS = 113860630803\nUNRUN_CONTINUATION = json.loads(r'''"+JSON.stringify(C)+"''')");
+ edit("pure-evidence-guard","def validate_owner_authorization(activation, script_path):",load(P+"UnrunEvidenceFunction")+"def validate_owner_authorization(activation, script_path):");
+ edit("owner-kind",'"AUTHENTICATED_GITHUB_WRITER_EXACT_TWO_SOURCE_ATTEMPT"','"AUTHENTICATED_GITHUB_WRITER_FRESH_INTERIOR_AND_UNRUN_C2_CONTINUATION"');
+ edit("claim-paths",'    claim_paths = ["research/checkpoints/owner-native-verification/claims/" +\n                   target["source_pin"][1] + ".json" for target in TARGETS]','    claim_paths = ["research/checkpoints/owner-native-verification/claims/" +\n                   TARGETS[0]["source_pin"][1] + ".json",\n                   UNRUN_CONTINUATION["continuation_claim_path"]]');
+ const before='    raw_base = "https://raw.githubusercontent.com/" + REPOSITORY + "/"\n    activation_raw =';
+ edit("original-claim-and-run-authority",before,'    raw_base = "https://raw.githubusercontent.com/" + REPOSITORY + "/"\n'+load(P+"UnrunOwnerEvidenceBlock")+'    activation_raw =');
+ edit("claim-contract-provenance",'            "required_leaf_actions": ["compile", "default_replay", "full_literal_audit"]\n        }','            "required_leaf_actions": ["compile", "default_replay", "full_literal_audit"],\n            "unrun_continuation": UNRUN_CONTINUATION\n        }');
+ edit("owner-report-status",'"status": "PASS_ACTUAL_OWNER_PUSH_AND_TWO_DURABLE_NEW_CLAIMS"','"status": "PASS_ACTUAL_OWNER_PUSH_FRESH_INTERIOR_AND_UNRUN_C2_CONTINUATION",\n                             "original_unrun_evidence": original_evidence');
+ edit("run-report-prior-budget",'            "runner_budget_seconds": 750, "finalization_reserve_seconds": 30,','            "runner_budget_seconds": 750, "finalization_reserve_seconds": 30,\n            "unrun_continuation_prior_charge_ns": UNRUN_PRIOR_CHARGE_NS,\n            "unrun_continuation": UNRUN_CONTINUATION,');
+ const charge='        self.report["current_runner_charge_seconds"] = seconds(self.report["current_runner_charge_ns"])';
+ edit("cumulative-budget-report",charge,charge+'\n        self.report["continuation_cumulative_charge_ns"] = UNRUN_PRIOR_CHARGE_NS + self.report["current_runner_charge_ns"]\n        self.report["continuation_cumulative_charge_seconds"] = seconds(self.report["continuation_cumulative_charge_ns"])\n        self.report["continuation_remaining_ns"] = max(0, RUNNER_BUDGET_NS-self.report["continuation_cumulative_charge_ns"])');
+ edit("remaining-cumulative-budget",'        return self.start_ns + RUNNER_BUDGET_NS - time.monotonic_ns()','        return self.start_ns + RUNNER_BUDGET_NS - UNRUN_PRIOR_CHARGE_NS - time.monotonic_ns()');
+ edit("materializer-cumulative-deadline",'(self.start_ns + RUNNER_BUDGET_NS - FINAL_RESERVE_NS) / 10**9','(self.start_ns + RUNNER_BUDGET_NS - UNRUN_PRIOR_CHARGE_NS - FINAL_RESERVE_NS) / 10**9');
+ return{runner:s,pin:H(s),frames,activation_key:key,review_pin:reviewPin,prefix};
+}
