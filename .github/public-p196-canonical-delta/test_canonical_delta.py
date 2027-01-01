@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 PACKAGE=Path(__file__).resolve().parent
-CONTRACT_PIN={"bytes":16341,"sha256":"f54a1639d82f4f341369f1d09452921834d5538c33f7078e912d9c84e7d97def","git_blob":"fbfe3408a7b11a7938d6588b29f3beb92d0d99aa"}
+CONTRACT_PIN={"bytes":16345,"sha256":"5b7a3ba8b84b19232621d429fade3deb0641d700fb7c7bbdd3c609c7602124fc","git_blob":"e435b05410c06e6411e717b27b0ee5067e348c82"}
 SELECTION_PIN={"bytes":135805,"sha256":"3b9ca4a6c722a25ed111cc1336fd4badb57cb69853f0751d9560428bd853ab73","git_blob":"85fd10f07cf42dabf9f0d9ddbe074051dba3dfcb"}
 
 def pin(raw):
@@ -192,6 +192,12 @@ class CanonicalDeltaTests(unittest.TestCase):
     def test24_literal_type_queries_and_owned_runtime_children(self):
         self.assertEqual(sum(D.type_audit(r).count(b"\n#check @") for r in SELECTION["new_sources"]),266)
         self.assertEqual(sum(D.type_audit(r).count(b"\n#print axioms ") for r in SELECTION["new_sources"]),266)
+        for row in SELECTION["new_sources"]:
+            query=D.type_audit(row)
+            self.assertEqual(query.splitlines()[:4],[
+                ("import "+row["module"]).encode("utf-8"),b"set_option pp.all true",
+                b"set_option pp.universes true",b"set_option format.width 1000000"])
+            self.assertNotIn(b"set_option pp.width ",query)
         C.enable_reaping()
         with tempfile.TemporaryDirectory(prefix="canonical-delta-owned-") as temporary:
             root=Path(temporary);home=root/"home";home.mkdir();tmp=root/"tmp";tmp.mkdir()

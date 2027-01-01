@@ -246,5 +246,5 @@ def type_audit(row):
     names=row["public_declarations"]
     C.need(C.MODULE.fullmatch(row["module"]) and len(names)==len(set(names)),"Exact public type query domain")
     header=("import "+row["module"]+"\nset_option pp.all true\nset_option pp.universes true\n"
-            "set_option pp.width 1000000\n")
+            "set_option format.width 1000000\n")
     return (header+"".join("#check @"+name+"\n#print axioms "+name+"\n" for name in names)).encode("utf-8")
