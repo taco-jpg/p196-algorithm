@@ -104,8 +104,9 @@ theorem actual_prefix_frame (t c : Nat) (P S : List Nat)
   simp only [List.headD_cons] at hhead
   omega
 
-def source (t c q : Nat) (P S : List Nat) : List Nat :=
-  word (oldPrefix P c++dual (S++[10])) (q+1) (S++[10])
+def source (t c q : Nat) (P S : List Nat) : List Nat := by
+  have _time := t
+  exact word (oldPrefix P c++dual (S++[10])) (q+1) (S++[10])
 
 def target (t c q : Nat) (P S : List Nat) : List Nat :=
   word (newPrefix t P c++dual (capNext t (S++[10]))) q (capNext t (S++[10]))
