@@ -1,0 +1,13 @@
+# Six-step prefix obstruction: independent candidate handoff
+
+Status: SOURCE_ONLY_UNCOMPILED. No mathematical admission, native invocation, or reference update. The active Root retains all selection and execution authority. CP655 (ca93b436fee2d9c8f5c003d8967eb2a47fd43e5d) is the recovered anchor. Its closed Native4 acquisition is not replayed.
+
+The existing exact advance model has 18*19*19 initial triples and 64 inlet words of length six per triple. An independent arithmetic diagnostic evaluated all 415872 endpoints, including all histories without intermediate filtering: zero closed endpoints. This is a diagnostic, not Lean proof credit. The proposed Lean source explicitly enumerates all inlet histories and proves their completeness by induction; 18 kernel-decision rows cover the bounded initial domain. The whole-word endpoint invokes the existing exact iterPairs_prefix_evolution with actual carries, original admissibility and width at least three. It makes no growth assumption.
+
+The optional successor is an exact additive change to the pending CP655 saturated-period source and driver, preserving all previous statements and bodies. It reuses the same private Fits-prefix and actual width adapters to transport a supplied full Candidate return to the actual prefix at n+6. Subject to compilation and the original explicit hypotheses, this excludes p=6; existing p>=6 and literal196 parity then yield p>=8. The new endpoint does not infer a cycle, nondepleting stocks, or the all-time 196 conclusion. No change to a checker is proposed.
+
+Dependencies: unchanged WholeWordBridge 12b28975d73333d8ed2b4e059582263d0ad9f5ff, SaturationTheorem 1c6a285182b0beddfe25d5599fe50ac23d2b3169, SaturationCertificate 8537223b837b6279b8e9e8a8fbc28923e6aa771e, PrefixModel 28eaab767b15fd81f73f2dcfc3dfff307eb02307; their native object custody remains unresolved in the Root pool. Optional successor requires the existing CP655 source42c3234 and driver9708e36, the admitted SingleStock supplier and pending repaired parity. No old supplier source replay, original endpoint acquisition, or new native entry is authorized by this packet.
+
+Prior SmallPeriodObstruction excludes six for its own certificate type using phase/charge assumptions; this candidate instead addresses the exact original whole-word prefix, without that checker or those assumptions. The source is not yet independently peer-reviewed or compiled, and kernel cost for the six-step decision rows is unmeasured. No proof of P196 or unrestricted no-finite-DFA is claimed.
+
+The original Root owner was actively publishing at anchor update 2027-01-01T11:39:51Z; this independent handoff does not overwrite that anchor or activate a competing run.
