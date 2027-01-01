@@ -1,0 +1,55 @@
+import P196.OriginalMotifCycleBudget
+
+/-!
+Canonical right-cap offsets and literal residuals.
+The quotient and residual are total computable definitions. The uniqueness
+theorem retains the nonempty motif and the strict residual length bound.
+The private power_length adapter is literal from admitted CycleBudget a205.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifZeroRightCanonical
+
+open P196.OriginalMotifCertificate
+
+set_option autoImplicit false
+
+private theorem power_length (B : List Nat) (n : Nat) :
+    (motifPower B n).length = B.length * n := by
+  induction n with
+  | zero => simp [motifPower]
+  | succ n ih =>
+    simp only [motifPower, List.length_append, ih, Nat.mul_succ]
+    omega
+
+def rightCapQuotient (f : Frame) : Nat :=
+  f.right.length / f.motif.length
+
+def rightCapResidual (f : Frame) : List Nat :=
+  f.right.drop (f.motif.length * rightCapQuotient f)
+
+def rightNormalFrame (f : Frame) : Frame :=
+  ⟨f.left, f.motif, rightCapResidual f, f.center⟩
+
+/-- Any literal decomposition with a strictly short right remainder equals
+the canonical quotient and residual of the entire original Frame. -/
+theorem right_cap_decomposition_canonical
+    (f : Frame) (q : Nat) (R0 : List Nat)
+    (hne : f.motif ≠ [])
+    (hR : f.right = motifPower f.motif q ++ R0)
+    (hshort : R0.length < f.motif.length) :
+    q = rightCapQuotient f ∧ R0 = rightCapResidual f := by
+  have hp : 0 < f.motif.length := List.length_pos_iff.mpr hne
+  have hlen : f.right.length = f.motif.length * q + R0.length := by
+    rw [hR, List.length_append, power_length]
+  have hquot : rightCapQuotient f = q := by
+    change f.right.length / f.motif.length = q
+    rw [hlen, Nat.mul_add_div hp q R0.length,
+      Nat.div_eq_of_lt hshort, Nat.add_zero]
+  refine ⟨hquot.symm, ?_⟩
+  change R0 = f.right.drop (f.motif.length * rightCapQuotient f)
+  rw [hquot, hR]
+  exact (List.drop_left' (power_length f.motif q)).symm
+
+#print axioms P196.OriginalMotifZeroRightCanonical.right_cap_decomposition_canonical
+
+end P196.OriginalMotifZeroRightCanonical
