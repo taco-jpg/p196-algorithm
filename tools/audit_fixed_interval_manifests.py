@@ -535,6 +535,9 @@ def verify_metadata(value, binding):
 
 def inspect(name, value, rows, *, root, validator_role=None):
     """Leave exact old roles to the unchanged earlier inspector; fail closed on new roles."""
+    extra99 = inspect_fixed99(name, value, rows, root=root, validator_role=validator_role)
+    if extra99 is not None:
+        return extra99
     extra = inspect_fixed51(name, value, rows, root=root, validator_role=validator_role)
     if extra is not None:
         return extra
@@ -990,3 +993,603 @@ def inspect_fixed51(name, value, rows, *, root, validator_role=None):
         return {"path": name, "original_validator_path": original_role, "schema": scope,
                 "status": "needs-schema-review", "errors": [str(error)], "native_invocations": 0,
                 "proof_promotion": False, "native_acceptance": False, "current_official_replay_credit": 0}
+
+
+# Additive fixed99 inspection. Prior tables, functions, dispatcher and 106 tests stay literal.
+FIXED99_DATA_FILE = "fixed99_manifest_bindings.json"
+FIXED99_DATA_PIN = {"bytes":464602,"sha256":"ab3511c86552af3ea3f78f3f2a7d23c07badd3d9c25c4c71d72037714a9f5d0e","git_blob":"08d7aed30883d6a57fa321840026206d40f53134"}
+FIXED99_ORIGINAL_ROLES = {
+    "research/checkpoints/494839-original-guard20/MANIFEST.json": "6575fc85469ed1da0cc00fe8b73d6fd84f1794b5",
+    "research/checkpoints/494839-original-guard20/SELECTION.json": "d99a3caaa4b5d28b082fad385b909c93b6c02e26",
+    "research/checkpoints/494839-original-guard21/MANIFEST.json": "5fb5f54858e7a730d3a2beec8b146d3bfad78827",
+    "research/checkpoints/494839-original-guard21/SELECTION.json": "a9b68353d4453fdfbda58c8626f5390dbb17e05d",
+    "research/checkpoints/494839-original-guard22/MANIFEST.json": "6b4f5ee1885bc884a8b31a63c8d3945877709c78",
+    "research/checkpoints/494839-original-guard22/SELECTION.json": "21ea666e3e29b501528f29f3a6e443d8bf94d715",
+    "research/checkpoints/494839-original-guard23/MANIFEST.json": "cf16e9e7bdb8afd5aa4c717c4d46fcea8b4fcdde",
+    "research/checkpoints/494839-original-guard23/SELECTION.json": "50b85bd5d3d00f61cd0fe89ba8f3489fa34be176",
+    "research/checkpoints/494839-original-guard23/inverses/MANIFEST.json": "35ebc25349022c7d416503ea2ec2e9e50f4ad67f",
+    "research/checkpoints/494839-original-guard23/inverses/SELECTION.json": "d2d2c9af666084d76c08cc8499a67efd50cf1871",
+    "research/checkpoints/494839-original-guard19/original-run-53021627327/raw/FRESH_CACHE_MANIFEST.json": "befcb66276893391590aa98261e4b4a38c7341e2",
+    "research/checkpoints/494839-original-guard19/original-run-53021627327/raw/MANIFEST.json": "0f81db26307cb436ddbdbe6e12098df5e38a50a8",
+    "research/checkpoints/494839-original-guard19/original-run-53021627327/raw/SELECTION.json": "4cb52fef9085890c2dfbf3bea1191f26281d15d7",
+    "research/checkpoints/494839-original-guard20-result/original/control_evidence/FRESH_CACHE_MANIFEST.json": "15c7d7527dc60498ce8a2d8a12071a938ca0a0e8",
+    "research/checkpoints/494839-original-guard20-result/original/control_evidence/MANIFEST.json": "6575fc85469ed1da0cc00fe8b73d6fd84f1794b5",
+    "research/checkpoints/494839-original-guard20-result/original/control_evidence/SELECTION.json": "d99a3caaa4b5d28b082fad385b909c93b6c02e26",
+    "research/checkpoints/494839-original-guard21-result/original/control_evidence/FRESH_CACHE_MANIFEST.json": "0d1684362fd887acf4a2005f89eab7c0fa12f1a2",
+    "research/checkpoints/494839-original-guard21-result/original/control_evidence/MANIFEST.json": "5fb5f54858e7a730d3a2beec8b146d3bfad78827",
+    "research/checkpoints/494839-original-guard21-result/original/control_evidence/SELECTION.json": "a9b68353d4453fdfbda58c8626f5390dbb17e05d",
+    "research/checkpoints/494839-original-guard19/original-run-53021627327/raw/control_evidence/FRESH_CACHE_MANIFEST.json": "befcb66276893391590aa98261e4b4a38c7341e2",
+    "research/checkpoints/494839-original-guard19/original-run-53021627327/raw/control_evidence/MANIFEST.json": "0f81db26307cb436ddbdbe6e12098df5e38a50a8",
+    "research/checkpoints/494839-original-guard19/original-run-53021627327/raw/control_evidence/SELECTION.json": "4cb52fef9085890c2dfbf3bea1191f26281d15d7",
+    "research/checkpoints/494839-original-guard22/results/emitted/control_evidence/FRESH_CACHE_MANIFEST.json": "50f8c9dbff57a09ab8756b4f9c7acad3390eb2b6",
+    "research/checkpoints/494839-original-guard22/results/emitted/control_evidence/MANIFEST.json": "6b4f5ee1885bc884a8b31a63c8d3945877709c78",
+    "research/checkpoints/494839-original-guard22/results/emitted/control_evidence/SELECTION.json": "21ea666e3e29b501528f29f3a6e443d8bf94d715",
+    "research/checkpoints/494839-cp586/disabled/SELECTION.json": "21ea666e3e29b501528f29f3a6e443d8bf94d715",
+    "research/checkpoints/494839-cp586/disabled/MANIFEST.json": "6b4f5ee1885bc884a8b31a63c8d3945877709c78"
+}
+FIXED99_BODY_PINS = {
+    "befcb66276893391590aa98261e4b4a38c7341e2": {
+        "bytes": 864659,
+        "sha256": "bc8e4cbc9fe8789278998baf12d637df24b44d29610467cfd77b53d9fe0a180a",
+        "git_blob": "befcb66276893391590aa98261e4b4a38c7341e2"
+    },
+    "6575fc85469ed1da0cc00fe8b73d6fd84f1794b5": {
+        "bytes": 64290,
+        "sha256": "c9c88c3ff21d9f3e7f1f3fb54df78731c54b9c5e35eb351e187e2999e48a250a",
+        "git_blob": "6575fc85469ed1da0cc00fe8b73d6fd84f1794b5"
+    },
+    "d99a3caaa4b5d28b082fad385b909c93b6c02e26": {
+        "bytes": 64170,
+        "sha256": "1ad8eb6cab02248a0acd1a905c5763dfbf60c8221ba3a9c65aaeb7a36392bb4e",
+        "git_blob": "d99a3caaa4b5d28b082fad385b909c93b6c02e26"
+    },
+    "15c7d7527dc60498ce8a2d8a12071a938ca0a0e8": {
+        "bytes": 257104,
+        "sha256": "acdaf01dcc6215195c4625c73cc049ab8af97e8bdbb409d048adcb0a7c0b9c22",
+        "git_blob": "15c7d7527dc60498ce8a2d8a12071a938ca0a0e8"
+    },
+    "5fb5f54858e7a730d3a2beec8b146d3bfad78827": {
+        "bytes": 39171,
+        "sha256": "862c1ac97d060a60983985e121a397e250cae6546fff2f9410f15659f4ea5825",
+        "git_blob": "5fb5f54858e7a730d3a2beec8b146d3bfad78827"
+    },
+    "a9b68353d4453fdfbda58c8626f5390dbb17e05d": {
+        "bytes": 39052,
+        "sha256": "67f8a384fffdb2a839ecc637c37b46f7eeabcb8f578ff8e36a91c6cd4efe3277",
+        "git_blob": "a9b68353d4453fdfbda58c8626f5390dbb17e05d"
+    },
+    "0d1684362fd887acf4a2005f89eab7c0fa12f1a2": {
+        "bytes": 150185,
+        "sha256": "6147992740662b3af1ac269eedd4fbb1d56957fe86a8ab3a6c3e7113b97ac65a",
+        "git_blob": "0d1684362fd887acf4a2005f89eab7c0fa12f1a2"
+    },
+    "6b4f5ee1885bc884a8b31a63c8d3945877709c78": {
+        "bytes": 52016,
+        "sha256": "b0db3bb82e52efed9335e0a7a6368101976171ed9793adb4c4c80cf0562890ba",
+        "git_blob": "6b4f5ee1885bc884a8b31a63c8d3945877709c78"
+    },
+    "21ea666e3e29b501528f29f3a6e443d8bf94d715": {
+        "bytes": 51897,
+        "sha256": "aafce00372c657ee7d9ad0d255d788986234a8849403282a07514887ca1cec60",
+        "git_blob": "21ea666e3e29b501528f29f3a6e443d8bf94d715"
+    },
+    "50f8c9dbff57a09ab8756b4f9c7acad3390eb2b6": {
+        "bytes": 477327,
+        "sha256": "0c170373ae79c3f8928eecbc633aa043ba3ade01c4df89df5a1046793f2decb8",
+        "git_blob": "50f8c9dbff57a09ab8756b4f9c7acad3390eb2b6"
+    },
+    "cf16e9e7bdb8afd5aa4c717c4d46fcea8b4fcdde": {
+        "bytes": 65788,
+        "sha256": "f01c40a60fd19f51b3765a7402b57836eaa3368aadf3892641d45e6614fbdcb7",
+        "git_blob": "cf16e9e7bdb8afd5aa4c717c4d46fcea8b4fcdde"
+    },
+    "50b85bd5d3d00f61cd0fe89ba8f3489fa34be176": {
+        "bytes": 65670,
+        "sha256": "c13bc6396c2c141905f4339f17a735de4036e0d65be875a2ccf4285b2c907264",
+        "git_blob": "50b85bd5d3d00f61cd0fe89ba8f3489fa34be176"
+    },
+    "0f81db26307cb436ddbdbe6e12098df5e38a50a8": {
+        "bytes": 73916,
+        "sha256": "eef7bcc38e9d2acbb3e383fc432f7ffd37bc6b9d77f026edcb9ab1f50702a344",
+        "git_blob": "0f81db26307cb436ddbdbe6e12098df5e38a50a8"
+    },
+    "4cb52fef9085890c2dfbf3bea1191f26281d15d7": {
+        "bytes": 73797,
+        "sha256": "d03b899806e2ee4d9d4e9efbe059da77020ce9de567214e8682b3905d61ba5ed",
+        "git_blob": "4cb52fef9085890c2dfbf3bea1191f26281d15d7"
+    },
+    "35ebc25349022c7d416503ea2ec2e9e50f4ad67f": {
+        "bytes": 127063,
+        "sha256": "f4ff84502947c930421acc34a1e4a2fa1f3395707094e6aa67baae73923d5d23",
+        "git_blob": "35ebc25349022c7d416503ea2ec2e9e50f4ad67f"
+    },
+    "d2d2c9af666084d76c08cc8499a67efd50cf1871": {
+        "bytes": 126803,
+        "sha256": "5fbc1714a16179ebc471a3b8adef1105ad64af6759f78d37aec4b8dc88a6b9b7",
+        "git_blob": "d2d2c9af666084d76c08cc8499a67efd50cf1871"
+    }
+}
+FIXED99_EXCLUSIVE_SCHEMAS = [
+    "P196_GUARD23_WHOLE_DATA_INVERSE_V1",
+    "P196_ORIGINAL_GUARD19_FRESH_CACHE_V1",
+    "P196_ORIGINAL_GUARD20_EXACT_SELECTION_V1",
+    "P196_ORIGINAL_GUARD20_FRESH_CACHE_V1",
+    "P196_ORIGINAL_GUARD20_NATIVE_MANIFEST_V1",
+    "P196_ORIGINAL_GUARD21_EXACT_SELECTION_V1",
+    "P196_ORIGINAL_GUARD21_FRESH_CACHE_V1",
+    "P196_ORIGINAL_GUARD21_NATIVE_MANIFEST_V1",
+    "P196_ORIGINAL_GUARD22_EXACT_SELECTION_V1",
+    "P196_ORIGINAL_GUARD22_FRESH_CACHE_V1",
+    "P196_ORIGINAL_GUARD22_NATIVE_MANIFEST_V1",
+    "P196_ORIGINAL_GUARD23_EXACT_SELECTION_V1",
+    "P196_ORIGINAL_GUARD23_NATIVE_MANIFEST_V1"
+]
+_FIXED99_BINDINGS = None
+
+
+def fixed99_bindings():
+    global _FIXED99_BINDINGS
+    if _FIXED99_BINDINGS is None:
+        B.need(type(FIXED99_DATA_PIN) is dict, "Fixed99 canonical path selection is not bound")
+        pin = B.content_pin(FIXED99_DATA_PIN)
+        B.need(0 < pin["bytes"] <= MAX_TABLE, "Unchanged complete sidecar size limit")
+        raw = B.read_regular(Path(__file__).resolve().parent, FIXED99_DATA_FILE, MAX_TABLE)
+        B.need(fixed51_equal(B.identity(raw), pin), "Exact complete fixed99 sidecar changed")
+        table = json.loads(raw)
+        B.need(type(table) is dict and set(table) == set(FIXED99_BODY_PINS),
+               "Exact selected fixed99 body domain")
+        prior_tables = list(B.bindings().values()) + list(bindings().values()) + list(fixed51_bindings().values())
+        prior_roles = {role for row in prior_tables for role in row["original_roles"]}
+        all_roles = {}
+        current_paths = {}
+        for blob, row in table.items():
+            B.need(type(row) is dict and fixed51_equal(B.content_pin(row["identity"]), FIXED99_BODY_PINS[blob])
+                   and 0 < row["identity"]["bytes"] <= MAX_BODY and B.safe_path(row["canonical_path"]),
+                   "Exact original bytes and explicitly selected canonical path")
+            selected = row["original_roles"]
+            B.need(type(selected) is list and selected and len(selected) == len(set(selected))
+                   and all(B.safe_path(role) for role in selected), "Exact fixed99 original-role list")
+            for role in selected:
+                B.need(role not in all_roles and role not in prior_roles
+                       and FIXED99_ORIGINAL_ROLES.get(role) == blob,
+                       "New role cannot replace an old inspector or select a different whole body")
+                all_roles[role] = blob
+            path = row["canonical_path"]
+            B.need(path not in current_paths, "One exact canonical body owner per sidecar row")
+            current_paths[path] = blob
+            for prior in prior_tables:
+                if prior["canonical_path"] == path:
+                    B.need(fixed51_equal(prior["identity"], row["identity"]),
+                           "A retained existing canonical path cannot change its payload")
+            B.need(type(row["schema"]) is str and row["schema"] in FIXED99_EXCLUSIVE_SCHEMAS
+                   + FIXED51_SCHEMAS[2:] and type(row["top_level_keys"]) is list
+                   and all(type(key) is str for key in row["top_level_keys"])
+                   and row["top_level_keys"] == sorted(set(row["top_level_keys"]))
+                   and integer(row["complete_nested_identity_fields"])
+                   and row["incomplete_identity_fields"] == [],
+                   "Exact finite fixed99 schema and typed metadata projection")
+            B.content_pin(row["canonical_json_identity"])
+            B.need(type(row["primary_source_rows"]) is list and type(row["status_fields"]) is list
+                   and type(row["historical_qualification"]) is dict and type(row["constraints"]) is dict,
+                   "Complete fixed99 source/status/constraint projection")
+        B.need(all_roles == FIXED99_ORIGINAL_ROLES, "Every selected original role is represented once")
+        _FIXED99_BINDINGS = table
+    return _FIXED99_BINDINGS
+
+
+def fixed99_primary_sources(value):
+    if value["schema"] == "P196_GUARD23_WHOLE_DATA_INVERSE_V1":
+        operation = value["operations"][0]
+        return [dict(row, kind="inverse-before/" + row["kind"])
+                for row in fixed99_primary_sources(json.loads(operation["before"]))] + [
+                    dict(row, kind="inverse-after/" + row["kind"])
+                    for row in fixed99_primary_sources(json.loads(operation["after"]))]
+    if "build_order" in value:
+        selected = [(row, "planned-new-source") for row in value["build_order"]]
+    else:
+        selected = [(row, "copied-external-original-object" if row["kind"] == "ROOT361_ORIGINAL_NAMED_AUDITS"
+                     else "copied-native-original-object") for row in value["restored_rows"]]
+        selected += [({"module": row["module"], "source": row["fresh"]["source"],
+                       "status": row["fresh"]["origin"]}, "recorded-fresh-object")
+                     for row in value["verified_new_guard_objects"]]
+    return [{"kind": kind, "module": row["module"], "source": B.content_pin(row["source"]),
+             "relative_source": row.get("relative_source"),
+             "ordered_audits": row.get("audits", row.get("ordered_public_audits", row.get("ordered_audits", []))),
+             "recorded_status": row.get("status", row.get("scope"))}
+            for row, kind in selected]
+
+
+def verify_fixed99_control(value, binding):
+    constraints = binding["constraints"]
+    generation = constraints["generation"]
+    B.need(type(generation) is int and generation in (20, 21, 22, 23),
+           "Exact additional Guard control generation")
+    prefix = "P196_ORIGINAL_GUARD" + str(generation)
+    B.need(value["schema"] in (prefix + "_NATIVE_MANIFEST_V1", prefix + "_EXACT_SELECTION_V1"),
+           "Control and selection remain exact distinct schemas")
+    if value["schema"].endswith("_EXACT_SELECTION_V1"):
+        status = {20: "FIXED_SIX_SOURCES_DISABLED_UNTIL_ROOT_AUTHORITY",
+                  21: "FIXED_FOUR_SOURCES_DISABLED_UNTIL_ROOT_AUTHORITY",
+                  22: "FIXED_FIVE_SOURCES_DISABLED_UNTIL_ROOT_AUTHORITY",
+                  23: "FIXED_SEVEN_SOURCES_DISABLED_UNTIL_ROOT_AUTHORITY"}[generation]
+        B.need(value["status"] == status, "Disabled original selection is not a result or grant")
+    else:
+        B.need(fixed51_equal(B.content_pin(value["selection"]), constraints["selection_identity"]),
+               "Exact whole original selection identity")
+    common = {key: child for key, child in value.items() if key not in {"schema", "selection", "status"}}
+    B.need(fixed51_equal(B.identity(fixed51_json(common)), constraints["common_identity"]),
+           "Complete manifest/selection common projection")
+    scope = ("SEVEN_FIRST_NATIVE_SOURCES_WITH_EXACT_PUBLIC_TYPES_AND_38_ORIGINAL_QUALIFIED_PROVIDER_COPIES"
+             if generation == 23 else "ACTUAL_LEAN_SOURCE_COMPILATION_ORDERED_AXIOMS_AND_IMPORTED_TYPES")
+    B.need(value["result_scope"] == scope and value["separate_official_object_checker"] is False
+           and value["automatic_retry_allowed"] is False and fixed51_equal(value["limits"], GUARD_LIMITS),
+           "Original limits, declared type scope and no separate checker remain literal")
+    B.need(value["task"] == "root494839-original-guard" + str(generation)
+           and value["checkpoint_root"] == "research/checkpoints/494839-original-guard" + str(generation)
+           and value["activation_path"] == value["checkpoint_root"] + "/ACTIVATE.json"
+           and value["workflow_path"] == ".github/workflows/research-494839-original-guard"
+           + str(generation) + "-once.yml", "Original task/path fields are historical data only")
+    selected = value["build_order"]
+    count = {20: 6, 21: 4, 22: 5, 23: 7}[generation]
+    B.need(type(selected) is list and len(selected) == count
+           and [row["index"] for row in selected] == list(range(count))
+           and [row["new_subject_index"] for row in selected] == list(range(count))
+           and all(type(row["index"]) is int and type(row["new_subject_index"]) is int for row in selected)
+           and len({row["module"] for row in selected}) == count,
+           "Complete ordered planned source domain")
+    B.need(fixed51_equal([row["status"] for row in selected], constraints["planned_statuses"])
+           and fixed51_equal([row["literal_ordered_audits"] for row in selected],
+                             constraints["planned_literal_audits"]),
+           "Original uncompiled/repair statuses and literal audit spelling cannot change")
+    for row in selected:
+        B.need(B.module(row["module"]) and row["relative_source"] == row["module"].replace(".", "/") + ".lean"
+               and row["role"] == "new_guard_source" and row["partition"] == "new_original_proof"
+               and row["evidence_kind"] == "LEAN_THEOREM_AND_DEFINITION_SOURCE"
+               and B.strings(row["imports"]) and B.strings(row["options"])
+               and B.strings(row["audits"]) and B.strings(row["literal_ordered_audits"])
+               and type(row["audit_namespace"]) is str,
+               "Exact planned original source/driver metadata")
+        B.content_pin(row["source"])
+        audit_descriptor(row["public_type_audit"])
+        B.need(integer(row["public_type_count"])
+               and row["public_type_count"] == row["public_type_audit"]["public_type_count"]
+               and fixed51_equal(row["public_type_audit"]["audits"], row["audits"])
+               and fixed51_equal(row["public_type_audit"]["literal_ordered_audits"], row["audits"]),
+               "Exact imported public-type count and ordered labels")
+    counts = value["counts"]
+    B.need(type(counts) is dict and all(integer(number) for number in counts.values())
+           and fixed51_equal(counts, constraints["counts"]),
+           "Every original finite count retains its integer type and exact value")
+    B.need(counts["new_guard_sources"] == counts["source_processes_max"]
+           == counts["imported_type_audits_max"] == count
+           and counts["source_bytes"] == sum(row["source"]["bytes"] for row in selected)
+           and counts["driver_bytes"] == sum(row["public_type_audit"]["source"]["bytes"] for row in selected)
+           and counts["new_public_types"] == sum(row["public_type_count"] for row in selected)
+           and counts["total_source_ordered_axioms"] == sum(len(row["audits"]) for row in selected)
+           and counts["restored_qualified_objects"] == counts["native_qualified_objects"]
+           + counts["external_original_objects"]
+           and counts["restored_object_bytes"] == counts["native_object_bytes"] + counts["external_object_bytes"],
+           "Complete original planned work/provider arithmetic")
+    zero_fields(counts, ("external_new_full_public_type_credit", "dependency_cache_sources",
+                        "bounded_computational_sources", "quarantined_objects",
+                        "quarantined_type_audits", "old_source_or_type_replays"),
+                "Historical preparation cannot grant prior-provider work or full-type credit")
+    expected_audits = {row["module"]: row["public_type_audit"] for row in selected}
+    B.need(fixed51_equal(value["public_type_audits_by_module"], expected_audits),
+           "Complete keyed driver/source correspondence")
+    if generation != 23:
+        B.need(fixed51_equal(value["new_source_public_type_audits"],
+                             [row["public_type_audit"] for row in selected]),
+               "Complete ordered original imported-type descriptor list")
+    else:
+        B.need("new_source_public_type_audits" not in value, "Original Guard23 absent field stays absent")
+    subjects = value["source_reviews"]["subjects"]
+    B.need(type(subjects) is list and len(subjects) == count, "Every original source review stays bound")
+    for row, subject in zip(selected, subjects):
+        B.need(all(fixed51_equal(row[key], subject[key]) for key in
+                   ("module", "source", "author_api", "independent_peer",
+                    "source_authority_binding", "driver_authority")),
+               "Exact source/API/peer/driver review joins")
+    B.need(fixed51_equal(B.identity(fixed51_json(value["runtime"])), constraints["runtime_identity"]),
+           "Whole original runtime metadata identity")
+    if generation in (22, 23):
+        B.need(counts["restored_qualified_objects"] == counts["saved_git_objects"] + counts["first_carrier_objects"]
+               and counts["restored_object_bytes"] == counts["saved_git_object_bytes"]
+               + counts["first_carrier_object_bytes"]
+               and counts["new_external_archive_acquisitions"] == counts["first_carrier_objects"],
+               "Saved carriers and first-copy requirements remain separate")
+    if generation == 22:
+        pool = value["global_pool_accounting"]
+        B.need(all(integer(pool[key]) for key in ("available_current_provider_count", "required_prior_object_count",
+               "omitted_available_current", "historical_qualified_omissions_retained", "omitted_qualified_objects"))
+               and pool["available_current_provider_count"] == 50 and pool["required_prior_object_count"] == 48
+               and pool["omitted_available_current"] == 2 and pool["historical_qualified_omissions_retained"] == 48
+               and pool["omitted_qualified_objects"] == 50 and len(pool["unselected_current_native_objects"]) == 2,
+               "Original omitted Guard21 objects are retained without becoming current inputs")
+    if generation == 23:
+        owner = value["owner_freeze"]
+        B.need(owner["root_rechecks_first_native_ownership_before_activation"] is True
+               and owner["activation_and_endpoints_owner"] == "Root only"
+               and owner["source_status"] == "All seven exact source identities remain uncompiled by this preparation."
+               and all(row["status"] == "FRESH_NEW_SOURCE_UNCOMPILED" for row in selected),
+               "Original conditional ownership remains inert metadata, never a present grant")
+        B.content_pin(owner["saved_bounded_ownership_read"])
+
+
+def fixed99_provider_rows(rows):
+    B.need(type(rows) is list and len(rows) == len({row["module"] for row in rows}),
+           "Unique complete original provider rows")
+    for row in rows:
+        B.need(type(row) is dict and B.module(row["module"]), "Exact original provider module")
+        B.content_pin(row["source"])
+        B.content_pin(row["object"])
+
+
+def fixed99_copy_only_row(row):
+    B.need(row["schema"] == "P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_RECEIPT_V1"
+           and row["status"] == "EXACT_ORIGINAL_QUALIFIED_OBJECT_COPIED_AFTER_FIRST_CARRIER_VERIFICATION"
+           and row["kind"] == "ROOT361_ORIGINAL_NAMED_AUDITS"
+           and row["verification_scope"] == "PUBLIC_THEOREM_AUDITS"
+           and row["proof_claim"] == "EXACT_ORDERED_AUDITED_THEOREMS_ONLY"
+           and B.strings(row["original_named_audits"]),
+           "Original first-copy receipt retains named-theorem scope only")
+    zero_fields(row, ("existing_guard_1_through_21_endpoint_rereads", "imported_type_audit_invocations",
+                     "new_full_public_type_credit", "official_checker_invocations",
+                     "original_full_public_type_credit", "provider_compiler_invocations",
+                     "source_compiler_invocations"), "First-copy metadata is not a current native/checker invocation")
+    B.need(type(row["new_external_archive_acquisitions"]) is int
+           and row["new_external_archive_acquisitions"] == 1 and row["historical_records_unchanged"] is True
+           and row["new_object_cloud_bytes_must_be_emitted"] is True
+           and B.safe_path(row["retained_object_path"]) and B.safe_path(row["retained_source_path"]),
+           "One historical first-copy acquisition does not authorize another")
+    for key in ("exact_original_inner_archive", "exact_original_outer_archive",
+                "original_adoption", "original_receipt"):
+        B.content_pin(row[key])
+
+
+def verify_fixed99_cache(value, binding):
+    constraints = binding["constraints"]
+    generation = constraints["generation"]
+    B.need(type(generation) is int and generation in (19, 20, 21, 22)
+           and value["schema"] == "P196_ORIGINAL_GUARD" + str(generation) + "_FRESH_CACHE_V1",
+           "Exact additional original-cache schema")
+    scalar_fields = {key: child for key, child in value.items() if type(child) in (int, bool, float)}
+    B.need(fixed51_equal(scalar_fields, constraints["scalar_fields"]),
+           "All original cache scalar fields retain exact JSON types")
+    zero_fields(value, ("dependency_compiler_invocations", "restored_provider_compiler_invocations",
+                       "historical_registry_or_ledger_writes", "old_archive_downloads",
+                       "old_original_endpoint_requests", "prior_passed_type_audit_reexecutions",
+                       "quarantined_original_objects_copied", "quarantined_original_proof_recompilations",
+                       "root361_new_full_public_type_audits"),
+                "Historical copy cannot authorize new compilation, endpoint or registry work")
+    B.need(value["rows"] == [] and value["global_prior_qualification_scope_unchanged"] is True,
+           "Historical copied scopes remain unchanged")
+    restored, native, external = value["restored_rows"], value["native_restored_rows"], value["root361_restored_rows"]
+    for rows in (restored, native, external):
+        fixed99_provider_rows(rows)
+    B.need(fixed51_equal([row["module"] for row in restored], constraints["restored_order"])
+           and fixed51_equal([row["module"] for row in native], constraints["native_order"])
+           and fixed51_equal([row["module"] for row in external], constraints["external_order"]),
+           "All original provider list orders are literal, including interleaved histories")
+    by_module = {row["module"]: row for row in native + external}
+    B.need(len(by_module) == len(native) + len(external) == len(restored)
+           and fixed51_equal({row["module"]: row for row in restored}, by_module),
+           "Complete native/external typed partition without reordering the original list")
+    B.need(len(restored) == value["copied_dependency_count"] == value["prior_ready_object_count"]
+           and len(native) == value["native_objects_copied"]
+           and len(external) == value["root361_objects_copied"]
+           and sum(row["object"]["bytes"] for row in restored) == value["required_prior_object_bytes"]
+           and sum(row["object"]["bytes"] for row in native) == constraints["native_object_bytes"]
+           and sum(row["object"]["bytes"] for row in external) == constraints["external_object_bytes"],
+           "Original copied object census and bytes")
+    B.need(fixed51_equal([B.identity(fixed51_json(row)) for row in restored], constraints["restored_row_pins"]),
+           "Every complete original provider qualification and locator stays literal")
+    first_copies = value.get("first_carrier_import_rows", [])
+    first_modules = {row["module"] for row in first_copies}
+    for row in restored:
+        if row["module"] in first_modules:
+            fixed99_copy_only_row(row)
+            continue
+        B.need(row["status"] == "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT"
+               and row["original_qualification_scope_unchanged"] is True,
+               "Copied prior qualification is not a fresh source result")
+        zero_fields(row, ("historical_registry_or_ledger_writes", "imported_type_audit_invocations",
+                         "new_full_public_type_credit", "old_archive_downloads", "original_endpoint_requests",
+                         "provider_compiler_invocations", "source_compiler_invocations"),
+                    "Original prior-provider copy retains zero execution counters")
+        carrier = row["retained_carrier"]
+        B.need(fixed51_equal(B.content_pin(carrier["object"]), B.content_pin(row["object"]))
+               and B.safe_path(carrier["retained_path"]), "Exact prior carrier/object correspondence")
+        B.content_pin(carrier["payload"])
+        if carrier["kind"] == "EXACT_RAW_GIT_OBJECT":
+            B.need(fixed51_equal(B.content_pin(carrier["payload"]), B.content_pin(row["object"])),
+                   "Raw object carrier is byte-identical")
+        else:
+            B.need(carrier["kind"] == "EXACT_ZLIB_ORIGINAL_OBJECT" and carrier["algorithm"] == "zlib",
+                   "Exact recorded compressed carrier format; no decompression is performed")
+            B.content_pin(carrier["carrier_descriptor"])
+        if generation != 19:
+            for stem in ("original_qualification", "original_snapshot"):
+                B.content_pin(row[stem + "_digest"])
+                locator = row[stem + "_locator"]
+                B.content_pin(locator["document"])
+                B.need(type(locator["path"]) is list and locator["path"]
+                       and all(type(x) is str and x or type(x) is int and x >= 0 for x in locator["path"]),
+                       "Exact original digest locator retains typed string/index components")
+        else:
+            B.need(type(row["original_qualification"]) is dict and type(row["original_snapshot"]) is dict,
+                   "Guard19 retains complete original qualification bodies")
+    fresh = value["verified_new_guard_objects"]
+    B.need(type(fresh) is list and len(fresh) == len({row["module"] for row in fresh})
+           and not ({row["module"] for row in fresh} & set(by_module))
+           and fixed51_equal([row["fresh"]["index"] for row in fresh], constraints["fresh_indices"])
+           and all(type(row["fresh"]["index"]) is int for row in fresh),
+           "Only exact successful original positions have recorded fresh objects")
+    projection = []
+    for row in fresh:
+        entry = row["fresh"]
+        B.need(B.module(row["module"]) and entry["origin"] == "ORIGINAL_GUARD" + str(generation) + "_SOURCE_BUILD",
+               "Recorded original fresh-object origin")
+        projection.append({"module": row["module"], "source": B.content_pin(entry["source"]),
+                           "object": B.content_pin(entry["object"]), "index": entry["index"],
+                           "origin": entry["origin"]})
+    B.need(fixed51_equal(projection, constraints["fresh_source_objects"])
+           and sum(row["fresh"]["object"]["bytes"] for row in fresh) == constraints["fresh_object_bytes"],
+           "Exact original source versions and objects; rejected variants cannot substitute")
+    if generation != 19:
+        B.need(value["available_current_provider_count"] == value["copied_dependency_count"]
+               + value["omitted_available_current"]
+               and value["omitted_qualified_objects"] == value["historical_qualified_omissions_retained"]
+               + value["omitted_available_current"], "Original local selection does not erase omitted qualifications")
+    if generation == 22:
+        B.need(len(first_copies) == value["first_carrier_objects_copied"] == 3
+               and len(value["saved_git_restored_rows"]) == value["saved_git_objects_copied"] == 45
+               and fixed51_equal(restored, value["saved_git_restored_rows"] + first_copies)
+               and fixed51_equal(external[-3:], first_copies)
+               and value["root361_saved_objects_copied"] == 21,
+               "Complete saved-object and first-carrier split")
+        counters = value["copy_only_carrier_import_counts"]
+        zero_fields(counters, ("existing_guard_1_through_21_endpoint_rereads", "imported_type_audit_invocations",
+                              "new_full_public_type_credit", "official_checker_invocations",
+                              "provider_compiler_invocations", "refs_written", "source_compiler_invocations"),
+                    "The original carrier import gave no new proof or official-checker credit")
+        B.need(all(type(counters[key]) is int and counters[key] == 3 for key in
+                   ("artifact_metadata_requests", "artifact_redirect_requests", "bounded_public_download_attempts",
+                    "new_external_archive_acquisition_attempts", "new_external_archive_acquisitions",
+                    "providers_installed")), "Exactly three original first-copy acquisitions")
+        B.content_pin(value["copy_only_carrier_import_result"]["pin"])
+    else:
+        B.need("first_carrier_import_rows" not in value, "No first-copy receipt is invented in earlier caches")
+
+
+def verify_fixed99_inverse(value, binding, table):
+    constraints = binding["constraints"]
+    B.need(value["schema"] == "P196_GUARD23_WHOLE_DATA_INVERSE_V1"
+           and value["role"] == constraints["role"] and value["role"] in ("manifest", "selection")
+           and value["coordinate_system"] == "UTF16 offsets in the sequential intermediate text"
+           and value["scope"] == "Complete original Guard22 data retained; one exact whole-region replacement. No source or native execution.",
+           "Exact historical Guard23 data inverse scope")
+    operations = value["operations"]
+    B.need(type(operations) is list and len(operations) == 1 and type(operations[0]) is dict
+           and set(operations[0]) == {"start_utf16", "before", "after"},
+           "Exactly one complete inverse region, with no hidden operation")
+    operation = operations[0]
+    B.need(type(operation["start_utf16"]) is int and operation["start_utf16"] == 0
+           and type(operation["before"]) is str and type(operation["after"]) is str,
+           "Whole-region offset and complete UTF8 before/after texts")
+    before_raw, after_raw = operation["before"].encode("utf-8"), operation["after"].encode("utf-8")
+    before_pin, after_pin = B.content_pin(value["before"]), B.content_pin(value["after"])
+    B.need(len(before_raw) <= MAX_BODY and len(after_raw) <= MAX_BODY
+           and fixed51_equal(before_pin, constraints["before"]) and fixed51_equal(after_pin, constraints["after"])
+           and fixed51_equal(B.identity(before_raw), before_pin)
+           and fixed51_equal(B.identity(after_raw), after_pin),
+           "Complete original before/after identities, including final newlines")
+    old_text = operation["before"].encode("utf-16-le")
+    new_text = operation["after"].encode("utf-16-le")
+    start = operation["start_utf16"] * 2
+    forward = old_text[:start] + new_text + old_text[start + len(old_text):]
+    reverse = new_text[:start] + old_text + new_text[start + len(new_text):]
+    B.need(forward == new_text and reverse == old_text
+           and forward.decode("utf-16-le").encode("utf-8") == after_raw
+           and reverse.decode("utf-16-le").encode("utf-8") == before_raw,
+           "Exact full UTF16 forward and reverse reconstruct both original UTF8 bodies")
+    before, after = json.loads(before_raw), json.loads(after_raw)
+    suffix = "_NATIVE_MANIFEST_V1" if value["role"] == "manifest" else "_EXACT_SELECTION_V1"
+    B.need(before["schema"] == "P196_ORIGINAL_GUARD22" + suffix
+           and after["schema"] == "P196_ORIGINAL_GUARD23" + suffix,
+           "Inverse cannot cross original roles or invent an accepted-source transition")
+    for parsed, pin in ((before, before_pin), (after, after_pin)):
+        child = table[pin["git_blob"]]
+        B.need(fixed51_equal(child["identity"], pin)
+               and fixed51_equal(B.identity(fixed51_json(parsed)), child["canonical_json_identity"]),
+               "Embedded original text joins the separate whole-body binding")
+        verify_fixed99_control(parsed, child)
+
+
+def verify_fixed99_metadata(value, binding, table):
+    B.need(type(value) is dict and value.get("schema") == binding["schema"]
+           and sorted(value) == binding["top_level_keys"]
+           and fixed51_equal(value.get("status", value.get("result_scope")), binding["recorded_status"]),
+           "Exact fixed99 schema, complete key domain and original status")
+    blob = binding["identity"]["git_blob"]
+    if blob in FIXED51_BLOBS[2:]:
+        prior = fixed51_bindings()[blob]
+        B.need(fixed51_equal(binding["identity"], prior["identity"])
+               and fixed51_equal(binding["canonical_json_identity"], prior["canonical_json_identity"]),
+               "Copied Guard19 roles reuse the literal prior body, not a later outcome")
+        verify_fixed51_guard19(value)
+        sources = fixed51_primary_sources(value)
+    elif value["schema"] == "P196_GUARD23_WHOLE_DATA_INVERSE_V1":
+        verify_fixed99_inverse(value, binding, table)
+        sources = fixed99_primary_sources(value)
+    elif value["schema"].endswith("_FRESH_CACHE_V1"):
+        verify_fixed99_cache(value, binding)
+        sources = fixed99_primary_sources(value)
+    else:
+        verify_fixed99_control(value, binding)
+        sources = fixed99_primary_sources(value)
+    complete, incomplete = nested_identities(value)
+    statuses = B.status_fields(value)
+    B.need(complete == binding["complete_nested_identity_fields"] and incomplete == []
+           and binding["incomplete_identity_fields"] == [],
+           "Every complete nested identity remains typed and no missing pin is invented")
+    B.need(fixed51_equal(sources, binding["primary_source_rows"])
+           and fixed51_equal(statuses, binding["status_fields"]),
+           "Complete original source/status projections remain literal")
+    B.need(fixed51_equal(B.identity(fixed51_json(value)), binding["canonical_json_identity"]),
+           "Whole typed JSON including all original qualifiers remains exact")
+    return {"source_identity_rows": sources, "recorded_status_fields": statuses,
+            "complete_nested_identity_fields": complete, "incomplete_identity_fields": [],
+            "historical_qualification": binding["historical_qualification"],
+            "external_payloads_rehashed": False, "source_or_object_execution": False,
+            "current_compilation_claimed": False, "separate_official_object_checker_executed_here": False,
+            "recorded_external_checker_claims_verified_here": False,
+            "native_acceptance": False, "canonical_module_verified": False,
+            "runtime_authority_granted": False, "proof_promotion": False,
+            "native_invocations": 0, "current_official_replay_credit": 0}
+
+
+def inspect_fixed99(name, value, rows, *, root, validator_role=None):
+    original_role = validator_role or name
+    known = type(value) is dict and value.get("schema") in FIXED99_EXCLUSIVE_SCHEMAS
+    if original_role not in FIXED99_ORIGINAL_ROLES and not known:
+        return None
+    scope = "exact fixed99 original JSON and qualified historical metadata; no current verification authority"
+    try:
+        B.need(B.safe_path(original_role) and original_role in FIXED99_ORIGINAL_ROLES,
+               "Exact new original role is required; schema recognition never grants admission")
+        table = fixed99_bindings()
+        binding = table[FIXED99_ORIGINAL_ROLES[original_role]]
+        B.need(original_role in binding["original_roles"], "Original role and complete body must agree")
+        raw = B.read_regular(root, name, binding["identity"]["bytes"])
+        observed = B.identity(raw)
+        B.need(fixed51_equal(observed, binding["identity"]), "Exact fixed99 whole original bytes differ")
+        B.need(fixed51_equal(json.loads(raw), value),
+               "Parsed fixed99 value differs from complete bytes or original JSON types")
+        metadata = verify_fixed99_metadata(value, binding, table)
+        rows.append({"manifest": name, "declared_path": original_role, "resolved_path": name,
+                     "role": "fixed99-original-manifest-byte-custody", "status": "verified",
+                     "expected_sha256": observed["sha256"], "actual_sha256": observed["sha256"],
+                     "expected_git_blob_sha1": observed["git_blob"], "actual_git_blob_sha1": observed["git_blob"],
+                     "expected_bytes": observed["bytes"], "bytes": observed["bytes"],
+                     "current_compilation_claimed": False, "native_acceptance": False})
+        return {"path": name, "original_validator_path": original_role, "schema": scope, "status": "inspected",
+                "original_schema": binding["schema"], "original_manifest_identity": observed,
+                "recorded_manifest_status": binding["recorded_status"], **metadata,
+                "note": "Frozen source plans, copied providers, recorded source/type results and whole data inverses retain their separate original scopes. No cache restore, source execution, object checking or authority operation occurs. Guard23 stays disabled at this original cut. Current canonical compilation, registry, official replay and preservation gates remain mandatory."}
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, UnicodeError, RecursionError) as error:
+        return {"path": name, "original_validator_path": original_role, "schema": scope,
+                "status": "needs-schema-review", "errors": [str(error)], "native_invocations": 0,
+                "proof_promotion": False, "native_acceptance": False, "current_official_replay_credit": 0}
+
+
+# Separate fixed99 FFBA/fixed-five entry. Delete this suffix for the whole Guard predecessor.
+_fixed99_guard_inspect = inspect
+
+
+def inspect(name, value, rows, *, root, validator_role=None):
+    from audit_fixed99_ffba_manifests import inspect as inspect_fixed99_ffba
+    observed = inspect_fixed99_ffba(name, value, rows, root=root, validator_role=validator_role)
+    if observed is not None:
+        return observed
+    return _fixed99_guard_inspect(name, value, rows, root=root, validator_role=validator_role)
