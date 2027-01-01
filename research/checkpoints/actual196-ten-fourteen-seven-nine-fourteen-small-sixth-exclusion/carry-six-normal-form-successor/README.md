@@ -1,0 +1,3 @@
+# Measured carry-six goal normalization
+
+Original d066 failed exactly one omega goal at110 in growing_seventeen_lower_sixth, originalrun53077904153/job164360504226/headaa87c7b107e8f013b18a84db4de0e0eb82252735. The second2cc target was NOT_RUN. Exact successor21e584 adds79B: one change exposes carry q6's defining quotient inside residueNonnegative before the existing omega. All7 theorem headers/3public types25callers/audit/second target unchanged. Current successor is SOURCE_ONLY_UNCOMPILED; distinct narrow amendment review and strict native gates remain pending. No accepted supplier replay or gate change. P196 OPEN.
