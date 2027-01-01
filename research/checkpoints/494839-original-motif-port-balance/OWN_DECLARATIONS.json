@@ -1,0 +1,295 @@
+{
+  "schema": "P196_COMPLETE_OWN_DECLARATIONS_V1",
+  "module": "P196.OriginalMotifPortBalance",
+  "source": {
+    "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+    "bytes": 6315,
+    "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+  },
+  "declarations": [
+    {
+      "name": "nat_sum_append",
+      "private": true,
+      "source_start_utf16": 809,
+      "source_end_utf16": 1074,
+      "full_header": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum",
+      "full_declaration": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]",
+      "index": 0,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.nat_sum_append",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 809,
+      "source_end_byte": 1074,
+      "header_identity": {
+        "git_blob": "f8fb1ba254e25b4038520b20b70da3276d25b235",
+        "bytes": 82,
+        "sha256": "0414b15cbb271dedddafed61efedf7448710de235b83df05d5c673a3282243ca"
+      },
+      "declaration_identity": {
+        "git_blob": "72f8ece4994e01e4500f995bee07c5a25511372d",
+        "bytes": 265,
+        "sha256": "244063b93d6e3d85099903c3caabfee60d7ada0f7541eb9a7c2c03e321b8bf2e"
+      }
+    },
+    {
+      "name": "portDelay",
+      "private": false,
+      "source_start_utf16": 1147,
+      "source_end_utf16": 1227,
+      "full_header": "def portDelay (s : State) : Nat",
+      "full_declaration": "def portDelay (s : State) : Nat :=\n  if s.overflow = 0 then 0 else s.delay.toNat",
+      "index": 1,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.portDelay",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "def",
+      "source_start_byte": 1147,
+      "source_end_byte": 1227,
+      "header_identity": {
+        "git_blob": "93d8bf02647d20af084cb9da24f555b75799a980",
+        "bytes": 31,
+        "sha256": "730d246fb5eb7ac1237196681c72f6bb5dba6afb730c94915e59139845d1b6da"
+      },
+      "declaration_identity": {
+        "git_blob": "a7f52004c634b5d4ef5e37ab30e04546d50524fa",
+        "bytes": 80,
+        "sha256": "d515aa6a07c6c2c8213f9ea27256d0c785e0534bc7fdaa35303a2ad3cbb56307"
+      }
+    },
+    {
+      "name": "transition_mass_balance",
+      "private": false,
+      "source_start_utf16": 1229,
+      "source_end_utf16": 2395,
+      "full_header": "theorem transition_mass_balance {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    emit s q t.high + 10*(t.low+s.high) + portDelay t =\n      2*q+s.low+t.high+portDelay s",
+      "full_declaration": "theorem transition_mass_balance {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    emit s q t.high + 10*(t.low+s.high) + portDelay t =\n      2*q+s.low+t.high+portDelay s := by\n  obtain ⟨_, _, _, hhigh, hnext⟩ := h\n  have hlow : t.low = (q+s.low)/10 := congrArg State.low hnext\n  have hover : t.overflow = s.overflow := congrArg State.overflow hnext\n  have hdelay : t.delay =\n      (if s.overflow = 0 then -1 else Int.ofNat ((q+t.high)%10)) :=\n    congrArg State.delay hnext\n  have hl : (q+s.low)%10+10*t.low = q+s.low := by\n    rw [hlow]\n    exact Nat.mod_add_div (q+s.low) 10\n  have hh : (q+t.high)%10+10*s.high = q+t.high := by\n    rw [← hhigh]\n    exact Nat.mod_add_div (q+t.high) 10\n  by_cases ho : s.overflow = 0\n  · have ht : t.overflow = 0 := hover.trans ho\n    simp only [emit, portDelay, if_pos ho, if_pos ht]\n    omega\n  · have ht : t.overflow ≠ 0 := by\n      intro hz\n      exact ho (hover.symm.trans hz)\n    have hd : t.delay = Int.ofNat ((q+t.high)%10) := by\n      simpa only [if_neg ho] using hdelay\n    have hdn : t.delay.toNat = (q+t.high)%10 := congrArg Int.toNat hd\n    simp only [emit, portDelay, if_neg ho, if_neg ht]\n    rw [hdn]\n    omega",
+      "index": 2,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.transition_mass_balance",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 1229,
+      "source_end_byte": 2405,
+      "header_identity": {
+        "git_blob": "2c77ec1a3550ea697a3f7b84cfd021401ceb1311",
+        "bytes": 175,
+        "sha256": "e82ebde7d081bcf706cda307686939fb85bd987362eb1838ebef46729f9b78a7"
+      },
+      "declaration_identity": {
+        "git_blob": "efea8619e07b06caf020f97bba54eefbdc4440cb",
+        "bytes": 1176,
+        "sha256": "7486e35205e9c120bcfc8a0a8baea5e3fae4be69ac2f0162944245feb6d3811e"
+      }
+    },
+    {
+      "name": "pairPath_mass_balance",
+      "private": false,
+      "source_start_utf16": 2397,
+      "source_end_utf16": 2913,
+      "full_header": "theorem pairPath_mass_balance {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∃ C : Nat,\n      ys.sum+9*C+t.low+s.high+portDelay t =\n        2*xs.sum+s.low+t.high+portDelay s",
+      "full_declaration": "theorem pairPath_mass_balance {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∃ C : Nat,\n      ys.sum+9*C+t.low+s.high+portDelay t =\n        2*xs.sum+s.low+t.high+portDelay s := by\n  induction hp with\n  | nil s =>\n      refine ⟨0, ?_⟩\n      simp only [List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n  | @cons s t u q xs ys he ht ih =>\n      obtain ⟨C, hC⟩ := ih\n      have hstep := transition_mass_balance he\n      refine ⟨t.low+s.high+C, ?_⟩\n      simp only [List.sum_cons]\n      omega",
+      "index": 3,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.pairPath_mass_balance",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 2407,
+      "source_end_byte": 2937,
+      "header_identity": {
+        "git_blob": "49e4a5b497fcc3226d30c9034dc848d9da57d21c",
+        "bytes": 197,
+        "sha256": "aa73f902198a87161fb8dd3a59b393e593dfb4a8f418e3e2da590c91106faa2e"
+      },
+      "declaration_identity": {
+        "git_blob": "22381a728130c346a495f894403bc1c70e9305a7",
+        "bytes": 530,
+        "sha256": "6f4c3edf52480e6f7d4182a111cdf404e099ccd536fbeb1ce9d1950c461ce636"
+      }
+    },
+    {
+      "name": "pairPath_loop_mass_balance",
+      "private": false,
+      "source_start_utf16": 2915,
+      "source_end_utf16": 3122,
+      "full_header": "theorem pairPath_loop_mass_balance {s : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys s) :\n    ∃ C : Nat, ys.sum+9*C = 2*xs.sum",
+      "full_declaration": "theorem pairPath_loop_mass_balance {s : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys s) :\n    ∃ C : Nat, ys.sum+9*C = 2*xs.sum := by\n  obtain ⟨C, hC⟩ := pairPath_mass_balance hp\n  exact ⟨C, by omega⟩",
+      "index": 4,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.pairPath_loop_mass_balance",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 2939,
+      "source_end_byte": 3156,
+      "header_identity": {
+        "git_blob": "1c74eb468258c4b5176e68b8a4eb67c33ada13d8",
+        "bytes": 136,
+        "sha256": "beb6371768ba13ec236f6e6a5a3d5973044c24eb04780708ae88d3d66846a13c"
+      },
+      "declaration_identity": {
+        "git_blob": "81321bccba6d3a2f6303b3a0d0684b870b0c7484",
+        "bytes": 217,
+        "sha256": "2328058375f645afd7c2bbe38491e33a1655b5010c8804a9f928fc98b79ecdf4"
+      }
+    },
+    {
+      "name": "motif_edge_mass_balance",
+      "private": false,
+      "source_start_utf16": 3124,
+      "source_end_utf16": 3492,
+      "full_header": "theorem motif_edge_mass_balance {a b : Frame} (e : MotifEdge a b) :\n    ∃ C : Nat, b.motif.sum+9*C = 2*a.motif.sum",
+      "full_declaration": "theorem motif_edge_mass_balance {a b : Frame} (e : MotifEdge a b) :\n    ∃ C : Nat, b.motif.sum+9*C = 2*a.motif.sum := by\n  obtain ⟨C, hC⟩ := pairPath_loop_mass_balance e.loop\n  have hbridge : (b.motif++e.bridge).sum = (e.bridge++e.outMotif).sum :=\n    congrArg (fun xs : List Nat => xs.sum) e.bridge_layout\n  simp only [nat_sum_append] at hbridge\n  exact ⟨C, by omega⟩",
+      "index": 5,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.motif_edge_mass_balance",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 3158,
+      "source_end_byte": 3536,
+      "header_identity": {
+        "git_blob": "12caab9f05fc5c207f2fc37839e1ce40a06a047a",
+        "bytes": 116,
+        "sha256": "669a308b10af7c07d48f58df93002d2d8be9242ce11b91d98998ad5940d2484e"
+      },
+      "declaration_identity": {
+        "git_blob": "bf4d9ad89ca8a50acda273fdb0a7497ea3714761",
+        "bytes": 378,
+        "sha256": "091a5af1dec472fa2e9c4925896c8041bd13e9a45f8b284dee2b2f08914999b8"
+      }
+    },
+    {
+      "name": "returning_cycle_motif_mass_balance",
+      "private": false,
+      "source_start_utf16": 3494,
+      "source_end_utf16": 4498,
+      "full_header": "theorem returning_cycle_motif_mass_balance\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    ∃ C : Nat, (f 0).motif.sum+9*C = 2^p*(f 0).motif.sum",
+      "full_declaration": "theorem returning_cycle_motif_mass_balance\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    ∃ C : Nat, (f 0).motif.sum+9*C = 2^p*(f 0).motif.sum := by\n  have hAll : ∀ r : Nat, r ≤ p →\n      ∃ C : Nat, (f r).motif.sum+9*C = 2^r*(f 0).motif.sum := by\n    intro r\n    induction r with\n    | zero =>\n        intro hr\n        refine ⟨0, ?_⟩\n        simp only [Nat.pow_zero, Nat.one_mul, Nat.mul_zero, Nat.add_zero]\n    | succ r ih =>\n        intro hr\n        obtain ⟨C, hC⟩ := ih (by omega)\n        obtain ⟨D, hD⟩ := motif_edge_mass_balance (e r (by omega))\n        refine ⟨D+2*C, ?_⟩\n        have hpow : 2^(r+1)*(f 0).motif.sum =\n            2*(2^r*(f 0).motif.sum) := by\n          rw [Nat.pow_succ, Nat.mul_comm (2^r) 2, Nat.mul_assoc]\n        rw [hpow]\n        omega\n  obtain ⟨C, hC⟩ := hAll p (Nat.le_refl _)\n  have hm : (f p).motif.sum = (f 0).motif.sum :=\n    congrArg (fun a : Frame => a.motif.sum) hreturn\n  rw [hm] at hC\n  exact ⟨C, hC⟩",
+      "index": 6,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.returning_cycle_motif_mass_balance",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 3538,
+      "source_end_byte": 4582,
+      "header_identity": {
+        "git_blob": "4bcb9588908eb075fba010ee294af11025e14fa3",
+        "bytes": 216,
+        "sha256": "90e1df1e677627590cf4067b25e04e9a6b0ee13d8ce465f0a0b483f709f072f3"
+      },
+      "declaration_identity": {
+        "git_blob": "7450053a73c842b78ee7e27eecb34b69bd46cc71",
+        "bytes": 1044,
+        "sha256": "0a0e601c6c7b15694f8cf60edc07f4590c25e5cf5753dcc4e9263bc429d6782d"
+      }
+    },
+    {
+      "name": "returning_cycle_motif_mass_congruence",
+      "private": false,
+      "source_start_utf16": 4500,
+      "source_end_utf16": 4797,
+      "full_header": "theorem returning_cycle_motif_mass_congruence\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    (2^p*(f 0).motif.sum)%9 = (f 0).motif.sum%9",
+      "full_declaration": "theorem returning_cycle_motif_mass_congruence\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    (2^p*(f 0).motif.sum)%9 = (f 0).motif.sum%9 := by\n  obtain ⟨C, hC⟩ := returning_cycle_motif_mass_balance p f e hreturn\n  rw [← hC]\n  omega",
+      "index": 7,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.returning_cycle_motif_mass_congruence",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 4584,
+      "source_end_byte": 4893,
+      "header_identity": {
+        "git_blob": "420db90bdb6ad23fdb8e9fa179734b959713c50c",
+        "bytes": 208,
+        "sha256": "6af522b37cfc3dce2ec16ffa087d63e1c00e732dc5d40b40e6884dae49546b0f"
+      },
+      "declaration_identity": {
+        "git_blob": "322cf8a6d40305306ad9bc91c36b33bc804190d7",
+        "bytes": 309,
+        "sha256": "ff23b2a44c92fd098c865e7cf177f5fdee8b0299f0cc2fc5ced0b0755e5931a6"
+      }
+    },
+    {
+      "name": "nonconstant_pair_loop",
+      "private": false,
+      "source_start_utf16": 4951,
+      "source_end_utf16": 5660,
+      "full_header": "theorem nonconstant_pair_loop :\n    ∃ s : State,\n      PairPath s [6,12] [14,4] s ∧\n      ([14,4] : List Nat).sum+9*2 = 2*([6,12] : List Nat).sum ∧\n      (∀ v : Nat, ([6,12] : List Nat) ≠ List.replicate 2 v)",
+      "full_declaration": "theorem nonconstant_pair_loop :\n    ∃ s : State,\n      PairPath s [6,12] [14,4] s ∧\n      ([14,4] : List Nat).sum+9*2 = 2*([6,12] : List Nat).sum ∧\n      (∀ v : Nat, ([6,12] : List Nat) ≠ List.replicate 2 v) := by\n  let s : State := ⟨0, 1, 0, -1, true⟩\n  let t : State := ⟨0, 0, 1, -1, true⟩\n  have h6 : Transition s 6 t := by decide\n  have h12 : Transition t 12 s := by decide\n  have hp : PairPath s [6,12] [14,4] s :=\n    PairPath.cons h6 (PairPath.cons h12 (PairPath.nil s))\n  refine ⟨s, hp, by decide, ?_⟩\n  intro v hv\n  have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) hv\n  have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) hv\n  change (6 : Nat) = v at h0\n  change (12 : Nat) = v at h1\n  omega",
+      "index": 8,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "qualified_name": "P196.OriginalMotifPortBalance.nonconstant_pair_loop",
+      "source": {
+        "git_blob": "6cac8857e98ea86efdc6a043cdb27a39b0771f1c",
+        "bytes": 6315,
+        "sha256": "cb7add4552bb77cbc2cc2f5496a098500f3eeb9a9f79fbe78b70295294ae67e6"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 5047,
+      "source_end_byte": 5778,
+      "header_identity": {
+        "git_blob": "16455bc5dcc4f1ed42040bbfe0df81331ceda1a0",
+        "bytes": 217,
+        "sha256": "77ef9ce00159547cd645cf5bda76276b2a137897eaef0bcfde4d7d026126befe"
+      },
+      "declaration_identity": {
+        "git_blob": "2704db31430d313132cbfbe68218fcbfb07eff03",
+        "bytes": 731,
+        "sha256": "5828e304c2808a6f4c8370bdc587cb7dee1329532b82c3fc6084194ad1c19cb4"
+      }
+    }
+  ],
+  "counts": {
+    "total": 9,
+    "public": 8,
+    "private": 1
+  }
+}
