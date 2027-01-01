@@ -1,0 +1,225 @@
+{
+  "schema": "A17_A16_RESERVED_PATTERN_IDENTIFIER_FINDING_V1",
+  "classification": "PROSPECTIVE_SOURCE_PARSER_DEFECT",
+  "observed_compiler_failure": false,
+  "primaries": [
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Lean/Parser/Basic.lean",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Parser/Basic.lean",
+      "identity": {
+        "bytes": 79935,
+        "sha256": "9d5a01f7b5603c5d1a283c1a3b43ef9144af917d29ce385c3ef18ad216d5b54c",
+        "git_blob": "ad2760c879a4e3c235e041e6c9aa368b80b4c8c0"
+      },
+      "excerpts": [
+        {
+          "offset": 35958,
+          "text": "private def isToken (idStartPos idStopPos : String.Pos) (tk : Option Token) : Bool :=\n  match tk with\n  | none    => false\n  | some tk =>\n     -- if a token is both a symbol and a valid identifier (i.e. a keyword),\n     -- we want it to be recognized as a symbol\n    tk.endPos ≥ idStopPos - idStartPos\n\n\ndef mkTokenAndFixPos (startPos : String.Pos) (tk : Option Token) : ParserFn := fun c s =>\n  match tk with\n  | none    => s.mkErrorAt \"token\" startPos\n  | some tk =>\n    if c.forbiddenTk? == some tk then\n      s.mkErrorAt \"forbidden token\" startPos\n    else\n      let input     := c.input\n      let leading   := mkEmptySubstringAt input startPos\n      let stopPos   := startPos + tk\n      let s         := s.setPos stopPos\n      let s         := whitespace c s\n      let wsStopPos := s.pos\n      let trailing  := { str := input, startPos := stopPos, stopPos := wsStopPos : Substring }\n      let atom      := mkAtom (SourceInfo.original leading startPos trailing stopPos) tk\n      s.pushSyntax atom\n\ndef mkIdResult (startPos : String.Pos) (tk : Option Token) (val : Name) : ParserFn := fun c s =>\n  let stopPos           := s.pos\n  if isToken startPos stopPos tk then\n    mkTokenAndFixPos startPos tk c s\n  else\n    let input           := c.input\n    let rawVal          := { str := input, startPos := startPos, stopPos := stopPos  : Substring }\n    let s               := whitespace c s\n    let trailingStopPos := s.pos\n    let leading         := mkEmptySubstringAt input startPos\n    let trailing        := { str := input, startPos := stopPos, stopPos := trailingStopPos : Substring }\n    let info            := SourceInfo.original leading startPos trailing stopPos\n    let atom            := mkIdent info rawVal val\n    s.pushSyntax atom\n\n"
+        },
+        {
+          "offset": 47603,
+          "text": "def expectTokenFn (k : SyntaxNodeKind) (desc : String) : ParserFn := fun c s =>\n  let s := tokenFn [desc] c s\n  if !s.hasError && !(s.stxStack.back.isOfKind k) then s.mkUnexpectedTokenError desc else s\n\n"
+        },
+        {
+          "offset": 48628,
+          "text": "def identFn : ParserFn := expectTokenFn identKind \"identifier\"\n\ndef identNoAntiquot : Parser := {\n  fn   := identFn\n  info := mkAtomicInfo \"ident\"\n}\n\n"
+        },
+        {
+          "offset": 42392,
+          "text": "def symbolNoAntiquot (sym : String) : Parser :=\n  let sym := sym.trim\n  { info := symbolInfo sym\n    fn   := symbolFn sym }\n\n"
+        }
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Lean/Parser/Syntax.lean",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Parser/Syntax.lean",
+      "identity": {
+        "bytes": 6172,
+        "sha256": "4af962d0c6ce784ac85fa585115a097d5b4ab22a488378ac153733482606a12b",
+        "git_blob": "22fa7e469129c589e402a5bfcc271200b842a36c"
+      },
+      "excerpts": [
+        {
+          "offset": 2272,
+          "text": "def «prefix»   := leading_parser \"prefix\"\ndef «infix»    := leading_parser \"infix\"\ndef «infixl»   := leading_parser \"infixl\"\ndef «infixr»   := leading_parser \"infixr\"\ndef «postfix»  := leading_parser \"postfix\"\ndef mixfixKind := «prefix» <|> «infix» <|> «infixl» <|> «infixr» <|> «postfix»\n@[builtin_command_parser] def «mixfix»   := leading_parser\n  optional docComment >> optional Term.«attributes» >> Term.attrKind >> mixfixKind >>\n  precedence >> optNamedName >> optNamedPrio >> ppSpace >> strLit >> darrow >> termParser\n"
+        }
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/RCases.lean",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/RCases.lean",
+      "identity": {
+        "bytes": 9793,
+        "sha256": "12cc2073845dc2c725342d5ee1bf101531d7698a74c0a6a17cf9acbdb346de1f",
+        "git_blob": "b4c7d33a1445ceacc4fae2fe7b6d3632a15a5d67"
+      },
+      "excerpts": [
+        {
+          "offset": 3357,
+          "text": "declare_syntax_cat rcasesPat\n/-- A medium precedence `rcases` pattern is a list of `rcasesPat` separated by `|` -/\nsyntax rcasesPatMed := sepBy1(rcasesPat, \" | \")\n/-- A low precedence `rcases` pattern is a `rcasesPatMed` optionally followed by `: ty` -/\nsyntax rcasesPatLo := rcasesPatMed (\" : \" term)?\n/-- `x` is a pattern which binds `x` -/\nsyntax (name := rcasesPat.one) ident : rcasesPat\n/-- `_` is a pattern which ignores the value and gives it an inaccessible name -/\nsyntax (name := rcasesPat.ignore) \"_\" : rcasesPat\n/-- `-` is a pattern which removes the value from the context -/\nsyntax (name := rcasesPat.clear) \"-\" : rcasesPat\n/--\nA `@` before a tuple pattern as in `@⟨p1, p2, p3⟩` will bind all arguments in the constructor,\nwhile leaving the `@` off will only use the patterns on the explicit arguments.\n-/\nsyntax (name := rcasesPat.explicit) \"@\" noWs rcasesPat : rcasesPat\n/--\n`⟨pat, ...⟩` is a pattern which matches on a tuple-like constructor\nor multi-argument inductive constructor\n-/\nsyntax (name := rcasesPat.tuple) \"⟨\" rcasesPatLo,* \"⟩\" : rcasesPat\n/-- `(pat)` is a pattern which resets the precedence to low -/\nsyntax (name := rcasesPat.paren) \"(\" rcasesPatLo \")\" : rcasesPat\n\n"
+        },
+        {
+          "offset": 8559,
+          "text": "syntax (name := obtain) \"obtain\" (ppSpace rcasesPatMed)? (\" : \" term)? (\" := \" term,+)? : tactic"
+        }
+      ]
+    }
+  ],
+  "actual_parser_path": [
+    "The obtain syntax accepts rcasesPatMed.",
+    "A tuple element is rcasesPatLo, whose ordinary binding case is rcasesPat.one ident.",
+    "The normal command parser registers the symbol prefix.",
+    "Basic.isToken and mkIdResult select a registered keyword as an atom.",
+    "identFn uses expectTokenFn identKind and rejects the keyword atom; the rcases tuple branch does not use rawIdent."
+  ],
+  "affected": [
+    {
+      "source": {
+        "bytes": 26921,
+        "sha256": "b10be2a0b64039f5e95c82b447b850cd4fb0bcdcdf34c92abc6cb5a9fe25d077",
+        "git_blob": "c23916b2c240b55a5e578f6c5b129bf7601bcc55"
+      },
+      "occurrences": [
+        {
+          "declaration": "actual_relative_nine_carry_block",
+          "utf16_offset": 9809,
+          "line": 230,
+          "token": "prefix",
+          "line_text": "  obtain ⟨j,ordered,inside,odd,prefix,g14,f9,e0,d0,high,balance,successor⟩ :="
+        },
+        {
+          "declaration": "actual_relative_nine_carry_block",
+          "utf16_offset": 10064,
+          "line": 236,
+          "token": "prefix",
+          "line_text": "    obtain ⟨g9,_tail,hBalance⟩ := prefix i lower upper"
+        },
+        {
+          "declaration": "actual_relative_nine_carry_block",
+          "utf16_offset": 10655,
+          "line": 248,
+          "token": "prefix",
+          "line_text": "  exact ⟨given,j,later,bound,odd,prefix,g14,f9,e0,d0,high,balance,"
+        },
+        {
+          "declaration": "actual_relative_zero_return",
+          "utf16_offset": 16767,
+          "line": 394,
+          "token": "prefix",
+          "line_text": "  obtain ⟨j,ordered,weak,prefix,zero,balance,ending⟩ := resolved"
+        },
+        {
+          "declaration": "actual_relative_zero_return",
+          "utf16_offset": 16882,
+          "line": 397,
+          "token": "prefix",
+          "line_text": "    · have conflict := (prefix k before beyond).1"
+        },
+        {
+          "declaration": "actual_relative_zero_return",
+          "utf16_offset": 17952,
+          "line": 427,
+          "token": "prefix",
+          "line_text": "    exact ⟨given,retained,j,ordered,weak,prefix,zero,balance,inside,"
+        }
+      ]
+    },
+    {
+      "source": {
+        "bytes": 29607,
+        "sha256": "a2f583a4e5ab4b034f81ca837370e85c873ec36aae51571e17d11aadd1883db8",
+        "git_blob": "059f598bfe03ea3ab5772d77815e6d8c253c9e84"
+      },
+      "occurrences": [
+        {
+          "declaration": "actual_uniform_relative_nine",
+          "utf16_offset": 11442,
+          "line": 253,
+          "token": "prefix",
+          "line_text": "  obtain ⟨j,sj,jr,_jl,_jh,jn,prefix⟩ :="
+        },
+        {
+          "declaration": "actual_uniform_relative_nine",
+          "utf16_offset": 12198,
+          "line": 271,
+          "token": "prefix",
+          "line_text": "      have gn := prefix (start+n) (by omega) (by omega)"
+        },
+        {
+          "declaration": "actual_uniform_relative_nine",
+          "utf16_offset": 15774,
+          "line": 348,
+          "token": "prefix",
+          "line_text": "    have gn := prefix i si ij"
+        },
+        {
+          "declaration": "actual_six_nine_at_witness",
+          "utf16_offset": 18776,
+          "line": 411,
+          "token": "prefix",
+          "line_text": "  obtain ⟨_lower,_upper,sj,jr,prefix,atTail,atBalance,nonNine,"
+        },
+        {
+          "declaration": "actual_six_nine_at_witness",
+          "utf16_offset": 24002,
+          "line": 533,
+          "token": "prefix",
+          "line_text": "    · obtain ⟨_g9,_f9,_e0,_d0,_tail,bi,equation⟩ := prefix i si earlier"
+        }
+      ]
+    }
+  ],
+  "minimal_repair": "Rename only the bare code-local prefix binding and its references, for example to ninePrefix. Preserve public/private headers, predicate bodies, all mathematical assertions and every original artifact.",
+  "a17_author_reported_successor": {
+    "source": "7ae0f043360e81c642291a2287c603429621edfa",
+    "amendment": "6e9a2f7d699a54c047feebe20f7be771a3046301",
+    "expected_code_tokens": 5,
+    "independent_delta_check": "PENDING_AT_THIS_FINDING"
+  },
+  "a16_prior_peer": {
+    "complete": {
+      "bytes": 289693,
+      "sha256": "a970349c66c5c4472f41220d3e11c34eb35091c33b6c6f91163b3fe8f9754229",
+      "git_blob": "252fa8e7dcf1baec339ccdfaf16fd1fd688b1a48"
+    },
+    "receipt": {
+      "bytes": 9827,
+      "sha256": "fadfedf5f4061cfb2fc487ae1dfefc8daee94cf5ecc8b7dc2aada46c5f383b43",
+      "git_blob": "76eb2cfc5e817d9371c36c76956cb34f2a54c95c"
+    },
+    "initial_report": {
+      "bytes": 92140,
+      "sha256": "7d9c63c4ba9484e94771fbf159ba176c345c54fded87f24f826db008d4915772",
+      "git_blob": "407d517ac671d203187d1dfaffc1d61857d1aec0"
+    },
+    "focused_report": {
+      "bytes": 5174,
+      "sha256": "bc02d6f2e976d03ecbe7de1e35444f234acee815a801e70200bea34d09f81f57",
+      "git_blob": "ffd256935b76182fbb00f13a10464481a258c8f5"
+    },
+    "qualification": "The source-only mathematical/API/DATA history remains immutable. Its parser coverage was insufficient for these six proof-local tokens; lexical clearance is held pending an exact source amendment.",
+    "mathematical_review_repeated": false,
+    "data_comparison_repeated": false
+  },
+  "other_sources": "Root reported obtain-tuple uses in bd116 and52228. This record does not claim exact source-span inspection for those sources; the parser condition is the same if those tokens are bare.",
+  "read_history": {
+    "primary_file_fetches_only": true,
+    "lean_parser_execution": false,
+    "job_log_or_object_acquisition": false
+  },
+  "execution": {
+    "lean": 0,
+    "kernel": 0,
+    "native": 0,
+    "provider": 0,
+    "author_checker": 0,
+    "parent_checker": 0,
+    "ref_mutations": 0
+  }
+}
