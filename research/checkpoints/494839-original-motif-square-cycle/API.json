@@ -1,0 +1,2373 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_SQUARE_CYCLE_COMPLETE_API_V1",
+  "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_API_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifSquareCycle",
+    "namespace": "P196.OriginalMotifSquareCycle",
+    "source": {
+      "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+      "bytes": 10045,
+      "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+    },
+    "driver": {
+      "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+      "bytes": 2935,
+      "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+    },
+    "full_source_utf8": "import P196.OriginalMotifCycleBudget\nimport P196.OriginalMotifSquareSafety\n\n/-!\nCanonical square reduction of a finite returned original motif path.\nOnly the initial motif is supplied as a nonempty square. The existing\nrigid-cycle theorem removes bridges; the external square-loop theorem\npropagates the square and supplies each exact half edge. Canonical halves\nmake repeated frames, including the final wrap, agree literally.\nThe original complete caps and true center are unchanged. Safety is\ntransported only by OriginalMotifSquareSafety, without a monitor proof.\nSOURCE_ONLY_UNCOMPILED. No certificate occurrence is asserted.\n-/\nnamespace P196.OriginalMotifSquareCycle\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifSquare\nopen P196.OriginalMotifSquareSafety\nopen P196.OriginalMotifBaseSafety\nopen P196.OriginalArithmeticGuard.CurrentBadComplement (noBadDFA)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\n/-- A literal, uniquely determined half, independent of any chosen path. -/\ndef canonicalHalf (A : List Nat) : List Nat :=\n  A.take (A.length / 2)\n\ntheorem canonicalHalf_square (A B : List Nat) (h : A = B ++ B) :\n    canonicalHalf A = B := by\n  subst A\n  unfold canonicalHalf\n  have hlen : (B ++ B).length / 2 = B.length := by\n    simp only [List.length_append]\n    omega\n  rw [hlen]\n  exact List.take_left\n\nprivate theorem nonempty_length_pos {A : List Nat} (h : A ≠ []) :\n    0 < A.length := by\n  have hz : A.length ≠ 0 := by\n    intro he\n    exact h (List.length_eq_zero_iff.mp he)\n  omega\n\n/-- Every reached frame has the canonical nonempty square. No compatible\nhalf is assumed at any later frame or at the return endpoint. -/\ntheorem returning_cycle_canonical_square\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif =\n        canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n      canonicalHalf (f j).motif ≠ [] := by\n  revert hj\n  induction j with\n  | zero =>\n    intro hj\n    have hh := canonicalHalf_square (f 0).motif B hB\n    rw [hh]\n    exact ⟨hB, hne⟩\n  | succ j ih =>\n    intro hj\n    have hlt : j < t := by omega\n    have hs := ih (by omega)\n    have hr := returning_cycle_rigid_left t f e hreturn j hlt\n    obtain ⟨X, hX, hloop⟩ :=\n      motif_edge_square_output (e j hlt)\n        (canonicalHalf (f j).motif) hs.2 hs.1 hr.2.1\n    have hlen := edge_motif_length (e j hlt)\n    have hsource := congrArg List.length hs.1\n    have htarget := congrArg List.length hX\n    simp only [List.length_append] at hsource htarget\n    have hpositive := nonempty_length_pos hs.2\n    have hXne : X ≠ [] := by\n      intro hx\n      have hz : X.length = 0 := congrArg List.length hx\n      omega\n    have hh := canonicalHalf_square (f (j+1)).motif X hX\n    change (f (j+1)).motif =\n        canonicalHalf (f (j+1)).motif ++\n          canonicalHalf (f (j+1)).motif ∧\n      canonicalHalf (f (j+1)).motif ≠ []\n    rw [hh]\n    exact ⟨hX, hXne⟩\n\n/-- The exact original caps, center, input/output ports and finish are\nretained while the exponent gain doubles. The target half is canonical,\nrather than a separately supplied existential choice. -/\ntheorem returning_cycle_canonical_half_edge\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t) :\n    ∃ d : MotifEdge\n        (halfFrame (f j) (canonicalHalf (f j).motif))\n        (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n      d.added = 2 * (e j hj).added ∧\n      d.port = (e j hj).port ∧ d.finish = (e j hj).finish := by\n  have hs := returning_cycle_canonical_square t f e hreturn B hne hB\n    j (by omega)\n  have ht := returning_cycle_canonical_square t f e hreturn B hne hB\n    (j+1) (by omega)\n  have hr := returning_cycle_rigid_left t f e hreturn j hj\n  have htarget : (f (j+1)).motif ≠ [] := by\n    intro hz\n    have hlen := congrArg List.length ht.1\n    have hzlen : (f (j+1)).motif.length = 0 := congrArg List.length hz\n    simp only [List.length_append] at hlen\n    have hp := nonempty_length_pos ht.2\n    omega\n  obtain ⟨X, hX, d, hadd, hport, hfinish⟩ :=\n    square_edge_halves (e j hj) (canonicalHalf (f j).motif)\n      hs.2 hs.1 hr.2.1 (hr.2.2.1 htarget)\n  have hh := canonicalHalf_square (f (j+1)).motif X hX\n  subst X\n  exact ⟨d, hadd, hport, hfinish⟩\n\nprivate def castEdgeTarget {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) : MotifEdge a c :=\n  h ▸ d\n\nprivate theorem castEdgeTarget_added {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).added = d.added := by\n  cases h\n  rfl\n\nprivate theorem castEdgeTarget_port {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).port = d.port := by\n  cases h\n  rfl\n\nprivate theorem castEdgeTarget_finish {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).finish = d.finish := by\n  cases h\n  rfl\n\n/-- A single initial square determines a globally consistent reduced\ncertificate on the finite returned path. Safety is required only for the\nORIGINAL finite base words. Full-word equality preserves every original\nentry word, not merely its width, mass, prefix or center. -/\ntheorem returning_cycle_half_certificate\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)) :\n    ∃ C : BaseSafeMotifCertificate t,\n      (∀ j : Fin t, C.frame j =\n        halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n      (∀ j : Fin t, (C.next j).val =\n        if j.val + 1 < t then j.val + 1 else 0) ∧\n      (∀ j : Fin t,\n        (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n        (C.edge j).port = (e j.val j.isLt).port ∧\n        (C.edge j).finish = (e j.val j.isLt).finish) ∧\n      (∀ (j : Fin t) (k : Nat),\n        (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n      (∀ j : Fin t,\n        0 < (C.frame j).motif.length ∧\n        2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n        (C.frame j).motif.length < (f j.val).motif.length) := by\n  classical\n  let g : Nat → Frame := fun j =>\n    halfFrame (f j) (canonicalHalf (f j).motif)\n  let next : Fin t → Fin t := fun j =>\n    if h : j.val + 1 < t then ⟨j.val + 1, h⟩ else ⟨0, ht⟩\n  have hgreturn : g t = g 0 :=\n    congrArg (fun a : Frame => halfFrame a (canonicalHalf a.motif)) hreturn\n  have hnext : ∀ j : Fin t, g (j.val+1) = g (next j).val := by\n    intro j\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h]\n    · have hlast : j.val + 1 = t := by omega\n      simp only [next, dif_neg h]\n      rw [hlast]\n      exact hgreturn\n  have he : ∀ j : Fin t,\n      ∃ d : MotifEdge (g j.val) (g (j.val+1)),\n        d.added = 2 * (e j.val j.isLt).added ∧\n        d.port = (e j.val j.isLt).port ∧\n        d.finish = (e j.val j.isLt).finish := by\n    intro j\n    exact returning_cycle_canonical_half_edge\n      t f e hreturn B hne hB j.val j.isLt\n  let rawEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (j.val+1)) :=\n    fun j => Classical.choose (he j)\n  have hraw : ∀ j : Fin t,\n      (rawEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (rawEdge j).port = (e j.val j.isLt).port ∧\n      (rawEdge j).finish = (e j.val j.isLt).finish :=\n    fun j => Classical.choose_spec (he j)\n  let closedEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (next j).val) :=\n    fun j => castEdgeTarget (hnext j) (rawEdge j)\n  have hclosed : ∀ j : Fin t,\n      (closedEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (closedEdge j).port = (e j.val j.isLt).port ∧\n      (closedEdge j).finish = (e j.val j.isLt).finish := by\n    intro j\n    change (castEdgeTarget (hnext j) (rawEdge j)).added =\n        2 * (e j.val j.isLt).added ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).port = (e j.val j.isLt).port ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).finish = (e j.val j.isLt).finish\n    rw [castEdgeTarget_added, castEdgeTarget_port, castEdgeTarget_finish]\n    exact hraw j\n  let C : BaseSafeMotifCertificate t :=\n    { frame := fun j => g j.val\n      next := next\n      edge := closedEdge\n      safe_base := by\n        intro j\n        have hs := returning_cycle_canonical_square\n          t f e hreturn B hne hB j.val (by omega)\n        exact (half_frame_accepts_iff (f j.val)\n          (canonicalHalf (f j.val).motif) hs.1 0).mpr\n            (hsafe j.val j.isLt) }\n  refine ⟨C, ?_, ?_, ?_, ?_, ?_⟩\n  · intro j\n    rfl\n  · intro j\n    change (next j).val =\n      if j.val + 1 < t then j.val + 1 else 0\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h, if_pos h]\n    · simp only [next, dif_neg h, if_neg h]\n  · intro j\n    exact hclosed j\n  · intro j k\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    exact square_word_reparam (f j.val)\n      (canonicalHalf (f j.val).motif) k hs.1\n  · intro j\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    have hp := nonempty_length_pos hs.2\n    have hlen := congrArg List.length hs.1\n    simp only [List.length_append] at hlen\n    change 0 < (canonicalHalf (f j.val).motif).length ∧\n      2 * (canonicalHalf (f j.val).motif).length =\n        (f j.val).motif.length ∧\n      (canonicalHalf (f j.val).motif).length < (f j.val).motif.length\n    omega\n\n#print axioms P196.OriginalMotifSquareCycle.canonicalHalf_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_half_certificate\n\nend P196.OriginalMotifSquareCycle\n",
+    "full_driver_utf8": "import P196.OriginalMotifSquareCycle\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifSquare\nopen P196.OriginalMotifBaseSafety\nopen P196.OriginalMotifSquareCycle\nopen P196.OriginalArithmeticGuard.CurrentBadComplement (noBadDFA)\n\nset_option autoImplicit false\nset_option Elab.async false\n\n-- Complete imported definition equation and all public theorem types.\nexample : ∀ (A : List Nat),\n    P196.OriginalMotifSquareCycle.canonicalHalf A = A.take (A.length / 2) := by\n  intro A\n  rfl\n\nexample : ∀ (A B : List Nat) (h : A = B ++ B),\n  canonicalHalf A = B :=\n  P196.OriginalMotifSquareCycle.canonicalHalf_square\n\nexample : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t),\n  (f j).motif =\n          canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n        canonicalHalf (f j).motif ≠ [] :=\n  P196.OriginalMotifSquareCycle.returning_cycle_canonical_square\n\nexample : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t),\n  ∃ d : MotifEdge\n          (halfFrame (f j) (canonicalHalf (f j).motif))\n          (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n        d.added = 2 * (e j hj).added ∧\n        d.port = (e j hj).port ∧ d.finish = (e j hj).finish :=\n  P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge\n\nexample : ∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)),\n  ∃ C : BaseSafeMotifCertificate t,\n        (∀ j : Fin t, C.frame j =\n          halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n        (∀ j : Fin t, (C.next j).val =\n          if j.val + 1 < t then j.val + 1 else 0) ∧\n        (∀ j : Fin t,\n          (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n          (C.edge j).port = (e j.val j.isLt).port ∧\n          (C.edge j).finish = (e j.val j.isLt).finish) ∧\n        (∀ (j : Fin t) (k : Nat),\n          (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n        (∀ j : Fin t,\n          0 < (C.frame j).motif.length ∧\n          2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n          (C.frame j).motif.length < (f j.val).motif.length) :=\n  P196.OriginalMotifSquareCycle.returning_cycle_half_certificate\n\n#print axioms P196.OriginalMotifSquareCycle.canonicalHalf_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_half_certificate\n"
+  },
+  "complete_declarations": {
+    "git_blob": "22aa4182e902af007483d40b7bc0fbb0df00a480",
+    "bytes": 22043,
+    "sha256": "b3d78474148bc8c3efd0dff4d483bdd2caad49c827363acc34d696d97dbe152f"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "canonicalHalf",
+      "qualified_name": "P196.OriginalMotifSquareCycle.canonicalHalf",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 1080,
+      "source_end_utf16": 1150,
+      "full_header": "def canonicalHalf (A : List Nat) : List Nat",
+      "full_declaration": "def canonicalHalf (A : List Nat) : List Nat :=\n  A.take (A.length / 2)",
+      "header_identity": {
+        "git_blob": "6dcfe0258d5b3469adf31d8f5f10f2388b477371",
+        "bytes": 43,
+        "sha256": "618f2c986da842a238987d0538734fa2a37dda737fb82863bfe1692c05e7e5b2"
+      },
+      "declaration_identity": {
+        "git_blob": "02709f18b4ab86a40fcfa196d26e3a90c9c5b455",
+        "bytes": 70,
+        "sha256": "b9c7dc40e17d86682e8e35ad7a7d6c9970155ae0d7b07a973bd3942a0e9f01ab"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "canonicalHalf_square",
+      "qualified_name": "P196.OriginalMotifSquareCycle.canonicalHalf_square",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 1152,
+      "source_end_utf16": 1410,
+      "full_header": "theorem canonicalHalf_square (A B : List Nat) (h : A = B ++ B) :\n    canonicalHalf A = B",
+      "full_declaration": "theorem canonicalHalf_square (A B : List Nat) (h : A = B ++ B) :\n    canonicalHalf A = B := by\n  subst A\n  unfold canonicalHalf\n  have hlen : (B ++ B).length / 2 = B.length := by\n    simp only [List.length_append]\n    omega\n  rw [hlen]\n  exact List.take_left",
+      "header_identity": {
+        "git_blob": "cd2ea1b64a620bbc9197c4816cbaf4be5ab5190f",
+        "bytes": 88,
+        "sha256": "b9e6da447dc9d299b3342e3909a7d8f5469218cc63e82cf2ceeae39579f62e86"
+      },
+      "declaration_identity": {
+        "git_blob": "415306e4fed153c941fab127afc10688520ddae7",
+        "bytes": 258,
+        "sha256": "f6bd9abe4e607e2ed6207cb5f8e8dd0b771af735abf9951c008d263691e3672e"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "nonempty_length_pos",
+      "qualified_name": "P196.OriginalMotifSquareCycle.nonempty_length_pos",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 1412,
+      "source_end_utf16": 1596,
+      "full_header": "private theorem nonempty_length_pos {A : List Nat} (h : A ≠ []) :\n    0 < A.length",
+      "full_declaration": "private theorem nonempty_length_pos {A : List Nat} (h : A ≠ []) :\n    0 < A.length := by\n  have hz : A.length ≠ 0 := by\n    intro he\n    exact h (List.length_eq_zero_iff.mp he)\n  omega",
+      "header_identity": {
+        "git_blob": "b70064cee69edd5a7b0b25e9bfca7314c274f3c8",
+        "bytes": 84,
+        "sha256": "f92bbb984203100d0a419345e699856454ad18950cdeaaa170f85e922714552c"
+      },
+      "declaration_identity": {
+        "git_blob": "9fe3dc62e78d38ad6688105c335d2d6a6f2cb9ba",
+        "bytes": 188,
+        "sha256": "79222591f3ea593d2c75078291862e6bb2582138bb64b987aa601170da45f2d6"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "returning_cycle_canonical_square",
+      "qualified_name": "P196.OriginalMotifSquareCycle.returning_cycle_canonical_square",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 1736,
+      "source_end_utf16": 3113,
+      "full_header": "theorem returning_cycle_canonical_square\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif =\n        canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n      canonicalHalf (f j).motif ≠ []",
+      "full_declaration": "theorem returning_cycle_canonical_square\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif =\n        canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n      canonicalHalf (f j).motif ≠ [] := by\n  revert hj\n  induction j with\n  | zero =>\n    intro hj\n    have hh := canonicalHalf_square (f 0).motif B hB\n    rw [hh]\n    exact ⟨hB, hne⟩\n  | succ j ih =>\n    intro hj\n    have hlt : j < t := by omega\n    have hs := ih (by omega)\n    have hr := returning_cycle_rigid_left t f e hreturn j hlt\n    obtain ⟨X, hX, hloop⟩ :=\n      motif_edge_square_output (e j hlt)\n        (canonicalHalf (f j).motif) hs.2 hs.1 hr.2.1\n    have hlen := edge_motif_length (e j hlt)\n    have hsource := congrArg List.length hs.1\n    have htarget := congrArg List.length hX\n    simp only [List.length_append] at hsource htarget\n    have hpositive := nonempty_length_pos hs.2\n    have hXne : X ≠ [] := by\n      intro hx\n      have hz : X.length = 0 := congrArg List.length hx\n      omega\n    have hh := canonicalHalf_square (f (j+1)).motif X hX\n    change (f (j+1)).motif =\n        canonicalHalf (f (j+1)).motif ++\n          canonicalHalf (f (j+1)).motif ∧\n      canonicalHalf (f (j+1)).motif ≠ []\n    rw [hh]\n    exact ⟨hX, hXne⟩",
+      "header_identity": {
+        "git_blob": "a078e028bdd9e31d0ddaeb74a8367b92f45b81ee",
+        "bytes": 376,
+        "sha256": "8d8c88bf81c7e4932372755324273622c8acc2a79060c5bc287ba66342e54452"
+      },
+      "declaration_identity": {
+        "git_blob": "a914d54e54c629245a0d9b95865ab6318521f883",
+        "bytes": 1409,
+        "sha256": "2b61f9e8b52fb40d703369057999fca1c8604010f5651a20f25a56bc0d1b146e"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "returning_cycle_canonical_half_edge",
+      "qualified_name": "P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 3315,
+      "source_end_utf16": 4543,
+      "full_header": "theorem returning_cycle_canonical_half_edge\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t) :\n    ∃ d : MotifEdge\n        (halfFrame (f j) (canonicalHalf (f j).motif))\n        (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n      d.added = 2 * (e j hj).added ∧\n      d.port = (e j hj).port ∧ d.finish = (e j hj).finish",
+      "full_declaration": "theorem returning_cycle_canonical_half_edge\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t) :\n    ∃ d : MotifEdge\n        (halfFrame (f j) (canonicalHalf (f j).motif))\n        (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n      d.added = 2 * (e j hj).added ∧\n      d.port = (e j hj).port ∧ d.finish = (e j hj).finish := by\n  have hs := returning_cycle_canonical_square t f e hreturn B hne hB\n    j (by omega)\n  have ht := returning_cycle_canonical_square t f e hreturn B hne hB\n    (j+1) (by omega)\n  have hr := returning_cycle_rigid_left t f e hreturn j hj\n  have htarget : (f (j+1)).motif ≠ [] := by\n    intro hz\n    have hlen := congrArg List.length ht.1\n    have hzlen : (f (j+1)).motif.length = 0 := congrArg List.length hz\n    simp only [List.length_append] at hlen\n    have hp := nonempty_length_pos ht.2\n    omega\n  obtain ⟨X, hX, d, hadd, hport, hfinish⟩ :=\n    square_edge_halves (e j hj) (canonicalHalf (f j).motif)\n      hs.2 hs.1 hr.2.1 (hr.2.2.1 htarget)\n  have hh := canonicalHalf_square (f (j+1)).motif X hX\n  subst X\n  exact ⟨d, hadd, hport, hfinish⟩",
+      "header_identity": {
+        "git_blob": "948b3c5e8f91036ea639b61d7129dbea1ba4512e",
+        "bytes": 491,
+        "sha256": "5f8e08a0fdd5f21d30ae8d138689fa41fa8604306a840257b959f9ba40d3d4c7"
+      },
+      "declaration_identity": {
+        "git_blob": "a2b2def3f1f36669e2541e355ac4656378d23e9d",
+        "bytes": 1252,
+        "sha256": "38251d524ccfb3feb9ebadaf496c881f92e63821193577784f2765697bb1f740"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "castEdgeTarget",
+      "qualified_name": "P196.OriginalMotifSquareCycle.castEdgeTarget",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 4545,
+      "source_end_utf16": 4650,
+      "full_header": "private def castEdgeTarget {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) : MotifEdge a c",
+      "full_declaration": "private def castEdgeTarget {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) : MotifEdge a c :=\n  h ▸ d",
+      "header_identity": {
+        "git_blob": "84af06187bebc665748eab41aad02a6a113a2b45",
+        "bytes": 94,
+        "sha256": "45365b0c10db48849aaece3cd16b3cbf8321b2d1b6209ca4b82084783940227f"
+      },
+      "declaration_identity": {
+        "git_blob": "f9957e6f8f08e5fd2733f2ffc5cfb2392dea1391",
+        "bytes": 107,
+        "sha256": "020307b5065fc3e2eda1919727744e74a95251d9be03fded8fb8b206b9d0efc8"
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "castEdgeTarget_added",
+      "qualified_name": "P196.OriginalMotifSquareCycle.castEdgeTarget_added",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 4652,
+      "source_end_utf16": 4805,
+      "full_header": "private theorem castEdgeTarget_added {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).added = d.added",
+      "full_declaration": "private theorem castEdgeTarget_added {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).added = d.added := by\n  cases h\n  rfl",
+      "header_identity": {
+        "git_blob": "6a3960314f58a26bce11ea798656e40a1812fc18",
+        "bytes": 131,
+        "sha256": "3dc416caa009feb6d515207461a44d5b6b54b0958ded8ccca99c4b5b119c3ba5"
+      },
+      "declaration_identity": {
+        "git_blob": "643f314b55879d58784501eed99f13119f72b0fa",
+        "bytes": 153,
+        "sha256": "f1054fb2c7fc9b25f9747527e139ccdf3d599e1efe6651fa705cabf883b42a48"
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "castEdgeTarget_port",
+      "qualified_name": "P196.OriginalMotifSquareCycle.castEdgeTarget_port",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 4807,
+      "source_end_utf16": 4957,
+      "full_header": "private theorem castEdgeTarget_port {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).port = d.port",
+      "full_declaration": "private theorem castEdgeTarget_port {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).port = d.port := by\n  cases h\n  rfl",
+      "header_identity": {
+        "git_blob": "10e231ca75f07ae2daee2bcd2562d8e886bfc5ec",
+        "bytes": 128,
+        "sha256": "e228fc815a5ad520ac6932358e40acf8a63b2814a5f7bc886907a51da4e8cbec"
+      },
+      "declaration_identity": {
+        "git_blob": "01f073de1fa4aefad4785b4530e691be4d535cf1",
+        "bytes": 150,
+        "sha256": "7a9517faa06ba2373ef1b92c4c55de64fc674e50830897863c8ffd06b91a4bce"
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "castEdgeTarget_finish",
+      "qualified_name": "P196.OriginalMotifSquareCycle.castEdgeTarget_finish",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 4959,
+      "source_end_utf16": 5115,
+      "full_header": "private theorem castEdgeTarget_finish {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).finish = d.finish",
+      "full_declaration": "private theorem castEdgeTarget_finish {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).finish = d.finish := by\n  cases h\n  rfl",
+      "header_identity": {
+        "git_blob": "8c11a891b58b3b37e29c428de62406386df85501",
+        "bytes": 134,
+        "sha256": "142a55d50e7bf4db1c12d530011622910294dcfdcb66931232b62042e6e2d592"
+      },
+      "declaration_identity": {
+        "git_blob": "17d387188dd73e6a5fccf7042b4cb881ea76db3f",
+        "bytes": 156,
+        "sha256": "c83c0be94a92fe40b7bf6b4dacb8288dd348488bfe75898310a1436c5131326c"
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifSquareCycle",
+      "namespace": "P196.OriginalMotifSquareCycle",
+      "name": "returning_cycle_half_certificate",
+      "qualified_name": "P196.OriginalMotifSquareCycle.returning_cycle_half_certificate",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_start_utf16": 5392,
+      "source_end_utf16": 9548,
+      "full_header": "theorem returning_cycle_half_certificate\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)) :\n    ∃ C : BaseSafeMotifCertificate t,\n      (∀ j : Fin t, C.frame j =\n        halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n      (∀ j : Fin t, (C.next j).val =\n        if j.val + 1 < t then j.val + 1 else 0) ∧\n      (∀ j : Fin t,\n        (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n        (C.edge j).port = (e j.val j.isLt).port ∧\n        (C.edge j).finish = (e j.val j.isLt).finish) ∧\n      (∀ (j : Fin t) (k : Nat),\n        (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n      (∀ j : Fin t,\n        0 < (C.frame j).motif.length ∧\n        2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n        (C.frame j).motif.length < (f j.val).motif.length)",
+      "full_declaration": "theorem returning_cycle_half_certificate\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)) :\n    ∃ C : BaseSafeMotifCertificate t,\n      (∀ j : Fin t, C.frame j =\n        halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n      (∀ j : Fin t, (C.next j).val =\n        if j.val + 1 < t then j.val + 1 else 0) ∧\n      (∀ j : Fin t,\n        (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n        (C.edge j).port = (e j.val j.isLt).port ∧\n        (C.edge j).finish = (e j.val j.isLt).finish) ∧\n      (∀ (j : Fin t) (k : Nat),\n        (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n      (∀ j : Fin t,\n        0 < (C.frame j).motif.length ∧\n        2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n        (C.frame j).motif.length < (f j.val).motif.length) := by\n  classical\n  let g : Nat → Frame := fun j =>\n    halfFrame (f j) (canonicalHalf (f j).motif)\n  let next : Fin t → Fin t := fun j =>\n    if h : j.val + 1 < t then ⟨j.val + 1, h⟩ else ⟨0, ht⟩\n  have hgreturn : g t = g 0 :=\n    congrArg (fun a : Frame => halfFrame a (canonicalHalf a.motif)) hreturn\n  have hnext : ∀ j : Fin t, g (j.val+1) = g (next j).val := by\n    intro j\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h]\n    · have hlast : j.val + 1 = t := by omega\n      simp only [next, dif_neg h]\n      rw [hlast]\n      exact hgreturn\n  have he : ∀ j : Fin t,\n      ∃ d : MotifEdge (g j.val) (g (j.val+1)),\n        d.added = 2 * (e j.val j.isLt).added ∧\n        d.port = (e j.val j.isLt).port ∧\n        d.finish = (e j.val j.isLt).finish := by\n    intro j\n    exact returning_cycle_canonical_half_edge\n      t f e hreturn B hne hB j.val j.isLt\n  let rawEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (j.val+1)) :=\n    fun j => Classical.choose (he j)\n  have hraw : ∀ j : Fin t,\n      (rawEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (rawEdge j).port = (e j.val j.isLt).port ∧\n      (rawEdge j).finish = (e j.val j.isLt).finish :=\n    fun j => Classical.choose_spec (he j)\n  let closedEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (next j).val) :=\n    fun j => castEdgeTarget (hnext j) (rawEdge j)\n  have hclosed : ∀ j : Fin t,\n      (closedEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (closedEdge j).port = (e j.val j.isLt).port ∧\n      (closedEdge j).finish = (e j.val j.isLt).finish := by\n    intro j\n    change (castEdgeTarget (hnext j) (rawEdge j)).added =\n        2 * (e j.val j.isLt).added ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).port = (e j.val j.isLt).port ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).finish = (e j.val j.isLt).finish\n    rw [castEdgeTarget_added, castEdgeTarget_port, castEdgeTarget_finish]\n    exact hraw j\n  let C : BaseSafeMotifCertificate t :=\n    { frame := fun j => g j.val\n      next := next\n      edge := closedEdge\n      safe_base := by\n        intro j\n        have hs := returning_cycle_canonical_square\n          t f e hreturn B hne hB j.val (by omega)\n        exact (half_frame_accepts_iff (f j.val)\n          (canonicalHalf (f j.val).motif) hs.1 0).mpr\n            (hsafe j.val j.isLt) }\n  refine ⟨C, ?_, ?_, ?_, ?_, ?_⟩\n  · intro j\n    rfl\n  · intro j\n    change (next j).val =\n      if j.val + 1 < t then j.val + 1 else 0\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h, if_pos h]\n    · simp only [next, dif_neg h, if_neg h]\n  · intro j\n    exact hclosed j\n  · intro j k\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    exact square_word_reparam (f j.val)\n      (canonicalHalf (f j.val).motif) k hs.1\n  · intro j\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    have hp := nonempty_length_pos hs.2\n    have hlen := congrArg List.length hs.1\n    simp only [List.length_append] at hlen\n    change 0 < (canonicalHalf (f j.val).motif).length ∧\n      2 * (canonicalHalf (f j.val).motif).length =\n        (f j.val).motif.length ∧\n      (canonicalHalf (f j.val).motif).length < (f j.val).motif.length\n    omega",
+      "header_identity": {
+        "git_blob": "0dac0afda2f412ff468e44bab7d79c102383ddf7",
+        "bytes": 997,
+        "sha256": "44fd292fce95bc92098d322210cf701c53cad2e5d0ca1d3516a5a21570eae776"
+      },
+      "declaration_identity": {
+        "git_blob": "0e51c2bae7d246effae068a1598af7f0906a4692",
+        "bytes": 4255,
+        "sha256": "2f083525602943166bdb5498572beda15a47c1b1ecdbb0d9f1aee6c98925d317"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "canonicalHalf",
+      "qualified_name": "P196.OriginalMotifSquareCycle.canonicalHalf",
+      "kind": "def",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_declaration_start_utf16": 1080,
+      "source_declaration_end_utf16": 1150,
+      "complete_source_type": "def canonicalHalf (A : List Nat) : List Nat",
+      "full_header": "def canonicalHalf (A : List Nat) : List Nat",
+      "full_declaration": "def canonicalHalf (A : List Nat) : List Nat :=\n  A.take (A.length / 2)",
+      "header_identity": {
+        "git_blob": "6dcfe0258d5b3469adf31d8f5f10f2388b477371",
+        "bytes": 43,
+        "sha256": "618f2c986da842a238987d0538734fa2a37dda737fb82863bfe1692c05e7e5b2"
+      },
+      "declaration_identity": {
+        "git_blob": "02709f18b4ab86a40fcfa196d26e3a90c9c5b455",
+        "bytes": 70,
+        "sha256": "b9c7dc40e17d86682e8e35ad7a7d6c9970155ae0d7b07a973bd3942a0e9f01ab"
+      },
+      "driver": {
+        "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+        "bytes": 2935,
+        "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+      },
+      "driver_example_start_utf16": 369,
+      "driver_example_end_utf16": 492,
+      "complete_imported_type": "example : ∀ (A : List Nat),\n    P196.OriginalMotifSquareCycle.canonicalHalf A = A.take (A.length / 2)",
+      "full_imported_example": "example : ∀ (A : List Nat),\n    P196.OriginalMotifSquareCycle.canonicalHalf A = A.take (A.length / 2) := by\n  intro A\n  rfl",
+      "example_identity": {
+        "git_blob": "8010ea37217d3d69386b842da6f30e6abbdb586e",
+        "bytes": 125,
+        "sha256": "bdf23cf3688c4c18aca656f8e07b8fe03387755d65bfec560c5123d091fc7d12"
+      },
+      "axiom_audit": null,
+      "qualification": "Full imported defining equation, including the canonical take and exact half length."
+    },
+    {
+      "index": 1,
+      "name": "canonicalHalf_square",
+      "qualified_name": "P196.OriginalMotifSquareCycle.canonicalHalf_square",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_declaration_start_utf16": 1152,
+      "source_declaration_end_utf16": 1410,
+      "complete_source_type": "theorem canonicalHalf_square (A B : List Nat) (h : A = B ++ B) :\n    canonicalHalf A = B",
+      "full_header": "theorem canonicalHalf_square (A B : List Nat) (h : A = B ++ B) :\n    canonicalHalf A = B",
+      "full_declaration": "theorem canonicalHalf_square (A B : List Nat) (h : A = B ++ B) :\n    canonicalHalf A = B := by\n  subst A\n  unfold canonicalHalf\n  have hlen : (B ++ B).length / 2 = B.length := by\n    simp only [List.length_append]\n    omega\n  rw [hlen]\n  exact List.take_left",
+      "header_identity": {
+        "git_blob": "cd2ea1b64a620bbc9197c4816cbaf4be5ab5190f",
+        "bytes": 88,
+        "sha256": "b9e6da447dc9d299b3342e3909a7d8f5469218cc63e82cf2ceeae39579f62e86"
+      },
+      "declaration_identity": {
+        "git_blob": "415306e4fed153c941fab127afc10688520ddae7",
+        "bytes": 258,
+        "sha256": "f6bd9abe4e607e2ed6207cb5f8e8dd0b771af735abf9951c008d263691e3672e"
+      },
+      "driver": {
+        "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+        "bytes": 2935,
+        "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+      },
+      "driver_example_start_utf16": 494,
+      "driver_example_end_utf16": 618,
+      "complete_imported_type": "example : ∀ (A B : List Nat) (h : A = B ++ B),\n  canonicalHalf A = B",
+      "full_imported_example": "example : ∀ (A B : List Nat) (h : A = B ++ B),\n  canonicalHalf A = B :=\n  P196.OriginalMotifSquareCycle.canonicalHalf_square",
+      "example_identity": {
+        "git_blob": "f14d5db7d9b952978067616973a694b353c2c003",
+        "bytes": 126,
+        "sha256": "5846b8dc4b531c11c1eb6ee0b504a30b59263d1f2a35a833aa7f9a99cbc34498"
+      },
+      "axiom_audit": "P196.OriginalMotifSquareCycle.canonicalHalf_square",
+      "qualification": "Complete quantified original theorem type with its bare fully-qualified theorem RHS."
+    },
+    {
+      "index": 2,
+      "name": "returning_cycle_canonical_square",
+      "qualified_name": "P196.OriginalMotifSquareCycle.returning_cycle_canonical_square",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_declaration_start_utf16": 1736,
+      "source_declaration_end_utf16": 3113,
+      "complete_source_type": "theorem returning_cycle_canonical_square\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif =\n        canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n      canonicalHalf (f j).motif ≠ []",
+      "full_header": "theorem returning_cycle_canonical_square\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif =\n        canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n      canonicalHalf (f j).motif ≠ []",
+      "full_declaration": "theorem returning_cycle_canonical_square\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif =\n        canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n      canonicalHalf (f j).motif ≠ [] := by\n  revert hj\n  induction j with\n  | zero =>\n    intro hj\n    have hh := canonicalHalf_square (f 0).motif B hB\n    rw [hh]\n    exact ⟨hB, hne⟩\n  | succ j ih =>\n    intro hj\n    have hlt : j < t := by omega\n    have hs := ih (by omega)\n    have hr := returning_cycle_rigid_left t f e hreturn j hlt\n    obtain ⟨X, hX, hloop⟩ :=\n      motif_edge_square_output (e j hlt)\n        (canonicalHalf (f j).motif) hs.2 hs.1 hr.2.1\n    have hlen := edge_motif_length (e j hlt)\n    have hsource := congrArg List.length hs.1\n    have htarget := congrArg List.length hX\n    simp only [List.length_append] at hsource htarget\n    have hpositive := nonempty_length_pos hs.2\n    have hXne : X ≠ [] := by\n      intro hx\n      have hz : X.length = 0 := congrArg List.length hx\n      omega\n    have hh := canonicalHalf_square (f (j+1)).motif X hX\n    change (f (j+1)).motif =\n        canonicalHalf (f (j+1)).motif ++\n          canonicalHalf (f (j+1)).motif ∧\n      canonicalHalf (f (j+1)).motif ≠ []\n    rw [hh]\n    exact ⟨hX, hXne⟩",
+      "header_identity": {
+        "git_blob": "a078e028bdd9e31d0ddaeb74a8367b92f45b81ee",
+        "bytes": 376,
+        "sha256": "8d8c88bf81c7e4932372755324273622c8acc2a79060c5bc287ba66342e54452"
+      },
+      "declaration_identity": {
+        "git_blob": "a914d54e54c629245a0d9b95865ab6318521f883",
+        "bytes": 1409,
+        "sha256": "2b61f9e8b52fb40d703369057999fca1c8604010f5651a20f25a56bc0d1b146e"
+      },
+      "driver": {
+        "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+        "bytes": 2935,
+        "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+      },
+      "driver_example_start_utf16": 620,
+      "driver_example_end_utf16": 1018,
+      "complete_imported_type": "example : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t),\n  (f j).motif =\n          canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n        canonicalHalf (f j).motif ≠ []",
+      "full_imported_example": "example : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t),\n  (f j).motif =\n          canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n        canonicalHalf (f j).motif ≠ [] :=\n  P196.OriginalMotifSquareCycle.returning_cycle_canonical_square",
+      "example_identity": {
+        "git_blob": "32a330c227669227a7c173b495975b4cbff7ddbe",
+        "bytes": 414,
+        "sha256": "e664cf76a8a4a1fce91aa3245dc379524b81ece123a01537a3e27a6d5fc7dfa9"
+      },
+      "axiom_audit": "P196.OriginalMotifSquareCycle.returning_cycle_canonical_square",
+      "qualification": "Complete quantified original theorem type with its bare fully-qualified theorem RHS."
+    },
+    {
+      "index": 3,
+      "name": "returning_cycle_canonical_half_edge",
+      "qualified_name": "P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_declaration_start_utf16": 3315,
+      "source_declaration_end_utf16": 4543,
+      "complete_source_type": "theorem returning_cycle_canonical_half_edge\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t) :\n    ∃ d : MotifEdge\n        (halfFrame (f j) (canonicalHalf (f j).motif))\n        (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n      d.added = 2 * (e j hj).added ∧\n      d.port = (e j hj).port ∧ d.finish = (e j hj).finish",
+      "full_header": "theorem returning_cycle_canonical_half_edge\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t) :\n    ∃ d : MotifEdge\n        (halfFrame (f j) (canonicalHalf (f j).motif))\n        (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n      d.added = 2 * (e j hj).added ∧\n      d.port = (e j hj).port ∧ d.finish = (e j hj).finish",
+      "full_declaration": "theorem returning_cycle_canonical_half_edge\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t) :\n    ∃ d : MotifEdge\n        (halfFrame (f j) (canonicalHalf (f j).motif))\n        (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n      d.added = 2 * (e j hj).added ∧\n      d.port = (e j hj).port ∧ d.finish = (e j hj).finish := by\n  have hs := returning_cycle_canonical_square t f e hreturn B hne hB\n    j (by omega)\n  have ht := returning_cycle_canonical_square t f e hreturn B hne hB\n    (j+1) (by omega)\n  have hr := returning_cycle_rigid_left t f e hreturn j hj\n  have htarget : (f (j+1)).motif ≠ [] := by\n    intro hz\n    have hlen := congrArg List.length ht.1\n    have hzlen : (f (j+1)).motif.length = 0 := congrArg List.length hz\n    simp only [List.length_append] at hlen\n    have hp := nonempty_length_pos ht.2\n    omega\n  obtain ⟨X, hX, d, hadd, hport, hfinish⟩ :=\n    square_edge_halves (e j hj) (canonicalHalf (f j).motif)\n      hs.2 hs.1 hr.2.1 (hr.2.2.1 htarget)\n  have hh := canonicalHalf_square (f (j+1)).motif X hX\n  subst X\n  exact ⟨d, hadd, hport, hfinish⟩",
+      "header_identity": {
+        "git_blob": "948b3c5e8f91036ea639b61d7129dbea1ba4512e",
+        "bytes": 491,
+        "sha256": "5f8e08a0fdd5f21d30ae8d138689fa41fa8604306a840257b959f9ba40d3d4c7"
+      },
+      "declaration_identity": {
+        "git_blob": "a2b2def3f1f36669e2541e355ac4656378d23e9d",
+        "bytes": 1252,
+        "sha256": "38251d524ccfb3feb9ebadaf496c881f92e63821193577784f2765697bb1f740"
+      },
+      "driver": {
+        "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+        "bytes": 2935,
+        "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+      },
+      "driver_example_start_utf16": 1020,
+      "driver_example_end_utf16": 1537,
+      "complete_imported_type": "example : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t),\n  ∃ d : MotifEdge\n          (halfFrame (f j) (canonicalHalf (f j).motif))\n          (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n        d.added = 2 * (e j hj).added ∧\n        d.port = (e j hj).port ∧ d.finish = (e j hj).finish",
+      "full_imported_example": "example : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t),\n  ∃ d : MotifEdge\n          (halfFrame (f j) (canonicalHalf (f j).motif))\n          (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n        d.added = 2 * (e j hj).added ∧\n        d.port = (e j hj).port ∧ d.finish = (e j hj).finish :=\n  P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge",
+      "example_identity": {
+        "git_blob": "8f31a30de318dbd0cc3c079f92013d9624479129",
+        "bytes": 533,
+        "sha256": "5a16029b29b804710be870e9e21d5ecb24b9b4298959ea2398363058dab88ba3"
+      },
+      "axiom_audit": "P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge",
+      "qualification": "Complete quantified original theorem type with its bare fully-qualified theorem RHS."
+    },
+    {
+      "index": 4,
+      "name": "returning_cycle_half_certificate",
+      "qualified_name": "P196.OriginalMotifSquareCycle.returning_cycle_half_certificate",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "source_declaration_start_utf16": 5392,
+      "source_declaration_end_utf16": 9548,
+      "complete_source_type": "theorem returning_cycle_half_certificate\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)) :\n    ∃ C : BaseSafeMotifCertificate t,\n      (∀ j : Fin t, C.frame j =\n        halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n      (∀ j : Fin t, (C.next j).val =\n        if j.val + 1 < t then j.val + 1 else 0) ∧\n      (∀ j : Fin t,\n        (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n        (C.edge j).port = (e j.val j.isLt).port ∧\n        (C.edge j).finish = (e j.val j.isLt).finish) ∧\n      (∀ (j : Fin t) (k : Nat),\n        (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n      (∀ j : Fin t,\n        0 < (C.frame j).motif.length ∧\n        2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n        (C.frame j).motif.length < (f j.val).motif.length)",
+      "full_header": "theorem returning_cycle_half_certificate\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)) :\n    ∃ C : BaseSafeMotifCertificate t,\n      (∀ j : Fin t, C.frame j =\n        halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n      (∀ j : Fin t, (C.next j).val =\n        if j.val + 1 < t then j.val + 1 else 0) ∧\n      (∀ j : Fin t,\n        (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n        (C.edge j).port = (e j.val j.isLt).port ∧\n        (C.edge j).finish = (e j.val j.isLt).finish) ∧\n      (∀ (j : Fin t) (k : Nat),\n        (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n      (∀ j : Fin t,\n        0 < (C.frame j).motif.length ∧\n        2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n        (C.frame j).motif.length < (f j.val).motif.length)",
+      "full_declaration": "theorem returning_cycle_half_certificate\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)) :\n    ∃ C : BaseSafeMotifCertificate t,\n      (∀ j : Fin t, C.frame j =\n        halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n      (∀ j : Fin t, (C.next j).val =\n        if j.val + 1 < t then j.val + 1 else 0) ∧\n      (∀ j : Fin t,\n        (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n        (C.edge j).port = (e j.val j.isLt).port ∧\n        (C.edge j).finish = (e j.val j.isLt).finish) ∧\n      (∀ (j : Fin t) (k : Nat),\n        (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n      (∀ j : Fin t,\n        0 < (C.frame j).motif.length ∧\n        2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n        (C.frame j).motif.length < (f j.val).motif.length) := by\n  classical\n  let g : Nat → Frame := fun j =>\n    halfFrame (f j) (canonicalHalf (f j).motif)\n  let next : Fin t → Fin t := fun j =>\n    if h : j.val + 1 < t then ⟨j.val + 1, h⟩ else ⟨0, ht⟩\n  have hgreturn : g t = g 0 :=\n    congrArg (fun a : Frame => halfFrame a (canonicalHalf a.motif)) hreturn\n  have hnext : ∀ j : Fin t, g (j.val+1) = g (next j).val := by\n    intro j\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h]\n    · have hlast : j.val + 1 = t := by omega\n      simp only [next, dif_neg h]\n      rw [hlast]\n      exact hgreturn\n  have he : ∀ j : Fin t,\n      ∃ d : MotifEdge (g j.val) (g (j.val+1)),\n        d.added = 2 * (e j.val j.isLt).added ∧\n        d.port = (e j.val j.isLt).port ∧\n        d.finish = (e j.val j.isLt).finish := by\n    intro j\n    exact returning_cycle_canonical_half_edge\n      t f e hreturn B hne hB j.val j.isLt\n  let rawEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (j.val+1)) :=\n    fun j => Classical.choose (he j)\n  have hraw : ∀ j : Fin t,\n      (rawEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (rawEdge j).port = (e j.val j.isLt).port ∧\n      (rawEdge j).finish = (e j.val j.isLt).finish :=\n    fun j => Classical.choose_spec (he j)\n  let closedEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (next j).val) :=\n    fun j => castEdgeTarget (hnext j) (rawEdge j)\n  have hclosed : ∀ j : Fin t,\n      (closedEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (closedEdge j).port = (e j.val j.isLt).port ∧\n      (closedEdge j).finish = (e j.val j.isLt).finish := by\n    intro j\n    change (castEdgeTarget (hnext j) (rawEdge j)).added =\n        2 * (e j.val j.isLt).added ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).port = (e j.val j.isLt).port ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).finish = (e j.val j.isLt).finish\n    rw [castEdgeTarget_added, castEdgeTarget_port, castEdgeTarget_finish]\n    exact hraw j\n  let C : BaseSafeMotifCertificate t :=\n    { frame := fun j => g j.val\n      next := next\n      edge := closedEdge\n      safe_base := by\n        intro j\n        have hs := returning_cycle_canonical_square\n          t f e hreturn B hne hB j.val (by omega)\n        exact (half_frame_accepts_iff (f j.val)\n          (canonicalHalf (f j.val).motif) hs.1 0).mpr\n            (hsafe j.val j.isLt) }\n  refine ⟨C, ?_, ?_, ?_, ?_, ?_⟩\n  · intro j\n    rfl\n  · intro j\n    change (next j).val =\n      if j.val + 1 < t then j.val + 1 else 0\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h, if_pos h]\n    · simp only [next, dif_neg h, if_neg h]\n  · intro j\n    exact hclosed j\n  · intro j k\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    exact square_word_reparam (f j.val)\n      (canonicalHalf (f j.val).motif) k hs.1\n  · intro j\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    have hp := nonempty_length_pos hs.2\n    have hlen := congrArg List.length hs.1\n    simp only [List.length_append] at hlen\n    change 0 < (canonicalHalf (f j.val).motif).length ∧\n      2 * (canonicalHalf (f j.val).motif).length =\n        (f j.val).motif.length ∧\n      (canonicalHalf (f j.val).motif).length < (f j.val).motif.length\n    omega",
+      "header_identity": {
+        "git_blob": "0dac0afda2f412ff468e44bab7d79c102383ddf7",
+        "bytes": 997,
+        "sha256": "44fd292fce95bc92098d322210cf701c53cad2e5d0ca1d3516a5a21570eae776"
+      },
+      "declaration_identity": {
+        "git_blob": "0e51c2bae7d246effae068a1598af7f0906a4692",
+        "bytes": 4255,
+        "sha256": "2f083525602943166bdb5498572beda15a47c1b1ecdbb0d9f1aee6c98925d317"
+      },
+      "driver": {
+        "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+        "bytes": 2935,
+        "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+      },
+      "driver_example_start_utf16": 1539,
+      "driver_example_end_utf16": 2556,
+      "complete_imported_type": "example : ∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)),\n  ∃ C : BaseSafeMotifCertificate t,\n        (∀ j : Fin t, C.frame j =\n          halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n        (∀ j : Fin t, (C.next j).val =\n          if j.val + 1 < t then j.val + 1 else 0) ∧\n        (∀ j : Fin t,\n          (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n          (C.edge j).port = (e j.val j.isLt).port ∧\n          (C.edge j).finish = (e j.val j.isLt).finish) ∧\n        (∀ (j : Fin t) (k : Nat),\n          (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n        (∀ j : Fin t,\n          0 < (C.frame j).motif.length ∧\n          2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n          (C.frame j).motif.length < (f j.val).motif.length)",
+      "full_imported_example": "example : ∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)),\n  ∃ C : BaseSafeMotifCertificate t,\n        (∀ j : Fin t, C.frame j =\n          halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n        (∀ j : Fin t, (C.next j).val =\n          if j.val + 1 < t then j.val + 1 else 0) ∧\n        (∀ j : Fin t,\n          (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n          (C.edge j).port = (e j.val j.isLt).port ∧\n          (C.edge j).finish = (e j.val j.isLt).finish) ∧\n        (∀ (j : Fin t) (k : Nat),\n          (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n        (∀ j : Fin t,\n          0 < (C.frame j).motif.length ∧\n          2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n          (C.frame j).motif.length < (f j.val).motif.length) :=\n  P196.OriginalMotifSquareCycle.returning_cycle_half_certificate",
+      "example_identity": {
+        "git_blob": "2bd5999d8b6fd20a539d4515d2f664cbf38feb40",
+        "bytes": 1059,
+        "sha256": "98f6430f34425d1e798c41b5b5393c6a0bfdfe3143894a80ebe3d9ff77cd6b5d"
+      },
+      "axiom_audit": "P196.OriginalMotifSquareCycle.returning_cycle_half_certificate",
+      "qualification": "Complete quantified original theorem type with its bare fully-qualified theorem RHS."
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "3836c5cfde3802a7e0bdba2805e01dba51538ba8",
+    "bytes": 28421,
+    "sha256": "7a08cca9c05b43d5087839274862e24900e6d7831d986712593aad445850f47a"
+  },
+  "complete_public_type_driver": {
+    "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+    "bytes": 2935,
+    "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifSquareCycle.canonicalHalf_square",
+    "P196.OriginalMotifSquareCycle.returning_cycle_canonical_square",
+    "P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge",
+    "P196.OriginalMotifSquareCycle.returning_cycle_half_certificate"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifSquareCycle.canonicalHalf_square",
+    "#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_square",
+    "#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge",
+    "#print axioms P196.OriginalMotifSquareCycle.returning_cycle_half_certificate"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+      "bytes": 158672,
+      "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+    },
+    "path": [
+      "contracts"
+    ],
+    "count": 32,
+    "whole_source_path": [
+      "whole_suppliers"
+    ],
+    "whole_sources": 9
+  },
+  "direct_defining_contracts": [
+    {
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        0
+      ],
+      "full_header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length",
+      "header_identity": {
+        "git_blob": "a45eb66f222e0fa966b8be81004751a1db991f63",
+        "bytes": 97,
+        "sha256": "c98de08769488c22f1a1c932f9dd5c62e0eab8c688c3028fe7284df6678be5c9"
+      },
+      "declaration_identity": {
+        "git_blob": "603cae1226788939229df786fbf364f8c827462c",
+        "bytes": 230,
+        "sha256": "36b239f15039f3be44e49028445ea175fc0d61bd5c811a00f4df80710c982adb"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifCycleBudget",
+        "source": {
+          "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+          "bytes": 6155,
+          "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 421912,
+          "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+          "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            118
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        1
+      ],
+      "full_header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right",
+      "header_identity": {
+        "git_blob": "19debee43d07060c42ed2f7808df3dcc619d9abb",
+        "bytes": 522,
+        "sha256": "bb0b86f840b05af679a6e980829a4379c46e969226ea4233d2ce980918005a57"
+      },
+      "declaration_identity": {
+        "git_blob": "f90b3afc8e01a35b4993946e217ab0e9d6f492a7",
+        "bytes": 2087,
+        "sha256": "fa6284e61b0b2a9fcda69b0cb0f5ae42a4e2d5c1ad57c195ecff56612d5f6918"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifCycleBudget",
+        "source": {
+          "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+          "bytes": 6155,
+          "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 421912,
+          "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+          "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            118
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquare.two_block_return",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        2
+      ],
+      "full_header": "theorem two_block_return {B X Y : List Nat} {s t : State}\n    (hne : B ≠ []) (h1 : PairPath s B X t) (h2 : PairPath t B Y s) :\n    s = t ∧ X = Y",
+      "header_identity": {
+        "git_blob": "dd6c4f66a4240cefdaa32471de0c02a3e1666e49",
+        "bytes": 148,
+        "sha256": "af6b8b581f0720f2bab0ca32ac15f1d5ab3e117c938b5d490b05e33a369d006f"
+      },
+      "declaration_identity": {
+        "git_blob": "23d3dc0280b2af27eea188fcc936ad4088036ef2",
+        "bytes": 2362,
+        "sha256": "72928005d89dfc87cd4c2e312a4cd40bad728456ff072e6dd9aa4a1603f45ddf"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquare",
+        "source": {
+          "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+          "bytes": 10393,
+          "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquare.pairPath_split",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        3
+      ],
+      "full_header": "theorem pairPath_split {s t : State} {A B ys : List Nat}\n    (hp : PairPath s (A ++ B) ys t) :\n    ∃ u X Y, ys = X ++ Y ∧ PairPath s A X u ∧ PairPath u B Y t",
+      "header_identity": {
+        "git_blob": "8f3b51f7f5832004b52eb83afaf3a88c880515ba",
+        "bytes": 163,
+        "sha256": "a21e3477affdf7d9aa21d68b29d2b7bcb89efcc6fd4745943b3f9b29fb948067"
+      },
+      "declaration_identity": {
+        "git_blob": "4a500bd9100a17f6b7f37c82e8a2a2800c1215ea",
+        "bytes": 470,
+        "sha256": "b717dadd1c7b0b5742cdc319a85e09748274928f4290d91fb88b3b6d9097616c"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquare",
+        "source": {
+          "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+          "bytes": 10393,
+          "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquare.square_loop",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        4
+      ],
+      "full_header": "theorem square_loop {s : State} {B ys : List Nat}\n    (hne : B ≠ []) (hp : PairPath s (B ++ B) ys s) :\n    ∃ X, ys = X ++ X ∧ PairPath s B X s",
+      "header_identity": {
+        "git_blob": "0526d168d62e3d3adc48cd722c9ba5a963375d12",
+        "bytes": 148,
+        "sha256": "a36bcbcec4261c37256fed33ee182696a78c33504f0921cc5479b2d0533b59fc"
+      },
+      "declaration_identity": {
+        "git_blob": "df1777d7f7bd08bf8b60a953478f6f95bde992a5",
+        "bytes": 314,
+        "sha256": "6bc3d5080978d1538ba030734ba14b466720ec3f625991546947c8c9cbfe29e1"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquare",
+        "source": {
+          "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+          "bytes": 10393,
+          "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquare.motif_edge_square_output",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        5
+      ],
+      "full_header": "theorem motif_edge_square_output {a b : Frame} (e : MotifEdge a b)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : a.motif = B ++ B) (hb : e.bridge = []) :\n    ∃ X, b.motif = X ++ X ∧ PairPath e.port B X e.port",
+      "header_identity": {
+        "git_blob": "f16bb8776be17c8a611571dfdfe8caf28f56d8a2",
+        "bytes": 212,
+        "sha256": "3ce1e6a6838f31cfa6c15f3775ecee6e551c4856ee271cb893eb96da9e788e98"
+      },
+      "declaration_identity": {
+        "git_blob": "29c37708c54220581fdc464aef773ca978d98b35",
+        "bytes": 411,
+        "sha256": "dca74c4b9f9234b25cfbf1e02f055574308565fd37c4bfc480222ac000335242"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquare",
+        "source": {
+          "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+          "bytes": 10393,
+          "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquare.halfFrame",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        6
+      ],
+      "full_header": "def halfFrame (f : Frame) (B : List Nat) : Frame",
+      "header_identity": {
+        "git_blob": "296b188437274fe886c28a95b45ebf11aeff8506",
+        "bytes": 48,
+        "sha256": "f83d89a173e77a9609d1deaa0bacd1d1263bf2ad20d81fca7b29c15a99b5b042"
+      },
+      "declaration_identity": {
+        "git_blob": "2f99e24ecdac7f47e4527d4ecc40fb3f029ba0fc",
+        "bytes": 75,
+        "sha256": "5c0c7ee0b8221f826dfbe4f05b9d2f579eed87c13d937b5e41d9f9818c990147"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquare",
+        "source": {
+          "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+          "bytes": 10393,
+          "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquare.square_word_reparam",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        7
+      ],
+      "full_header": "theorem square_word_reparam (a : Frame) (B : List Nat) (k : Nat)\n    (hB : a.motif = B ++ B) :\n    (halfFrame a B).word (2*k+1) = a.word k",
+      "header_identity": {
+        "git_blob": "b56d0f11eba54624287a7be07dd6e7818c2fa4e9",
+        "bytes": 138,
+        "sha256": "0522748ad4d16731af94c67b4a1006a3cde26d48cefa84853781e641230b7537"
+      },
+      "declaration_identity": {
+        "git_blob": "e112ea29829bc54d06c14722af090f512312c9d3",
+        "bytes": 243,
+        "sha256": "7a54db0d8767ecc328558ed83e397e1b737fcdd789472b9810cb66fe899ddd84"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquare",
+        "source": {
+          "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+          "bytes": 10393,
+          "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquare.square_edge_halves",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        8
+      ],
+      "full_header": "theorem square_edge_halves {a b : Frame} (e : MotifEdge a b)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : a.motif = B ++ B) (hb : e.bridge = [])\n    (hl : e.leftAdded = 0) :\n    ∃ X, b.motif = X ++ X ∧\n      ∃ d : MotifEdge (halfFrame a B) (halfFrame b X),\n        d.added = 2*e.added ∧ d.port = e.port ∧\n        d.finish = e.finish",
+      "header_identity": {
+        "git_blob": "3c19a49d0ac326506eb63aa96123678dee1a8f86",
+        "bytes": 343,
+        "sha256": "0b4d9f603ddf947bb95a9d2d564c4aad827aad54d1070df492aafa1d8decc361"
+      },
+      "declaration_identity": {
+        "git_blob": "a08afe5029d55e30f23b09e531649cd8e627238b",
+        "bytes": 1597,
+        "sha256": "d6083cd63cd7fe7d4964e0b3371c6ebb9524f04761c2fb22bbbb26c1667a798a"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquare",
+        "source": {
+          "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+          "bytes": 10393,
+          "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquareSafety.half_frame_finiteBad_iff",
+      "source": {
+        "git_blob": "ae93e15ca8e3a924083d3f782eab13b2cbb52a8f",
+        "bytes": 1991,
+        "sha256": "bb74263a0bffcb2f7ec0657363e1eff2f0a26270e82f74a380a57300f07065de"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        9
+      ],
+      "full_header": "theorem half_frame_finiteBad_iff (a : Frame) (B : List Nat)\n    (hB : a.motif = B ++ B) (k : Nat) :\n    FiniteBad ((halfFrame a B).word k) ↔ FiniteBad (a.word 0)",
+      "header_identity": {
+        "git_blob": "59ae87f4b69d1bbf5347a7afd696a24512ce5f85",
+        "bytes": 163,
+        "sha256": "b15802ca3606abccea6fd2d0dbd052578d53146ac9724eeddb44593e2a1dc7d8"
+      },
+      "declaration_identity": {
+        "git_blob": "40419710def70e346b68d5f353c3af9d9efc7bf0",
+        "bytes": 545,
+        "sha256": "c401285338bdb2c8ad9049f316578e70bc5678ae13c473283b7c9c3867a2b70e"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquareSafety",
+        "source": {
+          "git_blob": "ae93e15ca8e3a924083d3f782eab13b2cbb52a8f",
+          "bytes": 1991,
+          "sha256": "bb74263a0bffcb2f7ec0657363e1eff2f0a26270e82f74a380a57300f07065de"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifSquareSafety.half_frame_accepts_iff",
+      "source": {
+        "git_blob": "ae93e15ca8e3a924083d3f782eab13b2cbb52a8f",
+        "bytes": 1991,
+        "sha256": "bb74263a0bffcb2f7ec0657363e1eff2f0a26270e82f74a380a57300f07065de"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        10
+      ],
+      "full_header": "theorem half_frame_accepts_iff (a : Frame) (B : List Nat)\n    (hB : a.motif = B ++ B) (k : Nat) :\n    noBadDFA.accepts ((halfFrame a B).word k) ↔\n      noBadDFA.accepts (a.word 0)",
+      "header_identity": {
+        "git_blob": "86f003e8cc3ec05ab0306323228baab7bd744b3f",
+        "bytes": 181,
+        "sha256": "13ed4f6db6789884d8f3dcb8a09d69f9f54d223405e9ad74b25009e9c07821ff"
+      },
+      "declaration_identity": {
+        "git_blob": "7731fd394317c6deced0f6e4c31344ccc9b77f98",
+        "bytes": 268,
+        "sha256": "b3f1d4e16b6e7b975658723349a9f8a83c16dcba908116db469e7835edb7e70e"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifSquareSafety",
+        "source": {
+          "git_blob": "ae93e15ca8e3a924083d3f782eab13b2cbb52a8f",
+          "bytes": 1991,
+          "sha256": "bb74263a0bffcb2f7ec0657363e1eff2f0a26270e82f74a380a57300f07065de"
+        },
+        "status": "PENDING_SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifBaseSafety.frame_finiteBad_iff_base",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        11
+      ],
+      "full_header": "theorem frame_finiteBad_iff_base (f : Frame) (k : Nat) :\n    FiniteBad (f.word k) ↔ FiniteBad (f.word 0)",
+      "header_identity": {
+        "git_blob": "8b74d41a59d9bd306f6de9ec64499ddd629c187d",
+        "bytes": 106,
+        "sha256": "24ee39425dad0ec173ca0a8f6838348f949bc95d77bad0834005584761f53bea"
+      },
+      "declaration_identity": {
+        "git_blob": "be634327ff9446bfefff63e7c0325d2c4b0d5fa3",
+        "bytes": 396,
+        "sha256": "d572f0cef422514fe4c6a2b17784f980986f23980c04b1c3c34789af6c161775"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifBaseSafety",
+        "source": {
+          "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+          "bytes": 8922,
+          "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+        },
+        "status": "SOURCE_PASS_CURRENT_POOL_AND_IMPORTED_TYPE_QUALIFICATION_PENDING",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifBaseSafety.BaseSafeMotifCertificate",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        12
+      ],
+      "full_header": "structure BaseSafeMotifCertificate (p : Nat)",
+      "header_identity": {
+        "git_blob": "4dafc50d9ee7637dff617754ab777abc92178718",
+        "bytes": 44,
+        "sha256": "1cabd9eaf23f51173dc88edb45720b5a0706e879fd3e483ffd353feb6e931cb0"
+      },
+      "declaration_identity": {
+        "git_blob": "af1c471f5beb867c9eb02a5259bd2d28e0e8ad63",
+        "bytes": 211,
+        "sha256": "eb226dab4633d0e42744cb7acdff39b002fb1325f557bdfa7490f54eae624dc5"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifBaseSafety",
+        "source": {
+          "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+          "bytes": 8922,
+          "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+        },
+        "status": "SOURCE_PASS_CURRENT_POOL_AND_IMPORTED_TYPE_QUALIFICATION_PENDING",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifBaseSafety.base_safe_motif_family_sound",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        13
+      ],
+      "full_header": "theorem base_safe_motif_family_sound {p : Nat} (C : BaseSafeMotifCertificate p)\n    (i : Fin p) (k : Nat) :\n    Lychrel196.IsLychrel (V ((C.frame i).word k))",
+      "header_identity": {
+        "git_blob": "d588c447aa82ac12e4833223da79d45a6bce46fd",
+        "bytes": 157,
+        "sha256": "fbb76dbaff7a268a089f3452b6717cea71237fc77da9c427788c0bc2c61736f6"
+      },
+      "declaration_identity": {
+        "git_blob": "ff6f94d3389ff0ca6418b0954bf49fb0bcb0ef09",
+        "bytes": 1158,
+        "sha256": "5e34c17923839aa757555d641174d35140698ae97b75bd24f5866a539bf9e83e"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifBaseSafety",
+        "source": {
+          "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+          "bytes": 8922,
+          "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+        },
+        "status": "SOURCE_PASS_CURRENT_POOL_AND_IMPORTED_TYPE_QUALIFICATION_PENDING",
+        "object": null,
+        "qualification": null
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        14
+      ],
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            106
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        15
+      ],
+      "full_header": "structure Frame",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            106
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        16
+      ],
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            106
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        17
+      ],
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            106
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        18
+      ],
+      "full_header": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added)",
+      "header_identity": {
+        "git_blob": "458255349b1b9b32d8953f9e4bdd3a036c708424",
+        "bytes": 138,
+        "sha256": "8fc459574deddf31efc2741ee2ee3acaea774d9daf1a73867209b5c1924a7115"
+      },
+      "declaration_identity": {
+        "git_blob": "fc7bf45a6a045cb1ec5c260cbe3468873eb1b826",
+        "bytes": 2483,
+        "sha256": "2744187971c07fb12bbb84c554de8e6f346bab5482cf2505998212addfa36a07"
+      },
+      "current_owner": {
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            106
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        19
+      ],
+      "full_header": "def noBadDFA : DFA 6",
+      "header_identity": {
+        "git_blob": "335c94dec11e647163d19100830a421d7cd96a54",
+        "bytes": 20,
+        "sha256": "a25532e043887aa049e7961c27c0ecc55ca96e945d2c9a04b68063d7531ced40"
+      },
+      "declaration_identity": {
+        "git_blob": "c3979d87c52a8be67199f089c131367029594c7d",
+        "bytes": 73,
+        "sha256": "d54f5da6f72b06e7719d7a7eae066b831d59956e3531440edcce5b08cae83fe4"
+      },
+      "current_owner": {
+        "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "source": {
+          "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+          "bytes": 10845,
+          "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 403608,
+          "git_blob": "02675f85c11fa55045d2ee569847f5df0f830888",
+          "sha256": "71bc52201f1efb3325734a1a3fce8f112296a04e35c0ad90fb0735551c3c08e2"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            102
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA_accepts",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        20
+      ],
+      "full_header": "theorem noBadDFA_accepts (w : Word) :\n    noBadDFA.accepts w ↔ ¬ FiniteBad w",
+      "header_identity": {
+        "git_blob": "c9d9aca58629dcc801ecdea7d15ef49b65d985a0",
+        "bytes": 79,
+        "sha256": "f040e36c82e01438464593833c1ce7d9bd6f34a8dc25eee7718f0d43ff9942e8"
+      },
+      "declaration_identity": {
+        "git_blob": "22a287036f6052d26e6749cef541562bc55a375d",
+        "bytes": 672,
+        "sha256": "3c66c067389fd83f7c6d05c95af75b7490364b8211ea95d3dbe6aad316245505"
+      },
+      "current_owner": {
+        "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "source": {
+          "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+          "bytes": 10845,
+          "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 403608,
+          "git_blob": "02675f85c11fa55045d2ee569847f5df0f830888",
+          "sha256": "71bc52201f1efb3325734a1a3fce8f112296a04e35c0ad90fb0735551c3c08e2"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            102
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        21
+      ],
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "current_owner": {
+        "module": "P196.OriginalForwardImage.TransducerLists",
+        "source": {
+          "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+          "bytes": 11120,
+          "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 470864,
+          "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+          "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            100
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        22
+      ],
+      "full_header": "structure State",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "current_owner": {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            27
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        23
+      ],
+      "full_header": "structure Word",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "current_owner": {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            27
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.initial",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        24
+      ],
+      "full_header": "def initial (h : Nat) : State",
+      "header_identity": {
+        "git_blob": "3f2c37f9b2b9341ac43406f36530277f4cec9d2f",
+        "bytes": 29,
+        "sha256": "2c11dd76fef18781be0ea5c0ed0b05b25b3f0678f1c44cb9b6455cd700aa5138"
+      },
+      "declaration_identity": {
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578",
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115"
+      },
+      "current_owner": {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            27
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.Terminal",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        25
+      ],
+      "full_header": "def Terminal (s : State) (c : Option Nat) : Prop",
+      "header_identity": {
+        "git_blob": "ce592b01d8d1c90c8579d10e418342265c5ef724",
+        "bytes": 48,
+        "sha256": "e0ab10e33d9a0f37fa8c33c7fa1eab994a92dd854c9f9e3918c86c583dc4b784"
+      },
+      "declaration_identity": {
+        "git_blob": "a7e21d3b3e7c6c38e458678d4a8af8c24ab7f1f5",
+        "bytes": 327,
+        "sha256": "0ef5138682efb21c9ec92c9ba7a0979977f9b9e5a257141ead1ce6d072286f80"
+      },
+      "current_owner": {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            27
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        26
+      ],
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "current_owner": {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            27
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.terminalCenter",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        27
+      ],
+      "full_header": "def terminalCenter (s : State) (c : Option Nat) : Option Nat",
+      "header_identity": {
+        "git_blob": "389c7f11d79d39e9e10407b433e0c2dca540709b",
+        "bytes": 60,
+        "sha256": "179a219ca7f7a749b72aca3ec34af9d6c644aa8451194fac196d01695a577325"
+      },
+      "declaration_identity": {
+        "git_blob": "3cde8eee2d6cafaef13c1553dc99b7eecd52d233",
+        "bytes": 208,
+        "sha256": "ff027a87985ba7e34ecfe054eebf11a4f17bd53bab077a9b5fac59cda40c5216"
+      },
+      "current_owner": {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            27
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedDFA.DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        28
+      ],
+      "full_header": "structure DFA (N : Nat)",
+      "header_identity": {
+        "git_blob": "7e8d9456ea00fc6f808d1660a524d94691819fad",
+        "bytes": 23,
+        "sha256": "da394537fc140396579f0d270217ef364b51d53e6f04521967a8344665003f69"
+      },
+      "declaration_identity": {
+        "git_blob": "e61636443244d1436e0b38802253ce92c78e2864",
+        "bytes": 136,
+        "sha256": "0705260464a8376990b22db8fed029f87a688694321c6bf7d1280dd650172a56"
+      },
+      "current_owner": {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "source": {
+          "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+          "bytes": 2794,
+          "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 107344,
+          "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+          "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            31
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedDFA.DFA.start",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        29
+      ],
+      "full_header": "def start {N : Nat} (M : DFA N) : Fin N",
+      "header_identity": {
+        "git_blob": "e91b56ba65a4e77826eb34e39ebdf818cabfbe51",
+        "bytes": 39,
+        "sha256": "f0ddc38934cfd57df9703fcf23b4c447035c571a47a2434015404772ec13d80f"
+      },
+      "declaration_identity": {
+        "git_blob": "06167e6504d62000668efb47c5ac39568bc04905",
+        "bytes": 62,
+        "sha256": "4b61da3fea516d4152ba444355fac2eda79e66be28f826e89e490942245d37c6"
+      },
+      "current_owner": {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "source": {
+          "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+          "bytes": 2794,
+          "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 107344,
+          "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+          "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            31
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedDFA.DFA.run",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        30
+      ],
+      "full_header": "def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N",
+      "header_identity": {
+        "git_blob": "f79239894d38dd68611907f217ae0175d0b8b9e0",
+        "bytes": 65,
+        "sha256": "845edd379c2cb2964265dbd8ff245251f844da02182eb3f013de6aec1af83540"
+      },
+      "declaration_identity": {
+        "git_blob": "1e486cd93a8664917c7d5b57ef0dbd6279c0f038",
+        "bytes": 88,
+        "sha256": "2bdf692b979cb5adae32ad605cf33233699939dfc1a6466cae3de7e0700b883c"
+      },
+      "current_owner": {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "source": {
+          "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+          "bytes": 2794,
+          "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 107344,
+          "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+          "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            31
+          ]
+        }
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedDFA.DFA.accepts",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "document": {
+        "git_blob": "4dcb422fba5977d1416b2ab196f0ea0de4ea0e0e",
+        "bytes": 158672,
+        "sha256": "5c9a7aa9c18521377139bee03ee227e31c693762412cd120af5297eede32521a"
+      },
+      "path": [
+        "contracts",
+        31
+      ],
+      "full_header": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop",
+      "header_identity": {
+        "git_blob": "93398b79266a9275683f28ce6369c1573914e37b",
+        "bytes": 51,
+        "sha256": "deadbe541b3dff5f1b4a79605a3faefba5c686d99b789582f70766fff246adfb"
+      },
+      "declaration_identity": {
+        "git_blob": "eb557e84f8f504b5dee6246f34546d33c8f6ea46",
+        "bytes": 336,
+        "sha256": "5d9ed45077bbfc1447c684b16773093adab5577e5d25536e04a9fa2cdef65eeb"
+      },
+      "current_owner": {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "source": {
+          "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+          "bytes": 2794,
+          "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+        },
+        "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+        "object": {
+          "bytes": 107344,
+          "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+          "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+        },
+        "qualification": {
+          "document": {
+            "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+            "bytes": 524384,
+            "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+          },
+          "path": [
+            "providers",
+            31
+          ]
+        }
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "d50c2aacb22f962470d86987d785ba0200baa65a",
+      "bytes": 602704,
+      "sha256": "de530683d391ab73318b5aa113dd8b3616d7e95b568bf88b4c58db028b07f3e7"
+    },
+    "path": [
+      "contracts"
+    ],
+    "count": 12,
+    "whole_sources": 6,
+    "default_import_route": [
+      "default_import_route"
+    ],
+    "release": "Lean4.19.0"
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "6bb6f9a6a6e4f80f295c99b472bcccd46f77c5e2",
+      "bytes": 72724,
+      "sha256": "08c140f8fb3abeddd6479108e762a5d3c00d82a1986fed1ea754cf431a467be9"
+    },
+    "path": [
+      "nodes"
+    ],
+    "root": "P196.OriginalMotifSquareCycle",
+    "counts": {
+      "project_modules": 18,
+      "qualified_parents": 14,
+      "pending_source_parents": 2,
+      "held_source_pass_parent": 1,
+      "own_uncompiled": 1
+    }
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+      "bytes": 524384,
+      "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+    },
+    "context": {
+      "git_blob": "708a03f97f0c1bbef749111990714e67cd05c71a",
+      "bytes": 52313,
+      "sha256": "20874ead933eef365025266a2bae914444ad63896c9b21e06838a8218d721665"
+    },
+    "ratification": {
+      "git_blob": "d55494b20a2cc99b92a49775c59c4f4fd9d78443",
+      "bytes": 7650,
+      "sha256": "e06ca1ce19210386707dd1f51086608eb21ba8652e5924ce6ecccc476c98ef51"
+    },
+    "adoption": {
+      "git_blob": "737545e4e9212e2675baa2e8200ed6d2d9ca96b9",
+      "bytes": 51744,
+      "sha256": "da02b2ba7f2a373e984dd22d21168e2f24ab9bb8e95fc3854f82b37b7aac869a"
+    }
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifCycleBudget",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+      "qualification": {
+        "document": {
+          "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+          "bytes": 524384,
+          "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "module": "P196.OriginalMotifSquare",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "external_original_driver": {
+        "git_blob": "a15253d96e58434d0fa7a69c9e96428dc59cb016",
+        "bytes": 1600,
+        "sha256": "25e574b0bcdadc9b49c267d4644676c6b11e1d32bc71145767c6dee9a814ecc2"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "API": null,
+      "API_binding": "Semantic is packaging the exact external source with a complete defining-type driver. Bind additively without rewriting this consumer.",
+      "credit": "sodium-qed",
+      "comment": 8283552115
+    },
+    {
+      "module": "P196.OriginalMotifSquareSafety",
+      "source": {
+        "git_blob": "ae93e15ca8e3a924083d3f782eab13b2cbb52a8f",
+        "bytes": 1991,
+        "sha256": "bb74263a0bffcb2f7ec0657363e1eff2f0a26270e82f74a380a57300f07065de"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "API": null,
+      "API_binding": "Root-authored adapter; Semantic complete API/peer join is pending.",
+      "credit": "Root"
+    },
+    {
+      "module": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "status": "SOURCE_PASS_CURRENT_POOL_AND_IMPORTED_TYPE_QUALIFICATION_PENDING",
+      "qualification": "Corrected type-only PASS reported by Root. This current127 snapshot does not include a derivative qualified-pool row; no source replay or new accepted-object claim."
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "86d691711e9f4a3ff0e3c6f663bf77f3fc77a567",
+    "bytes": 41604,
+    "sha256": "514db3fe878b85f3c2fb0b194b6ccfb975267ba6f5b727ffb305921c27cb8ae1"
+  },
+  "source_packet": {
+    "git_blob": "c27ed0013b8806742f58bc30c0d1042eb02c97d8",
+    "bytes": 16282,
+    "sha256": "314abd029cbf2a37bb0098d91479c698ad9acb509cc3d161f82984de5f0f23bd"
+  },
+  "mathematical_scope": {
+    "schema": "P196_ORIGINAL_MOTIF_SQUARE_CYCLE_WORK_V1",
+    "status": "SOURCE_ONLY_UNCOMPILED",
+    "question": "Does one nonempty square motif at the start of an exact finite returned original Frame path determine consistent literal half motifs and a complete reduced certificate?",
+    "result": "The new Lean source constructs that certificate. Only the initial square is assumed; square structure at all other frames is derived. The final edge is transported across the exact full-frame return.",
+    "steps": [
+      {
+        "endpoint": "canonicalHalf_square",
+        "content": "The canonical half is take(length/2). The existing List.take_left theorem identifies it with the supplied square root."
+      },
+      {
+        "endpoint": "returning_cycle_canonical_square",
+        "content": "The admitted rigid-cycle theorem removes every bridge. External motif_edge_square_output propagates one square along each original edge; admitted edge_motif_length preserves nonemptiness. Canonical selection makes any repeated full frame receive exactly the same half."
+      },
+      {
+        "endpoint": "returning_cycle_canonical_half_edge",
+        "content": "The admitted rigidity theorem gives zero left gain. External square_edge_halves supplies the complete original half edge; its target half is identified with the canonical one, preserving doubled gain, loop port and finish."
+      },
+      {
+        "endpoint": "returning_cycle_half_certificate",
+        "content": "The finite successor advances through the supplied path and wraps its last state to zero using the full Frame equality. Only target equality transport is used, preserving edge observations. Root's half_frame_accepts_iff transfers original base safety. All original full words occur at parameter 2*k+1, and every new motif length is positive and strictly smaller."
+      }
+    ],
+    "preserved_data": [
+      "Both complete literal caps",
+      "Original true center",
+      "Complete original MotifEdge path and layout obligations",
+      "Exact loop port and finish",
+      "Original full word and therefore any supplied actual entry equation"
+    ],
+    "not_provided": [
+      "A square motif on the actual196 orbit",
+      "Existence of any finite returned motif path or certificate",
+      "A new local carry/square-loop theorem",
+      "A new noBad monitor proof",
+      "Native or imported-type acceptance"
+    ],
+    "ownership": {
+      "global_selection": "frontier_audit",
+      "external_local_square": "sodium-qed",
+      "safety_adapter": "Root",
+      "independent_peer": "semantic_review",
+      "issue_comment": 8284178163
+    },
+    "current_authority": {
+      "providers": {
+        "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+        "bytes": 524384,
+        "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+      },
+      "context": {
+        "git_blob": "708a03f97f0c1bbef749111990714e67cd05c71a",
+        "bytes": 52313,
+        "sha256": "20874ead933eef365025266a2bae914444ad63896c9b21e06838a8218d721665"
+      }
+    },
+    "dependency_status": {
+      "qualified_parents": 14,
+      "Square": "SOURCE_ONLY_UNCOMPILED",
+      "SquareSafety": "SOURCE_ONLY_UNCOMPILED",
+      "BaseSafety": "Known source PASS; corrected type PASS reported by Root, final derivative-pool join pending at this packet boundary."
+    },
+    "static_preparation_note": "A preliminary whole-pin JSON-string comparison differed only by object-key order; comparison of Git/byte/SHA256 fields gave 18 exact source readbacks. Legacy supplier namespaces were projected from the actual source namespace commands before sealing. No source change resulted."
+  },
+  "counts": {
+    "explicit_declarations": 10,
+    "private_helpers": 5,
+    "full_public_types": 5,
+    "definition_equations": 1,
+    "theorem_types": 4,
+    "ordered_axiom_audits": 4,
+    "used_contracts": 32,
+    "whole_contract_suppliers": 9,
+    "SDK_contracts": 12,
+    "project_modules": 18,
+    "qualified_project_parents": 14,
+    "pending_source_parents": 2,
+    "held_source_pass_parent": 1,
+    "own_uncompiled": 1
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "7767211468bb48ef74773c981b57f5fef9b5452a",
+      "bytes": 8089,
+      "sha256": "43a3cfbc7f10f31f4c5f3f01a2a83c04c1f1779d69f517e63ab7887dfb84b7a4"
+    },
+    "inputs": {
+      "git_blob": "ea4e38695669a1a618abc65635b5ef507e933c6c",
+      "bytes": 7359,
+      "sha256": "629b6e9a83a25e9fd98030429aa3b1a9803843efe987c88928d6b215febd901b"
+    },
+    "result": {
+      "git_blob": "eacb2f490099f3aeed6c48a4644cd4f990448699",
+      "bytes": 52292,
+      "sha256": "b224ec93f3ca4e82630b16e042641844104b8747c26935e938410df045ff5def"
+    },
+    "comparisons": 517,
+    "findings": [],
+    "checker_only_history": {
+      "git_blob": "0821900b877eef3d597b1e8105a0bb0f71017099",
+      "bytes": 57124,
+      "sha256": "d4322ad00f6624cb718df4da0392622dc2aab1942794f52be2a7c1c41bae1147"
+    }
+  },
+  "distinct_peer": {
+    "status": "PENDING_SEMANTIC_REVIEW",
+    "scope": "Independent whole square-chain source/type/API peer; no author self-review claim."
+  },
+  "WORK": {
+    "git_blob": "7c82482ebace6ddf3ae39424a40863d93f90ed00",
+    "bytes": 3557,
+    "sha256": "a01c4b748d8830751d1e2ccd1e69ba8a2409d3adb9c98948924c6a3856c28626"
+  },
+  "ownership_issue": {
+    "id": 8284178163,
+    "readback": {
+      "git_blob": "51e5e9c0991d73346a04ed38c332b21d0675255f",
+      "bytes": 5834,
+      "sha256": "49f9cb104235f8fe2e0da20946cbb92c713fd1e4546f90bf31d2dcd23c4dc8ca"
+    }
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": [],
+  "standard_library_contract_correction": {
+    "record": {
+      "git_blob": "d9f357ebae8412e3fa01d05ed54d487368bc3b01",
+      "bytes": 4126,
+      "sha256": "c23710fd18042d9e7896f9443947311a954e5e89a71adfab7ac1cf9125c091a8"
+    },
+    "prior_API": {
+      "git_blob": "bfa0c8ebb7dbbca829fb8215c980c64b14067b2a",
+      "bytes": 129743,
+      "sha256": "6ae8b8bcb80b03a05161ad92d533e3979a9dc4db4b905dc4428caebd75ed7174"
+    },
+    "prior_SDK": {
+      "git_blob": "7e67ed487bedaa8689a634b20b3ec95f0de3fd3a",
+      "bytes": 602602,
+      "sha256": "286b9bcfb43997d96b9f6b2fc58d6b0c194ac4e7de192cb5a128112d55233043"
+    },
+    "finding": {
+      "git_blob": "c4510944932da46961d41b27949d8c8333961dd5",
+      "bytes": 4599,
+      "sha256": "e16b21a72fbf47fcd98b2b9993e7e73cb410c0a2af1b9eb7f57167df714a4224"
+    }
+  }
+}
