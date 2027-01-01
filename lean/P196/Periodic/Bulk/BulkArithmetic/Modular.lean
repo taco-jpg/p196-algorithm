@@ -65,7 +65,7 @@ theorem gcd_reduction (M s x : Nat) (hM : 0<M) :
       refine ⟨k,?_⟩
       change x=denominator M s*k at hk
       rw [hk]
-      simpa only [denominator,←Nat.mul_assoc,he]
+      simp only [denominator,←Nat.mul_assoc,he]
     simpa [Nat.mul_comm] using (Nat.dvd_gcd_mul_iff_dvd_mul.mp hh)
 
 theorem labeled_denominator (M s m : Nat) (hs : s<M) :

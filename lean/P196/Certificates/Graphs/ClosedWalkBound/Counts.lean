@@ -57,7 +57,7 @@ theorem mem_edgeSupport {α : Type} [DecidableEq α] (xs : List α) (a : α) :
         rcases List.mem_cons.mp h with he | ht
         · exact he ▸ hb
         · exact (ih a).mpr ht
-    · simpa only [List.mem_cons,ih a]
+    · simp only [List.mem_cons,ih a]
 
 theorem edgeSupport_nodup {α : Type} [DecidableEq α] (xs : List α) :
     (edgeSupport xs).Nodup := by
