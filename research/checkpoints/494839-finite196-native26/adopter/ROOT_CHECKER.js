@@ -1,0 +1,107 @@
+function checkNative26Adopter(d,H){
+ const checks=[],findings=[];const ck=(label,matched)=>{checks.push({label,matched:!!matched});if(!matched)findings.push(label);},eq=(l,a,b)=>ck(l,H.equal(a,b));
+ for(const[k,w]of Object.entries(d.documents))eq("Whole bytes "+k,H.textPin(w.raw),w.pin);
+ const src=d.source.raw,old=d.oldSource.raw,inv=d.inverse.data,b=d.bindings.data,p=d.plan.data,prior=d.providers.data,ad=d.adoption.data,rat=d.ratification.data,c=d.zeroEntry.data;
+ eq("Whole old helper",inv.before_utf8,old);eq("Whole new helper",inv.after_utf8,src);eq("Old helper pin",inv.before,d.oldSource.pin);eq("New helper pin",inv.after,d.source.pin);
+ let f=old;for(const e of inv.ordered_edits){eq("Forward edit "+checks.length,f.slice(e.at_utf16,e.at_utf16+e.before.length),e.before);f=f.slice(0,e.at_utf16)+e.after+f.slice(e.at_utf16+e.before.length);}eq("Whole forward",f,src);
+ let r=src;for(const e of [...inv.ordered_edits].reverse()){eq("Reverse edit "+checks.length,r.slice(e.at_utf16,e.at_utf16+e.after.length),e.after);r=r.slice(0,e.at_utf16)+e.before+r.slice(e.at_utf16+e.after.length);}eq("Whole inverse",r,old);
+ const line=src.split("\n").find(s=>s.startsWith("const NATIVE26_ADOPTION_BINDINGS="));eq("Exact frozen bindings",line,"const NATIVE26_ADOPTION_BINDINGS="+JSON.stringify(b)+";");
+ const segment=(s,a,z)=>{const i=s.indexOf(a),j=s.indexOf(z,i);if(i<0||j<=i)throw Error("Missing gate extent");return s.slice(i,j);};
+ eq("All original full-type/object/axiom admission gates literal",segment(src,"  for(const c of candidates){","  exact([obs.admitted_source_count"),segment(old,"  for(const c of candidates){","  exact([obs.admitted_source_count"));
+ eq("Complete partition gate literal except prior provider count",segment(src,"  const targets=plan.targets","  const candidates=obs.admitted_candidates;"),segment(old,"  const targets=plan.targets","  const candidates=obs.admitted_candidates;").replace(/\b163\b/g,"164"));
+ eq("Raw-member byte accounting preserved under exact files-to-rows selector",segment(src,"  const members=new Map()","  const targets=plan.targets"),segment(old,"  const members=new Map()","  const targets=plan.targets").replace("for(const row of rb.files){","for(const row of rb.rows){"));
+ eq("Selected complete evidence preservation literal",segment(src,"  const selectedEvidence=targets.map","  const origin=copy(B.origin);"),segment(old,"  const selectedEvidence=targets.map","  const origin=copy(B.origin);"));
+ ck("Syntax only",(()=>{try{new Function(src);return true;}catch{return false;}})());
+ ck("Source only contains pure data helper entry",src.includes("function buildFinite196Native26Adoption(input){")&&!/\bfetch\s*\(|tools\.|exec_command|activateFinite/.test(src));
+ eq("Binding schema",b.schema,"P196_FINITE196_NATIVE26_ADOPTION_BINDINGS_V1");eq("Plan pin",b.plan,d.plan.pin);eq("Observer pin",b.observer,d.observer.pin);eq("Observer schema pin",b.observer_schema,d.observerSchema.pin);
+ eq("Prior providers",b.prior_providers,d.providers.pin);eq("Prior consumption",b.prior_consumption,d.current.pin);eq("Prior actual adoption",b.prior_adoption,d.adoption.pin);eq("Prior actual ratification",b.prior_native24_ratification,d.ratification.pin);
+ eq("Actual authority schemas",b.parent_schemas,{providers:prior.schema,current:d.current.data.schema,adoption:ad.schema});
+ eq("All164 original scopes",prior.providers.length,164);eq("Object bytes",prior.providers.reduce((n,x)=>n+x.object.bytes,0),84910496);eq("Current1084",d.current.data.count,1084);eq("Unique current1084",new Set(d.current.data.excluded_source_ids).size,1084);
+ eq("Parent table prior adoption",prior.adoption,d.adoption.pin);eq("Parent table current",prior.current1084,d.current.pin);eq("Immediate retained actual163",prior.retained_actual163,p.baseline.actual163);eq("Actual adoption prior163",ad.prior_actual163,prior.retained_actual163);
+ eq("Exact plan baseline",[p.baseline.actual164,p.baseline.current1084,p.baseline.native24_adoption],[d.providers.pin,d.current.pin,d.adoption.pin]);
+ eq("Exact current origin",b.origin,{run_id:p.expected_run.id,job_id:p.expected_run.job_id,head:p.expected_run.head,stage:p.expected_run.stage,attempt:1,run_number:1});eq("Frozen same-five counts",b.expected_counts,p.counts);
+ for(let i=0;i<p.targets.length;i++)ck("Unconsumed prior identity "+i,!d.current.data.excluded_source_ids.includes(p.targets[i].source.git_blob));
+ eq("Prior Native24 actual partition",[ad.source_and_type_admissions.length,ad.consumed.length,ad.rejected_sources.length,ad.uninvoked.length],[1,4,3,0]);
+ eq("Prior Native24 dispositions",ad.source_dispositions.map(x=>x.status),["SOURCE_AND_TYPE_PASS_CANDIDATE","SOURCE_REJECTED","SOURCE_REJECTED","SOURCE_REJECTED"]);
+ eq("Prior Native24 correct admitted source",ad.source_and_type_admissions.map(x=>x.source.git_blob),["2a6e81d68cf0830792e3fa01eceb6ca6070f31b2"]);
+ eq("Prior Native24 rejected identities",ad.rejected_sources.map(x=>x.source.git_blob),["7306761cdae65e079bc0203e9b3bd061a3b507ac","13ab85e2c86bdb66b610ec7eefcd2ca73f5b729b","f84c7f76c4ba5540df6233a7065c850de3df869e"]);
+ eq("Prior Native24 empty uninvoked",ad.uninvoked,[]);ck("No indexing empty prior uninvoked",!src.includes("priorAdoption.uninvoked[0]"));
+ eq("Actual Native24 observer accounting",b.prior_native24_observer_execution,ad.observer_execution);
+ eq("Native24 data recovery history",b.prior_native24_data_adopter_history,p.prior_actual_authority.native24_data_adopter_history);eq("Native24 exact execution schema",b.prior_native24_data_adopter_history.execution,rat.execution);eq("Native24 data2 complete2 distinct1",[rat.execution.actual_adopter_invocations,rat.execution.complete_adopter_results,rat.execution.distinct_adopter_results],[2,2,1]);
+ eq("Resolved history pin",b.prior_native24_data_adopter_history.resolved_history,d.resolvedHistory.pin);eq("Initial uncertainty pin",b.prior_native24_data_adopter_history.initial_uncertainty,d.resolvedHistory.data.initial_history);eq("Original result existed",d.resolvedHistory.data.prior_result_whole_blob_present_before_recovery_write,true);eq("Native24 publication retained",b.prior_native24_publication_history,p.prior_actual_authority.native24_publication_history);
+ const oldB=d.oldBindings.data;for(const k of Object.keys(oldB).filter(k=>/^prior_native(16|17|18|19|20|21|22|23)/.test(k)))eq("Literal old history binding "+k,b[k],oldB[k]);
+ eq("Separate Native25 zero-entry history",b.prior_native25_zero_entry_history,p.prior_actual_authority.native25_zero_entry_history);eq("Exact zero-entry closure",b.prior_native25_zero_entry_history.closure,d.zeroEntry.pin);eq("No Native25 adoption",c.execution.actual_adopter_invocations,0);
+ eq("Zero-entry unchanged authority",c.unchanged_authority,{providers:d.providers.pin,current:d.current.pin,adoption:d.adoption.pin,ratification:d.ratification.pin});eq("Five original uninvoked scopes",c.source_dispositions,p.targets.map(t=>({index:t.index,module:t.module,source:t.source,status:"EXPLICIT_UNINVOKED",consumed:false})));
+ ck("No invented Native25 adoption key",!src.includes("native25_adoption")&&!src.includes("NATIVE25_ROOT_ADOPTION"));
+ ck("First164 whole rows kept",src.includes('exact(providers.slice(0,164),prior.providers,"first164 complete rows remain literal");'));
+ ck("Only real entered identities added",src.includes('exact(ids.length,1084+consumed.length,"only actually consumed fresh identities added");'));
+ ck("All actual source/type statuses remain distinct",src.includes('"SOURCE_PASS_TYPE_REJECTED","SOURCE_PASS_TYPE_TIMEOUT"')&&src.includes('"EXPLICIT_UNINVOKED","NO_SOURCE_ENTRY_PRE_ENTRY_FAILURE"'));
+ for(const key of ["historical_native11_pre_entry","prior_native12_adoption","prior_held_base_safety_adoption"])eq("Original separate scope "+key,b[key],oldB[key]);
+ if(d.binding_phase==="PENDING_ACTUAL_EVIDENCE"){
+  eq("Root actual observer peer pending",b.observer_peer,null);for(const k of Object.keys(b.actual_evidence))eq("Actual evidence pending "+k,b.actual_evidence[k],null);eq("Actual observation execution remains pending",b.observer_execution,{actual_observer_invocations:null,complete_results:null,original_job_log_requests:null});
+ }else{
+  eq("Exact Root observer peer",b.observer_peer,d.observerPeer.pin);
+  eq("Exact actual observation",b.actual_evidence.observation,d.observation.pin);eq("Exact actual observer input",b.actual_evidence.observer_input,d.observerInput.pin);eq("Exact full member readback",b.actual_evidence.member_readback,d.memberReadback.pin);eq("Exact custody",b.actual_evidence.custody,d.custody.pin);eq("Exact physical readback",b.actual_evidence.physical_stage_readback,d.physicalReadback.pin);
+  eq("Actual observation findings",d.observation.data.findings,[]);eq("Actual observation plan",d.observation.data.plan,d.plan.pin);eq("Actual observation origin",[d.observation.data.run_id,d.observation.data.job_id,d.observation.data.head],[b.origin.run_id,b.origin.job_id,b.origin.head]);
+  eq("Current exact observer execution",b.observer_execution,d.observerExecution);
+  eq("Current exact original observer receipt",b.actual_evidence.observer_receipt,d.observerReceipt.pin);
+  eq("Actual receipt current documents",[d.observerReceipt.data.input,d.observerReceipt.data.result,d.observerReceipt.data.current_member_readback,d.observerReceipt.data.custody,d.observerReceipt.data.physical_readback],[d.observerInput.pin,d.observation.pin,d.memberReadback.pin,d.custody.pin,d.physicalReadback.pin]);
+  eq("Actual receipt one original observation",[d.observerReceipt.data.actual_observer_invocations,d.observerReceipt.data.complete_observer_results,d.observerReceipt.data.original_job_log_requests],[1,1,1]);
+  ck("Exact actual rows selector",src.includes("for(const row of rb.rows){require(members.has(row.path)"));
+  ck("All physical original placements verified",src.includes('for(const row of inv.files)exact(physicalPaths.get(rawPrefix+row.path),row.pin.git_blob,"physical original placement "+row.path);'));
+  ck("Complete Root checkpoint identity verified",src.includes('exact(rb.physical_checkpoint,custody.acquisition.physical_checkpoint,"complete Root physical checkpoint identity");'));
+ }
+ return{schema:"P196_NATIVE26_ADOPTER_STATIC_CHECKS_V1",status:findings.length?"STATIC_FINDINGS":"ALL_STATIC_COMPARISONS_PASS",binding_phase:d.binding_phase,comparisons:checks.length,findings,checks,syntax_only:true,actual_adopter_invocations:0,actual_observer_invocations:0,native_invocations:0,synthetic_replays:0};
+}
+function preflightNative26ActualMetadata(d,H){
+ const checks=[],findings=[];const eq=(label,a,b)=>{const ok=H.equal(a,b);checks.push({label,matched:ok});if(!ok)findings.push(label);};
+ const b=d.bindings.data,p=d.plan.data,o=d.observation.data,input=d.observerInput.data,rb=d.readback.data,receipt=d.observerReceipt.data,physical=d.physicalReadback.data;
+ for(const[k,w]of Object.entries({observation:d.observation,observer_input:d.observerInput,member_readback:d.readback,custody:d.custody,physical_stage_readback:d.physicalReadback,observer_receipt:d.observerReceipt})){eq("Actual full document "+k,H.textPin(w.raw),w.pin);eq("Bound actual document "+k,b.actual_evidence[k],w.pin);}
+ eq("Exact actual observation plan",o.plan,d.plan.pin);eq("Exact actual observation input schema",input.schema,p.input_contract.schema);
+ const docs=input.documents,native={};for(const[k,w]of Object.entries(docs)){eq("Whole embedded original "+k,H.textPin(w.raw),w.pin);native[k]=JSON.parse(w.raw);}
+ eq("Observed six document pins",o.documents,Object.fromEntries(Object.entries(docs).map(([k,w])=>[k,w.pin])));
+ eq("Observation no findings",o.findings,[]);eq("Observation check count",o.comparisons,o.checks.length);eq("Observation checks all passed",o.checks.every(x=>x.pass===true),true);
+ eq("Exact original observation identity",[o.run_id,o.job_id,o.head],[b.origin.run_id,b.origin.job_id,b.origin.head]);eq("Exact native activation",native.activation,p.original_activation);
+ eq("Current origin in custody",[native.custody.run_id,native.custody.job_id,native.custody.head],[b.origin.run_id,b.origin.job_id,b.origin.head]);eq("Custody document",docs.custody.pin,d.custody.pin);
+ eq("Complete inventory/member readback pin",rb.inventory,docs.inventory.pin);eq("Exact readback schema",rb.schema,d.readbackSchema);eq("Readback status",rb.status,"ALL_CURRENT_NATIVE_MEMBERS_WHOLE_READ");
+ const inv=native.inventory;eq("Readback full cardinality",[rb.member_count,rb.rows.length,inv.files.length],[inv.file_count,inv.file_count,inv.file_count]);eq("Readback totals",[rb.unique_blob_count,rb.total_bytes],[inv.unique_blob_count,inv.total_bytes]);eq("Root readback document",native.custody.acquisition.whole_current_member_readback,d.readback.pin);
+ eq("All current members observed",[o.all_current_members_read,o.current_member_count],[true,inv.file_count]);eq("Physical commit joins",[rb.physical_checkpoint.commit,native.custody.acquisition.physical_checkpoint.commit],[b.actual_evidence.physical_commit,b.actual_evidence.physical_commit]);eq("Raw tree join",inv.raw_tree,b.actual_evidence.raw_tree);eq("Complete physical checkpoint custody",rb.physical_checkpoint,native.custody.acquisition.physical_checkpoint);eq("Nested physical readback authority",native.custody.acquisition.physical_stage_readback,d.physicalReadback.pin);eq("Physical readback join",rb.physical_stage_readback,d.physicalReadback.pin);
+ const files=new Map(inv.files.map(x=>[x.path,x.pin]));eq("Unique member paths",files.size,inv.file_count);eq("Unique member blobs",new Set(inv.files.map(x=>x.pin.git_blob)).size,inv.unique_blob_count);eq("Member byte total",inv.files.reduce((n,x)=>n+x.pin.bytes,0),inv.total_bytes);
+ for(const x of rb.rows){eq("Verified readback pin "+x.path,x.pin,files.get(x.path));eq("Verified whole-read marker "+x.path,x.whole_read,true);}
+ eq("Whole physical readback status",[physical.schema,physical.status,physical.mismatches],["P196_ROOT_CHECKPOINT_FULL_PATH_READBACK_V1","ALL_PATHS_MATCH",0]);
+ eq("Physical checkpoint complete origin",[physical.commit,physical.tree,physical.parent,physical.paths],[rb.physical_checkpoint.commit,rb.physical_checkpoint.tree,rb.physical_checkpoint.parent,rb.physical_checkpoint.paths]);
+ eq("All physical paths verified",[physical.checks.length,physical.checks.every(x=>x.matched===true)],[physical.paths,true]);
+ const placement=new Map(physical.checks.map(x=>[x.path,x.sha])),prefix=p.checkpoint_root+"/original/raw/";eq("No repeated physical path",placement.size,physical.paths);eq("Exact original prefix cardinality",[...placement.keys()].filter(x=>x.startsWith(prefix)).length,inv.file_count);
+ for(const x of inv.files)eq("Exact physical original placement "+x.path,placement.get(prefix+x.path),x.pin.git_blob);
+ for(const x of rb.rows){eq("Known original byte encoding "+x.path,["utf-8","base64"].includes(x.encoding),true);if(x.encoding==="base64")eq("Binary whole read physical origin "+x.path,x.physical_commit,physical.commit);}
+ eq("Receipt exact kind",[receipt.schema,receipt.status],["P196_FINITE196_NATIVE26_ACTUAL_OBSERVER_RECEIPT_V1","ONE_ORIGINAL_OBSERVER_CALL_COMPLETED"]);
+ eq("Receipt exact current custody",[receipt.observer,receipt.plan,receipt.peer,receipt.input,receipt.result,receipt.current_member_readback,receipt.custody,receipt.physical_readback],[b.observer,b.plan,b.observer_peer,d.observerInput.pin,d.observation.pin,d.readback.pin,d.custody.pin,d.physicalReadback.pin]);
+ eq("Receipt exact physical checkpoint",receipt.physical_checkpoint,rb.physical_checkpoint);
+ eq("Receipt actual execution",[receipt.actual_observer_invocations,receipt.complete_observer_results,receipt.original_job_log_requests,receipt.actual_adopter_invocations,receipt.native_or_provider_replays,receipt.old_original_endpoint_requests],[1,1,1,0,0,0]);
+ eq("Exact selected identity cardinality",[o.selected_sources,o.source_dispositions.length],[p.targets.length,p.targets.length]);
+ for(let i=0;i<p.targets.length;i++){const t=p.targets[i],q=o.source_dispositions[i];eq("Selected source identity "+i,[q.index,q.module,q.source],[t.index,t.module,t.source]);eq("Actual marker consumption "+i,q.consumed,files.has("source_"+i+"/SOURCE_CONSUMED.json"));}
+ const pass=o.source_dispositions.filter(x=>x.status==="SOURCE_AND_TYPE_PASS_CANDIDATE");eq("Only real PASS candidate indices",o.admitted_candidates.map(x=>x.index),pass.map(x=>x.index));
+ for(const c of o.admitted_candidates){const t=p.targets[c.index];eq("Actual candidate complete interface "+c.index,[c.source,c.driver,c.public_type_count,c.ordered_audits],[t.source,t.public_type_audit.source,t.public_type_audit.public_type_count,t.audits]);eq("Actual candidate source object "+c.index,c.object,files.get(c.object_member.path));}
+ eq("Derived actual admission totals",[o.admitted_source_count,o.admitted_full_types,o.admitted_ordered_audits],[o.admitted_candidates.length,o.admitted_candidates.reduce((n,c)=>n+c.public_type_count,0),o.admitted_candidates.reduce((n,c)=>n+c.ordered_audits.length,0)]);
+ eq("Root actual invocation accounting",b.observer_execution,d.rootExecution);
+ return {schema:"P196_FINITE196_NATIVE26_ACTUAL_DOCUMENT_PREFLIGHT_V1",status:findings.length?"METADATA_FINDINGS":"ALL_CURRENT_DOCUMENT_CONSUMER_FIELDS_MATCH",comparisons:checks.length,findings,checks,actual_adopter_invocations:0,actual_observer_invocations:0,native_invocations:0,original_endpoint_requests:0};
+}
+
+function rootReviewNative26Adopter(d,m,A,P,J,H){
+ const a=checkNative26Adopter(d,H),b=preflightNative26ActualMetadata(m,H),checks=[...a.checks,...b.checks],base=checks.length,eq=(label,x,y)=>checks.push({label:"ROOT "+label,matched:H.equal(x,y)});
+ eq("closed predecessor",P.status,"CLOSED_COMPACT_FINITE196_NATIVE24_DATA_ADOPTER");eq("prior subject",P.subject,{source:d.oldSource.pin,bindings:d.oldBindings.pin});eq("prior findings",P.findings,[]);
+ eq("interface subject",A.subject,{source:d.source.pin,bindings:d.bindings.pin});eq("entry",A.entry_point,"buildFinite196Native26Adoption(input)");
+ eq("whole inverse",A.exact_derivation.whole_inverse,d.inverse.pin);eq("85 regions",d.inverse.data.ordered_edits.length,85);eq("binding target",J.after,d.source.pin);eq("binding whole target",J.after_utf8,d.source.raw);
+ let s=J.before_utf8;for(const e of J.ordered_edits){eq("binding span "+checks.length,s.slice(e.at_utf16,e.at_utf16+e.before.length),e.before);s=s.slice(0,e.at_utf16)+e.after+s.slice(e.at_utf16+e.before.length);}eq("binding result",s,d.source.raw);
+ const B=d.bindings.data,o=d.observation.data,r=d.memberReadback.data;
+ eq("origin",A.origin,B.origin);eq("observer peer",B.observer_peer,d.observerPeer.pin);eq("observer closed",d.observerPeer.data.status,"CLOSED_COMPACT_FINITE196_NATIVE26_OBSERVER");eq("observer findings",d.observerPeer.data.findings,[]);
+ eq("actual status",o.status,"VERIFIED_COMPLETE_PARTITION_WITH_ADMISSION_CANDIDATES");eq("complete batch",o.complete_batch,true);
+ eq("actual partition",o.source_dispositions.map(x=>x.status),["SOURCE_AND_TYPE_PASS_CANDIDATE","SOURCE_AND_TYPE_PASS_CANDIDATE","SOURCE_AND_TYPE_PASS_CANDIDATE","SOURCE_AND_TYPE_PASS_CANDIDATE","SOURCE_REJECTED"]);
+ eq("rejected consumed",o.source_dispositions[4].consumed,true);eq("rejected unadmitted",o.source_dispositions[4].admitted,false);eq("admission indices",o.admitted_candidates.map(x=>x.index),[0,1,2,3]);eq("actual counts",[o.admitted_source_count,o.admitted_full_types,o.admitted_ordered_audits],[4,9,9]);
+ const bytes=o.admitted_candidates.reduce((n,x)=>n+x.object.bytes,0);eq("new object bytes",bytes,1825592);eq("total object bytes",d.providers.data.counts.total_object_bytes+bytes,86736088);eq("provider count",d.providers.data.providers.length+o.admitted_source_count,168);eq("consumption count",d.current.data.count+o.source_dispositions.filter(x=>x.consumed).length,1089);
+ eq("whole original counts",[r.member_count,r.rows.length,r.total_bytes],[71,71,2368645]);eq("physical stage",r.physical_checkpoint.commit,"643a287b9e67517ef1080a5e3cef18c2d8fb91d9");eq("all whole reads",r.rows.every(x=>x.whole_read===true),true);eq("8 binaries",r.rows.filter(x=>x.encoding==="base64").length,8);
+ eq("Native24 recovery",[d.ratification.data.execution.actual_adopter_invocations,d.ratification.data.execution.complete_adopter_results,d.ratification.data.execution.distinct_adopter_results],[2,2,1]);eq("Native25 adoption zero",d.zeroEntry.data.execution.actual_adopter_invocations,0);eq("current observer1",B.observer_execution,{actual_observer_invocations:1,complete_results:1,original_job_log_requests:1});
+ eq("no compiler or network",/tools\.|\bfetch\s*\(|exec_command|write_stdin/.test(d.source.raw),false);
+ for(const[k,w]of Object.entries({plan:d.plan,prior_providers:d.providers,prior_consumption:d.current,prior_adoption:d.adoption,prior_ratification:d.ratification,prior_data_adopter_history:d.resolvedHistory,prior_zero_entry_closure:d.zeroEntry,observation:d.observation,observer_input:d.observerInput,member_readback:d.memberReadback,physical_stage_readback:d.physicalReadback,observer_receipt:d.observerReceipt}))eq("call input "+k,A.input.documents[k],w.pin);
+ const findings=checks.filter(x=>!x.matched);return{schema:"P196_NATIVE26_ROOT_ADOPTER_CHECKS_V1",status:findings.length?"FINDINGS":"CLOSED_STATIC_REVIEW",comparisons:checks.length,independent_root_checks:checks.length-base,findings,checks,actual_adopter_invocations:0,native_invocations:0};
+}
