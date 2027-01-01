@@ -15,3 +15,7 @@ The moving frame may distribute its total translation among growth clocks arbitr
 ## Matched-zero target addendum
 
 The identical complete all-width/all-period balanced graph was replayed with only the right target filter changed to homogeneous matched00/raw0 (all l=h=delayed digit=0). Zero target hits at every layer. Same exact fixed repetitions: class A depth14/15, 106 vertices/168 edges; class B depth63/79, 733/1167. Independently root replayed exact `matched-zero-receipt.json` blob a77ba43d1c044eea60a66792e7f20944a45c4616. This only excludes fixed P53 balanced moving-frame finite stationary walls to homogeneous zero, arbitrary period multiplier, as for the original matched18 target. No all-time nonexistence claim.
+
+## Homogeneous Opp9 waveform projection
+
+At every spatial layer of the same complete balanced moving-frame graph, project only cyclic homogeneous Opp9 right-cut ports (l+h=1, correct G delay for each shift). The union across all layers through exact repetition has A=192 vertices/208 edges, minimized 12/13; B=1931/2011, minimized24/25. Every projected cyclic edge has exactly the original P53 low carry sign at its phase; zero differing waveform arcs. Thus no finite stationary slow wall from the original P53 waveform can produce a different homogeneous Opp9 carry waveform, even with arbitrary period multiplication. Exact independently root-replayed `opp-waveform-receipt.json` blob 3b574a98684bceaeff2cae2307d1e705911cef58. Does not exclude nonstationary moving collars, faster interfaces or changed exterior.
