@@ -105,7 +105,11 @@ def cleanup_owned():
 def disk_bytes():
     total = 0
     for path in REPORT.rglob("*"):
-        state = path.lstat()
+        try:
+            state = path.lstat()
+        except FileNotFoundError:
+            # A child can remove a temporary entry after enumeration.
+            continue
         if stat.S_ISREG(state.st_mode):
             total += state.st_size
     return total

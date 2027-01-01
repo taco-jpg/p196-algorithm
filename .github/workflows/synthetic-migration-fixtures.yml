@@ -27,7 +27,8 @@ jobs:
           import hashlib
           from pathlib import Path
           expected = {
-              "run_continuation144_fixtures.py": "73f210ef1ba8f3a47b20428638dd1f845c9989ad923e481eb84e205b398f0e0e",
+              "run_continuation144_fixtures.py": "12f1a151640d47631ad16be875b992b6b0a4f6d4cf811255fb85d45de22f2f32",
+              "test_continuation144_observer.py": "3206d5b92dbc625a91a0ffe18662a2cbdab4d159913a71ceb4e8632c752e9e9e",
               "continuation144_manifest.json": "98bd8031b9e8fa9e4488a7a2a67cf6d29e51053aa4a7448c41b784ce1fc3f036",
               "continuation144_source_maps.json": "46b02cce1f85ce0fc3ad7e27963e9553219daa4afdf304755ddddded9fa208b2",
           }
@@ -35,8 +36,12 @@ jobs:
               path = Path(name)
               if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
                   raise SystemExit('Exact current fixture controls required')
-          ast.parse(Path('run_continuation144_fixtures.py').read_bytes(), filename='run_continuation144_fixtures.py')
+          for name in ('run_continuation144_fixtures.py', 'test_continuation144_observer.py'):
+              ast.parse(Path(name).read_bytes(), filename=name)
           PY
+      - name: Exercise exact disk observer race and error boundaries
+        timeout-minutes: 1
+        run: python3 -I -B test_continuation144_observer.py --evidence "${{ runner.temp }}/p196-continuation144-observer"
       - name: Execute36 new wrapper cases in each of four isolated profiles
         timeout-minutes: 26
         run: python3 -I -B run_continuation144_fixtures.py "${{ runner.temp }}/p196-continuation144-fixtures"
@@ -46,7 +51,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: p196-continuation144-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p196-continuation144-fixtures
+          path: |
+            ${{ runner.temp }}/p196-continuation144-fixtures
+            ${{ runner.temp }}/p196-continuation144-observer
           if-no-files-found: error
           retention-days: 30
           compression-level: 6
