@@ -1,0 +1,119 @@
+return function(H,T,INPUTraw,rawByRole){
+"use strict";
+const I=JSON.parse(INPUTraw);let checks=0;
+function ok(v,label){checks++;if(v!==true)throw Error(label);}
+function stable(x){if(x===null||typeof x!=="object")return JSON.stringify(x);if(Array.isArray(x))return "["+x.map(stable).join(",")+"]";return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}";}
+function eq(a,b,label){ok(stable(a)===stable(b),label);}
+function pin(raw,p,label){ok(typeof raw==="string",label+":text");const q=H.pin(raw);for(const k of ["bytes","sha256","git_blob"])eq(q[k],p[k],label+":"+k);}
+const keys=I.roles.map(r=>r.role);eq(Object.keys(rawByRole).sort(),keys.slice().sort(),"exact input roles");
+for(const r of I.roles)pin(rawByRole[r.role],r.identity,"input:"+r.role);
+const S=JSON.parse(rawByRole.SOURCE),P=JSON.parse(rawByRole.pairs),stdout=rawByRole.stdout,F=JSON.parse(rawByRole.fresh);
+pin(rawByRole.pairs,S.deliverables.pairs,"author pairs");pin(stdout,S.failure.whole_stdout,"author stdout");
+eq(P.source,S.source_target,"source context");eq(P.failure_stdout,H.pin(stdout),"pair stdout");
+eq(P.public_header_changes,0,"no public changes");eq(P.compiler_option_changes,0,"no option changes");
+eq(P.whole_pairs.length,3,"three source pairs");eq(S.exact_changes.length,3,"three source selections");
+eq(P.native_acceptance,null,"pair native null");eq(S.native_acceptance,null,"source native null");
+const diagnostics=stdout.split("\n").filter(l=>/^error: .*\.lean:\d+:\d+:/.test(l));
+eq(diagnostics,S.failure.source_errors,"complete source-specific diagnostics");eq(diagnostics,P.source_specific_errors,"paired diagnostics");eq(diagnostics.length,3,"three diagnostics");
+const expectedNames=["RootEightPhaseFifteenTwelveZeroExclusion","RootEightPhaseTwentyNineNineExclusion","RootEightPhaseTwentyNineTenInterior"];
+const expectedOwners=["returning_phase15_head_twelve_zero_rejected","phase29_nine_head_excluded","phase29_ten_head_terminal_interior"];
+const expectedLines=[31,88,71],expectedCols=[26,18,18];
+function headers(text){
+ const found=[],rx=/^(private\s+)?(theorem|abbrev|def|lemma|opaque)\s+([^\s(:]+)/gm;let m;
+ while((m=rx.exec(text))){const end=text.indexOf(":=",m.index);ok(end>=m.index,"declaration assignment");const by=text.slice(end,end+5)===":= by";found.push({name:m[3],kind:m[2],private:!!m[1],offset:m.index,end:end+(by?5:2),text:text.slice(m.index,end+(by?5:2))});}
+ return found;
+}
+function metadata(text){return text.split("\n").filter(l=>/^(import |namespace |open |set_option |#print |#check |end )/.test(l));}
+const expectedOps=[],sourceRows=[];let headerCount=0,queryCount=0,netBytes=0;
+for(let i=0;i<3;i++){
+ const p=P.whole_pairs[i],s=p.spans[0],selected=S.exact_changes[i],base="lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics/"+expectedNames[i]+".lean";
+ eq(p.path,base,"exact source path");eq(p.module,p.path.slice(5,-5).replaceAll("/","."),"exact module");eq(p.spans.length,1,"one span");
+ eq(selected.path,p.path,"selection path");eq(selected.module,p.module,"selection module");eq(selected.before,p.before,"selection before");eq(selected.after,p.after,"selection after");eq(selected.spans,p.spans,"selection spans");
+ pin(p.before_utf8,p.before,"source before:"+i);pin(p.after_utf8,p.after,"source after:"+i);
+ ok(Number.isSafeInteger(s.utf16_offset)&&s.utf16_offset>=0,"span integer");
+ eq(H.utf8(p.before_utf8.slice(0,s.utf16_offset)).length,s.utf8_offset,"UTF8 offset");
+ eq(p.before_utf8.slice(0,s.utf16_offset).split("\n").length,s.line,"span line");
+ eq(p.before_utf8.slice(s.utf16_offset,s.utf16_offset+s.before.length),s.before,"literal before span");
+ eq(p.before_utf8.slice(0,s.utf16_offset)+s.after+p.before_utf8.slice(s.utf16_offset+s.before.length),p.after_utf8,"complete source forward");
+ eq(p.after_utf8.slice(s.utf16_offset,s.utf16_offset+s.after.length),s.after,"literal after span");
+ eq(p.after_utf8.slice(0,s.utf16_offset)+s.before+p.after_utf8.slice(s.utf16_offset+s.after.length),p.before_utf8,"complete source inverse");
+ eq(s.before,i===0?"":"simpa only [ha] using he","exact old span");eq(s.after,i===0?"  have _ := h\n":"simp only [ha]","exact new span");eq(s.owner,expectedOwners[i],"exact owner");eq(s.owner_private,false,"public owner unchanged");
+ const beforeHeaders=headers(p.before_utf8),afterHeaders=headers(p.after_utf8);
+ eq(beforeHeaders.map(({offset,end,...r})=>r),afterHeaders.map(({offset,end,...r})=>r),"all written headers literal:"+i);
+ const owner=beforeHeaders.find(x=>x.name===s.owner);ok(!!owner,"owner present");
+ pin(owner.text,s.header,"owner header:"+i);
+ ok(s.utf16_offset>=owner.end,"span after owner header");
+ const next=beforeHeaders.find(x=>x.offset>owner.offset);ok(!next||s.utf16_offset<next.offset,"span inside owner body");
+ eq(metadata(p.before_utf8),metadata(p.after_utf8),"imports options namespaces audit queries literal");
+ eq(p.all_written_headers_literal,true,"author header flag");eq(p.all_imports_namespaces_options_queries_literal,true,"author metadata flag");
+ const suffix=base.slice(5)+":"+expectedLines[i]+":"+expectedCols[i]+": ";
+ ok(diagnostics[i].includes(suffix),"diagnostic exact source coordinate");
+ eq(diagnostics[i].slice(diagnostics[i].indexOf(suffix)+suffix.length),i===0?"unused variable \`h\`":"try 'simp' instead of 'simpa'","exact diagnostic text");
+ if(i===0){ok(owner.text.includes("(h : ReturningLeftCap 0 Q)"),"public h binder retained");eq(p.before_utf8.slice(s.utf16_offset),p.after_utf8.slice(s.utf16_offset+s.after.length),"original entire proof remains literal");}
+ else {const local=i===1?"      have ha : a=9 := by simpa only [he,List.headD_cons] using h9\n":"      have ha : a=10 := by simpa only [he,List.headD_cons] using hhead29\n";
+ ok(p.before_utf8.includes("    cases he : Q 29 with\n"),"existing case equality");
+ ok(p.after_utf8.includes(local+"      exact \u27e8T,by simp only [ha]\u27e9\n"),"same local branch, witness and equality");}
+ headerCount+=beforeHeaders.length;queryCount+=metadata(p.before_utf8).filter(l=>l.startsWith("#print axioms ")).length;netBytes+=p.after.bytes-p.before.bytes;
+ expectedOps.push({operation:"M",path:p.path,before:{mode:"100644",type:"blob",git_blob:p.before.git_blob,bytes:p.before.bytes},after:{mode:"100644",type:"blob",git_blob:p.after.git_blob,bytes:p.after.bytes}});
+ sourceRows.push({path:p.path,before:p.before,after:p.after,span:s,headers:beforeHeaders.map(({offset,end,...r})=>({...r,identity:H.pin(r.text)})),metadata:metadata(p.before_utf8),diagnostic:diagnostics[i]});
+}
+eq(headerCount,I.expected.source_headers,"twelve headers");eq(queryCount,I.expected.source_queries,"seven audit queries");eq(netBytes,-6,"net six-byte reduction");
+eq(P.operations,expectedOps.map(o=>({operation:o.operation,path:o.path,before:o.before.git_blob,after:o.after.git_blob})),"all paired operations");
+const pathSet=new Set([""]);for(const o of expectedOps){const c=o.path.split("/");for(let k=1;k<c.length;k++)pathSet.add(c.slice(0,k).join("/"));}
+const dirsExpected=[...pathSet].sort();
+function normalized(e){return{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})};}
+function list(a){return a.map(normalized).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);}
+function validateEntries(entries,label){
+ ok(Array.isArray(entries),label+":array");const seen=new Set();
+ for(const e of entries){ok(typeof e.path==="string"&&e.path!==""&&!e.path.includes("/")&&!e.path.includes("\0"),label+":name");ok(!seen.has(e.path),label+":unique");seen.add(e.path);ok(typeof e.sha==="string"&&/^[a-f0-9]{40}$/.test(e.sha),label+":sha");
+ ok((e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755","120000"].includes(e.mode))||(e.type==="commit"&&e.mode==="160000"),label+":mode type");if(e.type==="blob")ok(Number.isSafeInteger(e.size)&&e.size>=0,label+":blob size");
+ }
+}
+const actualRows=[];
+for(const kind of ["physical","isolated"]){
+ const A=JSON.parse(rawByRole[kind+"_actual"]),W=JSON.parse(rawByRole[kind+"_work"]);
+ pin(rawByRole[kind+"_work"],A.work,kind+":work pin");pin(rawByRole.pairs,A.source_pairs,kind+":pairs pin");
+ eq(A.source.commit,I.expected.source[kind+"_parent"],kind+":source commit");eq(A.source.tree,I.expected.source[kind+"_root"],kind+":source root");
+ eq(A.target.commit,I.expected.target[kind+"_commit"],kind+":target commit");eq(A.target.tree,I.expected.target[kind+"_root"],kind+":target root");
+ eq(A.source.files,I.expected.files[kind],kind+":prior count");eq(A.target.files,A.source.files,kind+":count preserved");
+ eq(A.counts,{A:0,M:3,D:0,R:0},kind+":three M");eq(W.counts,A.counts,kind+":work counts");eq(W.base,A.source,kind+":base binding");eq(W.expected_tree,A.target.tree,kind+":expected root");eq(W.expected_files,A.target.files,kind+":expected count");
+ eq(A.operations,expectedOps,kind+":actual operations");eq(W.operations,expectedOps.map(({operation,...o})=>o),kind+":work operations");
+ eq(Object.keys(W.directories).sort(),dirsExpected,kind+":complete affected path domain");eq(Object.keys(A.complete_after_directory_providers).sort(),dirsExpected,kind+":actual path domain");
+ const commit=JSON.parse(A.complete_commit_provider),freshCommit=F.providers[kind+"_commit"],freshRoot=F.providers[kind+"_root"];
+ pin(freshCommit.complete_provider_utf8,freshCommit.identity,kind+":fresh commit pin");pin(freshRoot.complete_provider_utf8,freshRoot.identity,kind+":fresh root pin");
+ eq(JSON.parse(freshCommit.complete_provider_utf8),commit,kind+":fresh whole commit exact");eq(commit.sha,A.target.commit,kind+":native commit sha");eq(commit.tree.sha,A.target.tree,kind+":native commit tree");eq(commit.parents.map(x=>x.sha),[A.source.commit],kind+":sole original parent");
+ const observations=[];let rows=0,literalRows=0,leafMods=0;
+ for(const path of dirsExpected){
+  const d=W.directories[path],bp=JSON.parse(d.provider),ap=JSON.parse(A.complete_after_directory_providers[path]);
+  eq(d.path,path,kind+":directory path");eq(bp.sha,d.before_sha,kind+":before native sha");eq(ap.sha,d.after_sha,kind+":after native sha");eq(bp.truncated,false,kind+":before complete");eq(ap.truncated,false,kind+":after complete");
+  validateEntries(bp.tree,kind+":before rows");validateEntries(ap.tree,kind+":after rows");
+  eq(T(H,bp.tree).sha,d.before_sha,kind+":before native rehash");eq(T(H,ap.tree).sha,d.after_sha,kind+":after native rehash");
+  eq(list(bp.tree),list(d.before_entries),kind+":complete before exact");eq(list(ap.tree),list(d.after_entries),kind+":complete after exact");
+  const children=Object.fromEntries(dirsExpected.filter(p=>p!==""&&p.slice(0,p.lastIndexOf("/")<0?0:p.lastIndexOf("/"))===path).map(p=>[p.slice(p.lastIndexOf("/")+1),p]));
+  eq(d.children,children,kind+":exact changed children");
+  const localOps=expectedOps.filter(o=>o.path.slice(0,o.path.lastIndexOf("/"))===path);
+  eq(d.leaves,Object.fromEntries(localOps.map(({operation,...o})=>[o.path.slice(o.path.lastIndexOf("/")+1),o])),kind+":exact modified leaves");
+  const expected=bp.tree.map(normalized),inverse=ap.tree.map(normalized);
+  for(const e of expected){
+   const child=children[e.path],op=localOps.find(o=>o.path.endsWith("/"+e.path));
+   if(child){eq(e.type,"tree",kind+":child tree");eq(e.sha,W.directories[child].before_sha,kind+":child before join");e.sha=W.directories[child].after_sha;}
+   else if(op){eq(e,{path:e.path,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes},kind+":leaf before tuple");e.mode=op.after.mode;e.type=op.after.type;e.sha=op.after.git_blob;e.size=op.after.bytes;leafMods++;}
+   else {const a=ap.tree.find(x=>x.path===e.path);ok(!!a,kind+":untouched boundary exists");eq(normalized(a),e,kind+":untouched typed boundary literal");literalRows++;}
+  }
+  eq(list(expected),list(ap.tree),kind+":exact whole forward entries");
+  for(const e of inverse){const child=children[e.path],op=localOps.find(o=>o.path.endsWith("/"+e.path));if(child)e.sha=W.directories[child].before_sha;else if(op){e.mode=op.before.mode;e.type=op.before.type;e.sha=op.before.git_blob;e.size=op.before.bytes;}}
+  eq(list(inverse),list(bp.tree),kind+":complete inverse entries");eq(T(H,inverse).sha,d.before_sha,kind+":complete inverse native hash");
+  rows+=ap.tree.length;observations.push({path,before:d.before_sha,after:d.after_sha,entries:ap.tree.length});
+ }
+ eq(W.directories[""].before_sha,A.source.tree,kind+":root before");eq(W.directories[""].after_sha,A.target.tree,kind+":root after");eq(JSON.parse(freshRoot.complete_provider_utf8),JSON.parse(A.complete_after_directory_providers[""]),kind+":fresh entire native root");
+ eq(W.directories.lean.after_sha,A.target.active_Lean||A.target.lean_tree,kind+":target Lean anchor");eq(rows,321,kind+":complete sparse row count");eq(leafMods,3,kind+":only three leaf modifications");
+ eq(A.readback.directories,6,kind+":six actual directories");eq(A.readback.sized_rows,rows,kind+":reported rows");eq(A.readback.expected_tree,A.target.tree,kind+":readback root");
+ eq(A.native_acceptance,null,kind+":no acceptance");eq(A.main_updated,false,kind+":no main change");
+ actualRows.push({kind,source:A.source,target:A.target,sole_parent:commit.parents[0].sha,directories:observations,sparse_rows:rows,literal_boundary_rows:literalRows,modified_leaves:leafMods,net_file_change:0,complete_inverse:true,fresh_commit:freshCommit.identity,fresh_root:freshRoot.identity});
+}
+const PA=JSON.parse(rawByRole.physical_actual),IA=JSON.parse(rawByRole.isolated_actual),PW=JSON.parse(rawByRole.physical_work),IW=JSON.parse(rawByRole.isolated_work);
+pin(rawByRole.physical_actual,IA.physical_actual,"projection physical pin");eq(IA.physical_current,PA.target,"projection physical target");
+for(const path of ["lean/P196/Boundaries/UniformCaps","lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics"]){eq(PW.directories[path].before_sha,IW.directories[path].before_sha,"shared before cone");eq(PW.directories[path].after_sha,IW.directories[path].after_sha,"shared after cone");}
+eq(IA.shared_uniform_caps_tree,PW.directories["lean/P196/Boundaries/UniformCaps"].after_sha,"shared exact uniform caps tree");
+return JSON.stringify({schema:"p196.recovery-three-lint-independent-result.v1",status:"PASS_SOURCE_AND_ACTUAL_SPARSE_TREE_ONLY",conditions:checks,input_identity:H.pin(INPUTraw),input_roles:I.roles,source:{changed_files:3,spans:3,net_bytes:netBytes,complete_written_headers:headerCount,complete_audit_queries:queryCount,rows:sourceRows},actual:actualRows,qualification:{compiler_execution:false,Python_execution:false,original_Actions_requests:0,ref_writes:false,broader232_body_reread:false,complete232_1501_headers_949_endpoints:"REUSED_PINNED_AUTHOR_AND_ROOT_EVIDENCE_NOT_REEXECUTED",native_acceptance:null}},null,2)+"\n";
+};

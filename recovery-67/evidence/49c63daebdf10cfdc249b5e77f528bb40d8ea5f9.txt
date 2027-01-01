@@ -1,0 +1,93 @@
+return function makeIndependent185Observer(H,coreRaw,indexRaw,endpointRaw,custodyRaw,registryRaw){
+ const checks={};let g="seed";const need=(v,m)=>{checks[g]=(checks[g]||0)+1;if(!v)throw Error("INDEPENDENT185:"+g+":"+m);};
+ const can=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(can).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+can(x[k])).join(",")+"}";
+ const eq=(a,b,m)=>need(can(a)===can(b),m);
+ const core=JSON.parse(coreRaw),I=JSON.parse(indexRaw),E=JSON.parse(endpointRaw),C=JSON.parse(custodyRaw),R=JSON.parse(registryRaw);
+ need(core.edge_count===185&&I.stages.length===185&&core.merge_nodes.length===0,"Complete finite domain");
+ const registry=new Map(),packs=new Map(),providers=new Map();
+ for(const x of R.objects){need(!registry.has(x.identity.git_blob),"Unique hosted identity");registry.set(x.identity.git_blob,x);}
+ need(registry.size===1373,"Complete whole-hosted registry count");
+ for(const p of C.provider_packs){
+  const r=registry.get(p.identity.git_blob);need(r&&can(r.identity)===can(p.identity),"Whole provider-pack delivery");
+  need(!packs.has(p.identity.git_blob),"Unique pack identity");packs.set(p.identity.git_blob,p);
+ }
+ need(packs.size===917,"Exact inherited/current pack domain");
+ for(const p of C.provider_hints){
+  need(packs.has(p.pack_identity.git_blob),"Provider hint pack");
+  need(Number.isSafeInteger(p.entry)&&p.entry>=0&&p.entry<packs.get(p.pack_identity.git_blob).records,"Provider hint slot");
+  const k=can([p.native_git_object,p.provider_identity]);if(!providers.has(k))providers.set(k,[]);providers.get(k).push(p);
+ }
+ for(const x of R.excluded_parts_only_logical_wholes)need(!registry.has(x.identity.git_blob),"No unhosted logical whole advertised hosted");
+ for(const s of I.stages)for(const k of ["delta","result"]){
+  const x=s[k],r=registry.get(x.identity.git_blob);need(r&&can(r.identity)===can(x.identity)&&r.roles.includes(x.role),"Exact stage delivery "+s.label+":"+k);
+ }
+ const current=new Map(),initial=new Map(),versions=new Map(),stageRows=[],rootCounts={},counts={A:0,M:0,D:0},journal=[];
+ let n=0,totalBytes=0,changedDirs=0,unchangedLean=0;
+ const tuple=e=>e===null?null:[e.mode,e.type,e.sha,e.size];
+ function valid(t){return t===null||Array.isArray(t)&&t.length===4&&["100644","100755"].includes(t[0])&&t[1]==="blob"&&/^[0-9a-f]{40}$/.test(t[2])&&Number.isSafeInteger(t[3])&&t[3]>=0;}
+ function record(path,t,occ){if(t===null)return;const k=can([path,t]);let x=versions.get(k);if(!x){x={path,tuple:t,occurrences:[]};versions.set(k,x);}x.occurrences.push(occ);}
+ function consume(role,pin,raw){
+  g="edge";const s=I.stages[n],e=core.edges[n],D=JSON.parse(raw);
+  need(!!s&&s.label===String(n+1).padStart(3,"0"),"One ordered edge");eq([role,pin],[s.delta.role,s.delta.identity],"Exact source identity");
+  eq([D.label,D.before,D.after],[s.label,e.before,e.after],"Native boundaries");eq([s.before,s.after],[e.before,e.after],"Stage/graph boundaries");
+  need(D.queue.length===0&&D.directories.length===s.directories,"Complete changed-directory count");
+  need(new Set(D.directories.map(d=>d.path)).size===D.directories.length,"Unique changed directories");
+  const root=D.directories.find(d=>d.path==="");need(root&&root.before===e.before.tree&&root.after===e.after.tree,"Complete root binding");
+  for(const d of D.directories)for(const side of ["before","after"]){
+   if(d[side]===null){need(d[side+"_provider"]===null,"Absent provider");continue;}
+   need(providers.has(can([d[side],d[side+"_provider"]])),"Closed exact ordinary provider locator");
+  }
+  const lean=D.unchanged_boundaries.filter(b=>b.path==="lean");
+  need(lean.length===1&&lean[0].entry.mode==="040000"&&lean[0].entry.type==="tree"&&lean[0].entry.sha==="05429bb0516cd7cdc5a4e5a941b49c22771b0134","Literal original Lean boundary");
+  need(!D.directories.some(d=>d.path==="lean"||d.path.startsWith("lean/")),"No entered active Lean directory");unchangedLean++;
+  const seen=new Set(),event={A:0,M:0,D:0},beforeChanges=[];
+  for(const c of D.changes){
+   need(typeof c.path==="string"&&!c.path.startsWith("/")&&!c.path.includes("\\")&&c.path.split("/").every(x=>x&&x!=="."&&x!=="..")&&!seen.has(c.path),"Safe unique changed path");
+   seen.add(c.path);need(c.path!=="lean"&&!c.path.startsWith("lean/"),"No active Lean event");
+   const before=tuple(c.before),after=tuple(c.after),kind=before===null?"A":after===null?"D":"M";
+   need(valid(before)&&valid(after)&&can(before)!==can(after)&&c.kind===kind,"Exact typed change");
+   if(!initial.has(c.path)){initial.set(c.path,before);current.set(c.path,before);}
+   eq(current.get(c.path),before,"Exact previous source beforeimage "+c.path);
+   const occ={stage:s.label,parent_commit:e.before.commit,child_commit:e.after.commit,original_parent_index:e.original_parent_index,edge_kind:e.edge_kind,child_on_main_first_parent:e.child_on_main_first_parent};
+   record(c.path,before,{...occ,commit:e.before.commit,side:"before",kind});
+   record(c.path,after,{...occ,commit:e.after.commit,side:"after",kind});
+   beforeChanges.push({path:c.path,before,after});current.set(c.path,after);event[kind]++;counts[kind]++;
+   rootCounts[c.path.split("/")[0]]=(rootCounts[c.path.split("/")[0]]||0)+1;
+  }
+  eq(event,s.counts,"Exact edge event counts");
+  for(const c of beforeChanges){eq(current.get(c.path),c.after,"Current source afterimage");current.set(c.path,c.before);}
+  for(const c of beforeChanges)eq(current.get(c.path),c.before,"Complete changed-path inverse");
+  for(const c of beforeChanges)current.set(c.path,c.after);
+  const row={label:s.label,before:D.before,after:D.after,original_parent_index:e.original_parent_index,edge_kind:e.edge_kind,child_on_main_first_parent:e.child_on_main_first_parent,delta:s.delta,result:s.result,counts:event};
+  stageRows.push(row);journal.push({label:s.label,identity:s.delta.identity,changes:D.changes.length,dirs:D.directories.length,original_lean:lean[0].entry.sha});
+  totalBytes+=pin.bytes;changedDirs+=D.directories.length;n++;
+  return {completed:n,whole_bytes:totalBytes,events:{...counts},versions:versions.size,changed_directory_occurrences:changedDirs};
+ }
+ function finish(versionsRaw,queryRaw){
+  g="complete";const V=JSON.parse(versionsRaw),Q=JSON.parse(queryRaw);
+  need(n===185&&unchangedLean===185,"All complete185 with every Lean boundary");
+  eq(counts,{A:3485,M:20,D:0},"Complete original events");
+  need(changedDirs===1239,"All changed directory occurrences");
+  eq(V.stage_summaries,stageRows,"Every chronological stage summary");
+  const vv=[...versions.values()].sort((a,b)=>a.path.localeCompare(b.path)||JSON.stringify(a.tuple).localeCompare(JSON.stringify(b.tuple))).map((r,index)=>({...r,index}));
+  eq(vv,V.versions,"Every original path/version/occurrence");
+  need(vv.length===3507&&initial.size===3487&&new Set(vv.map(v=>JSON.stringify(v.tuple))).size===2983,"Complete version/content/path domain");
+  const endpoint=[...initial].map(([path,before])=>({path,before,after:current.get(path)})).filter(x=>can(x.before)!==can(x.after)).sort((a,b)=>a.path.localeCompare(b.path));
+  const expected=E.changes.map(c=>({path:c.path,before:tuple(c.before),after:tuple(c.after)})).sort((a,b)=>a.path.localeCompare(b.path));
+  eq(endpoint,expected,"Independent endpoint reconciliation");
+  const epcounts={A:0,M:0,D:0};for(const c of endpoint)epcounts[c.before===null?"A":c.after===null?"D":"M"]++;
+  eq(epcounts,{A:3485,M:2,D:0},"Exact endpoint changes");
+  eq(Q.versions,H.pin(versionsRaw),"Whole query/version identity");
+  const covered=new Set();
+  for(const t of Q.tuples){const selected=t.version_indexes.map(i=>vv[i]);need(selected.length>0&&selected.every(v=>v&&can(v.tuple)===can(t.tuple)),"Exact typed query rows");eq([...new Set(selected.map(v=>v.path))],t.original_paths,"All exact original alias paths");for(const i of t.version_indexes){need(!covered.has(i),"Unique content membership");covered.add(i);}}
+  need(Q.tuples.length===2983&&covered.size===3507,"Whole typed partition");
+  eq(V.counts.events,counts,"Author events");need(V.counts.beforeimage_versions===20,"Twenty intermediate beforeimage versions");
+  return JSON.stringify({schema:"p196.fixed185.independent-stream-review-result.v1",status:"PASS_COMPLETE_ORIGINAL_HISTORY_ONLY",conditions:Object.values(checks).reduce((a,b)=>a+b,0),checks,
+   inputs:{core:H.pin(coreRaw),stages:H.pin(indexRaw),endpoint:H.pin(endpointRaw),custody:H.pin(custodyRaw),registry:H.pin(registryRaw),versions:H.pin(versionsRaw),query:H.pin(queryRaw)},
+   complete_edges:n,whole_stage_bytes:totalBytes,events:counts,path_versions:3507,typed_contents:2983,unique_paths:3487,endpoint:epcounts,beforeimage_versions:20,
+   unchanged_Lean_boundaries:unchangedLean,changed_directory_occurrences:changedDirs,root_event_counts:rootCounts,whole_provider_packs_reused:917,pairwise_conditions_reused:412806,
+   stage_journal:journal,qualifications:{pairwise_native_proofs_reused:true,all_whole_stage_bodies_read:true,complete_version_beforeimage_and_inverse_join:true,
+    provider_packs_refetched:false,source_body_or_status_review:false,current_routing:false,current_native_acceptance:null,original_Actions_requests:0,ref_actions:0}},null,2)+"\n";
+ }
+ return {consume,finish,progress:()=>({completed:n,whole_bytes:totalBytes,events:counts,versions:versions.size})};
+};

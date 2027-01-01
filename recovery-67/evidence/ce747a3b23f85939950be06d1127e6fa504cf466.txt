@@ -1,0 +1,81 @@
+return function(H,inputRaw,raw){
+"use strict";
+const checks=[],models=[];
+function need(x,n){if(!x)throw Error(n);checks.push(n);}
+function pin(a,b){return a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+const input=JSON.parse(inputRaw);
+need(input.schema==="p196.fresh356-run5.three-lint-source-input.v1"&&input.repository==="taco-jpg/p196-algorithm","exact input schema and repository");
+need(Array.isArray(input.roles)&&input.roles.length===13&&new Set(input.roles.map(r=>r.role)).size===13,"thirteen distinct whole roles");
+need(raw&&Object.keys(raw).length===13&&Object.keys(raw).every(k=>input.roles.some(r=>r.role===k)),"complete exact role domain");
+for(const r of input.roles)need(typeof raw[r.role]==="string"&&pin(H.pin(raw[r.role]),r.identity)&&r.delivery==="WHOLE_GIT_UTF8_BLOB","whole immutable role "+r.role);
+const fixed={builder:"617c602d710703f166d386190a5c5f09be24dd28",selection:"b8bf440e0e033ae9ac27bf18fed7f0f66a126ecc",stdout:"92dfe0df987ac4dc51fc769284a31a2d77414832",closure:"6d60d8cf30e25989a3c275970fe5d7a43216cb94",execution:"53603c2d2bb6c3ec631b6fe5d8cc82178d28d1c7",cases:"ac1696873b2fad1176922664b43000fbc64c1d52",prior_bundle:"92c8b71ebaeb2d9541853c00e0e8342b2f52dd85",prior_pairs:"87ecd099fbdae304cc08c0fce565c4420b439d76",prior_builder:"004e9e5bc61e1e49a27663cff19447a9be3be63e",pairs:"13bfa1687fe6da9bf3e374e0e3f9b3a1a64f1bf1",scan:"3ab5a354a410587437ab0a519e7f05e201e8e1c2",headers:"fedaccaae05e353f5caf5ef25e4b7cddad6dfc56"};
+for(const [k,g] of Object.entries(fixed))need(H.pin(raw[k]).git_blob===g,"fixed complete source role "+k);
+const S=JSON.parse(raw.selection),old=JSON.parse(raw.prior_bundle),P=JSON.parse(raw.prior_pairs),antecedent=JSON.parse(raw.prior_SOURCE);
+need(pin(old.selection,P.selection)&&old.selection.git_blob==="d483b1d580fc47190cb486830c3353c0f08e8979","literal predecessor selection/bundle/pair join");
+need(pin(H.pin(raw.prior_bundle),antecedent.deliverables.whole232_source_bundle)&&pin(H.pin(raw.prior_pairs),antecedent.deliverables.whole30_pairs),"existing source provenance exact locators");
+need(old.bodies&&Object.keys(old.bodies).length===232&&P.whole_pairs.length===30,"exact predecessor232 and30 changed bodies");
+const bodies={...old.bodies};
+for(const [g,s] of Object.entries(bodies))need(typeof s==="string"&&H.pin(s).git_blob===g,"whole predecessor body "+g);
+function forward(before,spans){let q=0,out="";for(const s of spans){if(s.utf16_offset<q||before.slice(s.utf16_offset,s.utf16_offset+s.before.length)!==s.before)throw Error("prior exact span");out+=before.slice(q,s.utf16_offset)+s.after;q=s.utf16_offset+s.before.length;}return out+before.slice(q);}
+function inverse(after,spans){let q=0,out="",d=0;for(const s of spans){const n=s.utf16_offset+d;if(n<q||after.slice(n,n+s.after.length)!==s.after)throw Error("prior exact inverse");out+=after.slice(q,n)+s.before;q=n+s.after.length;d+=s.after.length-s.before.length;}return out+after.slice(q);}
+for(const p of P.whole_pairs){
+ need(bodies[p.before.git_blob]===p.before_utf8&&pin(H.pin(p.before_utf8),p.before),"literal prior pair preimage "+p.module);
+ need(forward(p.before_utf8,p.spans)===p.after_utf8&&inverse(p.after_utf8,p.spans)===p.before_utf8&&pin(H.pin(p.after_utf8),p.after),"prior whole source forward/inverse "+p.module);
+ delete bodies[p.before.git_blob];bodies[p.after.git_blob]=p.after_utf8;
+}
+need(Object.keys(bodies).length===232,"exact current body reconstruction size");
+for(const row of S.new_sources)need(pin(H.pin(bodies[row.source.git_blob]),row.source),"current e5f7 whole source membership "+row.module);
+const oldHelpers=raw.prior_builder.slice(raw.prior_builder.indexOf("function blank("),raw.prior_builder.indexOf('need(samePin(H.pin(selectionRaw),PIN)'));
+const newHelpers=raw.builder.slice(raw.builder.indexOf("function blank("),raw.builder.indexOf('need(samePin(H.pin(selectionRaw),F.selection)'));
+need(newHelpers===oldHelpers+"\n","literal already-reviewed lexical/header/span helpers with one outer blank separator");
+const B=new Function(raw.builder)(),built=B(H,raw.selection,raw.stdout,raw.closure,bodies);
+need(built.checks.length===1201,"exact builder1201 source checks");
+need(built.pair_raw===raw.pairs&&built.scan_raw===raw.scan&&built.headers_raw===raw.headers,"complete exact pair/census/header reproduction");
+const pairs=JSON.parse(raw.pairs),scan=JSON.parse(raw.scan),headers=JSON.parse(raw.headers);
+need(pairs.operations.length===3&&pairs.whole_pairs.length===3&&pairs.whole_pairs.every(p=>p.spans.length===1),"three exact one-span proof changes");
+need(pairs.counts.net_source_bytes_added===-6&&pairs.counts.changed_written_headers===12,"exact net bytes and twelve affected headers");
+need(pairs.public_header_changes===0&&pairs.compiler_option_changes===0&&pairs.old124_source_changes===undefined&&pairs.counts.old124_source_changes===0&&pairs.counts.old7526_source_changes===0,"no public or old-scope source modification");
+need(scan.rows.length===232&&scan.rows.filter(r=>!r.changed).length===229&&headers.rows.length===232,"complete232 inventory and229 literal afterimages");
+need(headers.counts.written_declaration_headers===1501&&headers.counts.selected_public_names===949&&headers.counts.metadata_lines===3904,"complete public/declaration/meta scope");
+need(scan.rows.reduce((n,r)=>n+r.exact_simpa_pattern_before,0)===2&&scan.rows.every(r=>r.exact_simpa_pattern_after===0),"full-domain exact simpa-pattern occurrence closure");
+need(scan.rows.every(r=>r.deprecated_code_aliases===0),"prior aliases remain repaired");
+const E=JSON.parse(raw.execution),C=JSON.parse(raw.cases);
+need(E.status==="FAILED_OR_INCOMPLETE"&&E.full_current_native_acceptance===false&&E.final_repository_acceptance===false,"real failed execution remains failed");
+need(E.error.type==="ValueError"&&E.error.message==="Complete zero command required","real terminal command failure preserved");
+need(E.snapshot.commit==="e5f7fecf71aa1b36362b17097932d85ec59b8978"&&E.snapshot.tree==="efccb6f14956b48df9e068ecb399bdd5f8773f66"&&E.snapshot.lean_tree==="baa666efb7124c5ccf005e4919a8c5e399078ee2","exact failed source snapshot");
+need(E.provider.GITHUB_RUN_ID==="53181621930"&&E.provider.GITHUB_RUN_ATTEMPT==="1"&&E.provider.GITHUB_SHA==="717bccd2d1132280efea4c50ce1ae9e3fbfb9507"&&E.provider.GITHUB_JOB==="delta","genuine failed provider fields");
+need(pin(E.owned_cases,H.pin(raw.cases))&&C.status==="PASSED"&&C.ran===36&&C.expected===36&&C.errors===0&&C.failures===0&&C.skipped===0,"real36 Python cases pass without Lean credit");
+need(C.native_execution===false&&C.production_authority===false&&C.original_endpoint_requests===0,"case evidence scope literal");
+need(E.phases.at(-1).name==="literal-changed-verifier"&&E.phases.at(-1).status==="FAILED"&&E.phases.slice(0,-1).every(p=>p.status==="PASSED"),"complete actual phase sequence preserves failed compiler boundary");
+need(pairs.native_acceptance===null&&scan.native_acceptance===null&&headers.native_acceptance===null&&built.native_acceptance===null,"no new execution or acceptance result");
+const A=built.model_api;
+function pass(name,f){need(f()===true,"model pass "+name);models.push({name,outcome:"PASS",qualification:"JS source/span model only"});}
+function refuse(name,f){let err=null;try{f();}catch(e){err=String(e.message||e);}need(err!==null,"model refusal "+name);models.push({name,outcome:"REFUSED",error:err,qualification:"JS source/span model only"});}
+const first=pairs.whole_pairs[0];
+pass("actual h proof whole forward and inverse",()=>A.applySpans(first.before_utf8,first.spans)===first.after_utf8&&A.inverse(first.after_utf8,first.spans)===first.before_utf8);
+for(const p of pairs.whole_pairs.slice(1))pass("actual compiler simp pair "+p.module,()=>A.applySpans(p.before_utf8,p.spans)===p.after_utf8&&A.inverse(p.after_utf8,p.spans)===p.before_utf8);
+pass("unicode span indexing remains UTF16",()=>A.applySpans("αβx",[{utf16_offset:2,before:"x",after:"y"}])==="αβy");
+pass("empty edit is byte identity",()=>A.applySpans("α\nβ",[])==="α\nβ"&&A.inverse("α\nβ",[])==="α\nβ");
+refuse("wrong span preimage",()=>A.applySpans("abc",[{utf16_offset:1,before:"x",after:"q"}]));
+refuse("wrong inverse postimage",()=>A.inverse("abc",[{utf16_offset:1,before:"x",after:"q"}]));
+refuse("overlapping spans",()=>A.applySpans("abcd",[{utf16_offset:1,before:"bc",after:"x"},{utf16_offset:2,before:"c",after:"y"}]));
+pass("nested comments do not become code",()=>!A.codeMask("/- outer /- simpa only [ha] using he -/ -/\n").includes("simpa"));
+pass("ordinary strings do not become code",()=>!A.codeMask('"simpa only [ha] using he"\n').includes("simpa"));
+pass("raw strings do not become code",()=>!A.codeMask('r#"simpa only [ha] using he"#\n').includes("simpa"));
+pass("quoted identifiers remain excluded",()=>!A.codeMask("«simpa only [ha] using he»").includes("simpa"));
+pass("line comments remain excluded",()=>!A.codeMask("-- simpa only [ha] using he\n").includes("simpa"));
+refuse("unterminated nested comment",()=>A.codeMask("/- x"));
+refuse("unterminated string",()=>A.codeMask('"x'));
+refuse("non-string lexical input",()=>A.codeMask(null));
+pass("public theorem header stops before proof",()=>{const s="theorem t (h : True) : True := by\n  exact h\n";return A.declarations(s,A.codeMask(s))[0].header==="theorem t (h : True) : True := by";});
+pass("private declaration remains private",()=>{const s="private theorem t : True := by\n  trivial\n";return A.declarations(s,A.codeMask(s))[0].private===true;});
+pass("equation-style declaration boundary",()=>{const s="def f : Nat → Nat\n  | 0 => 0\n  | n+1 => n\n";return A.declarations(s,A.codeMask(s))[0].header==="def f : Nat → Nat\n  ";});
+refuse("wrong selected source raw",()=>B(H,raw.selection+" ",raw.stdout,raw.closure,bodies));
+refuse("wrong complete stdout raw",()=>B(H,raw.selection,raw.stdout+" ",raw.closure,bodies));
+refuse("wrong closed failure raw",()=>B(H,raw.selection,raw.stdout,raw.closure+" ",bodies));
+refuse("missing source from finite232 domain",()=>{const x={...bodies};delete x[Object.keys(x)[0]];return B(H,raw.selection,raw.stdout,raw.closure,x);});
+refuse("extra source outside finite232 domain",()=>B(H,raw.selection,raw.stdout,raw.closure,{...bodies,extra:"x"}));
+const out={schema:"p196.fresh356-run5.three-lint-source-check.v1",status:"PASS_SOURCE_ONLY",repository:"taco-jpg/p196-algorithm",input:H.pin(inputRaw),role_count:13,builder_conditions:built.checks.length,independent_source_conditions:checks.length,qualified_JS_models:models.length,counts:pairs.counts,outputs:{pairs:H.pin(raw.pairs),scan:H.pin(raw.scan),headers:H.pin(raw.headers),afterimages:pairs.whole_pairs.map(p=>({path:p.path,identity:p.after}))},checks,builder_checks:built.checks,models,real_prior_execution:{run:53181621930,job:164686423828,conclusion:"failure",Python_cases:36,Lean_acceptance:false},new_Python_execution:false,new_Lean_execution:false,original_Actions_requests:0,Root_grant:null,actual_installation:null,native_acceptance:null};
+return JSON.stringify(out,null,2)+"\n";
+};

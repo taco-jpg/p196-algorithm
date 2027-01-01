@@ -1,0 +1,432 @@
+return function(H,T,inputRaw,rawByRole){
+"use strict";
+const need=(v,m)=>{if(!v)throw Error(m);};
+function strict(raw,maximum=100663296){
+ need(typeof raw==="string"&&raw.length<=maximum,"Bounded complete JSON input");let i=0;
+ const ws=()=>{while(i<raw.length&&/[ \t\r\n]/.test(raw[i]))i++;};
+ function string(){const start=i++;let escaped=false;while(i<raw.length){const c=raw[i++];if(!escaped&&c==='"')return JSON.parse(raw.slice(start,i));if(!escaped&&c==="\\")escaped=true;else escaped=false;}throw Error("Unclosed JSON string");}
+ function value(){ws();const c=raw[i];
+  if(c==='"')return string();
+  if(c==="{"){i++;ws();const o=Object.create(null),keys=new Set();if(raw[i]==="}"){i++;return o;}while(true){ws();need(raw[i]==='"',"JSON object key");const k=string();need(!keys.has(k),"No duplicate JSON key");keys.add(k);ws();need(raw[i++]===":","JSON object colon");o[k]=value();ws();const end=raw[i++];if(end==="}")return o;need(end===",","JSON object separator");}}
+  if(c==="["){i++;ws();const out=[];if(raw[i]==="]"){i++;return out;}while(true){out.push(value());ws();const end=raw[i++];if(end==="]")return out;need(end===",","JSON array separator");}}
+  for(const [word,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+word.length)===word){i+=word.length;return v;}
+  const m=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(i));
+  need(m&&!/[.eE]/.test(m[0])&&m[0]!=="-0"&&Number.isSafeInteger(Number(m[0])),"Finite exact JSON integer");
+  i+=m[0].length;return Number(m[0]);
+ }
+ const result=value();ws();need(i===raw.length,"Whole JSON input without suffix");return result;
+}
+function same(a,b){if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));}
+function pin(v,label){need(v&&typeof v==="object"&&!Array.isArray(v)&&same(Object.keys(v).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&typeof v.git_blob==="string"&&/^[0-9a-f]{40}$/.test(v.git_blob)&&typeof v.sha256==="string"&&/^[0-9a-f]{64}$/.test(v.sha256),label);return v;}
+
+
+const INPUT_PIN={"bytes":25431,"sha256":"3e9f940266d5b6539918c7a14b454771e1639fbdf86ee2061ee8344748964bc3","git_blob":"06ad37ef19cf12258e0e9b26e1014f381bfe39d9"};
+need(same(H.pin(inputRaw),INPUT_PIN),"Exact current-caller INPUT");
+const I=strict(inputRaw,8388608),json=v=>JSON.stringify(v,null,2)+"\n",clone=v=>JSON.parse(JSON.stringify(v));
+need(I.schema==="p196.current-preservation-caller.INPUT.v1"&&I.repository==="taco-jpg/p196-algorithm","Current caller schema");
+for(const k of ["final_target","final_tracked_paths","Root_selection","current_format_selection","activation"])need(I[k]===null,"No invented final selection");
+need(same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"Exact source role domain");
+let completeSourceBytes=0;
+for(const [role,record]of Object.entries(I.roles)){need(record.identity.bytes<=100663296&&typeof rawByRole[role]==="string"&&same(H.pin(rawByRole[role]),pin(record.identity,"Whole role identity")),"Whole source role "+role);completeSourceBytes+=record.identity.bytes;need(Number.isSafeInteger(completeSourceBytes)&&completeSourceBytes<=2147483648,"Unchanged complete source evidence bound");}
+const raw=r=>rawByRole[r],parse=r=>strict(raw(r)),identity=r=>I.roles[r].identity;
+const capRoles=Object.fromEntries(Object.entries(I.capacity_before_roles).map(([r,k])=>[r,raw(k)]));
+const cap=new Function(raw("capacity/renderer"))()(H,T,raw("capacity/interface"),capRoles);
+const capInterface=parse("capacity/interface"),prior=parse("prior-support");
+const P=parse("antecedent/plan"),F=parse("antecedent/full39"),C=parse("antecedent/inspection"),R=parse("antecedent/receipt"),M=parse("antecedent/file-map");
+const BASE=capInterface.base.target,BASE_COUNT=capInterface.base.tracked_paths;
+need(P.extensions.length===35&&same(P.target,BASE)&&same(F.target,BASE)&&same(C.target,BASE)&&same(R.target,BASE),"Exact literal thirty-five-extension antecedent");
+need(same(prior.literal_domains.extensions,P.extensions)&&same(prior.literal_domains.full39_commands,F.commands)&&same(prior.literal_domains.inspection_commands,C.commands),"Reuse exact prior source correspondence");
+need(F.commands.length===39&&F.commands.every((x,i)=>x.critical===(i<32))&&C.commands.length===7&&C.commands.every(x=>x.critical===true),"Literal thirty-nine commands and critical flags");
+need(P.context.post_baseline_origins.length===75&&same(H.pin(JSON.stringify(P.context.post_baseline_origins)),P.context.post_baseline_origin_profile.request_identity),"Literal ordered seventy-five requests");
+need(same(P.context.map_before,prior.original_map)&&same(R.source_map,prior.original_map)&&!Object.hasOwn(P.context,"row_format_selection"),"Original raw map and unselected format context");
+need(P.limits.manifest_bytes===100663296&&P.limits.evidence_bytes===2147483648&&P.limits.tracked_paths===124129,"Literal prior limits");
+const tuple=x=>x===null?null:({mode:x.mode,type:x.type,git_blob:x.git_blob});
+const entries=xs=>xs.map(x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const target=x=>({commit:x.commit,tree:x.tree});
+const exactTarget=x=>{need(x&&same(Object.keys(x).sort(),["commit","tree"])&&typeof x.commit==="string"&&/^[0-9a-f]{40}$/.test(x.commit)&&typeof x.tree==="string"&&/^[0-9a-f]{40}$/.test(x.tree),"Exact current target");return x;};
+const pathOkay=x=>typeof x==="string"&&x!==""&&!x.startsWith("/")&&!/[\\\u0000-\u001f\u007f]/.test(x)&&x.split("/").every(p=>p&&p!=="."&&p!==".."&&H.utf8(p).length<=255)&&x.split("/").length<=64&&H.utf8(x).length<=4096;
+function operation(op){
+ need(op&&same(Object.keys(op).sort(),["after","before","operation","path"])&&["A","M"].includes(op.operation)&&pathOkay(op.path),"Exact selected operation");
+ for(const [side,x]of [["before",op.before],["after",op.after]]){
+  if(side==="before"&&op.operation==="A"){need(x===null,"Exact absence before addition");continue;}
+  need(x&&same(Object.keys(x).sort(),["bytes","git_blob","mode","type"])&&["100644","100755"].includes(x.mode)&&x.type==="blob"&&/^[0-9a-f]{40}$/.test(x.git_blob)&&Number.isSafeInteger(x.bytes)&&x.bytes>=0&&x.bytes<=100663296,"Exact four-key regular-file tuple");
+ }
+ if(op.operation==="M")need(!same(op.before,op.after),"Real semantic physical modification");
+ return op;
+}
+function futureOperation(op,projected,extra){
+ if(!op||op.operation!=="D")return operation(op);
+ need(same(Object.keys(op).sort(),["after","before","operation","path"])&&pathOkay(op.path)&&op.after===null,"Exact selected future deletion");
+ const x=op.before;
+ need(x&&same(Object.keys(x).sort(),["bytes","git_blob","mode","type"])&&["100644","100755"].includes(x.mode)&&x.type==="blob"&&typeof x.git_blob==="string"&&/^[0-9a-f]{40}$/.test(x.git_blob)&&Number.isSafeInteger(x.bytes)&&x.bytes>=0&&x.bytes<=100663296,"Exact complete deleted ordinary-file beforeimage");
+ need(!Object.hasOwn(projected,op.path)&&!extra.has(op.path),"No selected maintenance source may be deleted");
+ return op;
+}
+const projectedOperation=op=>({operation:op.operation||op.op,path:op.path,before:op.before,after:op.after});
+const nativeOperation=op=>({operation:op.operation,path:op.path,before:tuple(op.before),after:tuple(op.after)});
+const sortedOps=xs=>xs.slice().sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:a.operation.localeCompare(b.operation));
+const trees=Object.create(null),providerPins=new Map(),stageResults=[],proofSteps=[],evidence=Object.create(null),used=new Set();
+let treePairs=0,providerReads=0,operationChecks=0,literalSiblingChecks=0;
+function addTree(sha,xs){
+ const typed=entries(xs);need(/^[0-9a-f]{40}$/.test(sha)&&T(H,typed).sha===sha,"Complete native tree identity");
+ if(Object.hasOwn(trees,sha))need(same(trees[sha],typed),"One native tree has one complete tuple set");else trees[sha]=typed;
+ return typed;
+}
+function wholeProvider(record,expected){
+ need(record&&typeof record.complete_provider_utf8==="string"&&same(H.pin(record.complete_provider_utf8),pin(record.identity,"Native provider identity")),"Whole native provider bytes");
+ const x=strict(record.complete_provider_utf8);need(x.sha===expected&&x.truncated===false&&Array.isArray(x.tree),"Complete native tree provider");
+ addTree(expected,x.tree);providerReads++;providerPins.set(record.identity.git_blob,record.identity);return x;
+}
+function commitRecord(actual){
+ return actual.commit_provider||actual.complete_commit||actual.complete_native_commit;
+}
+function commitJoin(actual,wrapper){
+ const c=commitRecord(actual);need(c&&typeof c.complete_provider_utf8==="string"&&same(H.pin(c.complete_provider_utf8),c.identity),"Whole actual native commit provider");
+ const v=strict(c.complete_provider_utf8);need(v.sha===wrapper.target.commit&&v.tree.sha===wrapper.target.tree&&Array.isArray(v.parents)&&v.parents.some(x=>x.sha===wrapper.source.commit),"Actual commit/tree and original source parent");
+ providerPins.set(c.identity.git_blob,c.identity);
+}
+function actualDirectoryMap(actual){
+ const v=actual.after_directories||actual.complete_actual_after_directories||actual.complete_native_changed_directory_providers||actual.complete_actual_directories;
+ if(!v)return null;
+ return Array.isArray(v)?Object.fromEntries(v.map(x=>[x.path,x])):v;
+}
+function addWork(work,wrapper,actual){
+ need(work&&same(target(work.base),wrapper.source)&&work.expected_tree===wrapper.target.tree,"Work source and actual target trees");
+ need(same(sortedOps(work.operations.map(projectedOperation)),sortedOps(wrapper.operations)),"Whole selected operation domain equals source recipe");
+ const dirs=work.directories;need(dirs&&Object.hasOwn(dirs,"")&&Object.keys(dirs).length<=200000,"Bounded complete affected-directory work");
+ const actualDirs=actualDirectoryMap(actual);
+ for(const [path,d]of Object.entries(dirs)){
+  need(path===""||pathOkay(path),"Safe affected-directory path");
+  need(d.path===path&&Array.isArray(d.before_entries)&&Array.isArray(d.after_entries),"Whole before/after directory entries");
+  if(d.before_sha===null)need(d.before_entries.length===0&&d.provider===null,"Exact new-directory absence");
+  else{
+   addTree(d.before_sha,d.before_entries);
+   const b=wholeProvider(d.provider,d.before_sha);
+   need(same(entries(b.tree),entries(d.before_entries)),"Native before provider equals source entries");
+  }
+  addTree(d.after_sha,d.after_entries);treePairs++;
+  if(actualDirs){need(actualDirs[path],"Complete actual after-directory domain");const a=wholeProvider(actualDirs[path],d.after_sha);need(same(entries(a.tree),entries(d.after_entries)),"Whole actual after provider equals source recipe");}
+  const beforeMap=new Map(d.before_entries.map(x=>[x.path,x])),afterMap=new Map(d.after_entries.map(x=>[x.path,x]));
+  for(const [name,x]of beforeMap)if(afterMap.has(name)&&same(entries([x]),entries([afterMap.get(name)])))literalSiblingChecks++;
+ }
+ if(actualDirs)need(same(Object.keys(actualDirs).sort(),Object.keys(dirs).sort()),"Exact actual changed-directory domain");
+ need(dirs[""].before_sha===wrapper.source.tree&&dirs[""].after_sha===wrapper.target.tree,"Whole root tree forward and inverse");
+ return {before_files:work.base.files,after_files:work.expected_files,directories:Object.keys(dirs).length,actual_native_provider_reuse:actualDirs?"WHOLE_INCLUDED_AFTER_PROVIDERS":"ROOT_CLOSED_ACTUAL_PROOF_AND_EXACT_NATIVE_WORK"};
+}
+function addInverseActual(actual,wrapper){
+ need(wrapper.operations.length===1&&wrapper.operations[0].operation==="M","Exact one-M inverse antecedent");
+ const dirs=actualDirectoryMap(actual),before=Object.create(null),after=Object.create(null);
+ for(const [path,record]of Object.entries(dirs)){
+  const p=strict(record.complete_provider_utf8);after[path]=wholeProvider(record,p.sha);
+ }
+ for(const path of Object.keys(dirs).sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length)){
+  const xs=entries(after[path].tree);
+  for(const op of wrapper.operations){
+   const slash=op.path.lastIndexOf("/"),parent=slash<0?"":op.path.slice(0,slash),name=op.path.slice(slash+1);
+   if(parent===path){const k=xs.findIndex(x=>x.path===name);need(k>=0&&same(tuple({...xs[k],git_blob:xs[k].sha}),tuple(op.after)),"Exact one-M afterimage in native directory");xs[k]={path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob};}
+  }
+  for(const [child,b]of Object.entries(before)){
+   const slash=child.lastIndexOf("/"),parent=slash<0?"":child.slice(0,slash),name=child.slice(slash+1);
+   if(parent===path&&child!==path){const k=xs.findIndex(x=>x.path===name);need(k>=0&&xs[k].type==="tree"&&xs[k].sha===after[child].sha,"Exact child tree before inverse");xs[k]={...xs[k],sha:b.sha};}
+  }
+  const sha=T(H,xs).sha;before[path]={sha,tree:xs};addTree(sha,xs);treePairs++;
+ }
+ need(after[""].sha===wrapper.target.tree&&before[""].sha===wrapper.source.tree,"Complete reconstructed one-M root inverse");
+ return {before_files:actual.base.files,after_files:actual.files,directories:Object.keys(dirs).length,actual_native_provider_reuse:"WHOLE_INCLUDED_AFTER_PROVIDERS_AND_EXACT_NATIVE_INVERSE"};
+}
+function addEvidence(role){const p=identity(role);if(Object.hasOwn(evidence,p.git_blob))need(evidence[p.git_blob]===raw(role),"One provenance identity");else evidence[p.git_blob]=raw(role);return p;}
+addEvidence("base-adoption");addEvidence("transition/new-module-actual");
+let previous=BASE,count=BASE_COUNT;
+const selectedExtensions=[],sourcePins=clone(P.source_pins);
+const currentBodyByPath={
+ "tools/audit_fixed176_manifests.py":"current/fixed176-parent",
+ "tools/audit_fixed210_manifests.py":"current/fixed210-helper",
+ "tools/fixed210_manifest_bindings.json":"current/fixed210-table",
+ "tools/tests/test_audit_fixed210_manifests.py":"current/fixed210-tests",
+ "tools/audit_fixed132_manifests.py":"current/fixed132-helper",
+ "tools/fixed132_manifest_bindings.json":"current/fixed132-table",
+ "tools/tests/test_audit_fixed132_manifests.py":"current/fixed132-tests"
+};
+for(let index=0;index<I.stages.length;index++){
+ const spec=I.stages[index],wrapper=parse(spec.wrapper),actual=parse(spec.actual);
+ need(wrapper.schema==="p196.public-manifest-binding-cli.v1.extension"&&wrapper.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION","Genuine preexisting selected wrapper");
+ exactTarget(wrapper.source);exactTarget(wrapper.target);need(same(wrapper.source,previous)&&same(wrapper.physical_adoption,identity(spec.actual)),"Selected contiguous actual wrapper");
+ need(Array.isArray(wrapper.operations)&&wrapper.operations.length>0&&new Set(wrapper.operations.map(x=>x.path)).size===wrapper.operations.length,"Finite distinct selected paths");
+ wrapper.operations.forEach(operation);operationChecks+=wrapper.operations.length;
+ commitJoin(actual,wrapper);
+ const meta=spec.kind==="inverse-from-actual"?addInverseActual(actual,wrapper):addWork(spec.work_property?parse(spec.work)[spec.work_property]:parse(spec.work),wrapper,actual);
+ need(meta.before_files===count,"Exact preceding actual path count");
+ const observed=cap.nativeDifference(wrapper.source.tree,wrapper.target.tree,trees,used);
+ need(same(observed.operations,sortedOps(wrapper.operations.map(nativeOperation))),"Exact complete native operation projection");
+ const reverse=cap.nativeDifference(wrapper.target.tree,wrapper.source.tree,trees,new Set());
+ const inverse=sortedOps(observed.operations.map(x=>({operation:x.operation==="A"?"D":x.operation==="D"?"A":"M",path:x.path,before:x.after,after:x.before})));
+ need(same(reverse.operations,inverse),"Complete native operation inverse");
+ const after=count+observed.delta;need(after===meta.after_files,"Exact native path count with zero allowance");
+ for(const op of wrapper.operations){
+  if(Object.hasOwn(sourcePins,op.path)){
+   need(op.operation==="M"&&sourcePins[op.path].git_blob===op.before.git_blob&&sourcePins[op.path].bytes===op.before.bytes,"Exact maintained-source beforeimage");
+   const role=currentBodyByPath[op.path];if(role&&op.after.git_blob===identity(role).git_blob)sourcePins[op.path]=clone(identity(role));else sourcePins[op.path]={bytes:op.after.bytes,git_blob:op.after.git_blob,sha256:null};
+  }else if(Object.hasOwn(currentBodyByPath,op.path)){
+   need(op.operation==="A","New selected maintained source is an actual addition");
+   const role=currentBodyByPath[op.path];sourcePins[op.path]=op.after.git_blob===identity(role).git_blob?clone(identity(role)):{bytes:op.after.bytes,git_blob:op.after.git_blob,sha256:null};
+  }
+ }
+ const actualPin=addEvidence(spec.actual),workPin=addEvidence(spec.work||spec.actual);
+ const step={source:wrapper.source,target:wrapper.target,before_count:count,after_count:after,counts:observed.counts,actual_proof:actualPin,physical_adoption:wrapper.physical_adoption,source_proof:workPin,absence_proof:workPin};
+ proofSteps.push(step);selectedExtensions.push({file:spec.extension_file,identity:identity(spec.wrapper)});
+ stageResults.push({index:index+1,id:spec.id,...step,selected_extension:identity(spec.wrapper),native_operation_identity:H.pin(json(observed.operations)),native_operation_count:observed.operations.length,affected_directories:meta.directories,provider_scope:meta.actual_native_provider_reuse,full_inverse:true});
+ previous=wrapper.target;count=after;
+}
+need(same(previous,{commit:I.known_frontier.commit,tree:I.known_frontier.tree})&&count===I.known_frontier.files&&P.extensions.length+selectedExtensions.length===I.expected_known_extensions,"Exact known frontier without final selection");
+for(const [path,role]of Object.entries(currentBodyByPath))need(same(sourcePins[path],identity(role)),"Exact final current source pin "+path);
+need(Object.values(sourcePins).every(x=>x.sha256!==null)&&Object.keys(sourcePins).length===39,"Complete thirty-nine selected maintenance source pins");
+const chosenTrees=Object.fromEntries([...used].sort().map(sha=>[sha,trees[sha]]));
+const proof={schema:"p196.exact-final-path-capacity.native-count-proof.v1",repository:I.repository,base:capInterface.base,anchor:capInterface.anchor,target:previous,tracked_paths:count,steps:proofSteps,trees:chosenTrees};
+const proofRaw=json(proof),proofPin=H.pin(proofRaw);
+const countResult=cap.inspectProof(proofRaw,proofPin,evidence);
+const known={schema:"p196.current-preservation-caller.known-frontier.v1",status:"SOURCE_ONLY_CURRENT_PREFIX_NOT_FINAL_SELECTION",repository:I.repository,
+ antecedent:BASE,antecedent_paths:BASE_COUNT,known_target:previous,known_tracked_paths:count,known_Lean:I.known_frontier.Lean,
+ final_target:null,final_tracked_paths:null,Root_selection:null,format_selection:null,activation:null,
+ prior_support:identity("prior-support"),prior_builder:identity("prior-builder"),capacity_renderer:identity("capacity/renderer"),capacity_interface:identity("capacity/interface"),
+ original_map:prior.original_map,old35_extensions_identity:H.pin(json(P.extensions)),selected_extensions:[...P.extensions,...selectedExtensions],
+ known_new_transitions:stageResults,known_extension_count:P.extensions.length+selectedExtensions.length,native_count_proof:proofPin,native_count_result:countResult,
+ source_pins:sourcePins,source_pin_identity:H.pin(json(sourcePins)),current_source_paths:Object.keys(currentBodyByPath).sort(),
+ literal_full39_commands_identity:H.pin(json(F.commands)),literal_full39_critical_flags:F.commands.map(x=>x.critical),literal_inspection_commands_identity:H.pin(json(C.commands)),
+ original75_requests:P.context.post_baseline_origin_profile.request_identity,original75_profile:P.context.post_baseline_origin_profile,
+ separate_origin_proposals:{fixed210:37,fixed132:19,selected:false,combined_profile:null},
+ extra_preflight_counts:{fixed210:48,fixed132:40},existing_inspection_case_counts:{capacity:8,formatter:158,selector:12,origin75:12},
+ actual48:null,actual40:null,actual190:null,current_map_fit:null,full39_acceptance:null,publisher_INPUT:null,current_native_acceptance:null,
+ qualification:"Complete source/native-tree count correspondence through the known selected prefix. Root's later final target, exact count, capacity render, current origin coverage, current inspection/proposal, formatting grant, full39 and publisher authority remain separate. No original history, Actions endpoint, or corpus reread is performed.",
+ checks:{operations:operationChecks,native_directory_pairs:treePairs,whole_native_provider_reads:providerReads,distinct_provider_pins:providerPins.size,literal_sibling_entries:literalSiblingChecks},
+ ref_writes:0,original_endpoint_requests:0,production_files_written:0};
+
+const EXTERNAL_PREFIXES=["fixed127 final history/routes","latest-main tail"];
+const expectedMethods=(role,n,cls)=>{
+ const names=[...raw(role).matchAll(/^    def (test\d\d_[A-Za-z0-9_]+)\(self\):/gm)].map(x=>x[1]);
+ need(names.length===n&&new Set(names).size===n&&names.every((s,i)=>s.startsWith("test"+String(i+1).padStart(2,"0")+"_")),"Exact owned case domain "+role);
+ return {names,ids:names.map(s=>"__main__."+cls+"."+s)};
+};
+const cases210=expectedMethods("current/fixed210-tests",48,"Fixed210ManifestTests"),cases132=expectedMethods("current/fixed132-tests",40,"Fixed132ManifestTests");
+const templateRoles={"plan.json":"antecedent/plan","full39.json":"antecedent/full39","inspection-configuration.json":"antecedent/inspection","receipt-contract.json":"antecedent/receipt","core.py":"template/core","CLI.py":"capacity/cli","publisher.py":"capacity/publisher","operative-map.json":"antecedent/file-map"};
+const beforeTemplates=Object.fromEntries(Object.entries(templateRoles).map(([name,role])=>[name,identity(role)]));
+const rootedKeys=["schema","selection_status","repository","caller_INPUT","known_frontier","target","tracked_paths","count_proof","capacity_Root_INPUT","source_review","maintenance_source_review","additional_source_paths","source_pins","future_extensions","pending_physical_changes","origin_profile","future_allowance","source_only","current_map_fit","actual190","actual48","actual40","full39_acceptance","publisher_INPUT","native_acceptance","activation","ref_writes","original_endpoint_requests"];
+function interfaceRecord(){
+ return {schema:"p196.current-preservation-caller.render-interface.v1",status:"INERT_FINAL_TARGET_AND_COUNT_REQUIRED",
+ source_INPUT:INPUT_PIN,known_frontier:{target:previous,tracked_paths:count,proof:proofPin,source_pins:H.pin(json(sourcePins)),extensions:46},
+ final_target:null,final_tracked_paths:null,Root_selection:null,current_format_selection:null,activation:null,
+ antecedent_eight_templates:beforeTemplates,old35_extensions_literal:true,known11_selected_wrappers:selectedExtensions,
+ final_source_binding:{schema:"p196.current-preservation-caller.Root-source-input.v1",selection_status:"ROOT_SELECTED_EXACT_CURRENT_PRESERVATION_SOURCE_ONLY",
+ required_keys:rootedKeys,external_Root_identity:null,complete_Root_body:null,capacity_renderer:identity("capacity/renderer"),capacity_interface:identity("capacity/interface"),
+ count_proof_schema:"p196.exact-final-path-capacity.native-count-proof.v1",known_prefix_steps:11,
+ future_extensions:"Finite ordered whole Root-selected extension bodies after the exact known prefix. Each must equal its complete native-tree difference and physical-adoption step; no guessed tail allowance.",
+ additional_source_paths:"Only explicit Root-selected new maintenance paths with actual added tuples and complete supplied body pins. All existing39 maintenance paths remain required; changed pins require exact physical before/after membership.",
+ origin_profile:"The exact current75 profile and ordered requests remain literal. Future37/19 owner projections require a separate source successor and genuine Root selection; this interface cannot authorize them."},
+ eight_template_output_roles:Object.keys(templateRoles),additional_output_controls:["summarize_format_inspection.py","capacity nine-source afterimages","eleven or more exact selected extension files"],
+ separate_owned_preflights:{fixed210:{tests:identity("current/fixed210-tests"),fixture_catalogue:identity("fixed210-fixtures"),cases:48,case_ids:cases210.ids},fixed132:{tests:identity("current/fixed132-tests"),fixture_catalogue:identity("fixed132-fixtures"),cases:40,case_ids:cases132.ids}},
+ original_case_domains:{capacity:8,formatter:158,selector:12,origin75:12,publisher:44},
+ original_commands:{full39:H.pin(json(F.commands)),inspection7:H.pin(json(C.commands)),outer16:H.pin(json(R.expected_outer_labels))},
+ late_postproposal_binding:{antecedent:identity("antecedent/post-transformer"),old_interface:identity("antecedent/post-interface"),
+ required_final_inputs:["Validated current eight templates","Whole final source-only Root binding and external pin","Actual selected independent preservation CI commit/tree and exact workflow","Whole source package pin","Nine fresh current records including genuine Root closed custody","Separately supplied genuine Root formatting review"],
+ source_authority:null,actual_inspection:null,actual_proposal:null,Root_format_review:null,publisher_INPUT:null,
+ bounded_replacements:["Five exact top-level constant bindings: FIXED/TARGET/CI/WORKFLOW/SOURCE","Six numeric current-count sites and one count-bearing scope sentence","Historical5518 source labels only; no evidence fields or validators","Explicit pending-physical-change list"]},
+ limits:{manifest_bytes:100663296,evidence_bytes:2147483648,maximum_native_directories:200000,maximum_native_path_bytes:4096,maximum_native_depth:64,maximum_component_bytes:255},
+ pending:EXTERNAL_PREFIXES,current_fit:null,full39_acceptance:null,native_acceptance:null,
+ qualification:"Runnable bounded source construction and validation only. No final count, current-map measurement, owner admission, formatting grant, CI lease or publisher authority is manufactured. Preserve the existing native CI branch; Root selects a separate existing preservation branch."
+ };
+}
+function exactKeys(x,ks,label){need(x&&typeof x==="object"&&!Array.isArray(x)&&same(Object.keys(x).sort(),ks.slice().sort()),label);}
+function requireWhole(x,p,label,max=100663296){pin(p,label);need(p.bytes<=max&&typeof x==="string"&&same(H.pin(x),p),label);}
+function parseRoot(rootRaw,expected){
+ requireWhole(rootRaw,expected,"Genuine externally supplied final source binding",8388608);
+ const r=strict(rootRaw,8388608);exactKeys(r,rootedKeys,"Exact source-only Root binding keys");
+ need(r.schema==="p196.current-preservation-caller.Root-source-input.v1"&&r.selection_status==="ROOT_SELECTED_EXACT_CURRENT_PRESERVATION_SOURCE_ONLY"&&r.repository===I.repository,"Explicit source-only binding scope");
+ need(same(r.caller_INPUT,INPUT_PIN)&&same(r.known_frontier,{target:previous,tracked_paths:count,proof:proofPin,source_pins:H.pin(json(sourcePins)),extensions:46}),"Exact known selected prefix binding");
+ exactTarget(r.target);need(Number.isSafeInteger(r.tracked_paths)&&r.tracked_paths>=count,"Finite exact later actual count");
+ for(const k of ["current_map_fit","actual190","actual48","actual40","full39_acceptance","publisher_INPUT","native_acceptance","activation"])need(r[k]===null,"No inherited execution/authority "+k);
+ need(r.future_allowance===0&&r.ref_writes===0&&r.original_endpoint_requests===0&&r.source_only===true,"No allowance or external action");
+ need(same(r.origin_profile,P.context.post_baseline_origin_profile),"Literal selected75 profile only");
+ pin(r.count_proof,"Whole final native count proof");pin(r.capacity_Root_INPUT,"Separate genuine capacity Root INPUT");pin(r.source_review,"Separate source review");pin(r.maintenance_source_review,"Separate current maintenance source review");
+ need(Array.isArray(r.additional_source_paths)&&new Set(r.additional_source_paths).size===r.additional_source_paths.length&&r.additional_source_paths.every(pathOkay),"Finite explicit additional source path domain");
+ need(r.pending_physical_changes&&Array.isArray(r.pending_physical_changes)&&r.pending_physical_changes.every(x=>typeof x==="string"&&x.length>0),"Explicit pending physical changes");
+ need(Array.isArray(r.future_extensions)&&new Set(r.future_extensions.map(x=>x.file)).size===r.future_extensions.length,"Finite future extension file domain");
+ for(const row of r.future_extensions){exactKeys(row,["file","identity"],"Exact future extension selector");need(pathOkay(row.file)&&row.file.startsWith("extensions/")&&row.file.endsWith(".json"),"Scoped future extension file");pin(row.identity,"Whole selected future extension");}
+ return r;
+}
+function bindSources(r,finalProofRaw,proofEvidence,futureByFile,changedSourceBodies){
+ requireWhole(finalProofRaw,r.count_proof,"Complete actual final count proof");
+ const p=strict(finalProofRaw),observed=cap.inspectProof(finalProofRaw,r.count_proof,proofEvidence);
+ need(same(observed.target,r.target)&&observed.tracked_paths===r.tracked_paths&&p.steps.length===11+r.future_extensions.length,"Exact final physical/count domain");
+ need(same(p.steps.slice(0,11),proofSteps),"Literal known eleven physical count steps");
+ exactKeys(futureByFile,r.future_extensions.map(x=>x.file),"Exact supplied future wrapper domain");
+ let futureBytes=r.count_proof.bytes+Object.values(proofEvidence).reduce((n,x)=>n+H.utf8(x).length,0);
+ need(Number.isSafeInteger(futureBytes)&&futureBytes<=2147483648,"Unchanged complete final proof envelope");
+ const allExtensions=[...P.extensions,...selectedExtensions],allControls=Object.fromEntries(selectedExtensions.map(x=>[x.file,x.identity])),allRaw=Object.fromEntries(I.stages.map(s=>[s.extension_file,raw(s.wrapper)]));
+ const projected=clone(sourcePins),extra=new Set(r.additional_source_paths),needs=new Set(),newlyAdded=new Set();
+ for(const path of extra)need(!Object.hasOwn(projected,path),"Additional source is not an old source alias");
+ let priorTarget=previous;
+ for(let i=0;i<r.future_extensions.length;i++){
+  const row=r.future_extensions[i];futureBytes+=row.identity.bytes;need(Number.isSafeInteger(futureBytes)&&futureBytes<=2147483648,"Unchanged future wrapper evidence envelope");requireWhole(futureByFile[row.file],row.identity,"Whole finite future wrapper");
+  const w=strict(futureByFile[row.file]),step=p.steps[11+i];
+  need(w.schema==="p196.public-manifest-binding-cli.v1.extension"&&w.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"&&same(w.source,priorTarget)&&same(w.source,step.source)&&same(w.target,step.target)&&same(w.physical_adoption,step.physical_adoption),"Selected future physical step correspondence");
+  need(Array.isArray(w.operations)&&new Set(w.operations.map(x=>x.path)).size===w.operations.length,"Finite distinct future operation domain");
+  w.operations.forEach(op=>futureOperation(op,projected,extra));
+  const d=cap.nativeDifference(w.source.tree,w.target.tree,p.trees);
+  need(same(d.operations,sortedOps(w.operations.map(nativeOperation)))&&same(d.counts,step.counts),"Exact future native operation projection and no unmeasured leaf allowance");
+  for(const op of w.operations){
+   if(Object.hasOwn(projected,op.path)){
+    need(op.operation==="M"&&projected[op.path].git_blob===op.before.git_blob&&projected[op.path].bytes===op.before.bytes,"Exact existing maintained-source beforeimage in future step");
+    projected[op.path]={bytes:op.after.bytes,git_blob:op.after.git_blob,sha256:null};needs.add(op.path);
+   }else if(extra.has(op.path)){
+    need(op.operation==="A","New selected maintenance source has an actual absent beforeimage");
+    projected[op.path]={bytes:op.after.bytes,git_blob:op.after.git_blob,sha256:null};needs.add(op.path);newlyAdded.add(op.path);
+   }
+  }
+  need(!Object.hasOwn(allControls,row.file)&&!allExtensions.some(x=>x.file===row.file),"No extension file collision");
+  allExtensions.push(clone(row));allControls[row.file]=clone(row.identity);allRaw[row.file]=futureByFile[row.file];priorTarget=w.target;
+ }
+ need(same([...newlyAdded].sort(),[...extra].sort())&&same(priorTarget,r.target),"Every explicit new maintenance source is an actual finite addition");
+ exactKeys(changedSourceBodies,[...needs],"Exact complete changed/new source bodies");
+ for(const path of needs){
+  need(typeof changedSourceBodies[path]==="string","Whole changed source UTF8 body");const actual=H.pin(changedSourceBodies[path]);need(actual.bytes===projected[path].bytes&&actual.git_blob===projected[path].git_blob&&actual.bytes<=100663296,"Whole actual maintained-source afterimage");futureBytes+=actual.bytes;need(Number.isSafeInteger(futureBytes)&&futureBytes<=2147483648,"Unchanged current source evidence envelope");projected[path]=actual;
+ }
+ need(same(projected,r.source_pins),"Exact Root-selected current maintenance source domain");
+ return {observed,extensions:allExtensions,extension_controls:allControls,extension_files:allRaw,source_pins:projected,last_physical_adoption:p.steps.at(-1).physical_adoption};
+}
+function replaceOne(before,needle,value,label){
+ need(typeof needle==="string"&&needle!==""&&before.split(needle).length===2,"Unique source preimage "+label);
+ const at=before.indexOf(needle),after=before.slice(0,at)+value+before.slice(at+needle.length);
+ need(after.slice(0,at)+needle+after.slice(at+value.length)===before,"Whole source inverse "+label);
+ return {raw:after,span:{start:at,end:at+needle.length,before:needle,after:value}};
+}
+function wholePair(name,before,after){return {role:name,before:H.pin(before),after:H.pin(after),before_utf8:before,after_utf8:after,whole_inverse:true};}
+const preparedBundles=new WeakMap();
+function templateCandidates(rootRaw,expectedRoot,finalProofRaw,proofEvidence,futureByFile,capacityRootRaw,changedSourceBodies){
+ const r=parseRoot(rootRaw,expectedRoot),bound=bindSources(r,finalProofRaw,proofEvidence,futureByFile,changedSourceBodies);
+ requireWhole(capacityRootRaw,r.capacity_Root_INPUT,"Exact genuine capacity source selection",8388608);
+ const capacity=cap.render(capacityRootRaw,r.capacity_Root_INPUT,finalProofRaw,proofEvidence);
+ need(same(capacity.target,r.target)&&capacity.tracked_paths===r.tracked_paths&&capacity.capacity_allowance===0,"Capacity and current source have one exact actual target");
+ const files={...capacity.files,...bound.extension_files},pairs=[];
+ const p=clone(P);p.target=clone(r.target);p.limits.tracked_paths=r.tracked_paths;p.source_pins=clone(bound.source_pins);
+ p.context.target_commit=r.target.commit;p.extensions=clone(bound.extensions);p.physical_adoption=clone(bound.last_physical_adoption);
+ Object.assign(p.control_pins,bound.extension_controls);
+ for(const[name,pinValue]of Object.entries(capacity.after_pins))if(Object.hasOwn(p.control_pins,name))p.control_pins[name]=clone(pinValue);
+ p.scope={status:"PREPARED_EXACT_CURRENT_SOURCE_INSPECTION_NO_FORMAT_GRANT",predecessor_scope:clone(P.scope),target:clone(r.target),tracked_paths:r.tracked_paths,
+  source_binding:expectedRoot,known_frontier:H.pin(json(known)),count_proof:r.count_proof,current_source_review:r.maintenance_source_review,
+  Root_format_review:null,current_map_fit:null,full39_acceptance:null,native_acceptance:false,activation:null,future_path_allowance:0};
+ const pInverse=clone(p);for(const name of ["target","limits","source_pins","context","extensions","physical_adoption","control_pins","scope"])pInverse[name]=clone(P[name]);
+ need(same(pInverse,P)&&same({...p.context,target_commit:P.context.target_commit},P.context),"Whole plan value inverse and literal old75/original map context");
+ files["public_binding_plan.json"]=json(p);const pPin=H.pin(files["public_binding_plan.json"]);
+ function config(before,inspection){
+  const c=clone(before);c.target=clone(r.target);c.source_pins=clone(bound.source_pins);c.physical_adoption=clone(bound.last_physical_adoption);
+  Object.assign(c.control_pins,bound.extension_controls,capacity.after_pins);c.control_pins["public_binding_plan.json"]=pPin;
+  if(inspection)c.control_pins["final39-configuration.json"]=H.pin(files["final39-configuration.json"]);
+  c.path_capacity_profile={...clone(before.path_capacity_profile),identity:capacity.after_pins["capacity_profile.json"],tracked_paths:r.tracked_paths,actual:null};
+  c.row_format_integration={...clone(before.row_format_integration),cli:capacity.after_pins["public_manifest_binding_cli.py"]};
+  c.source_review={antecedent:clone(before.source_review),current_source_binding:expectedRoot,current_source_review:r.maintenance_source_review,current_actual_cases:null,required_inspection_cases:190,separate_required_cases:[48,40]};
+  c.qualification="Exact selected current source/count binding with the literal39 maintenance commands, seven inspection commands and existing byte/process limits. No current runtime, origin, formatting, publication or native acceptance is inferred.";
+  const inverse=clone(c);for(const k of ["target","source_pins","physical_adoption","control_pins","path_capacity_profile","row_format_integration","source_review","qualification"])inverse[k]=clone(before[k]);
+  need(same(inverse,before)&&same(c.commands,before.commands)&&same(c.origin75_source_selection,before.origin75_source_selection),"Whole configuration value inverse and literal commands/origin profile");
+  return c;
+ }
+ const f=config(F,false);files["final39-configuration.json"]=json(f);
+ const c=config(C,true);files["configuration.json"]=json(c);
+ const receipt=clone(R);receipt.target=clone(r.target);receipt.tracked_paths=r.tracked_paths;receipt.configuration=H.pin(files["configuration.json"]);receipt.plan=pPin;
+ receipt.capacity_profile=capacity.after_pins["capacity_profile.json"];receipt.format_profile=capacity.after_pins["row_format_case_profile.json"];
+ receipt.capacity_input_files=clone(capacity.capacity_seven_inputs);receipt.format_input_files=clone(capacity.row_format_eighteen_inputs);
+ const receiptInverse=clone(receipt);for(const name of ["target","tracked_paths","configuration","plan","capacity_profile","format_profile","capacity_input_files","format_input_files"])receiptInverse[name]=clone(R[name]);need(same(receiptInverse,R),"Whole receipt value inverse");
+ files["receipt-contract.json"]=json(receipt);
+ const collectorBefore=raw("antecedent/collector"),line=collectorBefore.split("\n").find(x=>x.startsWith("CONTRACT = "));
+ need(typeof line==="string","Literal collector CONTRACT assignment");
+ const collectorEdit=replaceOne(collectorBefore,line,"CONTRACT = "+JSON.stringify(H.pin(files["receipt-contract.json"])),"Current collector receipt pin only");
+ files["summarize_format_inspection.py"]=collectorEdit.raw;
+ const map=clone(M);map.target=clone(r.target);map.tracked_paths=r.tracked_paths;map.status="PREPARED_EXACT_CURRENT_SOURCE_INSPECTION_NO_FORMAT_GRANT";
+ const indexed=new Map(map.files.map(x=>[x.path,x]));
+ for(const[name,value]of Object.entries(files)){
+  if(indexed.has(name))indexed.get(name).identity=H.pin(value);
+  else{need(Object.hasOwn(bound.extension_files,name),"Only exact new extension controls may be added to the old file map");indexed.set(name,{path:name,mode:"100644",identity:H.pin(value)});}
+ }
+ map.files=[...indexed.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const mapInverse=clone(map);for(const name of ["target","tracked_paths","status","files"])mapInverse[name]=clone(M[name]);need(same(mapInverse,M),"Whole operative file-map value inverse");
+ const templates={"plan.json":files["public_binding_plan.json"],"full39.json":files["final39-configuration.json"],"inspection-configuration.json":files["configuration.json"],"receipt-contract.json":files["receipt-contract.json"],"core.py":raw("template/core"),"CLI.py":files["public_manifest_binding_cli.py"],"publisher.py":files["publish_public_outputs.py"],"operative-map.json":json(map)};
+ let outputBytes=0;for(const value of [...Object.values(files),...Object.values(templates)]){const n=H.utf8(value).length;need(n<=100663296,"Unchanged individual source output cap");outputBytes+=n;need(Number.isSafeInteger(outputBytes)&&outputBytes<=2147483648,"Unchanged complete source output envelope");}
+ for(const[name,role]of Object.entries(templateRoles))pairs.push(wholePair(name,raw(role),templates[name]));
+ pairs.push({...wholePair("summarize_format_inspection.py",collectorBefore,collectorEdit.raw),spans:[collectorEdit.span]});
+ need(same(JSON.parse(templates["full39.json"]).commands,F.commands)&&same(JSON.parse(templates["inspection-configuration.json"]).commands,C.commands),"Exact literal final39 and inspection argv");
+ need(same(receipt.origin75,R.origin75)&&same(receipt.selector_input_files,R.selector_input_files)&&same(receipt.expected_outer_labels,R.expected_outer_labels),"Existing75/selector/outer case inputs remain literal");
+ const counts={capacity:Object.values(receipt.capacity_input_files).reduce((n,x)=>n+x.bytes,0),formatter:Object.values(receipt.format_input_files).reduce((n,x)=>n+x.bytes,0),publisher:capacity.publisher_five_input_bytes};
+ need(counts.capacity===capacity.capacity_seven_input_bytes&&counts.formatter===capacity.row_format_eighteen_input_bytes,"Complete same-job receipt byte totals are derived");
+ const prepared={schema:"p196.current-preservation-caller.eight-template-source.v1",status:"SOURCE_CANDIDATE_REQUIRES_ROOT_REVIEW_AND_ACTUAL_CI_BINDING",
+  source_Root_INPUT:expectedRoot,target:r.target,tracked_paths:r.tracked_paths,capacity_Root_INPUT:r.capacity_Root_INPUT,
+  templates,template_pins:Object.fromEntries(Object.entries(templates).map(([n,v])=>[n,H.pin(v)])),files,pairs,
+  collector_pair:pairs.at(-1),capacity_result:capacity,known_prefix_steps:11,selected_extensions:bound.extensions,
+  current_source_pins:bound.source_pins,receipt_input_bytes:counts,original39_argv_literal:true,original190_cases_required:true,
+  actual190:null,actual48:null,actual40:null,current_map_fit:null,format_selection:null,CI_activation:null,full39_acceptance:null,publisher_INPUT:null,native_acceptance:null,
+  pending_physical_changes:r.pending_physical_changes,
+  qualification:"Eight exact current templates and direct collector/capacity/extension pin closure only. No caller-supplied measured proposal is constructed. Root must select the actual independent preservation CI and, after same-run evidence closure, separately select formatting. The active native CI branch is not modified."
+ };
+ preparedBundles.set(prepared,H.pin(json(prepared)));return prepared;
+}
+function preflight(currentRaw,expectedPin,which){
+ requireWhole(currentRaw,expectedPin,"Externally selected whole current inspection configuration");
+ need(which==="fixed210"||which==="fixed132","Exact separate owned preflight selector");
+ const c=strict(currentRaw);need(c.schema===C.schema&&c.repository===C.repository&&c.mode==="inspect"&&c.remote_writes===false&&same(c.target,previous),"Exact known current inspect-only target");
+ need(same(c.commands,C.commands)&&same(c.control_pins["public_maintenance.py"],identity("antecedent/controller"))&&same(c.control_pins["process_runtime.py"],C.control_pins["process_runtime.py"]),"Literal inspection/controller/runtime");
+ need(same(c.source_pins,sourcePins),"Exact current39 production source pins");
+ need(same(c.catalog_source_encoding,C.catalog_source_encoding)&&same(c.origin75_source_selection,C.origin75_source_selection)&&same(c.row_format_integration.core,identity("template/core"))&&same(c.control_pins["test_public_manifest_rebinding.py"],C.control_pins["test_public_manifest_rebinding.py"]),"Literal old75, gzip and original138 controls");
+ const n=which==="fixed210"?48:40,domain=which==="fixed210"?cases210:cases132,q=parse(which+"-fixtures"),out=clone(c);
+ need(q.files.length===(which==="fixed210"?47:27)&&q.files.reduce((n,x)=>n+x.identity.bytes,0)===(which==="fixed210"?21461913:11838219),"Exact original current-file fixture catalogue");
+ for(const row of q.files){need(pathOkay(row.canonical_path),"Safe exact current fixture path");pin(row.identity,"Whole original fixture pin");if(Object.hasOwn(out.source_pins,row.canonical_path))need(same(out.source_pins[row.canonical_path],row.identity),"No fixture/source pin conflict");out.source_pins[row.canonical_path]=clone(row.identity);}
+ out.commands=[{stage:which+"-historical-manifest-"+n+"-cases",argv:["python3","-I","-B","tools/tests/test_audit_"+which+"_manifests.py","--evidence","<external-evidence>/"+which+"-"+n+".json"],critical:true}];
+ const inverse=clone(out);inverse.commands=clone(c.commands);inverse.source_pins=clone(c.source_pins);need(same(inverse,c),"Whole separate preflight value inverse");
+ const output=json(out);
+ return {schema:"p196.current-preservation-caller.separate-preflight.v1",status:"INERT_REQUIRES_ROOT_SELECTION",configuration:output,identity:H.pin(output),complete_original:currentRaw,complete_original_identity:expectedPin,
+  report:{schema:"p196."+which+"-manifest-tests.v1",marker:which.toUpperCase()+"_ACTUAL_CASES",expected:n,method_names:domain.names,case_ids:domain.ids,fixture_catalogue:identity(which+"-fixtures"),fixture_bodies:q.files.length,fixture_bytes:q.files.reduce((n,x)=>n+x.identity.bytes,0),report_bytes:16777216,failures:[],errors:[],skipped:[],expected_failures:[],unexpected_successes:[],actual:null},
+  changed_fields:["/commands","/source_pins"],full39_changed:false,existing190_changed:false,origin_selection:null,activation:null};
+}
+function postProposalSource(binding,ci,workflowPin,sourcePackagePin){
+ need(binding&&typeof binding==="object"&&preparedBundles.has(binding)&&same(preparedBundles.get(binding),H.pin(json(binding))),"Exact unmodified bundle produced by the genuine source-binding call in this invocation");
+ need(binding&&binding.schema==="p196.current-preservation-caller.eight-template-source.v1"&&binding.status==="SOURCE_CANDIDATE_REQUIRES_ROOT_REVIEW_AND_ACTUAL_CI_BINDING","Exact prepared current template bundle");
+ exactTarget(binding.target);exactTarget(ci);pin(workflowPin,"Actual selected workflow");pin(sourcePackagePin,"Whole selected current source package");
+ need(Number.isSafeInteger(binding.tracked_paths)&&binding.tracked_paths>=count,"Exact prepared path count");
+ exactKeys(binding.templates,Object.keys(templateRoles),"Exact eight current template roles");
+ for(const [name,p]of Object.entries(binding.template_pins))requireWhole(binding.templates[name],p,"Whole current template "+name);
+ const bp=strict(binding.templates["plan.json"]),bf=strict(binding.templates["full39.json"]),bc=strict(binding.templates["inspection-configuration.json"]),br=strict(binding.templates["receipt-contract.json"]);
+ need(same(bp.target,binding.target)&&same(bf.target,binding.target)&&same(bc.target,binding.target)&&same(br.target,binding.target)&&bp.limits.tracked_paths===binding.tracked_paths&&br.tracked_paths===binding.tracked_paths,"Current template target/count join");
+ need(same(bf.commands,F.commands)&&same(bc.commands,C.commands)&&same(bp.context.post_baseline_origins,P.context.post_baseline_origins)&&same(bp.context.post_baseline_origin_profile,P.context.post_baseline_origin_profile)&&same(bp.context.map_before,P.context.map_before),"Literal commands/origins/original map before postproposal source");
+ need(!Object.hasOwn(bp.context,"row_format_selection")&&bp.scope.Root_format_review===null&&bf.row_format_integration.Root_review===null&&br.Root_format_review===null,"No invented row-format grant");
+ let after=raw("antecedent/post-transformer");const before=after,spans=[];
+ function replace(a,b,label){const x=replaceOne(after,a,b,label);after=x.raw;spans.push(x.span);}
+ for(const[name,value]of [["FIXED",binding.template_pins],["TARGET",binding.target],["CI",ci],["WORKFLOW",workflowPin],["SOURCE",sourcePackagePin]]){
+  const line=after.split("\n").find(x=>x.startsWith("const "+name+"="));need(typeof line==="string","Unique exact top-level binding "+name);replace(line,"const "+name+"="+JSON.stringify(value)+";",name);
+ }
+ const numeric=String(binding.tracked_paths);
+ const countSites=[
+ ["beforePlan.limits.tracked_paths===124129","beforePlan.limits.tracked_paths==="+numeric],
+ ["...TARGET,files:124129","...TARGET,files:"+numeric],
+ ["observation.tracked_paths===124129","observation.tracked_paths==="+numeric],
+ ["predecessor_scope:clone(beforePlan.scope),target:clone(TARGET),tracked_paths:124129,","predecessor_scope:clone(beforePlan.scope),target:clone(TARGET),tracked_paths:"+numeric+","],
+ ["target_files:124129,","target_files:"+numeric+","],
+ ["tracked_paths:124129,templates:FIXED","tracked_paths:"+numeric+",templates:FIXED"],
+ ["Exact124129 fixture domain","Exact"+numeric+" fixture domain"]
+ ];
+ for(const[a,b]of countSites)replace(a,b,"Bound current population");
+ const labels=[
+ ["EXACT_SELECTED5518_TARGET_AND_UNCHANGED_LIMITS","EXACT_SELECTED_CURRENT_TARGET_AND_UNCHANGED_LIMITS"],
+ ["p196.final5518.post-proposal.binding-interface.v1","p196.current-source.post-proposal.binding-interface.v1"],
+ ["ROOT_SELECTED_EXACT5518_ROW_FORMATTING_PENDING_PRODUCTION_DERIVATION","ROOT_SELECTED_EXACT_CURRENT_ROW_FORMATTING_PENDING_PRODUCTION_DERIVATION"],
+ ["Root-selected exact5518 formatting proposal","Root-selected exact current formatting proposal"],
+ ["p196.final5518.post-proposal.binding-result.v1","p196.current-source.post-proposal.binding-result.v1"]
+ ];
+ for(const[a,b]of labels)replace(a,b,"Current source label only");
+ const pending='pending_physical_changes:["The maintained docs/history/README.md one-span correction remains outside5518.","The future fixed210 intake is outside5518."]';
+ replace(pending,"pending_physical_changes:"+JSON.stringify(binding.pending_physical_changes),"Explicit pending finite physical scopes");
+ let inverse=after;for(let i=spans.length-1;i>=0;i--){const s=spans[i];need(inverse.slice(s.start,s.start+s.after.length)===s.after,"Exact current postproposal inverse span");inverse=inverse.slice(0,s.start)+s.before+inverse.slice(s.start+s.after.length);}
+ need(inverse===before,"Whole postproposal transformer source inverse");
+ const entry=new Function(after)(),derivedInterface=entry(H,binding.templates,undefined,undefined,undefined,"interface");
+ const v=strict(derivedInterface);need(same(v.target,binding.target)&&same(v.templates,binding.template_pins)&&v.Root_review.complete_body===null&&v.Root_review.expected_identity===null&&v.selected_rows===null&&v.publisher_Root_INPUT===null,"Current postproposal interface remains unselected");
+ return {schema:"p196.current-preservation-caller.postproposal-source.v1",status:"INERT_SOURCE_REQUIRES_ACTUAL_SAME_RUN_RECORDS_AND_GENUINE_ROOT_FORMAT_REVIEW",
+  source:after,identity:H.pin(after),pair:{...wholePair("post-proposal-transformer.js",before,after),spans},interface:derivedInterface,interface_identity:H.pin(derivedInterface),
+  target:binding.target,tracked_paths:binding.tracked_paths,CI:ci,workflow:workflowPin,source_package:sourcePackagePin,actual_records:null,Root_format_review:null,production_DATA:null,publisher_INPUT:null,activation:null};
+}
+return {describe:()=>json(known),interface:()=>json(interfaceRecord()),knownCountProof:()=>({proof:proofRaw,identity:proofPin,evidence}),templateCandidates,preflight,postProposalSource,parseRoot,strict,same};
+};

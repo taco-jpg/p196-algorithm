@@ -1,0 +1,22 @@
+return async function(H,T,tools,work,state,budget,save,serial,concurrency){
+"use strict";
+if(!Number.isSafeInteger(concurrency)||concurrency<1||concurrency>8||!Number.isSafeInteger(budget)||budget<1)throw Error("BOUNDED_CONCURRENCY");
+let processed=0;
+while(processed<budget){
+ const pending=Object.values(work.directories).filter(d=>!state.completed_directories[d.path]);
+ if(!pending.length)break;
+ const ready=pending.filter(d=>Object.values(d.children).every(p=>state.completed_directories[p])).sort((a,b)=>b.path.split("/").length-a.path.split("/").length||a.path.localeCompare(b.path)).slice(0,Math.min(concurrency,budget-processed));
+ if(!ready.length)throw Error("UNRESOLVED_NATIVE_TREE_DEPENDENCY");
+ const settled=await Promise.allSettled(ready.map(async d=>{
+  const local={...work,directories:Object.fromEntries([d.path,...Object.values(d.children)].map(p=>[p,work.directories[p]]))};
+  await serial(H,T,tools,local,state,1,save);
+  if(state.completed_directories[d.path]?.sha!==d.after_sha)throw Error("EXACT_COMPLETED_DIRECTORY:"+d.path);
+  return d.path;
+ }));
+ const failures=settled.map((r,i)=>r.status==="rejected"?{path:ready[i].path,error:String(r.reason)}:null).filter(Boolean);
+ processed+=settled.filter(r=>r.status==="fulfilled").length;
+ if(failures.length){state.parallel_failures??=[];state.parallel_failures.push(...failures);save(state);throw Error("NATIVE_DIRECTORY_BATCH_FAILED");}
+}
+const completed=Object.keys(state.completed_directories).filter(p=>Object.hasOwn(work.directories,p)).length;
+return {completed,total:Object.keys(work.directories).length,processed,writes:state.writes.length,complete:completed===Object.keys(work.directories).length,maximum_independent_concurrency:concurrency};
+};

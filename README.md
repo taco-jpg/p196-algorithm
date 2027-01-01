@@ -1,19 +1,23 @@
-# P196 physical reorganization — recovery checkpoint 66
+# P196 physical reorganization — recovery checkpoint 67
 
-This branch preserves the actual migration and its exact verification state. The completed reorganization has not yet been published to main.
+The actual physical candidate is `c0eddfa1dba816efcbae2818f6162e040b37a112`, tree `f9a6acb6ddc1a7db136a33c097c403d3bebedd0c`, with 139,013 files and 7,758 active Lean modules. Canonical Lean packages, registry entries, reports, results, computations, research and reproduction paths are organized by mathematical subject. The completed reorganization has not yet been published to main.
 
-The physical candidate is `ae852a9d5c9115d2a1e9b06e6c9d3056dfe8eb0c`, tree `184dcebd98ce84041d6390cd16f1c188a7859556`, with 136,123 files and 7,758 active Lean modules. Lean, registry, reports, computations, research and reproduction directories use mathematical subjects. The cumulative sixty-transition preservation proof has completed 4,363,256 conditions. Its seventeen lossless parts, exact receipt and seven-field recovery descriptor are retained.
+Read [STATE.json](recovery-67/STATE.json) for exact source identities, verification status and ownership. [INDEX.json](recovery-67/INDEX.json) preserves all previous mappings and newly anchored complete evidence. Logical PARTS_ONLY whole identities are separated from hosted parts.
 
-Read [STATE.json](recovery-66/STATE.json) for exact source and CI commits, ownership and remaining gates. [INDEX.json](recovery-66/INDEX.json) preserves every earlier recovery mapping and identifies the complete newly retained evidence. Computed PARTS_ONLY whole identities are explicitly distinguished from hosted Git blobs.
+## Completed physical work
 
-## Actual verification
+The frozen185-commit intake is installed: 2,890 added subject-routed artifacts and93 existing exact aliases preserve all2,983 typed contents,3,507 path versions and20 before-images. Independent review checked all298 actual directories and13,356 sized entries, including a complete inverse. The history guide now links to the stable file index and qualifies historical verification; its independent source and actual-tree review passed.
 
-The exact frozen maintenance source passed all48 new manifest cases, all40 retained cases and the complete unfiltered1,780-case suite with no skips, failures or errors. All eleven complete diagnostic files were extracted from the single closed original log, authenticated and retained. This unit result does not grant native or full-repository acceptance for a later source.
+The cumulative63-extension preservation result covers all139,013 paths and28 native transitions with10,045,171 conditions. Its complete22-part proof, receipt and exact seven-field recovery descriptor are retained. P196 remains unresolved.
 
-Native run6 has passed its uncredited early gate and validated1,033-module compilation-only prefix; fresh suffix compilation is running. The repaired356-module run4 is also running. Its exact source, strict caller and actual seven-file CI installation passed independent review. The required7,758-module native union, official same-object kernel replays and axioms remain pending.
+## Strict verification in progress
 
-## Concurrent research and continuity
+The frozen maintenance source passed all48 new manifest cases,40 retained cases and the complete unfiltered1,780-case suite without skips, failures or errors. Later source reuse is explicitly qualified.
 
-The frozen185-commit history has been assembled with all parent edges and intermediate versions. Its complete whole-object registry,917 provider packs,370 stage delta/result bodies and lossless proof parts are preserved. The reported history contains no active Lean source event. Independent review, concrete subject-routed intake and current original-owner admission continue; the history is not silently promoted into a completed repository result.
+Native run6 passed its compilation-only1,033-module prefix and common05 batch, then failed three proof-body lint checks in common06. The separate356-module run5 also failed three proof-body lint checks. Each original log is closed after one request; complete diagnostics and failure observations are preserved. Six minimal repairs are assigned without changing theorem statements or strict options. Official same-object kernel replay, axiom audits and the complete native union remain required.
 
-Root owns physical publication and runtime admission; Intake owns the concrete185 successor; Recovery independently reviews that intake; Union owns the exact native union. Main publication requires the remaining original maintenance gates and final independent actual-tree review. P196 remains unresolved.
+## Concurrent intake and publication
+
+The next273-commit history interval is handled incrementally. Its three endpoint Lean additions have an import-only subject-routing proposal and require fresh native verification. Current-origin admission, generated-output regeneration, all39 maintenance commands, inspection/format/publisher gates and final actual-tree review remain open.
+
+Root owns final normal publication and readback. Union owns fresh356 repairs and final39 assembly; Recovery owns the disjoint old7526 repair and independent reviews; Intake owns incremental history and the current-origin successor. This checkpoint preserves concrete migrated trees and exact failures. It does not claim completion or permit weaker checks.

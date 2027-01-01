@@ -1,0 +1,29 @@
+return function(H,T,inputRaw,raws){
+"use strict";const I=JSON.parse(inputRaw),E=JSON.stringify;let conditions=0;const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>E(canon(a))===E(canon(b));
+function need(v,n){conditions++;if(!v)throw Error("FIXED185_DISJOINT_REBASE:"+n);}
+need(eq(Object.keys(raws).sort(),Object.keys(I.roles).sort()),"EXACT_ROLE_DOMAIN");for(const[r,p]of Object.entries(I.roles))need(eq(H.pin(raws[r]),p),"WHOLE_ROLE:"+r);
+const P=JSON.parse(raws.plan),D=JSON.parse(raws.proof),A=JSON.parse(raws.actual),oldRoot=JSON.parse(raws.old_root);
+need(eq(P.source,A.source)&&eq(D.source,A.source)&&eq(D.plan,I.roles.plan)&&P.counts.A===2890&&A.operations.length===3&&eq(A.counts,{A:0,M:3,D:0,R:0}),"EXACT_SOURCE_AND_THREE_M");
+const M=JSON.parse(raws.maintenance_sources);need(M.source_pin_count===45&&Object.keys(M.source_pins).length===45&&eq(M.target,{commit:A.source.commit,tree:A.source.tree})&&A.operations.every(o=>!Object.prototype.hasOwnProperty.call(M.source_pins,o.path)),"EXACT45_MAINTENANCE_PATHS_DISJOINT");
+const c=JSON.parse(A.complete_commit_provider);need(c.sha===A.target.commit&&c.tree.sha===A.target.tree&&c.parents.length===1&&c.parents[0].sha===A.source.commit,"ACTUAL_SOLE_PARENT");
+const dirs=new Map();for(const[path,raw]of Object.entries(A.complete_after_directory_providers)){const p=JSON.parse(raw);need(p.truncated===false&&T(H,p.tree).sha===p.sha,"COMPLETE_NATIVE_AFTER");dirs.set(path,p);}
+need(dirs.size===6&&dirs.get("").sha===A.target.tree&&oldRoot.sha===A.source.tree&&T(H,oldRoot.tree).sha===oldRoot.sha,"SIX_ACTUAL_DIRECTORIES");
+for(const[path,p]of dirs){if(!path)continue;const n=path.lastIndexOf("/"),parent=n<0?"":path.slice(0,n),name=path.slice(n+1),e=dirs.get(parent)?.tree.find(e=>e.path===name);need(e&&e.type==="tree"&&e.sha===p.sha,"ACTUAL_NATIVE_PATH");}
+const t=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}),rev=new Map([...dirs].map(([path,p])=>[path,p.tree.map(t)]));
+const originalPaths=new Set(P.operations.map(o=>o.path));
+for(const o of A.operations){need(o.operation==="M"&&o.path.startsWith("lean/")&&!originalPaths.has(o.path),"EXACT_DISJOINT_OLD_NATIVE_REPAIR");const n=o.path.lastIndexOf("/"),d=o.path.slice(0,n),base=o.path.slice(n+1),es=rev.get(d),j=es.findIndex(e=>e.path===base),e=es[j];need(j>=0&&eq([e.mode,e.type,e.sha,e.size],[o.after.mode,o.after.type,o.after.git_blob,o.after.bytes]),"EXACT_CURRENT_AFTERIMAGE");es[j]={path:base,mode:o.before.mode,type:o.before.type,sha:o.before.git_blob,size:o.before.bytes};}
+let restored;for(const path of [...rev.keys()].sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length)){const sha=T(H,rev.get(path)).sha;if(!path){restored=sha;continue;}const n=path.lastIndexOf("/"),p=n<0?"":path.slice(0,n),base=path.slice(n+1),e=rev.get(p).find(e=>e.path===base);need(e&&e.type==="tree","INVERSE_PARENT");e.sha=sha;}
+need(restored===A.source.tree,"WHOLE_DISJOINT_THREE_M_INVERSE");
+const root=dirs.get("").tree;need(root.length===oldRoot.tree.length,"ROOT_ENTRY_COUNT");for(const e of oldRoot.tree)if(e.path!=="lean")need(eq(t(e),t(root.find(x=>x.path===e.path))),"ALL_NONLEAN_ROOT_ENTRIES_LITERAL");
+const oldAfter=D.after_directories.find(x=>x.path===""),beforeLean=oldRoot.tree.find(e=>e.path==="lean"),newLean=root.find(e=>e.path==="lean");
+need(T(H,oldAfter.entries).sha===P.proposed.tree&&beforeLean.type==="tree"&&newLean.type==="tree"&&beforeLean.sha!==newLean.sha,"ORIGINAL_PROPOSAL_AND_LEAN_BOUNDARY");
+const newAfter=oldAfter.entries.map(e=>({...e}));const l=newAfter.find(e=>e.path==="lean");need(l.sha===beforeLean.sha,"OLD_PROPOSAL_LEAN_LITERAL");l.sha=newLean.sha;const target=T(H,newAfter).sha;
+const alternate=root.map(t);for(const name of ["docs","research"]){const e=alternate.find(e=>e.path===name),a=newAfter.find(e=>e.path===name);need(e&&a&&e.type==="tree"&&a.type==="tree","PAYLOAD_ROOT_BOUNDARY");e.sha=a.sha;}
+need(T(H,alternate).sha===target,"BOTH_ORDER_COMMUTATION");
+const reverseRoot=newAfter.map(e=>({...e}));for(const name of ["docs","research"])reverseRoot.find(e=>e.path===name).sha=root.find(e=>e.path===name).sha;
+need(T(H,reverseRoot).sha===A.target.tree,"REBASED_WHOLE_ROOT_INVERSE");
+const plan={...P,source:{commit:A.target.commit,tree:A.target.tree,files:A.target.files},proposed:{tree:target,files:P.proposed.files},rebase:{antecedent_plan:I.roles.plan,antecedent_complete_native_proof:I.roles.proof,actual_disjoint_three_M:I.roles.actual,both_orders_same_root:true,all2890_operations_and_inverse_literal:true,new_Lean_literal:newLean.sha}};
+need(eq(plan.operations,P.operations)&&eq(plan.inverse,P.inverse),"WHOLE_PAYLOAD_AND_INVERSE_LITERAL");
+const result={schema:"p196.fixed185.disjoint-three-M-rebase.v1",input:H.pin(inputRaw),antecedent_source:A.source,current_source:plan.source,proposed:plan.proposed,plan:H.pin(E(plan,null,2)+"\n"),conditions,actual_native_repair_paths:A.operations.map(o=>o.path),all_nonLean_root_entries_literal:true,whole_native_three_M_inverse:true,both_order_commutation:true,complete_rebased_payload_inverse:true,root_before:root.map(t),root_after:newAfter,other297_proposed_directories_literal:true,qualification:"Only the actual disjoint three-M Lean root substitution is composed. All2890 payload additions,93 selected alias paths/sizes, every original body/version and all45 maintained source files stay literal. The Root actual6-directory repair and whole inverse are independently checked. This is still an uncreated physical proposal, without refs or native/owner/runtime admission."};
+return{plan:E(plan,null,2)+"\n",result:E(result,null,2)+"\n"};
+};

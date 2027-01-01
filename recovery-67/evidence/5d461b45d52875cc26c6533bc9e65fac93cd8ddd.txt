@@ -1,0 +1,71 @@
+return function(H,T,inputRaw,raws){
+"use strict";const I=JSON.parse(inputRaw),E=JSON.stringify,canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>E(canon(a))===E(canon(b));let n=0;const groups={},models=[];function need(v,g,k){n++;groups[g]=(groups[g]||0)+1;if(!v)throw Error("INDEPENDENT_FUTURE_D:"+g+":"+k);}
+need(eq(Object.keys(raws).sort(),Object.keys(I.roles).sort()),"inputs","domain");for(const[k,p]of Object.entries(I.roles))need(eq(H.pin(raws[k]),p),"inputs",k);
+const B=JSON.parse(raws.pair),X=JSON.parse(raws.extension55),A=JSON.parse(raws.actual55),W=JSON.parse(raws.work55),K=JSON.parse(raws.description),before=raws.before,after=raws.after,AR=JSON.parse(raws.author_result);
+need(B.before.utf8===before&&B.after.utf8===after&&eq(B.before.identity,H.pin(before))&&eq(B.after.identity,H.pin(after)),"pair","whole");
+need(B.spans.length===2&&B.spans[0].before===""&&B.spans[1].before==="  w.operations.forEach(operation);"&&B.spans[1].after==="  w.operations.forEach(op=>futureOperation(op,projected,extra));","pair","scope");
+let out=before;for(const s of B.spans.slice().reverse()){need(out.slice(s.offset,s.offset+s.before.length)===s.before,"pair","before-span");out=out.slice(0,s.offset)+s.after+out.slice(s.offset+s.before.length);}need(out===after,"pair","complete-forward");
+let rev=after;for(const s of B.spans.slice().reverse()){const off=s.offset+B.spans.filter(v=>v.offset<s.offset).reduce((a,v)=>a+v.after.length-v.before.length,0);need(rev.slice(off,off+s.after.length)===s.after,"pair","after-span");rev=rev.slice(0,off)+s.before+rev.slice(off+s.after.length);}need(rev===before,"pair","complete-inverse");
+function region(s,a,b){const i=s.indexOf(a),j=b===null?s.length:s.indexOf(b,i+1);need(i>=0&&j>i,"scanner",a);return s.slice(i,j);}
+const operation=region(before,"function operation(","const projectedOperation="),helper=region(after,"function futureOperation(","const projectedOperation=");need(after.includes(operation)&&helper===B.spans[0].after,"literal","known-operation");
+for(const[a,b]of [["function parseRoot(","function bindSources("],["function templateCandidates(","function preflight("],["function preflight(","function postProposalSource("],["function postProposalSource(",null]])need(region(before,a,b)===region(after,a,b),"literal",a);
+need(region(after,"function bindSources(","function replaceOne(").replace(B.spans[1].after,B.spans[1].before)===region(before,"function bindSources(","function replaceOne("),"literal","all-other-future-source-guards");
+need(before.split("wrapper.operations.forEach(operation);").length===2&&after.split("wrapper.operations.forEach(operation);").length===2,"literal","known46-callsite");
+for(const text of ["cap.inspectProof(finalProofRaw,r.count_proof,proofEvidence)","same(d.operations,sortedOps(w.operations.map(nativeOperation)))","same(d.counts,step.counts)","same(w.physical_adoption,step.physical_adoption)","same(projected,r.source_pins)","same(p.steps.slice(0,11),proofSteps)"])need(after.includes(text),"literal",text);
+const sameFn=before.match(/^function same[^\n]+/m)[0],pathFn=region(before,"const pathOkay=","function operation(");
+const api=new Function("H",'const need=(v,m)=>{if(!v)throw Error(m);};\n'+sameFn+"\n"+pathFn+operation+helper+"\nreturn {operation,futureOperation};")(H);
+need(AR.conditions===208&&AR.qualified_JS_models===26&&AR.full73_role_replay===false,"author","bounded-replay");
+need(eq(X.physical_adoption,H.pin(raws.actual55))&&eq(A.work,H.pin(raws.work55))&&X.operations.length===10,"actual","whole-adoption");
+
+need(eq(X.operations,W.operations)&&X.source.tree===W.base.tree&&X.target.tree===W.expected_tree&&X.source.commit===A.source.commit&&X.target.commit===A.target.commit,"actual","selected-chain");
+need(A.source.files===136117&&A.target.files===136117&&A.source.active_Lean===A.target.active_Lean&&A.entire_active_Lean_registry_and_original_statuses_literal===true,"actual","count-neutral-and-Lean");
+const paths=Object.keys(W.directories).sort(),ad=Object.keys(A.complete_after_directories).sort();need(eq(paths,ad)&&paths.length===12,"actual","complete-directory-domain");
+const beforeDirs={},afterDirs={};let rows=0,leafChecks=0;
+const row=x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha,...(x.type==="blob"?{size:x.size}:{})});
+const norm=xs=>xs.map(row).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+for(const path of paths){const w=W.directories[path],p=JSON.parse(w.provider),q=JSON.parse(A.complete_after_directories[path]);need(p.sha===w.before_sha&&q.sha===w.after_sha&&p.truncated===false&&q.truncated===false,"native","complete:"+path);
+ for(const z of [p,q]){need(Array.isArray(z.tree)&&new Set(z.tree.map(e=>e.path)).size===z.tree.length,"native","unique:"+path);need(T(H,z.tree).sha===z.sha,"native","hash:"+path);for(const e of z.tree){need(typeof e.path==="string"&&!e.path.includes("/")&&["blob","tree"].includes(e.type),"native","ordinary-entry");if(e.type==="blob")need(Number.isSafeInteger(e.size)&&e.size>=0,"native","leaf-size");}}
+ need(eq(norm(p.tree),norm(w.before_entries))&&eq(norm(q.tree),norm(w.after_entries)),"native","whole-expected:"+path);
+ beforeDirs[path]=p;afterDirs[path]=q;rows+=p.tree.length+q.tree.length;
+}
+need(beforeDirs[""].sha===X.source.tree&&afterDirs[""].sha===X.target.tree,"native","exact-roots");
+const opByPath=new Map(X.operations.map(o=>[o.path,o])),observed=[],traversed=new Set();
+const sized=e=>e?({mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size}):null;
+function walk(path){need(!traversed.has(path),"native","one-visit");traversed.add(path);const p=beforeDirs[path],q=afterDirs[path];need(!!p&&!!q,"native","paired-directory");const bm=new Map(p.tree.map(x=>[x.path,x])),am=new Map(q.tree.map(x=>[x.path,x]));
+ for(const name of [...new Set([...bm.keys(),...am.keys()])].sort()){const x=bm.get(name),y=am.get(name),full=path?path+"/"+name:name;
+ if(x&&y&&eq(row(x),row(y))){need(!opByPath.has(full),"native","no-literal-leaf-op");continue;}
+ if(x?.type==="tree"||y?.type==="tree"){need(x?.type==="tree"&&y?.type==="tree"&&beforeDirs[full]?.sha===x.sha&&afterDirs[full]?.sha===y.sha,"native","child-join");walk(full);continue;}
+ const op={operation:!x?"A":!y?"D":"M",path:full,before:sized(x),after:sized(y)};need(eq(op,opByPath.get(full)),"native","exact-sized-operation");observed.push(op);leafChecks++;
+ }}
+walk("");need(traversed.size===paths.length&&observed.length===10&&leafChecks===10,"native","whole-difference");
+const sort=xs=>xs.slice().sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+need(eq(sort(observed),sort(X.operations)),"native","no-extra-operations");
+for(const path of paths){const m=new Map(afterDirs[path].tree.map(x=>[x.path,row(x)]));for(const op of X.operations){const split=op.path.lastIndexOf("/"),parent=split<0?"":op.path.slice(0,split),name=split<0?op.path:op.path.slice(split+1);if(parent!==path)continue;if(op.before===null)m.delete(name);else m.set(name,{path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes});}
+ for(const e of beforeDirs[path].tree)if(e.type==="tree"&&beforeDirs[path?path+"/"+e.path:e.path])m.set(e.path,row(e));
+ need(eq(norm([...m.values()]),norm(beforeDirs[path].tree))&&T(H,[...m.values()]).sha===beforeDirs[path].sha,"native","full-inverse:"+path);
+}
+const commit=JSON.parse(A.commit_provider);need(commit.sha===X.target.commit&&commit.tree.sha===X.target.tree&&eq(commit.parents.map(x=>x.sha),[X.source.commit]),"actual","sole-parent");
+const counts={A:0,M:0,D:0};for(const op of X.operations){counts[op.operation]++;const pre=E(op);need(api.futureOperation(op,K.source_pins,new Set())===op&&E(op)===pre,"mechanism","actual-shape-no-mutation");if(op.operation!=="D")need(api.operation(op)===op,"mechanism","old-AM");}
+need(eq(counts,{A:1,M:8,D:1}),"actual","counts");
+const d=X.operations.find(x=>x.operation==="D"),a=X.operations.find(x=>x.operation==="A");need(eq(d.before,a.after),"actual","literal-rename");
+
+function model(name,f,want){let value=false,error=null;try{value=f()===true;}catch(e){error=String(e.message||e);}need(want?value&&!error:!!error,"models",name);models.push({name,status:"PASS_QUALIFIED_JS",expected:want?"shape_or_equality":"refusal",error,execution_scope:"Extracted literal predicates or pure native-result equality; no template, Root selection, Python, Lean or repository execution."});}
+const clone=x=>JSON.parse(E(x)),future=x=>api.futureOperation(x,K.source_pins,new Set())===x,changed=f=>{const x=clone(d);f(x);return future(x);};
+model("actual selected deletion shape",()=>future(clone(d)),true);
+model("ordinary executable zero-byte deletion shape",()=>changed(x=>{x.before.mode="100755";x.before.bytes=0;}),true);
+model("finite maximum tuple byte bound",()=>changed(x=>x.before.bytes=100663296),true);
+for(const[name,f]of [
+ ["extra operation field",x=>x.authority=true],["missing operation",x=>delete x.operation],["unknown operation",x=>x.operation="R"],["non-null after",x=>x.after=clone(x.before)],["missing before",x=>delete x.before],["extra before field",x=>x.before.sha256="a".repeat(64)],["missing before bytes",x=>delete x.before.bytes],
+ ["symlink mode",x=>x.before.mode="120000"],["tree type",x=>x.before.type="tree"],["hash singleton array",x=>x.before.git_blob=[x.before.git_blob]],["invalid hash",x=>x.before.git_blob="g".repeat(40)],["boolean size",x=>x.before.bytes=true],["fraction size",x=>x.before.bytes=.5],["negative size",x=>x.before.bytes=-1],["oversized tuple",x=>x.before.bytes=100663297],["unsafe integer",x=>x.before.bytes=Number.MAX_SAFE_INTEGER+1],["absolute path",x=>x.path="/"+x.path],["parent traversal",x=>x.path="research/../"+x.path],["backslash path",x=>x.path="research\\file"],["path singleton array",x=>x.path=[x.path]],["empty path",x=>x.path=""]
+])model(name,()=>changed(f),false);
+model("old known-prefix guard still rejects D",()=>api.operation(clone(d))===d,false);
+model("every selected old source deletion rejected",()=>{for(const p of Object.keys(K.source_pins)){const x=clone(d);x.path=p;let bad=false;try{api.futureOperation(x,K.source_pins,new Set());}catch{bad=true;}if(!bad)throw Error("Selected path accepted:"+p);}return true;},true);
+model("explicit new selected source deletion rejected",()=>{const x=clone(d);api.futureOperation(x,{},new Set([x.path]));return true;},false);
+model("renamed wrapper deletion omitted fails complete native join",()=>{const ops=X.operations.filter(x=>x.operation!=="D");if(!eq(sort(ops),sort(observed)))throw Error("Native difference mismatch");return true;},false);
+model("unmeasured extra deletion fails complete native join",()=>{const ops=clone(X.operations),x=clone(d);x.path+=".extra";ops.push(x);if(!eq(sort(ops),sort(observed)))throw Error("Native difference mismatch");return true;},false);
+model("wrong deleted tuple hash fails complete native join",()=>{const ops=clone(X.operations);ops.find(x=>x.operation==="D").before.git_blob="0".repeat(40);if(!eq(sort(ops),sort(observed)))throw Error("Native difference mismatch");return true;},false);
+model("selected wrapper deleted size bound against actual sized provider",()=>{const ops=clone(X.operations);ops.find(x=>x.operation==="D").before.bytes++;if(!eq(sort(ops),sort(observed)))throw Error("Sized selected adoption mismatch");return true;},false);
+need(B.Root_selection===null&&B.activation===null,"authority","pair-unselected");
+const result={schema:"p196.independent-final39-future-deletion-review.v1",status:"PASS_BOUNDED_SOURCE_AND_SELECTED_NATIVE_EVIDENCE",INPUT:H.pin(inputRaw),source:{before:H.pin(before),after:H.pin(after),pair:H.pin(raws.pair)},author_replay:{conditions:208,qualified_JS_models:26,result:H.pin(raws.author_result)},conditions:n,groups,qualified_JS_models:models.length,models,selected_actual:{source:X.source,target:X.target,operations:counts,directories:paths.length,sized_rows:rows,full_inverse:true,literal_rename_payload:d.before},protected_source_paths:Object.keys(K.source_pins).length,source_limits_and_39_commands_literal:true,known46_AM_guard_literal:true,all_other_future_guards_literal:true,full73_factory_executed:false,Root_selection:null,final_target:null,capacity_selection:null,format_acceptance:null,current_native_acceptance:null,Python:false,Lean:false,original_endpoint_requests:0,ref_actions:0,qualification:"New D grammar is exercised only as a pure predicate; genuine selected wrapper/adoption and complete native difference remain mandatory in the unchanged caller. The ten actual extension55 tuples, including their sizes, are independently matched to complete native providers. This does not construct a future Root grant or claim arbitrary future byte-size metadata has already been measured."};
+return JSON.stringify(result,null,2)+"\n";
+};

@@ -1,0 +1,76 @@
+return function(H,T,inputRaw,raw){
+"use strict";
+const checks=[],models=[];const need=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+const same=(a,b)=>{if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return a===b;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));};
+const enc=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+const I=JSON.parse(inputRaw);need(same(Object.keys(raw).sort(),Object.keys(I.roles).sort()),"Exact eight complete input roles");
+for(const [role,r]of Object.entries(I.roles))need(typeof raw[role]==="string"&&same(H.pin(raw[role]),r.identity),"Whole role "+role);
+need(H.pin(raw.before).git_blob==="b698a0fa9400299ef253e7bbfe473f50ae3a84d6"&&H.pin(raw.after).git_blob==="c124679a6e497d96beffa0f6e33b6afd5207cfb2","Exact before and proposed successor");
+const p=JSON.parse(raw.pair);need(p.before.utf8===raw.before&&p.after.utf8===raw.after&&same(p.before.identity,H.pin(raw.before))&&same(p.after.identity,H.pin(raw.after)),"Whole source pair identity");
+need(p.spans.length===2,"Exactly two explicit source spans");
+let out=raw.before;
+for(const s of [...p.spans].reverse()){need(Number.isSafeInteger(s.offset)&&s.offset>=0&&out.slice(s.offset,s.offset+s.before.length)===s.before,"Exact before span");out=out.slice(0,s.offset)+s.after+out.slice(s.offset+s.before.length);}
+need(out===raw.after,"Whole forward source correspondence");
+let inverse=raw.after;let shift=0;
+for(const s of p.spans){const at=s.offset+shift;need(inverse.slice(at,at+s.after.length)===s.after,"Exact after span");shift+=s.after.length-s.before.length;}
+for(const s of [...p.spans].reverse()){const priorShift=p.spans.filter(x=>x.offset<s.offset).reduce((n,x)=>n+x.after.length-x.before.length,0);const at=s.offset+priorShift;inverse=inverse.slice(0,at)+s.before+inverse.slice(at+s.after.length);}
+need(inverse===raw.before,"Whole byte source inverse");
+const oldOperation=raw.before.slice(raw.before.indexOf("function operation("),raw.before.indexOf("const projectedOperation="));
+need(raw.after.includes(oldOperation),"Known-prefix A/M predicate remains literal");
+const helper=raw.after.slice(raw.after.indexOf("function futureOperation("),raw.after.indexOf("const projectedOperation="));
+need(helper===p.spans[0].after,"Only new future-operation helper");
+need(p.spans[1].before==="  w.operations.forEach(operation);"&&p.spans[1].after==="  w.operations.forEach(op=>futureOperation(op,projected,extra));","Only future wrapper dispatch changes");
+for(const [start,end]of [["function preflight(","function postProposalSource("],["function parseRoot(","function bindSources("],["function templateCandidates(","function preflight("],["function postProposalSource(",null]]){
+ const a=raw.before.indexOf(start),b=end===null?raw.before.length:raw.before.indexOf(end,a+1);need(a>=0&&b>a&&raw.after.includes(raw.before.slice(a,b)),"Complete literal function region "+start);
+}
+const oldBind=raw.before.slice(raw.before.indexOf("function bindSources("),raw.before.indexOf("function replaceOne("));
+const newBind=raw.after.slice(raw.after.indexOf("function bindSources("),raw.after.indexOf("function replaceOne("));
+need(newBind.replace(p.spans[1].after,p.spans[1].before)===oldBind,"Every other future count/adoption/absence/native/source predicate literal");
+for(const token of ["cap.inspectProof(finalProofRaw,r.count_proof,proofEvidence)","same(d.operations,sortedOps(w.operations.map(nativeOperation)))","same(d.counts,step.counts)","same(w.physical_adoption,step.physical_adoption)","Exact complete changed/new source bodies","Unchanged complete final proof envelope"])need(raw.after.includes(token),"Retained current guard "+token);
+const sameSource=raw.before.match(/^function same[^\n]+/m)[0];
+const pathSource=raw.before.slice(raw.before.indexOf("const pathOkay="),raw.before.indexOf("function operation("));
+const API=new Function("H",'const need=(v,m)=>{if(!v)throw Error(m);};\n'+sameSource+"\n"+pathSource+oldOperation+helper+"\nreturn {operation,futureOperation};")(H);
+const ext=JSON.parse(raw.extension55),actual=JSON.parse(raw.actual55),work=JSON.parse(raw.work55),known=JSON.parse(raw.description);
+need(ext.schema==="p196.public-manifest-binding-cli.v1.extension"&&ext.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION","Actual selected extension schema");
+need(ext.operations.length===10&&ext.operations.filter(x=>x.operation==="D").length===1&&ext.operations.filter(x=>x.operation==="A").length===1&&ext.operations.filter(x=>x.operation==="M").length===8,"Actual1A8M1D domain");
+need(same(ext.source,{commit:actual.source.commit,tree:actual.source.tree})&&same(ext.target,{commit:actual.target.commit,tree:actual.target.tree})&&same(ext.physical_adoption,H.pin(raw.actual55))&&same(actual.work,H.pin(raw.work55)),"Exact existing selected source/adoption/work joins");
+need(actual.source.files===136117&&actual.target.files===136117&&actual.source.active_Lean===actual.target.active_Lean,"Original count-neutral scope and Lean preserved");
+const trees=Object.create(null);let rows=0;
+function norm(xs){need(Array.isArray(xs)&&new Set(xs.map(e=>e.path)).size===xs.length,"Every complete directory has unique entry names");return xs.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);}
+for(const [path,d]of Object.entries(work.directories)){
+ const before=JSON.parse(d.provider),after=JSON.parse(actual.complete_after_directories[path]);
+ need(before.truncated===false&&after.truncated===false&&before.sha===d.before_sha&&after.sha===d.after_sha,"Complete actual native directory "+path);
+ need(same(norm(before.tree),norm(d.before_entries))&&same(norm(after.tree),norm(d.after_entries)),"Whole expected versus actual directory rows "+path);
+ for(const [sha,xs]of [[before.sha,before.tree],[after.sha,after.tree]]){const x=norm(xs);need(T(H,x).sha===sha,"Complete native directory hash "+sha);if(Object.hasOwn(trees,sha))need(same(trees[sha],x),"Literal duplicate native provider");else trees[sha]=x;rows+=x.length;}
+}
+need(Object.keys(work.directories).length===12&&Object.keys(actual.complete_after_directories).length===12,"Twelve exact changed native directories");
+const cap=raw.capacity,start=cap.indexOf("const BLOB="),end=cap.indexOf("function inspectProof",start);
+need(start>=0&&end>start&&H.pin(cap).git_blob==="0d3cabd5838996a5cbcc63f92cc49cf360218b70","Literal maintained capacity native difference source");
+const native=new Function("H","T",'const need=(v,m)=>{if(!v)throw Error(m);};\n'+sameSource+"\n"+cap.slice(start,end)+"\nreturn nativeDifference;")(H,T);
+const diff=native(ext.source.tree,ext.target.tree,trees),reverse=native(ext.target.tree,ext.source.tree,trees);
+const leaf=x=>x===null?null:({mode:x.mode,type:x.type,git_blob:x.git_blob});
+const projected=ext.operations.map(x=>({operation:x.operation,path:x.path,before:leaf(x.before),after:leaf(x.after)})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:a.operation.localeCompare(b.operation));
+need(same(diff.operations,projected)&&same(diff.counts,{A:1,M:8,D:1})&&diff.delta===0,"Exact actual native operation difference includes the selected deletion");
+const inv=projected.map(x=>({operation:x.operation==="A"?"D":x.operation==="D"?"A":"M",path:x.path,before:x.after,after:x.before})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:a.operation.localeCompare(b.operation));
+need(same(reverse.operations,inv)&&same(reverse.counts,{A:1,M:8,D:1}),"Complete actual native inverse includes the original restored leaf");
+const selected=known.source_pins,extra=new Set();const saved=enc(ext);
+for(const op of ext.operations){need(API.futureOperation(op,selected,extra)===op,"Exact actual future operation accepted "+op.path);if(op.operation!=="D")need(API.operation(op)===op,"Unchanged original A/M path "+op.path);}
+need(enc(ext)===saved,"Actual wrapper remains byte-value literal");
+const deletion=ext.operations.find(x=>x.operation==="D");let oldFailed=false;try{API.operation(deletion);}catch(e){oldFailed=String(e).includes("Exact selected operation");}need(oldFailed,"Concrete predecessor refusal reproduced without genuine Root synthesis");
+function model(label,fn,expect){let ok=true,error=null;try{fn();}catch(e){ok=false;error=String(e);}need(ok===expect,"Qualified model "+label);models.push({label,expected:expect?"PASS_SHAPE_ONLY":"REFUSE",observed:ok?"PASS_SHAPE_ONLY":"REFUSE",error,qualification:"Exact extracted JavaScript source predicate or literal native-difference model; no full factory authority call or Python execution."});}
+model("actual adopted deletion shape",()=>API.futureOperation(clone(deletion),selected,extra),true);
+model("complete original A/M domains",()=>ext.operations.filter(x=>x.operation!=="D").forEach(x=>API.futureOperation(clone(x),selected,extra)),true);
+for(const kind of ["extra-field","missing-operation","renamed-operation","non-null-after","missing-before","extra-before","mode","type","hash-array","hash-invalid","boolean-bytes","negative-bytes","oversize","fraction-bytes","unsafe-path","absolute-path","empty-path","path-array"]){
+ const x=clone(deletion);
+ if(kind==="extra-field")x.op="D";else if(kind==="missing-operation")delete x.operation;else if(kind==="renamed-operation")x.operation="R";else if(kind==="non-null-after")x.after=clone(x.before);else if(kind==="missing-before")x.before=null;else if(kind==="extra-before")x.before.credit=true;else if(kind==="mode")x.before.mode="120000";else if(kind==="type")x.before.type="tree";else if(kind==="hash-array")x.before.git_blob=[x.before.git_blob];else if(kind==="hash-invalid")x.before.git_blob="a";else if(kind==="boolean-bytes")x.before.bytes=true;else if(kind==="negative-bytes")x.before.bytes=-1;else if(kind==="oversize")x.before.bytes=100663297;else if(kind==="fraction-bytes")x.before.bytes=1.5;else if(kind==="unsafe-path")x.path="../bad";else if(kind==="absolute-path")x.path="/bad";else if(kind==="empty-path")x.path="";else x.path=[x.path];
+ model(kind,()=>API.futureOperation(x,selected,extra),false);
+}
+model("selected maintained source deletion",()=>API.futureOperation(clone(deletion),{[deletion.path]:deletion.before},extra),false);
+model("explicit additional maintained source deletion",()=>API.futureOperation(clone(deletion),selected,new Set([deletion.path])),false);
+model("old known prefix still refuses D",()=>API.operation(clone(deletion)),false);
+model("wrong adopted deletion tuple differs from native proof",()=>{const x=clone(projected);x.find(r=>r.operation==="D").before.git_blob="0".repeat(40);if(!same(diff.operations,x))throw Error("Exact native operation correspondence");},false);
+model("omitted adopted deletion differs from native proof",()=>{if(!same(diff.operations,projected.filter(r=>r.operation!=="D")))throw Error("Complete native operation correspondence");},false);
+model("unmeasured extra deletion differs from native proof",()=>{const x=clone(projected);x.push({...clone(x.find(r=>r.operation==="D")),path:"research/unselected.lean"});if(!same(diff.operations,x))throw Error("No unmeasured leaf");},false);
+need(p.Root_selection===null&&p.activation===null,"No Root selection or activation in pair");
+return enc({schema:"p196.final39.future-deletion.source-result.v1",status:"PASS_BOUNDED_SOURCE_ONLY",INPUT:H.pin(inputRaw),before:H.pin(raw.before),after:H.pin(raw.after),pair:H.pin(raw.pair),actual_extension:H.pin(raw.extension55),actual:H.pin(raw.actual55),whole_roles:Object.keys(raw).length,conditions:checks.length,qualified_JS_models:models.length,whole_spans:2,complete_native_directories:12,sized_directory_rows:rows,observed_operations:diff.counts,checks,models,known46_guards_literal:true,preflight_e632_literal:true,all39_argv_and7_inspection_argv_literal:true,all_limits_and_original75_profiles_literal:true,full73_role_replay:false,genuine_current_template_construction:null,final_target:null,final_count:null,Root_grant:null,Python_executed:false,Lean_executed:false,original_endpoint_requests:0,ref_actions:0});
+};

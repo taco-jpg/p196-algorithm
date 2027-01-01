@@ -1,0 +1,55 @@
+return function(H,T,inputRaw,raws){
+"use strict";let conditions=0;const I=JSON.parse(inputRaw),E=JSON.stringify;
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>E(canon(a))===E(canon(b));
+function need(v,n){conditions++;if(!v)throw Error("FIXED185_PAYLOAD_NATIVE:"+n);}
+need(eq(Object.keys(raws).sort(),Object.keys(I.roles).sort()),"EXACT_INPUT_ROLES");for(const[r,p]of Object.entries(I.roles))need(typeof raws[r]==="string"&&eq(H.pin(raws[r]),p),"WHOLE_ROLE:"+r);
+const O=JSON.parse(raws.operations),R=JSON.parse(raws.routes),A=JSON.parse(raws.alias_absence),P=JSON.parse(raws.providers),C=JSON.parse(raws.maintenance_sources);
+need(O.counts.A===2890&&O.counts.M===0&&O.counts.D===0&&O.counts.R===0&&O.operations.length===2890&&R.routes.length===2983&&R.versions.length===3507,"EXACT_ORIGINAL_PAYLOAD_DOMAIN");
+need(eq(O.routes,I.roles.routes)&&eq({commit:O.source.commit,tree:O.source.tree,files:O.source.files},I.target)&&eq(A.target,I.target)&&eq(P.target,I.target),"EXACT_SOURCE_BOUNDARY");
+need(A.status==="COMPLETE_NATIVE_PATHS"&&A.counts.selected_typed_aliases===93&&A.counts.absent_additions===2890&&A.counts.targets===2983,"COMPLETE_CURRENT_ALIAS_ABSENCE");
+const cp=JSON.parse(P.commit.complete_provider_utf8);need(eq(H.pin(P.commit.complete_provider_utf8),P.commit.identity)&&cp.sha===I.target.commit&&cp.tree.sha===I.target.tree,"WHOLE_CURRENT_COMMIT");
+const sources=new Map(),providerByPath=new Map();
+for(const [sha,p]of Object.entries(P.providers)){need(eq(H.pin(p.complete_provider_utf8),p.identity),"WHOLE_NATIVE_PROVIDER");const d=JSON.parse(p.complete_provider_utf8);need(d.sha===sha&&d.truncated===false&&T(H,d.tree).sha===sha,"HASHED_COMPLETE_NATIVE_TREE");sources.set(sha,d);}
+for(const[path,sha]of Object.entries(P.directories)){need(sources.has(sha),"EXACT_PATH_PROVIDER");providerByPath.set(path,sources.get(sha));if(path==="")need(sha===I.target.tree,"SOURCE_ROOT");else{const n=path.lastIndexOf("/"),parent=n<0?"":path.slice(0,n),name=path.slice(n+1),pd=sources.get(P.directories[parent]),e=pd?.tree.find(x=>x.path===name);need(e&&e.mode==="040000"&&e.type==="tree"&&e.sha===sha,"ROOT_CONNECTED_NATIVE_PATH");}}
+need(eq(P.directories,A.directories)&&Object.keys(P.providers).length===164,"EXACT164_COMPLETE_PROVIDERS");
+const absent=new Map(A.results.filter(x=>x.kind==="A").map(x=>[x.query_index,x])),aliases=A.results.filter(x=>x.kind==="alias");
+for(const r of aliases){const q=R.routes[r.query_index],p=providerByPath.get(r.directory),e=p.tree.find(e=>e.path===r.path.split("/").at(-1));need(q&&q.disposition==="EXACT_EXISTING_ALIAS"&&q.current_path===r.path&&eq(q.tuple,r.tuple)&&eq([e.mode,e.type,e.sha,e.size],q.tuple),"EXACT93_ALIAS_TYPED_LEAF");}
+const clone=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}),dirs=new Map(),before=new Map(),created=new Set(),paths=new Set();
+function ensure(path){
+ if(dirs.has(path))return dirs.get(path);
+ if(path===""){const p=providerByPath.get("");before.set("",p.sha);const v=p.tree.map(clone);dirs.set("",v);return v;}
+ const i=path.lastIndexOf("/"),parent=i<0?"":path.slice(0,i),name=path.slice(i+1),pe=ensure(parent),e=pe.find(x=>x.path===name);
+ if(e){need(e.type==="tree"&&e.mode==="040000","EXISTING_DIRECTORY_KIND");const p=providerByPath.get(path);need(p&&p.sha===e.sha,"COMPLETE_AFFECTED_BEFORE_DIRECTORY");before.set(path,p.sha);const v=p.tree.map(clone);dirs.set(path,v);return v;}
+ before.set(path,null);created.add(path);const v=[];dirs.set(path,v);pe.push({path:name,mode:"040000",type:"tree",sha:T(H,v).sha});return v;
+}
+const operations=[];
+for(const o of O.operations){
+ need(o.operation==="A"&&o.after&&typeof o.path==="string"&&!paths.has(o.path)&&!o.path.startsWith("/")&&!/[\\\u0000-\u001f\u007f]/.test(o.path)&&o.path.split("/").every(x=>x&&x!=="."&&x!=="..")&&H.utf8(o.path).length<=4096,"EXACT_UNIQUE_ADDITION");paths.add(o.path);
+ need(!/^(?:lean|registry|tools|\.github)\//.test(o.path)&&/^(?:research|docs\/history)\//.test(o.path),"PRESERVED_ACTIVE_SOURCE_DOMAINS");
+ const q=R.routes[o.origin.query_index],a=absent.get(o.origin.query_index),t=o.after;
+ need(q&&q.disposition==="ADD_ORIGINAL_PAYLOAD"&&q.current_path===o.path&&a?.path===o.path&&a.status==="ABSENT"&&eq(q.tuple,[t.mode,t.type,t.git_blob,t.bytes]),"EXACT_ORIGINAL_PAYLOAD_ROUTE");
+ const pd=providerByPath.get(a.directory),name=a.at.split("/").at(-1);need(pd&&pd.sha===a.provider_sha&&!pd.tree.some(e=>e.path===name)&&(o.path===a.at||o.path.startsWith(a.at+"/")),"NATIVE_ABSENCE_WITNESS");
+ const n=o.path.lastIndexOf("/"),dir=n<0?"":o.path.slice(0,n),base=o.path.slice(n+1),es=ensure(dir);need(!es.some(e=>e.path===base),"NO_TRACKED_OVERWRITE");
+ need(["100644","100755","120000"].includes(t.mode)&&t.type==="blob"&&/^[0-9a-f]{40}$/.test(t.git_blob)&&Number.isSafeInteger(t.bytes)&&t.bytes>=0&&t.bytes<=100663296,"EXACT_SIZED_ORIGINAL_BLOB");
+ es.push({path:base,mode:t.mode,type:t.type,sha:t.git_blob,size:t.bytes});operations.push({operation:"A",path:o.path,before:null,after:t});
+}
+operations.sort((a,b)=>a.path<b.path?-1:1);
+const ordered=[...dirs.keys()].sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length||(a<b?-1:1)),after=[];
+for(const path of ordered){const es=dirs.get(path),hash=T(H,es).sha;after.push({path,before_tree:before.get(path),after_tree:hash,entries:es.slice().sort((a,b)=>a.path<b.path?-1:1)});if(path!==""){const n=path.lastIndexOf("/"),parent=n<0?"":path.slice(0,n),name=path.slice(n+1),e=dirs.get(parent).find(e=>e.path===name);need(e&&e.type==="tree","FORWARD_PARENT");e.sha=hash;}}
+const root=after.find(x=>x.path==="").after_tree;need(root!==I.target.tree,"NONEMPTY_ADDITIVE_SUCCESSOR");
+const sourceRoot=providerByPath.get("").tree,targetRoot=dirs.get("");for(const e of sourceRoot){if(e.path==="research"||e.path==="docs")continue;need(eq(clone(e),targetRoot.find(x=>x.path===e.path)),"ALL_OTHER_ROOT_ENTRIES_LITERAL");}
+const inverse=operations.slice().reverse().map(o=>({operation:"D",path:o.path,before:o.after,after:null})),rev=new Map([...dirs].map(([p,e])=>[p,e.map(x=>({...x}))]));
+for(const o of inverse){const i=o.path.lastIndexOf("/"),p=i<0?"":o.path.slice(0,i),name=o.path.slice(i+1),es=rev.get(p),at=es.findIndex(e=>e.path===name),e=es[at];need(at>=0&&eq([e.mode,e.type,e.sha,e.size],[o.before.mode,o.before.type,o.before.git_blob,o.before.bytes]),"EXACT_INVERSE_PAYLOAD");es.splice(at,1);}
+let restored;
+for(const path of ordered){const es=rev.get(path),wanted=before.get(path),n=path.lastIndexOf("/"),parent=n<0?"":path.slice(0,n),name=path.slice(n+1);
+ if(wanted===null){need(path!==""&&es.length===0,"INVERSE_NEW_DIRECTORY_EMPTY");const pe=rev.get(parent),at=pe.findIndex(e=>e.path===name);need(at>=0,"INVERSE_NEW_DIRECTORY_PARENT");pe.splice(at,1);continue;}
+ const sha=T(H,es).sha;need(sha===wanted,"COMPLETE_ORIGINAL_DIRECTORY_INVERSE");if(path==="")restored=sha;else{const e=rev.get(parent).find(e=>e.path===name);need(e&&e.type==="tree","INVERSE_EXISTING_PARENT");e.sha=sha;}
+}
+need(restored===I.target.tree,"COMPLETE_SOURCE_ROOT_INVERSE");
+need(eq(C.target,{commit:I.target.commit,tree:I.target.tree})&&C.tracked_paths===I.target.files&&C.source_pin_count===45,"EXACT_ROOT_SELECTED45_BOUNDARY");
+const maintenance=C.source_pins;const maintenancePaths=Array.isArray(maintenance)?maintenance.map(x=>x.path):Object.keys(maintenance);
+need(maintenancePaths.length===45&&maintenancePaths.every(p=>typeof p==="string"&&!paths.has(p)),"ALL45_SELECTED_MAINTENANCE_PATHS_UNTOUCHED");
+const plan={schema:"p196.fixed185.exact-additive-native-proposal.v1",status:"SOURCE_PROPOSAL_NOT_AN_ACTUAL_COMMIT",source:I.target,proposed:{tree:root,files:I.target.files+2890},original_interval:O.original_interval,counts:{A:2890,M:0,D:0,R:0,existing_aliases:93,original_path_versions:3507,before_versions:20,payload_bytes:O.counts.payload_bytes,maximum_payload_bytes:O.counts.maximum_blob_bytes,complete_affected_before_directories:before.size-created.size,new_directories:created.size,complete_after_directories:dirs.size},operations,inverse,whole_root_inverse:true,all_existing_file_bytes_literal:true,all45_maintenance_sources_literal:true,active_Lean_registry_workflows_literal:true,current_origin_profile_selected:false,ref_mutation:false};
+const proof={schema:"p196.fixed185.exact-additive-native-proof.v1",input:H.pin(inputRaw),plan:H.pin(E(plan,null,2)+"\n"),conditions,source:I.target,proposed:plan.proposed,counts:plan.counts,before_providers:I.roles.providers,after_directories:after.sort((a,b)=>a.path<b.path?-1:1),complete_inverse_root:restored,qualified_reuse:"All185 historical edges and Root's count60 current-object chain are reused through their exact pinned outputs. This proof independently rechecks the actual164 path providers, all93 typed aliases, all2890 current destination absences, every forward native directory and the full inverse. It does not create an actual commit or select new owner/native/runtime authority."};
+return{plan:E(plan,null,2)+"\n",proof:E(proof,null,2)+"\n"};
+};
