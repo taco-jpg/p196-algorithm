@@ -34,9 +34,25 @@ follows by induction. For large t, the outer iterates of P and Q are fixed words
 
 For a positive decimal integer n, n <= step(n) < 2*10^d where d is its canonical digit length, so a step increases digit length by at most one. The orbit strictly increases and digit length is unbounded. A folded physical edge word has floor(d/2) pair positions plus at most one center symbol and a bounded number of boundary symbols. For a proposed fixed-clock substitution representation of one such edge per pair with bounded overhead (or any encoding with length O(d)), the theorem applies. A fixed periodic clock or periodic global tag cycle can be composed into one morphism. A length-preserving projection from finite edge/phase tags to physical pairs preserves the affine block form.
 
-This is not an obstruction to affine templates, to general regular invariants, or to contextual substitutions. A changing phase selected from the current word is not an externally fixed periodic phase. Unbounded invisible annotations, unbounded elapsed clocks per substitution, and data-dependent rule selection are outside the stated physical application. A finite set of phase tags alone does not avoid the theorem if the rule on each tagged letter is fixed and independent of context.
+This is not an obstruction to affine templates, to general regular invariants, or to contextual substitutions. A changing phase selected from the current word is not a priori an externally fixed periodic phase; Section 1a handles finite regular guards as well. Unbounded invisible annotations, unbounded elapsed clocks per substitution, and data-dependent rule selection are outside the stated physical application. A finite set of phase tags alone does not avoid the theorem if the rule on each tagged letter is fixed and independent of context.
 
-For a genuinely non-affine substitution, use at least one mechanism not represented by such a fixed morphism: neighbor-dependent rewriting, a phase selected by true physical carries from the word, or correlated global stock/collar constraints. Merely replacing one expanding letter by two recurrent expanding letters would instead violate the linear bound.
+For a genuinely non-affine substitution, use at least one mechanism not represented by such a fixed morphism: neighbor-dependent rewriting, nonregular phase selection, or correlated global stock/collar constraints that cannot be reduced to finite regular-guarded letterwise rules. Merely replacing one expanding letter by two recurrent expanding letters would instead violate the linear bound.
+
+## 1a. Strengthening: finite-state guarded letterwise rules also collapse
+
+Let the system have finite global control Q, a finite set of deterministic morphisms s_j:A* -> A*, and a finite collection of regular guard languages over A. At each macro-clock let the selected morphism and new control state be deterministic functions of the current control and the guard truth values. Then the sequence of selected rules is eventually periodic, **even when those guards depend on the current word**.
+
+Proof: take one finite monoid M recognizing all guards, for instance the product of their DFA transition monoids. A word w has the finite universal signature
+
+    S(w) = (h(w))_(h:A->M),
+
+where each assignment h extends to a monoid morphism from A*. Each guard truth value is a function of S(w). For any substitution s_j and assignment h, h(s_j(w)) is exactly h'(w) for the assignment h'(a)=h(s_j(a)). Therefore S(s_j(w)) is a deterministic reindexing of S(w), computable from S(w) alone. The finite state (control,S(w)) evolves deterministically and eventually enters a cycle. Hence the actual sequence of morphisms eventually repeats periodically. Compose one full period into a single morphism and apply Section 1; every intermediate phase is a fixed morphic image and hence also has the affine-block form along a further arithmetic subsequence.
+
+This also applies to finite nondeterministic **global** rule choice if every enabled choice is safe and closed and a choice is always available: select the first enabled rule to get a deterministic guarded system. Regular output tests may be pulled back through each fixed morphism. It does not apply to independently chosen local productions coupled by context/neighbor conditions, nor to global guards not recognizable by finite automata.
+
+Physical implication: the distinction F/G by a recorded head carry, regular tests on exact head and terminal tags, and finite position/length residue guards do not by themselves escape the rigidity theorem when the chosen whole-word rewrite is still one of finitely many letterwise morphisms. Even a deterministic word-dependent clock controlled by these regular tests has an eventually periodic schedule. To obtain truly non-affine physical behavior under bounded width growth, the actual rewriting must not reduce to a finite regular-guarded family of letterwise morphisms (or some other hypothesis must fail). In particular, the shifted high-digit track in G and the contextual redecoration by the next true carry gate are substantive, not cosmetic.
+
+This result is independent of the existence of a physical seed; it only narrows grammar architecture. It does not preclude proving existence through an affine-block template.
 
 ## 2. Exact physical two-layer interface
 
