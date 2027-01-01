@@ -162,11 +162,11 @@ theorem complete_path_complete {s A B C D E F} (h : Linked s A B C D E F)
     have nd : 0 < D.length := by omega
     have ne : 0 < E.length := by omega
     have nf : 0 < F.length := by omega
-    have hB : B ≠ [] := by intro he; simpa [he] using nb
-    have hC : C ≠ [] := by intro he; simpa [he] using nc
-    have hD : D ≠ [] := by intro he; simpa [he] using nd
-    have hE : E ≠ [] := by intro he; simpa [he] using ne
-    have hF : F ≠ [] := by intro he; simpa [he] using nf
+    have hB : B ≠ [] := by intro he; simp [he] at nb
+    have hC : C ≠ [] := by intro he; simp [he] at nc
+    have hD : D ≠ [] := by intro he; simp [he] at nd
+    have hE : E ≠ [] := by intro he; simp [he] at ne
+    have hF : F ≠ [] := by intro he; simp [he] at nf
     obtain ⟨b,B,rfl⟩ := List.exists_cons_of_ne_nil hB
     obtain ⟨c,C,rfl⟩ := List.exists_cons_of_ne_nil hC
     obtain ⟨d,D,rfl⟩ := List.exists_cons_of_ne_nil hD
