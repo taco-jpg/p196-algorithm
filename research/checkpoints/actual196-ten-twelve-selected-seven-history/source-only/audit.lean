@@ -74,11 +74,13 @@ example (t W : Nat) (d : Nat → Nat) :
       carry (columnSum s M) (M-5),carry (columnSum s M) (M-6)]=[1,a,1,0,0,1,1] ∧
     a=1 ∧ wordPrefix (columnSum s M) 6=[10,14,15,9,2,9]) := Iff.rfl
 
-example (t W : Nat) (d : Nat → Nat) (earlier : SevenEarlierHistory t W d) :
+example
+    (t W : Nat) (d : Nat → Nat) (earlier : SevenEarlierHistory t W d) :
     SelectedSevenEarlierHistory t W d :=
   refine_seven_earlier_history t W d earlier
 
-example (t W : Nat) (d : Nat → Nat) (room : 6≤W)
+example
+    (t W : Nat) (d : Nat → Nat) (room : 6≤W)
     (can : Canonical (orbit 196 t) d W)
     (word : wordPrefix (columnSum d W) 6=[10,12,12,9,3,7]) :
     SelectedSevenEarlierHistory t W d :=
