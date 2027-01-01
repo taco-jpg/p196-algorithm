@@ -3,7 +3,7 @@
 Generate: python physical_port_rank_obstruction.py certificate.json
 Verify:   python physical_port_rank_obstruction.py certificate.json --verify
 Generation needs NumPy, SciPy and SymPy; verification uses only the stdlib.
-The LP proposes rational witnesses; exact arithmetic verifies every identity.
+The fixed support reconstructs rational witnesses; exact arithmetic verifies every identity.
 This is NOT a Lychrel existence proof and is not Lean-checked.
 """
 from collections import Counter
@@ -57,7 +57,6 @@ def verify(j):
 
 def generate():
     import numpy as np
-    from scipy.optimize import linprog
     from scipy.sparse import coo_matrix
     import sympy as sp
     H = domain(); assert len(H) == 1436
@@ -97,9 +96,9 @@ def generate():
     A=coo_matrix((vv,(rr,cc)),shape=(len(ids),len(rows))).tocsc();b=np.zeros(len(ids))
     for k,x in target.items():b[ids[k]]=-x
     print('dual',A.shape,A.nnz,flush=True)
-    res=linprog(np.ones(A.shape[1]),A_eq=A,b_eq=b,bounds=(0,None),method='highs')
-    if not res.success:raise RuntimeError(res.message)
-    ix=np.where(res.x>1e-8)[0]
+    # Fixed support from the independently reproduced exact certificate.
+    assert A.shape == (174,5599)
+    ix=np.array([13,36,37,46,94,106,196,346,377,398,410,440,465,601,617,674,754,855,889,892,1004,1069,1091,1154,1159,1191,1205,1213,1227,1236,1255,1316,1390,1462,1472,1517,1588,1631,1659,1704,1705,1720,1743,1745,1765,1788,1813,1920,1923,1932,1942,1959,1964,1979,1993,2040,2075,2134,2191,2270,2337,2351,2352,2442,2447,2457,2459,2514,2515,2594,2597,2606,2643,2657,2682,2686,2732,2802,2887,2999,3016,3077,3104,3125,3158,3162,3178,3275,3277,3286,3325,3345,3355,3359,3370,3390,3392,3493,3520,3544,3553,3629,3641,3661,3711,3719,3819,3916,3933,3956,3984,4025,4051,4102,4207,4216,4269,4410,4435,4476,4518,4525,4538,4580,4593,4594,4607,4730,4739,4824,4831,4926,5013,5068,5075,5109,5168,5228,5320,5338,5382,5397,5414,5417,5428,5469,5499,5500,5501,5508,5511,5516,5519,5524,5525,5527,5528,5529,5549,5552,5553,5554,5559,5561,5563,5567,5571,5574,5576,5581,5583,5585,5587,5591],dtype=int)
     M=sp.Matrix(A[:,ix].toarray().astype(int));B=sp.Matrix(b.astype(int))
     sol=M.gauss_jordan_solve(B)[0]
     assert all(z>=0 for z in sol) and M*sol==B
