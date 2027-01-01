@@ -38,7 +38,7 @@ function checkPeriodicRunBounds(x,H){
   if(q.path[0]==="providers"){eq("contract current authority "+c.qualified_name,q.document,x.actual94pin);const p=x.actual94.providers[q.path[1]];eq("contract qualified source "+c.qualified_name,[p.module,p.source],[c.module,c.source]);}
   else eq("fresh parent contract "+c.qualified_name,[c.module,c.source,q.document],[x.parent.subject.module,x.parent.subject.source,x.parentPin]);
  }
- eq("thirteen standard contracts",x.std.contracts.length,13);eq("six official standard files",x.std.whole_sources.length,6);
+ eq("fifteen standard contracts",x.std.contracts.length,15);eq("six official standard files",x.std.whole_sources.length,6);
  for(const s of x.std.whole_sources){pin("SDK full source "+s.source.git_blob,s.full_source_utf8,s.source);check("SDK frozen version "+s.source.git_blob,s.url.includes("/v4.19.0/"));}
  for(const c of x.std.contracts){const s=x.std.whole_sources.find(s=>s.source.git_blob===c.source.git_blob);eq("SDK declaration span "+c.qualified_name,s.full_source_utf8.slice(c.source_start_utf16,c.source_end_utf16),c.full_declaration);pin("SDK declaration "+c.qualified_name,c.full_declaration,c.declaration_identity);pin("SDK header "+c.qualified_name,c.full_header,c.header_identity);}
  eq("closure 77",x.closure.modules.length,77);eq("closure 75 qualified",x.closure.modules.filter(m=>m.object).length,75);eq("closure fresh parent plus own",x.closure.modules.filter(m=>!m.object).map(m=>m.module),[x.parent.subject.module,x.subject.module]);

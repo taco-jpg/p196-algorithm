@@ -46,7 +46,7 @@ private theorem expand_length_le (rs : List PaperThreeRun.Run) (M : Nat)
   induction rs with
   | nil =>
       intro hBound
-      exact Nat.le_refl 0
+      simpa only [expand, List.length_nil, Nat.zero_mul] using (Nat.le_refl 0)
   | cons r rs ih =>
       intro hBound
       have hHead : r.2 ≤ M := hBound r (by simp)
