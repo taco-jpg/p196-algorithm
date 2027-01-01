@@ -1,6 +1,6 @@
 # Root pair eleven: corrected third-cell restriction
 
-## Current corrected result and historical counterexample
+## Current source scope and historical counterexample
 
 [RootPairElevenPhaseThree.lean](../../../lean/P196/Boundaries/UniformCaps/UniformLeftRootThird/RootPairElevenPhaseThree.lean) and [RootPairElevenPhaseThreeCounterexample.lean](../../../lean/P196/Boundaries/UniformCaps/UniformLeftRootThird/RootPairElevenPhaseThreeCounterexample.lean) are mapped by [the five-endpoint registry](../../../lean/registry.d/boundaries/uniform-caps/uniform-left-root-third/UniformLeftRootPairElevenPhaseThree.json). The first owns `root_eleven_third_of_phase_three_domain`, `returning_left_rotation_zero_root_eleven_third_domain` and `checked_left_rotation_zero_root_eleven_third_domain`; the second owns `root_eleven_phase_three_zero_counterexample` and `proposed_root_eleven_phase_three_domain_false`.
 
@@ -8,7 +8,14 @@ The corrected physical implication retains original `ReturningLeftCap 0 Q`, widt
 
 [The earlier source review](../../../research/boundaries/uniform-caps/construction-reviews-20261224/root_pair_eleven_review.json) and [failed diagnostics](../../../research/boundaries/periodic-caps/structural-build-diagnostics-20261224/completed_51585953543/RootPairElevenPhaseThree.errors.txt) remain exact records of the invalid generic alphabet. The counterexample formalizes the local sequence below and refutes only that old universal `TwoTailStep` implication. It is not a complete physical cap, a cap-nonexistence theorem or a P196 result.
 
-[The complete canonical structural receipt](../../../docs/audit/history/structural_cap_696a4dd_report.json) accepts both current sources in the 43-module/11-group/75-entry gate, with 43 fresh replays. Earlier pending language and the compile-only attempt that failed elsewhere remain history. No erroneous old constraint is promoted into an active cap exclusion.
+[The complete historical structural receipt](../../../docs/audit/history/structural_cap_696a4dd_report.json) accepts the original modules `P196.UniformLeftRootThird.RootPairElevenPhaseThree` (SHA-256 `9d887c6afaead6c46dfb9597c25ce0b26ca930b99a675316bf0898487c87f88a`) and `P196.UniformLeftRootThird.RootPairElevenPhaseThreeCounterexample` (SHA-256 `3647aac8f36a79136fbe278f9708b1fc0de5ac82aaad527afa229347c3b9b1a4`) in the 43-module/11-group/75-entry gate, with 43 fresh replays. The linked current sources have different identities:
+
+| Current source | Bytes | Git blob | SHA-256 |
+| --- | ---: | --- | --- |
+| `RootPairElevenPhaseThree.lean` | 7,274 | `7144a9bfbd3649cf604f3ccb05cd5e8e68d404be` | `41ef0794b64f7bf59e0f3ebc93daaff68c789622d64baba17c8118146502780d` |
+| `RootPairElevenPhaseThreeCounterexample.lean` | 1,423 | `7ec1208f947c0201a33725bbbe3a99060d30e673` | `964b7e327c3562b5a444f99bcda8b32cd5603fc4d01bb659233d94a974205f6d` |
+
+The historical receipt does not establish acceptance of these current identities. Current compilation, same-object official replay, and type/axiom acceptance remain pending under the [current active verification requirements](../../../docs/VERIFICATION.md#current-active-verification). Earlier pending language and the compile-only attempt that failed elsewhere remain history. No erroneous old constraint is promoted into an active cap exclusion.
 
 ## Original packet note (retained historical wording)
 

@@ -2,7 +2,7 @@
 
 These short notes preserve Lean results, written proofs, finite computations, conjectures and scoped failures. A note's label is its author's stated evidence level; exact endpoint contracts and statement-level coverage determine its formalization correspondence.
 
-Use the [research index](../docs/RESEARCH_INDEX.md) for registered groups and the [central backlog](../docs/FORMALIZATION_BACKLOG.md) for partial, unmapped or computational sources. The [paper-proof audit](../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) records conversions and remaining obligations.
+Use the [research index](../docs/RESEARCH_INDEX.md) for registered groups. The [open-problems ledger](../docs/OPEN_PROBLEMS.md) is the sole authority for mathematical and exact-statement obligations. The [formalization coverage queue](../docs/FORMALIZATION_BACKLOG.md) is generated document coverage for partial, unmapped or computational sources. The [paper-proof audit](../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) records conversions and their exact coverage boundaries.
 
 Before adding a result, search the registry and notes. A new name, repeated numerical control or another description is not a new result. Record the exact claim, scope, evidence, Lean endpoint or missing formalization, and reproduction path. Link longer arguments in `reports/` instead of copying them.
 

@@ -8,6 +8,9 @@ Research notes, saved source packages, computations, and original verification r
 | --- | --- |
 | Stationary automata | [Stationary triple graphs](automata/stationary-triple/) |
 | Actual-196 folded automata | [Searches, finite obstructions, and reproduction evidence](automata/actual196-folded-dfa/README.md) |
+| Closed safe DFA and folded-word guards | [Arithmetic-guard source history](automata/closed-safe-dfa/arithmetic-guard/), [folded-transducer research](automata/folded-transducer/), and [canonical folded-transducer modules](../lean/P196/Automata/FoldedTransducer/) |
+| Carry-switch cofinal profiles | [Canonical carry-switch modules](../lean/P196/DigitCarry/RunDynamics/CarrySwitch/) and their explicit recurrence hypotheses |
+| Finite predecessor coverage | [Canonical finite-family modules](../lean/P196/Dynamics/Predecessors/FiniteFamilies/) and their explicit indexing and coverage hypotheses |
 | W20/T240 boundaries | [Column constraints, charges, and assembly](boundaries/w20-t240/) |
 | Uniform caps | [Cap interfaces and recovery records](boundaries/uniform-caps/) |
 | Uniform left boundaries | [Left228 constructions and reviews](boundaries/uniform-left228/) |
@@ -24,6 +27,16 @@ Research notes, saved source packages, computations, and original verification r
 | Prefix dynamics | [Forward invariants, cycle structure, and delay witnesses](prefixes/), with the [research overview](prefixes/sprint-overview.md) |
 
 The corresponding active formalizations are in the [Lean subject tree](../lean/README.md). Mathematical write-ups are in [reports](../reports/README.md), and executable computations are in [calculation](../calculation/README.md).
+
+## Current conditional formalization groups
+
+Three current registry groups connect these subjects to 33 canonical modules. Their contracts keep the following hypotheses and limits explicit:
+
+- [OriginalFoldedWordStockReplacement](../lean/registry.d/automata/folded-transducer/homogeneous-intervals/OriginalFoldedWordStockReplacement.json) contains 15 modules and 157 endpoints for folded-word arithmetic guards, transducer paths, growing-collar and constant-label stock transfers, accepted DFA cuts, all-label pumping, same-row homogeneous replacement and bounded deletion. Closed-DFA, admissibility, acceptance, cut-state equality, reserve, exterior, true-centre and terminal premises remain required. A shorter accepted Ready word retains anchored stock; this does not identify it on the actual trajectory or establish recurrence, eventual safety, stock extinction or P196.
+- [CarrySwitchCofinalProfiles](../lean/registry.d/digit-carry/run-dynamics/carry-switch/CarrySwitchCofinalProfiles.json) contains 17 modules and 99 endpoints for finite carry-switch balance, original-row transport and conditional cofinal profiles. Admissible recurrence, an eventual low-switch bound, downward cofinal families, simultaneous reserves and same-row witnesses remain required. Catalogue finiteness supplies no effective dynamical successor, maximal predecessor, rank inequality, cycle or P196 decision.
+- [FiniteIndexedPredecessorCoverage](../lean/registry.d/dynamics/predecessors/finite-families/FiniteIndexedPredecessorCoverage.json) contains one module and 10 endpoints. For an injectively indexed finite family and a deterministic map, complete predecessor coverage gives a permutation, outgoing closure, family injectivity and a positive period bounded by the family size. Empty-family point statements are vacuous. The result supplies no missing physical predecessor map, actual-orbit coverage or profile-rank assertion.
+
+Current canonical compilation, fresh same-object official replay, public-type checks and axiom audits remain pending under the [current active verification requirements](../docs/VERIFICATION.md#current-active-verification). Original source-specific outcomes and older publication intervals keep their own identities and scopes. The historical sections below are unchanged; these navigation links confer no current native acceptance.
 
 ## Reading saved packages
 
