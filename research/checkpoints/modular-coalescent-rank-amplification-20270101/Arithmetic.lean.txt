@@ -1,0 +1,79 @@
+import Std
+
+/-!
+Uncompiled Lean 4.19 candidate for the exact integer decomposition.
+This file does not formalize the decimal digit/carry bridge or claim any
+Lychrel seed. It needs compilation and official replay before acceptance.
+-/
+namespace ModularCoalescentRank
+
+def aliasValue (h q x t z : Int) : Int :=
+  (38*h+2)*x*x*z + (q*q-3*q+2*h-12)*x*z +
+    (9*h+6)*x + 10*t-19*h-7
+
+def quotientPart (h q x z : Int) : Int :=
+  (38*h+2)*z*(x+1) + (q*q-3*q+2*h-12)*z +
+    9*h+6+q+1
+
+-- Isolate the polynomial identity, so the modular conclusion below needs
+-- no assertion about the result of an external computation.
+theorem splitQuadratic (a b c d x z : Int) :
+    a*x*x*z + b*x*z + c*x + d =
+      (x-1)*(a*z*(x+1)+b*z+c)+(a+b)*z+c+d := by
+  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul,
+    Int.mul_one, Int.one_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  omega
+
+theorem remainderIdentity (h q x t z : Int)
+    (hq : q = 10*h) (hx : x = q*t) :
+    (q*q+q-10)*z+10*t-q-1 =
+      (x-1)*(q+1)+(z-t)*(q*q+q-10) := by
+  subst x
+  subst q
+  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul,
+    Int.mul_one, Int.one_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  omega
+
+theorem decomposition (h q x t z : Int)
+    (hq : q = 10*h) (hx : x = q*t) :
+    aliasValue h q x t z =
+      (x-1)*quotientPart h q x z+(z-t)*(q*q+q-10) := by
+  let a : Int := 38*h+2
+  let b : Int := q*q-3*q+2*h-12
+  let c : Int := 9*h+6
+  let d : Int := 10*t-19*h-7
+  have hab : a+b = q*q+q-10 := by
+    dsimp [a,b]
+    omega
+  have hcd : c+d = 10*t-q-1 := by
+    dsimp [c,d]
+    omega
+  have h0 : aliasValue h q x t z = a*x*x*z+b*x*z+c*x+d := by
+    unfold aliasValue
+    dsimp [a,b,c,d]
+    omega
+  rw [h0, splitQuadratic, hab]
+  have h1 :
+      (x-1)*(a*z*(x+1)+b*z+c)+(q*q+q-10)*z+c+d =
+      (x-1)*(a*z*(x+1)+b*z+c)+((q*q+q-10)*z+c+d) := by
+    omega
+  rw [h1]
+  have h2 : (q*q+q-10)*z+c+d = (q*q+q-10)*z+10*t-q-1 := by
+    omega
+  rw [h2, remainderIdentity h q x t z hq hx]
+  unfold quotientPart
+  dsimp [a,b,c]
+  simp only [Int.mul_add]
+  omega
+
+theorem divides_of_reembedding (h q x t z v : Int)
+    (hq : q = 10*h) (hx : x = q*t)
+    (hz : z-t = (x-1)*v) :
+    ∃ k : Int, aliasValue h q x t z = (x-1)*k := by
+  refine ⟨quotientPart h q x z+v*(q*q+q-10), ?_⟩
+  rw [decomposition h q x t z hq hx, hz]
+  simp only [Int.mul_add, Int.mul_assoc]
+
+#print axioms decomposition
+#print axioms divides_of_reembedding
+end ModularCoalescentRank
