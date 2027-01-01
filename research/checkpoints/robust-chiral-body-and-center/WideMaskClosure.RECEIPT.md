@@ -5,7 +5,7 @@
 - `bounded_of_not`, `live_threshold`, `closed_nonempty`, `selected_unbounded_of_closed`, and `finite_threshold_iff`: only propext, Classical.choice, Quot.sound.
 - `uniform_bound`: propext only.
 - `threshold_selected_live`: axiom-free.
-- Independent root replay and official lean4checker replay: pending normal computer availability.
+- Independent root replay: exact blob hash matched; Lean 4.19 strict warningAsError compile and official lean4checker exit 0; all seven endpoints verified with only standard allowed axioms.
 
 For a finite family of word classes, with a unique class key and a concrete successor of nondecreasing width, an unbounded bad-output class is dead. Any class having arbitrarily long transitions to a dead class is also dead. A remaining unbounded class gives a nonempty closed sublanguage above one finite global width threshold. Conversely, if all physical trajectories grow without bound in width, the existence of any nonempty closed sublanguage specified by class-dependent minimum widths is equivalent to a surviving unbounded class. The finite-threshold reduction does not assume regularity; finite graph products can decide the unbounded path predicates for regular mask classes.
 
