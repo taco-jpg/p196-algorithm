@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict');
+const P=k=>10n**BigInt(k),R=(x,w=x.toString().length)=>BigInt([...String(x).padStart(w,'0')].reverse().join('')),Phi=x=>P(String(x).length)+x-R(x);
+const raw=":4667<9@@=02:A70B65B4B>9>@95:6571<:A8028@66?579>0=<",q=[...raw].map(x=>x.charCodeAt(0)-48).concat([9,9,9,9]),ds=q.map(x=>x-9);
+let D0=BigInt(ds.map(x=>Math.max(x,0)).join('')+ds.map(x=>Math.max(-x,0)).reverse().join('')),D=D0;for(let i=0;i<12;i++)D=Phi(D);
+const p=117,Q=P(p),T=(D+1n)*(Q-1n),w=String(T).length,A=BigInt("52305090800060400031310100030020101040050300040507050000100005109062101320006000001001800300505105001000001440977369952000908241303107006024084003206323830124002000107006363737373137081616010900061240458203030202518090903010307000"),L=T-A,H=A+R(L,w),J=L+R(A,w),At=H/100n,Lt=J,Qt=10n*Q,Dnew=BigInt("114658307741118709659495066951658030980197667390414299989999668510533330792085924383934940504309217895229713359"),N=A*Q*Q+L,Nt=At*Qt*Qt+Lt;
+assert.equal(String(D).length,113);assert.equal(w,230);assert.equal(String(A).length,w);assert(L>=0n&&L<P(w));assert.equal(H%100n,0n);assert.equal(String(H).length,w+1);assert(J<P(w-1));assert.equal(At+Lt,(Dnew+1n)*(Qt-1n));assert.equal(String(Dnew).length,111);
+const phi=String(Phi(D)),dn=String(Dnew);assert.equal(phi.length,114);for(let i=0;i<55;i++)assert.equal(+dn[i]- +dn.at(-1-i),+phi[i]- +phi.at(-1-i));for(let i=55;i<57;i++)assert.equal(+phi[i],+phi.at(-1-i));
+assert.equal(String(N).length,464);assert.equal(String(Nt).length,465);assert.equal(N+R(N),Nt);assert(N!==R(N)&&Nt!==R(Nt));
+assert.equal(N%(Q-1n),0n);assert.equal(Nt%(Qt-1n),0n);
+console.log(JSON.stringify({rank:p,targetRank:p+1,sourceWidth:String(N).length,targetWidth:String(Nt).length,A:String(A),Dnew:String(Dnew),source:String(N),target:String(Nt),actualGrowth:true,sameAuxiliarySkew:true,safeEndpoints:true}));
