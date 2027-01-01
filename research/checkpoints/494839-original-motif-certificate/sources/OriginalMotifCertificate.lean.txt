@@ -86,6 +86,72 @@ private theorem motifPower_add (B : List Nat) (m n : Nat) :
     simpa only [Nat.succ_add, motifPower, List.append_assoc] using
       congrArg (fun xs : List Nat => B ++ xs) ih
 
+
+/-- The original paired path emits one pair letter per input pair. -/
+private theorem pairPath_length {s t : State} {xs ys : List Nat}
+    (h : PairPath s xs ys t) : ys.length = xs.length := by
+  induction h with
+  | nil s => rfl
+  | cons he ht ih =>
+    simpa only [List.length_cons] using congrArg Nat.succ ih
+
+/-- Exact obstruction in the historical one-sided edge contract: a returning
+prefix budget cannot fund positive exponent gain for a nonempty motif.
+The corrected edge below also absorbs copies from the right output. -/
+private theorem old_one_sided_cycle_no_gain
+    (period : Nat) (left output motif bridge : Nat → List Nat)
+    (added : Nat → Nat) (start finish : Nat → State)
+    (hpath : ∀ j, j < period →
+      PairPath (start j) (left j) (output j) (finish j))
+    (hlayout : ∀ j, j < period →
+      output j = (left (j + 1) ++ motifPower (motif j) (added j)) ++ bridge j)
+    (hreturn : left period = left 0) :
+    ∀ j, j < period → motif j ≠ [] → added j = 0 := by
+  have hbudget : ∀ j, j < period →
+      (left (j + 1)).length + (motifPower (motif j) (added j)).length +
+        (bridge j).length = (left j).length := by
+    intro j hj
+    have h := pairPath_length (hpath j hj)
+    rw [hlayout j hj] at h
+    simpa only [List.length_append] using h
+  have hmono : ∀ r, r ≤ period → ∀ j, j ≤ r →
+      (left r).length ≤ (left j).length := by
+    intro r
+    induction r with
+    | zero =>
+      intro hr j hj
+      have he : j = 0 := by omega
+      subst j
+      exact Nat.le_refl _
+    | succ r ih =>
+      intro hr j hj
+      by_cases hjr : j ≤ r
+      · have hp := ih (by omega) j hjr
+        have hs := hbudget r (by omega)
+        omega
+      · have he : j = r + 1 := by omega
+        subst j
+        exact Nat.le_refl _
+  intro j hj hmotif
+  have h0 := hmono j (by omega) 0 (by omega)
+  have hp := hmono period (Nat.le_refl _) (j + 1) (by omega)
+  have hs := hbudget j hj
+  have hr := congrArg List.length hreturn
+  have hz : (motifPower (motif j) (added j)).length = 0 := by omega
+  cases hm : motif j with
+  | nil =>
+    have hfalse : ¬ ([] : List Nat) = [] := by
+      simpa only [hm] using hmotif
+    exact False.elim (hfalse rfl)
+  | cons a B =>
+    cases ha : added j with
+    | zero => rfl
+    | succ k =>
+      have hz' : (motifPower (a :: B) (k + 1)).length = 0 := by
+        simpa only [hm, ha] using hz
+      simp only [motifPower, List.length_append, List.length_cons] at hz'
+      omega
+
 /-- All paths and layout identities in an edge concern finite stored lists.
 The bridge may relocate the motif cut. The natural offset is nonnegative. -/
 structure MotifEdge (a b : Frame) where
@@ -97,15 +163,18 @@ structure MotifEdge (a b : Frame) where
   outRight : List Nat
   bridge : List Nat
   added : Nat
+  leftAdded : Nat
+  rightAdded : Nat
+  added_split : added = leftAdded + rightAdded
   start_valid : overflow ≤ 1
   prefix : PairPath (initial overflow) a.left outLeft port
   loop : PairPath port a.motif outMotif port
   suffix : PairPath port a.right outRight finish
   terminal : Terminal finish a.center
-  left_layout : outLeft = (b.left ++ motifPower b.motif added) ++ bridge
+  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge
   bridge_layout : b.motif ++ bridge = bridge ++ outMotif
   right_layout :
-    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = b.right
+    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right
   center_layout : terminalCenter finish a.center = b.center
 
 /-- Finite original path and cut conditions imply the actual step for every
@@ -124,24 +193,35 @@ theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :
           (terminalExtra e.finish a.center).toList =
         (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by
     calc
-      _ = (b.left ++ motifPower b.motif e.added) ++
+      _ = (b.left ++ motifPower b.motif e.leftAdded) ++
           ((e.bridge ++ motifPower e.outMotif (k + 1)) ++
             (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by
               rw [e.left_layout]
               simp only [List.append_assoc]
-      _ = (b.left ++ motifPower b.motif e.added) ++
+      _ = (b.left ++ motifPower b.motif e.leftAdded) ++
           ((motifPower b.motif (k + 1) ++ e.bridge) ++
             (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by
               rw [← commute_power e.bridge_layout (k + 1)]
       _ = (b.left ++
-          (motifPower b.motif e.added ++ motifPower b.motif (k + 1))) ++
+          (motifPower b.motif e.leftAdded ++ motifPower b.motif (k + 1))) ++
           (e.bridge ++
             (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by
               simp only [List.append_assoc]
-      _ = (b.left ++ motifPower b.motif (e.added + (k + 1))) ++ b.right := by
+      _ = (b.left ++ motifPower b.motif (e.leftAdded + (k + 1))) ++
+          (motifPower b.motif e.rightAdded ++ b.right) := by
               rw [← motifPower_add, e.right_layout]
+      _ = (b.left ++
+          (motifPower b.motif (e.leftAdded + (k + 1)) ++
+            motifPower b.motif e.rightAdded)) ++ b.right := by
+              simp only [List.append_assoc]
+      _ = (b.left ++ motifPower b.motif
+          ((e.leftAdded + (k + 1)) + e.rightAdded)) ++ b.right := by
+              rw [← motifPower_add]
       _ = (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by
-              rw [show e.added + (k + 1) = (k + e.added) + 1 by omega]
+              rw [show (e.leftAdded + (k + 1)) + e.rightAdded =
+                (k + e.added) + 1 by
+                  have hsplit := e.added_split
+                  omega]
   change
     (⟨((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++
         (terminalExtra e.finish a.center).toList,
