@@ -1,0 +1,139 @@
+def identity(raw):
+    return {"git_blob":blobsha(raw),"bytes":len(raw),"sha256":sha(raw)}
+
+def capture_input(name,pin):
+    raw=get_blob(pin)
+    folder=OUT/"authority_inputs";folder.mkdir(exist_ok=True)
+    path=folder/name
+    require(not path.exists(),"Unique authority evidence path")
+    path.write_bytes(raw)
+    return json.loads(raw)
+
+def validate_inputs(a):
+    global CURRENT_MANIFEST
+    raw=get_blob(MANIFEST_PIN);(OUT/"MANIFEST.json").write_bytes(raw);m=json.loads(raw)
+    require(m["schema"]=="P196_AFFINE_ARTIFACT_RESTORATION_MANIFEST_V1" and
+        m["task"]==TASK and a["manifest"]==MANIFEST_PIN and
+        a["selection"]==m["selection"],"Exact separate manifest")
+    require(a["counts"]==m["counts"] and a["runtime"]==m["runtime"] and
+        a["limits"]==m["limits"],"Authority scope")
+    require(m["counts"]=={"original_objects_copied":4,"unchanged_accepted_source_builds_max":1,
+        "fresh_artifact_import_audits_max":1,"named_artifact_audits":5,"full_public_type_examples":0,
+        "new_mathematical_credit":0,"new_full_type_credit":0,"copied_provider_source_executions":0,
+        "old_guard_source_type_gate_replays":0},"Exact four-copy one-build scope")
+    require(m["guard27_mutation_or_entry"]==a["guard27_changes"]==0 and
+        m["request_contract"]["additional_old_metadata_requests"]==0 and
+        m["request_contract"]["archive_downloads_maximum"]==a["archive_downloads_maximum"]==1 and
+        m["request_contract"]["artifact_id"]==17802523155 and
+        m["request_contract"]["old_run_job_log_requests"]==0 and
+        m["request_contract"]["automatic_retry"] is False,"Separate request boundary")
+    require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},
+        "Original bounded process limits")
+    require(m["runtime"]["executable"]["sha256"]==
+        "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023" and
+        m["runtime"]["archive"]["sha256"]==
+        "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe",
+        "Exact official Lean4.19 runtime")
+    s=capture_input("SELECTION.json",m["selection"])
+    require(s["schema"]=="P196_AFFINE_ARTIFACT_RESTORATION_SELECTION_V1" and
+        s["task"]==TASK and s["counts"]==m["counts"] and s["saved_guards_binary_route"] is None,
+        "Fixed no-fallback selection")
+    policy=capture_input("HISTORY_POLICY.json",m["original_policy"])
+    selected=capture_input("ORIGINAL_SELECTED314.json",m["original_selection"])
+    report=capture_input("FULL55_ORIGINAL_REPORT.json",m["full55_report"])
+    metadata=capture_input("SAVED_ARTIFACT_METADATA.json",m["saved_artifact_metadata"])
+    qualification=capture_input("CURRENT_METADATA_QUALIFICATION.json",m["metadata_qualification"])
+    contract=capture_input("ORIGINAL_KEY_CONTRACT.json",m["key_contract"])
+    reader=get_blob(m["original_reader"]);(OUT/"authority_inputs"/"ORIGINAL_READER.py.txt").write_bytes(reader)
+    require(policy["original"]=={k:v for k,v in m["archive"].items() if k not in
+        ("acquisition_owner","existing_acquisition_state")} and
+        policy["runtime"]["compiler_sha256"]==m["runtime"]["executable"]["sha256"] and
+        policy["runtime"]["toolchain"]==m["archive"]["toolchain"]=="leanprover/lean4:v4.19.0",
+        "Original policy/runtime binding")
+    require(m["archive"]["artifact_id"]==a["archive"]["artifact_id"]==17802523155 and
+        m["archive"]["artifact_bytes"]==a["archive"]["bytes"]==56254409 and
+        m["archive"]["zip_sha256"]==a["archive"]["sha256"]==
+        "50d85d3a70f101ae0d3c97620221b8f46e5aa739f83a1e66237f3d6618c73cad",
+        "Exact one ZIP identity")
+    hits=[r for r in metadata["artifacts"] if r["id"]==17802523155]
+    require(len(hits)==1,"Unique saved donor metadata");art=hits[0]
+    require(art["name"]==m["archive"]["artifact_name"] and art["expired"] is False and
+        art["size_in_bytes"]==m["archive"]["artifact_bytes"] and
+        art["digest"]=="sha256:"+m["archive"]["zip_sha256"] and
+        art["workflow_run"]["id"]==m["archive"]["run_id"] and
+        art["workflow_run"]["head_sha"]==m["archive"]["source_commit"] and
+        art["archive_download_url"]=="https://api.github.com/repos/"+REPO+
+            "/actions/artifacts/17802523155/zip","Saved exact current metadata")
+    require(qualification["actual_saved_metadata"]==m["saved_artifact_metadata"] and
+        qualification["artifact"]==art and
+        qualification["acquisition_accounting"]["additional_metadata_requests"]==0,
+        "Metadata already acquired; no repeated original lookup")
+    require(report["status"]=="passed" and report["errors"]==[] and
+        report["source_commit"]==m["full55_source_commit"] and
+        report["compiler_version"]==m["runtime"]["version"] and
+        report["toolchain"]=="leanprover/lean4:v4.19.0" and
+        all(report["phases"][k]["status"]=="passed" for k in ("rules","build","kernel_replay","axioms")),
+        "Original five-source acceptance")
+    require(contract["toolchain"]["text"].strip()==m["archive"]["toolchain"] and
+        contract["interpretation"]["new_replay"] is False,"Original key contract")
+    modules=["P196.MovingCorridorFlux.Core","P196.Agent102AffineScalar.Agent102RunDefs",
+        "P196.Agent102AffineScalar.Agent102AffineArithmetic","P196.PaperAffineRuns.Sums"]
+    require([r["module"] for r in s["copies"]]==modules,"Exact dependency-first four copies")
+    source_pins={};seen={"Std","Lean"}
+    for row in s["copies"]:
+        module=row["module"];original=selected[module]
+        require(original==row["original_qualification"] and
+            original["acceptance_source"]=="original_history_native_ledger" and
+            original["new_compilation"] is False and original["new_replay"] is False,
+            "Original selected-row qualification")
+        require(original["source_sha256"]==row["source"]["sha256"] and
+            original["object_sha256"]==row["expected_original_object_sha256"] and
+            original["original_stored_kernel_key"]==row["expected_original_key"] and
+            original["original_proof_report_sha256"]==m["archive"]["report_sha256"],
+            "Original source/object/key identity")
+        source=get_blob(row["source"])
+        require(imports_of(source)==row["imports"]==original["imports"] and
+            all(v in seen for v in row["imports"]),"Original import cone")
+        require(report["source_modules_sha256"][module]==row["source"]["sha256"] and
+            report["phases"]["kernel_replay"]["accepted_module_keys"][module]==row["expected_original_key"],
+            "Full55 unchanged original source/key")
+        stem="lean/"+module.replace(".","/")
+        require(row["source_member"]==stem+".lean" and row["object_member"]==stem+".olean" and
+            row["optional_trace_member"]==stem+".trace","Literal original archive member paths")
+        source_pins[module]=row["source"];seen.add(module)
+    target=s["build_target"];audit=s["artifact_audit"]
+    require(target["module"]=="P196.PaperAffineDynamics.Guards" and
+        target["source"]["git_blob"]=="4b2822c82fc3df7177acdcc8ee001051759ed7c0" and
+        target["source"]["bytes"]==3093 and target["role"]=="dependency_cache_rebuild" and
+        target["imports"]==["P196.PaperAffineRuns.Sums"] and target["audits"]==[] and
+        target["source_body_changes"]==0 and target["original_object_identity"] is None,
+        "Only unchanged Guards artifact build")
+    require(a["source_identity"]==target["source"] and a["fresh_artifact_audit_driver"]==audit["source"],
+        "Root-authorized exact source and artifact audit")
+    guards=get_blob(target["source"])
+    require(imports_of(guards)==target["imports"] and
+        report["source_modules_sha256"][target["module"]]==target["source"]["sha256"] and
+        report["phases"]["kernel_replay"]["accepted_module_keys"][target["module"]]==
+            target["original_accepted_key"],"Original Guards source acceptance remains distinct")
+    require(not re.search(r"\b(?:sorry|admit|native_decide)\b",guards.decode("utf-8")) and
+        not re.search(r"(?m)^\s*(?:axiom|unsafe)\b",guards.decode("utf-8")),
+        "No new proof bypass")
+    names=["PaperAffineDynamics."+n for n in
+        re.findall(r"(?m)^theorem\s+([A-Za-z_][A-Za-z_0-9]*)",guards.decode("utf-8"))]
+    require(names==audit["audits"] and len(names)==5 and audit["public_type_count"]==0 and
+        audit["structure_field_count"]==0 and audit["relative_source"]=="Audit.lean",
+        "Exactly five named artifact audits, zero new full types")
+    expected=("import "+target["module"]+"\n\n"+
+        "\n".join("#print axioms "+n for n in names)+"\n").encode()
+    require(get_blob(audit["source"])==expected,"Exact import-only fresh artifact audit")
+    require(m["metadata_members"]=={
+        "manifest.json":m["archive"]["manifest_sha256"],
+        "verification.json":m["archive"]["report_sha256"],
+        "native_replay_ledger_binding.json":m["archive"]["binding_sha256"],
+        "kernel-replay-ok.json":m["archive"]["ledger_sha256"]},"Original metadata member hashes")
+    CURRENT_MANIFEST=m
+    save(OUT/"INPUT_VALIDATION.json",{"status":"EXACT_INPUTS_VALIDATED","selection":m["selection"],
+        "source_pins":source_pins,"build_source":target["source"],"audit_source":audit["source"],
+        "original_metadata_reused":m["saved_artifact_metadata"],"new_mathematical_credit":0,
+        "new_full_type_credit":0,"copied_provider_invocations":0,"guard27_changes":0})
+    return m,s
