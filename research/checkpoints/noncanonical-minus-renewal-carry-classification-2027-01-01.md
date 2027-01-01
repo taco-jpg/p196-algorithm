@@ -100,3 +100,32 @@ The complementary regime r<s enters a disjoint phase, then J=1. Section 4 exclud
 ## Independent checks and limits
 
 Python big-integer actual reversal: 755 instances of Section 1 with u=2..21, all s<u, four p choices and random digit-compatible palindromes; 2,000 arbitrary overlap cases checking (1), the same-modulus characterization, the larger-modulus divisibility equivalence and cap quotient for five s choices each; exhaustive J=1 contacts for p=2..5 and s=1..min(2p,8)-1; immediate-overlap residue/safety tested over u=2..17, all s with 2s<=u, three p choices. No Lean executable available in this session. These tests supplement the symbolic arguments; they are not a proof of perpetuity or Lean verification.
+
+
+## 6. Strengthened immediate-overlap exclusion: no equal or larger minus modulus at the next clock
+
+This strengthens Section 5 for r>=s. Put a=10^r, L=10^s, b=Q/(10a)=10^(p-r-1)>=L, P=LQ=10Lab. For D_1=a(Q-1)+Q/10, J_1=a/L, e_1=a(b-1), the exact padded reversals are
+
+    R_(p+s)(e_1)=10L(b-1),
+    R_(p+s)(e_1-J_1)=10L(Lb-b/10-1),
+    R_(r-s+1)(J_1)=1.
+
+The second identity follows from e_1-J_1=(a/L)(Lb-L-1), whose unpadded middle digits are 9^(n-1)8 9^s for b=10^n. Inserting the reversals in the three-block formula gives, for N_2=N_1+rev(N_1),
+
+    10L N_2 = 11[(10a-9)P^2+(90La+10L-10a-1)P-90La].
+
+Suppose H P-1 divides N_2 for H=10^t, t>=1. Since H and 10L are units modulo HP-1, this is equivalent to HP-1 dividing 11 f(H), where
+
+    f(H)=-90La H(H-1)-(10a+1-10L)H+10a-9 < 0.
+
+Then j=-11f(H)/(HP-1) is a positive integer, necessarily j==1 mod 10. But its exact quotient is constrained by
+
+    |j-99(H-1)/b| < 3/b.
+
+Indeed the numerator of the difference over HP-1 is
+11[(10a+1-10L)H-(10a-9)]+99(H-1)/b.
+Use 1<=10a+1-10L<10a, 0<10a-9<10a, HP-1>HP/2 and a>=L>=10, b>=10. The upper error is less than 22/(Lb)+198/(bP)<3/b; the lower error exceeds -22/(HLb)>-3/b.
+
+If H<=b/100, j<1. If H=b/10, then b>=100 and 8.88<j<9.9, forcing j=9. If H>=b, M=99H/b is an integer ending in 9 (H=b) or 0 (H>b). For b=10, M-10.2<j<M-9.6 forces j=M-10. For b>=100, M-1.02<j<M forces j=M-1 if integral at all. None has residue 1 mod 10. Contradiction in every case, uniformly in t.
+
+H=1 was ruled out by Section 5. Therefore the r>=s branch of the arbitrary-width family cannot renew to any minus modulus of width at least p+s at the immediately following physical clock. This does not exclude later return after leaving the minus-factor architecture, nor a different reset family. Independently checked the polynomial and quotient bound on 396 parameter tuples (s=1..11, r=s..s+8, four b choices); the proof is all-parameter.
