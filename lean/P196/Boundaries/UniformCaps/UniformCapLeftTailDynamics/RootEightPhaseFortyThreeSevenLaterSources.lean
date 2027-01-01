@@ -471,7 +471,7 @@ theorem returning_phase43_seven_later_sources
   have hQ47 : Q 47=phase46Prefix V := by
     simpa only [hUsame,V] using h47one
   have hVword : V=N152CarrySeparation.NeutralRunInverse.aligned ((8+c)::W) 0 1 := by
-    simpa only [V,hUshape]
+    simp only [V,hUshape]
   have h46raw := phase46_eight_nine_complete W V (Q 47) c
     (exitCarry W.reverse 1) hW hWne rfl hc hWr hW9 hV hb47 hVword hQ47 h47f
   have h46Saved := h46raw

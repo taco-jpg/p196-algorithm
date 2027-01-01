@@ -80,7 +80,7 @@ private theorem phase40_thirteen_complete
     have hc : C=[] := List.length_eq_zero_iff.mp hc0
     have hh := congrArg (fun A : List Nat => A.headD 0) hres
     have hbad : (9:Nat)=10 := by
-      simpa [hb,hc,phase40AfterThirteen,digits,exitCarry] using hh
+      simp [hb,hc,phase40AfterThirteen,digits,exitCarry] at hh
     omega
   have hCne : C≠[] := by
     intro hc
