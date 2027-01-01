@@ -1,0 +1,242 @@
+import P196.Foundations.LychrelDigitSums
+
+/- Inactive research draft. Lean 4.19.0 was unavailable locally.
+   The original DecimalDigits and Lychrel196 definitions are unchanged. -/
+set_option autoImplicit false
+namespace OrderedParity
+open DecimalDigits Lychrel196
+
+def high (x : Nat) : Nat := if 10 ≤ x then 1 else 0
+def colour (x : Nat) : Nat := (x + high x) % 2
+
+theorem carry_after_nonNine (q : Nat → Nat) (L i : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18) (hi : i < L) (hne : q i ≠ 9) :
+    carry q (i+1) = high (q i) := by
+  have hc := carry_bounded q L hq i (by omega)
+  have hb := hq i hi
+  simp only [carry, high]
+  split <;> omega
+
+theorem aligned_even_iff (q : Nat → Nat) (L i : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L-1-j)) (hi : i < L) :
+    (output q i + output q (L-1-i)) % 2 = 0 ↔
+    output q i = output q (L-1-i) := by
+  let j := L-1-i
+  have hj : j < L := by dsimp [j]; omega
+  have he := hs i hi
+  change q i = q j at he
+  have hci := carry_bounded q L hq i (by omega)
+  have hcj := carry_bounded q L hq j (by omega)
+  have hoi := output_bounded q i
+  have hoj := output_bounded q j
+  have ei := column_equation q i
+  have ej := column_equation q j
+  change (output q i + output q j) % 2 = 0 ↔ output q i = output q j
+  constructor
+  · intro hp
+    have hc : carry q i = carry q j := by omega
+    omega
+  · intro hp
+    omega
+
+theorem flat_palindrome_iff_all_even (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (hf : carry (columnSum d L) L = 0) :
+    Palindrome (step n) ↔ ∀ i, i < L →
+      (output (columnSum d L) i + output (columnSum d L) (L-1-i)) % 2 = 0 := by
+  obtain ⟨hL, hb, hlead, hv⟩ := hd
+  rw [← hv, step_value d L hb (Or.inr hlead), hf]
+  simp only [Nat.zero_mul, Nat.add_zero]
+  rw [palindrome_value_iff _ L (fun i _ => output_bounded _ i)
+    (Or.inr (output_leading_positive d L hL hlead hf))]
+  constructor
+  · intro h i hi
+    exact (aligned_even_iff _ L i (columnSum_bounded d L hb)
+      (columnSum_symmetric d L) hi).2 (h i hi)
+  · intro h i hi
+    exact (aligned_even_iff _ L i (columnSum_bounded d L hb)
+      (columnSum_symmetric d L) hi).1 (h i hi)
+
+theorem growing_cut_parity (q : Nat → Nat) (L i : Nat)
+    (hs : ∀ j, j < L → q j = q (L-1-j))
+    (hip : 0 < i) (hi : i < L) :
+    (output q i + output q (L-i)) % 2 =
+      (q i + q (i-1) + carry q i + carry q (L-i)) % 2 := by
+  have hj : L-1-(i-1) = L-i := by omega
+  have hq := hs (i-1) (by omega)
+  rw [hj] at hq
+  have ei := column_equation q i
+  have ej := column_equation q (L-i)
+  omega
+
+theorem growing_nonNine_wall (q : Nat → Nat) (L i : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L-1-j))
+    (hip : 0 < i) (hi : i < L) (ha : q (i-1) ≠ 9) (hb : q i ≠ 9) :
+    (output q i + output q (L-i)) % 2 =
+      (colour (q (i-1)) + colour (q i)) % 2 := by
+  have e1 := carry_after_nonNine q L (i-1) hq (by omega) ha
+  have h1 : i-1+1 = i := by omega
+  rw [h1] at e1
+  have hsym := hs i hi
+  have hn : q (L-1-i) ≠ 9 := by rw [← hsym]; exact hb
+  have e2 := carry_after_nonNine q L (L-1-i) hq (by omega) hn
+  have h2 : L-1-i+1 = L-i := by omega
+  rw [h2, ← hsym] at e2
+  rw [growing_cut_parity q L i hs hip hi, e1, e2]
+  unfold colour
+  omega
+
+theorem flat_nonNine_neighbours (q : Nat → Nat) (L i : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L-1-j))
+    (hip : 0 < i) (hi : i+1 < L) (ha : q (i-1) ≠ 9) (hb : q (i+1) ≠ 9) :
+    (output q i + output q (L-1-i)) % 2 =
+      (high (q (i-1)) + high (q (i+1))) % 2 := by
+  have e1 := carry_after_nonNine q L (i-1) hq (by omega) ha
+  have h1 : i-1+1 = i := by omega
+  rw [h1] at e1
+  have hsym := hs (i+1) hi
+  have hn : q (L-1-(i+1)) ≠ 9 := by rw [← hsym]; exact hb
+  have e2 := carry_after_nonNine q L (L-1-(i+1)) hq (by omega) hn
+  have h2 : L-1-(i+1)+1 = L-1-i := by omega
+  rw [h2, ← hsym] at e2
+  have ei := column_equation q i
+  have ej := column_equation q (L-1-i)
+  have hsame := hs i (by omega)
+  omega
+
+theorem neutral_carry_interval (q : Nat → Nat) (L a r : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18) (hr : a+r ≤ L)
+    (hn : ∀ j, j < r → q (a+j) = 9) :
+    carry q (a+r) = carry q a := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    have hprev := ih (by omega) (fun j hj => hn j (by omega))
+    have hb := carry_bounded q L hq (a+r) (by omega)
+    have hlast := hn r (by omega)
+    have he : a+(r+1) = a+r+1 := by omega
+    rw [he, carry, hlast, hprev]
+    omega
+
+theorem two_thirteen_actual (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L)
+    (hhead : columnSum d L 0 = 2)
+    (hall : ∀ i, i < L → columnSum d L i = 2 ∨ columnSum d L i = 13)
+    (h13 : ∃ i, i < L ∧ columnSum d L i = 13) :
+    ¬ Palindrome (step n) ∧ Palindrome (step (step n)) := by
+  obtain ⟨hL, hb, hlead, hv⟩ := hd
+  let q := columnSum d L
+  have hq : ∀ i, i < L → q i ≤ 18 := columnSum_bounded d L hb
+  have hlast := columnSum_symmetric d L 0 hL
+  have hlast' : q (L-1) = 2 := by
+    have h : q 0 = q (L-1) := by simpa [q] using hlast
+    exact h.symm.trans hhead
+  have hc : carry q L = 0 := by
+    have he : L-1+1 = L := by omega
+    have hc' := carry_bounded q L hq (L-1) (by omega)
+    have h := column_equation q (L-1)
+    rw [he, hlast'] at h
+    omega
+  have hs : ∀ i, i < L → output q i ≤ 4 := by
+    intro i hi
+    have hci := carry_bounded q L hq i (by omega)
+    have hci' := carry_bounded q L hq (i+1) (by omega)
+    have ho := output_bounded q i
+    have he := column_equation q i
+    have h := hall i hi
+    change q i = 2 ∨ q i = 13 at h
+    rcases h with h|h <;> omega
+  constructor
+  · intro hp
+    rw [← hv] at hp
+    have hh := (step_palindrome_iff_no_overflow d L hL hb hlead hc).1 hp
+    obtain ⟨i, hi, hi13⟩ := h13
+    have := hh i hi
+    omega
+  · have hstep : step n = value (output q) L := by
+      rw [← hv, step_value d L hb (Or.inr hlead)]
+      change value (output q) L + carry q L * 10^L = _
+      simp [hc]
+    rw [hstep]
+    apply (step_palindrome_iff (output q) L hL
+      (fun i _ => output_bounded q i)
+      (output_leading_positive d L hL hlead hc)).2
+    left
+    intro i hi
+    have h1 := hs i hi
+    have h2 := hs (L-1-i) (by omega)
+    simp only [columnSum, reflected]
+    omega
+
+/-- Numeric bridge for every raw profile in the growing saturation construction. -/
+theorem small_growth_actual (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L)
+    (hh : columnSum d L 0 = 12 ∨ columnSum d L 0 = 13)
+    (hall : ∀ i, i < L → columnSum d L i = 2 ∨ columnSum d L i = 3 ∨
+      columnSum d L i = 12 ∨ columnSum d L i = 13) :
+    ¬ Palindrome (step n) ∧ Palindrome (step (step n)) := by
+  obtain ⟨hL, hb, hlead, hv⟩ := hd
+  let q := columnSum d L
+  have hq : ∀ i, i < L → q i ≤ 18 := columnSum_bounded d L hb
+  have hsym : q 0 = q (L-1) := by simpa [q] using columnSum_symmetric d L 0 hL
+  have hg : carry q L = 1 := by
+    have he : L-1+1 = L := by omega
+    have hc := carry_bounded q L hq (L-1) (by omega)
+    have hcl := carry_bounded q L hq L (by omega)
+    have h := column_equation q (L-1)
+    have ho := output_bounded q (L-1)
+    rw [he] at h
+    change q 0 = 12 ∨ q 0 = 13 at hh
+    omega
+  have hsmall : ∀ i, i < L+1 → extended q L i ≤ 4 := by
+    intro i hi
+    by_cases h : i < L
+    · have hci := carry_bounded q L hq i (by omega)
+      have hcj := carry_bounded q L hq (i+1) (by omega)
+      have ho := output_bounded q i
+      have he := column_equation q i
+      have ha := hall i h
+      change q i = 2 ∨ q i = 3 ∨ q i = 12 ∨ q i = 13 at ha
+      simp only [extended, if_pos h]
+      omega
+    · simp [extended, h, hg]
+  have hstep : step n = value (extended q L) (L+1) := by
+    rw [← hv, step_value d L hb (Or.inr hlead)]
+    change value (output q) L + carry q L * 10^L = _
+    exact (value_extended q L).symm
+  have hlead' : 0 < extended q L (L+1-1) := by simp [extended, hg]
+  have hbounded : ∀ i, i < L+1 → extended q L i ≤ 9 := by
+    intro i hi
+    have := hsmall i hi
+    omega
+  rw [hstep]
+  constructor
+  · intro hp
+    have h := (palindrome_value_iff _ _ hbounded (Or.inr hlead')).1 hp 0 (by omega)
+    have hu : 2 ≤ output q 0 := by
+      change q 0 = 12 ∨ q 0 = 13 at hh
+      simp only [output, carry, Nat.add_zero]
+      omega
+    have he : extended q L 0 = output q 0 := by simp [extended, hL]
+    have hlast : extended q L (L+1-1-0) = 1 := by simp [extended, hg]
+    rw [he, hlast] at h
+    omega
+  · apply (step_palindrome_iff _ (L+1) (by omega) hbounded hlead').2
+    left
+    intro i hi
+    have h1 := hsmall i hi
+    have h2 := hsmall (L+1-1-i) (by omega)
+    simp only [columnSum, reflected]
+    omega
+
+#print axioms aligned_even_iff
+#print axioms flat_palindrome_iff_all_even
+#print axioms growing_cut_parity
+#print axioms growing_nonNine_wall
+#print axioms flat_nonNine_neighbours
+#print axioms neutral_carry_interval
+#print axioms two_thirteen_actual
+#print axioms small_growth_actual
+end OrderedParity
