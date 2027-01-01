@@ -1,0 +1,665 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.Original196ModElevenHistoryClosure",
+  "source": {
+    "bytes": 10093,
+    "sha256": "89ac4c292735809d2b97c3e249035d728e073a48e74dd7a9ad0e21b8569fb82d",
+    "git_blob": "52ceed2ef7176544137f200dccd9fd65c4dbc6e2"
+  },
+  "exact_source_utf8": "import P196.Original196ModElevenHistoryDomain\n\n/-!\nForward closure of the exact original196 history domain.\nThe physical image guard uses the full coefficient value modulo11.\nEqual complete folded words are transported only through admissible\nsymmetric original sources. Every startup case is retained.\n-/\n\nnamespace Agent107.FoldedTransducer.ModElevenHistoryClosure\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Agent107.FoldedTransducer.FirstCountFourModEleven\nopen Agent107.FoldedTransducer.ModElevenHistoryDomain\n\n/-- Accepted numeric modular preservation transfers to the original\ncoefficient update through exact canonical representations. -/\ntheorem admissible_next_value_mod11_zero\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (hz : value q L % 11 = 0) :\n    value (nextColumns q L) (nextWidth q L) % 11 = 0 := by\n  obtain ⟨n, d, hn, hCan, hRep⟩ := valid_word_realizable q L\n    ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  have hValue := step_eq_word_value n d q L hCan hRep\n  obtain ⟨e, hNextCan, hNextRep⟩ := representation_next n d q L hCan hRep\n  have hNextValue := step_eq_word_value (Lychrel196.step n) e\n    (nextColumns q L) (nextWidth q L) hNextCan hNextRep\n  have hUpdate : Lychrel196.step (value q L) =\n      value (nextColumns q L) (nextWidth q L) :=\n    (congrArg Lychrel196.step hValue).symm.trans hNextValue\n  have hd : 11 ∣ value q L := Nat.dvd_of_mod_eq_zero hz\n  have hs : Lychrel196.step (value q L) % 11 = 0 :=\n    Nat.mod_eq_zero_of_dvd (AstraModular.step_preserves_dvd11 (value q L) hd)\n  exact (congrArg (fun n : Nat => n % 11) hUpdate).symm.trans hs\n\nprivate theorem foldPrefix_congr\n    (L : Nat) (q r : Nat → Nat) (h : ∀ i, i < L → q i = r i) :\n    foldPrefix L q = foldPrefix L r := by\n  have hf : (fun i : Fin (L / 2) => q i.val) =\n      (fun i : Fin (L / 2) => r i.val) := by\n    funext i\n    have hd := Nat.div_le_self L 2\n    exact h i.val (by have := i.isLt; omega)\n  have hp := congrArg (fun f : Fin (L / 2) → Nat => List.ofFn f) hf\n  have hc : inputCenter L q = inputCenter L r := by\n    by_cases he : L % 2 = 0\n    · simp only [inputCenter, if_pos he]\n    · have hm := Nat.mod_lt L (by decide : 0 < 2)\n      have hd := Nat.mod_add_div L 2\n      have hi : L / 2 < L := by omega\n      have hh := congrArg (fun n : Nat => (some n : Option Nat)) (h (L / 2) hi)\n      simpa only [inputCenter, if_neg he] using hh\n  change (⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩ : Word) =\n    ⟨List.ofFn (fun i : Fin (L / 2) => r i.val), inputCenter L r⟩\n  rw [hp] <;> rw [hc]\n\n/-- A complete folded word determines the original width and every\ncoefficient inside that width when both sources are admissible. -/\nprivate theorem admissible_foldPrefix_injective\n    (L M : Nat) (q r : Nat → Nat) (hq : Admissible L q) (hr : Admissible M r)\n    (heq : foldPrefix L q = foldPrefix M r) :\n    L = M ∧ ∀ i, i < L → q i = r i := by\n  have hp := congrArg (fun w : Word => w.pairs.length) heq\n  change (List.ofFn (fun i : Fin (L / 2) => q i.val)).length =\n    (List.ofFn (fun i : Fin (M / 2) => r i.val)).length at hp\n  simp only [List.length_ofFn] at hp\n  have hc := congrArg Word.center heq\n  change inputCenter L q = inputCenter M r at hc\n  have hLm := Nat.mod_lt L (by decide : 0 < 2)\n  have hMm := Nat.mod_lt M (by decide : 0 < 2)\n  have hLd := Nat.mod_add_div L 2\n  have hMd := Nat.mod_add_div M 2\n  have hWidth : L = M := by\n    by_cases hL : L % 2 = 0\n    · by_cases hM : M % 2 = 0\n      · omega\n      · have hf : (none : Option Nat) = some (r (M / 2)) := by\n          simpa only [inputCenter, if_pos hL, if_neg hM] using hc\n        cases hf\n    · by_cases hM : M % 2 = 0\n      · have hf : (some (q (L / 2)) : Option Nat) = none := by\n          simpa only [inputCenter, if_neg hL, if_pos hM] using hc\n        cases hf\n      · omega\n  subst M\n  refine ⟨rfl, ?_⟩\n  have hLow : ∀ i, i < L / 2 → q i = r i := by\n    intro i hi\n    have hh := congrArg (fun w : Word => w.pairs.getD i 0) heq\n    change (List.ofFn (fun j : Fin (L / 2) => q j.val)).getD i 0 =\n      (List.ofFn (fun j : Fin (L / 2) => r j.val)).getD i 0 at hh\n    simpa only [List.getD_eq_getElem?_getD, List.getElem?_ofFn,\n      dif_pos hi, Option.getD_some] using hh\n  intro i hi\n  by_cases hLeft : i < L / 2\n  · exact hLow i hLeft\n  · by_cases hRight : L - 1 - i < L / 2\n    · exact (hq.2.2.2.1 i hi).trans\n        ((hLow (L - 1 - i) hRight).trans (hr.2.2.2.1 i hi).symm)\n    · have hIndex : i = L / 2 := by omega\n      have hOdd : L % 2 ≠ 0 := by omega\n      have hSome : (some (q (L / 2)) : Option Nat) = some (r (L / 2)) := by\n        simpa only [inputCenter, if_neg hOdd] using hc\n      have hCenter : q (L / 2) = r (L / 2) :=\n        congrArg (fun o : Option Nat => o.getD 0) hSome\n      simpa only [hIndex] using hCenter\n\nprivate theorem foldPrefix_step_congr\n    (L M : Nat) (q r : Nat → Nat) (hq : Admissible L q) (hr : Admissible M r)\n    (heq : foldPrefix L q = foldPrefix M r) :\n    foldPrefix (nextWidth q L) (nextColumns q L) =\n      foldPrefix (nextWidth r M) (nextColumns r M) := by\n  obtain ⟨hWidth, hCoeffs⟩ := admissible_foldPrefix_injective L M q r hq hr heq\n  subst M\n  have hCarry : carry q L = carry r L :=\n    carry_congr_upto q r L hCoeffs L (Nat.le_refl L)\n  have hNextWidth : nextWidth q L = nextWidth r L := by\n    simp only [nextWidth, hCarry]\n  have hNextCoeffs : ∀ i, i < nextWidth q L →\n      nextColumns q L i = nextColumns r L i := by\n    intro i hi\n    by_cases hz : carry q L = 0\n    · have hz' : carry r L = 0 := hCarry.symm.trans hz\n      have hiL : i < L := by\n        simpa only [nextWidth, if_pos hz] using hi\n      have hm : L - 1 - i < L := by omega\n      have hLeft := output_congr_upto q r L hCoeffs i hiL\n      have hRight := output_congr_upto q r L hCoeffs (L - 1 - i) hm\n      simp only [nextColumns, if_pos hz, if_pos hz', columnSum, reflected]\n      calc\n        output q i + output q (L - 1 - i) =\n            output r i + output q (L - 1 - i) := by rw [hLeft]\n        _ = output r i + output r (L - 1 - i) := by rw [hRight]\n    · have hz' : carry r L ≠ 0 := by\n        intro h\n        exact hz (hCarry.trans h)\n      have hLeft := extended_congr_upto q r L hCoeffs i\n      have hRight := extended_congr_upto q r L hCoeffs (L + 1 - 1 - i)\n      simp only [nextColumns, if_neg hz, if_neg hz', columnSum, reflected]\n      calc\n        extended q L i + extended q L (L + 1 - 1 - i) =\n            extended r L i + extended q L (L + 1 - 1 - i) := by rw [hLeft]\n        _ = extended r L i + extended r L (L + 1 - 1 - i) := by rw [hRight]\n  calc\n    foldPrefix (nextWidth q L) (nextColumns q L) =\n        foldPrefix (nextWidth q L) (nextColumns r L) :=\n      foldPrefix_congr (nextWidth q L) (nextColumns q L) (nextColumns r L) hNextCoeffs\n    _ = foldPrefix (nextWidth r L) (nextColumns r L) := by rw [hNextWidth]\n\nprivate theorem startup_exact (w : Word) (hw : w ∈ startup) :\n    ∃ i : Fin 6, foldPrefix (iterPairs seed196Columns 3 i.val).1\n      (iterPairs seed196Columns 3 i.val).2 = w := by\n  simp only [startup, List.mem_cons, List.not_mem_nil, or_false] at hw\n  rcases hw with h0 | h1 | h2 | h3 | h4 | h5\n  · subst w\n    exact ⟨⟨0, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨1, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨2, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨3, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨4, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨5, by decide⟩, by decide⟩\n\n/-- Exact physical-image membership is preserved for every admissible\nrepresentative of the same complete folded word. -/\ntheorem mod_eleven_image_forward_closed\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (hImage : ModElevenImage (foldPrefix L q)) :\n    ModElevenImage (foldPrefix (nextWidth q L) (nextColumns q L)) := by\n  obtain ⟨M, r, hAdmissible, hZero, hWord⟩ := hImage\n  have hNextAdmissible := NormalizationBridge.admissible_next r M hAdmissible\n  have hNextZero := admissible_next_value_mod11_zero M r hAdmissible hZero\n  obtain ⟨hWidth, hCoeffs⟩ := admissible_foldPrefix_injective\n    L (nextWidth r M) q (nextColumns r M) ha hNextAdmissible hWord.symm\n  have hValue : value q L = value (nextColumns r M) (nextWidth r M) := by\n    calc\n      value q L = value (nextColumns r M) L :=\n        value_congr q (nextColumns r M) L hCoeffs\n      _ = value (nextColumns r M) (nextWidth r M) := by rw [hWidth]\n  have hZeroQ : value q L % 11 = 0 :=\n    (congrArg (fun n : Nat => n % 11) hValue).trans hNextZero\n  exact ⟨L, q, ha, hZeroQ, rfl⟩\n\n/-- The exact original history domain is forward closed for all admissible\nsources. The original six startup words are handled explicitly. -/\ntheorem history_domain_forward_closed\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (hDomain : HistoryDomain (foldPrefix L q)) :\n    HistoryDomain (foldPrefix (nextWidth q L) (nextColumns q L)) := by\n  rcases hDomain with hStartup | hImage\n  · obtain ⟨i, hWord⟩ := startup_exact (foldPrefix L q) hStartup\n    have hSeed : Admissible 3 seed196Columns :=\n      NormalizationBridge.canonical_admissible\n        196 DecimalWidthGrowth.digits196 3 seed196_canonical\n    have hOriginal := CarryHistory.iterPairs_admissible seed196Columns 3 i.val hSeed\n    have hStep := foldPrefix_step_congr\n      (iterPairs seed196Columns 3 i.val).1 L\n      (iterPairs seed196Columns 3 i.val).2 q hOriginal ha hWord\n    have hNext := ModElevenHistoryDomain.literal_all_times (i.val + 1)\n    change HistoryDomain\n      (foldPrefix\n        (nextWidth (iterPairs seed196Columns 3 i.val).2\n          (iterPairs seed196Columns 3 i.val).1)\n        (nextColumns (iterPairs seed196Columns 3 i.val).2\n          (iterPairs seed196Columns 3 i.val).1)) at hNext\n    exact Eq.mp (congrArg HistoryDomain hStep) hNext\n  · exact Or.inr (mod_eleven_image_forward_closed L q ha hImage)\n\n#print axioms admissible_next_value_mod11_zero\n#print axioms mod_eleven_image_forward_closed\n#print axioms history_domain_forward_closed\n\nend Agent107.FoldedTransducer.ModElevenHistoryClosure\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 3,
+  "expected_imported_axiom_reports": 3,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 29870,
+    "sha256": "c7d9479f1122b6607deda8b700cfdcee22a1a658e3c1089d61e5bd1f2fd0ffd6",
+    "git_blob": "0cc6fc5d29a3b91859ec91d68a1153ceec656f21"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 99184,
+    "sha256": "5faf8e5477051295344e11058a65eaa51f21c2097be3936fd487181c5517f46e",
+    "git_blob": "a9c0c2de635b8c6776b569fbb2b9a0ef36711d69"
+  },
+  "source_commit": "0bc8c479a7bc681b369ef940bf08f0fe892bf572",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "P196.Original196ModElevenHistoryDomain"
+  ],
+  "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701/context/P196/Original196ModElevenHistoryClosure.olean",
+        "P196/Original196ModElevenHistoryClosure.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701/context",
+      "pid": 2319,
+      "exit_code": 1,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.8742273449999516,
+      "stdout": "P196/Original196ModElevenHistoryClosure.lean:55:6: error: tactic 'rewrite' failed, did not find instance of the pattern in the target expression\n  (fun f => List.ofFn f) fun i => q ↑i\nL : Nat\nq r : Nat → Nat\nh : ∀ (i : Nat), i < L → q i = r i\nhf : (fun i => q ↑i) = fun i => r ↑i\nhp : ((fun f => List.ofFn f) fun i => q ↑i) = (fun f => List.ofFn f) fun i => r ↑i\nhc : inputCenter L q = inputCenter L r\n⊢ { pairs := List.ofFn fun i => q ↑i, center := inputCenter L q } =\n    { pairs := List.ofFn fun i => r ↑i, center := inputCenter L r }\n'Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero' depends on axioms: [propext,\n Quot.sound]\n'Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed' depends on axioms: [propext,\n Quot.sound]\n'Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 966,
+        "sha256": "ccce4f41114ae18758df3341648bf343ec25e106484d16d81125d600bd1056f9",
+        "git_blob": "f8a68e7fba7dd068d3f8232f8cd42191c4de241c"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+  "root_original_binding_exists": true,
+  "root_current_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/52ceed2ef7176544137f200dccd9fd65c4dbc6e2.json",
+  "original_entry": {
+    "commit": "fbaeb81008bbad8c5cce8c14d8a7a1ae18e932e8",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/52ceed2ef7176544137f200dccd9fd65c4dbc6e2.json",
+    "binding_identity": {
+      "bytes": 9603,
+      "sha256": "ecad036ebb02be7cd19875108152769f6a6eba119c7b9c487c829415f016b237",
+      "git_blob": "e9840af31df8d2104de5e84498675aef7ad621c9"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53176243701",
+      "run_attempt": 1,
+      "head": "0bc8c479a7bc681b369ef940bf08f0fe892bf572",
+      "workflow_id": 476963507,
+      "workflow_path": ".github/workflows/original196-history-domain-closure-two-source-minimal3-artifact-only.yml",
+      "job_id": 164669413701,
+      "job_name": "Original196 held history-domain and closure two-source minimal3 artifact-only",
+      "owner_anchor": 8211901373,
+      "claim_marker": "ORIGINAL196_HISTORY_DOMAIN_CLOSURE_TWO_SOURCE_MINIMAL3_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 99184,
+        "sha256": "5faf8e5477051295344e11058a65eaa51f21c2097be3936fd487181c5517f46e",
+        "git_blob": "a9c0c2de635b8c6776b569fbb2b9a0ef36711d69"
+      },
+      "controller": {
+        "bytes": 265865,
+        "sha256": "1c9aa1207728241149ed461170c5c2b6a769b9c0f2f463f8749eaead34f73635",
+        "git_blob": "8991a53c83501de1a210634e66d3ccbd6c1c50bc"
+      },
+      "source_catalog": {
+        "bytes": 29870,
+        "sha256": "c7d9479f1122b6607deda8b700cfdcee22a1a658e3c1089d61e5bd1f2fd0ffd6",
+        "git_blob": "0cc6fc5d29a3b91859ec91d68a1153ceec656f21"
+      },
+      "provider_catalog": {
+        "bytes": 6742,
+        "sha256": "60a67904c3630ef79f877347d99fb1896fcbd2ec857b452d661c8a2f2ce20998",
+        "git_blob": "4f4f0b6f84fc51910c789e933584f04ac27e139b"
+      },
+      "module": "P196.Original196ModElevenHistoryClosure",
+      "source": {
+        "bytes": 10093,
+        "sha256": "89ac4c292735809d2b97c3e249035d728e073a48e74dd7a9ad0e21b8569fb82d",
+        "git_blob": "52ceed2ef7176544137f200dccd9fd65c4dbc6e2"
+      },
+      "ordered_audits": [
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed"
+      ],
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18416151778,
+      "initial_context_artifact": 18416126748,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "PLANNED_EARLIER_FRESH_TARGET",
+          "module": "P196.Original196ModElevenHistoryDomain",
+          "source": {
+            "bytes": 3436,
+            "sha256": "a38bcdd0d3a698514396577f00cfc10c3276a62fe070e681ac1148ca42536af2",
+            "git_blob": "9a24550d2de2a7721d012966a395d3d244a88d6b"
+          },
+          "target_index": 1,
+          "ordered_audits": [
+            "Agent107.FoldedTransducer.ModElevenHistoryDomain.canonical_after_six",
+            "Agent107.FoldedTransducer.ModElevenHistoryDomain.literal_after_six",
+            "Agent107.FoldedTransducer.ModElevenHistoryDomain.startup_checked",
+            "Agent107.FoldedTransducer.ModElevenHistoryDomain.literal_all_times"
+          ],
+          "verification_scope": "PUBLIC_THEOREM_AUDITS",
+          "required_status": "REQUIRE_FULL_PASS",
+          "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/52ceed2ef7176544137f200dccd9fd65c4dbc6e2.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "52ceed2ef7176544137f200dccd9fd65c4dbc6e2",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/52ceed2ef7176544137f200dccd9fd65c4dbc6e2.json",
+          "content_identity": {
+            "bytes": 9603,
+            "sha256": "ecad036ebb02be7cd19875108152769f6a6eba119c7b9c487c829415f016b237",
+            "git_blob": "e9840af31df8d2104de5e84498675aef7ad621c9"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "fbaeb81008bbad8c5cce8c14d8a7a1ae18e932e8"
+        }
+      },
+      "commit": "fbaeb81008bbad8c5cce8c14d8a7a1ae18e932e8",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "PLANNED_EARLIER_FRESH_TARGET",
+        "module": "P196.Original196ModElevenHistoryDomain",
+        "source": {
+          "bytes": 3436,
+          "sha256": "a38bcdd0d3a698514396577f00cfc10c3276a62fe070e681ac1148ca42536af2",
+          "git_blob": "9a24550d2de2a7721d012966a395d3d244a88d6b"
+        },
+        "target_index": 1,
+        "ordered_audits": [
+          "Agent107.FoldedTransducer.ModElevenHistoryDomain.canonical_after_six",
+          "Agent107.FoldedTransducer.ModElevenHistoryDomain.literal_after_six",
+          "Agent107.FoldedTransducer.ModElevenHistoryDomain.startup_checked",
+          "Agent107.FoldedTransducer.ModElevenHistoryDomain.literal_all_times"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "required_status": "REQUIRE_FULL_PASS",
+        "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY",
+        "object": {
+          "bytes": 121080,
+          "sha256": "67cdbb190bb8283c5b455a4a121b1d54abc6e601a50dbbea1cd81aaefec58228",
+          "git_blob": "45136df57102fed7aa13504d2e114cbf6627c5a8"
+        },
+        "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+        "original_binding_commit": "56450fb2b56d1a78a91dc63eca90e5ed2639e6b0",
+        "final_local_receipt": {
+          "bytes": 77150,
+          "sha256": "304f7af15b009b3b5c89d555a8d58796f4c4b46c2098c128fa4c29941666b063",
+          "git_blob": "e54c8bae590c1fc51a758b833af62016b989a28c"
+        },
+        "compile_carrier": {
+          "artifact_id": 18416622122,
+          "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target001-compile",
+          "run": "53176243701",
+          "head": "0bc8c479a7bc681b369ef940bf08f0fe892bf572",
+          "outer_archive": {
+            "bytes": 54848,
+            "sha256": "ae4848ae70f5873e016e8baa978d919fcff84c2939189efe01237b0434c8b27c"
+          },
+          "package": {
+            "bytes": 54686,
+            "sha256": "1ccf89c4694f2609815da686b659d013a611001e5174e2b3fd7b3e5074084937",
+            "git_blob": "80128209aa7f2ca79108c96132e46b2827dd49dc"
+          },
+          "package_member": "target001-compile.tar.gz",
+          "transport": {
+            "label": "target001-compile",
+            "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target001-compile",
+            "package": {
+              "bytes": 54686,
+              "sha256": "1ccf89c4694f2609815da686b659d013a611001e5174e2b3fd7b3e5074084937",
+              "git_blob": "80128209aa7f2ca79108c96132e46b2827dd49dc"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 0.7662299470000562,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 3976,
+                  "sha256": "5b1aaba300ed157c9e97a5d46bef1259e61dc0d2acd219bc2a5d57b7a9862f67",
+                  "git_blob": "1baf7316fa1a028408af4024e27086ee970f4bee"
+                },
+                "published_identity": {
+                  "bytes": 3440,
+                  "sha256": "43cf65111f0faaa4e386c3b329816173aa937c8e66be92333a3b33487e073d9d",
+                  "git_blob": "0f6373da8b158f4d5a91ae4ea242c9561c77e983"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-compile.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "d6252c8437a2a41f96015d61f09e4a8416a08daadb178d7677d3c6d45040f62c",
+                  "git_blob": "904b10f2a833a89663b3ab4ee59dfcdd71184ef5"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "d6252c8437a2a41f96015d61f09e4a8416a08daadb178d7677d3c6d45040f62c",
+                  "git_blob": "904b10f2a833a89663b3ab4ee59dfcdd71184ef5"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-compile.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        },
+        "final_carrier": {
+          "artifact_id": 18416900426,
+          "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target001-result",
+          "run": "53176243701",
+          "head": "0bc8c479a7bc681b369ef940bf08f0fe892bf572",
+          "outer_archive": {
+            "bytes": 16816,
+            "sha256": "63bad5208d328f38b751e2c1c2c3ec5e3177b3f6a31e072d4f3706100066512a"
+          },
+          "package": {
+            "bytes": 16656,
+            "sha256": "6caf804ba08dd5df879a9dc8fc0af7e4e3cb4aeae3b64c3a4199fd7bf54151b0",
+            "git_blob": "f37ad448c5bc7aa6e9382dc3c7fa037d4f9bb040"
+          },
+          "package_member": "target001-result.tar.gz",
+          "transport": {
+            "label": "target001-result",
+            "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target001-result",
+            "package": {
+              "bytes": 16656,
+              "sha256": "6caf804ba08dd5df879a9dc8fc0af7e4e3cb4aeae3b64c3a4199fd7bf54151b0",
+              "git_blob": "f37ad448c5bc7aa6e9382dc3c7fa037d4f9bb040"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 0.7668737529999703,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 3970,
+                  "sha256": "a4fc626657b8a4e565f63c08e0439eb8a853b15212de44b2c6b5b7f4181c44a6",
+                  "git_blob": "40bad9457d212338bcefdcd2e0bdf158b70d60e1"
+                },
+                "published_identity": {
+                  "bytes": 3434,
+                  "sha256": "511f67aca9e3d7dcfae901a2bc77c2e40acca4c7a0ba6905c49ee55bfc4f9da4",
+                  "git_blob": "f29a68e4ee9928df53e73761c8280a17f6d6cab6"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-result.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "86a1fb9a188cee15ea5d6c972455a33ecc69949c7c784cd3bc29a9454545c5a5",
+                  "git_blob": "dea29a72f1783152cdeb464d3d054e70cb341df9"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "86a1fb9a188cee15ea5d6c972455a33ecc69949c7c784cd3bc29a9454545c5a5",
+                  "git_blob": "dea29a72f1783152cdeb464d3d054e70cb341df9"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-result.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        }
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": false,
+    "reports": [
+      {
+        "name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed",
+        "axioms": [
+          "propext",
+          "sorryAx",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+      "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+      "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed"
+    ]
+  },
+  "source_after": {
+    "bytes": 10093,
+    "sha256": "89ac4c292735809d2b97c3e249035d728e073a48e74dd7a9ad0e21b8569fb82d",
+    "git_blob": "52ceed2ef7176544137f200dccd9fd65c4dbc6e2"
+  },
+  "compile_carrier": {
+    "artifact_id": 18416657119,
+    "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target002-compile",
+    "run": "53176243701",
+    "head": "0bc8c479a7bc681b369ef940bf08f0fe892bf572",
+    "outer_archive": {
+      "bytes": 12856,
+      "sha256": "f9f22bc7f0a6b34cba28bb1f58bd7cc54fec45bc87d165813c5893fa1e14ae22"
+    },
+    "package": {
+      "bytes": 12694,
+      "sha256": "b7e033e4e60a2406e91907a1bedbdf4ef44314ffeb192b822823a4ec009fb235",
+      "git_blob": "f4b10cdde05046b53955a2d2c208d514a3c8d47d"
+    },
+    "package_member": "target002-compile.tar.gz",
+    "transport": {
+      "label": "target002-compile",
+      "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target002-compile",
+      "package": {
+        "bytes": 12694,
+        "sha256": "b7e033e4e60a2406e91907a1bedbdf4ef44314ffeb192b822823a4ec009fb235",
+        "git_blob": "f4b10cdde05046b53955a2d2c208d514a3c8d47d"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.7663616869999714,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3968,
+            "sha256": "0e54f9a1e0d3d1bb801b66bc2dca735cf179e10feb83be59e98e8627b377b7b9",
+            "git_blob": "cca9a92638dfc0609062b563607fb7d715f83483"
+          },
+          "published_identity": {
+            "bytes": 3436,
+            "sha256": "7bbe8a2216fdc5033b4cae5b4a8958b02ecd0669f64f96d7c28070a2f33cd68d",
+            "git_blob": "2b4b7e639a488b1cf1ef9569588fa66216162f5b"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "22535f06fad06c6627e084760d5f4695fbaefde136b229e64474eeb1cb0427dd",
+            "git_blob": "bd9930dd0984979906f2ed3c386563ab1202c361"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "22535f06fad06c6627e084760d5f4695fbaefde136b229e64474eeb1cb0427dd",
+            "git_blob": "bd9930dd0984979906f2ed3c386563ab1202c361"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+  "final_carrier": {
+    "artifact_id": 18416682092,
+    "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target002-result",
+    "run": "53176243701",
+    "head": "0bc8c479a7bc681b369ef940bf08f0fe892bf572",
+    "outer_archive": {
+      "bytes": 12420,
+      "sha256": "f9c15e0c46431951ea92d9929e24b0dd58cb92e580e630af8bbaa1a0403f06a8"
+    },
+    "package": {
+      "bytes": 12260,
+      "sha256": "cdd4a6f7a3d6f7721df54880ced37a721ed3f3c08251eb302d03f06f5b415f56",
+      "git_blob": "7869d08a19dcd446116932f328f1d3adb740108f"
+    },
+    "package_member": "target002-result.tar.gz",
+    "transport": {
+      "label": "target002-result",
+      "artifact_name": "original196-history-domain-closure-two-source-minimal3-artifact-only-53176243701-target002-result",
+      "package": {
+        "bytes": 12260,
+        "sha256": "cdd4a6f7a3d6f7721df54880ced37a721ed3f3c08251eb302d03f06f5b415f56",
+        "git_blob": "7869d08a19dcd446116932f328f1d3adb740108f"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.7162320770000292,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3980,
+            "sha256": "486bb5da79f2dc07988f9ec8d80cdbe657e2241a19c2bd82eacad37ec6ad2f59",
+            "git_blob": "7a9ad845d6d50da0a817ffbaa5e620330ef2f8a1"
+          },
+          "published_identity": {
+            "bytes": 3440,
+            "sha256": "0a5a39421863a791bc33af6fba629a033f50b3b636527adc037b57273cee1758",
+            "git_blob": "e98c38833bccebfbeaa1ddb7b5e510d6655dae44"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "d11ff078bec57feb93350a995316143f2e3eb0a16ef7c41a8ec00e023a563246",
+            "git_blob": "794e23eff768505ec7f6779ad74dcec65e2a10a4"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "d11ff078bec57feb93350a995316143f2e3eb0a16ef7c41a8ec00e023a563246",
+            "git_blob": "794e23eff768505ec7f6779ad74dcec65e2a10a4"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}
