@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      P196_PREFLIGHT_ROOT_SHA256: 6de0eb5a83a6f5a7110390edb4106eeca59ecb8e5707893bda539d466f7a417d
+      P196_PREFLIGHT_ROOT_SHA256: a3fa7d0696b397170a740dbbff5cbfbb85c2e5c922c8372e26e7da7839ab9894
     steps:
       - name: Check out exact reviewed preflight controls
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -38,6 +38,134 @@ jobs:
           submodules: false
           lfs: false
           path: public-source
+      - name: Fetch exact migration baseline for historical path checks
+        timeout-minutes: 20
+        shell: python3 -I -B {0}
+        env:
+          P196_BASELINE_READ_TOKEN: ${{ github.token }}
+        run: |
+          import base64
+          import json
+          import os
+          from pathlib import Path
+          import resource
+          import signal
+          import subprocess
+          
+          repo = (Path(os.environ["GITHUB_WORKSPACE"]) / "public-source").resolve(strict=True)
+          baseline = "517b895d18591aaa1fb7730d1e016de89cc23153"
+          baseline_tree = "b193c5ab4e7b8ac1a74d177cb43a082746c9b80c"
+          selected_head = "e632b397dcb45c77bf63b421b8a23b01cf6964bd"
+          selected_tree = "2621ad3cc76e44c55e8885be8de558814a37800e"
+          
+          def observe(*arguments):
+              result = subprocess.run(["git", "-C", str(repo), *arguments],
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                      timeout=60, check=False)
+              if result.returncode != 0 or result.stderr or len(result.stdout) > 67108864:
+                  raise RuntimeError("Exact bounded Git baseline observation failed")
+              return result.stdout
+          
+          before_head = observe("rev-parse", "HEAD").decode("ascii").strip()
+          before_tree = observe("rev-parse", "HEAD^{tree}").decode("ascii").strip()
+          before_status = observe("status", "--porcelain=v1", "-z", "--untracked-files=all")
+          remote = observe("remote", "get-url", "origin").decode("ascii").strip()
+          if (before_head != selected_head or before_tree != selected_tree or before_status
+                  or remote not in ("https://github.com/taco-jpg/p196-algorithm",
+                                    "https://github.com/taco-jpg/p196-algorithm.git")):
+              raise RuntimeError("Exact clean selected source and repository required")
+          def limits():
+              resource.setrlimit(resource.RLIMIT_AS, (8589934592, 8589934592))
+              resource.setrlimit(resource.RLIMIT_STACK, (67108864, 67108864))
+              resource.setrlimit(resource.RLIMIT_CPU, (540, 540))
+              resource.setrlimit(resource.RLIMIT_NOFILE, (128, 128))
+              allowed = os.sched_getaffinity(0)
+              os.sched_setaffinity(0, {min(allowed)})
+          
+          process = None
+          token = header = None
+          environment = {}
+          termination_requested = None
+          cleaning_up = False
+          previous_sigterm = signal.getsignal(signal.SIGTERM)
+          
+          def handle_sigterm(signum, _frame):
+              global termination_requested
+              already_requested = termination_requested is not None
+              termination_requested = signum
+              # Record startup signals until Popen has returned an owned child handle.
+              if process is not None and not cleaning_up and not already_requested:
+                  raise InterruptedError("Exact baseline fetch received SIGTERM")
+          
+          try:
+              signal.signal(signal.SIGTERM, handle_sigterm)
+              token = os.environ.pop("P196_BASELINE_READ_TOKEN")
+              if not token:
+                  raise RuntimeError("Read-only repository token is unavailable")
+              header = base64.b64encode(("x-access-token:" + token).encode("utf-8")).decode("ascii")
+              print("::add-mask::" + header, flush=True)
+              environment = {key: value for key, value in os.environ.items()
+                             if not key.startswith("GIT_TRACE") and key != "GIT_CURL_VERBOSE"}
+              environment.update(GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1",
+                                 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader",
+                                 GIT_CONFIG_VALUE_0="AUTHORIZATION: basic " + header)
+              if termination_requested is not None:
+                  raise InterruptedError("Baseline fetch stopped before child startup")
+              process = subprocess.Popen(
+                  ["git", "-C", str(repo), "-c", "fetch.recurseSubmodules=false",
+                   "-c", "maintenance.auto=false", "-c", "gc.auto=0",
+                   "fetch", "--quiet", "--no-tags", "--depth=1", "--no-write-fetch-head",
+                   "--no-recurse-submodules", "origin", baseline],
+                  env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                  start_new_session=True, preexec_fn=limits)
+              if termination_requested is not None:
+                  raise InterruptedError("Baseline fetch stopped during child startup")
+              stdout, stderr = process.communicate(timeout=540)
+              try:
+                  os.killpg(process.pid, 0)
+              except ProcessLookupError:
+                  pass
+              else:
+                  raise RuntimeError("Baseline fetch left an owned process group")
+          except BaseException:
+              cleaning_up = True
+              if process is not None:
+                  try:
+                      os.killpg(process.pid, signal.SIGKILL)
+                  except ProcessLookupError:
+                      pass
+                  try:
+                      process.communicate(timeout=15)
+                  except subprocess.TimeoutExpired:
+                      raise RuntimeError("Owned baseline process cleanup exceeded15 seconds") from None
+              raise
+          finally:
+              cleaning_up = True
+              environment.pop("GIT_CONFIG_VALUE_0", None)
+              os.environ.pop("P196_BASELINE_READ_TOKEN", None)
+              del token, header
+              signal.signal(signal.SIGTERM, previous_sigterm)
+          
+          if process.returncode != 0 or len(stdout) + len(stderr) > 67108864:
+              raise RuntimeError("Exact read-only baseline acquisition failed; no retry")
+          if observe("cat-file", "-t", baseline).strip() != b"commit":
+              raise RuntimeError("Historical baseline is not a commit")
+          actual_tree = observe("rev-parse", baseline + "^{tree}").decode("ascii").strip()
+          after_head = observe("rev-parse", "HEAD").decode("ascii").strip()
+          after_tree = observe("rev-parse", "HEAD^{tree}").decode("ascii").strip()
+          after_status = observe("status", "--porcelain=v1", "-z", "--untracked-files=all")
+          if (actual_tree != baseline_tree or after_head != before_head
+                  or after_tree != before_tree or after_status != before_status):
+              raise RuntimeError("Baseline or current source identity changed")
+          print("P196_UNIT_BASELINE " + json.dumps({
+              "schema": "p196.repository.unfiltered-unit-baseline.v1",
+              "status": "PASS_EXACT_BASELINE_AVAILABLE",
+              "baseline": {"commit": baseline, "tree": actual_tree},
+              "source": {"commit": after_head, "tree": after_tree},
+              "fetch_depth": 1, "fetch_requests": 1, "fetch_head_written": False,
+              "working_tree_unchanged": True, "credential_persistence": False,
+              "remote_writes": 0, "native_acceptance": None,
+              "main_publication": False}, sort_keys=True), flush=True)
       - name: Authenticate whole selected files and source identity
         timeout-minutes: 5
         shell: bash
