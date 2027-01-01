@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 60
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      P196_CURRENT_UNIT_ROOT_SHA256: 6582a278f1bcc9939ea615e87bf7ad3b5db3cf744a1c16c5b8896620e8f17782
+      P196_CURRENT_UNIT_ROOT_SHA256: ba9459651679bef86596399e7a2176c542ac98c9b2f55eb55e9bffda33bfbbe3
     steps:
       - name: Check out exact unit controls
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -33,7 +33,7 @@ jobs:
       - name: Check out exact physically migrated source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: b099fc89155e5f3984366fe887c2fffb3e02acb3
+          ref: 56f59776fc36ce9df92e95f3f8b6c63326c9684a
           fetch-depth: 1
           persist-credentials: false
           submodules: false
@@ -56,8 +56,8 @@ jobs:
           repo = (Path(os.environ["GITHUB_WORKSPACE"]) / "public-source").resolve(strict=True)
           baseline = "517b895d18591aaa1fb7730d1e016de89cc23153"
           baseline_tree = "b193c5ab4e7b8ac1a74d177cb43a082746c9b80c"
-          selected_head = "b099fc89155e5f3984366fe887c2fffb3e02acb3"
-          selected_tree = "df57d769a2a6dc4f4904e674a2cfb9a673a5601a"
+          selected_head = "56f59776fc36ce9df92e95f3f8b6c63326c9684a"
+          selected_tree = "ab906091301584693f480e6cfa1bb3d1c4f97e30"
           
           def observe(*arguments):
               result = subprocess.run(["git", "-C", str(repo), *arguments],
@@ -171,8 +171,14 @@ jobs:
         id: authenticate
         timeout-minutes: 5
         run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate/verify_current_units.py" authenticate --controls "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-current-unit-evidence"
+      - name: Run all48 fixed179 manifest cases with exact external fixtures
+        id: fixed179
+        timeout-minutes: 10
+        working-directory: public-source
+        run: python3 -I -B tools/tests/test_audit_fixed179_manifests.py --fixtures "$RUNNER_TEMP/p196-current-unit-evidence/fixed179-fixtures/index.json" --evidence "$RUNNER_TEMP/p196-current-unit-evidence/fixed179-cases.json" > "$RUNNER_TEMP/p196-current-unit-evidence/fixed179.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/fixed179.stderr"
       - name: Run all40 fixed127 manifest cases
         id: fixed127
+        if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}
         timeout-minutes: 10
         working-directory: public-source
         run: python3 -I -B tools/tests/test_audit_fixed127_manifests.py --evidence "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.json" > "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.stderr"
@@ -181,7 +187,7 @@ jobs:
         if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}
         timeout-minutes: 20
         run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate/run_all_unit_tests.py" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.json" > "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.stderr"
-      - name: Require exact40 and complete1732 successes
+      - name: Require exact48 and40 and complete1780 successes
         if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}
         timeout-minutes: 5
         run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate/verify_current_units.py" finalize --controls "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-current-unit-evidence"

@@ -24,7 +24,8 @@ def main():
     a = p.parse_args()
     root = a.evidence.resolve(strict=True)
     selected = ["fixed127.json", "unfiltered.json", "result.json",
-                "fixed127.stdout", "fixed127.stderr", "unfiltered.stdout", "unfiltered.stderr"]
+                "fixed127.stdout", "fixed127.stderr", "unfiltered.stdout", "unfiltered.stderr",
+                "fixed179-cases.json", "fixed179.stdout", "fixed179.stderr", "fixture-preparation.json"]
     rows, bodies, missing = {}, {}, []
     for name in selected:
         path = root / name

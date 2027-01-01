@@ -1,4 +1,4 @@
-"""Validate the exact current source and both additive Python unit results."""
+"""Validate the exact current source, external48 fixtures and complete unit results."""
 import argparse
 import hashlib
 import json
@@ -42,6 +42,85 @@ def observe(repo, selected):
     names = git(repo, "ls-files", "-z").split(b"\0")
     need(names[-1] == b"" and len(names) - 1 == selected["files"], "Exact tracked file count")
 
+def contract_inputs(root, controls):
+    contract_raw = plain(controls / "fixed179-case-contract.json")
+    fixture_raw = plain(controls / "fixed179-fixtures.json")
+    need(pin(contract_raw) == root["case_contract"] and pin(fixture_raw) == root["fixture_index"],
+         "Exact fixed179 contract and fixture index")
+    contract, document = json.loads(contract_raw), json.loads(fixture_raw)
+    need(contract["schema"] == "p196.fixed179.exact48-case-contract.v1"
+         and document["schema"] == "p196.fixed179.exact-fixtures.v1"
+         and contract["fixtures"] == root["fixture_index"]
+         and contract["fixture_files"] == document["files"]
+         and contract["source_files"] == root["source_pins"]
+         and contract["expected_methods"] == root["fixed179_methods"]
+         and contract["expected_method_count"] == 48
+         and contract["source_file_count"] == 30 and contract["source_file_bytes"] == 5060269,
+         "Exact existing48-case contract")
+    rows = document["files"]
+    need(type(rows) is list and len(rows) == 29
+         and len({row["file"] for row in rows}) == 29
+         and len({row["identity"]["git_blob"] for row in rows}) == 29
+         and sum(row["identity"]["bytes"] for row in rows) == 7143719,
+         "Complete29 original fixture bodies")
+    for row in rows:
+        path = row["canonical_path"]
+        need(type(path) is str and path.startswith("research/")
+             and "\\" not in path and all(x not in ("", ".", "..") for x in path.split("/"))
+             and row["file"] == row["identity"]["git_blob"] + ".json"
+             and "/" not in row["file"] and "\\" not in row["file"],
+             "Exact canonical source and external fixture names")
+    return contract, fixture_raw, rows
+
+def create_plain(path, raw):
+    need(not path.exists() and not path.is_symlink(), "New owned external file")
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    need(plain(path) == raw, "Complete external file readback")
+
+def fixture_snapshot(root, controls, repo, evidence):
+    contract, fixture_raw, rows = contract_inputs(root, controls)
+    directory = evidence / "fixed179-fixtures"
+    need(directory.resolve(strict=True) == directory and directory.is_dir()
+         and not directory.is_symlink(), "Canonical external fixture directory")
+    need({p.name for p in directory.iterdir()} == {"index.json", *(row["file"] for row in rows)},
+         "Complete external fixture file domain")
+    need(plain(directory / "index.json") == fixture_raw, "Literal external fixture index")
+    expected = dict(root["source_pins"])
+    expected["fixture-index"] = root["fixture_index"]
+    for row in rows:
+        original = pin(plain(repo / row["canonical_path"]))
+        copied = pin(plain(directory / row["file"]))
+        need(original == copied == row["identity"], "Whole original and external fixture remain identical")
+        expected["fixture/" + row["identity"]["git_blob"]] = copied
+    return expected
+
+def prepare_fixtures(root, controls, repo, evidence):
+    contract, fixture_raw, rows = contract_inputs(root, controls)
+    directory = evidence / "fixed179-fixtures"
+    need(not directory.exists() and not directory.is_symlink(), "Fresh external fixture directory")
+    directory.mkdir(mode=0o700)
+    receipt = {"schema": "p196.current-unit-fixed179-fixture-copy.v1", "status": "FAILED",
+               "source": root["source"], "contract": root["case_contract"],
+               "fixture_index": root["fixture_index"], "copied": [], "inputs": None,
+               "source_execution": False, "external_payload_acquisition": False}
+    try:
+        create_plain(directory / "index.json", fixture_raw)
+        for row in rows:
+            raw = plain(repo / row["canonical_path"])
+            need(pin(raw) == row["identity"], "Whole selected canonical fixture")
+            create_plain(directory / row["file"], raw)
+            receipt["copied"].append({"source": row["canonical_path"], "file": row["file"],
+                                      "identity": row["identity"]})
+        receipt["inputs"] = fixture_snapshot(root, controls, repo, evidence)
+        receipt["status"] = "PASS"
+    finally:
+        encoded = (json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+        create_plain(evidence / "fixture-preparation.json", encoded)
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("mode", choices=["authenticate", "finalize"])
@@ -68,12 +147,34 @@ def main():
         parent = a.evidence.parent.resolve(strict=True)
         need(repo != parent and repo not in parent.parents, "Evidence outside repository")
         a.evidence.mkdir(mode=0o700)
+        prepare_fixtures(root, controls, repo, a.evidence)
         print("P196_CURRENT_UNIT_AUTHENTICATED " + json.dumps(root["source"], sort_keys=True), flush=True)
         return 0
     evidence = a.evidence.resolve(strict=True)
     fixedraw = plain(evidence / "fixed127.json")
+    freshraw = plain(evidence / "fixed179-cases.json")
+    prepareraw = plain(evidence / "fixture-preparation.json")
     allraw = plain(evidence / "unfiltered.json")
     fixed, alltests = json.loads(fixedraw), json.loads(allraw)
+    fresh, prepared = json.loads(freshraw), json.loads(prepareraw)
+    expected_inputs = fixture_snapshot(root, controls, repo, evidence)
+    need(prepared["status"] == "PASS" and prepared["source"] == root["source"]
+         and prepared["contract"] == root["case_contract"]
+         and prepared["fixture_index"] == root["fixture_index"]
+         and prepared["inputs"] == expected_inputs
+         and len(prepared["copied"]) == 29, "Complete original fixture preparation")
+    fresh_ids = ["__main__.Fixed179ManifestTests." + name for name in root["fixed179_methods"]]
+    need(fresh["schema"] == "p196.fixed179-manifest-tests.v1" and fresh["status"] == "PASS"
+         and fresh["methods"] == root["fixed179_methods"]
+         and type(fresh["tests_expected"]) is int and type(fresh["tests_run"]) is int
+         and fresh["tests_expected"] == fresh["tests_run"] == 48
+         and fresh["expected_ids"] == fresh["started_ids"] == fresh["passed_ids"] == fresh_ids
+         and len(fresh_ids) == len(set(fresh_ids)) == 48
+         and fresh["inputs_before"] == fresh["inputs_after"] == expected_inputs
+         and fresh["post_input_error"] is None
+         and fresh["whole_original_bodies"] == 29 and fresh["whole_original_bytes"] == 7143719
+         and fresh["native_execution"] is False and fresh["external_payload_acquisition"] is False
+         and fresh["current_authority"] is None, "Complete exact external-fixture48 result")
     need(fixed["schema"] == "p196.fixed127-manifest-tests.v1" and fixed["status"] == "PASS"
          and fixed["methods"] == root["fixed127_methods"]
          and fixed["tests_expected"] == fixed["tests_run"] == 40
@@ -98,13 +199,18 @@ def main():
     fixed_ids = [x for x in alltests["expected_ids"] if x.startswith(suffix)]
     need(fixed_ids == [suffix + name for name in root["fixed127_methods"]],
          "All40 new cases are included in full discovery")
-    for report in (fixed, alltests):
+    fresh_suffix = "tests.test_audit_fixed179_manifests.Fixed179ManifestTests."
+    discovered_fresh = [x for x in alltests["expected_ids"] if x.startswith(fresh_suffix)]
+    need(discovered_fresh == [fresh_suffix + name for name in root["fixed179_methods"]],
+         "All48 exact cases are included in full discovery")
+    for report in (fixed, fresh, alltests):
         for name in ("failures", "errors", "skipped", "expected_failures", "unexpected_successes"):
             need(report[name] == [], "No failure, skip, expected failure or unexpected success")
     result = {"schema": "p196.current-unit-gate.result.v1", "status": "PASS",
-              "source": root["source"], "standalone_cases": 40,
+              "source": root["source"], "standalone_cases": 40, "fixed179_cases": 48,
               "unfiltered_cases": root["expected_unfiltered_cases"],
-              "reports": {"fixed127.json": pin(fixedraw), "unfiltered.json": pin(allraw)},
+              "reports": {"fixed127.json": pin(fixedraw), "fixed179-cases.json": pin(freshraw),
+                          "fixture-preparation.json": pin(prepareraw), "unfiltered.json": pin(allraw)},
               "source_unchanged": True, "original_Actions_endpoint_requests": 0,
               "native_acceptance": None, "full39_acceptance": None,
               "original_owner_profile": None, "main_publication": False}
