@@ -1,0 +1,3 @@
+# BZero first native cohort
+
+Root497/0 controls close the unchanged cc337 first 和005866 second entry, binding distinct457/623 whole-source/API peers.149 original accepted providers,298 roles,148875280 rawB;6 full types42 callers1 complete predicate.142 Root165 provider rows remain literal;5 additional older source/object/import triples 和 all10 recipes come from the original successful120/121 input, whose documentary status/authority records are preserved in full inputs. Only original120/121 accepted outputs supply the4 published Git routes. All166 archive descriptors, controllerec5, runtime/checker, strict gates 和400-role/176MiB/3GiB ceilings remain unchanged. Source/audit native acceptance is pending; accepted providers are not rebuilt or replayed.
