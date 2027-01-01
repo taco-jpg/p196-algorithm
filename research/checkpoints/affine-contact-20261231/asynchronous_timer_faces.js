@@ -18,7 +18,7 @@ function contactScout(E,data){
  ["selector-high",mk([data.P1,S(9,5,0),data.W1,S(18,5,1),data.W1r,[10],S(9,5,2),[4]])],
  ["selector-low",mk([data.P1,S(9,5,0),data.W1,S(18,5,1),data.W1r,[15],S(9,5,2),[4]])],
  ["neutral",mk([data.NA0,S(9,5,0),data.NB0,S(18,5,1),data.NC0,S(9,5,2),data.ND0])],
- ["recharge-exit",mk([data.A139,S(18,48,0),data.M139,S(0,50,1),data.S139],2,2)]
+ ["recharge-exit",mk([data.A139,S(18,48,0),data.M139,S(0,50,1),data.S139],2,1)]
  ];
  const shape=r=>JSON.stringify([r.center,r.runs.map(([q,l])=>[q,l.slice(1).some(v=>v!==0n)?l.slice(1).map(String):String(l[0])])]);
  const match=(s,t)=>{
