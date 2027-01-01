@@ -1,0 +1,1139 @@
+[
+  {
+    "key": "cap-original-first-hit-interior-block-budget",
+    "module": "P196.CapActualFirstHitInteriorBlockBudget",
+    "namespace": "CapActualFirstHitInteriorBlockBudget",
+    "path": "P196/CapActualFirstHitInteriorBlockBudget.lean",
+    "source": {
+      "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+      "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+      "bytes": 11157
+    },
+    "complete_source": "import P196.CapActualFirstHitFirstFamilyZeroSixthLink\n\n/-!\nAn arbitrary-length interior block constraint on the ORIGINAL growing-low\nincoming word. The outgoing carry word is reflected, including the two\naccepted source-nine port cases. Subtracting nine times that outgoing carry\ngives a symmetric decimal word whose adjacent sums are the exact growing\nemissions. Every contiguous block therefore has an explicit mass budget.\n\nThe original first-hit segment, original first-family entrance, SAME\nzero-sixth record and whole 34-step canonical map are retained. This does\nnot transfer GrowingLow to an earlier time or exclude a selected branch.\n-/\nnamespace CapActualFirstHitInteriorBlockBudget\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\nopen OverflowCarryNormalization DecimalMass\nopen SevenColumnKernel.PalindromeBridge\nopen Actual196OneGrowthFirstHitNine\nopen Actual196SixThirteenFirstFamilyZeroSixth\nopen CapActualFirstHitFirstFamilyZeroSixthLink\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 4000000\n\n/-- The actual outgoing carry selects the zero or nine interpretation of\na source nine. No independent carry word is substituted. -/\ndef carryReduced (q : Nat → Nat) (i : Nat) : Nat :=\n  q i - 9 * carry q (i+1)\n\nprivate theorem carry_reduced_cell\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q) (hi : i<L) :\n    carryReduced q i + 9 * carry q (i+1) = q i ∧\n    carryReduced q i ≤ 9 := by\n  have hq := ha.2.2.1 i hi\n  have hc := carry_bounded q L ha.2.2.1 i (by omega)\n  have he : carry q (i+1) = (q i + carry q i) / 10 := rfl\n  constructor <;> unfold carryReduced <;> omega\n\nprivate theorem growing_low_outgoing_reflection\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i<L) :\n    carry q (i+1) = carry q (L-i) := by\n  have ht := folded_carry_transition q L i hi ha.2.2.2.1\n  by_cases hnine : q i=9\n  · have hp := growing_low_nine_ports q L i ha hlow hi hnine\n    rw [ht.1,ht.2,hp]\n  · have hq := ha.2.2.1 i hi\n    have hl := carry_bounded q L ha.2.2.1 i (by omega)\n    have hr := carry_bounded q L ha.2.2.1 (L-1-i) (by omega)\n    rw [ht.1,ht.2]\n    by_cases hsmall : q i<9 <;> omega\n\nprivate theorem carry_reduced_symmetric\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i<L) :\n    carryReduced q i = carryReduced q (L-1-i) := by\n  have hs := ha.2.2.2.1 i hi\n  have hc := growing_low_outgoing_reflection q L i ha hlow hi\n  have hind : L-1-i+1=L-i := by omega\n  unfold carryReduced\n  rw [← hs,hind,hc]\n\nprivate theorem growing_low_reduced_emission\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i+1<L) :\n    nextColumns q L (i+1) =\n      carryReduced q i + carryReduced q (i+1) := by\n  have hf := column_equation q (i+1)\n  have hb := column_equation q (L-1-i)\n  have hs := ha.2.2.2.1 i (by omega)\n  have hc := growing_low_outgoing_reflection q L i ha hlow (by omega)\n  have hn := growing_low_outgoing_reflection q L (i+1) ha hlow hi\n  have hind : L-1-i+1=L-i := by omega\n  have hnext : L-(i+1)=L-1-i := by omega\n  rw [hnext] at hn\n  rw [hind,← hs,← hc,← hn] at hb\n  have he := folded_emission_overflow q L (i+1) hi hlow.1\n  rw [hnext] at he\n  have hm : L-1-i<L := by omega\n  simp only [extended,hm,if_pos] at he\n  change nextColumns q L (i+1) =\n    output q (i+1) + output q (L-1-i) at he\n  have hri := (carry_reduced_cell q L i ha (by omega)).1\n  have hrn := (carry_reduced_cell q L (i+1) ha hi).1\n  omega\n\nprivate theorem block_mass_identity\n    (q : Nat → Nat) (L a n : Nat) (ha : Admissible L q)\n    (hbound : a+n≤L) :\n    wordSum (fun j => q (a+j)) n =\n      wordSum (fun j => carryReduced q (a+j)) n +\n      9 * wordSum (fun j => carry q (a+j+1)) n := by\n  have he : wordSum (fun j => q (a+j)) n =\n      wordSum (fun j =>\n        carryReduced q (a+j) + 9 * carry q (a+j+1)) n := by\n    apply wordSum_congr\n    intro j hj\n    exact (carry_reduced_cell q L (a+j) ha (by omega)).1.symm\n  rw [he,wordSum_add,wordSum_mul]\n\nprivate theorem adjacent_block_mass\n    (r : Nat → Nat) (L a n : Nat)\n    (hpairs : ∀ i, i+1<L → r i+r (i+1)≤9)\n    (hbound : a+n+1≤L) :\n    2 * wordSum (fun j => r (a+j)) (n+1) ≤\n      9*n + r a + r (a+n) := by\n  revert hbound\n  induction n with\n  | zero =>\n      intro _hbound\n      simp only [wordSum,Nat.add_zero,Nat.zero_add,Nat.mul_zero]\n      omega\n  | succ n ih =>\n      intro hbound\n      have hprev := ih (by omega)\n      have hpair := hpairs (a+n) (by omega)\n      have hindex : a+(n+1)=(a+n)+1 := by omega\n      have hsum :\n          wordSum (fun j => r (a+j)) ((n+1)+1) =\n            wordSum (fun j => r (a+j)) (n+1) + r ((a+n)+1) := by\n        rw [wordSum,hindex]\n      change 2 * wordSum (fun j => r (a+j)) ((n+1)+1) ≤\n        9*(n+1) + r a + r (a+(n+1))\n      rw [hsum,hindex]\n      omega\n\n/-- Every coordinate and every positive-length block of this same word is\ncovered. The mass identity records the carries explicitly; neither source\nnine alternative is discarded. -/\ndef InteriorBlockBudget (q : Nat → Nat) (L : Nat) : Prop :=\n  (∀ i, i<L → carry q (i+1)=carry q (L-i)) ∧\n  (∀ i, i<L →\n    carryReduced q i≤9 ∧ carryReduced q i=carryReduced q (L-1-i)) ∧\n  (∀ i, i+1<L →\n    nextColumns q L (i+1)=carryReduced q i+carryReduced q (i+1) ∧\n    carryReduced q i+carryReduced q (i+1)≤9) ∧\n  (∀ a n, a+n≤L →\n    wordSum (fun j => q (a+j)) n =\n      wordSum (fun j => carryReduced q (a+j)) n +\n      9 * wordSum (fun j => carry q (a+j+1)) n) ∧\n  (∀ a n, a+n+1≤L →\n    2 * wordSum (fun j => carryReduced q (a+j)) (n+1) ≤\n      9*n + carryReduced q a + carryReduced q (a+n)) ∧\n  (∀ a n, a+n+1≤L →\n    2 * wordSum (fun j => q (a+j)) (n+1) ≤\n      18 * wordSum (fun j => carry q (a+j+1)) (n+1) +\n      9*n + carryReduced q a + carryReduced q (a+n))\n\ntheorem growing_low_interior_block_budget\n    (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L := by\n  have hpairs : ∀ i, i+1<L →\n      carryReduced q i+carryReduced q (i+1)≤9 := by\n    intro i hi\n    have hsum := growing_low_reduced_emission q L i ha hlow hi\n    have hsmall := hlow.2 (i+1) (by omega)\n    omega\n  refine ⟨(fun i hi => growing_low_outgoing_reflection q L i ha hlow hi),\n    ?_,?_,(fun a n hb => block_mass_identity q L a n ha hb),?_,?_⟩\n  · intro i hi\n    exact ⟨(carry_reduced_cell q L i ha hi).2,\n      carry_reduced_symmetric q L i ha hlow hi⟩\n  · intro i hi\n    exact ⟨growing_low_reduced_emission q L i ha hlow hi,hpairs i hi⟩\n  · intro a n hbound\n    exact adjacent_block_mass (carryReduced q) L a n hpairs hbound\n  · intro a n hbound\n    have hmass := block_mass_identity q L a (n+1) ha (by omega)\n    have hblock := adjacent_block_mass (carryReduced q) L a n hpairs hbound\n    omega\n\nprivate theorem growing_low_congr_upto\n    (q r : Nat → Nat) (L : Nat)\n    (heq : ∀ i, i<L → q i=r i) (hlow : GrowingLow q L) :\n    GrowingLow r L := by\n  have hc := carry_congr_upto q r L heq L (Nat.le_refl L)\n  have hr : carry r L=1 := hc.symm.trans hlow.1\n  refine ⟨hr,?_⟩\n  intro i hi\n  have hext := extended_congr_upto q r L heq\n  have hout : nextColumns q L i=nextColumns r L i := by\n    simp only [nextColumns,hlow.1,hr,Nat.one_ne_zero,if_false,\n      columnSum,reflected]\n    rw [hext i,hext ((L+1)-1-i)]\n  rw [← hout]\n  exact hlow.2 i hi\n\n/-- The old zero-sixth witness is not replaced. Its exact 34-step symbolic\nimage is the ORIGINAL incoming word, on every coordinate of its true width. -/\ntheorem original_zero_sixth_interior_block_budget\n    (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d)\n    (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1 := by\n  have incoming := segment0.incoming\n  have time1 : tau-1=t+34 := by omega\n  rw [time1,LychrelCertificates.orbit_add,← old.1.2.2.2] at incoming\n  have hd : Canonical (value d L) d L :=\n    ⟨old.1.1,old.1.2.1,old.1.2.2.1,rfl⟩\n  obtain ⟨e,he,hrep⟩ :=\n    iterPairs_representation (value d L) d (columnSum d L) L 34 hd\n      (fun _ _ => rfl)\n  obtain ⟨hwidth,hdigits⟩ := canonical_unique he incoming\n  have hrepW := hrep\n  have hdigitsW := hdigits\n  rw [hwidth] at hrepW hdigitsW\n  have hcolumns : ∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i := by\n    intro i hi\n    rw [← hrepW i hi]\n    simp only [columnSum,reflected]\n    rw [hdigitsW i hi,hdigitsW (W-1-i) (by omega)]\n  have hg := canonical_admissible _ _ _ segment0.incoming\n  have hlow := (first_hit_k1_entry_restrictions tau W F g final segment0).low_output\n  have hcolumns' : ∀ i, i<W →\n      columnSum g W i=(iterPairs (columnSum d L) L 34).2 i :=\n    fun i hi => (hcolumns i hi).symm\n  have hstate := growing_low_interior_block_budget\n    (iterPairs (columnSum d L) L 34).2 W\n    (admissible_congr W (columnSum g W)\n      (iterPairs (columnSum d L) L 34).2 hg hcolumns')\n    (growing_low_congr_upto (columnSum g W)\n      (iterPairs (columnSum d L) L 34).2 W hcolumns' hlow)\n  refine ⟨old,segment0,incoming,hwidth,hcolumns,?_⟩\n  rw [hwidth]\n  exact hstate\n\n/-- Only the original segment is a premise. All old guarded original\nbranches remain in the first conjunct, and the new block budget is pulled\nback only at the SAME time and canonical zero-sixth witness. -/\ntheorem first_hit_same_family_interior_block_budget\n    (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1) := by\n  obtain ⟨p,K,original⟩ :=\n    first_hit_k1_same_first_family_link tau W F g final segment0\n  have hlow := (first_hit_k1_entry_restrictions tau W F g final segment0).low_output\n  refine ⟨p,K,original,growing_low_interior_block_budget\n    (columnSum g W) W (canonical_admissible _ _ _ segment0.incoming) hlow,?_⟩\n  intro t L T d old time0\n  have h := original_zero_sixth_interior_block_budget\n    tau W F t L T g final d segment0 old time0\n  exact h.2.2.2\n\nend CapActualFirstHitInteriorBlockBudget\n\n#print axioms CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget\n",
+    "audit": {
+      "blob": "0aac2529ea876547145026b4b122713f0595cb5d",
+      "sha256": "36c8246ef15b14ac9f7ae0a7ea56373bb2f34932f8c2dd6bbdedbdcf458c6689",
+      "bytes": 2656
+    },
+    "full_literal_audit": "import P196.CapActualFirstHitInteriorBlockBudget\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\nopen OverflowCarryNormalization DecimalMass\nopen Actual196OneGrowthFirstHitNine\nopen Actual196SixThirteenFirstFamilyZeroSixth\nopen CapActualFirstHitFirstFamilyZeroSixthLink\nopen CapActualFirstHitInteriorBlockBudget\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option pp.deepTerms true\nset_option pp.maxSteps 1000000\n\n#check @CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget\nexample (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L :=\n  growing_low_interior_block_budget q L ha hlow\n\n#check @CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget\nexample (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d) (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1 :=\n  original_zero_sixth_interior_block_budget\n    tau W F t L T g final d segment0 old time0\n\n#check @CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget\nexample (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1) :=\n  first_hit_same_family_interior_block_budget tau W F g final segment0\n\n#print CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget\n#print CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget\n#print CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget\n",
+    "imports": [
+      "P196.CapActualFirstHitFirstFamilyZeroSixthLink"
+    ],
+    "declarations": [
+      {
+        "name": "carryReduced",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.carryReduced",
+        "kind": "def",
+        "visibility": "public",
+        "header": "def carryReduced (q : Nat → Nat) (i : Nat) : Nat",
+        "header_pin": {
+          "blob": "62b6b5a589c7553254b34b0ac1b888c0ff8ccbe7",
+          "sha256": "c336a0f866a5471c62b92327d4801844ab31a18e473241d2d01fdb9ec6c2a5cd",
+          "bytes": 50
+        },
+        "complete_text": "def carryReduced (q : Nat → Nat) (i : Nat) : Nat :=\n  q i - 9 * carry q (i+1)",
+        "complete_pin": {
+          "blob": "2a78239e41f4f9ee596b98629960c5a7e71c08fc",
+          "sha256": "eeabd58d01dce2a001eee350825f3d4f6f1d226d245eb6de93fe46db7119bab5",
+          "bytes": 79
+        },
+        "complete_declaration_pin": {
+          "blob": "2a78239e41f4f9ee596b98629960c5a7e71c08fc",
+          "sha256": "eeabd58d01dce2a001eee350825f3d4f6f1d226d245eb6de93fe46db7119bab5",
+          "bytes": 79
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 1226,
+        "end": 1303,
+        "start_utf16": 1226,
+        "end_utf16": 1303,
+        "start_utf8": 1226,
+        "end_utf8": 1305,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "carry_reduced_cell",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.carry_reduced_cell",
+        "kind": "theorem",
+        "visibility": "private",
+        "header": "private theorem carry_reduced_cell\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q) (hi : i<L) :\n    carryReduced q i + 9 * carry q (i+1) = q i ∧\n    carryReduced q i ≤ 9",
+        "header_pin": {
+          "blob": "dd3cc6c35f7f068e40285db37d0c86309883b1a9",
+          "sha256": "024d067b02454501dc3dbdc93346317b2083a85e81405d08f8fcce3734c1e85d",
+          "bytes": 181
+        },
+        "complete_text": "private theorem carry_reduced_cell\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q) (hi : i<L) :\n    carryReduced q i + 9 * carry q (i+1) = q i ∧\n    carryReduced q i ≤ 9 := by\n  have hq := ha.2.2.1 i hi\n  have hc := carry_bounded q L ha.2.2.1 i (by omega)\n  have he : carry q (i+1) = (q i + carry q i) / 10 := rfl\n  constructor <;> unfold carryReduced <;> omega",
+        "complete_pin": {
+          "blob": "a918d5a33a2d4dcf25be7d168c01ee74cf11816d",
+          "sha256": "056c9e9e1bc842798efcd9ef5cf28afad4baf7407761cd3a82de3ce688a2cb98",
+          "bytes": 373
+        },
+        "complete_declaration_pin": {
+          "blob": "a918d5a33a2d4dcf25be7d168c01ee74cf11816d",
+          "sha256": "056c9e9e1bc842798efcd9ef5cf28afad4baf7407761cd3a82de3ce688a2cb98",
+          "bytes": 373
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 1305,
+        "end": 1672,
+        "start_utf16": 1305,
+        "end_utf16": 1672,
+        "start_utf8": 1307,
+        "end_utf8": 1680,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "growing_low_outgoing_reflection",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.growing_low_outgoing_reflection",
+        "kind": "theorem",
+        "visibility": "private",
+        "header": "private theorem growing_low_outgoing_reflection\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i<L) :\n    carry q (i+1) = carry q (L-i)",
+        "header_pin": {
+          "blob": "2e98f167cf06362f888f548e4fea025e896a07ed",
+          "sha256": "9109cdf5d6c02cf35607173f3dc8dba319fc172d570b1494d98ca170d845a547",
+          "bytes": 178
+        },
+        "complete_text": "private theorem growing_low_outgoing_reflection\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i<L) :\n    carry q (i+1) = carry q (L-i) := by\n  have ht := folded_carry_transition q L i hi ha.2.2.2.1\n  by_cases hnine : q i=9\n  · have hp := growing_low_nine_ports q L i ha hlow hi hnine\n    rw [ht.1,ht.2,hp]\n  · have hq := ha.2.2.1 i hi\n    have hl := carry_bounded q L ha.2.2.1 i (by omega)\n    have hr := carry_bounded q L ha.2.2.1 (L-1-i) (by omega)\n    rw [ht.1,ht.2]\n    by_cases hsmall : q i<9 <;> omega",
+        "complete_pin": {
+          "blob": "a9c88ba8b2100ae7ed296ab33fe518a652d4f9f0",
+          "sha256": "154fe04b746f582a2690270280f9cd1dab92755bc17dbd7889449824218b0742",
+          "bytes": 553
+        },
+        "complete_declaration_pin": {
+          "blob": "a9c88ba8b2100ae7ed296ab33fe518a652d4f9f0",
+          "sha256": "154fe04b746f582a2690270280f9cd1dab92755bc17dbd7889449824218b0742",
+          "bytes": 553
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 1674,
+        "end": 2223,
+        "start_utf16": 1674,
+        "end_utf16": 2223,
+        "start_utf8": 1682,
+        "end_utf8": 2235,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "carry_reduced_symmetric",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.carry_reduced_symmetric",
+        "kind": "theorem",
+        "visibility": "private",
+        "header": "private theorem carry_reduced_symmetric\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i<L) :\n    carryReduced q i = carryReduced q (L-1-i)",
+        "header_pin": {
+          "blob": "b3af6f7580a811f70f9530eb958858242fc7641d",
+          "sha256": "ef9b4af94b9779cfc8bfd4bd50c1b57c2abedd7c616394ff2f2243d3b6765046",
+          "bytes": 182
+        },
+        "complete_text": "private theorem carry_reduced_symmetric\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i<L) :\n    carryReduced q i = carryReduced q (L-1-i) := by\n  have hs := ha.2.2.2.1 i hi\n  have hc := growing_low_outgoing_reflection q L i ha hlow hi\n  have hind : L-1-i+1=L-i := by omega\n  unfold carryReduced\n  rw [← hs,hind,hc]",
+        "complete_pin": {
+          "blob": "a12e3362cb285b57a0b85c2df4f85419e8a84575",
+          "sha256": "e955d9cd3a63ab20e133a8ab1fa5df41c71e25c2a914cf1de83f13bcea4c2e40",
+          "bytes": 361
+        },
+        "complete_declaration_pin": {
+          "blob": "a12e3362cb285b57a0b85c2df4f85419e8a84575",
+          "sha256": "e955d9cd3a63ab20e133a8ab1fa5df41c71e25c2a914cf1de83f13bcea4c2e40",
+          "bytes": 361
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 2225,
+        "end": 2582,
+        "start_utf16": 2225,
+        "end_utf16": 2582,
+        "start_utf8": 2237,
+        "end_utf8": 2598,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "growing_low_reduced_emission",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.growing_low_reduced_emission",
+        "kind": "theorem",
+        "visibility": "private",
+        "header": "private theorem growing_low_reduced_emission\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i+1<L) :\n    nextColumns q L (i+1) =\n      carryReduced q i + carryReduced q (i+1)",
+        "header_pin": {
+          "blob": "38d98192b0244f1e5b4e651a5984f9375c771181",
+          "sha256": "9b68b8f504fd6da922f00d792e41462fcdb69b49c35d2e917865ec53fca653f9",
+          "bytes": 217
+        },
+        "complete_text": "private theorem growing_low_reduced_emission\n    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) (hi : i+1<L) :\n    nextColumns q L (i+1) =\n      carryReduced q i + carryReduced q (i+1) := by\n  have hf := column_equation q (i+1)\n  have hb := column_equation q (L-1-i)\n  have hs := ha.2.2.2.1 i (by omega)\n  have hc := growing_low_outgoing_reflection q L i ha hlow (by omega)\n  have hn := growing_low_outgoing_reflection q L (i+1) ha hlow hi\n  have hind : L-1-i+1=L-i := by omega\n  have hnext : L-(i+1)=L-1-i := by omega\n  rw [hnext] at hn\n  rw [hind,← hs,← hc,← hn] at hb\n  have he := folded_emission_overflow q L (i+1) hi hlow.1\n  rw [hnext] at he\n  have hm : L-1-i<L := by omega\n  simp only [extended,hm,if_pos] at he\n  change nextColumns q L (i+1) =\n    output q (i+1) + output q (L-1-i) at he\n  have hri := (carry_reduced_cell q L i ha (by omega)).1\n  have hrn := (carry_reduced_cell q L (i+1) ha hi).1\n  omega",
+        "complete_pin": {
+          "blob": "eb52b4c9d2b01bfb9944edf95e93d560e0721289",
+          "sha256": "cb491901186c3f93e2fe95a5f78d638492255e78e66674c47f7379014577c09e",
+          "bytes": 952
+        },
+        "complete_declaration_pin": {
+          "blob": "eb52b4c9d2b01bfb9944edf95e93d560e0721289",
+          "sha256": "cb491901186c3f93e2fe95a5f78d638492255e78e66674c47f7379014577c09e",
+          "bytes": 952
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 2584,
+        "end": 3528,
+        "start_utf16": 2584,
+        "end_utf16": 3528,
+        "start_utf8": 2600,
+        "end_utf8": 3552,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "block_mass_identity",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.block_mass_identity",
+        "kind": "theorem",
+        "visibility": "private",
+        "header": "private theorem block_mass_identity\n    (q : Nat → Nat) (L a n : Nat) (ha : Admissible L q)\n    (hbound : a+n≤L) :\n    wordSum (fun j => q (a+j)) n =\n      wordSum (fun j => carryReduced q (a+j)) n +\n      9 * wordSum (fun j => carry q (a+j+1)) n",
+        "header_pin": {
+          "blob": "0ee8399b949564ea7409eb6a376393b9fc8f4b3b",
+          "sha256": "054a1a0fc2c687c26285c90876f18408c30b268e860c386f15a2828ec11d90b4",
+          "bytes": 250
+        },
+        "complete_text": "private theorem block_mass_identity\n    (q : Nat → Nat) (L a n : Nat) (ha : Admissible L q)\n    (hbound : a+n≤L) :\n    wordSum (fun j => q (a+j)) n =\n      wordSum (fun j => carryReduced q (a+j)) n +\n      9 * wordSum (fun j => carry q (a+j+1)) n := by\n  have he : wordSum (fun j => q (a+j)) n =\n      wordSum (fun j =>\n        carryReduced q (a+j) + 9 * carry q (a+j+1)) n := by\n    apply wordSum_congr\n    intro j hj\n    exact (carry_reduced_cell q L (a+j) ha (by omega)).1.symm\n  rw [he,wordSum_add,wordSum_mul]",
+        "complete_pin": {
+          "blob": "e933fcaff51bb4d3b91fbf4b01a7e5acee01b356",
+          "sha256": "986401796e48096076f4d6a4da8b7d94f9d15e0709f155324bc7f50b8e7f9c4e",
+          "bytes": 518
+        },
+        "complete_declaration_pin": {
+          "blob": "e933fcaff51bb4d3b91fbf4b01a7e5acee01b356",
+          "sha256": "986401796e48096076f4d6a4da8b7d94f9d15e0709f155324bc7f50b8e7f9c4e",
+          "bytes": 518
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 3530,
+        "end": 4044,
+        "start_utf16": 3530,
+        "end_utf16": 4044,
+        "start_utf8": 3554,
+        "end_utf8": 4072,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "adjacent_block_mass",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.adjacent_block_mass",
+        "kind": "theorem",
+        "visibility": "private",
+        "header": "private theorem adjacent_block_mass\n    (r : Nat → Nat) (L a n : Nat)\n    (hpairs : ∀ i, i+1<L → r i+r (i+1)≤9)\n    (hbound : a+n+1≤L) :\n    2 * wordSum (fun j => r (a+j)) (n+1) ≤\n      9*n + r a + r (a+n)",
+        "header_pin": {
+          "blob": "3903a4fd043e7e8712d5b4508c437d9dc3058c62",
+          "sha256": "b8ba6b3b396af606ee549f0cc1000163d26babcec6ac31561b18d69e49266b17",
+          "bytes": 217
+        },
+        "complete_text": "private theorem adjacent_block_mass\n    (r : Nat → Nat) (L a n : Nat)\n    (hpairs : ∀ i, i+1<L → r i+r (i+1)≤9)\n    (hbound : a+n+1≤L) :\n    2 * wordSum (fun j => r (a+j)) (n+1) ≤\n      9*n + r a + r (a+n) := by\n  revert hbound\n  induction n with\n  | zero =>\n      intro _hbound\n      simp only [wordSum,Nat.add_zero,Nat.zero_add,Nat.mul_zero]\n      omega\n  | succ n ih =>\n      intro hbound\n      have hprev := ih (by omega)\n      have hpair := hpairs (a+n) (by omega)\n      have hindex : a+(n+1)=(a+n)+1 := by omega\n      have hsum :\n          wordSum (fun j => r (a+j)) ((n+1)+1) =\n            wordSum (fun j => r (a+j)) (n+1) + r ((a+n)+1) := by\n        rw [wordSum,hindex]\n      change 2 * wordSum (fun j => r (a+j)) ((n+1)+1) ≤\n        9*(n+1) + r a + r (a+(n+1))\n      rw [hsum,hindex]\n      omega",
+        "complete_pin": {
+          "blob": "6ded3dc6e9c8b8555e5cb985f16fe06936a99f2d",
+          "sha256": "de6e164f44067dccee66464adfcdd6bcb273313d971e204dd8d188fc90b4a58f",
+          "bytes": 818
+        },
+        "complete_declaration_pin": {
+          "blob": "6ded3dc6e9c8b8555e5cb985f16fe06936a99f2d",
+          "sha256": "de6e164f44067dccee66464adfcdd6bcb273313d971e204dd8d188fc90b4a58f",
+          "bytes": 818
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 4046,
+        "end": 4850,
+        "start_utf16": 4046,
+        "end_utf16": 4850,
+        "start_utf8": 4074,
+        "end_utf8": 4892,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "InteriorBlockBudget",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.InteriorBlockBudget",
+        "kind": "def",
+        "visibility": "public",
+        "header": "def InteriorBlockBudget (q : Nat → Nat) (L : Nat) : Prop",
+        "header_pin": {
+          "blob": "8a3a2b049c71d8670b5acb2dcde721c7a3d783f7",
+          "sha256": "c3a721de138a020b43d29bb49ae7b85ecf93e8eed25fa4f439e728254faac11e",
+          "bytes": 58
+        },
+        "complete_text": "def InteriorBlockBudget (q : Nat → Nat) (L : Nat) : Prop :=\n  (∀ i, i<L → carry q (i+1)=carry q (L-i)) ∧\n  (∀ i, i<L →\n    carryReduced q i≤9 ∧ carryReduced q i=carryReduced q (L-1-i)) ∧\n  (∀ i, i+1<L →\n    nextColumns q L (i+1)=carryReduced q i+carryReduced q (i+1) ∧\n    carryReduced q i+carryReduced q (i+1)≤9) ∧\n  (∀ a n, a+n≤L →\n    wordSum (fun j => q (a+j)) n =\n      wordSum (fun j => carryReduced q (a+j)) n +\n      9 * wordSum (fun j => carry q (a+j+1)) n) ∧\n  (∀ a n, a+n+1≤L →\n    2 * wordSum (fun j => carryReduced q (a+j)) (n+1) ≤\n      9*n + carryReduced q a + carryReduced q (a+n)) ∧\n  (∀ a n, a+n+1≤L →\n    2 * wordSum (fun j => q (a+j)) (n+1) ≤\n      18 * wordSum (fun j => carry q (a+j+1)) (n+1) +\n      9*n + carryReduced q a + carryReduced q (a+n))",
+        "complete_pin": {
+          "blob": "8ec06ef75388f64bd092979ca1b77b0a5290b319",
+          "sha256": "b03c9b2ad6d030864cce43a791bcd721ea0b588debc42494d22232f21fb16816",
+          "bytes": 823
+        },
+        "complete_declaration_pin": {
+          "blob": "8ec06ef75388f64bd092979ca1b77b0a5290b319",
+          "sha256": "b03c9b2ad6d030864cce43a791bcd721ea0b588debc42494d22232f21fb16816",
+          "bytes": 823
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 5034,
+        "end": 5803,
+        "start_utf16": 5034,
+        "end_utf16": 5803,
+        "start_utf8": 5076,
+        "end_utf8": 5899,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "growing_low_interior_block_budget",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget",
+        "kind": "theorem",
+        "visibility": "public",
+        "header": "theorem growing_low_interior_block_budget\n    (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L",
+        "header_pin": {
+          "blob": "5fa0edddb385fcd79c5e333d40fc339890d5dd87",
+          "sha256": "c2560e79990aeea60d2517df4bd6dd704b54a04e8f5eaf49a4f8b20bacf46c26",
+          "bytes": 149
+        },
+        "complete_text": "theorem growing_low_interior_block_budget\n    (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L := by\n  have hpairs : ∀ i, i+1<L →\n      carryReduced q i+carryReduced q (i+1)≤9 := by\n    intro i hi\n    have hsum := growing_low_reduced_emission q L i ha hlow hi\n    have hsmall := hlow.2 (i+1) (by omega)\n    omega\n  refine ⟨(fun i hi => growing_low_outgoing_reflection q L i ha hlow hi),\n    ?_,?_,(fun a n hb => block_mass_identity q L a n ha hb),?_,?_⟩\n  · intro i hi\n    exact ⟨(carry_reduced_cell q L i ha hi).2,\n      carry_reduced_symmetric q L i ha hlow hi⟩\n  · intro i hi\n    exact ⟨growing_low_reduced_emission q L i ha hlow hi,hpairs i hi⟩\n  · intro a n hbound\n    exact adjacent_block_mass (carryReduced q) L a n hpairs hbound\n  · intro a n hbound\n    have hmass := block_mass_identity q L a (n+1) ha (by omega)\n    have hblock := adjacent_block_mass (carryReduced q) L a n hpairs hbound\n    omega",
+        "complete_pin": {
+          "blob": "1b8422b1f62d307ae6d85e9ddb14d8fbb020ffe4",
+          "sha256": "f37a3745d1953c0ad8d2f7409e964b081d4f88a359ff2ab92c11547c4af3ff0f",
+          "bytes": 984
+        },
+        "complete_declaration_pin": {
+          "blob": "1b8422b1f62d307ae6d85e9ddb14d8fbb020ffe4",
+          "sha256": "f37a3745d1953c0ad8d2f7409e964b081d4f88a359ff2ab92c11547c4af3ff0f",
+          "bytes": 984
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 5805,
+        "end": 6765,
+        "start_utf16": 5805,
+        "end_utf16": 6765,
+        "start_utf8": 5901,
+        "end_utf8": 6885,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "growing_low_congr_upto",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.growing_low_congr_upto",
+        "kind": "theorem",
+        "visibility": "private",
+        "header": "private theorem growing_low_congr_upto\n    (q r : Nat → Nat) (L : Nat)\n    (heq : ∀ i, i<L → q i=r i) (hlow : GrowingLow q L) :\n    GrowingLow r L",
+        "header_pin": {
+          "blob": "6174973532e8b569c7a6ac47b2021b50a4166225",
+          "sha256": "b4165b6c3917d1abdfcfdb49d94a34454604839e18f4528fcd50ef4816981710",
+          "bytes": 152
+        },
+        "complete_text": "private theorem growing_low_congr_upto\n    (q r : Nat → Nat) (L : Nat)\n    (heq : ∀ i, i<L → q i=r i) (hlow : GrowingLow q L) :\n    GrowingLow r L := by\n  have hc := carry_congr_upto q r L heq L (Nat.le_refl L)\n  have hr : carry r L=1 := hc.symm.trans hlow.1\n  refine ⟨hr,?_⟩\n  intro i hi\n  have hext := extended_congr_upto q r L heq\n  have hout : nextColumns q L i=nextColumns r L i := by\n    simp only [nextColumns,hlow.1,hr,Nat.one_ne_zero,if_false,\n      columnSum,reflected]\n    rw [hext i,hext ((L+1)-1-i)]\n  rw [← hout]\n  exact hlow.2 i hi",
+        "complete_pin": {
+          "blob": "6f4b3aa3c5ab5aafc807700029037797c25cfa59",
+          "sha256": "eb132ebcbe1d70363badd0728f9549b7b90ae35388d8a29531acbe0e0ddc1684",
+          "bytes": 558
+        },
+        "complete_declaration_pin": {
+          "blob": "6f4b3aa3c5ab5aafc807700029037797c25cfa59",
+          "sha256": "eb132ebcbe1d70363badd0728f9549b7b90ae35388d8a29531acbe0e0ddc1684",
+          "bytes": 558
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 6767,
+        "end": 7313,
+        "start_utf16": 6767,
+        "end_utf16": 7313,
+        "start_utf8": 6887,
+        "end_utf8": 7445,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "original_zero_sixth_interior_block_budget",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget",
+        "kind": "theorem",
+        "visibility": "public",
+        "header": "theorem original_zero_sixth_interior_block_budget\n    (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d)\n    (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1",
+        "header_pin": {
+          "blob": "1672550d0ad8dc5688086d485e3fa2c9de97e43b",
+          "sha256": "33efdcdb0f808e68230933031d7b74da6beb06e259976233f62b1bd307f62fe1",
+          "bytes": 573
+        },
+        "complete_text": "theorem original_zero_sixth_interior_block_budget\n    (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d)\n    (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1 := by\n  have incoming := segment0.incoming\n  have time1 : tau-1=t+34 := by omega\n  rw [time1,LychrelCertificates.orbit_add,← old.1.2.2.2] at incoming\n  have hd : Canonical (value d L) d L :=\n    ⟨old.1.1,old.1.2.1,old.1.2.2.1,rfl⟩\n  obtain ⟨e,he,hrep⟩ :=\n    iterPairs_representation (value d L) d (columnSum d L) L 34 hd\n      (fun _ _ => rfl)\n  obtain ⟨hwidth,hdigits⟩ := canonical_unique he incoming\n  have hrepW := hrep\n  have hdigitsW := hdigits\n  rw [hwidth] at hrepW hdigitsW\n  have hcolumns : ∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i := by\n    intro i hi\n    rw [← hrepW i hi]\n    simp only [columnSum,reflected]\n    rw [hdigitsW i hi,hdigitsW (W-1-i) (by omega)]\n  have hg := canonical_admissible _ _ _ segment0.incoming\n  have hlow := (first_hit_k1_entry_restrictions tau W F g final segment0).low_output\n  have hcolumns' : ∀ i, i<W →\n      columnSum g W i=(iterPairs (columnSum d L) L 34).2 i :=\n    fun i hi => (hcolumns i hi).symm\n  have hstate := growing_low_interior_block_budget\n    (iterPairs (columnSum d L) L 34).2 W\n    (admissible_congr W (columnSum g W)\n      (iterPairs (columnSum d L) L 34).2 hg hcolumns')\n    (growing_low_congr_upto (columnSum g W)\n      (iterPairs (columnSum d L) L 34).2 W hcolumns' hlow)\n  refine ⟨old,segment0,incoming,hwidth,hcolumns,?_⟩\n  rw [hwidth]\n  exact hstate",
+        "complete_pin": {
+          "blob": "0c1d5d04c7a6b447d6b75993679559412a3462ff",
+          "sha256": "f6f744984b617fcc5cd6e367b15a17944c6815669d3a0b490ddad50064a0b3fe",
+          "bytes": 1945
+        },
+        "complete_declaration_pin": {
+          "blob": "0c1d5d04c7a6b447d6b75993679559412a3462ff",
+          "sha256": "f6f744984b617fcc5cd6e367b15a17944c6815669d3a0b490ddad50064a0b3fe",
+          "bytes": 1945
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 7469,
+        "end": 9370,
+        "start_utf16": 7469,
+        "end_utf16": 9370,
+        "start_utf8": 7601,
+        "end_utf8": 9546,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      },
+      {
+        "name": "first_hit_same_family_interior_block_budget",
+        "qualified_name": "CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget",
+        "kind": "theorem",
+        "visibility": "public",
+        "header": "theorem first_hit_same_family_interior_block_budget\n    (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1)",
+        "header_pin": {
+          "blob": "b8d7b69ea7bd3ce45379f0224ed05408e3c5e045",
+          "sha256": "dcb60f68465dd35998c44a6e72dadc6d2961a78fbd748b6ca341425310b996fb",
+          "bytes": 616
+        },
+        "complete_text": "theorem first_hit_same_family_interior_block_budget\n    (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1) := by\n  obtain ⟨p,K,original⟩ :=\n    first_hit_k1_same_first_family_link tau W F g final segment0\n  have hlow := (first_hit_k1_entry_restrictions tau W F g final segment0).low_output\n  refine ⟨p,K,original,growing_low_interior_block_budget\n    (columnSum g W) W (canonical_admissible _ _ _ segment0.incoming) hlow,?_⟩\n  intro t L T d old time0\n  have h := original_zero_sixth_interior_block_budget\n    tau W F t L T g final d segment0 old time0\n  exact h.2.2.2",
+        "complete_pin": {
+          "blob": "1f2a3b2ff7972b60256220f5b7b6de8346b9016b",
+          "sha256": "956675e44f5fd37fa7b5b037c77257d1587c1ff28872d789ffb4edbf6b0a45a6",
+          "bytes": 1085
+        },
+        "complete_declaration_pin": {
+          "blob": "1f2a3b2ff7972b60256220f5b7b6de8346b9016b",
+          "sha256": "956675e44f5fd37fa7b5b037c77257d1587c1ff28872d789ffb4edbf6b0a45a6",
+          "bytes": 1085
+        },
+        "defining_source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "start": 9579,
+        "end": 10632,
+        "start_utf16": 9579,
+        "end_utf16": 10632,
+        "start_utf8": 9755,
+        "end_utf8": 10840,
+        "offset_unit": "UTF16_CODE_UNITS_WITH_UTF8_SPANS",
+        "module": "P196.CapActualFirstHitInteriorBlockBudget"
+      }
+    ],
+    "endpoints": [
+      "CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget",
+      "CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget",
+      "CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget"
+    ],
+    "ordered_public_endpoints": [
+      "CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget",
+      "CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget",
+      "CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget"
+    ],
+    "ordered_audit_endpoints": [
+      "CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget",
+      "CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget",
+      "CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget"
+    ],
+    "ordered_endpoint_headers": [
+      {
+        "endpoint": "CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget",
+        "header": "theorem growing_low_interior_block_budget\n    (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L",
+        "header_pin": {
+          "blob": "5fa0edddb385fcd79c5e333d40fc339890d5dd87",
+          "sha256": "c2560e79990aeea60d2517df4bd6dd704b54a04e8f5eaf49a4f8b20bacf46c26",
+          "bytes": 149
+        }
+      },
+      {
+        "endpoint": "CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget",
+        "header": "theorem original_zero_sixth_interior_block_budget\n    (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d)\n    (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1",
+        "header_pin": {
+          "blob": "1672550d0ad8dc5688086d485e3fa2c9de97e43b",
+          "sha256": "33efdcdb0f808e68230933031d7b74da6beb06e259976233f62b1bd307f62fe1",
+          "bytes": 573
+        }
+      },
+      {
+        "endpoint": "CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget",
+        "header": "theorem first_hit_same_family_interior_block_budget\n    (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1)",
+        "header_pin": {
+          "blob": "b8d7b69ea7bd3ce45379f0224ed05408e3c5e045",
+          "sha256": "dcb60f68465dd35998c44a6e72dadc6d2961a78fbd748b6ca341425310b996fb",
+          "bytes": 616
+        }
+      }
+    ],
+    "literal_type_audit": {
+      "blob": "0aac2529ea876547145026b4b122713f0595cb5d",
+      "sha256": "36c8246ef15b14ac9f7ae0a7ea56373bb2f34932f8c2dd6bbdedbdcf458c6689",
+      "bytes": 2656
+    },
+    "literal_imported_audit": {
+      "source": {
+        "blob": "0aac2529ea876547145026b4b122713f0595cb5d",
+        "sha256": "36c8246ef15b14ac9f7ae0a7ea56373bb2f34932f8c2dd6bbdedbdcf458c6689",
+        "bytes": 2656
+      },
+      "complete_source": "import P196.CapActualFirstHitInteriorBlockBudget\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\nopen OverflowCarryNormalization DecimalMass\nopen Actual196OneGrowthFirstHitNine\nopen Actual196SixThirteenFirstFamilyZeroSixth\nopen CapActualFirstHitFirstFamilyZeroSixthLink\nopen CapActualFirstHitInteriorBlockBudget\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option pp.deepTerms true\nset_option pp.maxSteps 1000000\n\n#check @CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget\nexample (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L :=\n  growing_low_interior_block_budget q L ha hlow\n\n#check @CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget\nexample (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d) (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1 :=\n  original_zero_sixth_interior_block_budget\n    tau W F t L T g final d segment0 old time0\n\n#check @CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget\nexample (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1) :=\n  first_hit_same_family_interior_block_budget tau W F g final segment0\n\n#print CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget\n#print CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget\n#print CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget\n#print axioms CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget\n",
+      "mode": "FULL_IMPORTED_LITERAL_TYPE_AND_AXIOM_AUDIT"
+    },
+    "literal_assertions": [
+      {
+        "endpoint": "CapActualFirstHitInteriorBlockBudget.growing_low_interior_block_budget",
+        "complete_text": "example (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L :=\n  growing_low_interior_block_budget q L ha hlow",
+        "complete_pin": {
+          "blob": "a6b627cd393cba4bf6abf182fe6acb8b1e42f66f",
+          "sha256": "3d3babf42bd0aee5e950b485a00109a0b876d8cdb8f6915e14515e9acd84cd59",
+          "bytes": 162
+        },
+        "literal_type_header": "example (q : Nat → Nat) (L : Nat) (ha : Admissible L q)\n    (hlow : GrowingLow q L) : InteriorBlockBudget q L",
+        "header_pin": {
+          "blob": "bd64a5aa8a1e637fffbcc7c6ba9949b7854bec2f",
+          "sha256": "e3ddd0f70a42d82217a2fa1b5d914b255a783fe665a68273bb645dc436eef54c",
+          "bytes": 111
+        },
+        "application": "growing_low_interior_block_budget q L ha hlow",
+        "start_utf16": 528,
+        "end_utf16": 688,
+        "start_utf8": 528,
+        "end_utf8": 690
+      },
+      {
+        "endpoint": "CapActualFirstHitInteriorBlockBudget.original_zero_sixth_interior_block_budget",
+        "complete_text": "example (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d) (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1 :=\n  original_zero_sixth_interior_block_budget\n    tau W F t L T g final d segment0 old time0",
+        "complete_pin": {
+          "blob": "1fb46a8285454b7e01d2fbe1578f97e0f6e12137",
+          "sha256": "9e8eef6314c91ac3447991b07bd82c6fb9644556de77272f118181aa6ff4af26",
+          "bytes": 617
+        },
+        "literal_type_header": "example (tau W F t L T : Nat) (g final d : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final)\n    (old : ZeroSixthGrowingHistory t L T d) (time0 : t+35=tau) :\n    ZeroSixthGrowingHistory t L T d ∧\n    FirstHitSegment tau W F g final ∧\n    Canonical (orbit (value d L) 34) g W ∧\n    (iterPairs (columnSum d L) L 34).1=W ∧\n    (∀ i, i<W →\n      (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n    InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n      (iterPairs (columnSum d L) L 34).1",
+        "header_pin": {
+          "blob": "8f1d8521f5f82792a1cf8eaf7a00e860de98f144",
+          "sha256": "1a8a1c451eea93115baabf49a662da23d6412d448e86c87fecacb35214de6c4b",
+          "bytes": 523
+        },
+        "application": "original_zero_sixth_interior_block_budget\n    tau W F t L T g final d segment0 old time0",
+        "start_utf16": 777,
+        "end_utf16": 1378,
+        "start_utf8": 779,
+        "end_utf8": 1396
+      },
+      {
+        "endpoint": "CapActualFirstHitInteriorBlockBudget.first_hit_same_family_interior_block_budget",
+        "complete_text": "example (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1) :=\n  first_hit_same_family_interior_block_budget tau W F g final segment0",
+        "complete_pin": {
+          "blob": "c39fa3be4581f32d76966a7090960d4a7d20d22f",
+          "sha256": "753184eed9cfd8044dd2514abd3820061bd7adaa72aa5d064bda97fefd4ce863",
+          "bytes": 642
+        },
+        "literal_type_header": "example (tau W F : Nat) (g final : Nat → Nat)\n    (segment0 : FirstHitSegment tau W F g final) :\n    ∃ p K,\n      FirstHitSameFirstFamilyLink tau W F K g final p ∧\n      InteriorBlockBudget (columnSum g W) W ∧\n      (∀ (t L T : Nat) (d : Nat → Nat),\n        ZeroSixthGrowingHistory t L T d → t+35=tau →\n        (iterPairs (columnSum d L) L 34).1=W ∧\n        (∀ i, i<W →\n          (iterPairs (columnSum d L) L 34).2 i=columnSum g W i) ∧\n        InteriorBlockBudget (iterPairs (columnSum d L) L 34).2\n          (iterPairs (columnSum d L) L 34).1)",
+        "header_pin": {
+          "blob": "9134fca58e03b4ec8d5940d7faf748668d7acacb",
+          "sha256": "1a19fa1044275eb65c0beec481ac4ecaf32db009a0e98617786e6f51fccfa6e9",
+          "bytes": 568
+        },
+        "application": "first_hit_same_family_interior_block_budget tau W F g final segment0",
+        "start_utf16": 1469,
+        "end_utf16": 2087,
+        "start_utf8": 1487,
+        "end_utf8": 2129
+      }
+    ],
+    "options": {
+      "autoImplicit": false,
+      "Elab.async": false,
+      "maxRecDepth": 20000,
+      "maxHeartbeats": 4000000
+    },
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "native_status": "UNENTERED",
+    "current_source_invocations": 0,
+    "current_source_native_entries": 0,
+    "current_operation_native_entries": 0,
+    "prior_source_invocation_count": 0,
+    "expected_object": null,
+    "source_author": "cap_analysis",
+    "native_owner": "root",
+    "source_api_contract": {
+      "blob": "62aef7618c7faf12011402ae478129a7be8512d2",
+      "sha256": "d4ad17825617c41a5d8f74d1f9bac318a6e9c17b87de80fd700862eb4de6311d",
+      "bytes": 2009503
+    },
+    "author_static_report": {
+      "blob": "0bba5498846bed94343e912cb42e2e184fb2a69c",
+      "sha256": "08cd9b1ac38bb5191543d50e28d9eb11f6d9e01350611e80dd518a20ea5a4a47",
+      "bytes": 505608
+    },
+    "author_scope_dispositions": {
+      "blob": "c0186ab0674683b0ca14912ae74b859581d80e1d",
+      "sha256": "cd08930a6099bd8cb2b995ed41c0d840d1869b726e6a1bf93d7931efa3370c8e",
+      "bytes": 3835
+    },
+    "independent_source_peer": {
+      "blob": "dbe6c7252dbab76c6fcb59c228c61ccc2a042402",
+      "sha256": "683e3f7456199d0feb655bdf329f6b1f3447cd5b2c77c821569f0a0ff48a51eb",
+      "bytes": 337166
+    },
+    "source_peer_status": "CLOSED_INDEPENDENT_FULL_SOURCE_API_REVIEW_NATIVE_PENDING",
+    "entry_hold": "Source/API qualification closed; Root must perform the unchanged first-entry strict Lean4.19, default same-object checker, complete imported type/axiom gates before admission.",
+    "entry_gate": {
+      "status": "SOURCE_PEER_CLOSED_ROOT_FIRST_ENTRY_PENDING",
+      "source_invocations": 0,
+      "strict_lean_required": true,
+      "default_lean4checker_required": true,
+      "complete_imported_type_and_axiom_audit_required": true,
+      "root_only_native": true
+    },
+    "accepted_basis": {
+      "blob": "d175c2b41b7c46ec1d78b35adbedabf6bea35a1f",
+      "sha256": "7006d62f8a88da1c5f805f0c9e75e0338589e327aff87d19d54e7a54a2338c2e",
+      "bytes": 2692356
+    },
+    "accepted_ledger": null,
+    "accepted_provider_manifest": {
+      "blob": "cecccb190462ebbb56d3cd3b0113e4fdf4f1136a",
+      "sha256": "acae9a62f1e701aaaf1cd52fc1107fb39b257ade0d4d885dd563c6cb773039e7",
+      "bytes": 1503358
+    },
+    "accepted_parent_modules": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Agent104P620Witness.PalindromeBridge",
+      "P196.Actual196OneGrowthFirstHitNine",
+      "P196.Actual196OneGrowthFirstHitWord",
+      "P196.Actual196OneGrowthFirstHitPreimage",
+      "P196.Actual196OneGrowthFirstHitGrowingZero",
+      "P196.Actual196OneGrowthFirstHitGrowingNineProfiles",
+      "P196.Actual196OneGrowthFirstHitGrowingWindows",
+      "P196.Actual196OneGrowthFirstHitNineEighteen",
+      "P196.Actual196OneGrowthFirstHitEighteenNongrowing",
+      "P196.Actual196OneGrowthFirstHitNineNinePredecessors",
+      "P196.Actual196OneGrowthFirstHitNineZeroExclusion",
+      "P196.Actual196OneGrowthFirstHitSeventeenRestriction",
+      "P196.Agent104P620Witness.PrefixCertificate",
+      "P196.Agent104P620Witness.PrefixInverse",
+      "P196.Agent104P620Witness.LongRowsBase",
+      "P196.Agent104P620Witness.FastInverse",
+      "P196.Agent104P620Witness.FastRowsBase",
+      "P196.Agent117P2641.Agent124FastPred",
+      "P196.Direct196Overflow.ZeroGapA",
+      "P196.Direct196Overflow.ZeroGapB",
+      "P196.Agent104P620Witness.ActualPrefix",
+      "P196.Direct196Overflow.ZeroGapBActual",
+      "P196.Direct196Overflow.ZeroGapAActual",
+      "P196.Agent104P620Witness.ShortBoundary",
+      "P196.Agent104P620Witness.Agent124PrefixK",
+      "P196.Direct196Overflow.ZeroGapBWhole",
+      "P196.Direct196Overflow.ZeroGapAWhole",
+      "P196.Direct196Overflow.ZeroGapAImageWidth",
+      "P196.Agent117P2641.Agent124PrefixR",
+      "P196.Agent117P2641.Agent124CodeCert",
+      "P196.Agent124ForwardInvariant.A124W3Data000",
+      "P196.Agent124ForwardInvariant.A124W3Data001",
+      "P196.Agent124ForwardInvariant.A124W3Tree",
+      "P196.Agent117P2641.Agent124LeadOne",
+      "P196.Agent117P2641.Agent124PrefixL",
+      "P196.Agent124ForwardInvariant.Agent124Forward",
+      "P196.Agent124ForwardInvariant.A124W3Fwd000",
+      "P196.Agent124ForwardInvariant.A124W3Fwd001",
+      "P196.Agent124ForwardInvariant.A124W3Fwd002",
+      "P196.Agent124ForwardInvariant.A124W3Fwd003",
+      "P196.Agent124ForwardInvariant.A124W3Branch",
+      "P196.Agent124ForwardInvariant.A124W3Final",
+      "P196.Direct196Overflow.ForwardPrefix",
+      "P196.Direct196Overflow.Prefix11011",
+      "P196.Direct196Overflow.Prefix1011Fifth",
+      "P196.Direct196Overflow.Boundary",
+      "P196.Direct196Overflow.Prefix10101SixthData",
+      "P196.Direct196Overflow.Prefix10101SixthRows0",
+      "P196.Direct196Overflow.Prefix10101SixthRows1",
+      "P196.Direct196Overflow.Prefix10101SixthRows2",
+      "P196.Direct196Overflow.Prefix10101SixthRows3",
+      "P196.Direct196Overflow.Prefix10101SixthShort",
+      "P196.Direct196Overflow.Prefix10101Sixth",
+      "P196.Direct196Overflow.Prefix1100Sixth",
+      "P196.Direct196Overflow.DigitBoundary",
+      "P196.Direct196Overflow.SixthBoundary",
+      "P196.Direct196Overflow.Prefix101001SeventhData",
+      "P196.Direct196Overflow.Prefix101001SeventhRows0",
+      "P196.Direct196Overflow.Prefix101001SeventhRows1",
+      "P196.Direct196Overflow.Prefix101001SeventhRows2",
+      "P196.Direct196Overflow.Prefix101001SeventhRows3",
+      "P196.Direct196Overflow.Prefix101001SeventhRows4",
+      "P196.Direct196Overflow.Prefix101001SeventhRows5",
+      "P196.Direct196Overflow.Prefix101001SeventhRows6",
+      "P196.Direct196Overflow.Prefix101001SeventhRows7",
+      "P196.Direct196Overflow.Prefix101001SeventhRows8",
+      "P196.Direct196Overflow.Prefix101001SeventhRows9",
+      "P196.Direct196Overflow.Prefix101001SeventhRows10",
+      "P196.Direct196Overflow.Prefix101001SeventhRows11",
+      "P196.Direct196Overflow.Prefix101001SeventhRows12",
+      "P196.Direct196Overflow.Prefix101001SeventhRows13",
+      "P196.Direct196Overflow.Prefix101001SeventhRows14",
+      "P196.Direct196Overflow.Prefix101001SeventhRows15",
+      "P196.Direct196Overflow.Prefix101001SeventhShortBase",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+      "P196.Direct196Overflow.Prefix101001SeventhShortSlices9",
+      "P196.Direct196Overflow.Prefix101001SeventhShort",
+      "P196.Direct196Overflow.Prefix101001Seventh",
+      "P196.Direct196Overflow.SeventhBoundary",
+      "P196.Direct196Overflow.ZeroGapCoverage",
+      "P196.Direct196Overflow.ZeroGap196",
+      "P196.Direct196Overflow.ZeroGapBImageWidth",
+      "P196.Direct196Overflow.ZeroGap196Strong",
+      "P196.Direct196Overflow.ZeroGapASecond",
+      "P196.Direct196Overflow.ZeroGapASecondActual",
+      "P196.Actual196BSecondNongrowingElevenAncestryCore",
+      "P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+      "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+      "P196.Actual196BSecondNongrowingRootOneLowReturnObstruction",
+      "P196.Actual196BSecondNongrowingRootOneThreeStepMode",
+      "P196.Actual196BSecondNongrowingRootOneLowFourStepMode",
+      "P196.Actual196BSecondNongrowingRootOneLowFourthRowShape",
+      "P196.Actual196BSecondNongrowingRootOneLowZeroFifthRow",
+      "P196.Actual196BSecondNongrowingRootOneLowFifthContinuation",
+      "P196.Actual196BSecondNongrowingRootOneLowFifthFirstPort",
+      "P196.Actual196FourteenSourceNineReturnSlice01",
+      "P196.Actual196FourteenSourceNineReturnSlice02",
+      "P196.Actual196FourteenSourceNineReturnSlice03",
+      "P196.Actual196FourteenSourceNineReturnSlice04",
+      "P196.Actual196OneGrowthFirstHitSeventeenHighModes",
+      "P196.Actual196OneGrowthFirstHitSeventeenBoundary",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowFourths",
+      "P196.Actual196OneGrowthFirstHitSeventeenHighFirstPort",
+      "P196.Actual196FourteenSourceNineReturnSlice05",
+      "P196.Actual196FourteenSourceNineReturnSlice06",
+      "P196.Actual196OneGrowthFirstHitSeventeenHighNongrowingExclusion",
+      "P196.Actual196OneGrowthFirstHitSeventeenWordCoupling",
+      "P196.Actual196FourteenSourceEighteenBranch",
+      "P196.Actual196FourteenSourceEighteenModes",
+      "P196.Actual196FourteenSourceEighteenRestriction",
+      "P196.Actual196FourteenSourceEighteenZeroRestriction",
+      "P196.Actual196FourteenSourceNineReturnSlice07",
+      "P196.Actual196FourteenSourceNineReturnSlice08",
+      "P196.Actual196FourteenSourceEighteenZeroReturnStructure",
+      "P196.Actual196FourteenSourceEighteenZeroReturnSourceForms",
+      "P196.Actual196FourteenSourceEighteenZeroReturnObstructions",
+      "P196.Actual196FourteenSourceEighteenZeroReturn",
+      "P196.Actual196TwoFourteenOuterAncestry",
+      "P196.Actual196TwoFourteenOuterFirstRows",
+      "P196.Actual196TwoFourteenOuterMiddleRows",
+      "P196.Actual196TwoFourteenOuterGrowingRows",
+      "P196.Actual196TwoFourteenOuterLastRows",
+      "P196.Actual196FourteenSourceEighteenOneNongrowing",
+      "P196.Actual196FourteenSourceEighteenNongrowingReturn",
+      "P196.Actual196TwoFourteenEighteenDescent",
+      "P196.Actual196TwoFourteenOuterDescent",
+      "P196.Actual196TwoFourteenOuterResiduals",
+      "P196.Actual196TwoFourteenPZeroPrehistory",
+      "P196.Actual196TwoFourteenPZeroAOneObstruction",
+      "P196.Actual196TwoFourteenPZeroAOneGrowing",
+      "P196.Actual196TwoFourteenPZeroAOneNext",
+      "P196.Actual196FourteenSourceEighteenOneGrowing",
+      "P196.Actual196FourteenSourceEighteenOneGrowingContinuation",
+      "P196.Actual196TwoFourteenPZeroAOneNextBit",
+      "P196.Actual196TwoFourteenPZeroAOneCorrelation",
+      "P196.Actual196TwoFourteenPZeroAOneCorrelatedAncestry",
+      "P196.Actual196TwoFourteenPZeroAOneElevenNine",
+      "P196.Actual196TwoFourteenPZeroAOneFiveNineEleven",
+      "P196.Actual196TwoFourteenPZeroAOneSixteenNine",
+      "P196.Actual196TwoFourteenPZeroAOneTenNineOne",
+      "P196.Actual196TwoFourteenPZeroAOneNineNineEleven",
+      "P196.Actual196TwoFourteenPZeroAOneFiveFiveThree",
+      "P196.Actual196BandP1EscapeRestriction",
+      "P196.Actual196BandP1SurvivorIncoming",
+      "P196.Actual196BandP1TerminalHistories",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowTerminalOne",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowTerminalTwo",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowFixedGrowing",
+      "P196.Actual196TwoFourteenOuterOneZeroFiveFamilyThreeFourElevenBalances",
+      "P196.Actual196TwoFourteenOuterBoundary",
+      "P196.Actual196FourteenSourceEighteenTerminalReturn",
+      "P196.Actual196TwoFourteenOuterBoundaryDescent",
+      "P196.Actual196TwoFourteenOuterOneZeroCorrelation",
+      "P196.Actual196TwoFourteenOuterOneZeroFiveFamilyThreeFourElevenObstruction",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowLargeObstruction",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowGrowingRestriction",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowSmallObstructions",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowLargeHistory",
+      "P196.Actual196TwoFourteenPZeroAOneSixFiveNine",
+      "P196.Actual196TwoFourteenPZeroAOneFiveTwoTenNine",
+      "P196.Actual196TwoFourteenPZeroAOneFiveTwelveRestriction",
+      "P196.Actual196TwoFourteenPZeroAOneFiveTwelveZeroRestriction",
+      "P196.Actual196TwoFourteenPZeroAOneTenFourteenZero",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowNineRefinement",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2GrowingExclusion",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2NongrowingFifths",
+      "P196.Actual196C2NongrowingFiveColumnObstruction",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2SourceRestriction",
+      "P196.Actual196C2NongrowingSixColumnObstruction",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2SixthRestriction",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroIncoming",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroSixths",
+      "P196.GrowingZeroReverseNineTailObstruction",
+      "P196.Actual196C2BOneGrowingRestriction",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneIncoming",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2OuterBit",
+      "P196.Actual196C2NineFourteenNineRestriction",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroEarlier",
+      "P196.Actual196C2TwoEightFourteenGrowing",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroGrowing",
+      "P196.Actual196C2BOneFifthCoupling",
+      "P196.Actual196C2BOneSixthCoupling",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneAcceptedMaps",
+      "P196.Direct196Nongrowth.GrowingZeroLowNineTail",
+      "P196.Actual196C2BOneGrowingEarlier",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneEarlierMaps",
+      "P196.Actual196C2BOneJZeroFirstGrowingEighthScalar",
+      "P196.Actual196C2BOneJZeroFirstGrowingEighthCoupling",
+      "P196.Actual196C2BOneJZeroFirstGrowingNinePortScalar",
+      "P196.Actual196C2BOneJZeroFirstGrowingNinePort",
+      "P196.Actual196C2BOneJZeroFirstGrowingPositivePorts",
+      "P196.Actual196C2BOneJZeroPositiveBoundaryScalar",
+      "P196.Actual196C2BOneJZeroPositiveBoundaryCoupling",
+      "P196.Actual196C2BOneJZeroCaseOneGrowingHistory",
+      "P196.Actual196C2BOneJZeroFirstGrowingEighthActual",
+      "P196.Actual196C2BOneJZeroPositiveActualBoundary",
+      "P196.Actual196C2BOneJZeroPositiveEarlierActual",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneActualSuccessor",
+      "P196.Actual196C2BOneEarlierFifthSuccessorScalar",
+      "P196.Actual196C2BOneEarlierFifthTerminalLift",
+      "P196.Actual196C2BOneJZeroEarlierActualSixth",
+      "P196.Actual196TenThreeFourZeroFifthRestriction",
+      "P196.Actual196C2BOneTerminalIncomingCore",
+      "P196.Actual196SourceNineE8HighFourthCertificate",
+      "P196.Actual196C2BOneJZeroFirstZeroCertificateChunk00",
+      "P196.Actual196C2BOneJZeroFirstZeroCertificateChunk01",
+      "P196.Actual196C2BOneJZeroFirstZeroCertificateChunk02",
+      "P196.Actual196C2BOneJZeroFirstZeroCertificateChunk03",
+      "P196.Actual196C2BOneJZeroFirstZeroCertificateChunk04",
+      "P196.Actual196C2BOneJZeroFirstZeroCertificate",
+      "P196.Actual196SourceNineE8HighFourthObstruction",
+      "P196.Actual196C2BOneJZeroFirstZeroRestriction",
+      "P196.Actual196TenThreeFourZeroHighSixthGrowingHistory",
+      "P196.Actual196C2BOneTerminalZeroIncoming",
+      "P196.Actual196C2BOneOriginalTerminalIncoming",
+      "P196.Actual196NineThirteenZeroObstruction",
+      "P196.Actual196TenThreeFourZeroHighSixthNonzero",
+      "P196.Actual196NineThirteenNineIncoming",
+      "P196.Actual196TenThreeFourZeroHighSixthIncoming",
+      "P196.Actual196FourSixteenFourteenLowFourthHighSixth",
+      "P196.Actual196NineThirteenNineHighBit",
+      "P196.Actual196TenThreeFourZeroHighSixthHighBit",
+      "P196.Actual196FourSixteenFourteenNineHighSixthEarlier",
+      "P196.Actual196NineThirteenNineHighSixthEarlier",
+      "P196.Actual196TenThreeFourZeroHighSixthEarlier",
+      "P196.Actual196ElevenSixOneHighSixthBits",
+      "P196.Actual196FiveSeventeenNineEightEarlier",
+      "P196.Actual196OneNineEightSevenGrowingRestriction",
+      "P196.Actual196OneNineEightSevenFifthObstruction",
+      "P196.Actual196ElevenSixOneHighSixthObstruction",
+      "P196.Actual196NineThirteenNineSixthZero",
+      "P196.Actual196C2BOneOriginalTerminalSixthZero",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneSixthZero",
+      "P196.Actual196OneNineEightEightGrowingRestriction",
+      "P196.Actual196OneNineEightSmallFifthObstructions",
+      "P196.Actual196FiveThirteenZeroObstruction",
+      "P196.Actual196OneNineEightSevenLargeFifthObstruction",
+      "P196.Actual196ElevenSixOneThreeObstruction",
+      "P196.Actual196ElevenSixOneLowFourthObstruction",
+      "P196.Actual196OneFourThreeLargeFourthObstruction",
+      "P196.Actual196NineThirteenNineZeroSixthEarlier",
+      "P196.Actual196NineThirteenNineZeroSixthSurvivor",
+      "P196.Actual196TwoEightSevenTwoThreeElevenObstruction",
+      "P196.Actual196NineThirteenNineZeroSixthGrowing",
+      "P196.Actual196NineThirteenNineZeroSixthGrowingAttachment",
+      "P196.Actual196C2BOneOriginalTerminalSixthGrowing",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneSixthGrowing",
+      "P196.Actual196EighteenFourThirteenSecondBit",
+      "P196.Actual196EighteenFourThirteenGrowingRefinement",
+      "P196.Actual196NineThirteenNineGrowingSecondBitHistory",
+      "P196.Actual196NineThirteenNineGrowingSecondBitAttachment",
+      "P196.Actual196C2BOneOriginalTerminalGrowingSecondBit",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneGrowingSecondBit",
+      "P196.Actual196EighteenFourFiveFourObstruction",
+      "P196.Actual196EighteenThirteenFiveForcedReturn",
+      "P196.Actual196NineThirteenNineGrowingHighReturnHistory",
+      "P196.Actual196NineThirteenNineGrowingHighReturnAttachment",
+      "P196.Actual196C2BOneOriginalTerminalGrowingHighReturn",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneGrowingHighReturn",
+      "P196.Actual196C2BOneGrowingHighReturnActualFrame",
+      "P196.Actual196C2BOneOriginalTerminalActualHighReturn",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneActualHighReturn",
+      "P196.Actual196C2BOneGrowingHighReturnOriginalSuccessor",
+      "P196.Actual196C2BOneOriginalTerminalHighReturnSuccessor",
+      "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHighReturnSuccessor",
+      "P196.Actual196TwelveTwelveLowFifthRestriction",
+      "P196.Actual196SixThirteenFourSevenObstruction",
+      "P196.Actual196OneGrowthFirstHitSeventeenLowFixedObstructions",
+      "P196.Actual196NineOneThirteenTwelveFourSixObstruction",
+      "P196.Actual196SixThirteenNineSevenRefinement",
+      "P196.Actual196SixThirteenNineSevenModeGuards",
+      "P196.Actual196SixThirteenNineSevenLowFifthGrowingObstruction",
+      "P196.Actual196SixThirteenNineSevenSelectedSeventh",
+      "P196.Actual196FirstGrowingFifteenSelectedSeventhAncestor",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFivePortsScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeSevenScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeEightScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeEightTwelveIncomingScalar",
+      "P196.Actual196FirstGrowingFifteenEThreePortsScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeEightFollowingScalar",
+      "P196.Actual196FirstGrowingFifteenRemainingScalar",
+      "P196.Actual196TenTwoFourCommonGrowingSourceFrame",
+      "P196.Actual196FirstGrowingFifteenTwoMapCoupling",
+      "P196.Actual196FirstGrowingFifteenETwoBackwardScalar",
+      "P196.Actual196FirstGrowingFifteenETwoGrowingScalar",
+      "P196.Actual196FirstGrowingFifteenETwoCoupling",
+      "P196.Actual196FirstGrowingFifteenRemainingCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreePortsCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeSevenCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeEightCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeNinthScalar",
+      "P196.Actual196CommonSourceHeadEighteenGrowingFrame",
+      "P196.Actual196FirstGrowingFifteenHeadEighteenNextPorts",
+      "P196.Actual196FirstGrowingFifteenEThreeNinthCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeEightFollowingCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeEightTwelveIncomingCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFivePortsCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeEightSuccessor",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveNextPositive",
+      "P196.Actual196FirstGrowingFifteenEThreeEightNineExclusionScalar",
+      "P196.Actual196FirstGrowingFifteenEThreeEightNineExclusionCoupling",
+      "P196.Actual196FirstGrowingFifteenEThreeEightFollowingSuccessor",
+      "P196.Actual196FirstGrowingFifteenRemainingActual",
+      "P196.Actual196OneThreeSixEightThirteenSeventeenIncoming",
+      "P196.Actual196TenElevenFourThirteenObstruction",
+      "P196.Actual196TenTwoThirteenSixCertificate",
+      "P196.Actual196TenTwoThirteenSixObstruction",
+      "P196.Actual196TenTwoFourUpperFifthCertificate",
+      "P196.Actual196TenTwoFourUpperFifthObstruction",
+      "P196.Actual196OneThreeSixEightThirteenSeventeenUniqueIncoming",
+      "P196.Actual196TenTwoFourCommonNongrowingCertificate",
+      "P196.Actual196TenTwoFourCommonGrowingPredecessor",
+      "P196.Actual196FirstGrowingFifteenIncomingHistory",
+      "P196.Actual196NineTwelveCommonSourceCertificate",
+      "P196.Actual196NineTwelveCommonSourceObstruction",
+      "P196.Actual196CommonHeadEighteenCertificate",
+      "P196.Actual196CommonHeadEighteenObstruction",
+      "P196.Actual196CommonSourceHeadEighteenActualHistory",
+      "P196.Actual196FirstGrowingFifteenHeadEighteenIncoming",
+      "P196.Actual196FirstGrowingFifteenEThreePortsActual",
+      "P196.Actual196FirstGrowingFifteenEThreeNinthActual",
+      "P196.Actual196FirstGrowingFifteenEThreeSevenActual",
+      "P196.Actual196C2BOneSameCOriginalSuccessor",
+      "P196.Actual196FirstGrowingFifteenEThreeEightActual",
+      "P196.Actual196FirstGrowingFifteenEThreeEightFollowingActual",
+      "P196.Actual196FirstGrowingFifteenEThreeEightNineExclusionActual",
+      "P196.Actual196FirstGrowingFifteenEThreeEightTwelveIncomingActual",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelvePositiveActual",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFivePortsActual",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhActual",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamActual",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationActual",
+      "P196.Actual196FirstGrowingFifteenSelectedSeventhActual",
+      "P196.Actual196FirstGrowingFifteenETwoHeadMiddle",
+      "P196.Actual196FirstGrowingFifteenETwoHeadTail",
+      "P196.Actual196FirstGrowingFifteenETwoTenthScalar",
+      "P196.Actual196FirstGrowingFifteenETwoTenthCoupling",
+      "P196.Actual196C2BOneJZeroFirstGrowingLowEighth",
+      "P196.Actual196C2BOneJZeroFirstGrowingEighthReduced",
+      "P196.Actual196FirstGrowingFifteenOriginalAttachment",
+      "P196.Actual196FirstGrowingFifteenETwoOriginalAttachment",
+      "P196.Actual196FirstGrowingFifteenETwoHeadTailOriginal",
+      "P196.Actual196FirstGrowingFifteenETwoTenthOriginal",
+      "P196.Actual196FirstGrowingFifteenRemainingOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreePortsOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeNinthOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeSevenOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeEightOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeEightFollowingOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeEightNineExclusionOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeEightTwelveIncomingOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelvePositiveOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFivePortsOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamOriginal",
+      "P196.Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationOriginal",
+      "P196.Actual196FirstGrowingFifteenSelectedSeventhOriginal",
+      "P196.Actual196TwelveThreeLowFifthObstruction",
+      "P196.Actual196TwelveTwelveSixteenZeroSeventh",
+      "P196.Actual196SixThirteenOneNineFirstFamily",
+      "P196.Actual196SixThirteenFirstFamilyZeroSixth",
+      "P196.CapActualFirstHitFirstFamilyZeroSixthLink"
+    ],
+    "accepted_parent_count": 377,
+    "accepted_provider_count": 377,
+    "pending_external_sources": [],
+    "pending_supplier_modules": [],
+    "external_pending_prerequisites": [],
+    "earlier_new_modules": [],
+    "current_packet_prerequisites": [],
+    "pending_dependencies": [],
+    "standard_imports": [
+      "Std",
+      "Lean"
+    ],
+    "complete_standard_closure": [
+      "Std",
+      "Lean"
+    ],
+    "current_import_bindings": [
+      {
+        "module": "P196.CapActualFirstHitFirstFamilyZeroSixthLink",
+        "source": {
+          "blob": "8cc10a057fb019a06cb85c1a6b96d9d8242ddca5",
+          "sha256": "b8decbc437c7427609b29a5ad831f52efa85e48c6f6f2d3fac4973e50ac08041",
+          "bytes": 30198
+        },
+        "object": {
+          "blob": "4aa2313882d75708a7508e6c644a711bbc5ca1e1",
+          "sha256": "1f70234670ce67898eda92f0898a6ba9d49aab8bcb47748528dca2cf37f76984",
+          "bytes": 3264480
+        },
+        "imports": [
+          "P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHighReturnSuccessor",
+          "P196.Actual196C2BOneGrowingHighReturnOriginalSuccessor",
+          "P196.Actual196FirstGrowingFifteenSelectedSeventhOriginal",
+          "P196.Actual196SixThirteenOneNineFirstFamily",
+          "P196.Actual196SixThirteenFirstFamilyZeroSixth"
+        ],
+        "status": "ACCEPTED155"
+      }
+    ],
+    "current_binding_overlay_allowed": true,
+    "exact_source_family_history": [
+      {
+        "source": {
+          "blob": "48238fa0b68f3e51cbef70689e156368c7c0b7d0",
+          "sha256": "0eed0c3f335fdff997a115b0814be29bcbb365a76bf6b4294de7c36e8986e26d",
+          "bytes": 11157
+        },
+        "status": "UNENTERED",
+        "source_invocations": 0
+      },
+      {
+        "audit": {
+          "blob": "34ea06ab7dadabca848db7bcb607e4fe07526c13",
+          "sha256": "85941b1cee87d57f394adf5120568c4bb473dabbda312713f428d2d0f1e4ec5a",
+          "bytes": 2365
+        },
+        "status": "SUPERSEDED_UNENTERED_AUDIT",
+        "replacement": {
+          "blob": "0aac2529ea876547145026b4b122713f0595cb5d",
+          "sha256": "36c8246ef15b14ac9f7ae0a7ea56373bb2f34932f8c2dd6bbdedbdcf458c6689",
+          "bytes": 2656
+        },
+        "delta": {
+          "blob": "b9ebab8af7f8317d8d0f8d0dee6f4f000f6faa36",
+          "sha256": "0c65830665e5cc155c8105ac3d9cf632053b2f346a0b86cf9f60f9916e2de204",
+          "bytes": 6759
+        }
+      }
+    ],
+    "mathematical_scope": {
+      "original_segment": "FirstHitSegment tau W F g final",
+      "whole_old_records": [
+        "FirstHitSameFirstFamilyLink",
+        "ZeroSixthGrowingHistory",
+        "FirstHitSegment"
+      ],
+      "connected_fixed_offset": 34,
+      "original_zero_sixth_time": "t+35=tau",
+      "all_interior_coordinates": true,
+      "all_positive_block_lengths": true,
+      "source_nine_alternatives": "Both retained through actual outgoing carry.",
+      "new_predecessor_exclusions": 0,
+      "new_inverse_rows": 0,
+      "shifted_first_hit": false,
+      "earlier_growing_low": false,
+      "actual196_resolved": false
+    },
+    "actual196_resolved": false,
+    "entire_original_branch_closed": false,
+    "independent_scope_dispositions": {
+      "blob": "bd7db1740126d2032abc9b3477d0e44cde57830d",
+      "sha256": "17bc7163f97ea3b96b2808420cadd85cdc98d4a7907c07b139c8fcfc2b87cbdd",
+      "bytes": 5319
+    },
+    "independent_complete_review": {
+      "blob": "dbe6c7252dbab76c6fcb59c228c61ccc2a042402",
+      "sha256": "683e3f7456199d0feb655bdf329f6b1f3447cd5b2c77c821569f0a0ff48a51eb",
+      "bytes": 337166
+    },
+    "prior_author_target_plan": {
+      "blob": "daa3d9b89fb490fc40c0982e12ecaf938d80b0f7",
+      "sha256": "2dddd8f31e6512bcff1cff3cbcd6e20991bc0bdba866991bf216cdf3d9670cf4",
+      "bytes": 83004
+    },
+    "peer_binding_authority": {
+      "basis": {
+        "blob": "d175c2b41b7c46ec1d78b35adbedabf6bea35a1f",
+        "sha256": "7006d62f8a88da1c5f805f0c9e75e0338589e327aff87d19d54e7a54a2338c2e",
+        "bytes": 2692356
+      },
+      "manifest": {
+        "blob": "cecccb190462ebbb56d3cd3b0113e4fdf4f1136a",
+        "sha256": "acae9a62f1e701aaaf1cd52fc1107fb39b257ade0d4d885dd563c6cb773039e7",
+        "bytes": 1503358
+      },
+      "checks": 1580,
+      "complete_declarations": 12,
+      "complete_apis": 34,
+      "full_applied_audits": 3,
+      "scopes": 17,
+      "source_unchanged": true,
+      "audit_unchanged": true
+    }
+  }
+]
