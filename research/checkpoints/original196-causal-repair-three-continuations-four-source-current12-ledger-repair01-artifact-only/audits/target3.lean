@@ -1,0 +1,13 @@
+import P196.OriginalCountObserver.TenthModElevenFibreThree
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThree.next_actual_step
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThree.next_actual_has_ten_history
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThree.history_ten_three_iff
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThree.domain_three_iff
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThree.literal196_three_unique
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThree.canonical_three_unique
