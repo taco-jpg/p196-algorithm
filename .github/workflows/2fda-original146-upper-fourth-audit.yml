@@ -1,0 +1,74 @@
+name: P196 original146 upper-fourth same-object audit
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_audit146a/ACTIVATE.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-2fda-original146-upper-fourth-audit-only
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: '1'
+      P196_PACKET: 'research/checkpoints/2fda-native-symbolic/checkpoint162_audit146a'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/2fda-original146-upper-fourth-audit.yml
+            /research/checkpoints/2fda-native-symbolic/checkpoint162_audit146a/
+      - name: Verify exact audit-only controls
+        run: python3 "$P196_PACKET/preflight.py"
+      - name: Reject repeated exact-commit audit execution
+        id: dedup
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_dedup.py"
+      - name: Download the existing pinned tools-only runtime
+        if: ${{ steps.dedup.outputs.execute == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: p196-native-runtime-51633588102-1
+          repository: taco-jpg/p196-algorithm
+          run-id: 51633588102
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/p196-runtime-download
+      - name: Restore and verify the original Lean4.19 runtime
+        if: ${{ steps.dedup.outputs.execute == 'true' }}
+        id: runtime
+        timeout-minutes: 20
+        env:
+          P196_RUNTIME_DOWNLOAD: ${{ runner.temp }}/p196-runtime-download
+        run: python3 "$P196_PACKET/runtime_bootstrap.py"
+      - name: Audit the exact original object without source or checker rerun
+        if: ${{ steps.dedup.outputs.execute == 'true' && steps.runtime.outcome == 'success' }}
+        id: audit
+        timeout-minutes: 25
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/audit_only.py"
+      - name: Export original continuation evidence once
+        if: ${{ always() }}
+        run: python3 "$P196_PACKET/export_original.py"
+      - name: Preserve original continuation evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-audit146a-original-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-2fda-native162/evidence
+            ${{ runner.temp }}/p196-2fda-native162/original146a-export
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
