@@ -1,0 +1,168 @@
+import P196.OriginalMotifStateCount
+import P196.OriginalMotifPortBalance
+
+/-!
+Positive coefficient mass for a motif attached to the literal 196 orbit.
+The exact numeric entry is retained; no control-phase return is assumed.
+Zero motif mass propagates through the original carry-balance equation.
+The finitely many fixed frame caps would then bound all future digit sums,
+contradicting the qualified Foundation unbounded-digit-sum theorem.
+
+The first four private declarations are literal accepted reuse from
+OriginalMotif196PeriodBound (ff5a64be6ebcd96d6be7a9d286023c73dbc39b63).
+Their donor declarations are private, so these local visibility adapters
+retain the complete original proofs. No original arithmetic is replayed.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifPositiveMass
+
+open DecimalDigits DecimalMass
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle
+open P196.OriginalMotifStateCount
+open P196.OriginalArithmeticGuard (V)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem nat_sum_append (xs ys : List Nat) :
+    (xs++ys).sum=xs.sum+ys.sum := by
+  induction xs with
+  | nil =>
+      simp only [List.nil_append,List.sum_nil,Nat.zero_add]
+  | cons a xs ih =>
+      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]
+
+private theorem nat_sum_reverse (xs : List Nat) :
+    xs.reverse.sum=xs.sum := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+      rw [List.reverse_cons,nat_sum_append,ih]
+      simp only [List.sum_cons,List.sum_nil,Nat.add_zero]
+      exact Nat.add_comm _ _
+
+private theorem motifPower_sum (B : List Nat) (n : Nat) :
+    (motifPower B n).sum = n * B.sum := by
+  induction n with
+  | zero => simp only [motifPower, List.sum_nil, Nat.zero_mul]
+  | succ n ih =>
+    rw [motifPower, nat_sum_append, ih, Nat.succ_mul]
+    exact Nat.add_comm _ _
+
+private theorem frame_mass (f : Frame) (k : Nat) :
+    (fullCoefficients (f.word k)).sum =
+      2 * (f.left.sum + (k + 1) * f.motif.sum + f.right.sum) +
+        f.center.toList.sum := by
+  simp only [fullCoefficients, Frame.word, nat_sum_append, nat_sum_reverse,
+    motifPower_sum]
+  omega
+
+private theorem wordSum_getD (xs : List Nat) :
+    wordSum (fun j => xs.getD j 0) xs.length = xs.sum := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    change wordSum (fun j => (a :: xs).getD j 0) (xs.length + 1) =
+      a + xs.sum
+    rw [wordSum_shift]
+    simp only [List.getD_cons_zero, List.getD_cons_succ, ih]
+
+private theorem digitSum_value_le_wordSum
+    (q : Nat → Nat) (L : Nat) (hq : ∀ i, i < L → q i ≤ 18) :
+    digitSum (value q L) ≤ wordSum q L := by
+  have hc := carry_bounded q L hq L (Nat.le_refl L)
+  have he : ∀ i, i < L + 1 → extended q L i ≤ 9 := by
+    intro i hi
+    unfold extended
+    split
+    · exact output_bounded q i
+    · omega
+  have hv : value (extended q L) (L + 1) = value q L :=
+    (value_extended q L).trans (value_output q L)
+  have hm := digitSum_value (extended q L) (L + 1) he
+  rw [hv, wordSum_extended] at hm
+  have hb := wordSum_output q L
+  omega
+
+private theorem digitSum_V_le_mass (w : Word) (hw : Ready w) :
+    digitSum (V w) ≤ (fullCoefficients w).sum := by
+  have hq := (ready_admissible hw).2.2.1
+  have h := digitSum_value_le_wordSum (columns w) (width w) hq
+  change digitSum (V w) ≤
+    wordSum (fun j => (fullCoefficients w).getD j 0)
+      (fullCoefficients w).length at h
+  rw [wordSum_getD] at h
+  exact h
+
+private def capMass (f : Frame) : Nat :=
+  2 * (f.left.sum + f.right.sum) + f.center.toList.sum
+
+private theorem finite_cap_bound {p : Nat} (C : MotifDynamics p) :
+    ∃ B : Nat, ∀ i : Fin p, capMass (C.frame i) ≤ B := by
+  let f : Nat → Nat := fun j =>
+    if h : j < p then capMass (C.frame ⟨j, h⟩) else 0
+  refine ⟨wordSum f p, ?_⟩
+  intro i
+  have hi := i.isLt
+  have hm := DecimalZeroGap.wordSum_mono_length f (i.val + 1) p (by omega)
+  change wordSum f i.val + f i.val ≤ wordSum f p at hm
+  have hf : f i.val = capMass (C.frame i) := by
+    simp only [f, dif_pos i.isLt]
+  rw [hf] at hm
+  omega
+
+private theorem zero_mass_future {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k : Nat) (hz : (C.frame i).motif.sum = 0) :
+    ∀ t : Nat, (C.frame (certificateState C i k t).1).motif.sum = 0 := by
+  intro t
+  induction t with
+  | zero => exact hz
+  | succ t ih =>
+    obtain ⟨charge, hcharge⟩ :=
+      P196.OriginalMotifPortBalance.motif_edge_mass_balance
+        (C.edge (certificateState C i k t).1)
+    change (C.frame (C.next (certificateState C i k t).1)).motif.sum = 0
+    rw [ih] at hcharge
+    omega
+
+/-- A finite exact MotifDynamics family attached numerically to the original
+196 orbit cannot start with a zero-sum motif. No phase return is required. -/
+theorem actual196_attached_motif_mass_pos {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k n : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :
+    0 < (C.frame i).motif.sum := by
+  apply Classical.byContradiction
+  intro hnot
+  have hzero : (C.frame i).motif.sum = 0 := by omega
+  obtain ⟨B, hB⟩ := finite_cap_bound C
+  have hbound : ∀ t : Nat, digitSum (Lychrel196.orbit 196 (n + t)) ≤ B := by
+    intro t
+    let s := certificateState C i k t
+    have hz : (C.frame s.1).motif.sum = 0 :=
+      zero_mass_future C i k hzero t
+    have hr : Ready ((C.frame s.1).word s.2) :=
+      (motif_edge_sound (C.edge s.1) s.2).1
+    have hd := digitSum_V_le_mass ((C.frame s.1).word s.2) hr
+    have hm : (fullCoefficients ((C.frame s.1).word s.2)).sum =
+        capMass (C.frame s.1) := by
+      simpa only [hz, Nat.mul_zero, Nat.add_zero, capMass] using
+        (frame_mass (C.frame s.1) s.2)
+    have hv := motif_state_value C i k t
+    change V ((C.frame s.1).word s.2) =
+      Lychrel196.orbit (V ((C.frame i).word k)) t at hv
+    rw [hactual, ← LychrelCertificates.orbit_add] at hv
+    rw [hv, hm] at hd
+    exact Nat.le_trans hd (hB s.1)
+  obtain ⟨u, hnu, hu⟩ := DecimalUnboundedMass.digitSum_196_unbounded_after B n
+  have hb := hbound (u - n)
+  have he : n + (u - n) = u := by omega
+  rw [he] at hb
+  omega
+
+#print axioms P196.OriginalMotifPositiveMass.actual196_attached_motif_mass_pos
+
+end P196.OriginalMotifPositiveMass
