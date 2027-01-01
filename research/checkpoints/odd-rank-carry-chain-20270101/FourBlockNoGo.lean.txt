@@ -1,0 +1,99 @@
+import Std
+
+/-!
+Uncompiled standalone Lean 4.19 source draft. See README.md for
+the physical decimal instantiation and the exact scope.
+-/
+namespace OddRankFourBlock
+
+theorem smallReflection (a b c d : Int)
+    (ha : 0 ≤ a ∧ a ≤ 9) (hb : 0 ≤ b ∧ b ≤ 9)
+    (hc : 0 ≤ c ∧ c ≤ 9) (hd : 0 ≤ d ∧ d ≤ 9)
+    (he : a - 10*b = c - 10*d) :
+    a = c ∧ b = d := by
+  omega
+
+-- A symmetric decimal derivative on an odd cyclic rank, with
+-- carry entries at most nine, makes the carry profile constant.
+theorem adjacentEqual (u : Int → Int) (r : Nat) (R : Int)
+    (hperiod : ∀ i : Int, u (i + (2*(r : Int)+1)) = u i)
+    (hb : ∀ i : Int, 0 ≤ u i ∧ u i ≤ 9)
+    (hs : ∀ i : Int,
+      u i - 10*u (i+1) = u (R-i) - 10*u (R-i+1)) :
+    ∀ i : Int, u (i+1) = u i := by
+  have h₀ (i : Int) : u i = u (R-i) :=
+    (smallReflection (u i) (u (i+1)) (u (R-i))
+      (u (R-i+1)) (hb i) (hb (i+1)) (hb (R-i))
+      (hb (R-i+1)) (hs i)).1
+  have h₁ (i : Int) : u (i+1) = u (R-i+1) :=
+    (smallReflection (u i) (u (i+1)) (u (R-i))
+      (u (R-i+1)) (hb i) (hb (i+1)) (hb (R-i))
+      (hb (R-i+1)) (hs i)).2
+  have h₂ (i : Int) : u (i+2) = u i := by
+    have h := h₁ (R-i-1)
+    have e₁ : R-i-1+1 = R-i := by omega
+    have e₂ : R-(R-i-1)+1 = i+2 := by omega
+    rw [e₁, e₂] at h
+    exact (Eq.trans (h₀ i) h).symm
+  have heven (x : Int) (n : Nat) :
+      u (x+2*(n : Int)) = u x := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have e : x+2*((n+1 : Nat) : Int) = (x+2*(n : Int))+2 := by
+        omega
+      rw [e, h₂, ih]
+  intro i
+  have h := hperiod i
+  have e : i+(2*(r : Int)+1) = (i+1)+2*(r : Int) := by omega
+  rw [e, heven (i+1) r] at h
+  exact h
+
+theorem constantOnNat (u : Int → Int)
+    (h : ∀ i : Int, u (i+1) = u i) :
+    ∀ n : Nat, u (n : Int) = u 0 := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have e : ((n+1 : Nat) : Int) = (n : Int)+1 := by omega
+    rw [e, h, ih]
+
+-- When 2*old effective mass = new rank*(new mass + carry),
+-- the exact positive normalized quotient d is odd. The two
+-- allowed odd destination masses 1 and 3 cannot grow mass.
+theorem smallMassBudget (d m c : Nat)
+    (hd : d % 2 = 1) (hc : 0 < c)
+    (hm : m = 1 ∨ m = 3)
+    (he : 2*d = m+c) : m ≤ d := by
+  rcases hm with hm | hm <;> omega
+
+theorem effectiveMassNonincrease (P M d m c : Nat)
+    (hM : M = P*d) (hd : d % 2 = 1) (hc : 0<c)
+    (hm : m=1 ∨ m=3) (he : 2*d=m+c) :
+    P*m ≤ M := by
+  have h := smallMassBudget d m c hd hc hm he
+  rw [hM]
+  exact Nat.mul_le_mul_left P h
+
+theorem massBound (M : Nat → Nat)
+    (h : ∀ t, M (t+1) ≤ M t) : ∀ t, M t ≤ M 0 := by
+  intro t
+  induction t with
+  | zero => exact Nat.le_refl _
+  | succ t ih => exact Nat.le_trans (h t) ih
+
+theorem noIncreasingBoundedOrbit (a : Nat → Nat) (B : Nat)
+    (hi : ∀ t, a t < a (t+1)) (hb : ∀ t, a t < B) : False := by
+  have hl : ∀ t, t ≤ a t := by
+    intro t
+    induction t with
+    | zero => exact Nat.zero_le _
+    | succ t ih =>
+      have h := hi t
+      omega
+  have h₁ := hl B
+  have h₂ := hb B
+  omega
+
+end OddRankFourBlock
