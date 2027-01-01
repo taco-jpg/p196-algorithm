@@ -1,0 +1,55 @@
+# Variable-memory signed role switch (researcher 1121, 2027-01-01)
+Status: analytic checkpoint, not an existence proof; no Lean executable in this session, no compilation or acceptance claimed. Original decimal T(n)=n+rev(n), finite positive integers, true unpadded reversal. The lane concerns signed factor rank changes with growing quotients and nonuniform carries, not a DFA census.
+
+## 1. Exact recentered factor transfer
+Write R=10^r, epsilon in {+1,-1}, n=(R+epsilon)H, H positive of width h. Let A(x) be the canonical digit polynomial of H (least-significant coefficient first), W=(x^r+epsilon)A, nominal width L=h+r, actual n width l. Let K=max(L,l), and B the actual digit polynomial padded to K. Normalize with signed outgoing carries C: W=B+(10-x)C. The final carry c_(K-1)=0; E=R_K(C)(10)/10 is an integer (possibly negative), where R_j is padded polynomial reciprocity. For minus source all carries are -1 or 0, since raw coefficients lie in [-9,9] and the incoming borrow is -1 or 0. For plus source carries are 0 or 1. No fictitious terminal carry or leading zero is allowed in n.
+
+Reciprocating and evaluating at 10 gives the exact identity
+10^(K-l) T(n) = (R+epsilon) [10^(K-l) H + epsilon 10^(K-L) rev(H)] - 99 E.
+Reason: R_K(W)=epsilon x^(K-L)(x^r+epsilon)R_h(A), and R_K((10-x)C)(10)=99 E. The padded reversal of B is 10^(K-l)rev(n). This handles width loss/gain and arbitrary signed carry stocks.
+
+For target factor M=10^s R+eta (eta in {+1,-1}, s>=0), multiplication by powers of 10 is invertible modulo M. Thus literal rank switch is equivalent to
+99*10^s E = (epsilon*10^s-eta)[10^(K-l)H+epsilon*10^(K-L)rev(H)] (mod M).
+This criterion is exact but not autonomous: E must be the actual normalization carry word. Do not treat it as an independent freely chosen integer.
+
+## 2. Exact finite-support integration of common gauge, with boundary residual
+For a common coordinate system use Laurent polynomials (coefficient at i is the tape at i), A=1-sigma*x^m, B0=1+x^-1, B1=10*x^-1-1. The provided minus-stride interior identity becomes q=-A D+9 B0 V+B1 e+b, e=U-V, |e_i|<=1. For sign sigma=-1 the same algebra models the signed plus-stride variant if its physical gauge and boundary residual b have actually been derived. b records ALL differences at ends, center and recentering; it must not be discarded.
+
+For a proposed new stride A'=1-sigma'*x^m', candidate coefficient tape D0', e', b', set D'=D0'-9Z and V'=V-Kg. Equality of q on the entire finite padded support holds exactly iff
+ A' Z = B0 Kg + J, J=(A'D0'-AD-B1(e'-e)+b-b')/9.
+J must first have integer coefficients. For unrestricted finite integer gauge tapes Z,Kg, this equation is solvable iff J(-1)=0 when A'(-1)=0, or J(-1) is even when A'(-1)=2. Necessity by evaluation at -1. For sufficiency pick a constant Z with the required alternating sum (zero if A'(-1)=0); then A'Z-J is divisible by B0 over integer Laurent polynomials. This is not a bounded digit/borrow realization theorem.
+
+For a FIXED proposed Kg the exact stronger test is, for every residue j mod m',
+sum over ell in Z of (sigma')^ell [ (Kg_i+Kg_(i+1))+J_i ] = 0, i=j+ell*m'.
+If these sums vanish, the unique finite-support Z is the signed prefix sum in each residue class:
+Z_(j+ell*m')=sum over p<=ell of (sigma')^(ell-p) [Kg_(j+p*m')+Kg_(j+p*m'+1)+J_(j+p*m')].
+This incorporates both terminal closures; the forward formula without the vanishing terminal sums is insufficient.
+
+Obstruction (scoped): suppose b'=b mod 9, e,e' in {-1,0,1}, D and D0' are multiples of 3 coefficientwise. Reduction mod 9 forces (x^-1-1)(e'-e) to have coefficients divisible by 3, so the finite difference e'-e is divisible by 3 coefficientwise. Its coefficients lie [-2,2], hence e'=e exactly. Therefore A'D0'=AD mod 9 is mandatory. In particular if one attempts to change stride/sign but keeps D0'=D mod 9, then (A'-A)D=0 mod 9. For m'!=m the nonzero binomial has a unit highest coefficient; for a sign change at equal stride it is a unit times a monomial mod 9. Multiplication is injective on finite Laurent polynomials in either case (highest nonzero coefficient survives). Thus D=0 mod 9. Nonzero ternary decoration cannot switch stride merely through a common 9Z correction to the same coefficient word. A changed residue payload or changed boundary residual is essential. This does NOT exclude native modular tripling with genuinely changed D0', nor any physical construction with changed b.
+
+## 3. Actual all-width rank amplification with unbounded quotients
+Let p be any palindrome of even length L=4m with digits 1..8, C a symmetric binary word of length L, c_0=c_(L-1)=1, with at least one zero. Raw reflected sums q_i=p_i+9c_i lie in 1..8 or 10..17, so their physical outgoing carry is exactly c_i independent of previous carry. A true finite seed is obtained by assigning each low-side digit min(9,q_i) and reflected high-side digit q_i-min(9,q_i). Both terminal digits are positive; every pair differs. Put P=val(p), C=val(c), S=P+9C. The seed n satisfies T(n)=S (growth), T(S)=11P (no further growth). Indeed the palindrome raw word q normalized to S has width L+1, and padded reciprocity gives rev(S)=10S-99C, whence T(S)=11P. S is nonpalindromic: otherwise 11P=2(P+9C), so P=2C, impossible at a zero of C. 11P has width L+1 since p endpoints 1..8.
+
+Use Q=10^m, A_m=(Q-1)/9, B=1, B*=10^(m-1). All block lists below are LSD first, each block padded to m digits. Binary masks
+ C_minus=[B,A_m-B,A_m-B*,B*], C_plus=[B,B,B*,B*]
+are symmetric and have mixed carries. C_minus has 9C_minus=0 mod Q-1; modulo Q^2-1 its 9-fold residue is 9(Q-1)(B*-B), nonzero for m>=2. C_plus has C_plus=0 mod Q+1; 9C_plus=18(B+B*) mod Q-1, not zero for m>=3 (strictly between Q-1 and 2(Q-1)).
+
+Family M (minus target): choose arbitrary palindromic m-digit D using digits 1..4, m>=4. Let E_m=Q-1-D and p=[D,E_m,E_m,D]. Then
+ P=(Q^2-1)[Q+(Q-1)D].
+Using C_minus gives actual S divisible by Q-1 but not Q^2-1. Using C_plus gives actual S divisible by Q+1 but not Q-1 (therefore not Q^2-1). BOTH have T(S)=N=11P, gaining literal rank 2m, with quotient 11[Q+(Q-1)D] of unbounded width. This is a genuine plus-to-minus switch as well as minus doubling, not merely an alias.
+Moreover exact T(N)=11(Q^2-1)[2(Q+(Q-1)D)-Q/10]. Proof: raw symmetric product (1+x)p has carries precisely at indices m+1..3m inclusive; the reflected carry divided by 10 is 10^(m-1)(Q^2-1)/9. No overflow in the product. Hence rev(N)=N-99*10^(m-1)(Q^2-1)/9, proving the identity and N nonpal. T(N) is nonpal too: actual head sum of N is 2d_0<=8 (F); choose an interior adjacent pair at index 2 in D. If its sum >=5 the corresponding raw sum of N is >=10. Otherwise the corresponding adjacent pair of E_m has sum >=14, producing a raw sum >=10 in the high interior (m+2). Thus the F addition has a carry, and an F addition with a nonzero carry cannot yield a palindrome, by rev(output)=output-99 times the nonzero reversed carry divided by 10. Four consecutive actual rows n,S,N,T(N) safe.
+
+Family P (plus target): m even >=4, choose D with LSD digits 1^(m/2)8^(m/2); D*=Q-1-D=rev(D). Let X=D+Q D*=(Q-1)(Q-D), p=[D,D*,D,D*], P=(Q^2+1)X. Use C_minus. S divisible Q-1 but not Q^2+1: modulo Q^2+1, 9C_minus=9(Q-1)(A_m-B-B*), strictly between 0 and Q^2+1. T(S)=N=11P gains literal plus rank 2m. Multiplication by 11 of repeated palindromic X has identical carry blocks of length 2m: both start with a low endpoint digit and the seam sum is 2, resetting carry. The final carry is zero. Hence reversed carry divided by 10 is a multiple of Q^2+1; T(N)=22P-99 times that integer retains plus rank. The product has high interior carry and is nonpal. N head sum is 2, high interior raw sums >=12, so T(N) is nonpal by the F criterion. Four safe actual rows again.
+
+These are finite all-width identities with genuine rank gain, not an all-time induction. The width at target is 4m+1. To reuse a four-block source at stride 2m needs width 8m+1; at least 4m additional growth events, and under the supplied head inequality 2G-T<=3 at least 8m-3 clocks if that inequality applies to the segment. No such bridge has been established. Arbitrarily long finite families do not imply an infinite orbit from a single finite seed.
+
+## 4. Exact one-overlap increment obstruction, not a growing search
+Take n=(R+1)H, H of width r+1, r>=2, with h_0+h_r>=10 and h_1<=8; suppose normalization has exactly the single outgoing carry at index r and true width 2r+1. Then T(n)=(R+1)S-99R/10, S=T(H), 10R<=S<=20R-2.
+For target 10R+1, the congruence is 10S+11=0 mod 10R+1. Write 10S+11=j(10R+1); j=11 uniquely by the bounds and j=1 mod 10. Thus S=11R and T(n)=(10R+1)*11R/10. The next actual iterate is palindrome: its quotient under the repeated disjoint factor is 11*(10^(r-1)+1), with non-overlapping mirror terms for r>=3 and also palindrome for r=2. Hence no safe literal increment of this kind.
+
+For target 10R-1 the congruence is 11(10S-9)=0 mod 10R-1. If r even, gcd=1; j=19 is the only possible coefficient in 10S-9=j(10R-1), giving S=19R-1, incompatible with q_0>=10 since LSD=9 would require q_0=19. If r odd, M=(10R-1)/11 and S=(jM+9)/10 with j in {119,129,...,219}. For odd r>=5 the true outer carry c_(r-1)=s_r-s_0 must be 0 or 1 (s_i are S digits). The eleven values in order are -8,-6,-4,-2,0,2,4,6,8,-1,1. Only j=159,219 survive. j=219 has s_1=0,s_(r-1)=9,c_0=c_(r-1)=1, making the next raw pair impossible (low raw <=9, high raw >=18). j=159 has S=1445454...54, c_0=1,c_(r-1)=0; inward pair one forces both carries 0, inward pair two forces left outgoing 0/right incoming 1. At r=5 these are the same center port and contradict; at r>=7 the next pair has raw left 5 or15 and right 13 or14, impossible. Thus no literal plus-to-minus increment for r>=4 under these single-carry hypotheses. r=3 exception exists: H=5049, S=14454; no renewal claimed.
+
+## 5. Next actual proof obligation
+The two exact sign switches in section 3 supply variable-width nonpal target rows, and section 1 supplies the exact nonlinear carry congruence with any overlap width. Section 2 imposes finite terminal integration with new mod-9 payload, rather than repeating a ternary shadow. A viable return must use MULTIPLE nonuniform overlap carries with actual width correction and a nonzero physical carry safety witness at every F; or give a genuine coalescent representative at a larger stride with valid digit split, endpoint/center and signed residue closure. The one-overlap route is excluded. No global return, actual Lychrel seed, or Lean theorem is claimed.
+
+Evidence: companion check.py executes original integer reversal on representative widths m=4,6,12 and r=3,5,9, not a search; all printed checks passed. SHA256 2d3c57384bf6f866f447550d7ede2174ab4874433b2bb7c175012b54fa6db6ba. Lean 4.19 not installed in available runtime. No sorry/admit/native_decide or alternate reverse-add definition used.
