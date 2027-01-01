@@ -1,0 +1,111 @@
+def validate_accepted_weighted_transports(original):
+    evidence = PROVIDERS["accepted_weighted_transport_evidence"]
+    if (set(evidence) != set(WEIGHTED_TRANSPORT_EVIDENCE_PINS)
+            or len(WEIGHTED_TRANSPORT_EXPECTATIONS) != 2
+            or set(original) != {"parent_receipt", "child_receipt", "root_adoption"}):
+        raise RuntimeError("The two accepted weighted objects need their complete original transports")
+    decoded = {}
+    for name, pin in WEIGHTED_TRANSPORT_EVIDENCE_PINS.items():
+        entry = evidence[name]
+        if set(entry) != {"identity", "full_text"} or entry["identity"] != pin:
+            raise RuntimeError("An accepted weighted transport evidence identity differs")
+        raw = entry["full_text"].encode()
+        checked(raw, pin, "Accepted weighted transport " + name)
+        decoded[name] = json.loads(raw)
+    for index, expected in enumerate(WEIGHTED_TRANSPORT_EXPECTATIONS):
+        if expected["provider_index"] != index:
+            raise RuntimeError("The accepted weighted transport order differs")
+        p = WEIGHTED_PROVIDER_SPECS[index]
+        stem = expected["stem"]
+        tr = decoded[stem + "_transport"]
+        rb = decoded[stem + "_physical"]
+        rc = decoded[stem + "_reconstruction"]
+        r = original[expected["native_receipt_key"]]
+        carrier = r["compile_carrier"]
+        member = "object/" + p["module"].replace(".", "/") + ".olean"
+        if (p["transport"] != {"kind": "RAW_GIT", "payload": p["object"]}
+                or r["source"] != p["source"] or r["object"] != p["object"]
+                or tr["schema"] != "P196_EXACT_ORIGINAL_OBJECT_TRANSPORT_RECEIPT_V1"
+                or tr["status"] != "EXACT_ORIGINAL_OBJECT_RECOVERED_NO_PROOF_EXECUTION"
+                or tr["repository"] != REPO or tr["source"] != p["source"]
+                or tr["object"] != p["object"] or tr["controller"] != expected["controller"]
+                or tr["manifest"] != expected["frozen_manifest"]
+                or tr["original_full_PASS_receipt"] != p["qualified_receipt"]
+                or tr["Root_adoption"] != p["root_adoption"]
+                or type(tr["original_run"]) is not int or tr["original_run"] != p["original_run"]
+                or tr["original_head"] != p["original_head"]
+                or tr["artifact_id"] != carrier["artifact_id"] or tr["artifact_name"] != carrier["artifact_name"]
+                or tr["outer_archive"] != carrier["outer_archive"] or tr["package"] != carrier["package"]
+                or tr["package_member"] != carrier["package_member"] or tr["extracted_member"] != member
+                or type(tr["current_run"]) is not str or tr["current_run"] != expected["transport_run"]
+                or tr["current_head"] != expected["transport_head"]
+                or type(tr["current_attempt"]) is not int or tr["current_attempt"] != 1
+                or type(tr["chunk_count"]) is not int or tr["chunk_count"] != expected["chunk_count"]
+                or tr["chunk_count"] != (p["object"]["bytes"] + 16383) // 16384
+                or tr["chunk_bytes"] != 16384 or tr["limits"] != expected["limits"]
+                or any(type(tr[k]) is not int or tr[k] != 0 for k in
+                       ("compiler_invocations", "checker_invocations", "source_entries", "provider_rebuilds",
+                        "original_job_log_endpoint_reads", "repository_mutations", "archive_extractions_to_filesystem",
+                        "non_object_tar_file_contents_read", "request_retries"))
+                or tr["signed_redirect_authorization_forwarded"] is not False):
+            raise RuntimeError("Original weighted-object transport custody differs")
+        am = tr["artifact_metadata"]
+        if (am["id"] != carrier["artifact_id"] or am["name"] != carrier["artifact_name"]
+                or am["expired"] is not False or am["size_in_bytes"] != carrier["outer_archive"]["bytes"]
+                or am["digest"] != "sha256:" + carrier["outer_archive"]["sha256"]
+                or am["workflow_run"]["id"] != p["original_run"]
+                or am["workflow_run"]["head_sha"] != p["original_head"]
+                or am["workflow_run"]["head_branch"] != "main"
+                or am["url"] != "https://api.github.com/repos/" + REPO + "/actions/artifacts/" + str(am["id"])
+                or am["archive_download_url"] != am["url"] + "/zip"):
+            raise RuntimeError("Original weighted artifact metadata differs")
+        req = tr["requests"]
+        if (len(req) != 4
+                or [x["label"] for x in req] != ["activation_commit", "artifact_metadata", "artifact_zip", "signed_artifact_zip"]
+                or [x["status"] for x in req] != [200, 200, 302, 200]
+                or any(x["method"] != "GET" for x in req)
+                or any(x["authorization_attached"] is not True for x in req[:3])
+                or req[3]["authorization_attached"] is not False
+                or req[3]["bytes"] != carrier["outer_archive"]["bytes"]):
+            raise RuntimeError("The exact four bounded weighted transport requests differ")
+        members = tr["tar_members"]
+        hits = [x for x in members if x["name"] == member]
+        if (type(tr["tar_bytes"]) is not int or not 0 < tr["tar_bytes"] <= 4194304
+                or not 1 <= len(members) <= 16 or len({x["name"] for x in members}) != len(members)
+                or hits != [{"bytes": p["object"]["bytes"], "name": member}]):
+            raise RuntimeError("The unique bounded original weighted object member differs")
+        if (rc["schema"] != "P196_ROOT_EXACT_OBJECT_RECONSTRUCTION_V1"
+                or rc["status"] != "COMPLETE_BYTES_CHECKED_RAW_BLOB_CREATED_PHYSICAL_READBACK_PENDING"
+                or type(rc["run_id"]) is not int or rc["run_id"] != int(expected["transport_run"])
+                or rc["job_id"] != expected["transport_job"] or type(rc["run_attempt"]) is not int
+                or rc["run_attempt"] != 1 or rc["head"] != expected["transport_head"]
+                or rc["frozen_manifest"] != expected["frozen_manifest"]
+                or rc["receipt"] != WEIGHTED_TRANSPORT_EVIDENCE_PINS[stem + "_transport"]
+                or rc["object"] != p["object"] or rc["chunk_count"] != expected["chunk_count"]
+                or rc["original_transport_log"] != expected["original_transport_log"]
+                or rc["one_based_exact_indices"] is not True or rc["all_chunks_full_SHA256_checked"] is not True
+                or rc["full_object_SHA256_and_Git_identity_checked"] is not True
+                or rc["exact_raw_blob_create_response"]["isError"] is not False
+                or rc["exact_raw_blob_create_response"]["structuredContent"]["sha"] != p["object"]["git_blob"]
+                or rc["object_path"] != expected["path"]
+                or type(rc["proof_credit_added"]) is not int or rc["proof_credit_added"] != 0
+                or not rc["checks"] or any(x["passed"] is not True for x in rc["checks"])):
+            raise RuntimeError("Original weighted-object full reconstruction differs")
+        if (rb["schema"] != "P196_EXACT_RAW_OBJECT_PHYSICAL_READBACK_V1"
+                or rb["status"] != "FULL_BASE64_FILE_READBACK_EXACT"
+                or rb["repository"] != REPO or rb["commit"] != expected["publication"]
+                or rb["parent"] != expected["publication_parent"] or rb["path"] != expected["path"]
+                or rb["request"] != {"repository_full_name": REPO, "path": expected["path"],
+                                     "ref": expected["publication"], "encoding": "base64"}
+                or rb["returned_sha"] != p["object"]["git_blob"] or rb["returned_encoding"] != "base64"
+                or rb["complete_decoded_identity"] != p["object"]
+                or rb["all_original_reconstructed_bytes_equal"] is not True
+                or rb["reconstruction"] != WEIGHTED_TRANSPORT_EVIDENCE_PINS[stem + "_reconstruction"]
+                or rb["transport_receipt"] != WEIGHTED_TRANSPORT_EVIDENCE_PINS[stem + "_transport"]
+                or rb["original_transport_log"] != expected["original_transport_log"]
+                or type(rb["original_run"]) is not int or rb["original_run"] != int(expected["transport_run"])
+                or rb["original_job"] != expected["transport_job"] or type(rb["original_attempt"]) is not int
+                or rb["original_attempt"] != 1 or rb["no_new_proof_credit"] is not True):
+            raise RuntimeError("Accepted weighted-object full physical readback differs")
+    return decoded
+

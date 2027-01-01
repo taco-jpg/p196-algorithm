@@ -1,0 +1,216 @@
+def validate_accepted_weighted_originals(available):
+    """Check original proof qualification only; do not grant transport availability."""
+    if (len(WEIGHTED_PROVIDER_SPECS) != 2
+            or PROVIDERS["compiled_proof_providers"] != WEIGHTED_PROVIDER_SPECS + [FACTOR_PROVIDER]
+            or len(available) != 12
+            or available != {p["module"] for p in PROVIDERS["accepted_pairs"]}):
+        raise RuntimeError("Weighted originals require the exact validated canonical12 context")
+    parent, child = WEIGHTED_PROVIDER_SPECS
+    if (parent["module"] in available or child["module"] in available
+            or FACTOR_PROVIDER["module"] in available
+            or any(i not in available for i in parent["imports"])
+            or child["imports"] != [parent["module"]]):
+        raise RuntimeError("Weighted original provider order differs")
+    pins = {"parent_receipt": parent["qualified_receipt"],
+            "child_receipt": child["qualified_receipt"], "root_adoption": parent["root_adoption"]}
+    evidence = PROVIDERS["accepted_weighted_original_evidence"]
+    if (WEIGHTED_NATIVE_EVIDENCE_PINS != pins or child["root_adoption"] != parent["root_adoption"]
+            or set(evidence) != set(pins)):
+        raise RuntimeError("Weighted originals require exactly both receipts and Root adoption")
+    decoded = {}
+    for name, pin in pins.items():
+        entry = evidence[name]
+        if (set(pin) != {"bytes", "sha256", "git_blob"}
+                or set(entry) != {"identity", "full_text"} or entry["identity"] != pin):
+            raise RuntimeError("Weighted original evidence identity differs")
+        raw = entry["full_text"].encode("utf-8")
+        checked(raw, pin, "Accepted weighted original " + name)
+        decoded[name] = json.loads(raw)
+    a = decoded["root_adoption"]
+    if (a["schema"] != "ROOT361_WEIGHTED3_ORIGINAL_FULL_PASS_ADOPTION_V1"
+            or a["status"] != "TWO_ORIGINAL_FULL_PASS" or a["repository"] != "taco-jpg/p196-algorithm"
+            or type(a["run_id"]) is not int or a["run_id"] != parent["original_run"]
+            or type(a["job_id"]) is not int or a["job_id"] != parent["original_job"]
+            or type(a["attempt"]) is not int or a["attempt"] != 1 or a["head"] != parent["original_head"]
+            or a["original_log_reads"] != 1
+            or [v["module"] for v in a["results"]] != [parent["module"], child["module"]]
+            or not a["checks"] or any(v["passed"] is not True for v in a["checks"])):
+        raise RuntimeError("Exact original weighted adoption differs")
+    schemas = ["FFBA_ROOT361_ORIGINAL_TARGET_V1",
+               "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1"]
+    binding_schemas = ["FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+                       "FFBA_ROOT_CONNECTOR_ACTUAL17_ZERO_ENTRY_CONTINUATION_FILE_V1"]
+    binding_statuses = ["ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+                        "ROOT_CREATE_ONLY_ZERO_ENTRY_CONTINUATION_RESERVED_FOR_THIS_RUN_ATTEMPT"]
+    for index, name in enumerate(("parent_receipt", "child_receipt")):
+        p, r, adopted = WEIGHTED_PROVIDER_SPECS[index], decoded[name], a["results"][index]
+        audits = p["ordered_audits"]
+        if (p["original_run"] != a["run_id"] or p["original_job"] != a["job_id"]
+                or p["original_head"] != a["head"] or p["original_attempt"] != 1
+                or p["original_invocations"] != 1 or p["status"] != PASS
+                or p["no_compile"] is not True or p["no_replay"] is not True
+                or p["transport"] != {"kind": "RAW_GIT", "payload": p["object"]}
+                or r["schema"] != schemas[index] or r["module"] != p["module"]
+                or r["source"] != p["source"] or r["source_after"] != p["source"]
+                or r["object"] != p["object"] or r["imports"] != p["imports"]
+                or r["source_catalog_index"] != index or p["source_catalog_index"] != index
+                or r["source_commit"] != p["original_head"]
+                or type(r["invocations"]) is not int or r["invocations"] != 1
+                or r["entry_kind"] != p["original_entry_kind"]
+                or r["status"] != PASS or r["verification_status"] != PASS
+                or r["transport_status"] != "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+                or r["source_entry_claim_created"] is not True
+                or r["root_original_binding_exists"] is not True or r["root_current_binding_exists"] is not True
+                or r["root_original_binding_validated"] is not True
+                or r["source_entry_claim_created_by_runner"] is not False
+                or r["local_exclusive_intent_created"] is not True
+                or r["compile_preserved_before_checker"] is not True
+                or r["provider_source_objects_unchanged"] is not True
+                or type(r["accepted_provider_compiles"]) is not int or r["accepted_provider_compiles"] != 0
+                or type(r["accepted_provider_replays"]) is not int or r["accepted_provider_replays"] != 0
+                or r["expected_public_theorem_audits"] != len(audits)
+                or r["expected_imported_axiom_reports"] != len(audits)
+                or r["expected_existing_api_type_checks"] != []
+                or r["imported_audit_source_utf8"] != p["imported_audit_source_utf8"]
+                or not r["object_versions"] or any(v["identity"] != p["object"] for v in r["object_versions"])):
+            raise RuntimeError("Original weighted three-gate qualification differs")
+        checked(r["exact_source_utf8"].encode("utf-8"), p["source"], "Original weighted source")
+        audit_source = "import " + p["module"] + "\n\n" + "\n\n".join(
+            "#print axioms " + theorem for theorem in audits) + "\n"
+        types = r["imported_api_type_checks"]
+        if (p["imported_audit_source_utf8"] != audit_source or types["names"] != []
+                or types["command_template"] != "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS"
+                or types["passed"] is not True):
+            raise RuntimeError("Original weighted imported audit differs")
+        checked(audit_source.encode("utf-8"), types["source"], "Original weighted audit identity")
+        if set(r["stages"]) != {"compile", "official_checker", "imported_axiom_audit"}:
+            raise RuntimeError("Original weighted stage set differs")
+        for stage in r["stages"].values():
+            if (stage["status"] != "COLLECTED" or stage["process_created"] is not True
+                    or type(stage["exit_code"]) is not int or stage["exit_code"] != 0
+                    or stage["wall_timeout"] is not False):
+                raise RuntimeError("Original weighted stage did not pass")
+            for stream in ("stdout", "stderr"):
+                checked(stage[stream].encode("utf-8"), stage[stream + "_identity"], "Weighted " + stream)
+        if "replaying " + p["module"] not in r["stages"]["official_checker"]["stdout"]:
+            raise RuntimeError("Original weighted checker module differs")
+        for key, stage in (("inline_axiom_audit", "compile"),
+                           ("imported_axiom_audit", "imported_axiom_audit")):
+            audit = audit_output(r["stages"][stage], audits)
+            if not audit["passed"] or audit != r[key]:
+                raise RuntimeError("Original weighted ordered audit differs")
+        runtime = r["runtime_integrity_before"]
+        if (runtime != r["runtime_integrity_after"] or runtime["status"] != "EXACT"
+                or runtime["standard_catalog"] != M["standard_object_catalog"]
+                or runtime["standard_object_count"] != 1471
+                or runtime["lean_sha256"] != PINNED_RUNTIME["lean_binary_sha256"]
+                or runtime["checker_identity"]["sha256"] != COPY_RUNTIME["checker_sha256"]):
+            raise RuntimeError("Original weighted runtime compatibility differs")
+        entry, b = r["original_entry"], r["original_entry"]["binding"]
+        if (entry["commit"] != p["original_binding_commit"] or entry["binding_path"] != p["original_binding_path"]
+                or entry["binding_identity"] != p["original_binding_identity"]
+                or entry["created_by_this_controller"] is not False or entry["readback_complete"] is not True
+                or entry["repository_write_by_runner"] is not False
+                or type(entry["source_invocations"]) is not int or entry["source_invocations"] != 0
+                or b["schema"] != binding_schemas[index] or b["status"] != binding_statuses[index]
+                or type(b["run_id"]) is not str or b["run_id"] != str(p["original_run"])
+                or b["run_attempt"] != p["original_attempt"] or b["job_id"] != p["original_job"]
+                or b["head"] != p["original_head"] or b["module"] != p["module"]
+                or b["source"] != p["source"] or b["ordered_audits"] != audits
+                or b["max_original_compiler_entries"] != 1 or b["manifest"] != a["manifest"]
+                or b["fresh_dependency_policy"] != "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN"):
+            raise RuntimeError("Original weighted entry binding differs")
+        if (adopted["source"] != p["source"] or adopted["object"] != p["object"]
+                or adopted["receipt"] != p["qualified_receipt"] or adopted["status"] != PASS
+                or type(adopted["invocations"]) is not int or adopted["invocations"] != 1
+                or adopted["ordered_audits"] != audits
+                or adopted["compile_carrier"] != r["compile_carrier"]
+                or adopted["final_carrier"] != r["final_carrier"]):
+            raise RuntimeError("Root weighted result association differs")
+    pr, cr = decoded["parent_receipt"], decoded["child_receipt"]
+    copied = {p["module"]: p for p in PROVIDERS["accepted_pairs"]}
+    parent_plan = pr["original_entry"]["binding"]["direct_project_dependency_plan"]
+    parent_resolved = pr["original_entry"]["resolved_project_providers_before_entry"]
+    if len(parent_plan) != len(parent["imports"]) or len(parent_resolved) != len(parent_plan):
+        raise RuntimeError("Original weighted parent import plan differs")
+    for imported, plan, resolved in zip(parent["imports"], parent_plan, parent_resolved):
+        provider = copied[imported]
+        if (plan != {"kind": "COPIED_EXACT_PROVIDER", "module": imported,
+                     "source": provider["source"], "object": provider["object"]}
+                or resolved != dict(plan, resolution="EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED")):
+            raise RuntimeError("Original weighted parent copied dependency differs")
+    ce, cb = cr["original_entry"], cr["original_entry"]["binding"]
+    plans, resolved = cb["direct_project_dependency_plan"], ce["resolved_project_providers_before_entry"]
+    if len(plans) != 1 or len(resolved) != 1:
+        raise RuntimeError("Original equality child requires exactly its same-run parent")
+    plan, edge = plans[0], resolved[0]
+    if (plan["kind"] != "PLANNED_EARLIER_FRESH_TARGET" or plan["module"] != parent["module"]
+            or plan["source"] != parent["source"] or plan["target_index"] != 1
+            or plan["ordered_audits"] != parent["ordered_audits"]
+            or plan["required_status"] != "REQUIRE_FULL_PASS"
+            or plan["object_resolution"] != "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+            or any(edge[k] != v for k, v in plan.items()) or edge["object"] != parent["object"]
+            or edge["resolution"] != "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED"
+            or edge["original_binding_commit"] != parent["original_binding_commit"]
+            or edge["final_local_receipt"] != parent["qualified_receipt"]
+            or edge["compile_carrier"] != pr["compile_carrier"] or edge["final_carrier"] != pr["final_carrier"]):
+        raise RuntimeError("Equality child did not consume the exact same-run accepted parent object")
+    old, row = ce["original_run_authority"], ce["original_run_authority"]["original_summary_row"]
+    bound_old = {
+        "run_id": old["original_run_id"], "run_attempt": old["original_binding"]["run_attempt"],
+        "head": old["original_head"], "job_id": old["original_job_id"],
+        "binding_path": old["original_binding_path"], "binding_identity": old["original_binding_identity"],
+        "binding_commit": old["original_binding_commit"], "binding_schema": old["original_binding"]["schema"],
+        "summary_record": old["original_summary_record"], "evidence": old["zero_entry_evidence"],
+        "original_native_entries": old["original_native_entries"], "status": "UNENTERED_BLOCKED",
+    }
+    if (bound_old != cb["original_run_authority"]
+            or old["schema"] != "FFBA_PRESERVED_ACTUAL17_BLOCKED_ZERO_ENTRY_AUTHORITY_V1"
+            or old["source"] != child["source"] or old["module"] != child["module"]
+            or old["ordered_audits"] != child["ordered_audits"]
+            or type(old["original_run_id"]) is not str or old["original_run_id"] != "53160735309"
+            or cr["original_run_id"] != old["original_run_id"]
+            or type(old["original_native_entries"]) is not int or old["original_native_entries"] != 0
+            or type(cr["original_run_source_native_entries"]) is not int or cr["original_run_source_native_entries"] != 0
+            or type(ce["original_run_source_invocations"]) is not int or ce["original_run_source_invocations"] != 0
+            or old["recursive_continuation"] is not False or cb["recursive_continuation"] is not False
+            or ce["recursive_continuation"] is not False or cr["recursive_continuation"] is not False
+            or cr["maximum_total_selected_source_native_entries"] != 1
+            or ce["maximum_total_selected_source_native_entries"] != 1
+            or cb["maximum_total_selected_source_native_entries"] != 1
+            or row["module"] != child["module"] or row["source"] != child["source"]
+            or row["status"] != "UNENTERED_BLOCKED" or row["verification_status"] is not None
+            or type(row["invocations"]) is not int or row["invocations"] != 0 or row["original_entry"] is not None
+            or row["blocked_by"] != [parent["module"]] or old["current_dependency_plan"] != plans
+            or old["original_binding_run_id_preserved_as_string"] is not True
+            or old["original_failure_status_preserved"] is not True
+            or old["zero_entry_evidence"]["adoption"] != cr["original_zero_entry_adoption"]):
+        raise RuntimeError("Equality child original zero-entry continuation history differs")
+    consumed = a["continuation_consumed"]
+    if (consumed["source"] != child["source"] or consumed["original_run_id"] != old["original_run_id"]
+            or type(consumed["original_entries"]) is not int or consumed["original_entries"] != 0
+            or type(consumed["current_entries"]) is not int or consumed["current_entries"] != 1
+            or consumed["original_binding"] != old["original_binding_identity"]["git_blob"]
+            or consumed["continuation_binding"] != child["original_binding_identity"]["git_blob"]
+            or consumed["recursive_continuation"] is not False):
+        raise RuntimeError("Root zero-to-one continuation adoption differs")
+    guards = cr["continuation_authority_revalidations"]
+    expected_labels = {"compile": "target002-compile",
+                       "official_checker": "target002-official-checker",
+                       "imported_audit": "target002-imported-audit"}
+    if set(guards) != set(expected_labels):
+        raise RuntimeError("Three original continuation revalidations differ")
+    for name, label in expected_labels.items():
+        guard = guards[name]
+        if (guard["source"] != child["source"] or guard["original_binding"] != old["original_binding_identity"]
+                or guard["original_binding_commit"] != old["original_binding_commit"]
+                or guard["zero_entry_adoption"] != cr["original_zero_entry_adoption"]
+                or guard["continuation_binding"] != child["original_binding_identity"]
+                or guard["continuation_commit"] != child["original_binding_commit"]
+                or guard["runtime"] != cr["runtime_integrity_before"] or guard["providers_unchanged"] is not True
+                or guard["local_exclusive_intent_unchanged"] is not True
+                or type(guard["current_run_id"]) is not str or guard["current_run_id"] != str(child["original_run"])
+                or guard["current_head"] != child["original_head"] or guard["native_stage_label"] != label
+                or guard["process_not_created_before_this_guard"] is not True):
+            raise RuntimeError("Original equality continuation gate differs")
+    return decoded
