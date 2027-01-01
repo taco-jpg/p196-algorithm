@@ -1,0 +1,968 @@
+{
+  "schema": "P196_ACTUAL_PROFILE_FINITE_CONTROLS_FULL_API_V1",
+  "status": "COMPLETE_SOURCE_DRIVER_API_STATIC_CHECKED_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalActualProfileControls",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+    "source": {
+      "name": "CarrySwitchOriginalActualProfileControls.lean",
+      "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+      "bytes": 5863,
+      "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+    },
+    "driver": {
+      "name": "ActualProfileControlsImportedTypes.lean",
+      "git_blob": "e45df9e4b9228382fdbd0f2cfae1a3efd3fe05e2",
+      "bytes": 2070,
+      "sha256": "a03b0e792e1ca1eecba7d9465523fe2e6997696600f9960cc85aaa6617022d6f"
+    },
+    "driver_module": "P196.CarrySwitchOriginalActualProfileControlsImportedTypes"
+  },
+  "counts": {
+    "source_bytes": 5863,
+    "driver_bytes": 2070,
+    "declarations": 5,
+    "private_declarations": 2,
+    "public_types": 3,
+    "named_audits": 2,
+    "defining_contracts": 32,
+    "qualified_providers": 35,
+    "pending_providers": 0,
+    "total_project_modules": 36
+  },
+  "whole_source_utf8": "import P196.CarrySwitchOriginalPeriodicFamily\n\n/-!\nA finite catalogue of controls for every original ActualProfile under the\noriginal admissibility and eventual low-switch hypotheses. The catalogue\nbounds reduced labels and the true center; it places no bound on finite\nprofile tag values. No maximality, rank, return, or future-orbit premise\nis added. SOURCE_ONLY_NOT_COMPILED.\n\nThe two private geometry adapters below are literal copies from qualified\nCarrySwitchOriginalPeriodicFamily source485b2f3a. The membership proof is\nits local hControls argument from greatest_actual_family, exposed here\nwithout the surrounding maximal-profile extraction. No compiler-private\ndeclaration is imported.\n-/\nnamespace N152CarrySeparation.CarrySwitchOriginalActualProfileControls\n\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalRuns\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchOriginalGlobalRank\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The existing finite list of bounded original label patterns and centers.\nFinite profile coordinates are not entries of this control catalogue. -/\ndef actualProfileControls (B : Nat) : List Control :=\n  (labelPatterns 19 (78*(6*B+5)+1)).flatMap\n    (fun pattern => (labelPatterns 19 1).map (fun center => (pattern,center)))\n\n/- Literal local copies of the two qualified geometry adapters. -/\nprivate theorem run_labels_bounded (rs : List Run) (hr : Reduced rs)\n    (hLetters : ∀ a ∈ expand rs, a ≤ 18) :\n    ∀ a ∈ rs.map Prod.fst, a ≤ 18 := by\n  induction rs with\n  | nil => intro a ha; exact False.elim (List.not_mem_nil ha)\n  | cons r rs ih =>\n      rcases r with ⟨a,m⟩\n      have hm : 0 < m := hr.1\n      have ha : a ≤ 18 := by\n        apply hLetters a\n        cases m with\n        | zero => omega\n        | succ m =>\n            change a ∈ List.replicate (m+1) a ++ expand rs\n            rw [List.replicate_succ,List.cons_append]\n            exact List.mem_cons_self\n      have hTail : ∀ b ∈ expand rs, b ≤ 18 :=\n        fun b hb => hLetters b (List.mem_append_right _ hb)\n      have hIH := ih hr.2.2 hTail\n      intro b hb\n      simp only [List.map_cons,List.mem_cons] at hb\n      rcases hb with hba | hb\n      · subst b\n        exact ha\n      · exact hIH b hb\n\nprivate theorem original_center_bounds (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    (centerWord q L).length ≤ 1 ∧ ∀ a ∈ centerWord q L, a ≤ 18 := by\n  have hL : 0 < L := ha.1\n  unfold centerWord\n  split\n  · constructor\n    · simp\n    · intro a h\n      exact False.elim (List.not_mem_nil h)\n  · constructor\n    · simp\n    · intro a h\n      have he : a = q (L/2) := by\n        simpa only [List.mem_cons,List.not_mem_nil,or_false] using h\n      rw [he]\n      exact ha.2.2.1 (L/2) (by omega)\n\n/-- Every arbitrary original actual profile belongs to the same explicit\nfinite control list. The original q/L, labels and true center are retained. -/\ntheorem actual_profile_control_mem\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    c.1 ∈ actualProfileControls B := by\n  classical\n  unfold actualProfileControls\n  have hDimension := actual_profile_dimension_bound q L B threshold ha hLow\n    c.1.1 c.1.2 c.2 hc\n  obtain ⟨n,hn,hControl,hFits⟩ := hc 0\n  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=c.1.1 ∧\n    centerWord (rows q L n) (fullWidth q L n)=c.1.2 at hControl\n  obtain ⟨rs,hReduced,hExpand,hLength,hLetters⟩ :=\n    eventual_original_reduced_runs q L B threshold ha hLow n hControl.1\n  have hCanonical : actualRuns q L n=rs :=\n    reducedRuns_eq (halfWord (rows q L n) (fullWidth q L n))\n      rs hReduced hExpand\n  have hLabels : rs.map Prod.fst=c.1.1 := by\n    rw [← hCanonical]\n    exact hControl.2.1\n  have hPattern : c.1.1 ∈ labelPatterns 19 (78*(6*B+5)+1) := by\n    apply mem_labelPatterns 19 (78*(6*B+5)+1) c.1.1 hDimension\n    intro a haMem\n    rw [← hLabels] at haMem\n    have hBound := run_labels_bounded rs hReduced hLetters a haMem\n    omega\n  have hCenterBounds := original_center_bounds\n    (rows q L n) (fullWidth q L n) (original_row_bounds q L ha n).1\n  have hCenter : c.1.2 ∈ labelPatterns 19 1 := by\n    rw [← hControl.2.2]\n    apply mem_labelPatterns 19 1 _ hCenterBounds.1\n    intro a haMem\n    have hBound := hCenterBounds.2 a haMem\n    omega\n  exact List.mem_flatMap.mpr\n    ⟨c.1.1,hPattern,List.mem_map.mpr ⟨c.1.2,hCenter,rfl⟩⟩\n\n/-- One finite list contains the control of every original actual profile.\nThis universal membership supplies the explicit finite-control premise\nfor any sequence whose terms already have original ActualProfile witnesses. -/\ntheorem actual_profiles_finite_controls\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls := by\n  exact ⟨actualProfileControls B,\n    fun c hc => actual_profile_control_mem q L B threshold ha hLow c hc⟩\n\n#print axioms actual_profile_control_mem\n#print axioms actual_profiles_finite_controls\n\nend N152CarrySeparation.CarrySwitchOriginalActualProfileControls\n",
+  "own_declarations": [
+    {
+      "kind": "def",
+      "name": "actualProfileControls",
+      "visibility": "public",
+      "source_start_utf16": 1525,
+      "source_end_utf16": 1701,
+      "source_header_start_utf16": 1525,
+      "source_header_end_utf16": 1575,
+      "full_header": "def actualProfileControls (B : Nat) : List Control",
+      "binders": "(B : Nat)",
+      "return_type": "List Control",
+      "full_type": "∀ (B : Nat),\n  List Control",
+      "full_declaration": "def actualProfileControls (B : Nat) : List Control :=\n  (labelPatterns 19 (78*(6*B+5)+1)).flatMap\n    (fun pattern => (labelPatterns 19 1).map (fun center => (pattern,center)))",
+      "namespace_hint": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actualProfileControls",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "header_identity": {
+        "git_blob": "afa18021a36d60487e55f3e34557a9d9b3db34d9",
+        "bytes": 50,
+        "sha256": "c3f2354677163a777fe11fcd1621f6999119595afad28823593c3b14bbad0f46"
+      },
+      "declaration_identity": {
+        "git_blob": "b23d60e8130bdbdf7ef12a8b8c245322a0aa3da6",
+        "bytes": 176,
+        "sha256": "ad967fb111b373b9ee458475ae2919e5f81490dd6c1142c3992b7580062e9beb"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "run_labels_bounded",
+      "visibility": "private",
+      "source_start_utf16": 1770,
+      "source_end_utf16": 2643,
+      "source_header_start_utf16": 1770,
+      "source_header_end_utf16": 1915,
+      "full_header": "private theorem run_labels_bounded (rs : List Run) (hr : Reduced rs)\n    (hLetters : ∀ a ∈ expand rs, a ≤ 18) :\n    ∀ a ∈ rs.map Prod.fst, a ≤ 18",
+      "binders": "(rs : List Run) (hr : Reduced rs)\n    (hLetters : ∀ a ∈ expand rs, a ≤ 18)",
+      "return_type": "∀ a ∈ rs.map Prod.fst, a ≤ 18",
+      "full_type": "∀ (rs : List Run) (hr : Reduced rs)\n    (hLetters : ∀ a ∈ expand rs, a ≤ 18),\n  ∀ a ∈ rs.map Prod.fst, a ≤ 18",
+      "full_declaration": "private theorem run_labels_bounded (rs : List Run) (hr : Reduced rs)\n    (hLetters : ∀ a ∈ expand rs, a ≤ 18) :\n    ∀ a ∈ rs.map Prod.fst, a ≤ 18 := by\n  induction rs with\n  | nil => intro a ha; exact False.elim (List.not_mem_nil ha)\n  | cons r rs ih =>\n      rcases r with ⟨a,m⟩\n      have hm : 0 < m := hr.1\n      have ha : a ≤ 18 := by\n        apply hLetters a\n        cases m with\n        | zero => omega\n        | succ m =>\n            change a ∈ List.replicate (m+1) a ++ expand rs\n            rw [List.replicate_succ,List.cons_append]\n            exact List.mem_cons_self\n      have hTail : ∀ b ∈ expand rs, b ≤ 18 :=\n        fun b hb => hLetters b (List.mem_append_right _ hb)\n      have hIH := ih hr.2.2 hTail\n      intro b hb\n      simp only [List.map_cons,List.mem_cons] at hb\n      rcases hb with hba | hb\n      · subst b\n        exact ha\n      · exact hIH b hb",
+      "namespace_hint": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.run_labels_bounded",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "header_identity": {
+        "git_blob": "28efec13d6580391024acea745f698024c7efef4",
+        "bytes": 157,
+        "sha256": "67d45773af573f85386a8aa95a814f917d2d421e1988b95c217ff932c5301690"
+      },
+      "declaration_identity": {
+        "git_blob": "34e98db3b18cbcc57c20578521b572d25ae76a0c",
+        "bytes": 901,
+        "sha256": "ab87d3a1c351a94e388a5a4976d7f47fcdc67091166127ff9bf257dc18490142"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "original_center_bounds",
+      "visibility": "private",
+      "source_start_utf16": 2645,
+      "source_end_utf16": 3159,
+      "source_header_start_utf16": 2645,
+      "source_header_end_utf16": 2814,
+      "full_header": "private theorem original_center_bounds (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    (centerWord q L).length ≤ 1 ∧ ∀ a ∈ centerWord q L, a ≤ 18",
+      "binders": "(q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q)",
+      "return_type": "(centerWord q L).length ≤ 1 ∧ ∀ a ∈ centerWord q L, a ≤ 18",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q),\n  (centerWord q L).length ≤ 1 ∧ ∀ a ∈ centerWord q L, a ≤ 18",
+      "full_declaration": "private theorem original_center_bounds (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    (centerWord q L).length ≤ 1 ∧ ∀ a ∈ centerWord q L, a ≤ 18 := by\n  have hL : 0 < L := ha.1\n  unfold centerWord\n  split\n  · constructor\n    · simp\n    · intro a h\n      exact False.elim (List.not_mem_nil h)\n  · constructor\n    · simp\n    · intro a h\n      have he : a = q (L/2) := by\n        simpa only [List.mem_cons,List.not_mem_nil,or_false] using h\n      rw [he]\n      exact ha.2.2.1 (L/2) (by omega)",
+      "namespace_hint": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.original_center_bounds",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "header_identity": {
+        "git_blob": "734ad690bfd5025555fb30bcbd6e958ef8411853",
+        "bytes": 181,
+        "sha256": "79a8015e193342cdad2f83ec0887094b88dfea4130b94f5d7cc11eef6adc9e5e"
+      },
+      "declaration_identity": {
+        "git_blob": "2ff2b6578d635e42e872d1932baee543e1a941bd",
+        "bytes": 532,
+        "sha256": "87c27efea8eb1c286225b7742be7ff9e5734859a4fffb339b45b3fdd3b981f0a"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "actual_profile_control_mem",
+      "visibility": "public",
+      "source_start_utf16": 3313,
+      "source_end_utf16": 4931,
+      "source_header_start_utf16": 3313,
+      "source_header_end_utf16": 3623,
+      "full_header": "theorem actual_profile_control_mem\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    c.1 ∈ actualProfileControls B",
+      "binders": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c)",
+      "return_type": "c.1 ∈ actualProfileControls B",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c),\n  c.1 ∈ actualProfileControls B",
+      "full_declaration": "theorem actual_profile_control_mem\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    c.1 ∈ actualProfileControls B := by\n  classical\n  unfold actualProfileControls\n  have hDimension := actual_profile_dimension_bound q L B threshold ha hLow\n    c.1.1 c.1.2 c.2 hc\n  obtain ⟨n,hn,hControl,hFits⟩ := hc 0\n  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=c.1.1 ∧\n    centerWord (rows q L n) (fullWidth q L n)=c.1.2 at hControl\n  obtain ⟨rs,hReduced,hExpand,hLength,hLetters⟩ :=\n    eventual_original_reduced_runs q L B threshold ha hLow n hControl.1\n  have hCanonical : actualRuns q L n=rs :=\n    reducedRuns_eq (halfWord (rows q L n) (fullWidth q L n))\n      rs hReduced hExpand\n  have hLabels : rs.map Prod.fst=c.1.1 := by\n    rw [← hCanonical]\n    exact hControl.2.1\n  have hPattern : c.1.1 ∈ labelPatterns 19 (78*(6*B+5)+1) := by\n    apply mem_labelPatterns 19 (78*(6*B+5)+1) c.1.1 hDimension\n    intro a haMem\n    rw [← hLabels] at haMem\n    have hBound := run_labels_bounded rs hReduced hLetters a haMem\n    omega\n  have hCenterBounds := original_center_bounds\n    (rows q L n) (fullWidth q L n) (original_row_bounds q L ha n).1\n  have hCenter : c.1.2 ∈ labelPatterns 19 1 := by\n    rw [← hControl.2.2]\n    apply mem_labelPatterns 19 1 _ hCenterBounds.1\n    intro a haMem\n    have hBound := hCenterBounds.2 a haMem\n    omega\n  exact List.mem_flatMap.mpr\n    ⟨c.1.1,hPattern,List.mem_map.mpr ⟨c.1.2,hCenter,rfl⟩⟩",
+      "namespace_hint": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profile_control_mem",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "header_identity": {
+        "git_blob": "355280c854cea05a93d835f732f4f362c248574a",
+        "bytes": 322,
+        "sha256": "e9f6042eebb48f76f4b9eec68de97dc28362a5886269c5e2ad7b3f9e2f71d49d"
+      },
+      "declaration_identity": {
+        "git_blob": "091027b1dfee01ff2bffe2181b00cdf3ae9b674e",
+        "bytes": 1662,
+        "sha256": "69740aee9ff5db2bfbf449c008213015da8dfd53d530578ddd7477724dbfc9dc"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "actual_profiles_finite_controls",
+      "visibility": "public",
+      "source_start_utf16": 5158,
+      "source_end_utf16": 5596,
+      "source_header_start_utf16": 5158,
+      "source_header_end_utf16": 5483,
+      "full_header": "theorem actual_profiles_finite_controls\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls",
+      "binders": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)",
+      "return_type": "∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B),\n  ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls",
+      "full_declaration": "theorem actual_profiles_finite_controls\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls := by\n  exact ⟨actualProfileControls B,\n    fun c hc => actual_profile_control_mem q L B threshold ha hLow c hc⟩",
+      "namespace_hint": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profiles_finite_controls",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "header_identity": {
+        "git_blob": "7af49eb2e338a7425a665b308295bdebe6864647",
+        "bytes": 343,
+        "sha256": "75c3d60764990bec9c61843c5963ddfeaf30d096a3fabdcfc1291c690311b56e"
+      },
+      "declaration_identity": {
+        "git_blob": "1b65a3413a99ad372d4fe2f6113deeb10bb87e34",
+        "bytes": 460,
+        "sha256": "5646aa4e76f7e69ebeac566bffa96a2eb4948229c5335f82b9164aea1cd92c85"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "name": "actualProfileControls",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actualProfileControls",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "driver": {
+        "name": "ActualProfileControlsImportedTypes.lean",
+        "git_blob": "e45df9e4b9228382fdbd0f2cfae1a3efd3fe05e2",
+        "bytes": 2070,
+        "sha256": "a03b0e792e1ca1eecba7d9465523fe2e6997696600f9960cc85aaa6617022d6f"
+      },
+      "api_declaration_locator": [
+        "own_declarations",
+        0
+      ],
+      "full_header": "def actualProfileControls (B : Nat) : List Control",
+      "full_type": "∀ (B : Nat),\n  List Control",
+      "full_imported_example": "example (B : Nat) : List Control :=\n  N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actualProfileControls B",
+      "source_start_utf16": 1525,
+      "source_end_utf16": 1701,
+      "source_header_start_utf16": 1525,
+      "source_header_end_utf16": 1575,
+      "driver_start_utf16": 875,
+      "driver_end_utf16": 997,
+      "header_identity": {
+        "git_blob": "afa18021a36d60487e55f3e34557a9d9b3db34d9",
+        "bytes": 50,
+        "sha256": "c3f2354677163a777fe11fcd1621f6999119595afad28823593c3b14bbad0f46"
+      },
+      "example_identity": {
+        "git_blob": "ec772ece004dd5d90968ac6db97b1c2c1657069e",
+        "bytes": 122,
+        "sha256": "8d1f695be882e984bf0f06d58436b3312e303f882b6eeb8e216d78b691994230"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "name": "actual_profile_control_mem",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profile_control_mem",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "driver": {
+        "name": "ActualProfileControlsImportedTypes.lean",
+        "git_blob": "e45df9e4b9228382fdbd0f2cfae1a3efd3fe05e2",
+        "bytes": 2070,
+        "sha256": "a03b0e792e1ca1eecba7d9465523fe2e6997696600f9960cc85aaa6617022d6f"
+      },
+      "api_declaration_locator": [
+        "own_declarations",
+        3
+      ],
+      "full_header": "theorem actual_profile_control_mem\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    c.1 ∈ actualProfileControls B",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c),\n  c.1 ∈ actualProfileControls B",
+      "full_imported_example": "example\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    c.1 ∈ actualProfileControls B :=\n  N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profile_control_mem\n    q L B threshold ha hLow c hc",
+      "source_start_utf16": 3313,
+      "source_end_utf16": 4931,
+      "source_header_start_utf16": 3313,
+      "source_header_end_utf16": 3623,
+      "driver_start_utf16": 999,
+      "driver_end_utf16": 1408,
+      "header_identity": {
+        "git_blob": "355280c854cea05a93d835f732f4f362c248574a",
+        "bytes": 322,
+        "sha256": "e9f6042eebb48f76f4b9eec68de97dc28362a5886269c5e2ad7b3f9e2f71d49d"
+      },
+      "example_identity": {
+        "git_blob": "8682cc695700b8a6da7228b939ab18f41ba7a007",
+        "bytes": 421,
+        "sha256": "10ebd94165ae1f1ca213ca015d53fdbbf5f3ef58de162ec1c5ba21a2b57170a4"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.CarrySwitchOriginalActualProfileControls",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls",
+      "name": "actual_profiles_finite_controls",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profiles_finite_controls",
+      "source": {
+        "name": "CarrySwitchOriginalActualProfileControls.lean",
+        "git_blob": "1c5b51807566562ce7a7c154cac8f46480b010af",
+        "bytes": 5863,
+        "sha256": "75e1fde4ad1b8d2e014337e7fd20487ba136fea53939375b52c15bad1a5ebd28"
+      },
+      "driver": {
+        "name": "ActualProfileControlsImportedTypes.lean",
+        "git_blob": "e45df9e4b9228382fdbd0f2cfae1a3efd3fe05e2",
+        "bytes": 2070,
+        "sha256": "a03b0e792e1ca1eecba7d9465523fe2e6997696600f9960cc85aaa6617022d6f"
+      },
+      "api_declaration_locator": [
+        "own_declarations",
+        4
+      ],
+      "full_header": "theorem actual_profiles_finite_controls\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls",
+      "full_type": "∀ (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B),\n  ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls",
+      "full_imported_example": "example\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls :=\n  N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profiles_finite_controls\n    q L B threshold ha hLow",
+      "source_start_utf16": 5158,
+      "source_end_utf16": 5596,
+      "source_header_start_utf16": 5158,
+      "source_header_end_utf16": 5483,
+      "driver_start_utf16": 1410,
+      "driver_end_utf16": 1829,
+      "header_identity": {
+        "git_blob": "7af49eb2e338a7425a665b308295bdebe6864647",
+        "bytes": 343,
+        "sha256": "75c3d60764990bec9c61843c5963ddfeaf30d096a3fabdcfc1291c690311b56e"
+      },
+      "example_identity": {
+        "git_blob": "af2a74070a95819c2996d9eeee8747146ac7e197",
+        "bytes": 437,
+        "sha256": "10189e503cc820bc5108bdd6f75f915384f55867bc802b534e4ea1cf39263cb9"
+      }
+    }
+  ],
+  "public_type_order": [
+    "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actualProfileControls",
+    "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profile_control_mem",
+    "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profiles_finite_controls"
+  ],
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profile_control_mem",
+    "N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profiles_finite_controls"
+  ],
+  "complete_public_type_driver": {
+    "pin": {
+      "name": "ActualProfileControlsImportedTypes.lean",
+      "git_blob": "e45df9e4b9228382fdbd0f2cfae1a3efd3fe05e2",
+      "bytes": 2070,
+      "sha256": "a03b0e792e1ca1eecba7d9465523fe2e6997696600f9960cc85aaa6617022d6f"
+    },
+    "full_utf8": "import P196.CarrySwitchOriginalActualProfileControls\n\n/-! Complete imported public-type checks for the finite-Control attachment.\nThe source remains uncompiled until a separate authorized original run. -/\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalRuns\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchOriginalGlobalRank\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily\nopen N152CarrySeparation.CarrySwitchOriginalActualProfileControls\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample (B : Nat) : List Control :=\n  N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actualProfileControls B\n\nexample\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    c.1 ∈ actualProfileControls B :=\n  N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profile_control_mem\n    q L B threshold ha hLow c hc\n\nexample\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∃ controls : List Control,\n      ∀ c : Candidate, ActualProfile q L threshold c → c.1 ∈ controls :=\n  N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profiles_finite_controls\n    q L B threshold ha hLow\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profile_control_mem\n#print axioms N152CarrySeparation.CarrySwitchOriginalActualProfileControls.actual_profiles_finite_controls\n"
+  },
+  "full_type_packet": {
+    "name": "FULL_TYPES.json",
+    "git_blob": "d0f80f7716f141d094ee2c1f0e16947264736566",
+    "bytes": 22600,
+    "sha256": "1a24e6f7606136811f407cff7bec1f3424d76edf8483986c1dd36b83f1ffe357"
+  },
+  "direct_defining_contracts": {
+    "pin": {
+      "name": "EXACT_CONTRACTS.json",
+      "git_blob": "4d1a37ede2e724e96e6ef212b25f5e98873aa556",
+      "bytes": 66430,
+      "sha256": "06f31e499735fbb60f7e8b9a0c7cb26a988aaff7c772a6c78559a5980409c064"
+    },
+    "contracts": 32,
+    "complete_owner_sources": 11,
+    "contract_locators": [
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.Control",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "locator": [
+          "contracts",
+          0
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.Candidate",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "locator": [
+          "contracts",
+          1
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.ActualProfile",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "locator": [
+          "contracts",
+          2
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.run_labels_bounded",
+        "visibility": "private",
+        "role": "LITERAL_CREDITED_LOCAL_COPY",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "locator": [
+          "contracts",
+          3
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.original_center_bounds",
+        "visibility": "private",
+        "role": "LITERAL_CREDITED_LOCAL_COPY",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "locator": [
+          "contracts",
+          4
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.greatest_actual_family",
+        "visibility": "public",
+        "role": "LOCAL_MEMBERSHIP_DONOR_DECLARATION",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "locator": [
+          "contracts",
+          5
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "97518ccec98b72862be055862778f7a678c2c05f",
+          "bytes": 5259,
+          "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84"
+        },
+        "locator": [
+          "contracts",
+          6
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchCofinalProfile.Live",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+          "bytes": 7332,
+          "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+        },
+        "locator": [
+          "contracts",
+          7
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+          "bytes": 7332,
+          "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+        },
+        "locator": [
+          "contracts",
+          8
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchCofinalProfile.labelPatterns",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+          "bytes": 7332,
+          "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+        },
+        "locator": [
+          "contracts",
+          9
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+          "bytes": 7332,
+          "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+        },
+        "locator": [
+          "contracts",
+          10
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchCofinalMaximal.Profile",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+          "bytes": 9316,
+          "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+        },
+        "locator": [
+          "contracts",
+          11
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.reducedRuns",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "bytes": 5905,
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "locator": [
+          "contracts",
+          12
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.reducedRuns_eq",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "bytes": 5905,
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "locator": [
+          "contracts",
+          13
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.actualRuns",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "bytes": 5905,
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "locator": [
+          "contracts",
+          14
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.ActualControl",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "bytes": 5905,
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "locator": [
+          "contracts",
+          15
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.actualLengths",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "bytes": 5905,
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "locator": [
+          "contracts",
+          16
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "37977a8d0f4d737be8c148023c42cf9c41c09e2c",
+          "bytes": 4716,
+          "sha256": "cf752192944ea33ffa70e8d4d91bf4cb97c8e8966ba420640829e393d357c079"
+        },
+        "locator": [
+          "contracts",
+          17
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.rows",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "bytes": 5886,
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "locator": [
+          "contracts",
+          18
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.fullWidth",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "bytes": 5886,
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "locator": [
+          "contracts",
+          19
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.halfWidth",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "bytes": 5886,
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "locator": [
+          "contracts",
+          20
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.low",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "bytes": 5886,
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "locator": [
+          "contracts",
+          21
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.original_row_bounds",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "bytes": 5886,
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "locator": [
+          "contracts",
+          22
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.coefficientWord",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+          "bytes": 13655,
+          "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+        },
+        "locator": [
+          "contracts",
+          23
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.halfWord",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+          "bytes": 13655,
+          "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+        },
+        "locator": [
+          "contracts",
+          24
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.centerWord",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+          "bytes": 13655,
+          "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+        },
+        "locator": [
+          "contracts",
+          25
+        ]
+      },
+      {
+        "qualified_name": "N152CarrySeparation.CarrySwitchSeedBound.transitionSupport",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "a0fd35581f59b99e08f496b3e7e133e80b203eb7",
+          "bytes": 8066,
+          "sha256": "6eff4868c1dfc7e2cf671fa9b610a61101a87b375960fabc2623dea725e75d65"
+        },
+        "locator": [
+          "contracts",
+          26
+        ]
+      },
+      {
+        "qualified_name": "PaperThreeRun.Run",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee",
+          "bytes": 11803,
+          "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a"
+        },
+        "locator": [
+          "contracts",
+          27
+        ]
+      },
+      {
+        "qualified_name": "PaperThreeRun.expand",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee",
+          "bytes": 11803,
+          "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a"
+        },
+        "locator": [
+          "contracts",
+          28
+        ]
+      },
+      {
+        "qualified_name": "PaperThreeRun.Reduced",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee",
+          "bytes": 11803,
+          "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a"
+        },
+        "locator": [
+          "contracts",
+          29
+        ]
+      },
+      {
+        "qualified_name": "FoldedDecimal.Admissible",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "locator": [
+          "contracts",
+          30
+        ]
+      },
+      {
+        "qualified_name": "OverflowCarryNormalization.iterPairs",
+        "visibility": "public",
+        "role": "PUBLIC_DEFINING_CONTRACT",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "locator": [
+          "contracts",
+          31
+        ]
+      }
+    ]
+  },
+  "literal_private_adapter_copies": [
+    {
+      "name": "run_labels_bounded",
+      "donor_source": {
+        "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+        "bytes": 14763,
+        "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+      },
+      "donor_contract_locator": [
+        "contracts",
+        3
+      ],
+      "status": "BYTE_IDENTICAL_DECLARATION"
+    },
+    {
+      "name": "original_center_bounds",
+      "donor_source": {
+        "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+        "bytes": 14763,
+        "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+      },
+      "donor_contract_locator": [
+        "contracts",
+        4
+      ],
+      "status": "BYTE_IDENTICAL_DECLARATION"
+    }
+  ],
+  "complete_source_closure": {
+    "name": "CURRENT_CLOSURE.json",
+    "git_blob": "0a418833ea9fd0ba8736b5ad965eae2dca4ddeb0",
+    "bytes": 100351,
+    "sha256": "41da21aa81f0b5f599572ab3bde03c1ccf5aefa86cff798953568b222bdeb57d"
+  },
+  "current_authority": {
+    "current54_table": {
+      "git_blob": "eb41581882894db1cff1fc19d844d7a4feda7118",
+      "bytes": 157752,
+      "sha256": "c0a73ee4db4dda5c2a61e7fddc07aa0bdca78f4e221cb15a1123247696e46c0c"
+    },
+    "actual32_adoption": {
+      "git_blob": "295c5232332309764bf13e666f6d58a4bcf4af63",
+      "bytes": 34992,
+      "sha256": "435a382bc982c336f7e3cd3ba4aab4017f264c3cf252417f5befbf41f134d27a"
+    },
+    "current953": {
+      "git_blob": "18221d2962f399b9e5598dc29cd165975c8a6c50",
+      "bytes": 56425,
+      "sha256": "c6a81f6ab733fd4b802f3522f83862a734ce79d2d0773425ab678d379ff961f0"
+    }
+  },
+  "whole_addition_inverse": {
+    "name": "WHOLE_ADDITION_INVERSE.json",
+    "git_blob": "b5965996a572d4e3cbe2dd4a55e3efcea9053b21",
+    "bytes": 17579,
+    "sha256": "a98457c20361157b600c8e37e7dda8c5439df4317de0d4466636cd4da9e8a2a3"
+  },
+  "coordination": {
+    "name": "COORDINATION.json",
+    "git_blob": "dfb774d3a83df1558c41d8340752754bdc82ee0d",
+    "bytes": 2596,
+    "sha256": "fda07aca43200811e265674b23cc7b21d69a0289174f9df3e30d62e7b1ebdd64"
+  },
+  "claim": "One exact finite list contains every original ActualProfile control under original admissibility and eventual low-switch bound. Finite profile tags remain unrestricted.",
+  "application": "Use actual_profile_control_mem pointwise on existing ActualProfile witnesses to supply the explicit hControls premise of the separate recurrence-or-strict-extension source.",
+  "limits": {
+    "native_verified": false,
+    "in_fixed_guard33": false,
+    "finite_profile_tags_bounded": false,
+    "full_candidate_recurrence": false,
+    "new_rank_claim": false,
+    "new_maximality_hypothesis": false
+  },
+  "static": {
+    "checker": {
+      "name": "CHECKER.mjs",
+      "git_blob": "8172294d0178b27a4dc1983ed6d5c4eca61e7564",
+      "bytes": 6846,
+      "sha256": "c3a8c621130a63a2705635338a12f17bd025c2b085c42de8643e24fe88134241"
+    },
+    "inputs": {
+      "name": "INPUT_REFERENCES.json",
+      "git_blob": "92ba19415355d182d22369b768baacd17ae31ccb",
+      "bytes": 1750,
+      "sha256": "47d3e73aa9c51c283e499e0b88d41ce8fd93e971b588df67345cea9f031d8d11"
+    },
+    "results": {
+      "name": "CHECKS.json",
+      "git_blob": "e2012a16347e8b8ce8b6e25f087ec17ee87812d0",
+      "bytes": 29046,
+      "sha256": "e3dfb5ec2bd644d273da304b0b6fe3980dc647d831ba5ba7a567016dadd4e011"
+    },
+    "comparisons": 247,
+    "findings": 0,
+    "semantic_topics": [
+      {
+        "topic": "Arbitrary original profile",
+        "finding": null,
+        "scope": "The public hypothesis is ActualProfile q L threshold c. No GreatestActual, profile rank or return hypothesis is added."
+      },
+      {
+        "topic": "Original dynamics retained",
+        "finding": null,
+        "scope": "Original q/L/admissibility, threshold and hLow remain literal; actualRuns uses the canonical reduced encoding of the same original half-row."
+      },
+      {
+        "topic": "Finite control catalogue",
+        "finding": null,
+        "scope": "Exact accepted labelPatterns19 list at bound78*(6*B+5)+1 and true-center list at bound1. Finite profile tag values are not catalogue entries."
+      },
+      {
+        "topic": "Public dimension supplier",
+        "finding": null,
+        "scope": "actual_profile_dimension_bound is public in qualified97518 and applies directly to the unchanged ActualProfile definition."
+      },
+      {
+        "topic": "Literal geometry reuse",
+        "finding": null,
+        "scope": "Both private helper declarations are exact credited copies from qualified485b; no compiler-private symbol is imported."
+      },
+      {
+        "topic": "Exact local proof lift",
+        "finding": null,
+        "scope": "The entire hControls body is literal after indentation change; the new proof only unfolds the identical public catalogue definition."
+      },
+      {
+        "topic": "Universal packaging",
+        "finding": null,
+        "scope": "The existential endpoint packages the same explicit list and membership theorem. Existing pointwise ActualProfile witnesses can supply hControls for any sequence."
+      },
+      {
+        "topic": "Authority and limits",
+        "finding": null,
+        "scope": "35 existing qualified project providers retain their original audit/type scopes. New source and driver are uncompiled and outside fixed Guard33."
+      }
+    ]
+  },
+  "independent_source_review": {
+    "status": "PENDING_ROOT_DISTINCT_PEER"
+  },
+  "execution": {
+    "lean_source": 0,
+    "imported_driver": 0,
+    "providers": 0,
+    "native": 0,
+    "original_endpoints": 0,
+    "archives": 0,
+    "refs": 0
+  },
+  "storage": "Existing Git project checkpoint; no active Lean path or workflow mutation."
+}

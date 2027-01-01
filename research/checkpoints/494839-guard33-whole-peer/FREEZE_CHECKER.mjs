@@ -1,0 +1,32 @@
+export const checkFreeze = function(x,H){
+ const out=[],ck=(label,pass)=>out.push({label,pass:!!pass}),eq=(a,b)=>H.canonical(a)===H.canonical(b),p3=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ for(const k of ["authority","controller","workflow"]){const d=x.freeze[k];ck(k+"_before_record",eq(d.before,H.textPin(d.before_utf8)));ck(k+"_after_record",eq(d.after,H.textPin(d.after_utf8)));ck(k+"_before_actual",d.before_utf8===x.before[k]);ck(k+"_after_actual",d.after_utf8===x.after[k]);}
+ const beforeA=JSON.parse(x.before.authority),afterA=JSON.parse(x.after.authority);
+ const expectedA={...beforeA,status:"ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE",execution_authorized:true};
+ ck("authority_only_two_fields",eq(afterA,expectedA));
+ const expectedARaw=x.before.authority.replace('"status": "DISABLED_REVIEW_REQUIRED"','"status": "ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"').replace('"execution_authorized": false','"execution_authorized": true');
+ ck("authority_exact_raw_forward",expectedARaw===x.after.authority);
+ ck("authority_exact_raw_reverse",x.after.authority.replace('"status": "ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"','"status": "DISABLED_REVIEW_REQUIRED"').replace('"execution_authorized": true','"execution_authorized": false')===x.before.authority);
+ const oldPin=p3(H.textPin(x.before.authority)),newPin=p3(H.textPin(x.after.authority));
+ const expectedC=x.before.controller.replace('PLAN_STATUS="DISABLED_REVIEW_REQUIRED"','PLAN_STATUS="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"').replace("AUTHORITY_PIN="+JSON.stringify(oldPin),"AUTHORITY_PIN="+JSON.stringify(newPin));
+ ck("controller_only_two_assignments",expectedC===x.after.controller);
+ ck("controller_exact_reverse",x.after.controller.replace('PLAN_STATUS="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"','PLAN_STATUS="DISABLED_REVIEW_REQUIRED"').replace("AUTHORITY_PIN="+JSON.stringify(newPin),"AUTHORITY_PIN="+JSON.stringify(oldPin))===x.before.controller);
+ const oldC=p3(H.textPin(x.before.controller)),newC=p3(H.textPin(x.after.controller));
+ const expectedW=x.before.workflow.replace("CONTROLLER_PIN="+JSON.stringify(oldC),"CONTROLLER_PIN="+JSON.stringify(newC));
+ ck("workflow_only_controller_pin",expectedW===x.after.workflow);
+ ck("workflow_exact_reverse",x.after.workflow.replace("CONTROLLER_PIN="+JSON.stringify(newC),"CONTROLLER_PIN="+JSON.stringify(oldC))===x.before.workflow);
+ ck("manifest_unchanged",eq(x.freeze.manifest,x.manifestPin)&&eq(afterA.manifest,x.manifestPin));
+ ck("selection_unchanged",eq(x.freeze.selection,x.selectionPin)&&eq(afterA.selection,x.selectionPin));
+ ck("interface_exact",eq(x.freeze.interface,x.interfacePin));
+ ck("five_permitted_fields",x.freeze.permitted_fields.length===5&&eq(x.freeze.permitted_fields,x.permitted));
+ ck("whole_forward_inverse_true",x.freeze.forward_and_inverse_exact===true);
+ ck("stage_activation_uncreated",x.freeze.activation_created===false&&x.freeze.source_entries===0&&x.freeze.original_endpoints_acquired===0);
+ const defs=raw=>[...raw.matchAll(/^(?:def|class) ([A-Za-z_][A-Za-z0-9_]*)[(:]/gm)].map(m=>m.index);
+ const oldStart=defs(x.before.controller)[0],newStart=defs(x.after.controller)[0];
+ ck("all_function_bodies_frozen_literal",x.before.controller.slice(oldStart)===x.after.controller.slice(newStart));
+ ck("schema_original_authority",afterA.schema==="P196_ORIGINAL_GUARD_FRESH_CACHE_AUTHORITY_V1");
+ ck("current_status_literal_in_frozen",x.after.controller.includes('consumed["status"]=="CURRENT_AFTER_COMPLETE_ORIGINAL32_PARTITION"'));
+ ck("no_historical_bad_status_in_frozen",!x.after.controller.includes('consumed["status"]=="VERIFIED_ACTUAL_ENTERED_SOURCE_UNION_ONLY"'));
+ ck("frozen_temp_current",x.after.controller.includes('"original-guard33-ACTIVATE.json"')&&x.after.workflow.includes('"original-guard33-ACTIVATE.json"'));
+ return out;
+};
