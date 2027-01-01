@@ -50,17 +50,17 @@ theorem plain_refill_predecessor_complete_splice (t r q : Nat) (A : List Nat)
   rw [hh,hleft,hn,hp] at h
   simpa only [word,List.append_assoc] using h
 
-private theorem inverse4low (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse4low (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=0) (hc : (x+e)%10+x%10=4) : x=2 ∧ e=0 := by omega
-private theorem inverse10low (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse10low (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=0) (hc : (x+e)%10+x%10=10) : x=5 ∧ e=0 := by omega
-private theorem inverse1low (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse1low (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=0) (hc : (x+e)%10+x%10=1) : x=0 ∧ e=1 := by omega
-private theorem inverse3high (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse3high (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=1) (hc : (x+e)%10+x%10=3) : x=11 ∧ e=1 := by omega
-private theorem inverse8high (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse8high (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=1) (hc : (x+e)%10+(x+1)%10=8) : x=13 ∧ e=1 := by omega
-private theorem inverse1high (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse1high (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=1) (hc : (x+e)%10+(x+1)%10=1) : x=10 ∧ e=0 := by omega
 private theorem inverse_head (x e a : Nat) (ha : a≤7) (he : e≤1)
     (hin : e=1-(x+1)/10) (ho : (x+e)/10=0)

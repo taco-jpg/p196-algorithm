@@ -38,7 +38,7 @@ private theorem gauge_range (s k : Nat) (hs : 1≤s) (hs' : s≤8) (hk : k≤1) 
     1≤s+9*k ∧ s+9*k≤17 ∧ s+9*k≠9 := by omega
 
 private theorem inverse_column (x c d g y : Nat)
-    (hx : x≤18) (hc : c≤1) (hd : d≤1) (hg : g≤1)
+    (hx : x≤18) (hc : c≤1) (hd : d≤1) (_hg : g≤1)
     (hy : 1≤y) (hy' : y≤17) (hy9 : y≠9)
     (hq : (x+c)/10=g) (h : (x+c)%10+(x+d)%10=y) :
     c=(y+d)%2 ∧ (x+d)/10=g ∧ x=digit y c d g := by

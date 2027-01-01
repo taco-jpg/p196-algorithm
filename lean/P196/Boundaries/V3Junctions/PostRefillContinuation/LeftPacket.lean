@@ -144,7 +144,7 @@ theorem canonical_source_packet (t : Nat) (P : List Nat)
       rw [hl]
       change (9+carriedBit t P)%10+0=9*(1-carriedBit t P)
       omega
-    simpa only [hn,carriedPrefix,carriedStem,Nat.add_assoc] using rfl
+    simp only [hn,carriedPrefix,carriedStem,Nat.add_assoc]
   have he : (t+4)%2=0 := by omega
   have hmid := middle_buffer (t+4) Q he hQ
   have hcb := buffer_forces_exit (t+5) (middle (t+4) Q)
