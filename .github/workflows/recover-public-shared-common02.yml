@@ -1,0 +1,50 @@
+name: Recover exact shared native compilation failure
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/workflows/recover-public-shared-common02.yml
+      - .github/public-shared-common02-recovery/recover_original.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-original-artifact-18367954593
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '3c652a8358bdfc0a9ec60121c1844944b992aa58'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Check out exact current recovery source only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/public-shared-common02-recovery/
+      - name: Read one exact original diagnostic archive
+        timeout-minutes: 3
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script="$GITHUB_WORKSPACE/.github/public-shared-common02-recovery/recover_original.py"
+          printf '%s  %s\n' 'e8cb0ce5564414fbf885d8f9cdf296b5453769206751816b56321350cd35cd0e' "$script" | sha256sum --check --strict
+          python3 -I -B -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding="utf-8").read())' "$script"
+          python3 -I -B "$script"
+      - name: Preserve original ZIP and complete recovery receipt on every outcome
+        if: always()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-shared-common02-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-shared-common02-original-data-recovery
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+          overwrite: false
