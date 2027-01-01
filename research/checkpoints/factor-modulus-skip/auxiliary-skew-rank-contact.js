@@ -14,9 +14,17 @@ const H=A+R(L,w),Lo=L+R(A,w),At=H/100n,Lt=Mnew*(Q2-1n)-At,n=A*Q*Q+L,target=At*Q2
 assert.equal(H%100n,0n);assert.equal(Lo,Lt);assert.equal(F(n),target);assert.equal(n.toString().length,464);assert.equal(target.toString().length,464);assert.notEqual(n,R(n));assert.notEqual(target,R(target));
 let t1=F(target),a1=t1/(Q2*Q2),l1=t1%(Q2*Q2);assert.notEqual((a1+l1)%(Q2-1n),0n);
 let t12=target;for(let i=0;i<12;i++)t12=F(t12);let Q3=10n*Q2,a12=t12/(Q3*Q3),l12=t12%(Q3*Q3);assert.notEqual((a12+l12)%(Q3-1n),0n);
-let s12=t12.toString(),q12=Array.from({length:s12.length>>1},(_,i)=>+s12[i]+ +s12[s12.length-1-i]);let w3=a12.toString().length;assert.equal(w3,229);assert.equal(q12[0],10);assert.equal(q12[w3-1],0);assert.equal(9+ds[0]*(-1),8); // low-to-high delta is -1, paired T digit sum8
-// Any fixed-skew target alias would need q0+q_last+h=8+10c for inward bits; impossible.
-for(let h=0;h<2;h++)for(let c2=0;c2<2;c2++)assert.notEqual(q12[0]+q12[w3-1]+h,8+10*c2);
+let s12=t12.toString(),q12=Array.from({length:s12.length>>1},(_,i)=>+s12[i]+ +s12[s12.length-1-i]),w3=a12.toString().length;assert.equal(w3,229);assert.equal(q12[0],10);assert.equal(q12[w3-1],0);
+// Correct orientation: first T pair sum is 9+high-minus-low=10, not8.
+assert.equal(9+ds[0],10);
+let ports=new Set(["0,0"]),failure=-1;
+for(let i=0;i<(w3>>1);i++){let j2=w3-1-i,required=i<ds.length*2?9+(i<ds.length?ds[i]:-ds[2*ds.length-1-i]):18,next=new Set();
+ for(let k of ports){let [l,h]=k.split(',').map(Number);for(let ln=0;ln<=1;ln++)for(let hn=0;hn<=1;hn++)if(q12[i]+q12[j2]+l+hn===required+10*(ln+h))next.add(ln+','+hn)}
+ ports=next;if(!ports.size){failure=i;assert.equal(q12[i],17);assert.equal(q12[j2],1);assert.equal(required,12);break}assert.equal(ports.size,1);
+}
+assert.equal(failure,50);
+// More general ANY length110 M at rank119 gives T middle digit9, impossible with actual q_middle12.
+assert.equal(q12[114],12);for(let cin=0;cin<=1;cin++)for(let cout=0;cout<=1;cout++)assert.notEqual(12+cin,9+10*cout);
 // Exact unique carry-free inverse skew peeling for the actual witness.
 let Tprev=(aux[10]+1n)*(Q-1n),E=A-R(Tprev),td=[...Tprev.toString()].map(Number),fail=-1;
 assert.equal(td.length,w);
@@ -26,4 +34,4 @@ for(let i=0;i<(w>>1);i++){
  if(choices.length!==1){fail=i;break}E=choices[0]
 }
 assert.equal(fail,56);
-console.log(JSON.stringify({sourceWidth:n.toString().length,targetWidth:target.toString().length,carryColumns:w,auxClocks:12,rankGain:1,exactOriginal:true,safeEndpoints:true,sameAuxiliarySkew:true,priorFailureIndex:fail,forwardFactorLoss:1,forwardLiteralRank119:false,forwardSameFoldFirstPair:false}));
+console.log(JSON.stringify({sourceWidth:n.toString().length,targetWidth:target.toString().length,carryColumns:w,auxClocks:12,rankGain:1,exactOriginal:true,safeEndpoints:true,sameAuxiliarySkew:true,priorFailureIndex:fail,forwardFactorLoss:1,forwardLiteralRank119:false,forwardSameFoldFailurePair:50,forwardAnyLength110Middle:false}));
