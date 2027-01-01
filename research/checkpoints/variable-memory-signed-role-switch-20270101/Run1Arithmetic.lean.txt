@@ -1,0 +1,143 @@
+import Std
+
+/-!
+Uncompiled Lean 4.19.0 draft, Std only.
+Arithmetic kernel for run1.md; not a formalization of the complete
+physical digit construction or an existence proof. No axioms added.
+-/
+
+namespace VariableMemorySignedRun1
+
+def sumN (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | n + 1 => sumN f n + f n
+
+theorem sumN_congr (f g : Nat → Int) (n : Nat)
+    (h : ∀ i, i < n → f i = g i) : sumN f n = sumN g n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [sumN]
+    rw [ih (fun i hi => h i (by omega)), h n (by omega)]
+
+theorem sumN_zero (n : Nat) : sumN (fun _ => (0 : Int)) n = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [sumN, ih]
+
+theorem sumN_add (f g : Nat → Int) (n : Nat) :
+    sumN (fun i => f i + g i) n = sumN f n + sumN g n := by
+  induction n with
+  | zero => simp [sumN]
+  | succ n ih =>
+    simp only [sumN]
+    omega
+
+theorem sumN_shift (f : Nat → Int) (n : Nat) :
+    sumN (fun i => f (i+1)) n + f 0 = sumN f (n+1) := by
+  induction n with
+  | zero => simp [sumN]
+  | succ n ih =>
+    simp only [sumN] at ih ⊢
+    omega
+
+theorem sumN_reverse (f : Nat → Int) (n : Nat) :
+    sumN (fun i => f (n-1-i)) n = sumN f n := by
+  induction n generalizing f with
+  | zero => rfl
+  | succ n ih =>
+    change sumN (fun i => f (n+1-1-i)) n + f (n+1-1-n) = sumN f (n+1)
+    have he : sumN (fun i => f (n+1-1-i)) n =
+        sumN (fun i => f ((n-1-i)+1)) n := by
+      apply sumN_congr
+      intro i hi
+      apply congrArg f
+      omega
+    have hz : n+1-1-n = 0 := by omega
+    rw [he, hz, ih (fun i => f (i+1))]
+    exact sumN_shift f n
+
+theorem sumN_antisym (f : Nat → Int) (n : Nat)
+    (h : ∀ i, i < n → f i + f (n-1-i) = 0) : sumN f n = 0 := by
+  have he : sumN (fun i => f i + f (n-1-i)) n = 0 := by
+    calc
+      _ = sumN (fun _ => (0 : Int)) n := sumN_congr _ _ _ h
+      _ = 0 := sumN_zero n
+  rw [sumN_add, sumN_reverse] at he
+  omega
+
+theorem nextCarryBound (d y a b : Int)
+    (hd : -18 ≤ d ∧ d ≤ 18)
+    (hy : -2 ≤ y ∧ y ≤ 2)
+    (ha : -2 ≤ a ∧ a ≤ 2)
+    (he : d = y + 10*b - a) : -2 ≤ b ∧ b ≤ 2 := by
+  constructor <;> omega
+
+/-- Given the exact finite signed normalization, antisymmetric input
+    and small signed output force the output coefficient sum to vanish.
+    Carry existence from the evaluated polynomial equality is a separate
+    bridge, proved on paper in run1.md. -/
+theorem antisymmetric_small_target_sum_zero
+    (n : Nat) (d y c : Nat → Int)
+    (h0 : c 0 = 0) (hn : c n = y n)
+    (hd : ∀ i, i < n → -18 ≤ d i ∧ d i ≤ 18)
+    (hy : ∀ i, i ≤ n → -2 ≤ y i ∧ y i ≤ 2)
+    (ha : ∀ i, i < n → d i + d (n-1-i) = 0)
+    (hs : ∀ i, i < n → d i = y i + 10*c (i+1) - c i) :
+    sumN y (n+1) = 0 := by
+  have hc : ∀ i, i ≤ n → -2 ≤ c i ∧ c i ≤ 2 := by
+    intro i
+    induction i with
+    | zero =>
+      intro _
+      constructor <;> omega
+    | succ i ih =>
+      intro hi
+      exact nextCarryBound (d i) (y i) (c i) (c (i+1))
+        (hd i (by omega)) (hy i (by omega)) (ih (by omega)) (hs i (by omega))
+  have hmirror : ∀ i, i < n → c (i+1) + c ((n-1-i)+1) = 0 := by
+    intro i hi
+    have hj : n-1-i < n := by omega
+    have hs1 := hs i hi
+    have hs2 := hs (n-1-i) hj
+    have ha1 := ha i hi
+    have hy1 := hy i (by omega)
+    have hy2 := hy (n-1-i) (by omega)
+    have hc1 := hc i (by omega)
+    have hc2 := hc (n-1-i) (by omega)
+    omega
+  have hds : sumN d n = 0 := sumN_antisym d n ha
+  have hcs : sumN (fun i => c (i+1)) n = 0 :=
+    sumN_antisym (fun i => c (i+1)) n hmirror
+  have htot : ∀ m, m ≤ n →
+      sumN d m = sumN y m + 10*sumN (fun i => c (i+1)) m - sumN c m := by
+    intro m
+    induction m with
+    | zero => intro _; simp [sumN]
+    | succ m ih =>
+      intro hm
+      have hp := ih (by omega)
+      have he := hs m (by omega)
+      simp only [sumN]
+      omega
+  have ht := htot n (Nat.le_refl n)
+  have hsh := sumN_shift c n
+  simp only [sumN] at hsh ⊢
+  omega
+
+/-- Algebraic residue kernels; decimal block reversal is a separate bridge. -/
+theorem signedSwitchMinusResidue (C P J L : Int)
+    (h : 90*L = 700*C + 20*J - 79*P - 20) :
+    10*(10*C+L) + 10*(70*C+2*(P+J)+18) +
+      100*(-L-C-2) = 99*P := by omega
+
+theorem signedSwitchPlusResidue (C P J L : Int)
+    (h : 90*L = 700*C + 20*J - 79*P - 20) :
+    10*(10*C+L) - 10*(70*C+2*(P+J)+18) +
+      100*(-L-C-2) = -1400*C-40*J+59*P-360 := by omega
+
+#print axioms antisymmetric_small_target_sum_zero
+#print axioms signedSwitchMinusResidue
+#print axioms signedSwitchPlusResidue
+
+end VariableMemorySignedRun1
