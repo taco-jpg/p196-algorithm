@@ -1,0 +1,181 @@
+import P196.Foundations.LychrelDigitSums
+
+/- Uncompiled Lean 4.19 draft. This formalizes the finite full-port
+   paths and the binding of a complete growth trace to the repository's
+   original folded semantics. It does not assert family realization
+   or an infinite orbit. -/
+namespace MulticapGF
+open DecimalDigits FoldedDecimal
+
+structure Port where
+  l : Nat
+  h : Nat
+  d : Nat
+deriving DecidableEq
+
+structure PairPort where
+  left : Port
+  right : Port
+deriving DecidableEq
+
+structure Label where
+  q : Nat
+  r : Nat
+  y : Nat
+  z : Nat
+deriving DecidableEq
+
+def edge (a : Port) (q y : Nat) (b : Port) : Prop :=
+  b.l = (q + a.l) / 10 ∧ a.h = (q + b.h) / 10 ∧
+  y = a.d + (q + a.l) % 10 ∧ b.d = (q + b.h) % 10
+
+instance (a : Port) (q y : Nat) (b : Port) :
+    Decidable (edge a q y b) := by unfold edge; infer_instance
+
+def pairEdge (a : PairPort) (x : Label) (b : PairPort) : Prop :=
+  edge a.left x.q x.y b.left ∧ edge b.right x.r x.z a.right
+
+instance (a b : PairPort) (x : Label) :
+    Decidable (pairEdge a x b) := by unfold pairEdge; infer_instance
+
+inductive Walk : PairPort → List Label → PairPort → Prop where
+  | nil (s : PairPort) : Walk s [] s
+  | cons {s t u : PairPort} {x : Label} {xs : List Label} :
+      pairEdge s x t → Walk t xs u → Walk s (x :: xs) u
+
+theorem Walk.append {s t u : PairPort} {xs ys : List Label}
+    (a : Walk s xs t) (b : Walk t ys u) : Walk s (xs ++ ys) u := by
+  induction a generalizing u ys with
+  | nil _ => exact b
+  | cons he ht ih => exact Walk.cons he (ih b)
+
+def copies (w : List Label) : Nat → List Label
+  | 0 => []
+  | n+1 => copies w n ++ w
+
+theorem Walk.copies {s : PairPort} {w : List Label}
+    (a : Walk s w s) (n : Nat) : Walk s (copies w n) s := by
+  induction n with
+  | zero => exact Walk.nil s
+  | succ n ih => exact ih.append a
+
+def S0 (p : Bool) : PairPort :=
+  ⟨⟨1,0,1⟩, if p then ⟨0,0,0⟩ else ⟨1,1,9⟩⟩
+def S1 (p : Bool) : PairPort :=
+  ⟨⟨1,1,2⟩, (S0 p).right⟩
+def S2 (p : Bool) : PairPort :=
+  ⟨⟨1,1,0⟩, if p then ⟨0,0,2⟩ else ⟨1,1,7⟩⟩
+def S3 (p : Bool) : PairPort :=
+  ⟨⟨1,0,9⟩, if p then ⟨0,0,1⟩ else ⟨1,1,8⟩⟩
+def A (p : Bool) : PairPort :=
+  ⟨⟨0,0,0⟩, if p then ⟨0,0,9⟩ else ⟨1,1,0⟩⟩
+def B (p : Bool) : PairPort :=
+  ⟨⟨0,0,9⟩, if p then ⟨0,0,0⟩ else ⟨1,1,9⟩⟩
+def T : PairPort := ⟨⟨0,1,1⟩,⟨0,1,1⟩⟩
+def c0 (p : Bool) : Label := ⟨9, if p then 0 else 18, 2, if p then 2 else 16⟩
+def c2 (p : Bool) : Label := ⟨11, if p then 2 else 16, 2, if p then 2 else 16⟩
+def lastC (p : Bool) : Label := ⟨9, if p then 0 else 18, 1, if p then 1 else 17⟩
+def seam (p : Bool) : Label := ⟨0, if p then 1 else 17, 10, if p then 10 else 8⟩
+def b9 : Label := ⟨9,9,9,9⟩
+def b0 (p : Bool) : Label := ⟨0, if p then 0 else 18,9,9⟩
+
+theorem collarLoop (p : Bool) : Walk (S1 p) [c0 p,c2 p] (S1 p) := by
+  apply Walk.cons (t := S2 p)
+  · cases p <;> decide
+  apply Walk.cons (t := S1 p)
+  · cases p <;> decide
+  exact Walk.nil _
+theorem collarExit (p : Bool) : Walk (S1 p) [c0 p,c2 p] (S0 p) := by
+  apply Walk.cons (t := S2 p)
+  · cases p <;> decide
+  apply Walk.cons (t := S0 p)
+  · cases p <;> decide
+  exact Walk.nil _
+theorem collarEnd (p : Bool) : Walk (S0 p) [lastC p,seam p] (A p) := by
+  apply Walk.cons (t := S3 p)
+  · cases p <;> decide
+  apply Walk.cons (t := A p)
+  · cases p <;> decide
+  exact Walk.nil _
+theorem bodyLoop (p : Bool) : Walk (A p) [b9,b0 p] (A p) := by
+  apply Walk.cons (t := B p)
+  · cases p <;> decide
+  apply Walk.cons (t := A p)
+  · cases p <;> decide
+  exact Walk.nil _
+theorem bodyEnd (p : Bool) : Walk (A p) [b9] (B p) := by
+  apply Walk.cons (t := B p)
+  · cases p <;> decide
+  exact Walk.nil _
+theorem plusMiddle : edge (B true).left 0 9 (B true).right := by decide
+theorem minusMiddle : Walk (B false) [b0 false] T := by
+  apply Walk.cons (t := T)
+  · decide
+  exact Walk.nil _
+
+def start (p : Bool) : Nat → PairPort
+  | 0 => S0 p
+  | _+1 => S1 p
+
+def collar (p : Bool) : Nat → List Label
+  | 0 => [lastC p,seam p]
+  | j+1 => copies [c0 p,c2 p] j ++ [c0 p,c2 p] ++ [lastC p,seam p]
+
+theorem collarPath (p : Bool) (j : Nat) : Walk (start p j) (collar p j) (A p) := by
+  cases j with
+  | zero => exact collarEnd p
+  | succ j => exact ((collarLoop p).copies j).append ((collarExit p).append (collarEnd p))
+
+theorem twoIndependentPumps (p : Bool) (j h : Nat) :
+    Walk (start p j)
+      (collar p j ++ (copies [b9,b0 p] h ++ [b9])) (B p) :=
+  (collarPath p j).append (((bodyLoop p).copies h).append (bodyEnd p))
+
+theorem headAnchor (p : Bool) (j : Nat) :
+    edge ⟨0,1,1⟩ 11 2 (start p j).left := by
+  cases j <;> cases p <;> decide
+
+def centerAnchor (p : Bool) (j : Nat) : Prop :=
+  let s := (start p j).right
+  let c := if p then 2 else 16
+  s.h = (c+s.l)/10 ∧ s.d+(c+s.l)%10 = (if p then 2 else 16)
+
+theorem centerAnchor_valid (p : Bool) (j : Nat) :
+    centerAnchor p j := by cases j <;> cases p <;> decide
+
+-- Full-trace bridge to the original semantics. The separate binding
+-- of every paired path to its explicit decimal source remains to do.
+theorem actualOddGrowth
+    (q l h d y : Nat → Nat) (k : Nat)
+    (hs : ∀ i, i < 2*k+1 → q i = q (2*k+1-1-i))
+    (hl0 : l 0 = 0) (hh0 : h 0 = 1) (hd0 : d 0 = 1)
+    (hl : ∀ i, i < k → l (i+1) = (q i+l i)/10)
+    (hh : ∀ i, i < k → h i = (q i+h (i+1))/10)
+    (hd : ∀ i, i < k → d (i+1) = (q i+h (i+1))%10)
+    (hy : ∀ i, i < k → y i = d i+(q i+l i)%10)
+    (hc : h k = (q k+l k)/10) :
+    carry q (2*k+1) = 1 ∧
+    (∀ i, i < k → nextColumns q (2*k+1) i = y i) ∧
+    nextColumns q (2*k+1) k = d k+(q k+l k)%10 := by
+  obtain ⟨ha,hb,hb0⟩ := odd_folded_trace_sound q l h k hs hl0 hl hh hc
+  have hg : carry q (2*k+1) = 1 := hb0.symm.trans hh0
+  have hdigit : ∀ i, i ≤ k → d i = extended q (2*k+1) (2*k+1-i) := by
+    intro i hi
+    cases i with
+    | zero => simp [hd0, extended, hg]
+    | succ i =>
+      have hi' : i < k := by omega
+      rw [hd i hi', folded_delay_update q (2*k+1) i (by omega) hs, hb (i+1) hi]
+      have he : 2*k+1-(i+1) = 2*k+1-1-i := by omega
+      rw [he]
+  refine ⟨hg, ?_, ?_⟩
+  · intro i hi
+    rw [folded_emission_overflow q (2*k+1) i (by omega) hg,
+      hy i hi, ha i (by omega), hdigit i (by omega)]
+    omega
+  · rw [odd_center_overflow q k hg, ha k (by omega), hdigit k (by omega)]
+    have he : 2*k+1-k = k+1 := by omega
+    rw [he]
+    omega
+
+end MulticapGF
