@@ -1,0 +1,369 @@
+import P196.Direct196Nongrowth.TwoEntryEarlierQOnePortTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED. The Q12 chronological consumer is extracted against
+the SAME actual U/V/R/A ports and original before corridor. No U11, count1,
+terminal high-Q9, selected exit or replacement row is a premise of this core.
+The actual-port record is retained first, followed by the full existing H/P
+record and only the conditional preceding-Q12 exclusion. Original endpoints
+274077, 56751, dc2f86 and 51f036 remain immutable.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryEarlierQOneTwelveConsumer
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryDirectFlatHighNineU11EarlierQOne
+open Direct196Nongrowth.TwoEntryEarlierQOnePortTransport
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+def EarlierQOneActualPorts
+    (L W : Nat) (a r u v : Nat → Nat) (w : Nat) : Prop :=
+  5 ≤ w ∧ w < L ∧
+  u w = 9 ∧ v w = 0 ∧
+  carry u w = 1 ∧ carry v w = 0 ∧
+  carry u (W - w) = 1 ∧ carry v (W - w) = 0 ∧
+  r w = 9 ∧ carry r w = 0 ∧ carry r (W - w) = 1 ∧
+  a (w - 1) = 1 + 9 * carry a w ∧
+  carry a (L - (w - 1)) = carry a w
+
+private theorem actual_earlier_q12_impossible
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (k w : Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (before : ∀ t, t < k → GrowingCoupledNineAt W P q h p g (3 + t))
+    (corridor : w < 3 + k)
+    (actual : EarlierQOneActualPorts L W a r u v w)
+    (earlierHP : HighNineU11EarlierQOneAt W P q h p g w)
+    (qTwelve : q (w - 1) = 12) : False := by
+  rcases actual with
+    ⟨wFive, room, _uNineW, _vZeroW, uOrdinaryW, vOrdinaryW,
+      uReflectedW, vReflectedW, _rNineW, rOrdinaryW, rReflectedW,
+      aPreviousW, aPreviousBackW⟩
+  rcases system with
+    ⟨_length, widthA, context, aa, ar, au, av,
+      endA, endR, endU, endV, mapA, mapR, mapU, mapV, _ports⟩
+  rcases context with ⟨widthQ, aq, endQ, mapQ, coupled⟩
+  rcases coupled with ⟨ah, ap, _ag, endH, endP, _endG, mapH, mapP, _guard⟩
+  have nNext : w - 1 + 1 = w := by omega
+  have nPrevious : w - 1 - 1 = w - 2 := by omega
+  have dNext : w - 2 + 1 = w - 1 := by omega
+  have dPrevious : w - 2 - 1 = w - 3 := by omega
+  have eNext : w - 3 + 1 = w - 2 := by omega
+  have wQReflected : W - 1 - (w) = W - (w + 1) := by omega
+  have nQReflected : W - 1 - (w - 1) = W - (w) := by omega
+  have dQReflected : W - 1 - (w - 2) = W - (w - 1) := by omega
+  have eQReflected : W - 1 - (w - 3) = W - (w - 2) := by omega
+  have dAReflected : L - 1 - (w - 2) = L - (w - 1) := by omega
+  have eAReflected : L - 1 - (w - 3) = L - (w - 2) := by omega
+  have atN := before (w - 4) (by omega)
+  have beforeN : 3 + (w - 4) = w - 1 := by omega
+  rw [beforeN] at atN
+  have gN : g (w - 1) = 9 := atN.1.1.1
+  have atD := before (w - 5) (by omega)
+  have beforeD : 3 + (w - 5) = w - 2 := by omega
+  rw [beforeD] at atD
+  have gD : g (w - 2) = 9 := atD.1.1.1
+  have uN := actual_ng_cell W u (w - 1) au endU (by omega)
+  rw [nNext, mapU (w - 1) (by omega), uOrdinaryW, uReflectedW] at uN
+  have vN := actual_ng_cell W v (w - 1) av endV (by omega)
+  rw [nNext, mapV (w - 1) (by omega), qTwelve,
+    vOrdinaryW, vReflectedW] at vN
+  have uvN :
+      u (w - 1) = 12 ∧ v (w - 1) = 6 ∧
+      carry u (w - 1) = 1 ∧ carry v (w - 1) = 0 ∧
+      carry u (W - (w - 1)) = 1 ∧ carry v (W - (w - 1)) = 0 := by
+    rcases uN with ⟨_ux, _ul, _ub, _uo, _ui, _uLow, _uBack, _uEmitted⟩
+    rcases vN with ⟨_vx, _vl, _vb, _vo, _vi, _vLow, _vBack, _vEmitted⟩
+    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
+  have rN := actual_ng_cell W r (w - 1) ar endR (by omega)
+  rw [nNext, mapR (w - 1) (by omega), uvN.1, rOrdinaryW, rReflectedW] at rN
+  have rNPorts :
+      r (w - 1) = 5 ∧ carry r (w - 1) = 1 ∧ carry r (W - (w - 1)) = 0 := by
+    rcases rN with ⟨_rx, _rl, _rb, _ro, _ri, _rLow, _rBack, _rEmitted⟩
+    exact ⟨by omega, by omega, by omega⟩
+  have aBits := carry_bounded a L aa.2.2.1
+  have aNBit := aBits (w - 1) (by omega)
+  have aWBit := aBits (w) (by omega)
+  have aDBit := aBits (w - 2) (by omega)
+  have aEBit := aBits (w - 3) (by omega)
+  have aDBackBit := aBits (L - (w - 2)) (by omega)
+  have aEBackBit := aBits (L - (w - 3)) (by omega)
+  have aDCap := aa.2.2.1 (w - 2) (by omega)
+  have aECap := aa.2.2.1 (w - 3) (by omega)
+  have aNEmitted := actual_growing_eq L a (w - 1) aa endA (by omega) (by omega)
+  rw [nNext, nPrevious, mapA (w - 1) (by omega), rNPorts.1,
+    aPreviousW, aPreviousBackW] at aNEmitted
+  have aDQuot := folded_carry_transition a L (w - 2) (by omega) aa.2.2.2.1
+  rw [dNext, dAReflected, aPreviousBackW] at aDQuot
+  have aDPorts :
+      a (w - 2) = 4 + 9 * carry a (w - 1) ∧
+      carry a (L - (w - 2)) = carry a (w - 1) := by
+    rcases aDQuot with ⟨_actualLow, _actualBack⟩
+    exact ⟨by omega, by omega⟩
+  have aDEmitted := actual_growing_eq L a (w - 2) aa endA (by omega) (by omega)
+  rw [dNext, dPrevious, mapA (w - 2) (by omega), aDPorts.1, aDPorts.2] at aDEmitted
+  have aEQuot := folded_carry_transition a L (w - 3) (by omega) aa.2.2.2.1
+  rw [eNext, eAReflected, aDPorts.2] at aEQuot
+  have rDBound :
+      r (w - 2) + carry a (w - 1) ≤ 13 + carry a (w - 2) ∧
+      r (w - 2) ≤ 14 := by
+    rcases aEQuot with ⟨_actualLow, _actualBack⟩
+    exact ⟨by omega, by omega⟩
+  rcases earlierHP with
+    ⟨_atW, qOneW, _hOutW, _hInnerW, _pOutW, _pInnerW, hpW⟩
+  have fourW :
+      h (w) = 4 ∧ p (w) = 9 ∧
+      carry h (w) = 0 ∧ carry h (P - (w)) = 0 ∧
+      carry p (w) = 0 ∧ carry p (P - (w)) = 1 := by
+    rcases hpW with four | nine
+    · exact ⟨four.1, four.2.1, four.2.2.1, four.2.2.2.1,
+        four.2.2.2.2.1, four.2.2.2.2.2.1⟩
+    · have alternatives := nine.2.2.2.2.2.2.2
+      omega
+  have hN := actual_ng_cell P h (w - 1) ah endH (by omega)
+  rw [nNext, mapH (w - 1) (by omega), fourW.2.2.1, fourW.2.2.2.1] at hN
+  have pN := actual_ng_cell P p (w - 1) ap endP (by omega)
+  rw [nNext, mapP (w - 1) (by omega), gN, fourW.2.2.2.2.1, fourW.2.2.2.2.2] at pN
+  have hpN :
+      (h (w - 1) = 2 ∧ p (w - 1) = 4 ∧
+        carry h (w - 1) = 0 ∧ carry h (P - (w - 1)) = 0 ∧
+        carry p (w - 1) = 0 ∧ carry p (P - (w - 1)) = 0) ∨
+      (h (w - 1) = 4 ∧ p (w - 1) = 9 ∧
+        carry h (w - 1) = 1 ∧ carry h (P - (w - 1)) = 0 ∧
+        carry p (w - 1) = 0 ∧ carry p (P - (w - 1)) = 1) := by
+    rcases hN with ⟨_hx, _hl, _hb, _ho, _hi, _hLow, _hBack, _hEmitted⟩
+    rcases pN with ⟨_px, _pl, _pb, _po, _pi, _pLow, _pBack, _pEmitted⟩
+    by_cases two : h (w - 1) = 2
+    · exact Or.inl ⟨two, by omega, by omega, by omega, by omega, by omega⟩
+    · exact Or.inr ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
+  have qBits := carry_bounded q W aq.2.2.1
+  have qWInnerBit := qBits (W - (w + 1)) (by omega)
+  have qW := folded_carry_transition q W (w) (by omega) aq.2.2.2.1
+  rw [wQReflected, qOneW] at qW
+  have qWBack : carry q (W - (w)) = 0 := by
+    rcases qW with ⟨_actualLow, _actualBack⟩
+    omega
+  have qNBit := qBits (w - 1) (by omega)
+  have qN := folded_carry_transition q W (w - 1) (by omega) aq.2.2.2.1
+  rw [nNext, nQReflected, qTwelve, qWBack] at qN
+  have qNPorts :
+      carry q (w) = 1 ∧ carry q (W - (w - 1)) = 1 := by
+    rcases qN with ⟨_actualLow, _actualBack⟩
+    exact ⟨by omega, by omega⟩
+  have qDCap := aq.2.2.1 (w - 2) (by omega)
+  have qDBit := qBits (w - 2) (by omega)
+  have qDBackBit := qBits (W - (w - 2)) (by omega)
+  have qDQuot := folded_carry_transition q W (w - 2) (by omega) aq.2.2.2.1
+  rw [dNext, dQReflected, qNPorts.2] at qDQuot
+  have qNEmitted := actual_growing_eq W q (w - 1) aq endQ (by omega) (by omega)
+  rw [nNext, nPrevious, mapQ (w - 1) (by omega), qTwelve, qNPorts.1, qNPorts.2] at qNEmitted
+  have qDModes : q (w - 2) = 1 ∨ q (w - 2) = 9 ∨ q (w - 2) = 10 := by
+    rcases qDQuot with ⟨_actualLow, _actualBack⟩
+    rcases hpN with two | four
+    · rw [two.1] at qNEmitted
+      exact Or.inr (Or.inl (by omega))
+    · rw [four.1] at qNEmitted
+      by_cases one : q (w - 2) = 1
+      · exact Or.inl one
+      · exact Or.inr (Or.inr (by omega))
+  have uD := actual_ng_cell W u (w - 2) au endU (by omega)
+  rw [dNext, mapU (w - 2) (by omega), uvN.2.2.1, uvN.2.2.2.2.1] at uD
+  have vD := actual_ng_cell W v (w - 2) av endV (by omega)
+  rw [dNext, mapV (w - 2) (by omega), uvN.2.2.2.1, uvN.2.2.2.2.2] at vD
+  have rD := actual_ng_cell W r (w - 2) ar endR (by omega)
+  rw [dNext, mapR (w - 2) (by omega), rNPorts.2.1, rNPorts.2.2] at rD
+  have qDOne : q (w - 2) = 1 := by
+    rcases qDModes with one | nine | ten
+    · exact one
+    · have uEleven : u (w - 2) = 11 := by
+        rcases uD with ⟨_ux, _ul, _ub, _uo, _ui, _uLow, _uBack, _uEmitted⟩
+        rcases vD with ⟨_vx, _vl, _vb, _vo, _vi, _vLow, _vBack, _vEmitted⟩
+        omega
+      have rFifteen : r (w - 2) = 15 := by
+        rcases rD with ⟨_rx, _rl, _rb, _ro, _ri, _rLow, _rBack, _rEmitted⟩
+        omega
+      omega
+    · have uTwelve : u (w - 2) = 12 := by
+        rcases uD with ⟨_ux, _ul, _ub, _uo, _ui, _uLow, _uBack, _uEmitted⟩
+        rcases vD with ⟨_vx, _vl, _vb, _vo, _vi, _vLow, _vBack, _vEmitted⟩
+        omega
+      have rSixteen : r (w - 2) = 16 := by
+        rcases rD with ⟨_rx, _rl, _rb, _ro, _ri, _rLow, _rBack, _rEmitted⟩
+        omega
+      omega
+  have uvD :
+      u (w - 2) = 9 ∧ v (w - 2) = 0 ∧
+      carry u (w - 2) = 1 ∧ carry v (w - 2) = 1 ∧
+      carry u (W - (w - 2)) = 1 ∧ carry v (W - (w - 2)) = 0 := by
+    rcases uD with ⟨_ux, _ul, _ub, _uo, _ui, _uLow, _uBack, _uEmitted⟩
+    rcases vD with ⟨_vx, _vl, _vb, _vo, _vi, _vLow, _vBack, _vEmitted⟩
+    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
+  have rDProfiles :
+      (r (w - 2) = 9 ∧ carry r (w - 2) = 1 ∧
+        carry r (W - (w - 2)) = 0 ∧
+        a (w - 3) = 5 + 9 * carry a (w - 2) ∧
+        carry a (L - (w - 3)) = carry a (w - 2)) ∨
+      (r (w - 2) = 14 ∧ carry r (w - 2) = 1 ∧
+        carry r (W - (w - 2)) = 1 ∧
+        carry a (w - 1) = 0 ∧ carry a (w - 2) = 1 ∧
+        a (w - 2) = 4 ∧ a (w - 3) = 9 ∧
+        carry a (w - 3) = 1 ∧ carry a (L - (w - 3)) = 0) := by
+    rcases rD with ⟨_rx, _rl, _rb, _ro, _ri, _rLow, _rBack, _rEmitted⟩
+    rcases aEQuot with ⟨_actualLow, _actualBack⟩
+    have uNine := uvD.1
+    by_cases nine : r (w - 2) = 9
+    · exact Or.inl ⟨nine, by omega, by omega, by omega, by omega⟩
+    · exact Or.inr ⟨by omega, by omega, by omega, by omega, by omega,
+        by omega, by omega, by omega, by omega⟩
+  have hpNFour :
+      h (w - 1) = 4 ∧ p (w - 1) = 9 ∧
+      carry h (w - 1) = 1 ∧ carry h (P - (w - 1)) = 0 ∧
+      carry p (w - 1) = 0 ∧ carry p (P - (w - 1)) = 1 := by
+    rcases hpN with two | four
+    · rw [qDOne] at qDQuot
+      rcases qDQuot with ⟨_actualLow, _actualBack⟩
+      rw [two.1, qDOne] at qNEmitted
+      omega
+    · exact four
+  have qDPorts :
+      carry q (w - 1) = 0 ∧ carry q (W - (w - 2)) = 0 := by
+    rw [qDOne] at qDQuot
+    rcases qDQuot with ⟨_actualLow, _actualBack⟩
+    exact ⟨by omega, by omega⟩
+  have qECap := aq.2.2.1 (w - 3) (by omega)
+  have qEQuot := folded_carry_transition q W (w - 3) (by omega) aq.2.2.2.1
+  rw [eNext, eQReflected, qDPorts.2] at qEQuot
+  have qDEmitted := actual_growing_eq W q (w - 2) aq endQ (by omega) (by omega)
+  rw [dNext, dPrevious, mapQ (w - 2) (by omega), qDOne, qDPorts.1, qDPorts.2] at qDEmitted
+  have hDBound : h (w - 2) ≤ 11 := by
+    rcases qEQuot with ⟨_actualLow, _actualBack⟩
+    omega
+  have hD := actual_ng_cell P h (w - 2) ah endH (by omega)
+  rw [dNext, mapH (w - 2) (by omega), hpNFour.2.2.1, hpNFour.2.2.2.1] at hD
+  have pD := actual_ng_cell P p (w - 2) ap endP (by omega)
+  rw [dNext, mapP (w - 2) (by omega), gD,
+    hpNFour.2.2.2.2.1, hpNFour.2.2.2.2.2] at pD
+  have hpDNine :
+      h (w - 2) = 9 ∧ p (w - 2) = 9 ∧
+      carry h (w - 2) = 1 ∧ carry h (P - (w - 2)) = 0 ∧
+      carry p (w - 2) = 0 ∧ carry p (P - (w - 2)) = 1 := by
+    rcases hD with ⟨_hx, _hl, _hb, _ho, _hi, _hLow, _hBack, _hEmitted⟩
+    rcases pD with ⟨_px, _pl, _pb, _po, _pi, _pLow, _pBack, _pEmitted⟩
+    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
+  have ePrevious : w - 3 - 1 = w - 4 := by omega
+  have zNext : w - 4 + 1 = w - 3 := by omega
+  have ePositive : 0 < w - 3 := by omega
+  have zPositive : 0 < w - 4 := by omega
+  have zAReflected : L - 1 - (w - 4) = L - (w - 3) := by omega
+  have qBits := carry_bounded q W aq.2.2.1
+  have qEBit := qBits (w - 3) (by omega)
+  have qECap := aq.2.2.1 (w - 3) (by omega)
+  have qE := folded_carry_transition q W (w - 3) (by omega) aq.2.2.2.1
+  rw [eNext, eQReflected, qDPorts.2] at qE
+  have qD := actual_growing_eq W q (w - 2) aq endQ (by omega) (by omega)
+  rw [dNext, dPrevious, mapQ (w - 2) (by omega), hpDNine.1, qDOne,
+    qDPorts.1, qDPorts.2] at qD
+  have qEModes : q (w - 3) = 8 ∨ q (w - 3) = 17 := by
+    rcases qE with ⟨_actualLow, _actualBack⟩
+    by_cases eight : q (w - 3) = 8
+    · exact Or.inl eight
+    · exact Or.inr (by omega)
+  have uE := actual_ng_cell W u (w - 3) au endU (by omega)
+  rw [eNext, mapU (w - 3) (by omega), uvD.2.2.1, uvD.2.2.2.2.1] at uE
+  have vE := actual_ng_cell W v (w - 3) av endV (by omega)
+  rw [eNext, mapV (w - 3) (by omega), uvD.2.2.2.1, uvD.2.2.2.2.2] at vE
+  have uELarge : 16 ≤ u (w - 3) := by
+    rcases uE with ⟨_ux, _ul, _ub, _uo, _ui, _uLow, _uBack, _uEmitted⟩
+    rcases vE with ⟨_vx, _vl, _vb, _vo, _vi, _vLow, _vBack, _vEmitted⟩
+    rcases qEModes with eight | seventeen
+    · omega
+    · omega
+  have rDOrdinary : carry r (w - 2) = 1 := by
+    rcases rDProfiles with nine | fourteen
+    · exact nine.2.1
+    · exact fourteen.2.1
+  have rE := actual_ng_cell W r (w - 3) ar endR (by omega)
+  rw [eNext, mapR (w - 3) (by omega), rDOrdinary] at rE
+  have rELarge : 17 ≤ r (w - 3) := by
+    rcases rE with ⟨_rx, _rl, _rb, _ro, _ri, _rLow, _rBack, _rEmitted⟩
+    omega
+  have aBits := carry_bounded a L aa.2.2.1
+  have aEBit := aBits (w - 3) (by omega)
+  have aDCut := aBits (w - 2) (by omega)
+  have aZCap := aa.2.2.1 (w - 4) (by omega)
+  have aZQuot := folded_carry_transition a L (w - 4) (by omega) aa.2.2.2.1
+  rw [zNext, zAReflected] at aZQuot
+  have aEEmitted := actual_growing_eq L a (w - 3) aa endA ePositive (by omega)
+  rw [eNext, ePrevious, mapA (w - 3) (by omega)] at aEEmitted
+  rcases rDProfiles with nine | fourteen
+  · rcases nine with ⟨_rNine, _rOrdinary, _rReflected, aEValue, aEBack⟩
+    rw [aEValue, aEBack] at aEEmitted
+    rw [aEBack] at aZQuot
+    have rEUpper : r (w - 3) ≤ 15 := by
+      rcases aZQuot with ⟨_actualLow, _actualBack⟩
+      omega
+    omega
+  · rcases fourteen with
+      ⟨_rFourteen, _rOrdinary, _rReflected, _aNZero, aDOrdinary,
+        _aDFour, aENine, aEOrdinary, aEBack⟩
+    rw [aDOrdinary, aENine, aEOrdinary, aEBack] at aEEmitted
+    rw [aEBack] at aZQuot
+    have rEUpper : r (w - 3) ≤ 9 := by
+      rcases aZQuot with ⟨_actualLow, _actualBack⟩
+      omega
+    omega
+
+theorem earlier_q_one_not_after_twelve
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (k n : Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (before : ∀ t, t < k → GrowingCoupledNineAt W P q h p g (3 + t))
+    (inside : n + 2 < k)
+    (qOne : q (4 + n) = 1)
+    (qEight : q (5 + n) = 8)
+    (flat : FlatNineAt P h p g (5 + n))
+    (actual : EarlierQOneActualPorts L W a r u v (4 + n)) :
+    EarlierQOneActualPorts L W a r u v (4 + n) ∧
+      HighNineU11EarlierQOneAt W P q h p g (4 + n) ∧
+      q (3 + n) ≠ 12 := by
+  have supplied := earlier_q_one_from_before_ports W P q h p g k n
+    before inside qOne qEight flat
+  refine ⟨actual, supplied, ?_⟩
+  intro twelve
+  have previous : 4 + n - 1 = 3 + n := by omega
+  exact actual_earlier_q12_impossible L W P a r u v q h p g k (4 + n)
+    system before (by omega) actual supplied
+    (by simpa only [previous] using twelve)
+
+end Direct196Nongrowth.TwoEntryEarlierQOneTwelveConsumer
