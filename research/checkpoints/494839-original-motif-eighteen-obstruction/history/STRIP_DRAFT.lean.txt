@@ -1,0 +1,371 @@
+import P196.OriginalMotifCarryBudget
+import P196.OriginalMotifWidthBudget
+
+/-!
+Singleton eighteen cannot close a positive finite original motif path.
+
+The local strip keeps the original overflow, full loop port, finish,
+right cap, true center, gains, suffix path, and terminal data. It applies
+only after the literal left layout has zero left gain and empty bridge.
+The cycle argument uses the admitted rigid-left theorem to obtain those
+conditions; no raw emitted prefix is identified with a target cap early.
+
+The short path_overflow and path_length adapters are credited literal
+reuse of OriginalMotifTwoCellGrowth and OriginalMotifCycleBudget.
+The eighteen port calculation is the one-cell specialization of the
+existing original eighteen-interior carry equations, not a new map.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifEighteenObstruction
+
+open Agent107.FoldedTransducer
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifPrefixCycle
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifCarryBudget
+open P196.OriginalMotifWidthBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private def eighteenPort (h : Nat) : State :=
+  ⟨h, 1, 1, if h = 0 then -1 else 9, true⟩
+
+private theorem path_overflow {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    t.overflow = s.overflow := by
+  induction hp with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+    have hnext := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hnext
+    exact ih.trans hnext
+
+private theorem path_length {s t : State} {xs ys : List Nat}
+    (h : PairPath s xs ys t) : ys.length = xs.length := by
+  induction h with
+  | nil s => rfl
+  | cons he ht ih =>
+    simpa only [List.length_cons] using congrArg Nat.succ ih
+
+private theorem path_started {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    s.started = true → t.started = true := by
+  induction hp with
+  | nil s =>
+    intro hs
+    exact hs
+  | cons he ht ih =>
+    intro _
+    apply ih
+    have hs := congrArg State.started he.2.2.2.2
+    change _ = true at hs
+    exact hs
+
+private theorem path_started_of_low_one {h : Nat} {t : State}
+    {xs ys : List Nat} (hp : PairPath (initial h) xs ys t)
+    (hl : t.low = 1) : t.started = true := by
+  cases hp with
+  | nil =>
+    change (0 : Nat) = 1 at hl
+    omega
+  | cons he ht =>
+    apply path_started ht
+    have hs := congrArg State.started he.2.2.2.2
+    change _ = true at hs
+    exact hs
+
+private theorem path_delay_bounds {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    s.delay.toNat ≤ 9 → (s.overflow = 0 → s.delay = -1) →
+    t.delay.toNat ≤ 9 ∧ (t.overflow = 0 → t.delay = -1) := by
+  induction hp with
+  | nil s =>
+    intro hd hz
+    exact ⟨hd, hz⟩
+  | @cons s t u q xs ys he ht ih =>
+    intro _ _
+    have hd := congrArg State.delay he.2.2.2.2
+    change t.delay =
+      (if s.overflow = 0 then -1 else Int.ofNat ((q + t.high) % 10)) at hd
+    have hto := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hto
+    apply ih
+    · rw [hd]
+      split
+      · decide
+      · change (q + t.high) % 10 ≤ 9
+        omega
+    · intro hz
+      have hs : s.overflow = 0 := hto.symm.trans hz
+      rw [hd, if_pos hs]
+
+private theorem initial_path_bounds {h : Nat} {s : State}
+    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :
+    s.low ≤ 1 ∧ s.delay.toNat ≤ 9 ∧
+      (h = 0 → s.delay = -1) ∧ s.overflow = h := by
+  obtain ⟨_, _, _, _, hl⟩ :=
+    path_charge_budget hp (by exact Nat.zero_le 1)
+  have hd : (initial h).delay.toNat ≤ 9 := by
+    by_cases hz : h = 0
+    · simp only [initial, if_pos hz]
+      decide
+    · simp only [initial, if_neg hz]
+      decide
+  have hz : (initial h).overflow = 0 → (initial h).delay = -1 := by
+    intro hh
+    change h = 0 at hh
+    change (if h = 0 then (-1 : Int) else 1) = -1
+    rw [if_pos hh]
+  obtain ⟨hd', hz'⟩ := path_delay_bounds hp hd hz
+  have ho := path_overflow hp
+  change s.overflow = h at ho
+  exact ⟨hl, hd', fun hh => hz' (ho.trans hh), ho⟩
+
+private theorem eighteen_loop_state {h : Nat} {s : State}
+    {ys : List Nat} (hp : PairPath s [18] ys s)
+    (hlow : s.low ≤ 1) (hoverflow : s.overflow = h) :
+    s = eighteenPort h ∧ ys = [18] := by
+  cases hp with
+  | cons he ht =>
+    cases ht
+    have hlo := congrArg State.low he.2.2.2.2
+    change s.low = (18 + s.low) / 10 at hlo
+    have hhi := he.2.2.1
+    have hslo : s.low = 1 := by omega
+    have hshi : s.high = 1 := by
+      have hh := he.2.2.2.1
+      omega
+    have hs : s = eighteenPort h := by
+      calc
+        s = nextState s 18 s.high := he.2.2.2.2
+        _ = eighteenPort h := by
+          simp only [nextState, eighteenPort, hoverflow, hslo, hshi]
+          split <;> rfl
+    refine ⟨hs, ?_⟩
+    rw [hs]
+    by_cases hz : h = 0
+    · simp only [emit, eighteenPort, if_pos hz]
+      rfl
+    · simp only [emit, eighteenPort, if_neg hz]
+      rfl
+
+private theorem edge_eighteen_port {a b : Frame} (e : MotifEdge a b)
+    (hm : a.motif = [18]) :
+    e.port = eighteenPort e.overflow := by
+  have hb := initial_path_bounds e.prefixPath
+  have hp : PairPath e.port [18] e.outMotif e.port := by
+    simpa only [hm] using e.loop
+  exact (eighteen_loop_state hp hb.1 hb.2.2.2).1
+
+private theorem edge_eighteen_target {a b : Frame} (e : MotifEdge a b)
+    (hm : a.motif = [18]) : b.motif = [18] := by
+  have hl := edge_motif_length e
+  rw [hm] at hl
+  change b.motif.length = 1 at hl
+  have hmass := motif_edge_charge_no_nine e (by
+    rw [hm]
+    simp)
+  cases hb : b.motif with
+  | nil =>
+    simp only [hb, List.length_nil] at hl
+    omega
+  | cons q qs =>
+    have hqs : qs.length = 0 := by
+      simp only [hb, List.length_cons] at hl
+      omega
+    have hn : qs = [] := List.length_eq_zero.mp hqs
+    rw [hm, hb, hn] at hmass
+    change q + 0 + 9 * 2 = 2 * (18 + 0) at hmass
+    have hq : q = 18 := by omega
+    simp only [hb, hn, hq]
+
+private theorem path_snoc {s u : State} {xs ys : List Nat} {a b : Nat}
+    (hp : PairPath s (xs ++ [a]) (ys ++ [b]) u)
+    (hlen : xs.length = ys.length) :
+    ∃ t : State, PairPath s xs ys t ∧ Transition t a u ∧
+      emit t a u.high = b := by
+  induction xs generalizing s ys with
+  | nil =>
+    have hn : ys = [] := List.length_eq_zero.mp (by
+      simp only [List.length_nil] at hlen
+      omega)
+    subst ys
+    cases hp with
+    | cons he ht =>
+      cases ht
+      exact ⟨s, PairPath.nil s, he, rfl⟩
+  | cons x xs ih =>
+    cases ys with
+    | nil =>
+      simp only [List.length_cons, List.length_nil] at hlen
+      omega
+    | cons y ys =>
+      have hlen' : xs.length = ys.length := by
+        simp only [List.length_cons] at hlen
+        omega
+      cases hp with
+      | cons he ht =>
+        obtain ⟨v, hp', hf, hem⟩ := ih ht hlen'
+        exact ⟨v, PairPath.cons he hp', hf, hem⟩
+
+private theorem predecessor_input_eighteen {h q : Nat} {s : State}
+    (he : Transition s q (eighteenPort h))
+    (hl : s.low ≤ 1) (ho : s.overflow = h)
+    (hcase : h = 1 ∨ emit s q (eighteenPort h).high = 18) :
+    q = 18 := by
+  have hq := he.1
+  have hlo := congrArg State.low he.2.2.2.2
+  change 1 = (q + s.low) / 10 at hlo
+  by_cases hz : h = 0
+  · have hem : emit s q (eighteenPort h).high = 18 := by
+      rcases hcase with hh | hh
+      · omega
+      · exact hh
+    change (if s.overflow = 0 then (q + s.low) % 10 + (q + 1) % 10
+      else (q + s.low) % 10 + s.delay.toNat) = 18 at hem
+    rw [ho, if_pos hz] at hem
+    omega
+  · have hd := congrArg State.delay he.2.2.2.2
+    change (if h = 0 then (-1 : Int) else 9) =
+      (if s.overflow = 0 then -1 else Int.ofNat ((q + 1) % 10)) at hd
+    rw [ho, if_neg hz] at hd
+    have hdNat := congrArg Int.toNat hd
+    change 9 = (q + 1) % 10 at hdNat
+    omega
+
+private theorem prefix_last_eighteen {h q r : Nat} {s : State}
+    {xs ys : List Nat}
+    (hp : PairPath (initial h) (xs ++ [q]) (ys ++ [r]) s)
+    (hs : s = eighteenPort h) (hcase : h = 1 ∨ r = 18) :
+    q = 18 := by
+  have hlen : xs.length = ys.length := by
+    have hh := path_length hp
+    simp only [List.length_append, List.length_cons, List.length_nil] at hh
+    omega
+  obtain ⟨v, hv, he, hem⟩ := path_snoc hp hlen
+  have hb := initial_path_bounds hv
+  rw [hs] at he hem
+  apply predecessor_input_eighteen he hb.1 hb.2.2.2
+  rcases hcase with hh | hh
+  · exact Or.inl hh
+  · exact Or.inr (hem.trans hh)
+
+private theorem predecessor_port_eighteen {h : Nat} {s : State}
+    {xs ys : List Nat}
+    (hp : PairPath (initial h) xs ys s)
+    (he : Transition s 18 (eighteenPort h))
+    (hem : emit s 18 (eighteenPort h).high = 18) :
+    s = eighteenPort h := by
+  have hb := initial_path_bounds hp
+  have hl := hb.1
+  have hd := hb.2.1
+  have ho := hb.2.2.2
+  have hhigh : s.high = 1 := by
+    have hh := he.2.2.2.1
+    change (18 + 1) / 10 = s.high at hh
+    omega
+  have hlow : s.low = 1 := by
+    change (if s.overflow = 0 then (18 + s.low) % 10 + (18 + 1) % 10
+      else (18 + s.low) % 10 + s.delay.toNat) = 18 at hem
+    by_cases hz : h = 0
+    · rw [ho, if_pos hz] at hem
+      omega
+    · rw [ho, if_neg hz] at hem
+      omega
+  have hdelay : s.delay = (if h = 0 then -1 else 9) := by
+    by_cases hz : h = 0
+    · rw [if_pos hz]
+      exact hb.2.2.1 hz
+    · rw [if_neg hz]
+      change (if s.overflow = 0 then (18 + s.low) % 10 + (18 + 1) % 10
+        else (18 + s.low) % 10 + s.delay.toNat) = 18 at hem
+      rw [ho, if_neg hz, hlow] at hem
+      have hn : s.delay.toNat = 9 := by omega
+      cases hs : s.delay with
+      | ofNat n =>
+        rw [hs] at hn
+        change n = 9 at hn
+        rw [hn]
+        rfl
+      | negSucc n =>
+        rw [hs] at hn
+        change (0 : Nat) = 9 at hn
+        omega
+  have hstarted := path_started_of_low_one hp hlow
+  have hs : s = ⟨s.overflow, s.low, s.high, s.delay, s.started⟩ := rfl
+  rw [ho, hlow, hhigh, hdelay, hstarted] at hs
+  exact hs
+
+private theorem eighteen_prefix_strip {h : Nat} {xs ys : List Nat}
+    {s : State}
+    (hp : PairPath (initial h) (xs ++ [18]) (ys ++ [18]) s)
+    (hs : s = eighteenPort h) :
+    PairPath (initial h) xs ys s := by
+  have hlen : xs.length = ys.length := by
+    have hh := path_length hp
+    simp only [List.length_append, List.length_cons, List.length_nil] at hh
+    omega
+  obtain ⟨v, hv, he, hem⟩ := path_snoc hp hlen
+  rw [hs] at he hem
+  have hv' := predecessor_port_eighteen hv he hem
+  have heq : v = s := hv'.trans hs.symm
+  rw [heq] at hv
+  exact hv
+
+/-- Strip the SAME final eighteen from both literal left caps. Every
+original right-cap, center, port, finish and gain field is retained.
+The zero-left-gain and empty-bridge hypotheses are explicit; a returned
+cycle obtains them from returning_cycle_rigid_left. -/
+theorem eighteen_edge_strip {a b : Frame} (e : MotifEdge a b)
+    (xs ys : List Nat) (ha : a.left = xs ++ [18])
+    (hb : b.left = ys ++ [18]) (hm : a.motif = [18])
+    (hbridge : e.bridge = []) (hleft : e.leftAdded = 0) :
+    ∃ e' : MotifEdge
+        (⟨xs, a.motif, a.right, a.center⟩ : Frame)
+        (⟨ys, b.motif, b.right, b.center⟩ : Frame),
+      e'.overflow = e.overflow ∧ e'.port = e.port ∧
+      e'.finish = e.finish ∧ e'.outMotif = e.outMotif ∧
+      e'.outRight = e.outRight ∧ e'.bridge = e.bridge ∧
+      e'.added = e.added ∧ e'.leftAdded = e.leftAdded ∧
+      e'.rightAdded = e.rightAdded := by
+  have hs := edge_eighteen_port e hm
+  have hout : e.outLeft = b.left := by
+    have h := e.left_layout
+    rw [hleft, hbridge] at h
+    simpa only [motifPower, List.append_nil] using h
+  have hp := e.prefixPath
+  rw [ha, hout, hb] at hp
+  have hp' := eighteen_prefix_strip hp hs
+  refine ⟨{
+    overflow := e.overflow
+    port := e.port
+    finish := e.finish
+    outLeft := ys
+    outMotif := e.outMotif
+    outRight := e.outRight
+    bridge := e.bridge
+    added := e.added
+    leftAdded := e.leftAdded
+    rightAdded := e.rightAdded
+    added_split := e.added_split
+    start_valid := e.start_valid
+    prefixPath := hp'
+    loop := e.loop
+    suffix := e.suffix
+    terminal := e.terminal
+    left_layout := ?_
+    bridge_layout := e.bridge_layout
+    right_layout := e.right_layout
+    center_layout := e.center_layout
+  }, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  change ys = (ys ++ motifPower b.motif e.leftAdded) ++ e.bridge
+  rw [hleft, hbridge]
+  simp only [motifPower, List.append_nil]
+
+#print axioms P196.OriginalMotifEighteenObstruction.eighteen_edge_strip
+
+end P196.OriginalMotifEighteenObstruction
