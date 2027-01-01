@@ -43,6 +43,7 @@ theorem steady_high (b s : Nat) (hb : 2≤b)
 
 theorem phase_mod (b s : Nat) (hb : 2≤b) (hs : s<modulus b) :
     phase b s=(2*s)%modulus b := by
+  have _ := hb
   unfold phase
   split
   · exact (Nat.mod_eq_of_lt (by unfold modulus; omega)).symm
@@ -59,6 +60,7 @@ theorem complement_interior (b s : Nat) (hs : Interior b s) :
     Interior b (modulus b-s) := by unfold Interior modulus at *; omega
 
 theorem step_bound (b s t : Nat) (hb : 2≤b) (h : BulkStep b s t) : t≤modulus b := by
+  have _ := hb
   unfold BulkStep at h
   split at h
   · unfold Closed at h

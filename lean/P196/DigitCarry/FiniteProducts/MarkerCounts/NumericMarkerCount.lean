@@ -48,6 +48,7 @@ theorem free_exponent (L r : Nat) (hL : 2 ≤ L) :
 
 theorem selected_block_bound (L r j : Nat) (hL : 0 < L) (hr : 0 < r)
     (hj : j < markerCount L r) : 1 + j * r + r ≤ L := by
+  have _ := hL
   have hm := markerCount_mul_le L r
   have hjr := Nat.mul_le_mul_right r (show j + 1 ≤ markerCount L r by omega)
   rw [Nat.succ_mul] at hjr

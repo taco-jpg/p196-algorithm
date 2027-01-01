@@ -9,7 +9,7 @@ open BaseReflection ResetNormalization PhysicalWidth SeamSafety
 
 theorem carry_low (b q i : Int) (hb : 2 ≤ b) (hq : 0 ≤ q ∧ q < b-1)
     (hi : 0 ≤ i ∧ i ≤ 1) : (q+i)/b=0 :=
-  Int.ediv_eq_zero_of_lt (by omega) (by omega)
+  Int.ediv_eq_zero_of_lt (by have _ := hb; omega) (by omega)
 
 theorem carry_neutral (b i : Int) (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) :
     (b-1+i)/b=i := by
@@ -67,7 +67,7 @@ def singletonTags (xs : List (Int × Bool)) : List (Int × Bool) :=
 
 def out (b i : Int) : List (Int × Bool) → Nat → Int
   | [], _ => 0
-  | (q,r)::xs, 0 => (q + if r then 0 else i)/b
+  | (q,r)::_, 0 => (q + if r then 0 else i)/b
   | (q,r)::xs, k+1 => out b ((q + if r then 0 else i)/b) xs k
 
 theorem out_eq_getD (b i : Int) (xs : List (Int × Bool)) (k : Nat) :

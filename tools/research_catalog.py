@@ -836,7 +836,9 @@ def readable_source_fields(source, original, companion, companion_path, companio
     offset = 0
     if lines and lines[0].startswith('> **English reading copy.**'):
         offset = 1
-        while offset < len(lines) and not lines[offset].strip():
+        # Consume only the reading-copy separator. Further blank lines belong
+        # to the frozen source and retain their original evidence coordinates.
+        if offset < len(lines) and not lines[offset].strip():
             offset += 1
     display_lines = lines[offset:]
     original_lines = original.splitlines()
