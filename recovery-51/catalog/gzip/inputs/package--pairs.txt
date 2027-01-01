@@ -1,0 +1,1331 @@
+{
+  "schema": "p196.catalog-gzip.whole-correspondence.v1",
+  "pairs": [
+    {
+      "schema": "p196.exact-whole-source-addition.v1",
+      "role": "codec",
+      "path": "tools/catalog_source_payload.py",
+      "before": null,
+      "after": {
+        "bytes": 6597,
+        "sha256": "a156b05eaaa7a0003168a4b36e543895ab013d9c742de7adc228104f553c2550",
+        "git_blob": "338d71721058b3dbe1e14b8094afd42cbf9e864b"
+      },
+      "whole_utf8": "\"\"\"Bounded lossless transport for the one canonical generated source catalog.\n\nPhysical files retain the 96 MiB limit. The decoded JSON has a separate finite\n2 GiB ceiling, matching the existing complete-evidence ceiling. No archived\nresearch payload, preservation-map limit, or native policy is changed here.\n\"\"\"\nfrom __future__ import annotations\nimport codecs\nimport hashlib\nimport os\nfrom pathlib import Path\nimport stat\nimport struct\nimport zlib\n\nLEGACY_PATH = \"docs/catalog/sources.json\"\nSOURCE_PATH = \"docs/catalog/sources.json.gz\"\nPHYSICAL_LIMIT = 100663296\nDECODED_LIMIT = 2147483648\nBLOCK = 1048576\nHEADER = b\"\\x1f\\x8b\\x08\\x00\\x00\\x00\\x00\\x00\\x02\\xff\"\nLEGACY_IDENTITY = {\n    \"bytes\": 11288424,\n    \"sha256\": \"28a06ce6f67b70ed33e98af3c275ccedc5bfddd024c0de91e4c846629339f719\",\n    \"git_blob\": \"4271009625be043f38f75129b781ec03007f5d24\",\n}\nTRANSITION = {\n    \"schema\": \"p196.generated-sources-gzip-transition.v1\",\n    \"old_path\": LEGACY_PATH, \"new_path\": SOURCE_PATH,\n    \"original\": LEGACY_IDENTITY, \"prior\": LEGACY_IDENTITY,\n    \"mode\": \"100644\", \"physical_byte_limit\": PHYSICAL_LIMIT,\n    \"decoded_byte_limit\": DECODED_LIMIT,\n    \"preserve_original_git_bytes\": True, \"native_acceptance\": False,\n}\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef identity(raw):\n    need(type(raw) is bytes, \"Exact source-catalog byte body\")\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\")\n                                    + b\"\\0\" + raw).hexdigest()}\n\n\ndef selected_transition(value):\n    \"\"\"Exact typed selector; boolean/integer coercion cannot grant admission.\"\"\"\n    import json\n    need(type(value) is dict, \"Explicit source-catalog transition required\")\n    need(json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n         == json.dumps(TRANSITION, sort_keys=True, separators=(\",\", \":\"), allow_nan=False),\n         \"Exact finite source-catalog transition\")\n    return value\n\n\ndef decoded_chunks(compressed):\n    need(type(compressed) is bytes and 18 <= len(compressed) <= PHYSICAL_LIMIT,\n         \"Source-catalog compressed physical limit\")\n    need(compressed[:10] == HEADER, \"Canonical deterministic single-member gzip header\")\n    expected_size = struct.unpack(\"<I\", compressed[-4:])[0]\n    need(expected_size <= DECODED_LIMIT, \"Source-catalog decoded limit\")\n    decoder = zlib.decompressobj(31)\n    decoded_size = 0\n    try:\n        for start in range(0, len(compressed), BLOCK):\n            pending = compressed[start:start + BLOCK]\n            while pending:\n                old_length = len(pending)\n                decoded = decoder.decompress(pending, min(BLOCK, DECODED_LIMIT - decoded_size + 1))\n                pending = decoder.unconsumed_tail\n                need(decoded or len(pending) < old_length, \"Bounded gzip decoder progress\")\n                decoded_size += len(decoded)\n                need(decoded_size <= expected_size and decoded_size <= DECODED_LIMIT,\n                     \"Every decoded chunk stays within the declared bound\")\n                need(not decoder.unused_data, \"No trailing gzip member or bytes\")\n                if decoded:\n                    yield decoded\n        while True:\n            decoded = decoder.decompress(b\"\", min(BLOCK, DECODED_LIMIT - decoded_size + 1))\n            if not decoded:\n                break\n            decoded_size += len(decoded)\n            need(decoded_size <= expected_size and decoded_size <= DECODED_LIMIT,\n                 \"Bounded gzip decoder completion\")\n            yield decoded\n    except zlib.error as error:\n        raise ValueError(\"Invalid source-catalog gzip CRC or stream\") from error\n    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail\n         and decoded_size == expected_size, \"Complete exact single-member gzip inverse\")\n\n\ndef decode_source_catalog(compressed):\n    return b\"\".join(decoded_chunks(compressed))\n\n\ndef source_catalog_receipt(compressed, original=None):\n    \"\"\"Authenticate every decoded byte, optionally against the renderer's input.\"\"\"\n    if original is not None:\n        need(type(original) is bytes and len(original) <= DECODED_LIMIT,\n             \"Bounded exact renderer JSON bytes\")\n    need(type(compressed) is bytes and len(compressed) >= 18,\n         \"Complete source-catalog gzip\")\n    size = struct.unpack(\"<I\", compressed[-4:])[0]\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode(\"ascii\") + b\"\\0\")\n    utf8 = codecs.getincrementaldecoder(\"utf-8\")(\"strict\")\n    position = 0\n    for block in decoded_chunks(compressed):\n        if original is not None:\n            need(memoryview(original)[position:position + len(block)] == block,\n                 \"Every decoded byte equals the original generated JSON\")\n        sha.update(block); git.update(block); utf8.decode(block, final=False)\n        position += len(block)\n    utf8.decode(b\"\", final=True)\n    need(original is None or position == len(original), \"Complete renderer byte inverse\")\n    return {\"schema\": \"p196.generated-sources-gzip-inverse.v1\",\n            \"physical\": identity(compressed),\n            \"logical\": {\"bytes\": position, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()},\n            \"physical_byte_limit\": PHYSICAL_LIMIT, \"decoded_byte_limit\": DECODED_LIMIT,\n            \"complete_byte_inverse\": True, \"renderer_bytes_compared\": original is not None}\n\n\ndef read_source_catalog(path):\n    \"\"\"Read the exact regular physical file before bounded decoding.\"\"\"\n    path = Path(path)\n    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)\n    try:\n        before = os.fstat(descriptor)\n        need(stat.S_ISREG(before.st_mode) and before.st_size <= PHYSICAL_LIMIT,\n             \"Regular bounded source-catalog file\")\n        chunks = []\n        total = 0\n        while True:\n            block = os.read(descriptor, min(BLOCK, PHYSICAL_LIMIT - total + 1))\n            if not block:\n                break\n            total += len(block)\n            need(total <= PHYSICAL_LIMIT, \"Source-catalog file grew beyond its physical limit\")\n            chunks.append(block)\n        after = os.fstat(descriptor)\n        need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)\n             == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)\n             and total == before.st_size, \"Source-catalog file changed while reading\")\n    finally:\n        os.close(descriptor)\n    return decode_source_catalog(b\"\".join(chunks))\n",
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "catalog",
+      "path": "tools/research_catalog.py",
+      "before": {
+        "bytes": 114588,
+        "sha256": "1d0d653692899fbee4f288c494eec0b4751ac6d3661252db0045254cb36497c1",
+        "git_blob": "497a3c67661447e0249086468b7595fde5771f9d"
+      },
+      "after": {
+        "bytes": 115181,
+        "sha256": "c0d19f5645455925cd83218f98fb07322741a3a52563fedfb1d4f534f9e9ecc2",
+        "git_blob": "e31dd41bf4c1494160bc0026d93903312b3f9348"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 600,
+          "after_offset_utf16": 600,
+          "before": "",
+          "after": "from catalog_source_payload import DECODED_LIMIT, read_source_catalog, source_catalog_receipt\n"
+        },
+        {
+          "before_offset_utf16": 904,
+          "after_offset_utf16": 998,
+          "before": "OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json',\n",
+          "after": "OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json.gz',\n"
+        },
+        {
+          "before_offset_utf16": 1658,
+          "after_offset_utf16": 1755,
+          "before": "OBSOLETE_OUTPUTS = {'docs/catalog/archives.csv'}\n",
+          "after": "OBSOLETE_OUTPUTS = {'docs/catalog/archives.csv', 'docs/catalog/sources.json'}\n"
+        },
+        {
+          "before_offset_utf16": 30610,
+          "after_offset_utf16": 30736,
+          "before": "                'Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.\\n',\n",
+          "after": "                'Exact scope passages, corrections and remaining clauses are retained in sources.json.gz and audits.json.\\n',\n"
+        },
+        {
+          "before_offset_utf16": 88650,
+          "after_offset_utf16": 88779,
+          "before": "        'docs/catalog/sources.json': json_text(sources, compact=True),\n",
+          "after": "        'docs/catalog/sources.json.gz': source_catalog_output(sources),\n"
+        },
+        {
+          "before_offset_utf16": 94028,
+          "after_offset_utf16": 94158,
+          "before": "",
+          "after": "def source_catalog_output(sources):\n    \"\"\"Keep the exact prior JSON serialization behind bounded deterministic gzip.\"\"\"\n    raw = json_text(sources, compact=True).encode('utf-8')\n    if len(raw) > DECODED_LIMIT:\n        raise ValueError('Source-catalog decoded JSON exceeds its finite bound')\n    compressed = deterministic_gzip(raw)\n    source_catalog_receipt(compressed, raw)\n    return compressed\n\n"
+        },
+        {
+          "before_offset_utf16": 96540,
+          "after_offset_utf16": 97072,
+          "before": "             '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [Computation folders](COMPUTATION_INDEX.md) · [All source records](catalog/sources.json)\\n',\n",
+          "after": "             '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [Computation folders](COMPUTATION_INDEX.md) · [All source records](catalog/sources.json.gz)\\n',\n"
+        },
+        {
+          "before_offset_utf16": 100950,
+          "after_offset_utf16": 101485,
+          "before": "             'The entry notes are local readmes or documents that explicitly mention a path in that folder. These references are navigation links, not claims of semantic coverage or successful reproduction. Read the note’s exact predicate, bounds, solver status and formalization assessment before reusing a result. The full source records and references are in [sources.json](catalog/sources.json).\\n',\n",
+          "after": "             'The entry notes are local readmes or documents that explicitly mention a path in that folder. These references are navigation links, not claims of semantic coverage or successful reproduction. Read the note’s exact predicate, bounds, solver status and formalization assessment before reusing a result. The full source records and references are in [sources.json.gz](catalog/sources.json.gz).\\n',\n"
+        },
+        {
+          "before_offset_utf16": 103286,
+          "after_offset_utf16": 103827,
+          "before": "             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [archive history](archive/README.md).\\n',\n",
+          "after": "             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json.gz](catalog/sources.json.gz) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The source JSON and member CSV are losslessly compressed with deterministic gzip; decompress them to recover every original generated byte. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [archive history](archive/README.md).\\n',\n"
+        },
+        {
+          "before_offset_utf16": 111423,
+          "after_offset_utf16": 112003,
+          "before": "    required = ('sources.json', 'projects.json', 'endpoints.csv', 'files.csv')\n",
+          "after": "    required = ('sources.json.gz', 'projects.json', 'endpoints.csv', 'files.csv')\n"
+        },
+        {
+          "before_offset_utf16": 111716,
+          "after_offset_utf16": 112299,
+          "before": "    sources = json.loads((ROOT / 'docs/catalog/sources.json').read_text(encoding='utf-8'))\n",
+          "after": "    sources = json.loads(read_source_catalog(ROOT / 'docs/catalog/sources.json.gz').decode('utf-8'))\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "language",
+      "path": "tools/check_documentation_language.py",
+      "before": {
+        "bytes": 26614,
+        "sha256": "e915a1263d61b134fe842248caa8ac5a122c6da6b3840f7bba8e66cbd6a901ca",
+        "git_blob": "cb36532c64feaeb41a7219cfd624fd7c5a18740a"
+      },
+      "after": {
+        "bytes": 26964,
+        "sha256": "f292109e60f565a6af37e69bb0858c77680eab8b4e745bf5cb13291b005d5c5b",
+        "git_blob": "eca3414c2dc4ed22a71c8672ca953d09e126d684"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 2145,
+          "after_offset_utf16": 2145,
+          "before": "",
+          "after": "from catalog_source_payload import SOURCE_PATH, read_source_catalog\n"
+        },
+        {
+          "before_offset_utf16": 3966,
+          "after_offset_utf16": 4034,
+          "before": "",
+          "after": "    if path == SOURCE_PATH:\n        return True\n"
+        },
+        {
+          "before_offset_utf16": 24308,
+          "after_offset_utf16": 24424,
+          "before": "",
+          "after": "            if name == SOURCE_PATH:\n                text = read_source_catalog(path).decode(\"utf-8\", errors=\"strict\")\n                findings.extend(json_findings(name, text, embedded.get(name)))\n                continue\n"
+        },
+        {
+          "before_offset_utf16": 25176,
+          "after_offset_utf16": 25514,
+          "before": "        except (OSError, UnicodeError) as error:\n",
+          "after": "        except (OSError, UnicodeError, ValueError) as error:\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "audit-payloads",
+      "path": "tools/audit_catalog_payloads.py",
+      "before": {
+        "bytes": 18249,
+        "sha256": "91815a1b35b297e464453007c71b6e44d37b8dbca351c60e75c2cd7488aed5ca",
+        "git_blob": "a2f4647560baa255ff4de36bdbf6fe32a0a71cda"
+      },
+      "after": {
+        "bytes": 18357,
+        "sha256": "b8ebef4523819a535efbc04c02467985f7b02a8f078b14870b98099af19e576e",
+        "git_blob": "3266a01c4f6fa99a035be7d1ae1c03c69326da54"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 461,
+          "after_offset_utf16": 461,
+          "before": "",
+          "after": "from catalog_source_payload import read_source_catalog\n"
+        },
+        {
+          "before_offset_utf16": 818,
+          "after_offset_utf16": 873,
+          "before": "GENERATED=set('docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md'.split())\n",
+          "after": "GENERATED=set('docs/catalog/files.csv docs/catalog/sources.json.gz docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md'.split())\n"
+        },
+        {
+          "before_offset_utf16": 3815,
+          "after_offset_utf16": 3873,
+          "before": "sources=readj('docs/catalog/sources.json');source_by_path={s['path']:s for s in sources}\n",
+          "after": "sources=json.loads(read_source_catalog(root/'docs/catalog/sources.json.gz').decode('utf-8'));source_by_path={s['path']:s for s in sources}\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "coverage",
+      "path": "tools/source_coverage.py",
+      "before": {
+        "bytes": 26647,
+        "sha256": "67bbfdb3d74835e671174083f1cda902ee070e52a0646b5c577f8f6b4539b715",
+        "git_blob": "2e94db2dfb518df227d7bee04d12deab6804b39f"
+      },
+      "after": {
+        "bytes": 26650,
+        "sha256": "a38a9122e7751d96e6244d16a6cb1d50ec4ec4cda5e23c8b76ffe8a34bea5774",
+        "git_blob": "925b79724e4974329effc899454f1ab7340114f8"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 65,
+          "after_offset_utf16": 65,
+          "before": "This module has no independent output or CLI ledger. The canonical sources.json\n",
+          "after": "This module has no independent output or CLI ledger. The canonical sources.json.gz\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "current-state",
+      "path": "docs/CURRENT_STATE.md",
+      "before": {
+        "bytes": 68956,
+        "sha256": "ee963a463055922ace845ec8e61dde0b810f80b50b8ea29b14e1900c2c8b793c",
+        "git_blob": "fee995f863dfe585940f30bfed5578014a57599f"
+      },
+      "after": {
+        "bytes": 68959,
+        "sha256": "7b22b88c62349bbeaee2a9e3dfac090a91140455db21fcbfb63ff362f6ca9791",
+        "git_blob": "16b03ff06584574ec38427e42b2437a619eba5ff"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 64807,
+          "after_offset_utf16": 64807,
+          "before": "The [central source catalog](catalog/sources.json) imports six existing claim-level audits and the [curated coverage annotations](catalog/coverage_annotations.json), preserving exact remaining clauses and canonical overlap groups. The [authoritative obligation table](OPEN_PROBLEMS.md#authoritative-obligation-table) is the single entry point for the actual mathematical and exact-statement obligations, with source, statement and hypothesis correspondence. The generated [FORMALIZATION_BACKLOG](FORMALIZATION_BACKLOG.md) is a document-coverage queue; its unmatched-document totals are not counts of missing theorems. A negative or incidental mention of a Lean label is not treated as an author declaration.\n",
+          "after": "The [central source catalog](catalog/sources.json.gz) imports six existing claim-level audits and the [curated coverage annotations](catalog/coverage_annotations.json), preserving exact remaining clauses and canonical overlap groups. The [authoritative obligation table](OPEN_PROBLEMS.md#authoritative-obligation-table) is the single entry point for the actual mathematical and exact-statement obligations, with source, statement and hypothesis correspondence. The generated [FORMALIZATION_BACKLOG](FORMALIZATION_BACKLOG.md) is a document-coverage queue; its unmatched-document totals are not counts of missing theorems. A negative or incidental mention of a Lean label is not treated as an author declaration.\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "accounting",
+      "path": "tools/maintenance_history_accounting.py",
+      "before": {
+        "bytes": 50482,
+        "sha256": "50ccbc45d954b3ea453ee2b14fd2cff25171379345565e9f404a7fb28eb39f4c",
+        "git_blob": "b9e1773766476faae3b8a11c02050ca33ce9977b"
+      },
+      "after": {
+        "bytes": 64750,
+        "sha256": "2ba6e6d15da59973e38d6e8b92e3f592a56618b32c188d7d5a13aaca2296f337",
+        "git_blob": "26149da58cf04eb4c1390bbe06f1058e177c3a05"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 782,
+          "after_offset_utf16": 782,
+          "before": "",
+          "after": "import itertools\n"
+        },
+        {
+          "before_offset_utf16": 995,
+          "after_offset_utf16": 1012,
+          "before": "",
+          "after": "import catalog_source_payload as S\n"
+        },
+        {
+          "before_offset_utf16": 1368,
+          "after_offset_utf16": 1420,
+          "before": "    \"docs/catalog/files.csv\", \"docs/catalog/sources.json\",\n",
+          "after": "    \"docs/catalog/files.csv\", \"docs/catalog/sources.json.gz\",\n"
+        },
+        {
+          "before_offset_utf16": 1861,
+          "after_offset_utf16": 1916,
+          "before": "",
+          "after": "BINARY_OUTPUTS = frozenset({COMPRESSED, S.SOURCE_PATH})\n"
+        },
+        {
+          "before_offset_utf16": 1931,
+          "after_offset_utf16": 2042,
+          "before": "        \"1d0d653692899fbee4f288c494eec0b4751ac6d3661252db0045254cb36497c1\",\n",
+          "after": "        \"c0d19f5645455925cd83218f98fb07322741a3a52563fedfb1d4f534f9e9ecc2\",\n"
+        },
+        {
+          "before_offset_utf16": 2039,
+          "after_offset_utf16": 2150,
+          "before": "        \"67bbfdb3d74835e671174083f1cda902ee070e52a0646b5c577f8f6b4539b715\",\n",
+          "after": "        \"a38a9122e7751d96e6244d16a6cb1d50ec4ec4cda5e23c8b76ffe8a34bea5774\",\n    \"tools/catalog_source_payload.py\":\n        \"a156b05eaaa7a0003168a4b36e543895ab013d9c742de7adc228104f553c2550\",\n"
+        },
+        {
+          "before_offset_utf16": 12513,
+          "after_offset_utf16": 12739,
+          "before": "",
+          "after": "        need(type(raw) is bytes and len(raw) <= S.PHYSICAL_LIMIT,\n             \"Unchanged physical evidence-file bound\")\n"
+        },
+        {
+          "before_offset_utf16": 13269,
+          "after_offset_utf16": 13616,
+          "before": "",
+          "after": "def complete_json_transport(name, value):\n    \"\"\"Use exact bounded parts when a complete inverse exceeds one physical file.\"\"\"\n    raw = L.enc(value)\n    need(len(raw) <= 2147483648, \"Complete JSON evidence bound\")\n    whole = L.ident(raw)\n    if len(raw) <= S.PHYSICAL_LIMIT:\n        return {name: raw}, {\"logical_identity\": whole,\n                            \"physical_index\": {\"file\": name, \"identity\": whole, \"mode\": \"100644\"}}\n    size = min(4194304, S.PHYSICAL_LIMIT)\n    need(type(size) is int and size > 0, \"Positive bounded evidence part\")\n    pieces, parts = {}, []\n    for number, offset in enumerate(range(0, len(raw), size)):\n        key = name + \".parts/%04d.bin\" % number\n        body = raw[offset:offset + size]\n        pieces[key] = body\n        parts.append({\"file\": key, \"offset\": offset, \"identity\": L.ident(body), \"mode\": \"100644\"})\n    document = {\"schema\": \"p196.maintenance-preservation.multipart-json.v1\",\n                \"original_name\": name, \"encoding\": \"utf-8\", \"whole\": whole,\n                \"parts\": parts, \"part_byte_limit\": size, \"complete_byte_inverse\": True}\n    index = L.enc(document)\n    need(len(index) <= S.PHYSICAL_LIMIT and len(raw) + len(index) <= 2147483648,\n         \"Multipart inverse including index stays bounded\")\n    pieces[name] = index\n    need(b\"\".join(pieces[p[\"file\"]] for p in parts) == raw,\n         \"Complete logical inverse bytes retained\")\n    return pieces, {\"logical_identity\": whole,\n                    \"physical_index\": {\"file\": name, \"identity\": L.ident(index), \"mode\": \"100644\"},\n                    \"multipart\": document}\n\n\ndef verify_complete_json_transport(out, transport):\n    def exact_identity(value, limit):\n        need(type(value) is dict and set(value) == {\"bytes\",\"sha256\",\"git_blob\"}\n             and type(value[\"bytes\"]) is int and 0 <= value[\"bytes\"] <= limit\n             and type(value[\"sha256\"]) is str and re.fullmatch(r\"[0-9a-f]{64}\", value[\"sha256\"])\n             and type(value[\"git_blob\"]) is str and re.fullmatch(r\"[0-9a-f]{40}\", value[\"git_blob\"]),\n             \"Exact typed bounded evidence identity\")\n    need(type(transport) is dict and set(transport) in (\n         {\"logical_identity\",\"physical_index\"}, {\"logical_identity\",\"physical_index\",\"multipart\"}),\n         \"Exact complete JSON transport domain\")\n    exact_identity(transport[\"logical_identity\"], 2147483648)\n    index = transport[\"physical_index\"]\n    need(type(index) is dict and set(index) == {\"file\",\"identity\",\"mode\"}\n         and type(index[\"file\"]) is str and index[\"mode\"] == \"100644\",\n         \"Exact physical proof index\")\n    exact_identity(index[\"identity\"], S.PHYSICAL_LIMIT)\n    body = L.bind(out, index)\n    if \"multipart\" not in transport:\n        need(L.ident(body) == transport[\"logical_identity\"], \"Exact complete small JSON proof\")\n        return\n    document = transport[\"multipart\"]\n    need(type(document) is dict and set(document) == {\n         \"schema\",\"original_name\",\"encoding\",\"whole\",\"parts\",\"part_byte_limit\",\"complete_byte_inverse\"}\n         and document[\"schema\"] == \"p196.maintenance-preservation.multipart-json.v1\"\n         and document[\"original_name\"] == index[\"file\"] and document[\"encoding\"] == \"utf-8\"\n         and type(document[\"part_byte_limit\"]) is int\n         and document[\"part_byte_limit\"] == min(4194304,S.PHYSICAL_LIMIT)\n         and document[\"complete_byte_inverse\"] is True\n         and body == L.enc(document) and document[\"whole\"] == transport[\"logical_identity\"],\n         \"Exact complete multipart inverse index\")\n    exact_identity(document[\"whole\"], 2147483648)\n    limit = document[\"part_byte_limit\"]\n    need(S.PHYSICAL_LIMIT < document[\"whole\"][\"bytes\"] <= 2147483648\n         and type(document[\"parts\"]) is list\n         and len(document[\"parts\"]) == (document[\"whole\"][\"bytes\"]+limit-1)//limit,\n         \"Complete bounded multipart domain\")\n    sha = hashlib.sha256()\n    git_sha = hashlib.sha1(b\"blob \" + str(document[\"whole\"][\"bytes\"]).encode() + b\"\\0\")\n    count = 0\n    for number, part in enumerate(document[\"parts\"]):\n        need(type(part) is dict and set(part) == {\"file\",\"offset\",\"identity\",\"mode\"}\n             and part[\"file\"] == document[\"original_name\"] + \".parts/%04d.bin\" % number\n             and type(part[\"offset\"]) is int and part[\"offset\"] == count\n             and part[\"mode\"] == \"100644\", \"Exact ordered bounded inverse part\")\n        exact_identity(part[\"identity\"], limit)\n        need(part[\"identity\"][\"bytes\"] == min(limit,document[\"whole\"][\"bytes\"]-count),\n             \"Every complete inverse part length\")\n        raw = L.bind(out, {key: part[key] for key in (\"file\", \"identity\", \"mode\")})\n        count += len(raw); sha.update(raw); git_sha.update(raw)\n    need({\"bytes\": count, \"sha256\": sha.hexdigest(), \"git_blob\": git_sha.hexdigest()}\n         == document[\"whole\"], \"Whole inverse proof readback\")\n    folder = L.path(out, document[\"original_name\"] + \".parts\")\n    need({p.name for p in folder.iterdir()} == {Path(p[\"file\"]).name for p in document[\"parts\"]},\n         \"No omitted or extra inverse part file\")\n\n\ndef save_complete_json(out, name, value, *, custody=None):\n    files, transport = complete_json_transport(name, value)\n    for path, raw in files.items():\n        save(out, path, raw, custody=custody)\n    verify_complete_json_transport(out, transport)\n    return transport\n\n\n"
+        },
+        {
+          "before_offset_utf16": 14107,
+          "after_offset_utf16": 19791,
+          "before": "            (migration, \"tools/physical_migration.py\")):\n",
+          "after": "            (migration, \"tools/physical_migration.py\"),\n            (S, \"tools/catalog_source_payload.py\")):\n"
+        },
+        {
+          "before_offset_utf16": 15290,
+          "after_offset_utf16": 21026,
+          "before": "    old_names = {name: LIVE[name] if live else name for name in paths}\n",
+          "after": "    old_names = {name: LIVE[name] if live else S.LEGACY_PATH if name == S.SOURCE_PATH else name\n                 for name in paths}\n"
+        },
+        {
+          "before_offset_utf16": 16005,
+          "after_offset_utf16": 21802,
+          "before": "            need(live and name is not None and row.get(\"new_path\") == name,\n",
+          "after": "            need(name is not None and row.get(\"new_path\") == name\n                 and (live or name == S.SOURCE_PATH and row.get(\"old_path\") == S.LEGACY_PATH),\n"
+        },
+        {
+          "before_offset_utf16": 16148,
+          "after_offset_utf16": 22030,
+          "before": "",
+          "after": "            if not live:\n                S.selected_transition(row.get(\"catalog_source_encoding\"))\n"
+        },
+        {
+          "before_offset_utf16": 19105,
+          "after_offset_utf16": 25086,
+          "before": "        prior, mode = L.read(L.path(repo, name))\n        need(mode == \"100644\" and index_entries.get(name) == indexed((prior, mode), L),\n",
+          "after": "        previous_name = name\n        relocating = not live and name == S.SOURCE_PATH and rows[name][\"move\"] is None\n        if relocating:\n            need(not L.path(repo, name).exists() and not L.path(repo, name).is_symlink()\n                 and rows[name][\"edit\"] is None, \"Source-catalog destination must be absent before encoding\")\n            previous_name = S.LEGACY_PATH\n        prior, mode = L.read(L.path(repo, previous_name))\n        need(mode == \"100644\" and index_entries.get(previous_name) == indexed((prior, mode), L),\n"
+        },
+        {
+          "before_offset_utf16": 19379,
+          "after_offset_utf16": 25758,
+          "before": "",
+          "after": "        if not live and name == S.SOURCE_PATH:\n            need(L.ident(original) == S.TRANSITION[\"original\"],\n                 \"Exact original source-catalog owner\")\n            if relocating:\n                need(L.ident(prior) == S.TRANSITION[\"prior\"] and prior == original,\n                     \"Exact unchanged source-catalog preimage before encoding\")\n            else:\n                S.source_catalog_receipt(prior)\n"
+        },
+        {
+          "before_offset_utf16": 21608,
+          "after_offset_utf16": 28411,
+          "before": "                old_hunks = [] if name == COMPRESSED else exact_text_hunks(original, prior)\n        before[name] = (prior, mode)\n        sources.append({\"path\": name, \"original_path\": old, \"mode\": mode,\n",
+          "after": "                old_hunks = [] if name in BINARY_OUTPUTS else exact_text_hunks(original, prior)\n        before[previous_name] = (prior, mode)\n        sources.append({\"path\": name, \"previous_path\": previous_name, \"relocating\": relocating,\n                        \"original_path\": old, \"mode\": mode,\n"
+        },
+        {
+          "before_offset_utf16": 22465,
+          "after_offset_utf16": 29363,
+          "before": "            \"path\": source[\"path\"], \"original_path\": source[\"original_path\"],\n",
+          "after": "            \"path\": source[\"path\"], \"previous_path\": source[\"previous_path\"],\n            \"relocating\": source[\"relocating\"], \"original_path\": source[\"original_path\"],\n"
+        },
+        {
+          "before_offset_utf16": 24265,
+          "after_offset_utf16": 31253,
+          "before": "",
+          "after": "\ndef update_catalog_map(raw_map, overlay, packet, reader):\n    \"\"\"Keep the maintained writer literal; admit only the named first gzip move.\"\"\"\n    first_moves = [op for op in overlay[\"operations\"]\n                   if op[\"operation\"] == \"append\" and op[\"collection\"] == \"moves\"]\n    if not first_moves:\n        return B.update(raw_map, overlay, packet, reader)\n    need(len(first_moves) == 1, \"One exact source-catalog first-encoding move\")\n    operation = first_moves[0]\n    need(set(operation) == {\"operation\",\"collection\",\"selector\",\"after\"}\n         and operation[\"selector\"] == {\"old_path\": S.LEGACY_PATH},\n         \"Only the fixed source-catalog move append\")\n    move = json.loads(reader.bind(packet, operation[\"after\"]))\n    S.selected_transition(move.get(\"catalog_source_encoding\"))\n    need(set(move) == {\"old_path\",\"new_path\",\"old_blob\",\"new_blob\",\"old_sha256\",\"new_sha256\",\n                       \"old_bytes\",\"new_bytes\",\"old_mode\",\"new_mode\",\"reference_policy\",\n                       \"immutable\",\"reason\",\"catalog_source_encoding\"}\n         and move[\"old_path\"] == S.LEGACY_PATH and move[\"new_path\"] == S.SOURCE_PATH\n         and move[\"old_blob\"] == S.TRANSITION[\"original\"][\"git_blob\"]\n         and move[\"old_sha256\"] == S.TRANSITION[\"original\"][\"sha256\"]\n         and type(move[\"old_bytes\"]) is int and move[\"old_bytes\"] == S.TRANSITION[\"original\"][\"bytes\"]\n         and type(move[\"new_bytes\"]) is int and 18 <= move[\"new_bytes\"] <= S.PHYSICAL_LIMIT\n         and type(move[\"new_blob\"]) is str and re.fullmatch(r\"[0-9a-f]{40}\",move[\"new_blob\"])\n         and type(move[\"new_sha256\"]) is str and re.fullmatch(r\"[0-9a-f]{64}\",move[\"new_sha256\"])\n         and move[\"old_mode\"] == move[\"new_mode\"] == \"100644\"\n         and move[\"reference_policy\"] == \"live\" and move[\"immutable\"] is False\n         and move[\"reason\"] == \"Store the complete generated source JSON in lossless deterministic gzip.\",\n         \"Exact original owner and complete gzip move tuple\")\n    count = position = None\n    for event in B.events(raw_map):\n        if event[0] == \"row\" and event[1] == \"moves\":\n            row = event[3]\n            need(row.get(\"old_path\") != S.LEGACY_PATH and row.get(\"new_path\") != S.SOURCE_PATH,\n                 \"No prior or conflicting source-catalog move\")\n        if event[:2] == (\"end\",\"moves\"):\n            count,position = event[2],event[3]\n    need(type(count) is int and count > 0 and type(position) is int,\n         \"Existing nonempty moves array for the finite first-encoding splice\")\n    ordinary = copy.deepcopy(overlay)\n    ordinary[\"operations\"] = [op for op in overlay[\"operations\"] if op is not operation]\n    middle, previous = B.update(raw_map, ordinary, packet, reader)\n    appended = b\",\\n\" + L.render_row(move)\n    steps = copy.deepcopy(previous[\"forward\"])\n    steps.append({\"offset\":position,\"before\":\"\",\"after\":appended.decode(\"utf-8\"),\n                  \"collection\":\"moves\",\"selector\":{\"old_path\":S.LEGACY_PATH}})\n    steps.sort(key=lambda row:row[\"offset\"])\n    pieces, inverse, cursor, delta = [], [], 0, 0\n    for row in steps:\n        offset = row[\"offset\"]\n        before,after = row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        need(type(offset) is int and offset >= cursor\n             and raw_map[offset:offset+len(before)] == before,\n             \"Complete named encoding splice preimage\")\n        pieces.extend((raw_map[cursor:offset],after))\n        inverse.append({\"offset\":offset+delta,\"before\":row[\"after\"],\"after\":row[\"before\"]})\n        cursor=offset+len(before);delta+=len(after)-len(before)\n    final = b\"\".join(pieces+[raw_map[cursor:]])\n    need(len(final) <= S.PHYSICAL_LIMIT, \"Unchanged physical manifest cap\")\n    def expected_events():\n        for event in B.events(middle):\n            if event[:2] == (\"end\",\"moves\"):\n                need(event[2] == count, \"Literal maintained writer did not append moves\")\n                yield (\"row\",\"moves\",count,move)\n                yield (\"end\",\"moves\",count+1)\n            else:\n                yield B.decoded(event)\n    missing = object()\n    compared = 0\n    for wanted,actual in itertools.zip_longest(expected_events(),\n                                              (B.decoded(e) for e in B.events(final)),\n                                              fillvalue=missing):\n        need(wanted == actual, \"Complete decoded first-encoding map comparison\")\n        compared += 1\n    need(replay(final,inverse,L) == raw_map, \"Whole original map inverse after named move append\")\n    evidence = copy.deepcopy(previous)\n    evidence.update(map_after=L.ident(final),forward=steps,inverse=inverse,\n                    applied_operations=previous[\"applied_operations\"]+1,\n                    decoded_events_compared=compared)\n    evidence[\"source_catalog_move_append\"] = {\n        \"selection\":copy.deepcopy(S.TRANSITION),\"move_row\":L.ident(L.render_row(move)),\n        \"unchanged_writer_after\":L.ident(middle),\n        \"unchanged_writer_evidence\":L.ident(L.enc(previous)),\n        \"whole_named_move_and_map_inverse\":True}\n    return final,evidence\n\n\n"
+        },
+        {
+          "before_offset_utf16": 24455,
+          "after_offset_utf16": 36515,
+          "before": "    files, operations, patches = {}, [], {}\n",
+          "after": "    files, operations, patches, transports = {}, [], {}, {}\n"
+        },
+        {
+          "before_offset_utf16": 24764,
+          "after_offset_utf16": 36840,
+          "before": "",
+          "after": "    def proof_entry(name, value):\n        pieces, transport = complete_json_transport(name, value)\n        for path, raw in pieces.items():\n            entry(path, raw)\n        transports[name] = transport\n        return transport\n"
+        },
+        {
+          "before_offset_utf16": 24932,
+          "after_offset_utf16": 37239,
+          "before": "",
+          "after": "        if name == S.SOURCE_PATH and not state[\"live\"]:\n            S.source_catalog_receipt(final)\n"
+        },
+        {
+          "before_offset_utf16": 25140,
+          "after_offset_utf16": 37547,
+          "before": "        if name == COMPRESSED:\n",
+          "after": "        if name in BINARY_OUTPUTS:\n"
+        },
+        {
+          "before_offset_utf16": 26575,
+          "after_offset_utf16": 38986,
+          "before": "        patch_entry = row_entry(prefix + \".patch.json\", patch)\n",
+          "after": "        if source.get(\"relocating\", False):\n            patch[\"path_transition\"] = {\n                \"old_path\": S.LEGACY_PATH, \"new_path\": S.SOURCE_PATH,\n                \"before\": L.ident(prior), \"after\": L.ident(final),\n                \"selection\": copy.deepcopy(S.TRANSITION),\n                \"decoded\": S.source_catalog_receipt(final),\n                \"original_owner_preserved\": True,\n            }\n        patch_entry = proof_entry(prefix + \".patch.json\", patch)\n"
+        },
+        {
+          "before_offset_utf16": 27996,
+          "after_offset_utf16": 40813,
+          "before": "            \"exact_patch_sha256\": patch_entry[\"identity\"][\"sha256\"],\n",
+          "after": "            \"exact_patch_sha256\": patch_entry[\"logical_identity\"][\"sha256\"],\n"
+        },
+        {
+          "before_offset_utf16": 28497,
+          "after_offset_utf16": 41322,
+          "before": "",
+          "after": "        if source.get(\"relocating\", False):\n            new_move = {\n                \"old_path\": S.LEGACY_PATH, \"new_path\": S.SOURCE_PATH,\n                \"old_blob\": L.ident(original)[\"git_blob\"], \"new_blob\": L.ident(final)[\"git_blob\"],\n                \"old_sha256\": L.ident(original)[\"sha256\"], \"new_sha256\": L.ident(final)[\"sha256\"],\n                \"old_bytes\": len(original), \"new_bytes\": len(final),\n                \"old_mode\": \"100644\", \"new_mode\": \"100644\",\n                \"reference_policy\": \"live\", \"immutable\": False,\n                \"reason\": \"Store the complete generated source JSON in lossless deterministic gzip.\",\n                \"catalog_source_encoding\": copy.deepcopy(S.TRANSITION),\n            }\n            operations.append({\n                \"operation\": \"append\", \"collection\": \"moves\",\n                \"selector\": {\"old_path\": S.LEGACY_PATH},\n                \"after\": row_entry(prefix + \".move.after.json\", new_move),\n            })\n"
+        },
+        {
+          "before_offset_utf16": 29788,
+          "after_offset_utf16": 43572,
+          "before": "    new_map, evidence = B.update(\n",
+          "after": "    new_map, evidence = update_catalog_map(\n"
+        },
+        {
+          "before_offset_utf16": 30077,
+          "after_offset_utf16": 43871,
+          "before": "            \"files\": files, \"patches\": patches, \"finals\": dict(finals)}\n",
+          "after": "            \"files\": files, \"patches\": patches, \"proof_transports\": transports, \"finals\": dict(finals)}\n"
+        },
+        {
+          "before_offset_utf16": 32482,
+          "after_offset_utf16": 46308,
+          "before": "",
+          "after": "        for transport in result[\"proof_transports\"].values():\n            verify_complete_json_transport(out, transport)\n"
+        },
+        {
+          "before_offset_utf16": 33151,
+          "after_offset_utf16": 47098,
+          "before": "        save_json(out, \"map-splices-and-inverse.json\", result[\"evidence\"], custody=custody)\n",
+          "after": "        save_complete_json(out, \"map-splices-and-inverse.json\", result[\"evidence\"], custody=custody)\n"
+        },
+        {
+          "before_offset_utf16": 42564,
+          "after_offset_utf16": 56520,
+          "before": "",
+          "after": "        if any(source.get(\"relocating\", False) for source in state[\"sources\"]):\n            need(not L.path(state[\"repo\"], S.LEGACY_PATH).exists()\n                 and not L.path(state[\"repo\"], S.LEGACY_PATH).is_symlink(),\n                 \"The exact retired source-catalog path must be absent after rendering\")\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "binder",
+      "path": "public_generated_manifest_binding.py",
+      "before": {
+        "bytes": 12055,
+        "sha256": "f49c8075441e1561a07962a459d8733d7f057af0a2181bd471fc00b4538ab383",
+        "git_blob": "5c1c9319a6a6f4c8eac796b0f02ac849125faabe"
+      },
+      "after": {
+        "bytes": 16949,
+        "sha256": "4c32f053e1e541964a030878fef070cce5fb33e58a22f38e0fd5cd5fa5a091ca",
+        "git_blob": "8a37f26847bcb174e1104c68549e3e8aca681815"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 400,
+          "after_offset_utf16": 400,
+          "before": "",
+          "after": "import catalog_source_payload as S\n"
+        },
+        {
+          "before_offset_utf16": 1240,
+          "after_offset_utf16": 1275,
+          "before": "",
+          "after": "CURRENT_CATALOG = tuple(S.SOURCE_PATH if p == S.LEGACY_PATH else p for p in CATALOG)\n"
+        },
+        {
+          "before_offset_utf16": 1242,
+          "after_offset_utf16": 1362,
+          "before": "",
+          "after": "def selected_domains(context):\n    \"\"\"Retain the literal legacy family unless this one exact transition is selected.\"\"\"\n    if \"catalog_source_encoding\" not in context:\n        return dict(FAMILIES)\n    S.selected_transition(context[\"catalog_source_encoding\"])\n    return {**FAMILIES, \"catalog\": CURRENT_CATALOG}\n\n\ndef capture_names(context, present):\n    \"\"\"Logical output names and their exact physical first-sweep preimages.\"\"\"\n    domains = selected_domains(context)\n    names = {p: p for paths in domains.values() for p in paths}\n    if \"catalog_source_encoding\" in context:\n        old, new = S.LEGACY_PATH in present, S.SOURCE_PATH in present\n        S.need(old != new, \"Exactly one current source-catalog encoding\")\n        if old:\n            names[S.SOURCE_PATH] = S.LEGACY_PATH\n    return names\n\n\n"
+        },
+        {
+          "before_offset_utf16": 1440,
+          "after_offset_utf16": 2368,
+          "before": "    core.need(family in FAMILIES and set(priors) == set(FAMILIES[family]),\n",
+          "after": "    domains = selected_domains(context)\n    core.need(family in domains and set(priors) == set(domains[family]),\n"
+        },
+        {
+          "before_offset_utf16": 1699,
+          "after_offset_utf16": 2665,
+          "before": "    paths = FAMILIES[family]\n    v = core.view(raw_map, B, L, baseline, [], paths)\n",
+          "after": "    paths = domains[family]\n    selected_encoding = \"catalog_source_encoding\" in context\n    selected_paths = tuple(paths) + ((S.LEGACY_PATH,) if selected_encoding else ())\n    v = core.view(raw_map, B, L, baseline, [], selected_paths)\n"
+        },
+        {
+          "before_offset_utf16": 2187,
+          "after_offset_utf16": 3306,
+          "before": "        if path in reverse:\n            original_path = reverse[path]\n",
+          "after": "        previous_path = path\n        relocating = selected_encoding and path == S.SOURCE_PATH and path not in reverse\n        if relocating:\n            core.need(S.LEGACY_PATH in reverse and reverse[S.LEGACY_PATH] == S.LEGACY_PATH\n                      and S.LEGACY_PATH not in v[\"moves\"]\n                      and S.LEGACY_PATH not in v[\"edits\"]\n                      and path not in baseline and path not in v[\"additions\"]\n                      and L.ident(prior) == context[\"catalog_source_encoding\"][\"prior\"],\n                      \"Exact unchanged original source-catalog owner before encoding\")\n            previous_path = S.LEGACY_PATH\n        if selected_encoding and path == S.SOURCE_PATH and not relocating:\n            core.need(reverse.get(path) == S.LEGACY_PATH,\n                      \"Canonical source catalog keeps its original baseline owner\")\n            S.source_catalog_receipt(prior)\n        if previous_path in reverse:\n            original_path = reverse[previous_path]\n"
+        },
+        {
+          "before_offset_utf16": 2383,
+          "after_offset_utf16": 4425,
+          "before": "            m, e = v[\"moves\"].get(original_path), v[\"edits\"].get(path)\n",
+          "after": "            m, e = v[\"moves\"].get(original_path), v[\"edits\"].get(previous_path)\n"
+        },
+        {
+          "before_offset_utf16": 2574,
+          "after_offset_utf16": 4625,
+          "before": "",
+          "after": "            if selected_encoding and path == S.SOURCE_PATH and not relocating:\n                core.need(old_move is not None, \"Canonical source-catalog move owner\")\n                S.selected_transition(old_move.get(\"catalog_source_encoding\"))\n"
+        },
+        {
+          "before_offset_utf16": 3595,
+          "after_offset_utf16": 5891,
+          "before": "            if path == COMPRESSED:\n",
+          "after": "            if selected_encoding and path == S.SOURCE_PATH:\n                core.need(L.ident(original) == context[\"catalog_source_encoding\"][\"original\"],\n                          \"Complete literal original source-catalog bytes\")\n            if path in (COMPRESSED, S.SOURCE_PATH):\n"
+        },
+        {
+          "before_offset_utf16": 4343,
+          "after_offset_utf16": 6887,
+          "before": "                \"path\": path, \"original_path\": original_path,\n",
+          "after": "                \"path\": path, \"previous_path\": previous_path, \"relocating\": relocating,\n                \"original_path\": original_path,\n"
+        },
+        {
+          "before_offset_utf16": 6291,
+          "after_offset_utf16": 8909,
+          "before": "",
+          "after": "        if path == S.SOURCE_PATH and \"catalog_source_encoding\" in state[\"context\"]:\n            S.source_catalog_receipt(final)\n"
+        },
+        {
+          "before_offset_utf16": 6368,
+          "after_offset_utf16": 9114,
+          "before": "            if path == COMPRESSED:\n",
+          "after": "            if path in (COMPRESSED, S.SOURCE_PATH):\n"
+        },
+        {
+          "before_offset_utf16": 7645,
+          "after_offset_utf16": 10408,
+          "before": "            if path == COMPRESSED:\n",
+          "after": "            if path in (COMPRESSED, S.SOURCE_PATH):\n"
+        },
+        {
+          "before_offset_utf16": 8074,
+          "after_offset_utf16": 10854,
+          "before": "                        \"for its sole named generated compressed output.\"),\n",
+          "after": "                        \"for this explicitly named generated compressed output.\"),\n"
+        },
+        {
+          "before_offset_utf16": 8480,
+          "after_offset_utf16": 11267,
+          "before": "",
+          "after": "            if source.get(\"relocating\", False):\n                patch[\"path_transition\"] = {\n                    \"old_path\": S.LEGACY_PATH, \"new_path\": S.SOURCE_PATH,\n                    \"before\": L.ident(prior), \"after\": L.ident(final),\n                    \"selection\": copy.deepcopy(state[\"context\"][\"catalog_source_encoding\"]),\n                    \"decoded\": S.source_catalog_receipt(final),\n                    \"original_owner_preserved\": True,\n                }\n                move = {\n                    \"old_path\": source[\"original_path\"], \"new_path\": path,\n                    \"old_blob\": L.ident(original)[\"git_blob\"], \"new_blob\": L.ident(final)[\"git_blob\"],\n                    \"old_sha256\": L.ident(original)[\"sha256\"], \"new_sha256\": L.ident(final)[\"sha256\"],\n                    \"old_bytes\": len(original), \"new_bytes\": len(final),\n                    \"old_mode\": \"100644\", \"new_mode\": \"100644\",\n                    \"reference_policy\": \"live\", \"immutable\": False,\n                    \"reason\": \"Store the complete generated source JSON in lossless deterministic gzip.\",\n                    \"catalog_source_encoding\": copy.deepcopy(state[\"context\"][\"catalog_source_encoding\"]),\n                }\n                appends[\"moves\"].append(core.followup(\n                    move, state[\"context\"], prior, final, patch, L,\n                    kind=\"generated-source-catalog-encoding\"))\n"
+        },
+        {
+          "before_offset_utf16": 10119,
+          "after_offset_utf16": 14301,
+          "before": "    return {\"map\": after, \"map_evidence\": evidence, \"finals\": dict(finals),\n",
+          "after": "    result = {\"map\": after, \"map_evidence\": evidence, \"finals\": dict(finals),\n"
+        },
+        {
+          "before_offset_utf16": 10574,
+          "after_offset_utf16": 14758,
+          "before": "",
+          "after": "    if state[\"family\"] == \"catalog\" and \"catalog_source_encoding\" in state[\"context\"]:\n        source = next(s for s in state[\"sources\"] if s[\"path\"] == S.SOURCE_PATH)\n        result[\"source_catalog_pair\"] = {\n            \"selection\": copy.deepcopy(state[\"context\"][\"catalog_source_encoding\"]),\n            \"original_path\": S.LEGACY_PATH, \"previous_path\": source[\"previous_path\"],\n            \"current_path\": S.SOURCE_PATH, \"relocating\": source[\"relocating\"],\n            \"original\": L.ident(source[\"original\"]), \"prior\": L.ident(source[\"prior\"]),\n            \"current\": L.ident(finals[S.SOURCE_PATH]),\n            \"decoded\": S.source_catalog_receipt(finals[S.SOURCE_PATH]),\n        }\n    return result\n"
+        },
+        {
+          "before_offset_utf16": 11550,
+          "after_offset_utf16": 16437,
+          "before": "                      for p in CATALOG if p != CSV_PATH),\n",
+          "after": "                      for p in state[\"paths\"] if p != CSV_PATH),\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "cli",
+      "path": "public_manifest_binding_cli.py",
+      "before": {
+        "bytes": 32279,
+        "sha256": "e89c27dbaea237022f09e59853ea0142816567e55c7281ad076a0a5c292078ec",
+        "git_blob": "ed337df838b73d2d7c177e2bf3c81e16c4382774"
+      },
+      "after": {
+        "bytes": 34099,
+        "sha256": "8bf4472921b07ce232b51cacf862c0937070666946725604119110a3e083cda1",
+        "git_blob": "27c1c873733d4de4eedf5e14bf4214ab2c7b9f01"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 9818,
+          "after_offset_utf16": 9818,
+          "before": "        \"tools/audit_preservation.py\", \"tools/research_catalog.py\",\n",
+          "after": "        \"tools/audit_preservation.py\", \"tools/research_catalog.py\", \"tools/catalog_source_payload.py\",\n"
+        },
+        {
+          "before_offset_utf16": 12085,
+          "after_offset_utf16": 12120,
+          "before": "    need(catalog == G.CATALOG and set(references) == set(G.REFERENCES)\n",
+          "after": "    need(catalog == G.selected_domains(plan[\"context\"])[\"catalog\"] and set(references) == set(G.REFERENCES)\n"
+        },
+        {
+          "before_offset_utf16": 19853,
+          "after_offset_utf16": 19925,
+          "before": "def all_output_pins(repo, domains):\n",
+          "after": "def capture_paths(repo, domains, context, G):\n"
+        },
+        {
+          "before_offset_utf16": 20039,
+          "after_offset_utf16": 20121,
+          "before": "    return {name: digest_file(safe(repo, name)) for name in names}\n",
+          "after": "    candidates = names + [G.S.LEGACY_PATH]\n    present = {p for p in candidates if safe(repo, p).exists() or safe(repo, p).is_symlink()}\n    selected = G.capture_names(context, present)\n    need(set(selected) == set(names), \"Exact selected physical capture domain\")\n    return selected\n"
+        },
+        {
+          "before_offset_utf16": 20108,
+          "after_offset_utf16": 20409,
+          "before": "",
+          "after": "def all_output_pins(repo, domains, physical_paths=None):\n    names = [p for family in domains.values() for p in family]\n    need(len(names) == len(set(names)), \"Disjoint original generated output families\")\n    selected = {p: p for p in names} if physical_paths is None else physical_paths\n    need(set(selected) == set(names), \"Complete physical output census\")\n    return {name: digest_file(safe(repo, selected[name])) for name in names}\n\n\n"
+        },
+        {
+          "before_offset_utf16": 20511,
+          "after_offset_utf16": 21254,
+          "before": "",
+          "after": "    physical_paths = capture_paths(repo, domains, plan[\"context\"], G)\n"
+        },
+        {
+          "before_offset_utf16": 20560,
+          "after_offset_utf16": 21373,
+          "before": "        body, mode = read(safe(repo, name))\n",
+          "after": "        body, mode = read(safe(repo, physical_paths[name]))\n"
+        },
+        {
+          "before_offset_utf16": 21147,
+          "after_offset_utf16": 21976,
+          "before": "               \"all_output_pins\": all_output_pins(repo, domains), \"generated_domains\": domains,\n",
+          "after": "               \"all_output_pins\": all_output_pins(repo, domains, physical_paths),\n               \"physical_input_paths\": physical_paths, \"generated_domains\": domains,\n"
+        },
+        {
+          "before_offset_utf16": 22601,
+          "after_offset_utf16": 23501,
+          "before": "    current_outputs = all_output_pins(repo, domains)\n",
+          "after": "    current_physical_paths = capture_paths(repo, domains, plan[\"context\"], G)\n    if \"catalog_source_encoding\" in plan[\"context\"] and family == \"catalog\":\n        need(current_physical_paths[G.S.SOURCE_PATH] == G.S.SOURCE_PATH,\n             \"Catalog generator completed the selected physical encoding transition\")\n    current_outputs = all_output_pins(repo, domains, current_physical_paths)\n"
+        },
+        {
+          "before_offset_utf16": 23662,
+          "after_offset_utf16": 24900,
+          "before": "",
+          "after": "    expected_inputs = {p: p for family_paths in domains.values() for p in family_paths}\n    if \"catalog_source_encoding\" in plan[\"context\"] and family == \"catalog\":\n        source = next(s for s in state[\"sources\"] if s[\"path\"] == G.S.SOURCE_PATH)\n        expected_inputs[G.S.SOURCE_PATH] = source[\"previous_path\"]\n        evidence.write(\"source-catalog/original.json\", source[\"original\"])\n        evidence.write(\"source-catalog/prior.bin\", source[\"prior\"])\n    need(capture.get(\"physical_input_paths\") == expected_inputs,\n         \"Complete original physical capture paths\")\n"
+        },
+        {
+          "before_offset_utf16": 24050,
+          "after_offset_utf16": 25864,
+          "before": "    evidence.json(\"binding.json\", result)\n",
+          "after": "    evidence.large_json(\"binding.json\", result)\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "driver",
+      "path": "public_maintenance.py",
+      "before": {
+        "bytes": 13286,
+        "sha256": "3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b",
+        "git_blob": "23c99d53bdc4fbd90c038a2b0ab6bfd387933e91"
+      },
+      "after": {
+        "bytes": 13808,
+        "sha256": "2cbf75604c543a06567a47b1c710695e0ec4145fd29a222362cdf5057f2b291f",
+        "git_blob": "d453f18fbad5710fafe7f0251812d5bf065d0162"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 8447,
+          "after_offset_utf16": 8447,
+          "before": "",
+          "after": "        if config[\"mode\"] == \"final-maintenance\" and \"catalog_source_encoding\" in config:\n            from catalog_source_payload import LEGACY_PATH, SOURCE_PATH, selected_transition\n            selected_transition(config[\"catalog_source_encoding\"])\n            R.need(SOURCE_PATH in generated and LEGACY_PATH not in generated\n                   and config.get(\"declared_obsolete_generated_paths\") == [LEGACY_PATH],\n                   \"EXACT_SOURCE_CATALOG_PATH_TRANSITION\")\n            snapshot_names.append(LEGACY_PATH)\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "publisher",
+      "path": "publish_public_outputs.py",
+      "before": {
+        "bytes": 45553,
+        "sha256": "3d42eca2beb0176164fa840b3e997c8c83ca19fb459993d98f0be8923c431348",
+        "git_blob": "4a3a337579626b8f041baeb8fcfbe513253be108"
+      },
+      "after": {
+        "bytes": 55535,
+        "sha256": "6977d5097df81ef509eff6acc0161f9d9208d21cf30aeb111be3762636fb39ab",
+        "git_blob": "3aeed67b31f0723e17aba83f143cf42e68689d33"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 439,
+          "after_offset_utf16": 439,
+          "before": "import argparse, datetime, hashlib, importlib.util, json, os, re, resource, shutil, signal, sys, time, traceback\n",
+          "after": "import argparse, base64, datetime, hashlib, importlib.util, json, os, re, resource, shutil, signal, sys, time, traceback\n"
+        },
+        {
+          "before_offset_utf16": 3062,
+          "after_offset_utf16": 3070,
+          "before": "DRIVER_PIN = {\"bytes\":13286,\"sha256\":\"3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b\",\"git_blob\":\"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91\"}\nCASE_NAMES = [\"test01_exact_output_authorities_and_twenty_paths\",\"test02_duplicate_or_extra_output_refuses\",\"test03_raw_cap_and_boolean_cap_refuse\",\"test04_complete_inventory_and_git_order\",\"test05_incomplete_duplicate_or_unsafe_inventory_refuses\",\"test06_complete_tree_forward_and_inverse\",\"test07_unselected_change_deletion_or_mode_refuses\",\"test08_exact_config_derived_forty_eight_phases\",\"test09_changed_stage_domain_refuses\",\"test10_successful_full_evidence_and_output_pins\",\"test11_failed_or_missing_phase_refuses_before_publication\",\"test12_boolean_exit_or_incomplete_cleanup_refuses\",\"test13_changed_stream_or_phase_body_refuses\",\"test14_missing_or_changed_output_snapshot_refuses\",\"test15_unstable_sweep_or_changed_validator_refuses\",\"test16_changed_tree_or_source_identity_refuses\",\"test17_unbound_expired_or_ref_authority_refuses\",\"test18_complete_current_case_domain_is_required\",\"test19_zero_original_endpoints_and_one_shot_git\",\"test20_large_blob_framing_and_exact_readback\",\"test21_complete_immediate_tree_provider_refuses_corruption\",\"test22_exact_detached_publication_and_unchanged_parent\",\"test23_wrong_blob_tree_commit_readbacks_refuse\",\"test24_failed_post_is_consumed_without_retry\",\"test25_complete_small_json_proof_forward_inverse\",\"test26_complete_typed_multipart_unicode_proof\",\"test27_missing_wrong_offset_mode_or_part_refuses\",\"test28_all_ten_original_proof_stages_are_bound\",\"test29_wrong_splice_or_false_whole_identity_refuses\",\"test30_unrecorded_parts_or_false_evidence_totals_refuse\",\"test31_real_fresh_checkout_preserves_private_index\",\"test32_real_fresh_checkout_wrong_tree_refuses\"]\n",
+          "after": "DRIVER_PIN = {\"bytes\":13808,\"sha256\":\"2cbf75604c543a06567a47b1c710695e0ec4145fd29a222362cdf5057f2b291f\",\"git_blob\":\"d453f18fbad5710fafe7f0251812d5bf065d0162\"}\nCASE_NAMES = [\"test01_exact_output_authorities_and_twenty_paths\",\"test02_duplicate_or_extra_output_refuses\",\"test03_raw_cap_and_boolean_cap_refuse\",\"test04_complete_inventory_and_git_order\",\"test05_incomplete_duplicate_or_unsafe_inventory_refuses\",\"test06_complete_tree_forward_and_inverse\",\"test07_unselected_change_deletion_or_mode_refuses\",\"test08_exact_config_derived_forty_eight_phases\",\"test09_changed_stage_domain_refuses\",\"test10_successful_full_evidence_and_output_pins\",\"test11_failed_or_missing_phase_refuses_before_publication\",\"test12_boolean_exit_or_incomplete_cleanup_refuses\",\"test13_changed_stream_or_phase_body_refuses\",\"test14_missing_or_changed_output_snapshot_refuses\",\"test15_unstable_sweep_or_changed_validator_refuses\",\"test16_changed_tree_or_source_identity_refuses\",\"test17_unbound_expired_or_ref_authority_refuses\",\"test18_complete_current_case_domain_is_required\",\"test19_zero_original_endpoints_and_one_shot_git\",\"test20_large_blob_framing_and_exact_readback\",\"test21_complete_immediate_tree_provider_refuses_corruption\",\"test22_exact_detached_publication_and_unchanged_parent\",\"test23_wrong_blob_tree_commit_readbacks_refuse\",\"test24_failed_post_is_consumed_without_retry\",\"test25_complete_small_json_proof_forward_inverse\",\"test26_complete_typed_multipart_unicode_proof\",\"test27_missing_wrong_offset_mode_or_part_refuses\",\"test28_all_ten_original_proof_stages_are_bound\",\"test29_wrong_splice_or_false_whole_identity_refuses\",\"test30_unrecorded_parts_or_false_evidence_totals_refuse\",\"test31_real_fresh_checkout_preserves_private_index\",\"test32_real_fresh_checkout_wrong_tree_refuses\",\"test33_canonical_encoding_keeps_twenty_outputs_and_one_named_retirement\",\"test34_wrong_old_pin_second_deletion_or_old_path_reappearance_refuses\",\"test35_canonical_profile_retains_all_thirty_nine_and_forty_eight_phases\",\"test36_first_and_later_source_pairs_bind_complete_original_and_current_bytes\",\"test37_complete_canonical_evidence_requires_all_three_source_inverses\",\"test38_missing_original_or_false_consecutive_prior_is_refused\",\"test39_binary_proof_rejects_typed_identity_offset_and_changed_middle\",\"test40_complete_binding_json_multipart_has_its_own_exact_role\",\"test41_encoding_does_not_grant_authority_or_raise_physical_caps\",\"test42_detached_tree_writes_one_named_deletion_and_full_blob_readbacks\",\"test43_current_gzip_and_decoded_identity_are_both_required\",\"test44_canonical_selection_never_admits_an_unselected_frozen_change\"]\n"
+        },
+        {
+          "before_offset_utf16": 5503,
+          "after_offset_utf16": 6351,
+          "before": "",
+          "after": "S = component(\"catalog_source_payload.py\", {\"bytes\":6597,\"sha256\":\"a156b05eaaa7a0003168a4b36e543895ab013d9c742de7adc228104f553c2550\",\"git_blob\":\"338d71721058b3dbe1e14b8094afd42cbf9e864b\"})\nCURRENT_CATALOG = [S.SOURCE_PATH if p == S.LEGACY_PATH else p for p in CATALOG]\n"
+        },
+        {
+          "before_offset_utf16": 5887,
+          "after_offset_utf16": 7004,
+          "before": "",
+          "after": "    canonical = \"catalog_source_encoding\" in config\n    if canonical:\n        S.selected_transition(config[\"catalog_source_encoding\"])\n"
+        },
+        {
+          "before_offset_utf16": 5951,
+          "after_offset_utf16": 7203,
+          "before": "         and domains[\"catalog\"] == CATALOG and domains[\"checkpoints\"] == CHECKPOINTS,\n",
+          "after": "         and domains[\"catalog\"] == (CURRENT_CATALOG if canonical else CATALOG)\n         and domains[\"checkpoints\"] == CHECKPOINTS,\n"
+        },
+        {
+          "before_offset_utf16": 9676,
+          "after_offset_utf16": 10973,
+          "before": "def complete_delta(before, after, paths):\n    need(set(before) <= set(after), \"NO_DELETION\")\n",
+          "after": "def complete_delta(before, after, paths, transition=None):\n    canonical = transition is not None\n    if canonical:\n        S.selected_transition(transition)\n        need(S.SOURCE_PATH in paths and S.LEGACY_PATH not in after,\n             \"EXACT_CANONICAL_SOURCE_CATALOG_ENDPOINT\")\n        if S.LEGACY_PATH in before:\n            need(S.SOURCE_PATH not in before and S.SOURCE_PATH in after\n                 and before[S.LEGACY_PATH] == {\"mode\":\"100644\",\"type\":\"blob\",\"sha\":transition[\"prior\"][\"git_blob\"]},\n                 \"EXACT_ORIGINAL_SOURCE_CATALOG_DELETION\")\n        need(set(before) - set(after) <= {S.LEGACY_PATH}, \"ONLY_NAMED_GENERATED_PATH_RETIREMENT\")\n    else:\n        need(set(before) <= set(after), \"NO_DELETION\")\n"
+        },
+        {
+          "before_offset_utf16": 9937,
+          "after_offset_utf16": 11870,
+          "before": "",
+          "after": "        if new is None:\n            need(canonical and path == S.LEGACY_PATH and old[\"mode\"] == \"100644\"\n                 and old[\"type\"] == \"blob\", \"ONLY_EXACT_GENERATED_SOURCE_DELETION\")\n            changes.append({\"path\":path, \"kind\":\"D\", \"old_mode\":old[\"mode\"], \"new_mode\":\"000000\",\n                            \"old_blob\":old[\"sha\"], \"new_blob\":\"0\"*40})\n            continue\n"
+        },
+        {
+          "before_offset_utf16": 10520,
+          "after_offset_utf16": 12832,
+          "before": "    need(len(changes) <= 20, \"TWENTY_CHANGE_BOUND\")\n",
+          "after": "    need(len(changes) <= 20 + int(canonical and S.LEGACY_PATH in before),\n         \"TWENTY_FINAL_OUTPUTS_PLUS_EXACT_RETIRED_SOURCE_PATH\")\n"
+        },
+        {
+          "before_offset_utf16": 11088,
+          "after_offset_utf16": 13486,
+          "before": "    need(config[\"declared_obsolete_generated_paths\"] == []\n",
+          "after": "    canonical = \"catalog_source_encoding\" in config\n    if canonical:\n        S.selected_transition(config[\"catalog_source_encoding\"])\n    need(config[\"declared_obsolete_generated_paths\"] == ([S.LEGACY_PATH] if canonical else [])\n"
+        },
+        {
+          "before_offset_utf16": 12690,
+          "after_offset_utf16": 15259,
+          "before": "def proof_json(folder, records):\n    name = \"map-forward-inverse.json\"\n",
+          "after": "def proof_json(folder, records, name=\"map-forward-inverse.json\"):\n    need(name in {\"map-forward-inverse.json\", \"binding.json\"}, \"EXACT_PROOF_ROLE\")\n"
+        },
+        {
+          "before_offset_utf16": 17399,
+          "after_offset_utf16": 20046,
+          "before": "def proof_chain(maintenance, evidence, first, final, phases, domains):\n",
+          "after": "\ndef verify_binary_pair(before, after, patch):\n    need(set(patch) == {\"method\",\"offset\",\"unchanged_suffix_bytes\",\"old_middle_base64\",\n                        \"new_middle_base64\",\"before\",\"after\",\"forward_exact\",\"inverse_exact\"}\n         and patch[\"method\"] == \"exact-binary-prefix-middle-suffix\"\n         and R.valid_pin(patch[\"before\"]) == pin(before)\n         and R.valid_pin(patch[\"after\"]) == pin(after)\n         and patch[\"forward_exact\"] is True and patch[\"inverse_exact\"] is True,\n         \"EXACT_COMPLETE_BINARY_PAIR\")\n    offset, suffix = patch[\"offset\"], patch[\"unchanged_suffix_bytes\"]\n    need(type(offset) is int and type(suffix) is int and 0 <= offset <= min(len(before),len(after))\n         and 0 <= suffix <= min(len(before),len(after))-offset, \"EXACT_BINARY_PAIR_BOUNDS\")\n    fields = []\n    for key in (\"old_middle_base64\",\"new_middle_base64\"):\n        value = patch[key]\n        need(type(value) is str and len(value) <= 4*((BLOB_CAP+2)//3), \"BOUNDED_COMPLETE_BINARY_MIDDLE\")\n        fields.append(base64.b64decode(value,validate=True))\n    old_end = len(before)-suffix if suffix else len(before)\n    new_end = len(after)-suffix if suffix else len(after)\n    need(before[:offset] == after[:offset] and before[offset:old_end] == fields[0]\n         and after[offset:new_end] == fields[1] and before[old_end:] == after[new_end:],\n         \"EVERY_BINARY_FORWARD_AND_INVERSE_BYTE\")\n\n\ndef source_catalog_proof(folder, records, binding, transition, previous, previous_path):\n    S.selected_transition(transition)\n    pair = binding[\"source_catalog_pair\"]\n    need(set(pair) == {\"selection\",\"original_path\",\"previous_path\",\"current_path\",\"relocating\",\n                       \"original\",\"prior\",\"current\",\"decoded\"}\n         and same(pair[\"selection\"],transition)\n         and pair[\"original_path\"] == S.LEGACY_PATH and pair[\"current_path\"] == S.SOURCE_PATH\n         and pair[\"previous_path\"] == previous_path\n         and type(pair[\"relocating\"]) is bool\n         and pair[\"relocating\"] is (previous_path == S.LEGACY_PATH),\n         \"EXACT_SOURCE_CATALOG_OWNER_AND_ENCODING_PAIR\")\n    need(previous_path in {S.LEGACY_PATH,S.SOURCE_PATH}\n         and pair[\"original\"] == transition[\"original\"] and pair[\"prior\"] == previous\n         and binding[\"before_output_pins\"][S.SOURCE_PATH] == {\"identity\":pair[\"prior\"],\"mode\":\"100644\"}\n         and binding[\"after_output_pins\"][S.SOURCE_PATH] == {\"identity\":pair[\"current\"],\"mode\":\"100644\"},\n         \"EXACT_SOURCE_CATALOG_ORIGINAL_AND_CONSECUTIVE_OUTPUTS\")\n    bodies = {}\n    for role,name in ((\"original\",\"source-catalog/original.json\"),\n                      (\"prior\",\"source-catalog/prior.bin\"),\n                      (\"current\",\"bound-generated/\"+S.SOURCE_PATH)):\n        need(name in records and records[name] == {\"file\":name,\"identity\":pair[role],\"mode\":\"100644\"},\n             \"COMPLETE_ORIGINAL_SOURCE_CATALOG_BODY_ROLE\")\n        body = R.read_beneath(str(folder),name,BLOB_CAP,True)\n        need(pin(body) == R.valid_pin(pair[role]), \"WHOLE_SOURCE_CATALOG_BODY\")\n        bodies[role] = body\n    need(same(pair[\"decoded\"],S.source_catalog_receipt(bodies[\"current\"])),\n         \"COMPLETE_PUBLISHED_GZIP_DECODED_BYTE_IDENTITY\")\n    if pair[\"relocating\"]:\n        need(pair[\"prior\"] == transition[\"prior\"] and bodies[\"prior\"] == bodies[\"original\"],\n             \"LITERAL_FIRST_ENCODING_PREIMAGE\")\n    else:\n        S.source_catalog_receipt(bodies[\"prior\"])\n    matches = [x for x in binding[\"payload_patches\"] if x[\"path\"] == S.SOURCE_PATH]\n    if bodies[\"prior\"] == bodies[\"current\"]:\n        need(matches == [], \"UNCHANGED_CATALOG_HAS_NO_FABRICATED_PATCH\")\n    else:\n        need(len(matches) == 1, \"ONE_COMPLETE_SOURCE_CATALOG_PATCH\")\n        patch = matches[0]\n        fields = {\"path\",\"original_path\",\"original_to_current\",\"prior_to_current\",\n                  \"restoration_contract\",\"whole_forward_inverse\"}\n        need(set(patch) == fields | ({\"path_transition\"} if pair[\"relocating\"] else set())\n             and patch[\"original_path\"] == S.LEGACY_PATH\n             and patch[\"whole_forward_inverse\"] is True,\n             \"EXACT_SOURCE_CATALOG_PATCH_DOMAIN\")\n        verify_binary_pair(bodies[\"original\"],bodies[\"current\"],patch[\"original_to_current\"])\n        verify_binary_pair(bodies[\"prior\"],bodies[\"current\"],patch[\"prior_to_current\"])\n        if pair[\"relocating\"]:\n            expected = {\"old_path\":S.LEGACY_PATH,\"new_path\":S.SOURCE_PATH,\n                        \"before\":pair[\"prior\"],\"after\":pair[\"current\"],\"selection\":transition,\n                        \"decoded\":pair[\"decoded\"],\"original_owner_preserved\":True}\n            need(same(patch[\"path_transition\"],expected), \"EXACT_NAMED_PATH_TRANSITION_INVERSE\")\n    return pair[\"current\"]\n\n\ndef proof_chain(maintenance, evidence, first, final, phases, domains, source_start=None, source_final=None,\n                source_start_path=None):\n"
+        },
+        {
+          "before_offset_utf16": 17509,
+          "after_offset_utf16": 24955,
+          "before": "",
+          "after": "    source_previous, source_count = source_start, 0\n    source_previous_path = source_start_path\n    canonical = \"catalog_source_encoding\" in maintenance\n"
+        },
+        {
+          "before_offset_utf16": 21837,
+          "after_offset_utf16": 29437,
+          "before": "",
+          "after": "        if canonical and number:\n            binding, binding_transport = proof_json(folder, records, \"binding.json\")\n            need(binding[\"family\"] == result[\"family\"]\n                 and same(binding[\"before_output_pins\"], result[\"before_outputs\"])\n                 and same(binding[\"after_output_pins\"], result[\"after_outputs\"]),\n                 \"COMPLETE_GENERATED_BINDING_LOGICAL_PROOF\")\n            if result[\"family\"] == \"catalog\":\n                source_previous = source_catalog_proof(\n                    folder, records, binding, maintenance[\"catalog_source_encoding\"], source_previous,\n                    source_previous_path)\n                source_previous_path = S.SOURCE_PATH\n                source_count += 1\n"
+        },
+        {
+          "before_offset_utf16": 22243,
+          "after_offset_utf16": 30576,
+          "before": "",
+          "after": "    if canonical:\n        need(source_count == 3 and source_previous == source_final,\n             \"THREE_COMPLETE_SOURCE_CATALOG_INVERSES_TO_PUBLISHED_BYTES\")\n"
+        },
+        {
+          "before_offset_utf16": 26390,
+          "after_offset_utf16": 34883,
+          "before": "    changes = complete_delta(before, after, paths)\n",
+          "after": "    transition = config.get(\"catalog_source_encoding\")\n    need(same(transition, maintenance.get(\"catalog_source_encoding\")), \"SAME_SELECTED_CATALOG_ENCODING\")\n    changes = complete_delta(before, after, paths, transition)\n"
+        },
+        {
+          "before_offset_utf16": 27402,
+          "after_offset_utf16": 36067,
+          "before": "",
+          "after": "    snapshot_paths = paths + ([S.LEGACY_PATH] if transition is not None else [])\n    source_start = source_final = None\n    source_start_path = None\n"
+        },
+        {
+          "before_offset_utf16": 27503,
+          "after_offset_utf16": 36317,
+          "before": "        need([x[\"path\"] for x in rows] == paths, \"COMPLETE_ORDERED_OUTPUT_SNAPSHOT\")\n",
+          "after": "        need([x[\"path\"] for x in rows] == snapshot_paths, \"COMPLETE_ORDERED_OUTPUT_SNAPSHOT\")\n"
+        },
+        {
+          "before_offset_utf16": 27809,
+          "after_offset_utf16": 36632,
+          "before": "                need(side == \"before\" and set(row) == {\"path\",\"present\"}, \"EXPLICIT_PRIOR_OUTPUT_ABSENCE\")\n",
+          "after": "                need((side == \"before\" or transition is not None and path == S.LEGACY_PATH)\n                     and set(row) == {\"path\",\"present\"}, \"EXPLICIT_PRIOR_OR_RETIRED_OUTPUT_ABSENCE\")\n"
+        },
+        {
+          "before_offset_utf16": 28600,
+          "after_offset_utf16": 37509,
+          "before": "",
+          "after": "            if transition is not None and path in (S.LEGACY_PATH, S.SOURCE_PATH):\n                if path == S.LEGACY_PATH:\n                    need(side == \"before\" and expected_pin == transition[\"prior\"],\n                         \"COMPLETE_ORIGINAL_SOURCE_CATALOG_CUSTODY\")\n                    source_start = expected_pin\n                    source_start_path = S.LEGACY_PATH\n                else:\n                    S.source_catalog_receipt(body)\n                    if side == \"before\":\n                        source_start = expected_pin\n                        source_start_path = S.SOURCE_PATH\n                    else:\n                        source_final = expected_pin\n"
+        },
+        {
+          "before_offset_utf16": 30729,
+          "after_offset_utf16": 40318,
+          "before": "    proofs = proof_chain(maintenance,evidence,first_map,manifest_pin,state[\"commands\"],domains)\n",
+          "after": "    proofs = proof_chain(maintenance,evidence,first_map,manifest_pin,state[\"commands\"],domains,\n                         source_start,source_final,source_start_path)\n"
+        },
+        {
+          "before_offset_utf16": 38408,
+          "after_offset_utf16": 48067,
+          "before": "",
+          "after": "        if change[\"kind\"] == \"D\":\n            need(change[\"path\"] == S.LEGACY_PATH\n                 and \"catalog_source_encoding\" in config, \"ONLY_VALIDATED_SOURCE_PATH_DELETION\")\n            elements.append({\"path\":change[\"path\"],\"mode\":\"100644\",\"type\":\"blob\",\"sha\":None})\n            continue\n"
+        },
+        {
+          "before_offset_utf16": 42633,
+          "after_offset_utf16": 52587,
+          "before": "                 for name in (\"publish_public_outputs.py\",\"test_public_outputs.py\",\"recover_public_inspection.py\",\"process_runtime.py\")}\n",
+          "after": "                 for name in (\"publish_public_outputs.py\",\"test_public_outputs.py\",\"recover_public_inspection.py\",\"process_runtime.py\",\"catalog_source_payload.py\")}\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "research-tests",
+      "path": "tools/test_research_catalog.py",
+      "before": {
+        "bytes": 50347,
+        "sha256": "17ec7ed1a614b2a62273cf0bec5046b488503d7d6eb5ac0beecfcc2c8debfe4a",
+        "git_blob": "2de9db4fbe3dd192de1a0794d25d0f708645bafb"
+      },
+      "after": {
+        "bytes": 50736,
+        "sha256": "557b13e1be65e84aa5664ed3f1f90760e321a145a10bdf53b627f5f933c62252",
+        "git_blob": "b85022275c66cc7e78fa3fe85f9c26e26f76c6e4"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 342,
+          "after_offset_utf16": 342,
+          "before": "",
+          "after": "from catalog_source_payload import SOURCE_PATH, decode_source_catalog\n"
+        },
+        {
+          "before_offset_utf16": 28272,
+          "after_offset_utf16": 28342,
+          "before": "        records = {row[\"path\"]: row for row in json.loads(outputs[\"docs/catalog/sources.json\"])}\n",
+          "after": "        records = {row[\"path\"]: row for row in json.loads(decode_source_catalog(outputs[\"docs/catalog/sources.json.gz\"]))}\n"
+        },
+        {
+          "before_offset_utf16": 33610,
+          "after_offset_utf16": 33706,
+          "before": "            'docs/catalog/sources.json', 'docs/catalog/projects.json',\n",
+          "after": "            'docs/catalog/sources.json.gz', 'docs/catalog/projects.json',\n"
+        },
+        {
+          "before_offset_utf16": 33916,
+          "after_offset_utf16": 34015,
+          "before": "                    self.assertEqual(json.loads(compact[path]), json.loads(legacy[path]))\n                    self.assertLessEqual(len(compact[path].encode('utf-8')),\n                                         len(legacy[path].encode('utf-8')))\n",
+          "after": "                    compact_raw = (decode_source_catalog(compact[path]) if path == SOURCE_PATH\n                                   else compact[path].encode('utf-8'))\n                    legacy_raw = (decode_source_catalog(legacy[path]) if path == SOURCE_PATH\n                                  else legacy[path].encode('utf-8'))\n                    self.assertEqual(json.loads(compact_raw), json.loads(legacy_raw))\n                    self.assertLessEqual(len(compact_raw), len(legacy_raw))\n"
+        },
+        {
+          "before_offset_utf16": 34247,
+          "after_offset_utf16": 34593,
+          "before": "        self.assertLess(len(compact['docs/catalog/sources.json']),\n                        len(legacy['docs/catalog/sources.json']))\n        query_inputs = ('sources.json', 'projects.json', 'files.csv', 'endpoints.csv')\n",
+          "after": "        self.assertLess(len(decode_source_catalog(compact[SOURCE_PATH])),\n                        len(decode_source_catalog(legacy[SOURCE_PATH])))\n        query_inputs = ('sources.json.gz', 'projects.json', 'files.csv', 'endpoints.csv')\n"
+        },
+        {
+          "before_offset_utf16": 36654,
+          "after_offset_utf16": 37017,
+          "before": "        sources = {row['path']: row for row in json.loads(outputs['docs/catalog/sources.json'])}\n",
+          "after": "        sources = {row['path']: row for row in json.loads(decode_source_catalog(outputs['docs/catalog/sources.json.gz']))}\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "migration-tests",
+      "path": "tools/test_catalog_migration.py",
+      "before": {
+        "bytes": 23951,
+        "sha256": "e63298096bdab7da42a52d02a43259c4e77b83f47afa301ffad155627a0fe3c6",
+        "git_blob": "ce7723f9289ac8df9128e87e135b5bdd4c4a8cda"
+      },
+      "after": {
+        "bytes": 24651,
+        "sha256": "e4142afe1ec6bef00330a5b007ac643132d6a621f25a3f1afd19b3c9599aa6dc",
+        "git_blob": "3fa9c9c111bbae7519125ac6ab332589b0ff181c"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 296,
+          "after_offset_utf16": 296,
+          "before": "",
+          "after": "from catalog_source_payload import LEGACY_PATH, SOURCE_PATH, decode_source_catalog\n"
+        },
+        {
+          "before_offset_utf16": 4237,
+          "after_offset_utf16": 4320,
+          "before": "            files[name] = (b\"{}\\n\" if name.endswith(\".json\") else gzip.compress(b\"header\\n\", mtime=0)\n                           if name.endswith(\".gz\") else b\"# Previous generated output\\n\")\n",
+          "after": "            original_name = LEGACY_PATH if name == SOURCE_PATH else name\n            files[original_name] = (b\"{}\\n\" if original_name.endswith(\".json\") else gzip.compress(b\"header\\n\", mtime=0)\n                                    if original_name.endswith(\".gz\") else b\"# Previous generated output\\n\")\n"
+        },
+        {
+          "before_offset_utf16": 8160,
+          "after_offset_utf16": 8352,
+          "before": "                self.put(name, raw)\n                self.edit(name, self.baseline_bytes[name], raw)\n",
+          "after": "                if name == SOURCE_PATH:\n                    if (self.root / LEGACY_PATH).exists():\n                        self.move(LEGACY_PATH, SOURCE_PATH, raw)\n                    else:\n                        self.put(name, raw)\n                        row = next(x for x in self.document[\"moves\"] if x[\"old_path\"] == LEGACY_PATH)\n                        row[\"new_blob\"] = git_blob(raw)\n                        self.edit(name, self.baseline_bytes[LEGACY_PATH], raw)\n                else:\n                    self.put(name, raw)\n                    self.edit(name, self.baseline_bytes[name], raw)\n"
+        },
+        {
+          "before_offset_utf16": 9214,
+          "after_offset_utf16": 9907,
+          "before": "        sources = {row[\"path\"]: row for row in json.loads(outputs[\"docs/catalog/sources.json\"])}\n",
+          "after": "        sources = {row[\"path\"]: row for row in json.loads(decode_source_catalog(outputs[SOURCE_PATH]))}\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "document-move-tests",
+      "path": "tools/test_document_move_composition.py",
+      "before": {
+        "bytes": 11372,
+        "sha256": "02726af72f9dbd46825626c23d747143f0a894a2ec7ad8cef1f2f85a2429e227",
+        "git_blob": "899b63faf8d40fc3bf6b68c481d9f4b05a6da704"
+      },
+      "after": {
+        "bytes": 11386,
+        "sha256": "ea63b5ba7c0c7be9f0f89916bf57a1a6cad71bc2fd116c7e7203c7cd16829097",
+        "git_blob": "0e001a6a259c23bdafa54ab4512870d86018778d"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 7077,
+          "after_offset_utf16": 7077,
+          "before": "        (directory / \"sources.json\").write_text(json.dumps(rows), encoding=\"utf-8\")\n",
+          "after": "        (directory / \"sources.json.gz\").write_bytes(research_catalog.source_catalog_output(rows))\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "accounting-tests",
+      "path": "tools/test_maintenance_history_accounting.py",
+      "before": {
+        "bytes": 48197,
+        "sha256": "b661a9212bd63fcc68664455df3bcd4c60c15bc9582ed1334c791611b0361b44",
+        "git_blob": "f731f23fbf8366cff47f1b8e6144829a31e54181"
+      },
+      "after": {
+        "bytes": 54520,
+        "sha256": "c98b78ddd2997b18c76eb6a326895a14a9d74975c723f049288b4b3a9f319346",
+        "git_blob": "0f06eb5988c4f9caab967f43e52036d96987e1c8"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 2941,
+          "after_offset_utf16": 2941,
+          "before": "",
+          "after": "            elif name == accounting.S.SOURCE_PATH:\n                original = b'{\"scope\":\"literal original source catalog\"}\\n'\n                prior = self.source_gzip(b'{\"scope\":\"prior generated source catalog\"}\\n')\n"
+        },
+        {
+          "before_offset_utf16": 3315,
+          "after_offset_utf16": 3532,
+          "before": "            self.originals[name], self.initial[name] = original, prior\n            self.rows.append(self.edit(name, original, prior, binary=name == accounting.COMPRESSED))\n",
+          "after": "            old_name = accounting.S.LEGACY_PATH if name == accounting.S.SOURCE_PATH else name\n            self.originals[old_name], self.initial[name] = original, prior\n            self.rows.append(self.edit(name, original, prior, binary=name in accounting.BINARY_OUTPUTS))\n            if name == accounting.S.SOURCE_PATH:\n                transition = copy.deepcopy(accounting.S.TRANSITION)\n                transition[\"original\"] = transition[\"prior\"] = accounting.L.ident(original)\n                selected = mock.patch.object(accounting.S, \"TRANSITION\", transition)\n                selected.start(); self.addCleanup(selected.stop)\n                self.moves.append({\n                    \"old_path\": old_name, \"new_path\": name,\n                    \"old_blob\": accounting.L.ident(original)[\"git_blob\"],\n                    \"new_blob\": accounting.L.ident(prior)[\"git_blob\"],\n                    \"old_mode\": \"100644\", \"new_mode\": \"100644\",\n                    \"reference_policy\": \"live\", \"immutable\": False,\n                    \"reason\": \"Owned exact source-catalog encoding fixture\",\n                    \"catalog_source_encoding\": copy.deepcopy(transition),\n                })\n"
+        },
+        {
+          "before_offset_utf16": 4559,
+          "after_offset_utf16": 5780,
+          "before": "",
+          "after": "    def source_gzip(raw):\n        compressed = gzip.compress(raw, compresslevel=9, mtime=0)\n        return compressed[:9] + b\"\\xff\" + compressed[10:]\n\n    @staticmethod\n"
+        },
+        {
+          "before_offset_utf16": 9645,
+          "after_offset_utf16": 11035,
+          "before": "",
+          "after": "            elif name == accounting.S.SOURCE_PATH:\n                raw = self.source_gzip(b'{\"scope\":\"new generated source catalog\"}\\n')\n"
+        },
+        {
+          "before_offset_utf16": 16471,
+          "after_offset_utf16": 17998,
+          "before": "            self.assertEqual(view.read_before(name), self.originals[name])\n",
+          "after": "            old = accounting.S.LEGACY_PATH if name == accounting.S.SOURCE_PATH else name\n            self.assertEqual(view.read_before(old), self.originals[old])\n"
+        },
+        {
+          "before_offset_utf16": 48150,
+          "after_offset_utf16": 49764,
+          "before": "",
+          "after": "    def prepare_first_source_encoding(self):\n        old,new = accounting.S.LEGACY_PATH,accounting.S.SOURCE_PATH\n        self.document[\"moves\"] = [row for row in self.document[\"moves\"] if row[\"old_path\"] != old]\n        self.document[\"edits\"] = [row for row in self.document[\"edits\"] if row[\"path\"] != new]\n        (self.repo / new).unlink()\n        self.initial.pop(new)\n        self.initial[old] = self.originals[old]\n        self.reset_fixture()\n\n    def test_first_source_encoding_preserves_original_map_and_payload(self):\n        self.prepare_first_source_encoding()\n        state=accounting.capture_catalog(self.repo,self.directory/\"first-source\",self.base)\n        original_map=state[\"map\"]\n        rendered=self.rendered(len(original_map))\n        def render(command,**kwargs):\n            for name,body in rendered.items():\n                self.put(name,body)\n            (self.repo/accounting.S.LEGACY_PATH).unlink()\n            return subprocess.CompletedProcess(command,0)\n        self.process.side_effect=render\n        accounting.run_catalog(state,[sys.executable,\"-B\",\"tools/research_catalog.py\",\"--write\"],\n                               self.directory/\"first-source.log\",timeout=1500)\n        accounting.account_catalog(state)\n        final=(self.repo/accounting.MAP).read_bytes()\n        document=json.loads(final)\n        move=next(row for row in document[\"moves\"] if row[\"old_path\"]==accounting.S.LEGACY_PATH)\n        self.assertEqual(move[\"new_path\"],accounting.S.SOURCE_PATH)\n        self.assertEqual(move[\"catalog_source_encoding\"],accounting.S.TRANSITION)\n        self.assertFalse((self.repo/accounting.S.LEGACY_PATH).exists())\n        self.assertEqual(self.reader().read_before(accounting.S.LEGACY_PATH),\n                         self.originals[accounting.S.LEGACY_PATH])\n        evidence=json.loads((state[\"out\"]/\"map-splices-and-inverse.json\").read_bytes())\n        self.assertTrue(evidence[\"source_catalog_move_append\"][\"whole_named_move_and_map_inverse\"])\n        self.assertEqual(accounting.replay(final,evidence[\"inverse\"],accounting.L),original_map)\n        self.assertEqual(self.process.call_count,1)\n\n    def test_first_source_encoding_refuses_changed_preimage_or_occupied_destination(self):\n        self.prepare_first_source_encoding()\n        old,new=accounting.S.LEGACY_PATH,accounting.S.SOURCE_PATH\n        self.put(old,b\"wrong original source\")\n        self.seal_index()\n        with self.assertRaises(ValueError):\n            accounting.capture_catalog(self.repo,self.directory/\"wrong-first-source\",self.base)\n        self.put(old,self.originals[old]);self.seal_index()\n        self.put(new,self.source_gzip(b\"occupied\"))\n        with self.assertRaises(ValueError):\n            accounting.capture_catalog(self.repo,self.directory/\"occupied-first-source\",self.base)\n\n    def test_first_source_append_does_not_broaden_the_literal_writer(self):\n        self.prepare_first_source_encoding()\n        state=accounting.capture_catalog(self.repo,self.directory/\"first-source-composition\",self.base)\n        result=accounting.compose(state,self.rendered(len(state[\"map\"])))\n        reader=accounting.OverlayFiles(accounting.L,result[\"files\"])\n        with self.assertRaisesRegex(ValueError,\"Selected replacement record absent\"):\n            accounting.B.update(state[\"map\"],result[\"overlay\"],state[\"out\"],reader)\n        decoded=json.loads(result[\"map\"])\n        original=json.loads(state[\"map\"])\n        self.assertEqual(decoded[\"moves\"][:-1],original[\"moves\"])\n        self.assertEqual(decoded[\"new_files\"],original[\"new_files\"])\n        self.assertEqual(accounting.replay(result[\"map\"],result[\"evidence\"][\"inverse\"],accounting.L),\n                         state[\"map\"])\n\n    def test_named_first_source_append_refuses_other_source_or_extra_move(self):\n        self.prepare_first_source_encoding()\n        state=accounting.capture_catalog(self.repo,self.directory/\"first-source-refusal\",self.base)\n        result=accounting.compose(state,self.rendered(len(state[\"map\"])))\n        for fault in (\"source\",\"duplicate\"):\n            overlay=copy.deepcopy(result[\"overlay\"])\n            operation=next(row for row in overlay[\"operations\"]\n                           if row[\"operation\"]==\"append\" and row[\"collection\"]==\"moves\")\n            if fault==\"source\":\n                operation[\"selector\"]={\"old_path\":\"docs/unselected.json\"}\n            else:\n                overlay[\"operations\"].append(copy.deepcopy(operation))\n            with self.subTest(fault=fault),self.assertRaises(ValueError):\n                accounting.update_catalog_map(state[\"map\"],overlay,state[\"out\"],\n                                              accounting.OverlayFiles(accounting.L,result[\"files\"]))\n\n\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-addition.v1",
+      "role": "codec-tests",
+      "path": "tools/test_catalog_source_payload.py",
+      "before": null,
+      "after": {
+        "bytes": 12197,
+        "sha256": "ef428a7b07173528cc69c4da6ed7bb337f4310444b328765d7742a1f1c268049",
+        "git_blob": "867f7986fcda29ee8fb59e27027bb02cc41b5f20"
+      },
+      "whole_utf8": "\"\"\"Exact source-catalog gzip, decoded language scope, and query regressions.\n\nAll payloads are owned small fixtures. No network, native tool, or publication\nis invoked; the large measured catalog is not regenerated by these cases.\n\"\"\"\nimport copy\nimport gzip\nimport json\nfrom pathlib import Path\nimport tempfile\nimport unittest\nfrom unittest.mock import patch\n\nimport catalog_source_payload as S\nimport maintenance_history_accounting as A\nimport check_documentation_language as language\nimport research_catalog as catalog\n\n\nclass SourceCatalogTests(unittest.TestCase):\n    def setUp(self):\n        self.temporary = tempfile.TemporaryDirectory()\n        self.addCleanup(self.temporary.cleanup)\n        self.root = Path(self.temporary.name)\n        target = self.root / language.EXCEPTION_MANIFEST\n        target.parent.mkdir(parents=True)\n        target.write_text('{\"schema\":1,\"exceptions\":[]}\\n', encoding=\"utf-8\")\n\n    def put(self, raw):\n        path = self.root / S.SOURCE_PATH\n        path.parent.mkdir(parents=True, exist_ok=True)\n        path.write_bytes(raw)\n        return path\n\n    def test01_exact_json_bytes_order_whitespace_and_unicode_survive(self):\n        raw = b'[ {\"z\":\"two  spaces\",\"a\":\"\\\\u4f60\"},\\n {\"z\":2,\"a\":1} ]\\n'\n        compressed = catalog.deterministic_gzip(raw)\n        self.assertEqual(S.decode_source_catalog(compressed), raw)\n        receipt = S.source_catalog_receipt(compressed, raw)\n        self.assertEqual(receipt[\"logical\"], S.identity(raw))\n        self.assertEqual(receipt[\"physical\"], S.identity(compressed))\n        self.assertTrue(receipt[\"complete_byte_inverse\"])\n        self.assertTrue(receipt[\"renderer_bytes_compared\"])\n\n    def test02_literal_deterministic_encoder_and_os_header(self):\n        raw = b\"exact original generated bytes\\n\"\n        unnormalized = gzip.compress(raw, compresslevel=9, mtime=0)\n        expected = unnormalized[:9] + b\"\\xff\" + unnormalized[10:]\n        self.assertEqual(catalog.deterministic_gzip(raw), expected)\n        self.assertEqual(expected[:10], S.HEADER)\n        self.assertEqual(catalog.deterministic_gzip(raw), catalog.deterministic_gzip(raw))\n\n    def test03_crc_and_declared_length_corruption_refuse(self):\n        good = catalog.deterministic_gzip(b\"complete byte inverse\\n\")\n        for position in (-8, -4, -1):\n            with self.subTest(position=position):\n                changed = bytearray(good); changed[position] ^= 1\n                with self.assertRaises(ValueError):\n                    S.decode_source_catalog(bytes(changed))\n\n    def test04_every_truncated_prefix_refuses(self):\n        good = catalog.deterministic_gzip(b\"complete byte inverse\\n\")\n        for length in range(len(good)):\n            with self.subTest(length=length), self.assertRaises(ValueError):\n                S.decode_source_catalog(good[:length])\n\n    def test05_trailing_bytes_and_second_member_refuse(self):\n        good = catalog.deterministic_gzip(b\"complete\\n\")\n        for suffix in (b\"\\0\", b\"trailing\", good):\n            with self.subTest(suffix=suffix), self.assertRaises(ValueError):\n                S.decode_source_catalog(good + suffix)\n\n    def test06_noncanonical_optional_header_or_mtime_refuses(self):\n        good = catalog.deterministic_gzip(b\"complete\\n\")\n        for position in (0, 2, 3, 4, 8, 9):\n            with self.subTest(position=position):\n                changed = bytearray(good); changed[position] ^= 1\n                with self.assertRaises(ValueError):\n                    S.decode_source_catalog(bytes(changed))\n\n    def test07_physical_limit_exact_boundary_and_overflow(self):\n        good = catalog.deterministic_gzip(b\"complete\\n\")\n        with patch.object(S, \"PHYSICAL_LIMIT\", len(good)):\n            self.assertEqual(S.decode_source_catalog(good), b\"complete\\n\")\n        with patch.object(S, \"PHYSICAL_LIMIT\", len(good) - 1), self.assertRaises(ValueError):\n            S.decode_source_catalog(good)\n        self.assertEqual(S.PHYSICAL_LIMIT, 100663296)\n\n    def test08_decoded_limit_exact_boundary_and_overflow(self):\n        raw = b\"a\" * 8192\n        good = catalog.deterministic_gzip(raw)\n        with patch.object(S, \"DECODED_LIMIT\", len(raw)):\n            self.assertEqual(S.decode_source_catalog(good), raw)\n        with patch.object(S, \"DECODED_LIMIT\", len(raw) - 1), self.assertRaises(ValueError):\n            S.decode_source_catalog(good)\n\n    def test09_renderer_wrong_original_and_invalid_utf8_refuse(self):\n        raw = b'{\"scope\":\"complete\"}\\n'\n        good = catalog.deterministic_gzip(raw)\n        with self.assertRaises(ValueError):\n            S.source_catalog_receipt(good, raw + b\" \")\n        with self.assertRaises(ValueError):\n            S.source_catalog_receipt(good, raw.replace(b\"complete\", b\"changed\"))\n        with self.assertRaises(UnicodeError):\n            S.source_catalog_receipt(catalog.deterministic_gzip(b\"\\xff\"))\n\n    def test10_regular_file_read_and_symlink_refusal(self):\n        raw = b\"[]\\n\"\n        path = self.put(catalog.deterministic_gzip(raw))\n        self.assertEqual(S.read_source_catalog(path), raw)\n        link = self.root / \"alias.gz\"; link.symlink_to(path)\n        with self.assertRaises(OSError):\n            S.read_source_catalog(link)\n\n    def test11_exact_transition_typed_fields_and_key_order(self):\n        current = copy.deepcopy(S.TRANSITION)\n        reversed_keys = dict(reversed(list(current.items())))\n        reversed_keys[\"original\"] = dict(reversed(list(current[\"original\"].items())))\n        self.assertEqual(S.selected_transition(reversed_keys), current)\n        for field, value in ((\"mode\", 100644), (\"physical_byte_limit\", True),\n                             (\"decoded_byte_limit\", float(current[\"decoded_byte_limit\"])),\n                             (\"native_acceptance\", 0)):\n            invalid = copy.deepcopy(current); invalid[field] = value\n            with self.subTest(field=field), self.assertRaises(ValueError):\n                S.selected_transition(invalid)\n        invalid = copy.deepcopy(current); invalid[\"extra\"] = None\n        with self.assertRaises(ValueError):\n            S.selected_transition(invalid)\n\n    def test12_renderer_keeps_complete_prior_json_serialization(self):\n        sources = [{\"path\":\"reports/example.md\",\"status\":\"UNDECIDED\",\n                    \"scope\":\"An exact two  space qualification.\",\"ordered\":[3,1,2]}]\n        before = copy.deepcopy(sources)\n        raw = catalog.json_text(sources, compact=True).encode(\"utf-8\")\n        compressed = catalog.source_catalog_output(sources)\n        self.assertEqual(S.decode_source_catalog(compressed), raw)\n        self.assertEqual(json.loads(S.decode_source_catalog(compressed)), sources)\n        self.assertEqual(sources, before)\n        self.assertEqual(len(catalog.OUTPUTS), 14)\n        self.assertIn(S.SOURCE_PATH, catalog.OUTPUTS)\n        self.assertNotIn(S.LEGACY_PATH, catalog.OUTPUTS)\n        self.assertIn(S.LEGACY_PATH, catalog.OBSOLETE_OUTPUTS)\n\n    def test13_query_reads_new_encoding_without_changing_search_semantics(self):\n        sources = [{\"path\":\"reports/source.md\",\"former_path\":\"old/report.md\",\"scope\":\"CONDITIONAL\"}]\n        self.put(catalog.source_catalog_output(sources))\n        directory = self.root / \"docs/catalog\"\n        for name, body in ((\"projects.json\",\"[]\\n\"),(\"files.csv\",\"path\\n\"),(\"endpoints.csv\",\"endpoint\\n\")):\n            (directory / name).write_text(body, encoding=\"utf-8\")\n        with patch.object(catalog, \"ROOT\", self.root):\n            result = catalog.query_catalog(\"old/report.md\", 10)\n        self.assertEqual(result[\"sources\"][\"matches\"], 1)\n        self.assertEqual(result[\"sources\"][\"shown\"], sources)\n        self.assertFalse((self.root / S.LEGACY_PATH).exists())\n\n    def test14_decoded_escaped_unicode_remains_in_language_scope(self):\n        raw = json.dumps({\"scope\":\"The source \\\\u548c target.\"}, indent=2).replace(\"\\\\\\\\u548c\",\"\\\\u548c\").encode()\n        self.put(catalog.deterministic_gzip(raw))\n        count, findings = language.check(self.root, [S.SOURCE_PATH])\n        self.assertEqual(count, 1)\n        self.assertTrue(findings)\n        self.assertEqual({x.path for x in findings}, {S.SOURCE_PATH})\n        self.assertTrue(any(x.line == 2 for x in findings))\n\n    def test15_clean_json_and_invalid_gzip_have_opposite_language_outcomes(self):\n        self.put(catalog.deterministic_gzip(b'[{\"scope\":\"Ordinary English.\"}]\\n'))\n        self.assertEqual(language.check(self.root, [S.SOURCE_PATH]), (1, []))\n        self.put(b\"not a gzip\")\n        count, findings = language.check(self.root, [S.SOURCE_PATH])\n        self.assertEqual(count, 1)\n        self.assertTrue(any(x.problem == \"cannot read documentation as UTF-8\" for x in findings))\n\n    def test16_invalid_decoded_json_fails_existing_language_parser(self):\n        self.put(catalog.deterministic_gzip(b\"{not JSON}\\n\"))\n        count, findings = language.check(self.root, [S.SOURCE_PATH])\n        self.assertEqual(count, 1)\n        self.assertTrue(any(x.problem == \"invalid documentation JSON\" for x in findings))\n\n    def test17_only_named_gzip_is_new_documentation_scope(self):\n        self.assertTrue(language.is_document(S.SOURCE_PATH))\n        self.assertTrue(language.is_document(S.LEGACY_PATH))\n        for name in (\"docs/catalog/archives.csv.gz\", \"research/frozen/sources.json.gz\",\n                     \"docs/catalog/other.json.gz\"):\n            with self.subTest(name=name):\n                self.assertFalse(language.is_document(name))\n\n    def test18_renderer_refuses_decoded_overflow_before_compression(self):\n        sources = [{\"path\":\"a\",\"scope\":\"retained\"}]\n        raw = catalog.json_text(sources, compact=True).encode(\"utf-8\")\n        with patch.object(catalog, \"DECODED_LIMIT\", len(raw) - 1), \\\n                patch.object(catalog, \"deterministic_gzip\") as encoder:\n            with self.assertRaises(ValueError):\n                catalog.source_catalog_output(sources)\n            encoder.assert_not_called()\n\n\n    def test19_small_complete_inverse_keeps_literal_json_file(self):\n        value = {\"whole\": [\"retained\", 3], \"native_acceptance\": False}\n        files, receipt = A.complete_json_transport(\"proof.json\", value)\n        self.assertEqual(files, {\"proof.json\": A.L.enc(value)})\n        self.assertEqual(receipt[\"logical_identity\"], S.identity(A.L.enc(value)))\n        for name, body in files.items():\n            (self.root / name).write_bytes(body)\n        A.verify_complete_json_transport(self.root, receipt)\n\n    def test20_large_complete_inverse_uses_exact_bounded_parts(self):\n        value = {\"whole\": \"retained \\u4f60 \" * 2000, \"native_acceptance\": False}\n        with patch.object(S, \"PHYSICAL_LIMIT\", 4096):\n            files, receipt = A.complete_json_transport(\"proof.json\", value)\n            self.assertIn(\"multipart\", receipt)\n            for name, body in files.items():\n                self.assertLessEqual(len(body), 4096)\n                path = self.root / name\n                path.parent.mkdir(parents=True, exist_ok=True)\n                path.write_bytes(body)\n            self.assertEqual(b\"\".join(files[row[\"file\"]] for row in receipt[\"multipart\"][\"parts\"]),\n                             A.L.enc(value))\n            A.verify_complete_json_transport(self.root, receipt)\n\n    def test21_false_typed_identity_and_corrupt_inverse_part_refuse(self):\n        with patch.object(S, \"PHYSICAL_LIMIT\", 4096):\n            files, receipt = A.complete_json_transport(\"proof.json\", {\"whole\": \"retained\" * 3000})\n            for name, body in files.items():\n                path = self.root / name\n                path.parent.mkdir(parents=True, exist_ok=True)\n                path.write_bytes(body)\n            bad = copy.deepcopy(receipt)\n            bad[\"logical_identity\"][\"bytes\"] = float(bad[\"logical_identity\"][\"bytes\"])\n            with self.assertRaises(ValueError):\n                A.verify_complete_json_transport(self.root, bad)\n            part = self.root / receipt[\"multipart\"][\"parts\"][0][\"file\"]\n            raw = part.read_bytes()\n            part.write_bytes(b\"x\" + raw[1:])\n            with self.assertRaises(ValueError):\n                A.verify_complete_json_transport(self.root, receipt)\n\n\nif __name__ == \"__main__\":\n    unittest.main(verbosity=2)\n",
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "binding-tests",
+      "path": "test_public_manifest_rebinding.py",
+      "before": {
+        "bytes": 116398,
+        "sha256": "ce422f039ba533dc047615dd66783da0b495ea745062eb49820245afded9e444",
+        "git_blob": "70b851ed95e4e7952c3da526f6d89464d0b39a1b"
+      },
+      "after": {
+        "bytes": 133951,
+        "sha256": "ec450f3c2b15ed2c9e6f8d38a1826c82e96471dea93285c3ff2a3ce55c9cc4fd",
+        "git_blob": "bef6b6293ce222e399d88d7d8e143adaa8be6134"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 278,
+          "after_offset_utf16": 278,
+          "before": "",
+          "after": "import base64\nimport contextlib\nimport gzip\n"
+        },
+        {
+          "before_offset_utf16": 116092,
+          "after_offset_utf16": 116136,
+          "before": "",
+          "after": "\ndef fixture_source_gzip(raw):\n    value = bytearray(gzip.compress(raw, compresslevel=9, mtime=0))\n    value[9] = 255\n    return bytes(value)\n\n\n@contextlib.contextmanager\ndef source_encoding_fixture():\n    f = fixture()\n    document = json.loads(run(f)[\"map\"])\n    baseline, originals = copy.deepcopy(f[\"baseline\"]), dict(f[\"originals\"])\n    priors, finals = {}, {}\n    fields = [\"path\", \"kind\", \"entry_type\", \"bytes\", \"sha256\", \"evidence_status\"]\n    original_source = b'[ {\"scope\":\"complete original fixture\",\"old\":true} ]\\n'\n    rendered_source = b'[{\"scope\":\"complete current fixture\",\"old\":false}]\\n'\n    for old_path in G.CATALOG:\n        path = G.S.SOURCE_PATH if old_path == G.S.LEGACY_PATH else old_path\n        if path == G.CSV_PATH:\n            old = (\",\".join(fields) + \"\\n\" + C.MAP_PATH\n                   + \",generated-input-binding,generated-input-binding,1,,migration-input-binding-metadata\\n\").encode()\n            new = old\n        elif path == G.COMPRESSED:\n            old, new = b\"\\x1f\\x8bfixture-old\", b\"\\x1f\\x8bfixture-new\"\n        elif path == G.S.SOURCE_PATH:\n            old, new = original_source, fixture_source_gzip(rendered_source)\n        else:\n            old, new = b\"old generated\\n\", b\"new generated\\n\"\n        priors[path] = {\"body\": old, \"mode\": \"100644\"}\n        finals[path] = new\n        baseline[old_path], originals[old_path] = tuple_for(old), old\n    raw = L.enc(document)\n    lookup = {L.ident(body)[\"git_blob\"]: body for body in originals.values()}\n    context = copy.deepcopy(f[\"context\"])\n    selector = copy.deepcopy(G.S.TRANSITION)\n    selector[\"original\"] = selector[\"prior\"] = L.ident(original_source)\n    context[\"catalog_source_encoding\"] = selector\n    generator = (\"FILE_FIELDS = \" + repr(fields) + \"\\n\").encode()\n    with patch.object(G.S, \"TRANSITION\", selector):\n        state = G.capture(raw, baseline, \"catalog\", priors, context,\n                          lookup.__getitem__, C, B, L, P, A)\n        yield {\"state\": state, \"raw\": raw, \"baseline\": baseline, \"originals\": originals,\n               \"priors\": priors, \"finals\": finals, \"context\": context,\n               \"lookup\": lookup, \"generator\": generator, \"rendered\": rendered_source}\n\n\ndef recapture_source(f, *, raw=None, priors=None, baseline=None, context=None, reader=None):\n    return G.capture(f[\"raw\"] if raw is None else raw,\n                     f[\"baseline\"] if baseline is None else baseline, \"catalog\",\n                     f[\"priors\"] if priors is None else priors,\n                     f[\"context\"] if context is None else context,\n                     f[\"lookup\"].__getitem__ if reader is None else reader, C, B, L, P, A)\n\n\ndef close_source_encoding(f):\n    return G.close_family(f[\"state\"], f[\"finals\"], f[\"generator\"], C, B, L, P, A)\n\n\ndef replay_binary_pair(before, after, proof):\n    offset, suffix = proof[\"offset\"], proof[\"unchanged_suffix_bytes\"]\n    old_end = len(before) - suffix if suffix else len(before)\n    new_end = len(after) - suffix if suffix else len(after)\n    old = base64.b64decode(proof[\"old_middle_base64\"], validate=True)\n    new = base64.b64decode(proof[\"new_middle_base64\"], validate=True)\n    if before[offset:old_end] != old or after[offset:new_end] != new:\n        raise AssertionError(\"Complete binary middle\")\n    return (before[:offset] + new + before[old_end:],\n            after[:offset] + old + after[new_end:])\n\n\nclass SourceCatalogBindingTests(unittest.TestCase):\n    def test119_legacy_domains_remain_literal_without_selected_encoding(self):\n        context = {\"unrelated\": {\"retained\": True}}\n        before = copy.deepcopy(context)\n        self.assertEqual(G.selected_domains(context), G.FAMILIES)\n        self.assertEqual(G.FAMILIES[\"catalog\"], G.CATALOG)\n        self.assertIn(G.S.LEGACY_PATH, G.CATALOG)\n        self.assertNotIn(G.S.SOURCE_PATH, G.CATALOG)\n        self.assertEqual(context, before)\n\n    def test120_first_encoding_keeps_the_exact_original_owner(self):\n        with source_encoding_fixture() as f:\n            source = next(s for s in f[\"state\"][\"sources\"] if s[\"path\"] == G.S.SOURCE_PATH)\n            self.assertTrue(source[\"relocating\"])\n            self.assertEqual(source[\"previous_path\"], G.S.LEGACY_PATH)\n            self.assertEqual(source[\"original_path\"], G.S.LEGACY_PATH)\n            self.assertEqual(source[\"original\"], f[\"originals\"][G.S.LEGACY_PATH])\n            result = close_source_encoding(f)\n            document = json.loads(result[\"map\"])\n            move = next(r for r in document[\"moves\"] if r[\"old_path\"] == G.S.LEGACY_PATH)\n            edit = next(r for r in document[\"edits\"] if r[\"path\"] == G.S.SOURCE_PATH)\n            self.assertEqual(move[\"new_path\"], G.S.SOURCE_PATH)\n            self.assertEqual(move[\"old_blob\"], L.ident(source[\"original\"])[\"git_blob\"])\n            self.assertEqual(move[\"new_blob\"], edit[\"new_blob\"])\n            self.assertEqual(move[\"catalog_source_encoding\"], f[\"context\"][\"catalog_source_encoding\"])\n\n    def test121_encoding_preserves_whole_map_and_every_prior_row_inverse(self):\n        with source_encoding_fixture() as f:\n            result = close_source_encoding(f)\n            self.assertEqual(inverse(result[\"map\"], result[\"map_evidence\"]), f[\"raw\"])\n            before, after = json.loads(f[\"raw\"]), json.loads(result[\"map\"])\n            for name in C.COLLECTIONS:\n                self.assertEqual(after[name][:len(before[name])], before[name])\n            self.assertEqual(after[\"unrelated_history\"], before[\"unrelated_history\"])\n\n    def test122_both_complete_binary_pairs_reconstruct_every_original_byte(self):\n        with source_encoding_fixture() as f:\n            result = close_source_encoding(f)\n            proof = next(p for p in result[\"payload_patches\"] if p[\"path\"] == G.S.SOURCE_PATH)\n            final = result[\"finals\"][G.S.SOURCE_PATH]\n            original = f[\"originals\"][G.S.LEGACY_PATH]\n            for key, before in ((\"original_to_current\", original), (\"prior_to_current\", original)):\n                forward, restored = replay_binary_pair(before, final, proof[key])\n                self.assertEqual(forward, final)\n                self.assertEqual(restored, before)\n            self.assertTrue(proof[\"path_transition\"][\"original_owner_preserved\"])\n            self.assertEqual(G.S.decode_source_catalog(final), f[\"rendered\"])\n\n    def test123_second_unchanged_sweep_keeps_complete_map_bytes_literal(self):\n        with source_encoding_fixture() as f:\n            first = close_source_encoding(f)\n            priors = {p: {\"body\": b, \"mode\": \"100644\"} for p, b in first[\"finals\"].items()}\n            state = recapture_source(f, raw=first[\"map\"], priors=priors)\n            second = G.close_family(state, first[\"finals\"], f[\"generator\"], C, B, L, P, A)\n            self.assertEqual(second[\"map\"], first[\"map\"])\n            self.assertEqual(second[\"finals\"], first[\"finals\"])\n            self.assertFalse(second[\"source_catalog_pair\"][\"relocating\"])\n            self.assertEqual(second[\"source_catalog_pair\"][\"previous_path\"], G.S.SOURCE_PATH)\n\n    def test124_wrong_first_preimage_or_mode_is_refused(self):\n        with source_encoding_fixture() as f:\n            for fault in (\"body\", \"mode\"):\n                priors = copy.deepcopy(f[\"priors\"])\n                if fault == \"body\":\n                    priors[G.S.SOURCE_PATH][\"body\"] += b\"changed\"\n                else:\n                    priors[G.S.SOURCE_PATH][\"mode\"] = \"100755\"\n                with self.subTest(fault=fault), self.assertRaises(ValueError):\n                    recapture_source(f, priors=priors)\n\n    def test125_selector_rejects_bool_float_unknown_and_unbound_fields(self):\n        with source_encoding_fixture() as f:\n            for field, value in ((\"physical_byte_limit\", True), (\"decoded_byte_limit\", 2147483648.0),\n                                 (\"native_acceptance\", True), (\"extra\", \"not admitted\"),\n                                 (\"original\", None)):\n                context = copy.deepcopy(f[\"context\"])\n                context[\"catalog_source_encoding\"][field] = value\n                with self.subTest(field=field), self.assertRaises(ValueError):\n                    recapture_source(f, context=context)\n\n    def test126_encoding_cannot_take_an_existing_addition_owner(self):\n        with source_encoding_fixture() as f:\n            document = json.loads(f[\"raw\"])\n            document[\"new_files\"].append({\"path\": G.S.SOURCE_PATH, \"mode\": \"100644\",\n                                         \"blob\": L.ident(f[\"priors\"][G.S.SOURCE_PATH][\"body\"])[\"git_blob\"],\n                                         \"reason\": \"Conflicting owned fixture\"})\n            with self.assertRaises(ValueError):\n                recapture_source(f, raw=L.enc(document))\n\n    def test127_wrong_original_owner_and_missing_original_body_refuse(self):\n        with source_encoding_fixture() as f:\n            baseline = copy.deepcopy(f[\"baseline\"])\n            baseline[G.S.LEGACY_PATH] = tuple_for(b\"wrong original\\n\")\n            with self.assertRaises(ValueError):\n                recapture_source(f, baseline=baseline)\n            with self.assertRaises(ValueError):\n                recapture_source(f, reader=lambda sha: b\"wrong original\\n\")\n\n    def test128_physical_capture_requires_exactly_one_encoding(self):\n        with source_encoding_fixture() as f:\n            for present in (set(), {G.S.LEGACY_PATH, G.S.SOURCE_PATH}):\n                with self.subTest(present=present), self.assertRaises(ValueError):\n                    G.capture_names(f[\"context\"], present)\n            old = G.capture_names(f[\"context\"], {G.S.LEGACY_PATH})\n            new = G.capture_names(f[\"context\"], {G.S.SOURCE_PATH})\n            self.assertEqual(old[G.S.SOURCE_PATH], G.S.LEGACY_PATH)\n            self.assertEqual(new[G.S.SOURCE_PATH], G.S.SOURCE_PATH)\n            self.assertEqual(set(old), set(new))\n\n    def test129_actual_cli_capture_maps_the_old_regular_path_only(self):\n        with source_encoding_fixture() as f, tempfile.TemporaryDirectory() as temporary:\n            root = Path(temporary)\n            old = root / G.S.LEGACY_PATH\n            old.parent.mkdir(parents=True)\n            old.write_bytes(f[\"originals\"][G.S.LEGACY_PATH])\n            domains = G.selected_domains(f[\"context\"])\n            names = CLI.capture_paths(root, domains, f[\"context\"], G)\n            self.assertEqual(names[G.S.SOURCE_PATH], G.S.LEGACY_PATH)\n            self.assertEqual(len(names), 19)\n            (root / G.S.SOURCE_PATH).write_bytes(f[\"finals\"][G.S.SOURCE_PATH])\n            with self.assertRaises(ValueError):\n                CLI.capture_paths(root, domains, f[\"context\"], G)\n\n    def test130_corrupt_crc_truncated_or_trailing_afterimage_refuses(self):\n        with source_encoding_fixture() as f:\n            good = f[\"finals\"][G.S.SOURCE_PATH]\n            changed = bytearray(good)\n            changed[-8] ^= 1\n            for bad in (bytes(changed), good[:-1], good + b\"x\"):\n                finals = dict(f[\"finals\"])\n                finals[G.S.SOURCE_PATH] = bad\n                with self.subTest(size=len(bad)), self.assertRaises(ValueError):\n                    G.close_family(f[\"state\"], finals, f[\"generator\"], C, B, L, P, A)\n\n    def test131_encoding_keeps_manifest_cap_and_three_csv_corrections(self):\n        with source_encoding_fixture() as f:\n            result = close_source_encoding(f)\n            self.assertEqual(C.MAX_MANIFEST_BYTES, 100663296)\n            self.assertEqual(A.MAX_CORRECTIONS, 3)\n            self.assertLessEqual(len(result[\"size_corrections\"]), 3)\n            with patch.object(C, \"MAX_MANIFEST_BYTES\", len(result[\"map\"]) - 1):\n                with self.assertRaises(ValueError):\n                    close_source_encoding(f)\n\n    def test132_only_the_existing_map_size_csv_cell_changes_after_render(self):\n        with source_encoding_fixture() as f:\n            result = close_source_encoding(f)\n            self.assertEqual(len(result[\"finals\"]), 14)\n            for path, body in f[\"finals\"].items():\n                if path != G.CSV_PATH:\n                    self.assertEqual(result[\"finals\"][path], body)\n            size, _, _, _ = A.csv_size_cell(result[\"finals\"][G.CSV_PATH],\n                                            A.fields_from_generator(f[\"generator\"]), C.MAP_PATH)\n            self.assertEqual(size, len(result[\"map\"]))\n\n    def test133_receipt_binds_physical_and_decoded_whole_identities(self):\n        with source_encoding_fixture() as f:\n            result = close_source_encoding(f)\n            pair = result[\"source_catalog_pair\"]\n            self.assertEqual(pair[\"current\"], L.ident(result[\"finals\"][G.S.SOURCE_PATH]))\n            self.assertEqual(pair[\"decoded\"][\"logical\"], L.ident(f[\"rendered\"]))\n            self.assertTrue(pair[\"decoded\"][\"complete_byte_inverse\"])\n            self.assertFalse(pair[\"decoded\"][\"renderer_bytes_compared\"])\n\n    def test134_changed_second_sweep_keeps_first_and_original_full_inverses(self):\n        with source_encoding_fixture() as f:\n            first = close_source_encoding(f)\n            priors = {p: {\"body\": b, \"mode\": \"100644\"} for p, b in first[\"finals\"].items()}\n            state = recapture_source(f, raw=first[\"map\"], priors=priors)\n            finals = dict(first[\"finals\"])\n            finals[G.S.SOURCE_PATH] = fixture_source_gzip(b'[{\"scope\":\"later complete bytes\"}]\\n')\n            later = G.close_family(state, finals, f[\"generator\"], C, B, L, P, A)\n            proof = next(p for p in later[\"payload_patches\"] if p[\"path\"] == G.S.SOURCE_PATH)\n            self.assertEqual(replay_binary_pair(first[\"finals\"][G.S.SOURCE_PATH],\n                                               later[\"finals\"][G.S.SOURCE_PATH],\n                                               proof[\"prior_to_current\"])[1],\n                             first[\"finals\"][G.S.SOURCE_PATH])\n            self.assertEqual(replay_binary_pair(f[\"originals\"][G.S.LEGACY_PATH],\n                                               later[\"finals\"][G.S.SOURCE_PATH],\n                                               proof[\"original_to_current\"])[1],\n                             f[\"originals\"][G.S.LEGACY_PATH])\n            self.assertEqual(inverse(later[\"map\"], later[\"map_evidence\"]), first[\"map\"])\n\n    def test135_unchanged_public_consumer_restores_the_exact_original_json(self):\n        with source_encoding_fixture() as f, tempfile.TemporaryDirectory() as temporary:\n            result = close_source_encoding(f)\n            root = Path(temporary)\n            path = root / G.S.SOURCE_PATH\n            path.parent.mkdir(parents=True)\n            path.write_bytes(result[\"finals\"][G.S.SOURCE_PATH])\n            migration = P.PhysicalMigration(root, json.loads(result[\"map\"]))\n            baseline = {p: (row[\"git_blob\"], row[\"mode\"], row[\"type\"])\n                        for p, row in f[\"baseline\"].items()}\n            with patch.object(migration, \"_tree\", return_value=baseline), \\\n                    patch.object(migration, \"_original_blob\",\n                                 side_effect=lambda old, row: f[\"lookup\"][row[\"old_blob\"]]):\n                self.assertEqual(migration.read_before(G.S.LEGACY_PATH),\n                                 f[\"originals\"][G.S.LEGACY_PATH])\n                self.assertEqual(migration.read_before(G.S.SOURCE_PATH),\n                                 f[\"originals\"][G.S.LEGACY_PATH])\n            self.assertEqual(P._GENERATED_COMPRESSED, {G.COMPRESSED})\n\n    def test136_existing_encoding_requires_the_original_exact_move_selector(self):\n        with source_encoding_fixture() as f:\n            first = close_source_encoding(f)\n            priors = {p: {\"body\": b, \"mode\": \"100644\"} for p, b in first[\"finals\"].items()}\n            document = json.loads(first[\"map\"])\n            move = next(r for r in document[\"moves\"] if r[\"old_path\"] == G.S.LEGACY_PATH)\n            move.pop(\"catalog_source_encoding\")\n            with self.assertRaises(ValueError):\n                recapture_source(f, raw=L.enc(document), priors=priors)\n\n    def test137_complete_binding_payload_uses_literal_multipart_evidence(self):\n        with tempfile.TemporaryDirectory() as temporary, patch.object(CLI, \"MAX_BLOB\", 4096):\n            evidence = CLI.Evidence(Path(temporary) / \"evidence\", Path(temporary) / \"repository\")\n            value = {\"payload_patches\": [{\"whole\": \"retained\" * 3000}],\n                     \"native_acceptance\": False}\n            evidence.large_json(\"binding.json\", value)\n            descriptor = json.loads((evidence.root / \"binding.json\").read_bytes())\n            self.assertEqual(descriptor[\"original_name\"], \"binding.json\")\n            joined = b\"\".join((evidence.root / row[\"file\"]).read_bytes()\n                              for row in descriptor[\"parts\"])\n            self.assertEqual(joined, CLI.encode(value))\n            self.assertEqual(CLI.identity(joined), descriptor[\"whole\"])\n            self.assertTrue(descriptor[\"complete_byte_inverse\"])\n\n    def test138_encoding_binding_invokes_no_command_or_native_acceptance(self):\n        with source_encoding_fixture() as f:\n            with patch.object(subprocess, \"run\", side_effect=AssertionError(\"No commands\")), \\\n                    patch.object(subprocess, \"check_output\", side_effect=AssertionError(\"No commands\")):\n                result = close_source_encoding(f)\n            self.assertFalse(result[\"native_acceptance\"])\n            self.assertFalse(result[\"map_written\"])\n            self.assertIsNone(result[\"public_validator_result\"])\n            self.assertFalse(result[\"catalog_render_called_by_binder\"])\n\n\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "publisher-tests",
+      "path": "test_public_outputs.py",
+      "before": {
+        "bytes": 43033,
+        "sha256": "2cad233581dfdea39cbd4a013edeb25ecfccc0431eeb3370c61db553107c7253",
+        "git_blob": "595bb83110f1501de806469e3605882dfb9de327"
+      },
+      "after": {
+        "bytes": 62246,
+        "sha256": "40703a7f3a0cdb636668324c6197e020d4181f5d8b7bbce3abad0f1e43a1e036",
+        "git_blob": "9b1c06e3306a180d8ebb450f5231364b61feb3de"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 100,
+          "after_offset_utf16": 100,
+          "before": "import argparse, base64, copy, hashlib, io, json, os, shutil, sys, tempfile, unittest, urllib.error\n",
+          "after": "import argparse, base64, contextlib, copy, gzip, hashlib, io, json, os, shutil, sys, tempfile, unittest, urllib.error\n"
+        },
+        {
+          "before_offset_utf16": 12773,
+          "after_offset_utf16": 12791,
+          "before": "             (\"publish_public_outputs.py\",\"test_public_outputs.py\",\"recover_public_inspection.py\",\"process_runtime.py\")}\n",
+          "after": "             (\"publish_public_outputs.py\",\"test_public_outputs.py\",\"recover_public_inspection.py\",\"process_runtime.py\",\"catalog_source_payload.py\")}\n"
+        },
+        {
+          "before_offset_utf16": 20187,
+          "after_offset_utf16": 20233,
+          "before": "",
+          "after": "\ndef source_fixture_gzip(body):\n    compressed = bytearray(gzip.compress(body, compresslevel=9, mtime=0))\n    compressed[9] = 255\n    return bytes(compressed)\n\ndef owned_binary_pair(before, after):\n    return {\"method\":\"exact-binary-prefix-middle-suffix\", \"offset\":0,\n            \"unchanged_suffix_bytes\":0, \"old_middle_base64\":base64.b64encode(before).decode(),\n            \"new_middle_base64\":base64.b64encode(after).decode(),\n            \"before\":P.pin(before), \"after\":P.pin(after),\n            \"forward_exact\":True, \"inverse_exact\":True}\n\ndef source_binding_record(folder, selector, original, prior, current, previous_path):\n    pair = {\"selection\":copy.deepcopy(selector), \"original_path\":P.S.LEGACY_PATH,\n            \"previous_path\":previous_path, \"current_path\":P.S.SOURCE_PATH,\n            \"relocating\":previous_path == P.S.LEGACY_PATH,\n            \"original\":P.pin(original), \"prior\":P.pin(prior), \"current\":P.pin(current),\n            \"decoded\":P.S.source_catalog_receipt(current)}\n    patches = []\n    if prior != current:\n        patch = {\"path\":P.S.SOURCE_PATH, \"original_path\":P.S.LEGACY_PATH,\n                 \"original_to_current\":owned_binary_pair(original,current),\n                 \"prior_to_current\":owned_binary_pair(prior,current),\n                 \"restoration_contract\":\"Owned complete original Git restoration fixture.\",\n                 \"whole_forward_inverse\":True}\n        if pair[\"relocating\"]:\n            patch[\"path_transition\"] = {\n                \"old_path\":P.S.LEGACY_PATH, \"new_path\":P.S.SOURCE_PATH,\n                \"before\":P.pin(prior), \"after\":P.pin(current), \"selection\":copy.deepcopy(selector),\n                \"decoded\":pair[\"decoded\"], \"original_owner_preserved\":True}\n        patches.append(patch)\n    records = {}\n    for role,name,body in ((\"original\",\"source-catalog/original.json\",original),\n                           (\"prior\",\"source-catalog/prior.bin\",prior),\n                           (\"current\",\"bound-generated/\"+P.S.SOURCE_PATH,current)):\n        records[name] = {\"file\":name, \"identity\":write(folder/name,body), \"mode\":\"100644\"}\n    binding = {\"family\":\"catalog\", \"source_catalog_pair\":pair, \"payload_patches\":patches,\n               \"before_output_pins\":{P.S.SOURCE_PATH:{\"identity\":P.pin(prior),\"mode\":\"100644\"}},\n               \"after_output_pins\":{P.S.SOURCE_PATH:{\"identity\":P.pin(current),\"mode\":\"100644\"}}}\n    return binding,records\n\n@contextlib.contextmanager\ndef canonical_publication_fixture(f):\n    original = b'[ {\"source\":\"complete original\",\"scope\":\"conditional\"} ]\\n'\n    current = source_fixture_gzip(b'[{\"source\":\"current generated\",\"scope\":\"conditional\"}]\\n')\n    selector = copy.deepcopy(P.S.TRANSITION)\n    selector[\"original\"] = selector[\"prior\"] = P.pin(original)\n    with mock.patch.object(P.S,\"TRANSITION\",selector):\n        old,new = P.S.LEGACY_PATH,P.S.SOURCE_PATH\n        old_bodies = {row[\"path\"]:(f[\"evidence\"]/row[\"evidence_path\"]).read_bytes()\n                      for row in f[\"state\"][\"before_generated\"] if row[\"present\"]}\n        new_bodies = {row[\"path\"]:(f[\"evidence\"]/row[\"evidence_path\"]).read_bytes()\n                      for row in f[\"state\"][\"after_generated\"] if row[\"present\"]}\n        old_bodies[old] = original\n        new_bodies.pop(old); new_bodies[new] = current\n        (f[\"repo\"]/old).unlink()\n        write(f[\"repo\"]/new,current)\n        f[\"before\"][old] = {\"mode\":\"100644\",\"type\":\"blob\",\"sha\":P.pin(original)[\"git_blob\"]}\n        f[\"after\"].pop(old)\n        f[\"after\"][new] = {\"mode\":\"100644\",\"type\":\"blob\",\"sha\":P.pin(current)[\"git_blob\"]}\n        domains = copy.deepcopy(f[\"config\"][\"generated_domains\"])\n        domains[\"catalog\"] = P.CURRENT_CATALOG.copy()\n        target = {\"commit\":\"a\"*40,\"tree\":P.hierarchy(f[\"before\"])[\"root\"]}\n        maintenance,config,state = f[\"maintenance\"],f[\"config\"],f[\"state\"]\n        maintenance[\"target\"] = config[\"target\"] = state[\"target\"] = target\n        maintenance[\"catalog_source_encoding\"] = copy.deepcopy(selector)\n        maintenance[\"declared_obsolete_generated_paths\"] = [old]\n        config[\"catalog_source_encoding\"] = copy.deepcopy(selector)\n        config[\"generated_domains\"] = domains\n        config[\"target_files\"] = len(f[\"before\"])\n        f[\"maintenance_raw\"] = P.encoded(maintenance)\n        write(f[\"controls\"]/\"maintenance.json\",f[\"maintenance_raw\"])\n        config[\"maintenance_configuration\"] = state[\"configuration\"] = P.pin(f[\"maintenance_raw\"])\n        state[\"checked_tree\"] = P.hierarchy(f[\"after\"])[\"root\"]\n        state[\"generated_sources\"][\"catalog\"] = domains[\"catalog\"]\n        paths = P.selected_paths(config)\n        state[\"changed_paths\"] = P.complete_delta(f[\"before\"],f[\"after\"],paths,selector)\n        inventories = {\"before-tree-inventory\":inventory_bytes(f[\"before\"]),\n                       \"after-tree-inventory\":inventory_bytes(f[\"after\"])}\n        state[\"before_inventory\"] = P.pin(inventories[\"before-tree-inventory\"])\n        state[\"after_inventory\"] = P.pin(inventories[\"after-tree-inventory\"])\n        expected = P.phase_domain(maintenance,f[\"repo\"],f[\"controls\"],f[\"evidence\"],f[\"python\"],f[\"git\"])\n        for index,((label,argv),phase) in enumerate(zip(expected,state[\"commands\"])):\n            phase[\"argv\"] = [state[\"checked_tree\"] if x is None else x for x in argv]\n            stem = label.split(\"-\",1)[1]\n            if stem in inventories:\n                phase[\"streams\"][\"stdout\"][\"identity\"] = write(Path(phase[\"streams\"][\"stdout\"][\"path\"]),\n                                                               inventories[stem])\n                phase[\"captured_bytes\"] = len(inventories[stem])+phase[\"streams\"][\"stderr\"][\"identity\"][\"bytes\"]\n            resave_phase(f,index)\n        state[\"complete_copied_body_bytes\"] = 0\n        for side,bodies in ((\"before\",old_bodies),(\"after\",new_bodies)):\n            state[side+\"_generated\"] = []\n            for path in paths+[old]:\n                row = {\"path\":path,\"present\":path in bodies}\n                if row[\"present\"]:\n                    body = bodies[path];relative=side+\"/\"+path\n                    row.update(identity=write(f[\"evidence\"]/relative,body),evidence_path=relative)\n                    state[\"complete_copied_body_bytes\"] += len(body)\n                state[side+\"_generated\"].append(row)\n        source_number = 0\n        for number,command in enumerate(maintenance[\"commands\"]):\n            stage = command[\"stage\"]\n            if stage != \"derive-complete-public-preservation-map\" and not stage.startswith(\"bind-sweep-\"):\n                continue\n            relative = command[\"argv\"][command[\"argv\"].index(\"--output\")+1].removeprefix(\"<external-evidence>/\")\n            folder = f[\"evidence\"]/relative\n            result = P.parsed((folder/\"result.json\").read_bytes())\n            result[\"target\"],result[\"generated_domains\"] = target,domains\n            records = {row[\"file\"]:row for row in result[\"evidence_records\"]}\n            if stage.startswith(\"bind-sweep-\"):\n                family = stage.split(\"-\")[-1]\n                binding = {\"family\":family,\"before_output_pins\":{},\"after_output_pins\":{},\n                           \"payload_patches\":[]}\n                for path in domains[family]:\n                    body = new_bodies[path]\n                    binding[\"before_output_pins\"][path] = {\"identity\":P.pin(body),\"mode\":\"100644\"}\n                    binding[\"after_output_pins\"][path] = {\"identity\":P.pin(body),\"mode\":\"100644\"}\n                if family == \"catalog\":\n                    prior = original if source_number == 0 else current\n                    previous_path = old if source_number == 0 else new\n                    source,source_records = source_binding_record(folder,selector,original,prior,current,previous_path)\n                    binding.update(source_catalog_pair=source[\"source_catalog_pair\"],\n                                   payload_patches=source[\"payload_patches\"])\n                    binding[\"before_output_pins\"][new] = source[\"before_output_pins\"][new]\n                    binding[\"after_output_pins\"][new] = source[\"after_output_pins\"][new]\n                    records.update(source_records)\n                    source_number += 1\n                records[\"binding.json\"] = {\"file\":\"binding.json\",\n                                           \"identity\":write(folder/\"binding.json\",P.encoded(binding)),\n                                           \"mode\":\"100644\"}\n                result[\"before_outputs\"] = binding[\"before_output_pins\"]\n                result[\"after_outputs\"] = binding[\"after_output_pins\"]\n            result[\"evidence_records\"] = list(records.values())\n            result[\"complete_evidence_bytes_before_result\"] = sum(row[\"identity\"][\"bytes\"] for row in records.values())\n            result_raw=P.encoded(result);write(folder/\"result.json\",result_raw)\n            stamp_terminal(f[\"evidence\"],state,4+number,result_raw,result[\"operation\"])\n        f[\"stable\"][\"target\"],f[\"stable\"][\"generated_domains\"] = target,domains\n        stable_raw = P.encoded(f[\"stable\"])\n        write(f[\"evidence\"]/\"final-consistency/result.json\",stable_raw)\n        index = next(i for i,row in enumerate(maintenance[\"commands\"])\n                     if row[\"stage\"] == \"require-stable-complete-generated-sweep\")\n        stamp_terminal(f[\"evidence\"],state,4+index,stable_raw,\"consistent\")\n        f[\"source_original\"],f[\"source_current\"],f[\"source_selector\"] = original,current,selector\n        yield f\n\n\n"
+        },
+        {
+          "before_offset_utf16": 40914,
+          "after_offset_utf16": 50387,
+          "before": "",
+          "after": "\n    def test33_canonical_encoding_keeps_twenty_outputs_and_one_named_retirement(self):\n        with canonical_publication_fixture(self.f) as f:\n            paths = P.selected_paths(f[\"config\"])\n            self.assertEqual(len(paths),20)\n            self.assertIn(P.S.SOURCE_PATH,paths);self.assertNotIn(P.S.LEGACY_PATH,paths)\n            delta = P.complete_delta(f[\"before\"],f[\"after\"],paths,f[\"source_selector\"])\n            self.assertEqual([r[\"path\"] for r in delta if r[\"kind\"]==\"D\"],[P.S.LEGACY_PATH])\n            restored = dict(f[\"after\"])\n            for row in delta:\n                if row[\"path\"] in f[\"before\"]:restored[row[\"path\"]]=f[\"before\"][row[\"path\"]]\n                else:restored.pop(row[\"path\"])\n            self.assertEqual(restored,f[\"before\"])\n\n    def test34_wrong_old_pin_second_deletion_or_old_path_reappearance_refuses(self):\n        with canonical_publication_fixture(self.f) as f:\n            paths = P.selected_paths(f[\"config\"])\n            for fault in (\"old-pin\",\"second-deletion\",\"old-reappears\"):\n                before,after=copy.deepcopy(f[\"before\"]),copy.deepcopy(f[\"after\"])\n                if fault==\"old-pin\":before[P.S.LEGACY_PATH][\"sha\"]=\"0\"*40\n                elif fault==\"second-deletion\":after.pop(\"lean/P196.lean\")\n                else:after[P.S.LEGACY_PATH]=before[P.S.LEGACY_PATH]\n                with self.subTest(fault=fault),self.assertRaises((P.C.Refuse,ValueError)):\n                    P.complete_delta(before,after,paths,f[\"source_selector\"])\n\n    def test35_canonical_profile_retains_all_thirty_nine_and_forty_eight_phases(self):\n        with canonical_publication_fixture(self.f) as f:\n            phases=P.phase_domain(f[\"maintenance\"],f[\"repo\"],f[\"controls\"],f[\"evidence\"],f[\"python\"],f[\"git\"])\n            self.assertEqual(len(phases),48)\n            self.assertEqual([x[\"stage\"] for x in f[\"maintenance\"][\"commands\"]],P.STAGES)\n            self.assertEqual(len(P.STAGES),39)\n            bad=copy.deepcopy(f[\"maintenance\"]);bad[\"declared_obsolete_generated_paths\"].append(\"other\")\n            with self.assertRaises(P.C.Refuse):\n                P.phase_domain(bad,f[\"repo\"],f[\"controls\"],f[\"evidence\"],f[\"python\"],f[\"git\"])\n\n    def test36_first_and_later_source_pairs_bind_complete_original_and_current_bytes(self):\n        with canonical_publication_fixture(self.f) as f:\n            previous=f[\"source_original\"];previous_path=P.S.LEGACY_PATH\n            for number in range(2):\n                folder=f[\"root\"]/(\"source-pair-%s\"%number)\n                binding,records=source_binding_record(folder,f[\"source_selector\"],f[\"source_original\"],\n                                                      previous,f[\"source_current\"],previous_path)\n                actual=P.source_catalog_proof(folder,records,binding,f[\"source_selector\"],\n                                              P.pin(previous),previous_path)\n                self.assertEqual(actual,P.pin(f[\"source_current\"]))\n                previous,previous_path=f[\"source_current\"],P.S.SOURCE_PATH\n\n    def test37_complete_canonical_evidence_requires_all_three_source_inverses(self):\n        with canonical_publication_fixture(self.f) as f:\n            plan=evaluate(f)\n            self.assertEqual(plan[\"checked_phases\"],48)\n            self.assertEqual(len(plan[\"outputs\"]),20)\n            self.assertEqual(plan[\"complete_map_proofs\"][\"stage_count\"],10)\n            self.assertEqual(plan[\"after_tree\"],P.hierarchy(f[\"after\"])[\"root\"])\n            self.assertEqual([r[\"path\"] for r in plan[\"changes\"] if r[\"kind\"]==\"D\"],[P.S.LEGACY_PATH])\n\n    def test38_missing_original_or_false_consecutive_prior_is_refused(self):\n        with canonical_publication_fixture(self.f) as f:\n            for fault in (\"original\",\"prior\"):\n                folder=f[\"root\"]/(\"bad-source-\"+fault)\n                binding,records=source_binding_record(folder,f[\"source_selector\"],f[\"source_original\"],\n                                                      f[\"source_original\"],f[\"source_current\"],P.S.LEGACY_PATH)\n                if fault==\"original\":\n                    write(folder/\"source-catalog/original.json\",b\"changed\")\n                    expected=P.pin(f[\"source_original\"])\n                else:expected=P.pin(b\"wrong previous\")\n                with self.subTest(fault=fault),self.assertRaises((P.C.Refuse,ValueError)):\n                    P.source_catalog_proof(folder,records,binding,f[\"source_selector\"],expected,P.S.LEGACY_PATH)\n\n    def test39_binary_proof_rejects_typed_identity_offset_and_changed_middle(self):\n        before,after=b\"complete original\\n\",b\"complete after\\n\"\n        for fault in (\"bytes\",\"offset\",\"middle\",\"inverse\"):\n            proof=owned_binary_pair(before,after)\n            if fault==\"bytes\":proof[\"before\"][\"bytes\"]=float(proof[\"before\"][\"bytes\"])\n            elif fault==\"offset\":proof[\"offset\"]=False\n            elif fault==\"middle\":proof[\"old_middle_base64\"]=base64.b64encode(b\"wrong\").decode()\n            else:proof[\"inverse_exact\"]=False\n            with self.subTest(fault=fault),self.assertRaises((P.C.Refuse,ValueError)):\n                P.verify_binary_pair(before,after,proof)\n\n    def test40_complete_binding_json_multipart_has_its_own_exact_role(self):\n        with mock.patch.object(P,\"BLOB_CAP\",4096):\n            folder=self.f[\"root\"]/\"binding-multipart\"\n            logical,descriptor,records=multipart_fixture(folder)\n            old_name=\"map-forward-inverse.json\";new_name=\"binding.json\"\n            for part in descriptor[\"parts\"]:\n                old=part[\"file\"];new=old.replace(old_name,new_name,1)\n                body=(folder/old).read_bytes();(folder/old).unlink()\n                write(folder/new,body);records.pop(old);part[\"file\"]=new\n                records[new]={key:part[key] for key in (\"file\",\"identity\",\"mode\")}\n            (folder/(old_name+\".parts\")).rmdir();(folder/old_name).unlink();records.pop(old_name)\n            descriptor[\"original_name\"]=new_name\n            records[new_name]={\"file\":new_name,\"identity\":write(folder/new_name,P.encoded(descriptor)),\"mode\":\"100644\"}\n            value,receipt=P.proof_json(folder,records,new_name)\n            self.assertEqual(value,P.parsed(logical))\n            self.assertEqual(receipt[\"logical_proof\"],P.pin(logical))\n            with self.assertRaises(P.C.Refuse):\n                P.proof_json(folder,records,\"unselected.json\")\n\n    def test41_encoding_does_not_grant_authority_or_raise_physical_caps(self):\n        with canonical_publication_fixture(self.f) as f:\n            self.assertEqual(P.BLOB_CAP,100663296)\n            self.assertEqual(P.S.PHYSICAL_LIMIT,P.BLOB_CAP)\n            self.assertEqual(P.MAX_PATHS,120000)\n            self.assertEqual(f[\"config\"][\"original_endpoint_requests\"],0)\n            self.assertFalse(f[\"config\"][\"native_acceptance\"])\n            self.assertIsNone(f[\"config\"][\"current_owner\"])\n            self.assertIsNone(f[\"config\"][\"production_INPUT\"])\n            control,files,env,event=control_model(f)\n            control[\"publication\"][\"ordered_parents\"]=None\n            raw=P.encoded(control)\n            with self.assertRaises(P.C.Refuse):\n                P.control_scope(raw,P.pin(raw),P.encoded(f[\"config\"]),files,\n                                P.C.timestamp(\"2026-12-31T01:00:00Z\"),env,event)\n\n    def test42_detached_tree_writes_one_named_deletion_and_full_blob_readbacks(self):\n        with canonical_publication_fixture(self.f) as f:\n            plan=evaluate(f);control,_,_,_=control_model(f)\n            network=MemoryGit(f[\"config\"],plan,control)\n            output=f[\"root\"]/\"canonical-publication\";output.mkdir()\n            result=P.publish(network,f[\"config\"],control,plan,f[\"evidence\"],output)\n            deletions=[row for row in network.tree_request[\"tree\"] if row[\"sha\"] is None]\n            self.assertEqual(deletions,[{\"path\":P.S.LEGACY_PATH,\"mode\":\"100644\",\"type\":\"blob\",\"sha\":None}])\n            self.assertEqual(result[\"whole_changed_blob_readbacks\"],len(plan[\"changes\"])-1)\n            self.assertEqual(result[\"ref_updates\"],0)\n            self.assertEqual(result[\"ordered_parents\"],[f[\"config\"][\"target\"][\"commit\"]])\n            self.assertTrue(all(\"/actions/\" not in call[3] and \"/refs\" not in call[3] for call in network.calls))\n\n    def test43_current_gzip_and_decoded_identity_are_both_required(self):\n        with canonical_publication_fixture(self.f) as f:\n            for fault in (\"stream\",\"decoded\"):\n                folder=f[\"root\"]/(\"decoded-\"+fault)\n                binding,records=source_binding_record(folder,f[\"source_selector\"],f[\"source_original\"],\n                                                      f[\"source_original\"],f[\"source_current\"],P.S.LEGACY_PATH)\n                if fault==\"stream\":\n                    write(folder/(\"bound-generated/\"+P.S.SOURCE_PATH),f[\"source_current\"]+b\"trailing\")\n                else:binding[\"source_catalog_pair\"][\"decoded\"][\"logical\"][\"sha256\"]=\"0\"*64\n                with self.subTest(fault=fault),self.assertRaises((P.C.Refuse,ValueError)):\n                    P.source_catalog_proof(folder,records,binding,f[\"source_selector\"],\n                                           P.pin(f[\"source_original\"]),P.S.LEGACY_PATH)\n\n    def test44_canonical_selection_never_admits_an_unselected_frozen_change(self):\n        with canonical_publication_fixture(self.f) as f:\n            before,after=copy.deepcopy(f[\"before\"]),copy.deepcopy(f[\"after\"])\n            before[\"research/frozen.json\"]={\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"1\"*40}\n            after[\"research/frozen.json\"]={\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"2\"*40}\n            with self.assertRaises(P.C.Refuse):\n                P.complete_delta(before,after,P.selected_paths(f[\"config\"]),f[\"source_selector\"])\n\n\n"
+        },
+        {
+          "before_offset_utf16": 42123,
+          "after_offset_utf16": 61308,
+          "before": "             (\"publish_public_outputs.py\",\"test_public_outputs.py\",\"recover_public_inspection.py\",\"process_runtime.py\")}\n",
+          "after": "             (\"publish_public_outputs.py\",\"test_public_outputs.py\",\"recover_public_inspection.py\",\"process_runtime.py\",\"catalog_source_payload.py\")}\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "publisher-runner",
+      "path": "run_public_publisher_cases.py",
+      "before": {
+        "bytes": 7342,
+        "sha256": "f32bb0796b91a182d098c2abfd2e74bebf43127680e7bb37f5ef32d75c84ae22",
+        "git_blob": "53b90e15d026d0a83cc19871513552e5bf4a59db"
+      },
+      "after": {
+        "bytes": 7515,
+        "sha256": "fe969519d504272e9e54170f0cf4494fb0eab5276b48898a2a4585d393f8dc78",
+        "git_blob": "b1fdebf7e6d1665eedf6b4869041d4cd7d9aac43"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 253,
+          "after_offset_utf16": 253,
+          "before": "FILES = {\"publish_public_outputs.py\":{\"bytes\":45553,\"sha256\":\"3d42eca2beb0176164fa840b3e997c8c83ca19fb459993d98f0be8923c431348\",\"git_blob\":\"4a3a337579626b8f041baeb8fcfbe513253be108\"},\"test_public_outputs.py\":{\"bytes\":43033,\"sha256\":\"2cad233581dfdea39cbd4a013edeb25ecfccc0431eeb3370c61db553107c7253\",\"git_blob\":\"595bb83110f1501de806469e3605882dfb9de327\"},\"recover_public_inspection.py\":{\"bytes\":64425,\"sha256\":\"18d470a58343a481da8f606ae6ecbd8a0143b10b147ee72d89d2132f1a238ea4\",\"git_blob\":\"fc5995d9729a6db9b03b21f13b82a9de4bd0c77a\"},\"process_runtime.py\":{\"bytes\":23330,\"sha256\":\"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517\",\"git_blob\":\"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6\"}}\n",
+          "after": "FILES = {\"publish_public_outputs.py\":{\"bytes\":55535,\"sha256\":\"6977d5097df81ef509eff6acc0161f9d9208d21cf30aeb111be3762636fb39ab\",\"git_blob\":\"3aeed67b31f0723e17aba83f143cf42e68689d33\"},\"test_public_outputs.py\":{\"bytes\":62246,\"sha256\":\"40703a7f3a0cdb636668324c6197e020d4181f5d8b7bbce3abad0f1e43a1e036\",\"git_blob\":\"9b1c06e3306a180d8ebb450f5231364b61feb3de\"},\"recover_public_inspection.py\":{\"bytes\":64425,\"sha256\":\"18d470a58343a481da8f606ae6ecbd8a0143b10b147ee72d89d2132f1a238ea4\",\"git_blob\":\"fc5995d9729a6db9b03b21f13b82a9de4bd0c77a\"},\"process_runtime.py\":{\"bytes\":23330,\"sha256\":\"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517\",\"git_blob\":\"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6\"},\"catalog_source_payload.py\":{\"bytes\":6597,\"sha256\":\"a156b05eaaa7a0003168a4b36e543895ab013d9c742de7adc228104f553c2550\",\"git_blob\":\"338d71721058b3dbe1e14b8094afd42cbf9e864b\"}}\n"
+        },
+        {
+          "before_offset_utf16": 3650,
+          "after_offset_utf16": 3823,
+          "before": "        P.need(P.same(before,FILES),\"EXACT_CURRENT_FOUR_CASE_FILES\")\n",
+          "after": "        P.need(P.same(before,FILES),\"EXACT_CURRENT_FIVE_CASE_FILES\")\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "binding-map",
+      "path": "test-map.json",
+      "before": {
+        "bytes": 12472,
+        "sha256": "c2447d4196d4b66dfbd463f2a313fd1a0487f546c5c7c712f8c7aefd7bc20385",
+        "git_blob": "2a4dd4631a0efad50d231e09e1036b44eae71839"
+      },
+      "after": {
+        "bytes": 14544,
+        "sha256": "916889ed61c26272a8b351ae9eb1b01a2de65629ce5b5951c9565c4cb10fd3d6",
+        "git_blob": "734446e2b802901091ed890ce7c31a5c78b8fed3"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 2,
+          "after_offset_utf16": 2,
+          "before": "  \"schema\": \"p196.public-manifest.exact54-origin.test-map.v1\",\n  \"variant\": \"compact-plus-explicit54-origin\",\n",
+          "after": "  \"schema\": \"p196.public-manifest.catalog-gzip.test-map.v1\",\n  \"variant\": \"exact54-core-plus-lossless-source-catalog\",\n"
+        },
+        {
+          "before_offset_utf16": 488,
+          "after_offset_utf16": 497,
+          "before": "        \"bytes\": 116398,\n        \"sha256\": \"ce422f039ba533dc047615dd66783da0b495ea745062eb49820245afded9e444\",\n        \"git_blob\": \"70b851ed95e4e7952c3da526f6d89464d0b39a1b\"\n",
+          "after": "        \"bytes\": 133951,\n        \"sha256\": \"ec450f3c2b15ed2c9e6f8d38a1826c82e96471dea93285c3ff2a3ce55c9cc4fd\",\n        \"git_blob\": \"bef6b6293ce222e399d88d7d8e143adaa8be6134\"\n"
+        },
+        {
+          "before_offset_utf16": 775,
+          "after_offset_utf16": 784,
+          "before": "        \"bytes\": 32279,\n        \"sha256\": \"e89c27dbaea237022f09e59853ea0142816567e55c7281ad076a0a5c292078ec\",\n        \"git_blob\": \"ed337df838b73d2d7c177e2bf3c81e16c4382774\"\n",
+          "after": "        \"bytes\": 34099,\n        \"sha256\": \"8bf4472921b07ce232b51cacf862c0937070666946725604119110a3e083cda1\",\n        \"git_blob\": \"27c1c873733d4de4eedf5e14bf4214ab2c7b9f01\"\n"
+        },
+        {
+          "before_offset_utf16": 1067,
+          "after_offset_utf16": 1076,
+          "before": "        \"bytes\": 12055,\n        \"sha256\": \"f49c8075441e1561a07962a459d8733d7f057af0a2181bd471fc00b4538ab383\",\n        \"git_blob\": \"5c1c9319a6a6f4c8eac796b0f02ac849125faabe\"\n",
+          "after": "        \"bytes\": 16949,\n        \"sha256\": \"4c32f053e1e541964a030878fef070cce5fb33e58a22f38e0fd5cd5fa5a091ca\",\n        \"git_blob\": \"8a37f26847bcb174e1104c68549e3e8aca681815\"\n"
+        },
+        {
+          "before_offset_utf16": 1948,
+          "after_offset_utf16": 1957,
+          "before": "        \"bytes\": 50482,\n        \"sha256\": \"dd7b7f2f948d6ab231f2cf528aec1e34b0df7e986f836258f0c8378ac10eacdf\",\n        \"git_blob\": \"c3830bcb78adc892f0579a94112754f64f857f1d\"\n",
+          "after": "        \"bytes\": 64750,\n        \"sha256\": \"2ba6e6d15da59973e38d6e8b92e3f592a56618b32c188d7d5a13aaca2296f337\",\n        \"git_blob\": \"26149da58cf04eb4c1390bbe06f1058e177c3a05\"\n"
+        },
+        {
+          "before_offset_utf16": 3285,
+          "after_offset_utf16": 3294,
+          "before": "",
+          "after": "    },\n    {\n      \"path\": \"tools/catalog_source_payload.py\",\n      \"identity\": {\n        \"bytes\": 6597,\n        \"sha256\": \"a156b05eaaa7a0003168a4b36e543895ab013d9c742de7adc228104f553c2550\",\n        \"git_blob\": \"338d71721058b3dbe1e14b8094afd42cbf9e864b\"\n      },\n      \"mode\": \"100644\"\n"
+        },
+        {
+          "before_offset_utf16": 3296,
+          "after_offset_utf16": 3591,
+          "before": "  \"file_count\": 11,\n  \"total_bytes\": 387882,\n",
+          "after": "  \"file_count\": 12,\n  \"total_bytes\": 433014,\n"
+        },
+        {
+          "before_offset_utf16": 3401,
+          "after_offset_utf16": 3696,
+          "before": "    \"import sys,unittest; sys.path[:0]=['<public-controls>','tools']; import test_public_manifest_rebinding as t; suite=unittest.defaultTestLoader.loadTestsFromModule(t); assert suite.countTestCases()==118; result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if result.wasSuccessful() and result.testsRun==118 and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses else 1)\"\n",
+          "after": "    \"import sys,unittest; sys.path[:0]=['<public-controls>','tools']; import test_public_manifest_rebinding as t; suite=unittest.defaultTestLoader.loadTestsFromModule(t); assert suite.countTestCases()==138; result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if result.wasSuccessful() and result.testsRun==138 and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses else 1)\"\n"
+        },
+        {
+          "before_offset_utf16": 3838,
+          "after_offset_utf16": 4133,
+          "before": "  \"expected_cases\": 118,\n  \"literal_predecessor_cases\": 108,\n  \"new_cases\": 10,\n",
+          "after": "  \"expected_cases\": 138,\n  \"literal_predecessor_cases\": 118,\n  \"new_cases\": 20,\n"
+        },
+        {
+          "before_offset_utf16": 11429,
+          "after_offset_utf16": 11724,
+          "before": "    \"test118_absent_default20_and_exact24_outputs_match_the_whole_prior_core\"\n",
+          "after": "    \"test118_absent_default20_and_exact24_outputs_match_the_whole_prior_core\",\n    \"test119_legacy_domains_remain_literal_without_selected_encoding\",\n    \"test120_first_encoding_keeps_the_exact_original_owner\",\n    \"test121_encoding_preserves_whole_map_and_every_prior_row_inverse\",\n    \"test122_both_complete_binary_pairs_reconstruct_every_original_byte\",\n    \"test123_second_unchanged_sweep_keeps_complete_map_bytes_literal\",\n    \"test124_wrong_first_preimage_or_mode_is_refused\",\n    \"test125_selector_rejects_bool_float_unknown_and_unbound_fields\",\n    \"test126_encoding_cannot_take_an_existing_addition_owner\",\n    \"test127_wrong_original_owner_and_missing_original_body_refuse\",\n    \"test128_physical_capture_requires_exactly_one_encoding\",\n    \"test129_actual_cli_capture_maps_the_old_regular_path_only\",\n    \"test130_corrupt_crc_truncated_or_trailing_afterimage_refuses\",\n    \"test131_encoding_keeps_manifest_cap_and_three_csv_corrections\",\n    \"test132_only_the_existing_map_size_csv_cell_changes_after_render\",\n    \"test133_receipt_binds_physical_and_decoded_whole_identities\",\n    \"test134_changed_second_sweep_keeps_first_and_original_full_inverses\",\n    \"test135_unchanged_public_consumer_restores_the_exact_original_json\",\n    \"test136_existing_encoding_requires_the_original_exact_move_selector\",\n    \"test137_complete_binding_payload_uses_literal_multipart_evidence\",\n    \"test138_encoding_binding_invokes_no_command_or_native_acceptance\"\n"
+        },
+        {
+          "before_offset_utf16": 11805,
+          "after_offset_utf16": 13477,
+          "before": "  \"compatibility_selection\": \"Exact reviewed B057a/L8e70/accountingc383 source; no new Python result inferred\",\n",
+          "after": "  \"compatibility_selection\": \"Literal L8e70/B057a and corrected exact54 core594930; current catalog accounting is the separately reviewed gzip successor.\",\n"
+        },
+        {
+          "before_offset_utf16": 12398,
+          "after_offset_utf16": 14114,
+          "before": "  \"previous_exact24_profile\": \"literal unchanged branch and108 methods\"\n",
+          "after": "  \"previous_exact24_profile\": \"literal unchanged branch and108 methods\",\n  \"predecessor_runtime\": {\n    \"run_id\": 53074132099,\n    \"job_id\": 164348308817,\n    \"scope\": \"Root-reported actual186+actual118 and full unfiltered discovery PASS; no current gzip result\",\n    \"summary\": \"b341a6be523148b99f024ad92a5a01519dee9f18\",\n    \"Root_observation\": \"9b91da47ffee09537bfd058d3846a702e17b5409\"\n  },\n  \"current_gzip_selection\": null\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "schema": "p196.exact-whole-source-pair.v1",
+      "role": "binding-runner",
+      "path": "run_catalog_gzip_binding_cases.py",
+      "before": {
+        "bytes": 22755,
+        "sha256": "77d039f1aede6043bcb7db069acdd19a571dbed4f666f65e93ace3081090db8f",
+        "git_blob": "037eafe777edd6ad7a7fb0a1e57d936331c0d33b"
+      },
+      "after": {
+        "bytes": 25215,
+        "sha256": "fd8049f35a06a6a789cc62ccc973bd787234c29d18c204727921e14b5df03667",
+        "git_blob": "bad7d0c1c8bbed340560291329f43cb2b49f7f88"
+      },
+      "spans": [
+        {
+          "before_offset_utf16": 0,
+          "after_offset_utf16": 0,
+          "before": "\"\"\"Run exact118 origin-profile fixtures outside the selected repository.\"\"\"\n",
+          "after": "\"\"\"Run exact138 source-catalog and origin-profile fixtures outside the selected repository.\"\"\"\n"
+        },
+        {
+          "before_offset_utf16": 200,
+          "after_offset_utf16": 219,
+          "before": "EXPECTED_MAP_PIN = {\"bytes\":12472,\"sha256\":\"c2447d4196d4b66dfbd463f2a313fd1a0487f546c5c7c712f8c7aefd7bc20385\",\"git_blob\":\"2a4dd4631a0efad50d231e09e1036b44eae71839\"}\nEXPECTED_IDS = [\"test_public_manifest_rebinding.CompactSelectedRowTests.test79_compact_row_keeps_exact_values_types_and_streaming_envelope\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test80_actual_derive_compacts_selected_rows_and_preserves_untouched_bytes\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test81_second_exact_splice_reads_compact_preimage_and_restores_both_maps\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test82_ten_real_core_family_inverses_survive_three_complete_sweeps\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test83_diagnostic_after_rows_hash_the_actual_emitted_compact_bytes\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test84_a_third_parse_equivalent_row_format_is_refused_at_both_boundaries\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test85_duplicate_object_key_cannot_pass_an_exact_compact_preimage\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test86_no_semantic_operation_does_not_reformat_any_existing_row\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test87_same_output_cap_accepts_exact_boundary_and_refuses_one_byte_less\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test88_corrupted_compact_inverse_preimage_still_refuses\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test89_unselected_noncanonical_interior_remains_literal\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test90_compact_row_does_not_relax_exact_diagnostic_identity\",\"test_public_manifest_rebinding.EvidenceTransportTests.test45_small_json_retains_the_exact_existing_file_format\",\"test_public_manifest_rebinding.EvidenceTransportTests.test46_large_unicode_proof_has_an_exact_complete_part_inverse\",\"test_public_manifest_rebinding.EvidenceTransportTests.test47_corrupted_written_part_is_refused_before_index_publication\",\"test_public_manifest_rebinding.EvidenceTransportTests.test48_index_and_parts_share_the_unchanged_total_evidence_budget\",\"test_public_manifest_rebinding.EvidenceTransportTests.test49_unsafe_proof_destination_is_refused_without_writes\",\"test_public_manifest_rebinding.EvidenceTransportTests.test50_existing_evidence_is_never_overwritten\",\"test_public_manifest_rebinding.EvidenceTransportTests.test51_exact_file_bound_and_first_oversize_byte_preserve_both_proofs\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test75_cli_loads_extension_modified_original_addition_outside_fourteen\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test76_cli_refuses_wrong_local_prior_bytes_before_map_installation\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test77_cli_does_not_substitute_current_bytes_for_a_missing_prior_object\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test78_cli_requires_the_exact_extension_before_requesting_a_later_prior\",\"test_public_manifest_rebinding.LiteralRelocationTests.test52_unowned_literal_relocation_preserves_complete_inverse\",\"test_public_manifest_rebinding.LiteralRelocationTests.test53_added_then_relocated_body_is_accounted_once\",\"test_public_manifest_rebinding.LiteralRelocationTests.test54_relocation_cannot_smuggle_changed_content\",\"test_public_manifest_rebinding.LiteralRelocationTests.test55_relocation_cannot_change_executable_mode\",\"test_public_manifest_rebinding.LiteralRelocationTests.test56_relocation_requires_the_exact_existing_source\",\"test_public_manifest_rebinding.LiteralRelocationTests.test57_relocation_cannot_overwrite_any_destination\",\"test_public_manifest_rebinding.LiteralRelocationTests.test58_unsafe_self_map_and_duplicate_destinations_are_refused\",\"test_public_manifest_rebinding.LiteralRelocationTests.test59_original_owner_cannot_be_implicitly_relocated\",\"test_public_manifest_rebinding.LiteralRelocationTests.test60_existing_declared_addition_cannot_be_implicitly_relocated\",\"test_public_manifest_rebinding.LiteralRelocationTests.test61_authoritative_map_contains_the_exact_prior_location\",\"test_public_manifest_rebinding.LiteralRelocationTests.test62_chained_literal_relocations_preserve_all_old_locations\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test100_literal_context_consumer_still_rejects_unbound_or_changed_payloads\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test101_explicit_twenty_four_reach_real_derivation_and_frozen_reader\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test102_exact24_profile_does_not_replace_default_twenty_bound\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test103_exact24_profile_requires_strict_shape_count_and_pin_types\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test104_exact24_binds_all_request_values_and_list_order\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test105_new_four_cannot_take_any_existing_baseline_or_addition_owner\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test106_new_four_still_require_complete_typed_current_payloads\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test107_exact24_cannot_duplicate_a_destination_or_original_source_owner\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test108_twenty_four_metadata_retains_exact_map_cap_and_whole_inverse\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test109_explicit_fifty_four_reach_real_derivation_and_literal_frozen_reader\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test110_exact54_neither_replaces_default20_nor_expands_exact24\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test111_exact54_profile_requires_strict_schema_count_and_complete_pin\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test112_exact54_binds_last_request_values_and_list_order_but_not_dict_order\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test113_new_thirty_contexts_cannot_take_existing_baseline_or_addition_owners\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test114_new_guard_and_ffba_requests_still_require_typed_whole_current_payloads\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test115_exact54_refuses_duplicate_destinations_sources_and_already_owned_contexts\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test116_exact54_cannot_promote_history_or_accept_extra_authority_fields\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test117_fifty_four_retains_exact96MiB_boundary_and_complete_inverse\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test118_absent_default20_and_exact24_outputs_match_the_whole_prior_core\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test91_exact_twenty_origins_reach_the_literal_frozen_context_consumer\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test92_absent_optional_context_is_byte_identical_to_the_exact_predecessor\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test93_existing_baseline_or_addition_owner_cannot_be_reassigned\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test94_wrong_current_type_mode_blob_size_or_sha_is_refused\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test95_wrong_whole_current_payload_fails_before_any_map_result\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test96_malformed_or_reassigned_original_context_is_refused\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test97_duplicate_destinations_sources_and_the_twenty_one_bound_refuse\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test98_an_original_source_owned_by_an_old_row_is_never_reassigned\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test99_exact_field_splice_preserves_unselected_values_and_refuses_typed_conflicts\",\"test_public_manifest_rebinding.PublicManifestCases.test01_exact_initial_accounting\",\"test_public_manifest_rebinding.PublicManifestCases.test02_unchanged_public_validator_restores_every_original\",\"test_public_manifest_rebinding.PublicManifestCases.test03_complete_map_inverse\",\"test_public_manifest_rebinding.PublicManifestCases.test04_historical_headers_are_literal\",\"test_public_manifest_rebinding.PublicManifestCases.test05_wrong_map_identity_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test06_wrong_baseline_blob_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test07_executable_mode_change_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test08_corrupt_existing_hunk_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test09_removed_existing_hunk_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test10_unselected_current_change_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test11_wrong_diagnostic_row_identity_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test12_wrong_actual_diagnostic_tuple_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test13_unsafe_path_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test14_missing_original_owner_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test15_wrong_prior_addition_payload_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test16_explicit_additive_extension\",\"test_public_manifest_rebinding.PublicManifestCases.test17_explicit_metadata_extension\",\"test_public_manifest_rebinding.PublicManifestCases.test18_undeclared_extension_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test19_extension_deletion_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test20_duplicate_extension_path_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test21_wrong_extension_preimage_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test22_unchanged_production_cap_and_bounded_refusal_model\",\"test_public_manifest_rebinding.PublicManifestCases.test23_duplicate_diagnostic_selector_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test24_existing_addition_mode_change_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test25_changed_target_without_complete_extension_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test26_unchanged_relocated_payload_is_not_rewritten\",\"test_public_manifest_rebinding.PublicManifestCases.test27_corrupt_complete_undeclared_census_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test28_wrong_relocation_destination_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test29_reference_family_exact_three_outputs\",\"test_public_manifest_rebinding.PublicManifestCases.test30_generated_family_extra_output_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test31_generated_family_missing_output_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test32_unchanged_generated_family_keeps_map_exact\",\"test_public_manifest_rebinding.PublicManifestCases.test33_checkpoint_family_exact_two_outputs\",\"test_public_manifest_rebinding.PublicManifestCases.test34_catalog_exact_map_size_fixed_point\",\"test_public_manifest_rebinding.PublicManifestCases.test35_catalog_correction_preserves_other_thirteen_outputs\",\"test_public_manifest_rebinding.PublicManifestCases.test36_catalog_preserves_complete_map_inverse\",\"test_public_manifest_rebinding.PublicManifestCases.test37_changed_csv_classification_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test38_changed_csv_hash_exclusion_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test39_whole_binary_generated_inverse_is_explicit\",\"test_public_manifest_rebinding.PublicManifestCases.test40_no_commands_in_generated_binder\",\"test_public_manifest_rebinding.PublicManifestCases.test41_metadata_only_baseline_size_is_repaired\",\"test_public_manifest_rebinding.PublicManifestCases.test42_metadata_only_baseline_sha_is_repaired\",\"test_public_manifest_rebinding.PublicManifestCases.test43_metadata_only_addition_is_repaired\",\"test_public_manifest_rebinding.PublicManifestCases.test44_every_selected_row_has_exact_after_payload_closure\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test63_explicit_baseline_move_keeps_original_bytes_and_ownership\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test64_existing_move_edit_and_authorship_survive_a_reviewed_move\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test65_chained_baseline_moves_require_both_exact_approvals\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test66_three_baseline_and_eighty_one_new_paths_accounted_exactly\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test67_changed_reviewed_selector_or_tuple_cannot_authorize_a_move\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test68_an_unowned_source_cannot_acquire_baseline_ownership\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test69_existing_addition_still_cannot_use_baseline_authorization\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test70_duplicate_and_unused_authorizations_are_rejected\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test71_reviewed_relocation_does_not_bypass_tuple_or_complete_tree_checks\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test72_existing_history_is_preserved_and_must_end_at_the_source\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test73_later_explicit_edit_preserves_original_baseline_and_move_tuple\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test74_reviewed_tuple_byte_sizes_require_integers_without_boolean_or_float_coercion\"]\n",
+          "after": "EXPECTED_MAP_PIN = {\"bytes\":14544,\"sha256\":\"916889ed61c26272a8b351ae9eb1b01a2de65629ce5b5951c9565c4cb10fd3d6\",\"git_blob\":\"734446e2b802901091ed890ce7c31a5c78b8fed3\"}\nEXPECTED_IDS = [\"test_public_manifest_rebinding.CompactSelectedRowTests.test79_compact_row_keeps_exact_values_types_and_streaming_envelope\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test80_actual_derive_compacts_selected_rows_and_preserves_untouched_bytes\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test81_second_exact_splice_reads_compact_preimage_and_restores_both_maps\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test82_ten_real_core_family_inverses_survive_three_complete_sweeps\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test83_diagnostic_after_rows_hash_the_actual_emitted_compact_bytes\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test84_a_third_parse_equivalent_row_format_is_refused_at_both_boundaries\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test85_duplicate_object_key_cannot_pass_an_exact_compact_preimage\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test86_no_semantic_operation_does_not_reformat_any_existing_row\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test87_same_output_cap_accepts_exact_boundary_and_refuses_one_byte_less\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test88_corrupted_compact_inverse_preimage_still_refuses\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test89_unselected_noncanonical_interior_remains_literal\",\"test_public_manifest_rebinding.CompactSelectedRowTests.test90_compact_row_does_not_relax_exact_diagnostic_identity\",\"test_public_manifest_rebinding.EvidenceTransportTests.test45_small_json_retains_the_exact_existing_file_format\",\"test_public_manifest_rebinding.EvidenceTransportTests.test46_large_unicode_proof_has_an_exact_complete_part_inverse\",\"test_public_manifest_rebinding.EvidenceTransportTests.test47_corrupted_written_part_is_refused_before_index_publication\",\"test_public_manifest_rebinding.EvidenceTransportTests.test48_index_and_parts_share_the_unchanged_total_evidence_budget\",\"test_public_manifest_rebinding.EvidenceTransportTests.test49_unsafe_proof_destination_is_refused_without_writes\",\"test_public_manifest_rebinding.EvidenceTransportTests.test50_existing_evidence_is_never_overwritten\",\"test_public_manifest_rebinding.EvidenceTransportTests.test51_exact_file_bound_and_first_oversize_byte_preserve_both_proofs\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test75_cli_loads_extension_modified_original_addition_outside_fourteen\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test76_cli_refuses_wrong_local_prior_bytes_before_map_installation\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test77_cli_does_not_substitute_current_bytes_for_a_missing_prior_object\",\"test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test78_cli_requires_the_exact_extension_before_requesting_a_later_prior\",\"test_public_manifest_rebinding.LiteralRelocationTests.test52_unowned_literal_relocation_preserves_complete_inverse\",\"test_public_manifest_rebinding.LiteralRelocationTests.test53_added_then_relocated_body_is_accounted_once\",\"test_public_manifest_rebinding.LiteralRelocationTests.test54_relocation_cannot_smuggle_changed_content\",\"test_public_manifest_rebinding.LiteralRelocationTests.test55_relocation_cannot_change_executable_mode\",\"test_public_manifest_rebinding.LiteralRelocationTests.test56_relocation_requires_the_exact_existing_source\",\"test_public_manifest_rebinding.LiteralRelocationTests.test57_relocation_cannot_overwrite_any_destination\",\"test_public_manifest_rebinding.LiteralRelocationTests.test58_unsafe_self_map_and_duplicate_destinations_are_refused\",\"test_public_manifest_rebinding.LiteralRelocationTests.test59_original_owner_cannot_be_implicitly_relocated\",\"test_public_manifest_rebinding.LiteralRelocationTests.test60_existing_declared_addition_cannot_be_implicitly_relocated\",\"test_public_manifest_rebinding.LiteralRelocationTests.test61_authoritative_map_contains_the_exact_prior_location\",\"test_public_manifest_rebinding.LiteralRelocationTests.test62_chained_literal_relocations_preserve_all_old_locations\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test100_literal_context_consumer_still_rejects_unbound_or_changed_payloads\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test101_explicit_twenty_four_reach_real_derivation_and_frozen_reader\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test102_exact24_profile_does_not_replace_default_twenty_bound\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test103_exact24_profile_requires_strict_shape_count_and_pin_types\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test104_exact24_binds_all_request_values_and_list_order\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test105_new_four_cannot_take_any_existing_baseline_or_addition_owner\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test106_new_four_still_require_complete_typed_current_payloads\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test107_exact24_cannot_duplicate_a_destination_or_original_source_owner\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test108_twenty_four_metadata_retains_exact_map_cap_and_whole_inverse\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test109_explicit_fifty_four_reach_real_derivation_and_literal_frozen_reader\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test110_exact54_neither_replaces_default20_nor_expands_exact24\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test111_exact54_profile_requires_strict_schema_count_and_complete_pin\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test112_exact54_binds_last_request_values_and_list_order_but_not_dict_order\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test113_new_thirty_contexts_cannot_take_existing_baseline_or_addition_owners\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test114_new_guard_and_ffba_requests_still_require_typed_whole_current_payloads\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test115_exact54_refuses_duplicate_destinations_sources_and_already_owned_contexts\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test116_exact54_cannot_promote_history_or_accept_extra_authority_fields\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test117_fifty_four_retains_exact96MiB_boundary_and_complete_inverse\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test118_absent_default20_and_exact24_outputs_match_the_whole_prior_core\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test91_exact_twenty_origins_reach_the_literal_frozen_context_consumer\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test92_absent_optional_context_is_byte_identical_to_the_exact_predecessor\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test93_existing_baseline_or_addition_owner_cannot_be_reassigned\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test94_wrong_current_type_mode_blob_size_or_sha_is_refused\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test95_wrong_whole_current_payload_fails_before_any_map_result\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test96_malformed_or_reassigned_original_context_is_refused\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test97_duplicate_destinations_sources_and_the_twenty_one_bound_refuse\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test98_an_original_source_owned_by_an_old_row_is_never_reassigned\",\"test_public_manifest_rebinding.OptionalOriginBindingTests.test99_exact_field_splice_preserves_unselected_values_and_refuses_typed_conflicts\",\"test_public_manifest_rebinding.PublicManifestCases.test01_exact_initial_accounting\",\"test_public_manifest_rebinding.PublicManifestCases.test02_unchanged_public_validator_restores_every_original\",\"test_public_manifest_rebinding.PublicManifestCases.test03_complete_map_inverse\",\"test_public_manifest_rebinding.PublicManifestCases.test04_historical_headers_are_literal\",\"test_public_manifest_rebinding.PublicManifestCases.test05_wrong_map_identity_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test06_wrong_baseline_blob_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test07_executable_mode_change_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test08_corrupt_existing_hunk_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test09_removed_existing_hunk_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test10_unselected_current_change_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test11_wrong_diagnostic_row_identity_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test12_wrong_actual_diagnostic_tuple_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test13_unsafe_path_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test14_missing_original_owner_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test15_wrong_prior_addition_payload_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test16_explicit_additive_extension\",\"test_public_manifest_rebinding.PublicManifestCases.test17_explicit_metadata_extension\",\"test_public_manifest_rebinding.PublicManifestCases.test18_undeclared_extension_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test19_extension_deletion_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test20_duplicate_extension_path_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test21_wrong_extension_preimage_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test22_unchanged_production_cap_and_bounded_refusal_model\",\"test_public_manifest_rebinding.PublicManifestCases.test23_duplicate_diagnostic_selector_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test24_existing_addition_mode_change_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test25_changed_target_without_complete_extension_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test26_unchanged_relocated_payload_is_not_rewritten\",\"test_public_manifest_rebinding.PublicManifestCases.test27_corrupt_complete_undeclared_census_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test28_wrong_relocation_destination_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test29_reference_family_exact_three_outputs\",\"test_public_manifest_rebinding.PublicManifestCases.test30_generated_family_extra_output_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test31_generated_family_missing_output_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test32_unchanged_generated_family_keeps_map_exact\",\"test_public_manifest_rebinding.PublicManifestCases.test33_checkpoint_family_exact_two_outputs\",\"test_public_manifest_rebinding.PublicManifestCases.test34_catalog_exact_map_size_fixed_point\",\"test_public_manifest_rebinding.PublicManifestCases.test35_catalog_correction_preserves_other_thirteen_outputs\",\"test_public_manifest_rebinding.PublicManifestCases.test36_catalog_preserves_complete_map_inverse\",\"test_public_manifest_rebinding.PublicManifestCases.test37_changed_csv_classification_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test38_changed_csv_hash_exclusion_refused\",\"test_public_manifest_rebinding.PublicManifestCases.test39_whole_binary_generated_inverse_is_explicit\",\"test_public_manifest_rebinding.PublicManifestCases.test40_no_commands_in_generated_binder\",\"test_public_manifest_rebinding.PublicManifestCases.test41_metadata_only_baseline_size_is_repaired\",\"test_public_manifest_rebinding.PublicManifestCases.test42_metadata_only_baseline_sha_is_repaired\",\"test_public_manifest_rebinding.PublicManifestCases.test43_metadata_only_addition_is_repaired\",\"test_public_manifest_rebinding.PublicManifestCases.test44_every_selected_row_has_exact_after_payload_closure\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test63_explicit_baseline_move_keeps_original_bytes_and_ownership\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test64_existing_move_edit_and_authorship_survive_a_reviewed_move\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test65_chained_baseline_moves_require_both_exact_approvals\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test66_three_baseline_and_eighty_one_new_paths_accounted_exactly\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test67_changed_reviewed_selector_or_tuple_cannot_authorize_a_move\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test68_an_unowned_source_cannot_acquire_baseline_ownership\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test69_existing_addition_still_cannot_use_baseline_authorization\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test70_duplicate_and_unused_authorizations_are_rejected\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test71_reviewed_relocation_does_not_bypass_tuple_or_complete_tree_checks\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test72_existing_history_is_preserved_and_must_end_at_the_source\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test73_later_explicit_edit_preserves_original_baseline_and_move_tuple\",\"test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test74_reviewed_tuple_byte_sizes_require_integers_without_boolean_or_float_coercion\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test119_legacy_domains_remain_literal_without_selected_encoding\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test120_first_encoding_keeps_the_exact_original_owner\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test121_encoding_preserves_whole_map_and_every_prior_row_inverse\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test122_both_complete_binary_pairs_reconstruct_every_original_byte\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test123_second_unchanged_sweep_keeps_complete_map_bytes_literal\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test124_wrong_first_preimage_or_mode_is_refused\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test125_selector_rejects_bool_float_unknown_and_unbound_fields\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test126_encoding_cannot_take_an_existing_addition_owner\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test127_wrong_original_owner_and_missing_original_body_refuse\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test128_physical_capture_requires_exactly_one_encoding\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test129_actual_cli_capture_maps_the_old_regular_path_only\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test130_corrupt_crc_truncated_or_trailing_afterimage_refuses\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test131_encoding_keeps_manifest_cap_and_three_csv_corrections\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test132_only_the_existing_map_size_csv_cell_changes_after_render\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test133_receipt_binds_physical_and_decoded_whole_identities\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test134_changed_second_sweep_keeps_first_and_original_full_inverses\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test135_unchanged_public_consumer_restores_the_exact_original_json\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test136_existing_encoding_requires_the_original_exact_move_selector\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test137_complete_binding_payload_uses_literal_multipart_evidence\",\"test_public_manifest_rebinding.SourceCatalogBindingTests.test138_encoding_binding_invokes_no_command_or_native_acceptance\"]\n"
+        },
+        {
+          "before_offset_utf16": 17399,
+          "after_offset_utf16": 19835,
+          "before": "need(len(sys.argv) == 3, \"EXACT_ORIGIN118_ARGUMENTS\")\n",
+          "after": "need(len(sys.argv) == 3, \"EXACT_CATALOG_GZIP_ARGUMENTS\")\n"
+        },
+        {
+          "before_offset_utf16": 17783,
+          "after_offset_utf16": 20222,
+          "before": "fixture_controls = controls.parent / \"public-p196-unittests/origin54\"\n",
+          "after": "fixture_controls = controls.parent / \"public-p196-unittests/catalog-gzip\"\n"
+        },
+        {
+          "before_offset_utf16": 17958,
+          "after_offset_utf16": 20401,
+          "before": "need(selected[\"schema\"] == \"p196.public-manifest.exact54-origin.test-map.v1\"\n     and type(selected[\"file_count\"]) is int and selected[\"file_count\"] == 11\n     and len(selected[\"files\"]) == 11\n     and type(selected[\"total_bytes\"]) is int and selected[\"total_bytes\"] == 387882\n     and type(selected[\"expected_cases\"]) is int and selected[\"expected_cases\"] == 118\n",
+          "after": "need(selected[\"schema\"] == \"p196.public-manifest.catalog-gzip.test-map.v1\"\n     and type(selected[\"file_count\"]) is int and selected[\"file_count\"] == 12\n     and len(selected[\"files\"]) == 12\n     and type(selected[\"total_bytes\"]) is int and selected[\"total_bytes\"] == 433014\n     and type(selected[\"expected_cases\"]) is int and selected[\"expected_cases\"] == 138\n"
+        },
+        {
+          "before_offset_utf16": 18382,
+          "after_offset_utf16": 20823,
+          "before": "     and selected[\"literal_predecessor_cases\"] == 108\n     and type(selected[\"new_cases\"]) is int and selected[\"new_cases\"] == 10\n",
+          "after": "     and selected[\"literal_predecessor_cases\"] == 118\n     and type(selected[\"new_cases\"]) is int and selected[\"new_cases\"] == 20\n"
+        },
+        {
+          "before_offset_utf16": 18620,
+          "after_offset_utf16": 21061,
+          "before": "     \"EXACT_LITERAL_11_FILE_118_METHOD_SELECTION\")\n",
+          "after": "     \"EXACT_LITERAL_12_FILE_138_METHOD_SELECTION\")\n"
+        },
+        {
+          "before_offset_utf16": 18749,
+          "after_offset_utf16": 21190,
+          "before": "need(len(expected_inputs) == 11\n     and sum(identity[\"bytes\"] for identity in expected_inputs.values()) == 387882,\n     \"EXACT_UNIQUE_ORIGIN118_INPUTS\")\n",
+          "after": "need(len(expected_inputs) == 12\n     and sum(identity[\"bytes\"] for identity in expected_inputs.values()) == 433014,\n     \"EXACT_UNIQUE_CATALOG_GZIP_INPUTS\")\n"
+        },
+        {
+          "before_offset_utf16": 19114,
+          "after_offset_utf16": 21558,
+          "before": "    need(result == expected_inputs, \"ALL_ELEVEN_WHOLE_ORIGIN118_INPUTS\")\n",
+          "after": "    need(result == expected_inputs, \"ALL_TWELVE_WHOLE_CATALOG_GZIP_INPUTS\")\n"
+        },
+        {
+          "before_offset_utf16": 19240,
+          "after_offset_utf16": 21687,
+          "before": "stage = output / \"origin54-literal-fixtures\"\n",
+          "after": "stage = output / \"catalog-gzip-literal-fixtures\"\n"
+        },
+        {
+          "before_offset_utf16": 20206,
+          "after_offset_utf16": 22657,
+          "before": "    need(actual_ids == EXPECTED_IDS and suite.countTestCases() == 118,\n         \"EXACT_NAMED_118_TEST_DOMAIN\")\n",
+          "after": "    need(actual_ids == EXPECTED_IDS and suite.countTestCases() == 138,\n         \"EXACT_NAMED_138_TEST_DOMAIN\")\n"
+        },
+        {
+          "before_offset_utf16": 20811,
+          "after_offset_utf16": 23262,
+          "before": "     \"UNCHANGED_WHOLE_ORIGIN118_MAP\")\ncomplete = (result.wasSuccessful() and result.testsRun == 118\n",
+          "after": "     \"UNCHANGED_WHOLE_CATALOG_GZIP_MAP\")\ncomplete = (result.wasSuccessful() and result.testsRun == 138\n"
+        },
+        {
+          "before_offset_utf16": 21627,
+          "after_offset_utf16": 24081,
+          "before": "report = {\"schema\": \"p196.exact54-origin.actual118.v1\",\n",
+          "after": "report = {\"schema\": \"p196.catalog-gzip.actual138.v1\",\n"
+        },
+        {
+          "before_offset_utf16": 21914,
+          "after_offset_utf16": 24366,
+          "before": "          \"test_map\": EXPECTED_MAP_PIN, \"complete_input_count\": 11,\n",
+          "after": "          \"test_map\": EXPECTED_MAP_PIN, \"complete_input_count\": 12,\n"
+        },
+        {
+          "before_offset_utf16": 22126,
+          "after_offset_utf16": 24578,
+          "before": "          \"literal_predecessor_cases\": 108, \"new_cases\": 10,\n",
+          "after": "          \"literal_predecessor_cases\": 118, \"new_cases\": 20,\n"
+        },
+        {
+          "before_offset_utf16": 22352,
+          "after_offset_utf16": 24804,
+          "before": "receipt = write_report(output / \"origin54-118.json\", report)\nprint(\"P196_ORIGIN54_118_RESULT \" + json.dumps(\n",
+          "after": "receipt = write_report(output / \"catalog-gzip-138.json\", report)\nprint(\"P196_CATALOG_GZIP_138_RESULT \" + json.dumps(\n"
+        },
+        {
+          "before_offset_utf16": 22523,
+          "after_offset_utf16": 24983,
+          "before": "     \"receipt\": receipt, \"literal_predecessor_cases\": 108, \"new_cases\": 10,\n     \"complete_input_count\": 11, **counts},\n",
+          "after": "     \"receipt\": receipt, \"literal_predecessor_cases\": 118, \"new_cases\": 20,\n     \"complete_input_count\": 12, **counts},\n"
+        }
+      ],
+      "whole_forward": true,
+      "whole_inverse": true
+    }
+  ],
+  "qualification": "Complete byte-identity pairs and UTF16-coordinate source spans. Both directions reproduce whole bodies. Pair construction is bounded to six million line cells; this is an evidence-authoring limit, unrelated to unchanged runtime limits."
+}

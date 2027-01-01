@@ -1,0 +1,36 @@
+return function(H,sourceRaw,R){
+const S=JSON.parse(sourceRaw),checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+function ok(n,v){checks.push({name:n,pass:!!v});if(!v)throw Error("HISTORY_PACKAGE:"+n);}
+ok("schema",S.schema==="p196.fixed54da20-b6d4c3.complete-original-history-source.v1");
+ok("interval",S.fixed_interval.before==="54da205c5da1f573e5b4916d997c5ef56d7c4ddd"&&S.fixed_interval.after==="b6d4c338632532d3ccd0fe2af21dc20ba7e007f7"&&S.fixed_interval.strict_stages===230&&S.fixed_interval.native_commits===231);
+ok("nine helpers",Object.keys(S.helpers).length===9);
+for(const[k,h]of Object.entries(S.helpers)){ok("whole helper:"+k,pin(H.pin(h.complete_utf8),h.identity));ok("callable helper:"+k,typeof new Function(h.complete_utf8)()==="function");}
+ok("unchanged collector",S.helpers.collector.identity.git_blob==="d51e211982dd2b6183fd571827125ec4086a5cb8");
+ok("unchanged delta checker",S.helpers.delta_checker.identity.git_blob==="3823300fbc36bccdf80e38e74d0e6b4b0ec143b1");
+ok("retargeted version helper",S.helpers.version_builder.identity.git_blob==="d1ce3b291316566a05fb7cf33e60cd8984353dec");
+ok("retargeted bounded driver",S.helpers.bounded_read_driver.identity.git_blob==="7d1c34404259bbf2cf4bf3e3f9de3307414b280d");
+const roles=["core","stage_index","versions","typed_query","read_ledger","execution"];
+ok("input roles",eq(Object.keys(R).sort(),roles.slice().sort()));for(const k of roles)ok("whole:"+k,pin(H.pin(R[k]),S.records[k]));
+const C=JSON.parse(R.core),I=JSON.parse(R.stage_index),V=JSON.parse(R.versions),Q=JSON.parse(R.typed_query),L=JSON.parse(R.read_ledger),E=JSON.parse(R.execution);
+ok("231 commit core",C.before===S.fixed_interval.before&&C.after===S.fixed_interval.after&&C.ordered_commit_providers.length===231);
+ok("230 stage index",I.before===C.before&&I.after===C.after&&I.stages.length===230);
+ok("complete read ledger",L.complete===true&&L.consumed===230&&L.receipts.length===230&&L.failures.length===0);
+for(const[i,s]of I.stages.entries()){
+ ok("stage order:"+i,s.label===String(i+1).padStart(3,"0"));
+ ok("version stage:"+i,eq(V.stage_summaries[i],{label:s.label,before:s.before,after:s.after,delta:s.delta,result:s.result,counts:s.counts}));
+ const r=L.receipts.find(x=>x.stage===s.label);ok("whole read:"+i,r&&r.role===s.delta.role&&pin(r.identity,s.delta.identity)&&r.whole_authenticated===true&&r.attempt===1);
+}
+ok("native domains",Object.keys(I.provider_index).length===1799&&I.provider_packs.length===238&&I.summary.conditions===398510&&I.summary.delta_bytes===146394623);
+ok("native summary",eq(I.summary,S.native_tree_collection));
+ok("version counts",eq(V.counts,{events:{A:5723,M:29,D:0},unique_paths:5726,unique_path_versions:5755,unique_typed_contents:4558,beforeimage_versions:29,endpoint_changes:5726})&&eq(V.counts,S.version_join.counts));
+ok("executed history",E.phase==="PASS_WHOLE_AUTHENTICATED_OUTPUTS_HOSTED"&&E.conditions===24423&&E.stages===230&&E.all230_complete_inputs_read===true&&E.ordinary_read_retries===0);
+ok("execution outputs",pin(E.identities.versions,S.records.versions)&&pin(E.identities["versions-proof"],S.records.version_proof)&&pin(E.identities.query,S.records.typed_query)&&pin(E.identities.read_ledger,S.records.read_ledger));
+const q=new Function(S.helpers.query_builder.complete_utf8)()(H,V,S.records.versions),qr=JSON.stringify(q,null,2)+"\n";ok("whole typed query reproduction",qr===R.typed_query&&pin(H.pin(qr),S.records.typed_query));
+const roots={};for(const v of V.versions)roots[v.path.split("/")[0]]=(roots[v.path.split("/")[0]]||0)+1;
+ok("complete changed roots",eq(roots,{".github":26,docs:4,research:5725})&&eq(roots,S.version_join.changed_original_roots));
+ok("active original trees literal",V.versions.every(v=>!(/^(lean|P196|source|tools)\//.test(v.path)))&&S.version_join.active_original_Lean_tools_P196_source_versions===0);
+ok("all29 before-images",V.versions.filter(v=>v.occurrences.some(x=>x.side==="before")).length===29);
+for(const role of ["endpoint_delta","endpoint_result","version_proof"]){const p=S.records[role],d=S.lossless_deliveries[p.git_blob];ok("parts locator:"+role,d&&pin(d.identity,p)&&!!d.index.git_blob);}
+ok("physical and runtime pending",S.pending.canonical_routes===true&&S.pending.physical_intake===true&&S.pending.current_runtime_or_native_acceptance===null);
+return{schema:"p196.fixed230.source-package-binding-result.v1",status:"PASS_PACKAGE_AND_OUTPUT_BINDINGS",SOURCE:H.pin(sourceRaw),inputs:roles.map(role=>({role,identity:S.records[role]})),conditions:checks.length,checks,current_history_conditions_reused:24423,current_native_delta_conditions_reused:398510,counts:V.counts,typed_query:S.records.typed_query,qualification:"This finite package check joins already executed230-stage outputs, complete immutable input receipts and exact helpers. It does not rerun the230 native delta phases or24423 version predicates; their complete exact execution is retained separately. No physical migration, new semantic acceptance or native execution is supplied.",original_Actions_requests:0,ref_writes:0};
+};

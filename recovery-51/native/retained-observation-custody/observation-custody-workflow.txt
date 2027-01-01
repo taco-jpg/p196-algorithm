@@ -1,0 +1,51 @@
+name: Recover retained source observations
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - .github/public-source-observation-custody/**
+      - .github/workflows/recover-public-source-observations.yml
+permissions:
+  contents: read
+concurrency:
+  group: p196-source-observation-custody-53074825739
+  cancel-in-progress: false
+jobs:
+  custody:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check out exact bounded public-evidence custody control
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: custody-controls
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/public-source-observation-custody
+      - name: Authenticate the complete custody source
+        shell: bash
+        run: |
+          echo '4c01edc7730aacebcf2004a5c1921d05165654c5f389fa0eb7763aeac27d5617  custody-controls/.github/public-source-observation-custody/recover.py' | sha256sum --check -
+      - name: Recover one retained artifact into immutable public evidence blobs
+        timeout-minutes: 11
+        env:
+          P196_EVIDENCE_TOKEN: ${{ github.token }}
+          P196_CUSTODY_EVIDENCE: ${{ runner.temp }}/p196-source-observation-custody
+        shell: bash
+        run: |
+          python3 -I -B custody-controls/.github/public-source-observation-custody/recover.py --evidence "$P196_CUSTODY_EVIDENCE"
+      - name: Preserve complete original custody and failure evidence
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-source-observation-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-source-observation-custody
+          if-no-files-found: error
+          retention-days: 30

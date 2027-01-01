@@ -1,0 +1,154 @@
+return function(H, SOURCEraw, rawByExactRole) {
+  "use strict";
+  const S=JSON.parse(SOURCEraw), checks=[];
+  function ok(value, name) { if(!value) throw Error(name); checks.push(name); }
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const pinEq=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+  function same(raw,p,name) { ok(typeof raw==="string"&&pinEq(H.pin(raw),p),name); }
+  function replace(raw,from,to,count,name) {
+    ok(raw.split(from).length-1===count,name+": occurrence count");
+    return raw.split(from).join(to);
+  }
+  function canonical(value) {
+    if(Array.isArray(value)) return value.map(canonical);
+    if(value&&typeof value==="object") return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
+    return value;
+  }
+  const stable=v=>JSON.stringify(canonical(v));
+  ok(S.schema==="p196.exact54-origin-order.repair.SOURCE.v1","Exact repair SOURCE schema");
+  ok(S.records.length===17&&new Set(S.records.map(r=>r.role)).size===17,"Exact seventeen roles");
+  ok(eq(Object.keys(rawByExactRole).sort(),S.records.map(r=>r.role).sort()),"Exact external input domain");
+  for(const r of S.records) same(rawByExactRole[r.role],r.identity,"Whole "+r.role);
+  const R=rawByExactRole;
+  const oldBlock='        result[path] = {\n            "bytes": request["identity"]["bytes"], "sha256": request["identity"]["sha256"],\n            "reference_policy": "historical", "immutable_evidence": True,\n            "post_baseline_origin": copy.deepcopy(request["post_baseline_origin"]),\n        }\n';
+  const newBlock='        origin = request["post_baseline_origin"]\n        if type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact54-origins.v1":\n            origin = {field: origin[field] for field in sorted(origin)}\n        result[path] = {\n            "bytes": request["identity"]["bytes"], "sha256": request["identity"]["sha256"],\n            "reference_policy": "historical", "immutable_evidence": True,\n            "post_baseline_origin": copy.deepcopy(origin),\n        }\n';
+  ok(replace(R["core-before"],oldBlock,newBlock,1,"One core result block")===R["core-after"],"Complete core forward");
+  ok(replace(R["core-after"],newBlock,oldBlock,1,"One core inverse block")===R["core-before"],"Complete core inverse");
+  ok(H.pin(R["core-after"]).bytes-H.pin(R["core-before"]).bytes===201,"Exact201-byte net insertion");
+  const defs=raw=>[...raw.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\(/gm)].map(m=>m[1]);
+  ok(eq(defs(R["core-before"]),defs(R["core-after"])),"All complete core definition names unchanged");
+  for(const token of [
+    'MAX_MANIFEST_BYTES = 100663296',
+    'len(requests) <= 20',
+    'profile["request_count"] == 24',
+    'profile["request_count"] == 54',
+    'L.canonical(L.ident(L.canonical(requests))) == L.canonical(identity)',
+    '"Exact54 whole canonical request identity"',
+    '"Whole origin bytes and SHA256"',
+    '"Origin destination must be a unique fresh unowned addition"'
+  ]) ok(R["core-after"].includes(token),"Literal predicate: "+token);
+  const guardStart=R["core-before"].indexOf("def selected_origin_metadata(");
+  const emitStart=R["core-before"].indexOf(oldBlock);
+  ok(R["core-before"].slice(guardStart,emitStart)===R["core-after"].slice(guardStart,emitStart),"Every preceding profile/owner/type/payload check literal");
+  const tests=R["tests-literal"], names=[...tests.matchAll(/^    def (test[0-9]+_[A-Za-z0-9_]+)\(/gm)].map(m=>m[1]);
+  ok(names.length===118&&new Set(names).size===118,"All118 unique literal methods");
+  const t112=tests.slice(tests.indexOf("    def test112_"),tests.indexOf("\n    def test113_"));
+  for(const token of ['"source-path"','"payload-sha"','"list-order"','"whole-pin"','dict(reversed(list(row["identity"].items())))','dict(reversed(list(row["post_baseline_origin"].items())))','self.assertEqual(run(f), original)'])
+    ok(t112.includes(token),"Unchanged test112: "+token);
+  ok(tests.includes("def test118_absent_default20_and_exact24_outputs_match_the_whole_prior_core"),"Literal old-profile output comparison");
+  ok(R["L-literal"].includes("sort_keys=True,separators=(',',':'),allow_nan=False"),"Literal typed canonical request encoder");
+  ok(R["L-literal"].includes("json.dumps(row,ensure_ascii=False,indent=2)"),"Literal row renderer preserves incoming key order");
+  const mb=JSON.parse(R["map-before"]), ma=JSON.parse(R["map-after"]), expectedMap=JSON.parse(R["map-before"]);
+  ok(expectedMap.files[0].path==="public_manifest_rebind_core.py","Exact sole changed map role");
+  expectedMap.files[0].identity=H.pin(R["core-after"]);
+  expectedMap.total_bytes=expectedMap.files.reduce((n,r)=>n+r.identity.bytes,0);
+  ok(JSON.stringify(expectedMap,null,2)+"\n"===R["map-after"],"Only core map identity and complete byte sum change");
+  ok(ma.file_count===11&&ma.files.length===11&&ma.total_bytes===387882,"Exact eleven-file387882-byte selection");
+  ok(ma.expected_cases===118&&ma.literal_predecessor_cases===108&&ma.new_cases===10,"Unchanged118/108/10 accounting");
+  ok(eq(ma.exact_case_methods,names),"All exact map method names remain literal and ordered");
+  for(let i=1;i<ma.files.length;i++)ok(eq(ma.files[i],mb.files[i]),"Literal unchanged fixture "+ma.files[i].path);
+  let runner=replace(R["runner-before"],JSON.stringify(H.pin(R["map-before"])),JSON.stringify(H.pin(R["map-after"])),1,"Runner map pin");
+  runner=replace(runner,"387681","387882",2,"Runner exact fixture sum");
+  ok(runner===R["runner-after"],"Complete runner changed only pin and two sums");
+  let success=replace(R["success-before"],JSON.stringify(H.pin(R["map-before"])),JSON.stringify(H.pin(R["map-after"])),1,"Success reader map pin");
+  success=replace(success,"387681","387882",1,"Success reader exact sum");
+  ok(success===R["success-after"],"Complete success reader correspondence");
+  const cb=JSON.parse(R["config-before"]), ca=JSON.parse(R["config-after"]), expectedConfig=JSON.parse(R["config-before"]);
+  ok(cb.commands.length===3&&cb.commands[1].stage==="exact54-origin118"&&cb.commands[1].argv[4]===R["runner-before"],"Exact existing literal118 caller");
+  expectedConfig.commands[1].argv[4]=R["runner-after"];
+  ok(JSON.stringify(expectedConfig,null,2)+"\n"===R["config-after"],"Only embedded118 runner changes in configuration");
+  ok(eq(cb.commands[0],ca.commands[0])&&eq(cb.commands[2],ca.commands[2]),"Historical186 and complete unfiltered discovery commands literal");
+  ok(eq(cb.source_pins,ca.source_pins)&&eq(cb.control_pins,ca.control_pins),"All source/control pins unchanged");
+  ok(eq(ca.target,{commit:"1f8c71a9dc558e31c39bc87ef56e046a7029ca4c",tree:"e89f14f286b3dcb87b3902600c6b7c49fcd15ac8"}),"Exact unchanged physical test target");
+  ok(ca.commands.every(c=>c.critical===true)&&ca.remote_writes===false,"All critical gates and read-only mode literal");
+  let workflow=replace(R["workflow-before"],JSON.stringify(H.pin(R["config-before"])),JSON.stringify(H.pin(R["config-after"])),3,"Three complete workflow config pins");
+  workflow=replace(workflow,H.pin(R["config-before"]).sha256,H.pin(R["config-after"]).sha256,1,"Workflow config SHA");
+  workflow=replace(workflow,JSON.stringify(H.pin(R["map-before"])),JSON.stringify(H.pin(R["map-after"])),1,"Workflow map pin");
+  workflow=replace(workflow,"387681","387882",1,"Workflow fixture byte sum");
+  ok(workflow===R["workflow-after"],"Whole workflow only closes changed exact pins");
+  for(const token of ["contents: read","persist-credentials: false","timeout-minutes: 70","timeout-minutes: 55","if: always()"])
+    ok(workflow.includes(token),"Literal workflow guard "+token);
+  const paired={"core":["core-before","core-after"],"test-map":["map-before","map-after"],"runner118":["runner-before","runner-after"],"success-template":["success-before","success-after"],"config":["config-before","config-after"],"workflow":["workflow-before","workflow-after"]};
+  const pc=JSON.parse(R.pairs);ok(pc.pairs.length===6,"Six whole pairs");
+  let spans=0;
+  for(const p of pc.pairs){
+    const [b,a]=paired[p.role]||[];
+    ok(!!b&&!!a,"Known pair "+p.role);same(R[b],p.before,"Pair before "+p.role);same(R[a],p.after,"Pair after "+p.role);
+    let forward="",cursor=0,back="",other=0;
+    for(const s of p.spans){
+      ok(Number.isInteger(s.before_offset_utf16)&&s.before_offset_utf16>=cursor&&Number.isInteger(s.after_offset_utf16)&&s.after_offset_utf16>=other,"Ordered UTF16 spans "+p.role+" "+spans);
+      ok(R[b].slice(s.before_offset_utf16,s.before_offset_utf16+s.before.length)===s.before,"Exact before span "+spans);
+      ok(R[a].slice(s.after_offset_utf16,s.after_offset_utf16+s.after.length)===s.after,"Exact after span "+spans);
+      forward+=R[b].slice(cursor,s.before_offset_utf16);
+      ok(forward.length===s.after_offset_utf16,"Forward unchanged span offset "+spans);
+      forward+=s.after;cursor=s.before_offset_utf16+s.before.length;
+      back+=R[a].slice(other,s.after_offset_utf16);
+      ok(back.length===s.before_offset_utf16,"Inverse unchanged span offset "+spans);
+      back+=s.before;other=s.after_offset_utf16+s.after.length;spans++;
+    }
+    forward+=R[b].slice(cursor);back+=R[a].slice(other);
+    ok(forward===R[a]&&back===R[b],"Whole forward and inverse "+p.role);
+    ok(p.whole_forward===true&&p.whole_inverse===true,"Explicit complete pair "+p.role);
+  }
+  ok(spans===16,"Exact sixteen spans");
+  const paths=[
+    [".github/public-p196-unittests/origin54/public_manifest_rebind_core.py","core-before","core-after"],
+    [".github/public-p196-unittests/origin54/test-map.json","map-before","map-after"],
+    [".github/public-p196-unittests/config.json","config-before","config-after"],
+    [".github/workflows/verify-public-p196-unittests.yml","workflow-before","workflow-after"]];
+  ok(S.operations.length===4,"Exactly four CI modifications");
+  for(let i=0;i<paths.length;i++){
+    const [path,b,a]=paths[i],op=S.operations[i];
+    ok(op.operation==="M"&&op.path===path&&op.mode==="100644"&&pinEq(op.before,H.pin(R[b]))&&pinEq(op.after,H.pin(R[a])),"Exact CI operation "+path);
+  }
+  const logRecords=[];
+  for(const line of R["failure-log"].split("\n")){
+    const i=line.indexOf("{");if(i<0)continue;
+    try{const r=JSON.parse(line.slice(i));if(r.phase&&r.stream)logRecords.push(r);}catch{}
+  }
+  function stream(phase,kind) {
+    const records=logRecords.filter(r=>r.phase===phase&&r.stream===kind),headers=records.filter(r=>r.identity&&r.complete_captured_stream_authenticated===true);
+    ok(headers.length===1&&headers[0].omitted_bytes===0,"Complete original stream header "+phase+" "+kind);
+    const parts=records.filter(r=>typeof r.text==="string").sort((a,b)=>a.offset-b.offset);let raw="",offset=0;
+    for(const p of parts){ok(p.offset===offset&&H.pin(p.text).bytes===p.bytes,"Exact logged stream interval "+phase+" "+kind+" "+offset);raw+=p.text;offset+=p.bytes;}
+    same(raw,headers[0].identity,"Whole authenticated original stream "+phase+" "+kind);
+    return {raw,identity:headers[0].identity};
+  }
+  const hist=stream("005-fixed99-ffba-historical186","stdout"),origin=stream("006-exact54-origin118","stdout"),failure=stream("006-exact54-origin118","stderr");
+  function marked(s,mark){const line=s.split("\n").find(x=>x.startsWith(mark+" "));ok(!!line,"Original marker "+mark);return JSON.parse(line.slice(mark.length+1));}
+  const hr=marked(hist.raw,"P196_FIXED99_FFBA_186_RESULT"),orr=marked(origin.raw,"P196_ORIGIN54_118_RESULT");
+  ok(hr.status==="PASS"&&hr.testsRun===186&&hr.errors===0&&hr.failures===0&&hr.skipped===0,"Actual original186 PASS remains separate");
+  ok(orr.status==="FAILED"&&orr.testsRun===118&&orr.failures===1&&orr.errors===0&&orr.skipped===0&&orr.expected_failures===0&&orr.unexpected_successes===0,"Actual original118 failure preserved");
+  ok(failure.raw.includes("FAIL: test112_exact54_binds_last_request_values_and_list_order_but_not_dict_order")&&failure.raw.includes("self.assertEqual(run(f), original)")&&failure.raw.includes("FAILED (failures=1)"),"Exact original test112 failure preserved");
+  const review=JSON.parse(R["independent-core-review"]);
+  ok(review.status==="PASS_BOUNDED_SOURCE_CORRESPONDENCE_ONLY"&&review.conditions===33&&pinEq(review.inputs.before,H.pin(R["core-before"]))&&pinEq(review.inputs.after,H.pin(R["core-after"])),"Separate independent one-block review joins");
+  const value={source_commit:"1".repeat(40),source_path:"original/fixture-00/MANIFEST.json",source_blob:"2".repeat(40),source_mode:"100644",reference_policy:"historical"};
+  const reverse=Object.fromEntries(Object.entries(value).reverse());
+  const model=[];
+  function modelCheck(pass,name){ok(pass,"Qualified JS order model: "+name);model.push({name,pass:true,qualification:"JSON/string-order projection only; not Python execution."});}
+  modelCheck(JSON.stringify(value)!==JSON.stringify(reverse)&&stable(value)===stable(reverse),"Observed old key-order cause");
+  const ordered=x=>Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]]));
+  modelCheck(JSON.stringify(ordered(value))===JSON.stringify(ordered(reverse)),"Sorted output equality");
+  const original=JSON.stringify(reverse),out=ordered(reverse);
+  modelCheck(JSON.stringify(reverse)===original&&Object.keys(value).every(k=>out[k]===value[k]),"Whole values and caller dictionary preserved");
+  const requests=[{path:"a",post_baseline_origin:value},{path:"b",post_baseline_origin:reverse}];
+  modelCheck(stable(requests)!==stable([...requests].reverse()),"Array order remains bound");
+  ok(S.current_repaired118===null&&S.current_full_discovery===null&&S.ref_updates===0&&S.original_endpoint_requests===0,"Unrun and no-action boundaries");
+  return {schema:"p196.exact54-origin-order.repair.result.v1",status:"PASS_SOURCE_AND_FINITE_ORDER_MODELS_ONLY",
+    source:H.pin(SOURCEraw),conditions:checks.length,checks,models:model,whole_pairs:6,exact_spans:spans,
+    CI_operations:S.operations,unchanged_test_file:H.pin(tests),exact_test_methods:118,old_methods:108,
+    observed_failure:{log:H.pin(R["failure-log"]),historical186:hr,origin118:orr,complete_origin_stderr:failure.identity,
+      original_report_members_individually_read:false,full_discovery:"UNRUN_AFTER_CRITICAL_006"},
+    independent_core_review:H.pin(R["independent-core-review"]),actual_repaired118:null,actual_full_discovery:null,
+    production_map:null,Root_authority:null,ref_updates:0,original_endpoint_requests:0};
+};

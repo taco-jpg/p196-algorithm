@@ -1,0 +1,81 @@
+return function(H,T,inputRaw){
+const I=JSON.parse(inputRaw),E=JSON.stringify,checks=[],R={},raw={};
+function ok(name,v){checks.push({name,pass:!!v});if(!v)throw Error("INDEPENDENT_GUARD_ACTUAL:"+name);}
+function same(a,b){return E(a)===E(b);}
+const fixed={
+ SOURCE:"4b0157276d69d17679f3bb061016cd05916c814b",ACTUAL:"70cd9cb5051dd64c7979e556dbc9538052800cf2",
+ Guard_SOURCE:"6a635dbe447f460dba197412277535e2230633de",Guard_replay:"5840601474f24784ee54791d890ec11f1cb62a12",
+ origin_SOURCE:"49ebc952b5e2b4ba10f1031309b01e4e39a481ad",origin_replay:"43f8d9645e1283384039a7829481c35319257cb2"};
+ok("exact17 complete records",I.records.length===17);
+for(const r of I.records){ok("unique role:"+r.role,!Object.hasOwn(raw,r.role));ok("whole identity:"+r.role,same(H.pin(r.complete_utf8),r.identity));if(fixed[r.role])ok("fixed role:"+r.role,r.identity.git_blob===fixed[r.role]);raw[r.role]=r.complete_utf8;if(!r.role.startsWith("payload:"))R[r.role]=JSON.parse(r.complete_utf8);}
+const s=R.SOURCE,a=R.ACTUAL,g=R.Guard_SOURCE,gr=R.Guard_replay,or=R.origin_replay;
+ok("source and actual exact source join",same(a.source,H.pin(raw.SOURCE)));
+ok("exact eaf base",s.base.commit==="eaf0e20a5472ed8e2dc97f016c8fe1ed1b2fd075"&&s.base.tree==="70d13f81dc9333a33df0345656b47fc901ceaa38");
+ok("exact actual target",a.target.commit==="1f8c71a9dc558e31c39bc87ef56e046a7029ca4c"&&a.target.tree==="e89f14f286b3dcb87b3902600c6b7c49fcd15ac8");
+ok("source target and actual",s.target.commit===null&&s.target.tree===a.target.tree&&same(s.base,a.base));
+ok("all9 operations literal",same(s.operations,a.operations)&&s.operations.length===9);
+ok("source component joins",same(s.Guard_FFBA_SOURCE,H.pin(raw.Guard_SOURCE))&&same(s.Guard_FFBA_Root_replay,H.pin(raw.Guard_replay))&&same(s.origin54_SOURCE,H.pin(raw.origin_SOURCE))&&same(s.origin54_Root_replay,H.pin(raw.origin_replay)));
+ok("771 carried source checks",gr.checks===771&&gr.conditions.length===771&&gr.status==="PASS_SOURCE_AND_COMPUTED_TREE_ONLY"&&same(gr.SOURCE,H.pin(raw.Guard_SOURCE)));
+ok("203 plus658 origin-source scope",or.status==="PASS_SOURCE_ONLY"&&or.source_conditions===203&&or.request_conditions===658&&same(or.SOURCE,H.pin(raw.origin_SOURCE)));
+ok("origin bounds and no admission",or.unchanged_bounds.default_origins===20&&or.unchanged_bounds.prior_explicit===24&&or.unchanged_bounds.current_explicit===54&&or.unchanged_bounds.maximum_manifest_bytes===100663296&&a.current186===null&&a.current118===null&&a.native_acceptance===null&&s.current_origin_authority===null);
+const recs=Array.isArray(g.records)?g.records:Object.values(g.records),q=Object.fromEntries(recs.map(r=>[r.role,r]));
+for(const r of recs.filter(x=>typeof x.complete_utf8==="string"))ok("Guard inline identity:"+r.role,same(H.pin(r.complete_utf8),r.identity));
+const proposal=JSON.parse(q.proposal.complete_utf8),guardOps=s.operations.filter(x=>x.path.startsWith("tools/"));
+ok("six Guard operations",guardOps.length===6&&same(guardOps.map(x=>({op:x.operation,path:x.path,before:x.before,after:x.after})),proposal.operations));
+ok("frozen Guard source body roles",same(g.exact_source_carry,gr.source_carry));
+const payloadRoles={
+ "tools/audit_fixed99_ffba_manifests.py":"FFBA-helper","tools/audit_fixed_interval_manifests.py":"current-helper",
+ "tools/fixed99_ffba_manifest_bindings.json":"FFBA-table","tools/fixed99_manifest_bindings.json":"Guard-table",
+ "tools/tests/test_audit_fixed99_ffba_manifests.py":"FFBA-tests","tools/tests/test_audit_fixed99_manifests.py":"Guard-tests"};
+for(const op of guardOps){const role=payloadRoles[op.path],pin=H.pin(raw["payload:"+role]);ok("exact whole operative payload:"+op.path,same(pin,q[role].identity)&&pin.git_blob===op.after.git_blob&&pin.bytes===op.after.bytes);}
+ok("whole old helper",same(H.pin(raw["payload:before-helper"]),q["before-helper"].identity));
+const inv=JSON.parse(q["helper-inverse"].complete_utf8),old=raw["payload:before-helper"],current=raw["payload:current-helper"];
+let pos=0,out="",back="",afterPos=0;
+for(const [i,x] of inv.spans.entries()){
+ ok("helper splice preimage:"+i,old.slice(x.before_offset_utf16,x.before_offset_utf16+x.before.length)===x.before&&x.before_offset_utf16>=pos);
+ out+=old.slice(pos,x.before_offset_utf16);ok("helper output offset:"+i,out.length===x.after_offset_utf16);out+=x.after;pos=x.before_offset_utf16+x.before.length;
+ ok("helper inverse afterimage:"+i,current.slice(x.after_offset_utf16,x.after_offset_utf16+x.after.length)===x.after);
+ back+=current.slice(afterPos,x.after_offset_utf16)+x.before;afterPos=x.after_offset_utf16+x.after.length;
+}out+=old.slice(pos);back+=current.slice(afterPos);
+ok("complete helper forward/inverse",out===current&&back===old&&same(H.pin(old),inv.before)&&same(H.pin(current),inv.after)&&inv.spans.length===2);
+const exactMetadata=[
+ ["docs/audit/documentation_language_exceptions.json","35c0136fb57fdc8b79996dae36f0d5bf999ae7c5",261987,"72e65ecc7f78798306dff2bfec980c521a8f4a40",274555],
+ ["docs/OPEN_PROBLEMS.md","33291e3649eed5537918f2ca88fa986a374fc127",215306,"a92fd41a941571831263ee86ebf69d2909f395cc",279613],
+ ["README.md","33f587813d7b760197ffb5e754ad0e02bc5c84bc",10958,"7b3aafc32f6dc94afffa05035552345dc8787053",11528]];
+for(const [p,b,bz,c,cz] of exactMetadata){const op=s.operations.find(x=>x.path===p);ok("carried exact metadata operation:"+p,op?.operation==="M"&&same(op.before,{mode:"100644",type:"blob",git_blob:b,bytes:bz})&&same(op.after,{mode:"100644",type:"blob",git_blob:c,bytes:cz}));}
+function unpack(rec,name){ok(name+":whole provider",same(H.pin(rec.complete_provider_utf8),rec.identity));const p=JSON.parse(rec.complete_provider_utf8);if(rec.parsed)ok(name+":parsed literal",same(p,rec.parsed));return p;}
+const bcommit=unpack(s.base_commit_provider,"submitted base commit"),acommit=unpack(a.commit,"submitted candidate commit"),fb=R.fresh_base_commit,fa=R.fresh_candidate_commit;
+ok("fresh complete commits",same(bcommit,fb)&&same(acommit,fa));
+ok("actual sole-parent ancestry",fa.sha===a.target.commit&&fa.tree.sha===a.target.tree&&fa.parents.length===1&&fa.parents[0].sha===s.base.commit&&fb.sha===s.base.commit&&fb.tree.sha===s.base.tree);
+const paths=["tools/tests","docs/audit","tools","docs",""],before={},after={},normalized=x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha,...(x.type==="blob"?{size:x.size}:{})}),order=xs=>xs.map(normalized).sort((a,b)=>a.path.localeCompare(b.path));
+function checkTree(p,name){ok(name+":complete",p.truncated===false&&Array.isArray(p.tree));ok(name+":native hash",T(H,p.tree).sha===p.sha);const seen=new Set();for(const e of p.tree){ok(name+":unique typed entry:"+e.path,typeof e.path==="string"&&e.path.length>0&&!e.path.includes("/")&&!seen.has(e.path)&&((e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0)));seen.add(e.path);}return p;}
+ok("exact before provider domain",same(Object.keys(s.before_native_providers).sort(),[...paths].sort()));
+ok("exact actual provider domain",same(a.complete_changed_native_directories.map(x=>x.path).sort(),[...paths].sort()));
+for(const p of paths){before[p]=checkTree(unpack(s.before_native_providers[p],"before:"+p),"before:"+p);after[p]=checkTree(unpack(a.complete_changed_native_directories.find(x=>x.path===p).provider,"after:"+p),"after:"+p);const recipe=s.complete_changed_native_directories.find(x=>x.path===p);ok("recipe matches whole trees:"+p,recipe.before_tree===before[p].sha&&recipe.sha===after[p].sha&&same(order(recipe.before_entries),order(before[p].tree))&&same(order(recipe.entries),order(after[p].tree)));}
+ok("fresh root anchors",same(before[""],R.fresh_base_root)&&same(after[""],R.fresh_candidate_root)&&before[""].sha===s.base.tree&&after[""].sha===a.target.tree);
+function dir(p){const i=p.lastIndexOf("/");return i<0?"":p.slice(0,i);}
+function leaf(p){return p.slice(p.lastIndexOf("/")+1);}
+function tup(e){return e?{mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size}:null;}
+const beforeMaps=Object.fromEntries(paths.map(p=>[p,new Map(before[p].tree.map(e=>[e.path,normalized(e)]))]));
+const forward=Object.fromEntries(paths.map(p=>[p,new Map(beforeMaps[p])])),opsSeen=new Set(),counts={A:0,M:0,R:0,D:0};
+for(const op of s.operations){
+ ok("unique safe operation:"+op.path,!opsSeen.has(op.path)&&!op.path.split("/").some(x=>!x||x==="."||x===".."));opsSeen.add(op.path);
+ const d=dir(op.path),name=leaf(op.path);ok("exact before tuple:"+op.path,same(tup(forward[d].get(name)),op.before));
+ ok("strict after tuple:"+op.path,same(Object.keys(op.after).sort(),["bytes","git_blob","mode","type"])&&op.after.mode==="100644"&&op.after.type==="blob"&&/^[0-9a-f]{40}$/.test(op.after.git_blob)&&Number.isSafeInteger(op.after.bytes)&&op.after.bytes>=0);
+ ok("operation kind:"+op.path,op.operation===(op.before===null?"A":"M"));counts[op.operation]++;
+ forward[d].set(name,{path:name,mode:op.after.mode,type:op.after.type,sha:op.after.git_blob,size:op.after.bytes});
+}
+const changedTrees=[];
+for(const p of paths){const tree=[...forward[p].values()],sha=T(H,tree).sha;ok("forward native tree:"+p,sha===after[p].sha&&same(order(tree),order(after[p].tree)));changedTrees.push({path:p,before:before[p].sha,after:sha});if(p){const parent=dir(p),name=leaf(p),entry=forward[parent].get(name);ok("existing ancestor:"+p,entry?.type==="tree"&&entry.sha===before[p].sha);forward[parent].set(name,{...entry,sha});}}
+ok("exact5A4M",same(counts,{A:5,M:4,R:0,D:0})&&same(counts,s.changes)&&same(counts,a.changes));
+const reverse=Object.fromEntries(paths.map(p=>[p,new Map(after[p].tree.map(e=>[e.path,normalized(e)]))]));
+for(const op of [...s.operations].reverse()){const d=dir(op.path),name=leaf(op.path);ok("inverse after tuple:"+op.path,same(tup(reverse[d].get(name)),op.after));if(op.before===null)reverse[d].delete(name);else reverse[d].set(name,{path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes});}
+for(const p of paths){const tree=[...reverse[p].values()],sha=T(H,tree).sha;ok("whole inverse:"+p,sha===before[p].sha&&sha===a.whole_inverse[p]&&same(order(tree),order(before[p].tree)));if(p){const par=dir(p),name=leaf(p),e=reverse[par].get(name);reverse[par].set(name,{...e,sha});}}
+let boundaries=0;const childSet=new Set(paths.filter(Boolean));
+for(const p of paths){const am=new Map(after[p].tree.map(x=>[x.path,x]));for(const e of before[p].tree){const full=p?p+"/"+e.path:e.path;if(opsSeen.has(full)||childSet.has(full))continue;ok("literal boundary:"+full,same(normalized(e),normalized(am.get(e.path))));boundaries++;}}
+const bl=before[""].tree.find(e=>e.path==="lean"),al=after[""].tree.find(e=>e.path==="lean");
+ok("current active Lean literal",bl.sha==="c837557561adbfd09e1a961f32c78151c87203af"&&same(normalized(bl),normalized(al))&&a.unchanged_active_Lean===bl.sha&&s.target.active_Lean===bl.sha);
+ok("derived count using admitted base",s.base.files===116372&&a.target.files===116377&&s.target.files===116377&&a.target.files===s.base.files+counts.A-counts.D);
+ok("honest structural qualifiers",a.status==="MATERIALIZED_STRUCTURAL_SCOPE_ONLY"&&a.final_maintenance===null&&a.native_acceptance===null&&a.current186===null&&a.current118===null&&a.main_updated===false);
+return{schema:"p196.independent-current-metadata-guard-composition.actual-review.v1",status:"PASS_ACTUAL_TREE_AND_LITERAL_SOURCE_BINDING_ONLY",input:H.pin(inputRaw),conditions:checks.length,checks,base:s.base,target:a.target,operations:s.operations,changes:counts,directories:changedTrees,literal_boundary_entries:boundaries,complete_inverse:s.base.tree,active_Lean_literal:bl.sha,whole_payloads:7,carried_source_review:{Guard_SOURCE:s.Guard_FFBA_SOURCE,Root_result:s.Guard_FFBA_Root_replay,conditions:771,origin_SOURCE:s.origin54_SOURCE,origin_result:s.origin54_Root_replay,conditions_origin:203+658,qualification:"Explicit reuse of prior complete source mechanism checks; not a new broad source or Python execution."},metadata_review:{SOURCE:s.metadata_SOURCE,Root_result:s.metadata_Root_replay,qualification:"The reviewer authored metadata. This decision independently checks its disjoint physical application and exact tuples, not independent metadata semantics."},current_Python186:null,current_Python118:null,current_origin_runtime:null,maintenance:null,native_acceptance:null,original_endpoint_requests:0,ref_writes:0};
+};

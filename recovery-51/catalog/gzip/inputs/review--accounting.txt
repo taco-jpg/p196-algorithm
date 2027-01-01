@@ -1,0 +1,84 @@
+{
+  "schema": "p196.independent.named-first-source-accounting-splice-review.v1",
+  "status": "PASS_BOUNDED_STATIC_SCOPE_ONLY",
+  "inputs": {
+    "accounting": {
+      "bytes": 64750,
+      "sha256": "2ba6e6d15da59973e38d6e8b92e3f592a56618b32c188d7d5a13aaca2296f337",
+      "git_blob": "26149da58cf04eb4c1390bbe06f1058e177c3a05"
+    },
+    "tests": {
+      "bytes": 54520,
+      "sha256": "c98b78ddd2997b18c76eb6a326895a14a9d74975c723f049288b4b3a9f319346",
+      "git_blob": "0f06eb5988c4f9caab967f43e52036d96987e1c8"
+    },
+    "prior_codec_binder_review": {
+      "bytes": 6407,
+      "sha256": "e60d20bd13177fa31f15bfc4c8ef9b43e46d01eff3db759cc99edbcf14fcc1ee",
+      "git_blob": "7bbce506461c8b6f85becd6bcc443a6837f543ca"
+    }
+  },
+  "selected_function": {
+    "name": "update_catalog_map",
+    "identity": {
+      "bytes": 5071,
+      "sha256": "92e1e853cb4c82cefe70cd8a2dc5c200657646d51769bdc66895f5920334decb",
+      "git_blob": "4b95608c8e1032af6badf98a195c83d84cc4616d"
+    },
+    "complete_utf8": "def update_catalog_map(raw_map, overlay, packet, reader):\n    \"\"\"Keep the maintained writer literal; admit only the named first gzip move.\"\"\"\n    first_moves = [op for op in overlay[\"operations\"]\n                   if op[\"operation\"] == \"append\" and op[\"collection\"] == \"moves\"]\n    if not first_moves:\n        return B.update(raw_map, overlay, packet, reader)\n    need(len(first_moves) == 1, \"One exact source-catalog first-encoding move\")\n    operation = first_moves[0]\n    need(set(operation) == {\"operation\",\"collection\",\"selector\",\"after\"}\n         and operation[\"selector\"] == {\"old_path\": S.LEGACY_PATH},\n         \"Only the fixed source-catalog move append\")\n    move = json.loads(reader.bind(packet, operation[\"after\"]))\n    S.selected_transition(move.get(\"catalog_source_encoding\"))\n    need(set(move) == {\"old_path\",\"new_path\",\"old_blob\",\"new_blob\",\"old_sha256\",\"new_sha256\",\n                       \"old_bytes\",\"new_bytes\",\"old_mode\",\"new_mode\",\"reference_policy\",\n                       \"immutable\",\"reason\",\"catalog_source_encoding\"}\n         and move[\"old_path\"] == S.LEGACY_PATH and move[\"new_path\"] == S.SOURCE_PATH\n         and move[\"old_blob\"] == S.TRANSITION[\"original\"][\"git_blob\"]\n         and move[\"old_sha256\"] == S.TRANSITION[\"original\"][\"sha256\"]\n         and type(move[\"old_bytes\"]) is int and move[\"old_bytes\"] == S.TRANSITION[\"original\"][\"bytes\"]\n         and type(move[\"new_bytes\"]) is int and 18 <= move[\"new_bytes\"] <= S.PHYSICAL_LIMIT\n         and type(move[\"new_blob\"]) is str and re.fullmatch(r\"[0-9a-f]{40}\",move[\"new_blob\"])\n         and type(move[\"new_sha256\"]) is str and re.fullmatch(r\"[0-9a-f]{64}\",move[\"new_sha256\"])\n         and move[\"old_mode\"] == move[\"new_mode\"] == \"100644\"\n         and move[\"reference_policy\"] == \"live\" and move[\"immutable\"] is False\n         and move[\"reason\"] == \"Store the complete generated source JSON in lossless deterministic gzip.\",\n         \"Exact original owner and complete gzip move tuple\")\n    count = position = None\n    for event in B.events(raw_map):\n        if event[0] == \"row\" and event[1] == \"moves\":\n            row = event[3]\n            need(row.get(\"old_path\") != S.LEGACY_PATH and row.get(\"new_path\") != S.SOURCE_PATH,\n                 \"No prior or conflicting source-catalog move\")\n        if event[:2] == (\"end\",\"moves\"):\n            count,position = event[2],event[3]\n    need(type(count) is int and count > 0 and type(position) is int,\n         \"Existing nonempty moves array for the finite first-encoding splice\")\n    ordinary = copy.deepcopy(overlay)\n    ordinary[\"operations\"] = [op for op in overlay[\"operations\"] if op is not operation]\n    middle, previous = B.update(raw_map, ordinary, packet, reader)\n    appended = b\",\\n\" + L.render_row(move)\n    steps = copy.deepcopy(previous[\"forward\"])\n    steps.append({\"offset\":position,\"before\":\"\",\"after\":appended.decode(\"utf-8\"),\n                  \"collection\":\"moves\",\"selector\":{\"old_path\":S.LEGACY_PATH}})\n    steps.sort(key=lambda row:row[\"offset\"])\n    pieces, inverse, cursor, delta = [], [], 0, 0\n    for row in steps:\n        offset = row[\"offset\"]\n        before,after = row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        need(type(offset) is int and offset >= cursor\n             and raw_map[offset:offset+len(before)] == before,\n             \"Complete named encoding splice preimage\")\n        pieces.extend((raw_map[cursor:offset],after))\n        inverse.append({\"offset\":offset+delta,\"before\":row[\"after\"],\"after\":row[\"before\"]})\n        cursor=offset+len(before);delta+=len(after)-len(before)\n    final = b\"\".join(pieces+[raw_map[cursor:]])\n    need(len(final) <= S.PHYSICAL_LIMIT, \"Unchanged physical manifest cap\")\n    def expected_events():\n        for event in B.events(middle):\n            if event[:2] == (\"end\",\"moves\"):\n                need(event[2] == count, \"Literal maintained writer did not append moves\")\n                yield (\"row\",\"moves\",count,move)\n                yield (\"end\",\"moves\",count+1)\n            else:\n                yield B.decoded(event)\n    missing = object()\n    compared = 0\n    for wanted,actual in itertools.zip_longest(expected_events(),\n                                              (B.decoded(e) for e in B.events(final)),\n                                              fillvalue=missing):\n        need(wanted == actual, \"Complete decoded first-encoding map comparison\")\n        compared += 1\n    need(replay(final,inverse,L) == raw_map, \"Whole original map inverse after named move append\")\n    evidence = copy.deepcopy(previous)\n    evidence.update(map_after=L.ident(final),forward=steps,inverse=inverse,\n                    applied_operations=previous[\"applied_operations\"]+1,\n                    decoded_events_compared=compared)\n    evidence[\"source_catalog_move_append\"] = {\n        \"selection\":copy.deepcopy(S.TRANSITION),\"move_row\":L.ident(L.render_row(move)),\n        \"unchanged_writer_after\":L.ident(middle),\n        \"unchanged_writer_evidence\":L.ident(L.enc(previous)),\n        \"whole_named_move_and_map_inverse\":True}\n    return final,evidence\n\n\n"
+  },
+  "selected_methods": [
+    {
+      "name": "test_first_source_encoding_preserves_original_map_and_payload",
+      "identity": {
+        "bytes": 1685,
+        "sha256": "0418dc612b4a2ca6dbc054a67b3cbedaa92c55c589bb76f4876c0f130f1a35c4",
+        "git_blob": "c999bdaf0f4a0452370a2110da5f059e0877b8db"
+      },
+      "complete_utf8": "    def test_first_source_encoding_preserves_original_map_and_payload(self):\n        self.prepare_first_source_encoding()\n        state=accounting.capture_catalog(self.repo,self.directory/\"first-source\",self.base)\n        original_map=state[\"map\"]\n        rendered=self.rendered(len(original_map))\n        def render(command,**kwargs):\n            for name,body in rendered.items():\n                self.put(name,body)\n            (self.repo/accounting.S.LEGACY_PATH).unlink()\n            return subprocess.CompletedProcess(command,0)\n        self.process.side_effect=render\n        accounting.run_catalog(state,[sys.executable,\"-B\",\"tools/research_catalog.py\",\"--write\"],\n                               self.directory/\"first-source.log\",timeout=1500)\n        accounting.account_catalog(state)\n        final=(self.repo/accounting.MAP).read_bytes()\n        document=json.loads(final)\n        move=next(row for row in document[\"moves\"] if row[\"old_path\"]==accounting.S.LEGACY_PATH)\n        self.assertEqual(move[\"new_path\"],accounting.S.SOURCE_PATH)\n        self.assertEqual(move[\"catalog_source_encoding\"],accounting.S.TRANSITION)\n        self.assertFalse((self.repo/accounting.S.LEGACY_PATH).exists())\n        self.assertEqual(self.reader().read_before(accounting.S.LEGACY_PATH),\n                         self.originals[accounting.S.LEGACY_PATH])\n        evidence=json.loads((state[\"out\"]/\"map-splices-and-inverse.json\").read_bytes())\n        self.assertTrue(evidence[\"source_catalog_move_append\"][\"whole_named_move_and_map_inverse\"])\n        self.assertEqual(accounting.replay(final,evidence[\"inverse\"],accounting.L),original_map)\n        self.assertEqual(self.process.call_count,1)\n\n"
+    },
+    {
+      "name": "test_first_source_encoding_refuses_changed_preimage_or_occupied_destination",
+      "identity": {
+        "bytes": 671,
+        "sha256": "5cea98b6ec7fb75f99d6956f2c8a938223bd58bd841fc0e1de2692bf29c8951a",
+        "git_blob": "dd3045a52c3a4320d61798d1ed38acfce23703cb"
+      },
+      "complete_utf8": "    def test_first_source_encoding_refuses_changed_preimage_or_occupied_destination(self):\n        self.prepare_first_source_encoding()\n        old,new=accounting.S.LEGACY_PATH,accounting.S.SOURCE_PATH\n        self.put(old,b\"wrong original source\")\n        self.seal_index()\n        with self.assertRaises(ValueError):\n            accounting.capture_catalog(self.repo,self.directory/\"wrong-first-source\",self.base)\n        self.put(old,self.originals[old]);self.seal_index()\n        self.put(new,self.source_gzip(b\"occupied\"))\n        with self.assertRaises(ValueError):\n            accounting.capture_catalog(self.repo,self.directory/\"occupied-first-source\",self.base)\n\n"
+    },
+    {
+      "name": "test_first_source_append_does_not_broaden_the_literal_writer",
+      "identity": {
+        "bytes": 899,
+        "sha256": "ea96dd406d12d217b2256a3d645191463f73fb08c541f442a037b55d6106aa4c",
+        "git_blob": "adcb14190793b9a7f47daf80164e30c18896070b"
+      },
+      "complete_utf8": "    def test_first_source_append_does_not_broaden_the_literal_writer(self):\n        self.prepare_first_source_encoding()\n        state=accounting.capture_catalog(self.repo,self.directory/\"first-source-composition\",self.base)\n        result=accounting.compose(state,self.rendered(len(state[\"map\"])))\n        reader=accounting.OverlayFiles(accounting.L,result[\"files\"])\n        with self.assertRaisesRegex(ValueError,\"Selected replacement record absent\"):\n            accounting.B.update(state[\"map\"],result[\"overlay\"],state[\"out\"],reader)\n        decoded=json.loads(result[\"map\"])\n        original=json.loads(state[\"map\"])\n        self.assertEqual(decoded[\"moves\"][:-1],original[\"moves\"])\n        self.assertEqual(decoded[\"new_files\"],original[\"new_files\"])\n        self.assertEqual(accounting.replay(result[\"map\"],result[\"evidence\"][\"inverse\"],accounting.L),\n                         state[\"map\"])\n\n"
+    },
+    {
+      "name": "test_named_first_source_append_refuses_other_source_or_extra_move",
+      "identity": {
+        "bytes": 1004,
+        "sha256": "352f398269f69194748a237a23a7c70e39187ef644925e254c480519e6b31542",
+        "git_blob": "4772d3ea8e97e4fff22181c3d05b4fe3d653cc87"
+      },
+      "complete_utf8": "    def test_named_first_source_append_refuses_other_source_or_extra_move(self):\n        self.prepare_first_source_encoding()\n        state=accounting.capture_catalog(self.repo,self.directory/\"first-source-refusal\",self.base)\n        result=accounting.compose(state,self.rendered(len(state[\"map\"])))\n        for fault in (\"source\",\"duplicate\"):\n            overlay=copy.deepcopy(result[\"overlay\"])\n            operation=next(row for row in overlay[\"operations\"]\n                           if row[\"operation\"]==\"append\" and row[\"collection\"]==\"moves\")\n            if fault==\"source\":\n                operation[\"selector\"]={\"old_path\":\"docs/unselected.json\"}\n            else:\n                overlay[\"operations\"].append(copy.deepcopy(operation))\n            with self.subTest(fault=fault),self.assertRaises(ValueError):\n                accounting.update_catalog_map(state[\"map\"],overlay,state[\"out\"],\n                                              accounting.OverlayFiles(accounting.L,result[\"files\"]))\n\n\n"
+    }
+  ],
+  "findings": [
+    "The ordinary path delegates to literal B.update. The exceptional path requires exactly one append to moves, the exact original-path selector, the complete closed move-field set and typed S.TRANSITION.",
+    "The original owner identity, byte count, modes, live/immutable policy and literal reason are fixed. New physical byte count is a strict integer within the unchanged gzip/file ceiling, with exact-form Git/SHA256 identities.",
+    "The prior moves domain is scanned for both conflicting source and destination owners. The ordinary overlay omits only the selected move append and is processed by the unchanged writer.",
+    "The named append is combined with the writer's exact forward splices at original byte offsets; every preimage slice is checked. The result is checked against every decoded ordinary-writer event plus exactly the appended move, and the full byte inverse restores raw_map.",
+    "The four selected test methods cover actual first-encoding ownership/restoration and whole map inverse; changed preimage/occupied destination refusals; continued refusal by the original writer; and rejection of a different source selector or a second move append."
+  ],
+  "qualifications": [
+    "No Python or gzip execution occurred. These four source-defined cases still require actual execution.",
+    "This is a source-level review of the named function and four selected methods, not a repeated whole-module review or a new consumer/runtime acceptance.",
+    "The 96MiB final physical map check remains literal; original JSON bytes and previous failed draft remain retained by the author."
+  ],
+  "concrete_defect_found": null,
+  "executed_cases": 0,
+  "original_endpoint_requests": 0,
+  "ref_updates": []
+}

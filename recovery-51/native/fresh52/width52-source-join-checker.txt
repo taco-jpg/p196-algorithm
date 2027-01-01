@@ -1,0 +1,47 @@
+return function(H,T,inputRaw){
+const I=JSON.parse(inputRaw),checks=[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+function ok(name,value){checks.push({name,pass:!!value});if(!value)throw Error("CURRENT_52_SOURCE_JOIN:"+name);}
+const P={};for(const[sha,r]of Object.entries(I.providers)){ok("whole provider:"+sha,pin(H.pin(r.complete_provider_utf8),r.identity));const p=JSON.parse(r.complete_provider_utf8);ok("parsed literal:"+sha,same(p,r.parsed));ok("native complete tree:"+sha,p.sha===sha&&p.truncated===false&&T(H,p.tree).sha===sha);P[sha]=p;}
+const snapshots=[
+["6545bea5706f32225661da93caa4b82feffca26d","12ce4494a69431bad71130bae1f247cc29a03333","ab7c48718cdbd80427dcf9e2b78bfbb04e3aba63"],
+["dd8dbfe9967aa7b6c060c7c77903024377fa54bc","8323eaced1d246d935ca047089e21a19b01f2eca","7f0e508bda0238332012da699e39e904f907c354"],
+["1f8c71a9dc558e31c39bc87ef56e046a7029ca4c","e89f14f286b3dcb87b3902600c6b7c49fcd15ac8","c837557561adbfd09e1a961f32c78151c87203af"]];
+function at(tree,name){const rows=P[tree].tree.filter(e=>e.path===name);ok("unique native entry:"+tree+"/"+name,rows.length===1);return rows[0];}
+for(const[c,t,l]of snapshots){const r=I.commits[c];ok("whole native commit:"+c,pin(H.pin(r.complete_provider_utf8),r.identity));const p=JSON.parse(r.complete_provider_utf8);ok("commit snapshot:"+c,p.sha===c&&p.tree.sha===t&&same(p,r.parsed));ok("commit Lean:"+c,at(t,"lean").sha===l);}
+ok("exact physical target",I.target.commit===snapshots[2][0]&&I.target.tree===snapshots[2][1]&&I.target.active_Lean===snapshots[2][2]);
+for(const role of ["selection","execution","native_report"])ok("whole selected evidence:"+role,pin(H.pin(I[role].body),I[role].identity));
+const S=JSON.parse(I.selection.body),E=JSON.parse(I.execution.body),N=JSON.parse(I.native_report.body);
+ok("exact actual successful execution",I.execution.identity.git_blob==="3bafd4a6aad4ee352e2057e3dd3965345267faeb"&&E.status==="PASSED_NEW_CANONICAL_33_AND_DEPENDENCY_19_ONLY");
+ok("exact selected source",I.selection.identity.git_blob==="85fd10f07cf42dabf9f0d9ddbe074051dba3dfcb"&&pin(I.selection.identity,E.selection));
+ok("exact native report",I.native_report.identity.git_blob==="802317823a5be5429bdb4aa4251a3bf1168706cf"&&pin(I.native_report.identity,E.native_verifier));
+ok("run/head identity",E.provider.GITHUB_RUN_ID==="53071552332"&&E.provider.GITHUB_RUN_ATTEMPT==="1"&&E.provider.GITHUB_SHA==="726a604bcfe10fa3f1b347e4e8764fed91594ea5");
+ok("executed isolated snapshot",E.snapshot.commit===snapshots[1][0]&&E.snapshot.tree===snapshots[1][1]&&E.snapshot.lean_tree===snapshots[1][2]);
+function diff(before,after){const queue=[{path:"lean/P196",before,after}],operations=[],literal=[],directories=[];while(queue.length){const q=queue.shift();directories.push(q);const a=Object.fromEntries((q.before?P[q.before].tree:[]).map(e=>[e.path,e])),b=Object.fromEntries((q.after?P[q.after].tree:[]).map(e=>[e.path,e]));for(const name of [...new Set([...Object.keys(a),...Object.keys(b)])].sort()){const x=a[name]||null,y=b[name]||null,path=q.path+"/"+name;if(x&&y&&x.type===y.type&&x.mode===y.mode&&x.sha===y.sha){ok("literal size:"+path,x.size===y.size);literal.push({path,mode:x.mode,type:x.type,sha:x.sha});continue;}if(x?.type==="tree"||y?.type==="tree"){ok("no type replacement:"+path,(!x||x.type==="tree")&&(!y||y.type==="tree"));queue.push({path,before:x?.sha||null,after:y?.sha||null});continue;}ok("ordinary changed source:"+path,(!x||x.type==="blob"&&x.mode==="100644")&&(!y||y.type==="blob"&&y.mode==="100644"));operations.push({operation:!x?"A":!y?"D":"M",path,before:x,after:y});}}return{operations,literal,directories};}
+const old=diff(at(snapshots[0][2],"P196").sha,at(snapshots[2][2],"P196").sha),fresh=diff(at(snapshots[1][2],"P196").sha,at(snapshots[2][2],"P196").sha);
+for(const[name,value]of [["old7492_current",old],["fresh52_current",fresh]]){const r=I.scopes[name];ok("complete native difference:"+name,r.queue.length===0&&same(value.operations,r.operations)&&same(value.literal,r.literal)&&same(value.directories,r.directories));}
+ok("all old7492 sources preserved; exactly33 new source identities",old.operations.length===33&&old.operations.every(e=>e.operation==="A"&&e.path.endsWith(".lean")));
+ok("only the three already-selected old source repairs distinguish fresh52 from physical current",fresh.operations.length===3&&fresh.operations.every(e=>e.operation==="M")&&same(fresh.operations.map(e=>e.path).sort(),["lean/P196/DigitCarry/FiniteProducts/MarkerCounts/NumericMarkerCount.lean","lean/P196/Nondecimal/GeneralBase/IntrinsicCarries/IntrinsicCarry.lean","lean/P196/Periodic/Bulk/BulkArithmetic/Scalar.lean"].sort()));
+const rows=[...S.new_sources,...S.current_dependencies],modules=new Map(rows.map(r=>[r.module,r])),paths=new Set(rows.map(r=>r.path));
+ok("closed52 selected domain",S.new_sources.length===33&&S.current_dependencies.length===19&&modules.size===52&&paths.size===52);
+for(const r of S.new_sources){const op=old.operations.find(e=>e.path===r.path);ok("exact added canonical source:"+r.module,!!op&&op.after.sha===r.source.git_blob&&op.after.size===r.source.bytes);}
+for(const r of rows){ok("whole executed source SHA:"+r.module,N.source_modules_sha256[r.module]===r.source.sha256);ok("current source unchanged from executed52:"+r.module,!fresh.operations.some(e=>e.path===r.path));ok("canonical module/path:"+r.module,r.path==="lean/"+r.module.replaceAll(".","/")+".lean");for(const dep of r.imports.filter(d=>d==="P196"||d.startsWith("P196.")))ok("complete internal import closure:"+r.module+"<-"+dep,modules.has(dep));}
+ok("current native source domain7525",Object.keys(N.source_modules_sha256).length===7525);
+ok("source schedule covers52 uniquely",S.topological_order.length===52&&new Set(S.topological_order).size===52&&same([...modules.keys()].sort(),[...S.topological_order].sort()));
+for(const r of rows)for(const dep of r.imports.filter(d=>d==="P196"||d.startsWith("P196.")))ok("dependency-first source order:"+r.module+"<-"+dep,S.topological_order.indexOf(dep)<S.topological_order.indexOf(r.module));
+const currentRoot=P[snapshots[2][1]],currentLean=P[snapshots[2][2]],freshLean=P[snapshots[1][2]];
+for(const name of ["README.md","lake-manifest.json","lakefile.toml","lean-toolchain","registry.d","registry.json"])ok("complete current native support literal:"+name,same(currentLean.tree.find(e=>e.path===name),freshLean.tree.find(e=>e.path===name)));
+const toolsSha=at(snapshots[2][1],"tools").sha;
+for(const[path,identity]of Object.entries(S.fixed_native_inputs)){let row;if(path.startsWith("tools/"))row=at(toolsSha,path.slice(6));else if(path.startsWith("lean/"))row=at(snapshots[2][2],path.slice(5));else row=at(snapshots[2][1],path);ok("complete exact native source input:"+path,row.type==="blob"&&row.mode==="100644"&&row.sha===identity.git_blob&&row.size===identity.bytes);}
+const attributes=at(snapshots[2][1],".gitattributes");ok("literal checkout attributes",attributes.sha===S.gitattributes.git_blob&&attributes.size===S.gitattributes.bytes);
+ok("fresh52 successful object domain",same([...modules.keys()].sort(),Object.keys(E.objects).sort())&&E.native_calls.fresh_compiled===52&&E.native_calls.fresh_official_replays===52&&E.native_calls.inherited_replay_credit===0);
+ok("all84 successful phases",E.phases.length===84&&E.phases.every(p=>p.status==="PASSED"));
+ok("19 exact dependency replay phases",E.phases.filter(p=>/^dependency-replay-\d\d$/.test(p.name)).length===19);
+ok("33 public query phases",E.phases.filter(p=>/^public-types-\d\d$/.test(p.name)).length===33);
+ok("native audit status",N.status==="passed"&&N.errors.length===0&&["build","kernel_replay","axioms","rules"].every(k=>N.phases[k].status==="passed"));
+ok("exact33 official ledger domain",same(S.new_sources.map(r=>r.module).sort(),Object.keys(N.phases.kernel_replay.accepted_module_keys).sort())&&N.phases.kernel_replay.accepted_unchanged_count===0);
+for(const r of S.new_sources)ok("same exact33 fresh object replay key:"+r.module,N.phases.kernel_replay.accepted_module_keys[r.module]===E.objects[r.module].replay_key);
+ok("266 public declarations and axiom entries",S.new_sources.reduce((n,r)=>n+r.public_declarations.length,0)===266&&N.phases.axioms.endpoint_entries_checked===266);
+ok("literal allowed axioms",same(N.allowed_axioms,["Classical.choice","Quot.sound","propext"]));
+ok("no full current native credit",E.full_current_native_acceptance===false&&E.old7492_evidence_join===null);
+return{schema:"p196.organization.current-canonical52-source-join-result.v1",status:"PASS_LITERAL_CURRENT52_SOURCE_JOIN_FULL7492_PENDING",input:H.pin(inputRaw),conditions:checks.length,checks,target:I.target,exact_old7492_source_basis:snapshots[0][0],exact_fresh52_execution_basis:snapshots[1][0],current_modules:7525,new_modules:33,dependencies:19,unchanged_old7492_sources:true,complete_native_difference:{old7492_current:{A:33,M:0,D:0},fresh52_current:{A:0,M:3,D:0,all_changes_outside52_closure:true}},complete_providers:Object.keys(P).length,exact_commit_providers:3,current_registry_and_native_inputs_match_fresh52:true,Root_native_acceptance:false,old7492_native_acceptance:null,original_binary_artifact_acquisition:false,qualification:"This is a complete native Git source-identity and import-closure join for the already successful isolated52 evidence. It grants no old7492 compilation or replay result, no original artifact custody, no composed final verification ledger, and no main-publication approval. These remain separate gates."};
+};

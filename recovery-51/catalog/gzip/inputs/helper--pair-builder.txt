@@ -1,0 +1,22 @@
+return function exactLinePair(H, before, after, labels) {
+"use strict";
+const a=before.match(/[^\n]*\n|[^\n]+$/g)||[],b=after.match(/[^\n]*\n|[^\n]+$/g)||[];
+if(a.length*b.length>6000000)throw Error("bounded pair matrix");
+const rows=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)rows[i][j]=a[i]===b[j]?rows[i+1][j+1]+1:Math.max(rows[i+1][j],rows[i][j+1]);
+let i=0,j=0,bo=0,ao=0,current=null;const spans=[];
+function flush(){if(current){spans.push(current);current=null;}}
+while(i<a.length||j<b.length){
+ if(i<a.length&&j<b.length&&a[i]===b[j]){flush();bo+=a[i++].length;ao+=b[j++].length;}
+ else {
+  if(!current)current={before_offset_utf16:bo,after_offset_utf16:ao,before:"",after:""};
+  if(i<a.length&&(j===b.length||rows[i+1][j]>=rows[i][j+1])){current.before+=a[i];bo+=a[i++].length;}
+  else{current.after+=b[j];ao+=b[j++].length;}
+ }
+}
+flush();
+let forward=before,inverse=after;
+for(let k=spans.length-1;k>=0;k--){const s=spans[k];if(forward.slice(s.before_offset_utf16,s.before_offset_utf16+s.before.length)!==s.before)throw Error("forward slice");forward=forward.slice(0,s.before_offset_utf16)+s.after+forward.slice(s.before_offset_utf16+s.before.length);if(inverse.slice(s.after_offset_utf16,s.after_offset_utf16+s.after.length)!==s.after)throw Error("inverse slice");inverse=inverse.slice(0,s.after_offset_utf16)+s.before+inverse.slice(s.after_offset_utf16+s.after.length);}
+if(forward!==after||inverse!==before)throw Error("whole inverse");
+return {schema:"p196.exact-whole-source-pair.v1",...labels,before:H.pin(before),after:H.pin(after),spans,whole_forward:true,whole_inverse:true};
+};

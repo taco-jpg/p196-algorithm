@@ -1,0 +1,197 @@
+"""Run exact118 origin-profile fixtures outside the selected repository."""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import unittest
+
+EXPECTED_MAP_PIN = {"bytes":12472,"sha256":"c2447d4196d4b66dfbd463f2a313fd1a0487f546c5c7c712f8c7aefd7bc20385","git_blob":"2a4dd4631a0efad50d231e09e1036b44eae71839"}
+EXPECTED_IDS = ["test_public_manifest_rebinding.CompactSelectedRowTests.test79_compact_row_keeps_exact_values_types_and_streaming_envelope","test_public_manifest_rebinding.CompactSelectedRowTests.test80_actual_derive_compacts_selected_rows_and_preserves_untouched_bytes","test_public_manifest_rebinding.CompactSelectedRowTests.test81_second_exact_splice_reads_compact_preimage_and_restores_both_maps","test_public_manifest_rebinding.CompactSelectedRowTests.test82_ten_real_core_family_inverses_survive_three_complete_sweeps","test_public_manifest_rebinding.CompactSelectedRowTests.test83_diagnostic_after_rows_hash_the_actual_emitted_compact_bytes","test_public_manifest_rebinding.CompactSelectedRowTests.test84_a_third_parse_equivalent_row_format_is_refused_at_both_boundaries","test_public_manifest_rebinding.CompactSelectedRowTests.test85_duplicate_object_key_cannot_pass_an_exact_compact_preimage","test_public_manifest_rebinding.CompactSelectedRowTests.test86_no_semantic_operation_does_not_reformat_any_existing_row","test_public_manifest_rebinding.CompactSelectedRowTests.test87_same_output_cap_accepts_exact_boundary_and_refuses_one_byte_less","test_public_manifest_rebinding.CompactSelectedRowTests.test88_corrupted_compact_inverse_preimage_still_refuses","test_public_manifest_rebinding.CompactSelectedRowTests.test89_unselected_noncanonical_interior_remains_literal","test_public_manifest_rebinding.CompactSelectedRowTests.test90_compact_row_does_not_relax_exact_diagnostic_identity","test_public_manifest_rebinding.EvidenceTransportTests.test45_small_json_retains_the_exact_existing_file_format","test_public_manifest_rebinding.EvidenceTransportTests.test46_large_unicode_proof_has_an_exact_complete_part_inverse","test_public_manifest_rebinding.EvidenceTransportTests.test47_corrupted_written_part_is_refused_before_index_publication","test_public_manifest_rebinding.EvidenceTransportTests.test48_index_and_parts_share_the_unchanged_total_evidence_budget","test_public_manifest_rebinding.EvidenceTransportTests.test49_unsafe_proof_destination_is_refused_without_writes","test_public_manifest_rebinding.EvidenceTransportTests.test50_existing_evidence_is_never_overwritten","test_public_manifest_rebinding.EvidenceTransportTests.test51_exact_file_bound_and_first_oversize_byte_preserve_both_proofs","test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test75_cli_loads_extension_modified_original_addition_outside_fourteen","test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test76_cli_refuses_wrong_local_prior_bytes_before_map_installation","test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test77_cli_does_not_substitute_current_bytes_for_a_missing_prior_object","test_public_manifest_rebinding.ExtensionPriorAdditionCliTests.test78_cli_requires_the_exact_extension_before_requesting_a_later_prior","test_public_manifest_rebinding.LiteralRelocationTests.test52_unowned_literal_relocation_preserves_complete_inverse","test_public_manifest_rebinding.LiteralRelocationTests.test53_added_then_relocated_body_is_accounted_once","test_public_manifest_rebinding.LiteralRelocationTests.test54_relocation_cannot_smuggle_changed_content","test_public_manifest_rebinding.LiteralRelocationTests.test55_relocation_cannot_change_executable_mode","test_public_manifest_rebinding.LiteralRelocationTests.test56_relocation_requires_the_exact_existing_source","test_public_manifest_rebinding.LiteralRelocationTests.test57_relocation_cannot_overwrite_any_destination","test_public_manifest_rebinding.LiteralRelocationTests.test58_unsafe_self_map_and_duplicate_destinations_are_refused","test_public_manifest_rebinding.LiteralRelocationTests.test59_original_owner_cannot_be_implicitly_relocated","test_public_manifest_rebinding.LiteralRelocationTests.test60_existing_declared_addition_cannot_be_implicitly_relocated","test_public_manifest_rebinding.LiteralRelocationTests.test61_authoritative_map_contains_the_exact_prior_location","test_public_manifest_rebinding.LiteralRelocationTests.test62_chained_literal_relocations_preserve_all_old_locations","test_public_manifest_rebinding.OptionalOriginBindingTests.test100_literal_context_consumer_still_rejects_unbound_or_changed_payloads","test_public_manifest_rebinding.OptionalOriginBindingTests.test101_explicit_twenty_four_reach_real_derivation_and_frozen_reader","test_public_manifest_rebinding.OptionalOriginBindingTests.test102_exact24_profile_does_not_replace_default_twenty_bound","test_public_manifest_rebinding.OptionalOriginBindingTests.test103_exact24_profile_requires_strict_shape_count_and_pin_types","test_public_manifest_rebinding.OptionalOriginBindingTests.test104_exact24_binds_all_request_values_and_list_order","test_public_manifest_rebinding.OptionalOriginBindingTests.test105_new_four_cannot_take_any_existing_baseline_or_addition_owner","test_public_manifest_rebinding.OptionalOriginBindingTests.test106_new_four_still_require_complete_typed_current_payloads","test_public_manifest_rebinding.OptionalOriginBindingTests.test107_exact24_cannot_duplicate_a_destination_or_original_source_owner","test_public_manifest_rebinding.OptionalOriginBindingTests.test108_twenty_four_metadata_retains_exact_map_cap_and_whole_inverse","test_public_manifest_rebinding.OptionalOriginBindingTests.test109_explicit_fifty_four_reach_real_derivation_and_literal_frozen_reader","test_public_manifest_rebinding.OptionalOriginBindingTests.test110_exact54_neither_replaces_default20_nor_expands_exact24","test_public_manifest_rebinding.OptionalOriginBindingTests.test111_exact54_profile_requires_strict_schema_count_and_complete_pin","test_public_manifest_rebinding.OptionalOriginBindingTests.test112_exact54_binds_last_request_values_and_list_order_but_not_dict_order","test_public_manifest_rebinding.OptionalOriginBindingTests.test113_new_thirty_contexts_cannot_take_existing_baseline_or_addition_owners","test_public_manifest_rebinding.OptionalOriginBindingTests.test114_new_guard_and_ffba_requests_still_require_typed_whole_current_payloads","test_public_manifest_rebinding.OptionalOriginBindingTests.test115_exact54_refuses_duplicate_destinations_sources_and_already_owned_contexts","test_public_manifest_rebinding.OptionalOriginBindingTests.test116_exact54_cannot_promote_history_or_accept_extra_authority_fields","test_public_manifest_rebinding.OptionalOriginBindingTests.test117_fifty_four_retains_exact96MiB_boundary_and_complete_inverse","test_public_manifest_rebinding.OptionalOriginBindingTests.test118_absent_default20_and_exact24_outputs_match_the_whole_prior_core","test_public_manifest_rebinding.OptionalOriginBindingTests.test91_exact_twenty_origins_reach_the_literal_frozen_context_consumer","test_public_manifest_rebinding.OptionalOriginBindingTests.test92_absent_optional_context_is_byte_identical_to_the_exact_predecessor","test_public_manifest_rebinding.OptionalOriginBindingTests.test93_existing_baseline_or_addition_owner_cannot_be_reassigned","test_public_manifest_rebinding.OptionalOriginBindingTests.test94_wrong_current_type_mode_blob_size_or_sha_is_refused","test_public_manifest_rebinding.OptionalOriginBindingTests.test95_wrong_whole_current_payload_fails_before_any_map_result","test_public_manifest_rebinding.OptionalOriginBindingTests.test96_malformed_or_reassigned_original_context_is_refused","test_public_manifest_rebinding.OptionalOriginBindingTests.test97_duplicate_destinations_sources_and_the_twenty_one_bound_refuse","test_public_manifest_rebinding.OptionalOriginBindingTests.test98_an_original_source_owned_by_an_old_row_is_never_reassigned","test_public_manifest_rebinding.OptionalOriginBindingTests.test99_exact_field_splice_preserves_unselected_values_and_refuses_typed_conflicts","test_public_manifest_rebinding.PublicManifestCases.test01_exact_initial_accounting","test_public_manifest_rebinding.PublicManifestCases.test02_unchanged_public_validator_restores_every_original","test_public_manifest_rebinding.PublicManifestCases.test03_complete_map_inverse","test_public_manifest_rebinding.PublicManifestCases.test04_historical_headers_are_literal","test_public_manifest_rebinding.PublicManifestCases.test05_wrong_map_identity_refused","test_public_manifest_rebinding.PublicManifestCases.test06_wrong_baseline_blob_refused","test_public_manifest_rebinding.PublicManifestCases.test07_executable_mode_change_refused","test_public_manifest_rebinding.PublicManifestCases.test08_corrupt_existing_hunk_refused","test_public_manifest_rebinding.PublicManifestCases.test09_removed_existing_hunk_refused","test_public_manifest_rebinding.PublicManifestCases.test10_unselected_current_change_refused","test_public_manifest_rebinding.PublicManifestCases.test11_wrong_diagnostic_row_identity_refused","test_public_manifest_rebinding.PublicManifestCases.test12_wrong_actual_diagnostic_tuple_refused","test_public_manifest_rebinding.PublicManifestCases.test13_unsafe_path_refused","test_public_manifest_rebinding.PublicManifestCases.test14_missing_original_owner_refused","test_public_manifest_rebinding.PublicManifestCases.test15_wrong_prior_addition_payload_refused","test_public_manifest_rebinding.PublicManifestCases.test16_explicit_additive_extension","test_public_manifest_rebinding.PublicManifestCases.test17_explicit_metadata_extension","test_public_manifest_rebinding.PublicManifestCases.test18_undeclared_extension_refused","test_public_manifest_rebinding.PublicManifestCases.test19_extension_deletion_refused","test_public_manifest_rebinding.PublicManifestCases.test20_duplicate_extension_path_refused","test_public_manifest_rebinding.PublicManifestCases.test21_wrong_extension_preimage_refused","test_public_manifest_rebinding.PublicManifestCases.test22_unchanged_production_cap_and_bounded_refusal_model","test_public_manifest_rebinding.PublicManifestCases.test23_duplicate_diagnostic_selector_refused","test_public_manifest_rebinding.PublicManifestCases.test24_existing_addition_mode_change_refused","test_public_manifest_rebinding.PublicManifestCases.test25_changed_target_without_complete_extension_refused","test_public_manifest_rebinding.PublicManifestCases.test26_unchanged_relocated_payload_is_not_rewritten","test_public_manifest_rebinding.PublicManifestCases.test27_corrupt_complete_undeclared_census_refused","test_public_manifest_rebinding.PublicManifestCases.test28_wrong_relocation_destination_refused","test_public_manifest_rebinding.PublicManifestCases.test29_reference_family_exact_three_outputs","test_public_manifest_rebinding.PublicManifestCases.test30_generated_family_extra_output_refused","test_public_manifest_rebinding.PublicManifestCases.test31_generated_family_missing_output_refused","test_public_manifest_rebinding.PublicManifestCases.test32_unchanged_generated_family_keeps_map_exact","test_public_manifest_rebinding.PublicManifestCases.test33_checkpoint_family_exact_two_outputs","test_public_manifest_rebinding.PublicManifestCases.test34_catalog_exact_map_size_fixed_point","test_public_manifest_rebinding.PublicManifestCases.test35_catalog_correction_preserves_other_thirteen_outputs","test_public_manifest_rebinding.PublicManifestCases.test36_catalog_preserves_complete_map_inverse","test_public_manifest_rebinding.PublicManifestCases.test37_changed_csv_classification_refused","test_public_manifest_rebinding.PublicManifestCases.test38_changed_csv_hash_exclusion_refused","test_public_manifest_rebinding.PublicManifestCases.test39_whole_binary_generated_inverse_is_explicit","test_public_manifest_rebinding.PublicManifestCases.test40_no_commands_in_generated_binder","test_public_manifest_rebinding.PublicManifestCases.test41_metadata_only_baseline_size_is_repaired","test_public_manifest_rebinding.PublicManifestCases.test42_metadata_only_baseline_sha_is_repaired","test_public_manifest_rebinding.PublicManifestCases.test43_metadata_only_addition_is_repaired","test_public_manifest_rebinding.PublicManifestCases.test44_every_selected_row_has_exact_after_payload_closure","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test63_explicit_baseline_move_keeps_original_bytes_and_ownership","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test64_existing_move_edit_and_authorship_survive_a_reviewed_move","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test65_chained_baseline_moves_require_both_exact_approvals","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test66_three_baseline_and_eighty_one_new_paths_accounted_exactly","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test67_changed_reviewed_selector_or_tuple_cannot_authorize_a_move","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test68_an_unowned_source_cannot_acquire_baseline_ownership","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test69_existing_addition_still_cannot_use_baseline_authorization","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test70_duplicate_and_unused_authorizations_are_rejected","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test71_reviewed_relocation_does_not_bypass_tuple_or_complete_tree_checks","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test72_existing_history_is_preserved_and_must_end_at_the_source","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test73_later_explicit_edit_preserves_original_baseline_and_move_tuple","test_public_manifest_rebinding.ReviewedBaselineRelocationTests.test74_reviewed_tuple_byte_sizes_require_integers_without_boolean_or_float_coercion"]
+MAX_INPUT = 1048576
+MAX_REPORT = 4194304
+
+def need(ok, code):
+    if not ok:
+        raise ValueError(code)
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+
+def read_exact(root, relative, expected, maximum=MAX_INPUT):
+    parts = Path(relative).parts
+    need(parts and not Path(relative).is_absolute()
+         and all(part not in ("", ".", "..") for part in parts), "SAFE_SELECTED_PATH")
+    current = root
+    need(stat.S_ISDIR(current.lstat().st_mode), "REGULAR_SELECTED_ROOT")
+    for part in parts[:-1]:
+        current = current / part
+        need(stat.S_ISDIR(current.lstat().st_mode), "REGULAR_SELECTED_PARENT")
+    path = root / relative
+    before = path.lstat()
+    need(type(expected["bytes"]) is int and 0 <= expected["bytes"] <= maximum
+         and stat.S_ISREG(before.st_mode) and before.st_size == expected["bytes"],
+         "EXACT_REGULAR_INPUT_SIZE:" + relative)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        need((opened.st_dev, opened.st_ino, opened.st_mode, opened.st_size)
+             == (before.st_dev, before.st_ino, before.st_mode, before.st_size), "OPENED_INPUT_IDENTITY")
+        raw = stream.read(expected["bytes"] + 1)
+        after = os.fstat(stream.fileno())
+    closed = path.lstat()
+    stable = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_size,
+                            value.st_mtime_ns, value.st_ctime_ns)
+    need(stable(before) == stable(opened) == stable(after) == stable(closed),
+         "STABLE_COMPLETE_SELECTED_INPUT")
+    need(pin(raw) == expected, "EXACT_SELECTED_INPUT_IDENTITY:" + relative)
+    return raw
+
+def write_report(path, value):
+    raw = encoded(value)
+    need(len(raw) <= MAX_REPORT, "BOUNDED_COMPLETE_CASE_REPORT")
+    with path.open("xb") as stream:
+        need(stream.write(raw) == len(raw), "COMPLETE_CASE_REPORT_WRITE")
+        stream.flush()
+        os.fsync(stream.fileno())
+    read_exact(path.parent, path.name, pin(raw), MAX_REPORT)
+    return pin(raw)
+
+def module_at(name, path):
+    need(name not in sys.modules, "NEW_OWNED_MODULE_NAME")
+    spec = importlib.util.spec_from_file_location(name, path)
+    need(spec is not None and spec.loader is not None, "EXACT_MODULE_LOADER")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+def invoke_main(module, arguments):
+    prior = sys.argv
+    try:
+        sys.argv = [str(module.__file__)] + arguments
+        status = module.main()
+        need(type(status) is int and status == 0, "LITERAL_FIXTURE_CONTROL_SUCCESS")
+    finally:
+        sys.argv = prior
+
+def flatten(suite):
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from flatten(item)
+        else:
+            yield item
+
+class RecordedResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.started_ids = []
+        self.passed_ids = []
+    def startTest(self, test):
+        self.started_ids.append(test.id())
+        super().startTest(test)
+    def addSuccess(self, test):
+        self.passed_ids.append(test.id())
+        super().addSuccess(test)
+
+need(len(sys.argv) == 3, "EXACT_ORIGIN118_ARGUMENTS")
+output = Path(sys.argv[1]).resolve(strict=True)
+controls = Path(sys.argv[2]).resolve(strict=True)
+repo = Path.cwd().resolve(strict=True)
+need(output.is_dir() and not output.is_relative_to(repo)
+     and controls.name == "public-p196-maintenance" and controls.parent.name == ".github",
+     "EXTERNAL_EVIDENCE_AND_FIXED_CONTROLS")
+fixture_controls = controls.parent / "public-p196-unittests/origin54"
+map_raw = read_exact(fixture_controls, "test-map.json", EXPECTED_MAP_PIN)
+selected = json.loads(map_raw)
+need(selected["schema"] == "p196.public-manifest.exact54-origin.test-map.v1"
+     and type(selected["file_count"]) is int and selected["file_count"] == 11
+     and len(selected["files"]) == 11
+     and type(selected["total_bytes"]) is int and selected["total_bytes"] == 387882
+     and type(selected["expected_cases"]) is int and selected["expected_cases"] == 118
+     and type(selected["literal_predecessor_cases"]) is int
+     and selected["literal_predecessor_cases"] == 108
+     and type(selected["new_cases"]) is int and selected["new_cases"] == 10
+     and sorted(selected["exact_case_methods"]) == sorted(name.rsplit(".", 1)[1] for name in EXPECTED_IDS),
+     "EXACT_LITERAL_11_FILE_118_METHOD_SELECTION")
+expected_inputs = {row["path"]: row["identity"] for row in selected["files"]}
+need(len(expected_inputs) == 11
+     and sum(identity["bytes"] for identity in expected_inputs.values()) == 387882,
+     "EXACT_UNIQUE_ORIGIN118_INPUTS")
+
+def inputs(root):
+    result = {}
+    for row in selected["files"]:
+        need(row["mode"] == "100644", "EXACT_FIXTURE_MODE")
+        result[row["path"]] = pin(read_exact(root, row["path"], row["identity"]))
+    need(result == expected_inputs, "ALL_ELEVEN_WHOLE_ORIGIN118_INPUTS")
+    return result
+
+before = inputs(fixture_controls)
+stage = output / "origin54-literal-fixtures"
+stage.mkdir(mode=0o700)
+need(stage.is_dir() and not stage.is_relative_to(repo), "FRESH_EXTERNAL_FIXTURE_DIRECTORY")
+for row in selected["files"]:
+    raw = read_exact(fixture_controls, row["path"], row["identity"])
+    destination = stage / row["path"]
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("xb") as stream:
+        need(stream.write(raw) == len(raw), "COMPLETE_LITERAL_FIXTURE_WRITE")
+        stream.flush()
+        os.fsync(stream.fileno())
+    read_exact(stage, row["path"], row["identity"])
+staged_before = inputs(stage)
+sys.dont_write_bytecode = True
+os.chdir(stage)
+sys.path[:0] = [str(stage), str(stage / "tools")]
+try:
+    module = module_at("test_public_manifest_rebinding",
+                       stage / "test_public_manifest_rebinding.py")
+    suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+    actual_ids = [test.id() for test in flatten(suite)]
+    need(actual_ids == EXPECTED_IDS and suite.countTestCases() == 118,
+         "EXACT_NAMED_118_TEST_DOMAIN")
+    result = unittest.TextTestRunner(verbosity=2, resultclass=RecordedResult).run(suite)
+finally:
+    os.chdir(repo)
+counts = {"errors": len(result.errors), "failures": len(result.failures),
+          "skipped": len(result.skipped), "expected_failures": len(result.expectedFailures),
+          "unexpected_successes": len(result.unexpectedSuccesses)}
+after = inputs(fixture_controls)
+staged_after = inputs(stage)
+need(read_exact(fixture_controls, "test-map.json", EXPECTED_MAP_PIN) == map_raw,
+     "UNCHANGED_WHOLE_ORIGIN118_MAP")
+complete = (result.wasSuccessful() and result.testsRun == 118
+            and result.started_ids == EXPECTED_IDS and result.passed_ids == EXPECTED_IDS
+            and not any(counts.values())
+            and before == after == staged_before == staged_after == expected_inputs)
+details = {
+    "failures": [{"case": str(test), "detail": detail} for test, detail in result.failures],
+    "errors": [{"case": str(test), "detail": detail} for test, detail in result.errors],
+    "skipped": [{"case": str(test), "reason": reason} for test, reason in result.skipped],
+    "expected_failures": [{"case": str(test), "detail": detail}
+                          for test, detail in result.expectedFailures],
+    "unexpected_successes": [str(test) for test in result.unexpectedSuccesses]}
+report = {"schema": "p196.exact54-origin.actual118.v1",
+          "status": "PASS" if complete else "FAILED", "testsRun": result.testsRun,
+          "expected_ids": EXPECTED_IDS, "started_ids": result.started_ids,
+          "passed_ids": result.passed_ids, **counts, "details": details,
+          "test_map": EXPECTED_MAP_PIN, "complete_input_count": 11,
+          "inputs_before": before, "inputs_after": after,
+          "staged_inputs_before": staged_before, "staged_inputs_after": staged_after,
+          "literal_predecessor_cases": 108, "new_cases": 10,
+          "current_origin_selection": None, "native_execution": None,
+          "scope": "Owned offline fixtures; no physical map composition or origin admission."}
+receipt = write_report(output / "origin54-118.json", report)
+print("P196_ORIGIN54_118_RESULT " + json.dumps(
+    {"status": report["status"], "testsRun": result.testsRun,
+     "receipt": receipt, "literal_predecessor_cases": 108, "new_cases": 10,
+     "complete_input_count": 11, **counts},
+    sort_keys=True, separators=(",", ":"), allow_nan=False), flush=True)
+raise SystemExit(0 if complete else 1)
