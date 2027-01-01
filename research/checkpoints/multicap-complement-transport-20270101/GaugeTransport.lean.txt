@@ -1,0 +1,217 @@
+import Std
+
+/- Uncompiled Lean 4.19 draft. Scalar endpoints only; no registry claims.
+   See README.md for the physical digit matching decomposition and scope. -/
+namespace MulticapComplementTransport
+
+def drift (q : Nat → Int) : Nat → Int
+  | 0 => 0
+  | n+1 => drift q n + 9 - q n
+
+def GaugePath (q lx ux ly uy : Nat → Int) (k : Nat) : Prop :=
+  ∃ x y : Nat → Int,
+    (∀ i, i < k →
+      lx i ≤ x i ∧ x i ≤ ux i ∧ ly i ≤ y i ∧ y i ≤ uy i ∧ x i + y i = q i) ∧
+    (∀ i, i+1 < k → y i + x (i+1) = 9)
+
+def GaugeStart (q lx ux ly uy : Nat → Int) (k : Nat) (a : Int) : Prop :=
+  ∀ i, i < k →
+    lx i ≤ a+drift q i ∧ a+drift q i ≤ ux i ∧
+    ly i ≤ q i-a-drift q i ∧ q i-a-drift q i ≤ uy i
+
+theorem path_start_iff (q lx ux ly uy : Nat → Int) (k : Nat) :
+    GaugePath q lx ux ly uy k ↔ ∃ a, GaugeStart q lx ux ly uy k a := by
+  constructor
+  · rintro ⟨x,y,hpair,hlink⟩
+    have hpos : ∀ i, i < k → x i = x 0 + drift q i := by
+      intro i
+      induction i with
+      | zero =>
+        intro _
+        simp [drift]
+      | succ i ih =>
+        intro hi
+        have hs := ih (by omega)
+        have hp := (hpair i (by omega)).2.2.2.2
+        have hc := hlink i (by omega)
+        simp only [drift]
+        omega
+    refine ⟨x 0, ?_⟩
+    intro i hi
+    have hx := hpos i hi
+    rcases hpair i hi with ⟨hxl,hxh,hyl,hyh,hq⟩
+    exact ⟨by omega, by omega, by omega, by omega⟩
+  · rintro ⟨a,h⟩
+    let x : Nat → Int := fun i => a + drift q i
+    let y : Nat → Int := fun i => q i - (a + drift q i)
+    refine ⟨x,y,?_,?_⟩
+    · intro i hi
+      rcases h i hi with ⟨hxl,hxh,hyl,hyh⟩
+      dsimp [x,y]
+      exact ⟨hxl,hxh,by omega,by omega,by omega⟩
+    · intro i hi
+      dsimp [x,y,drift]
+      omega
+
+theorem closing_link_iff (q : Nat → Int) (a : Int) (j : Nat) :
+    q j - (a + drift q j) + a = 9 ↔ drift q (j+1) = 0 := by
+  simp only [drift]
+  omega
+
+theorem digit_sum_bounds (ds : List Int)
+    (h : ∀ d ∈ ds, 0 ≤ d ∧ d ≤ 9) :
+    0 ≤ ds.sum ∧ ds.sum ≤ 9 * (ds.length : Int) := by
+  induction ds with
+  | nil => simp
+  | cons d ds ih =>
+    have hd := h d (by simp)
+    have ht := ih (by
+      intro x hx
+      exact h x (by simp [hx]))
+    simp only [List.sum_cons,List.length_cons]
+    constructor <;> omega
+
+theorem cut_budget (ds : List Int) (J k Q : Int)
+    (hd : ∀ d ∈ ds, 0 ≤ d ∧ d ≤ 9)
+    (hsize : 2*k = 2*J + (ds.length : Int))
+    (hmass : Q = 9*J + ds.sum) :
+    -(9*(ds.length : Int)) ≤ 2*(Q-9*k) ∧
+    2*(Q-9*k) ≤ 9*(ds.length : Int) := by
+  have hb := digit_sum_bounds ds hd
+  constructor <;> omega
+
+theorem flat_column_charge (q qp li lo ri ro : Int)
+    (h : qp = 2*q+li+ri-10*(lo+ro)) :
+    qp-9 = 2*(q-9)+9-9*(lo+ro)+(li-ro)-(lo-ri) := by
+  omega
+
+theorem growth_column_charge (q qm qp li lo ri ro : Int)
+    (h : qp = q+qm+li+ri-10*(lo+ro)) :
+    qp-9 = 2*(q-9)+9-9*(lo+ro)+(qm+li-ro)-(q+lo-ri) := by
+  omega
+
+def prefixSum (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | n+1 => prefixSum f n + f n
+
+theorem telescope (a b t e : Nat → Int) (k : Nat)
+    (h : ∀ i, i < k → b i = 2*a i+9-9*t i+e i-e (i+1)) :
+    prefixSum b k = 2*prefixSum a k+9*(k : Int)-9*prefixSum t k+e 0-e k := by
+  induction k with
+  | zero => simp [prefixSum]
+  | succ k ih =>
+    have hk := h k (by omega)
+    have ht := ih (fun i hi => h i (by omega))
+    simp only [prefixSum]
+    omega
+
+theorem carry_cut_budget (k A B T K J δ e : Int)
+    (hA : -9*K ≤ 2*A ∧ 2*A ≤ 9*K)
+    (hB : -9*J ≤ 2*B ∧ 2*B ≤ 9*J)
+    (he : -δ ≤ e ∧ e ≤ δ)
+    (hstep : B = 2*A+9*(k-T)+e) :
+    -(18*K+9*J+2*δ) ≤ 18*(k-T) ∧
+    18*(k-T) ≤ 18*K+9*J+2*δ := by
+  constructor <;> omega
+
+theorem homogeneous_cut_budget (k A B T K J δ e : Int)
+    (hA : -9*K ≤ 2*A ∧ 2*A ≤ 9*K)
+    (hB : -9*J ≤ 2*B ∧ 2*B ≤ 9*J)
+    (he : -δ ≤ e ∧ e ≤ δ)
+    (hstep : B = 2*A+9*(k-T)+e)
+    (hT : T = 0 ∨ T = 2*k) :
+    18*k ≤ 18*K+9*J+2*δ := by
+  have h := carry_cut_budget k A B T K J δ e hA hB he hstep
+  rcases hT with h0 | h1 <;> omega
+
+def doubled (a : Int) : Nat → Int
+  | 0 => a
+  | n+1 => 2*doubled a n
+
+def weighted (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | n+1 => 2*weighted f n+f n
+
+theorem macro_charge (A C E : Nat → Int) (k : Int) (m : Nat)
+    (h : ∀ i, i < m → A (i+1) = 2*A i+9*(k-C i)+E i) :
+    A m = doubled (A 0) m+9*weighted (fun i => k-C i) m+weighted E m := by
+  induction m with
+  | zero => simp [doubled,weighted]
+  | succ m ih =>
+    have hm := h m (by omega)
+    have hi := ih (fun i hi => h i (by omega))
+    simp only [doubled,weighted]
+    omega
+
+theorem doubled_bound (A K : Int) (m : Nat)
+    (h : -9*K ≤ 2*A ∧ 2*A ≤ 9*K) :
+    -9*doubled K m ≤ 2*doubled A m ∧ 2*doubled A m ≤ 9*doubled K m := by
+  induction m with
+  | zero => exact h
+  | succ m ih =>
+    simp only [doubled]
+    constructor <;> omega
+
+theorem weighted_error (E δ : Nat → Int) (m : Nat)
+    (h : ∀ i, i < m → -δ i ≤ E i ∧ E i ≤ δ i) :
+    -weighted δ m ≤ weighted E m ∧ weighted E m ≤ weighted δ m := by
+  induction m with
+  | zero => simp [weighted]
+  | succ m ih =>
+    have hm := h m (by omega)
+    have ht := ih (fun i hi => h i (by omega))
+    simp only [weighted]
+    constructor <;> omega
+
+theorem macro_budget (A C E δ : Nat → Int) (k K0 Km : Int) (m : Nat)
+    (h : ∀ i, i < m → A (i+1) = 2*A i+9*(k-C i)+E i)
+    (he : ∀ i, i < m → -δ i ≤ E i ∧ E i ≤ δ i)
+    (h0 : -9*K0 ≤ 2*A 0 ∧ 2*A 0 ≤ 9*K0)
+    (hm : -9*Km ≤ 2*A m ∧ 2*A m ≤ 9*Km) :
+    -(9*doubled K0 m+9*Km+2*weighted δ m) ≤
+      18*weighted (fun i => k-C i) m ∧
+    18*weighted (fun i => k-C i) m ≤
+      9*doubled K0 m+9*Km+2*weighted δ m := by
+  have hc := macro_charge A C E k m h
+  have hd := doubled_bound (A 0) K0 m h0
+  have hw := weighted_error E δ m he
+  constructor <;> omega
+
+theorem first_zero_debt (C : Nat → Int) (k : Int)
+    (h0 : C 0 = 0) (hC : ∀ i, 0 ≤ C i ∧ C i ≤ 2*k) :
+    ∀ m : Nat, k ≤ weighted (fun i => k-C i) (m+1) := by
+  intro m
+  induction m with
+  | zero => simp [weighted,h0]
+  | succ m ih =>
+    have hc := hC (m+1)
+    change k ≤ 2*weighted (fun i => k-C i) (m+1)+(k-C (m+1))
+    omega
+
+theorem first_double_debt (C : Nat → Int) (k : Int)
+    (h0 : C 0 = 2*k) (hC : ∀ i, 0 ≤ C i ∧ C i ≤ 2*k) :
+    ∀ m : Nat, weighted (fun i => k-C i) (m+1) ≤ -k := by
+  intro m
+  induction m with
+  | zero =>
+    simp only [weighted,h0]
+    omega
+  | succ m ih =>
+    have hc := hC (m+1)
+    change 2*weighted (fun i => k-C i) (m+1)+(k-C (m+1)) ≤ -k
+    omega
+
+#print axioms path_start_iff
+#print axioms closing_link_iff
+#print axioms cut_budget
+#print axioms flat_column_charge
+#print axioms growth_column_charge
+#print axioms telescope
+#print axioms carry_cut_budget
+#print axioms homogeneous_cut_budget
+#print axioms macro_charge
+#print axioms macro_budget
+#print axioms first_zero_debt
+#print axioms first_double_debt
+
+end MulticapComplementTransport
