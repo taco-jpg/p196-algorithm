@@ -1,0 +1,60 @@
+{
+  "schema": "P196_FINITE_PERIOD_CERTIFICATE_WHOLE_ADDITION_INVERSE_V1",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalFinitePeriodCertificate",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate",
+    "source": {
+      "git_blob": "0b28ff3a1e2998b6ab083e8a02f71486b288f698",
+      "bytes": 5477,
+      "sha256": "a0e8464b29d17ed86e42cc57cfa757d618115276d109880fa475473374b0b10f"
+    },
+    "driver_module": "P196.CarrySwitchOriginalFinitePeriodCertificateImportedPublicTypes",
+    "driver": {
+      "git_blob": "d9bc4fd40ee161a76b3d8dd0d6ac03f233ade43b",
+      "bytes": 2903,
+      "sha256": "b94fe70ae12c8b8d0a051c4d8e14e5d0baff1ea16f7524741dd8443c1388fcce"
+    }
+  },
+  "operation": "ADD_NEW_RESEARCH_MODULE_AND_FULL_DRIVER",
+  "existing_project_source_edits": 0,
+  "existing_definitions_modified": 0,
+  "documents": [
+    {
+      "role": "source",
+      "before": "",
+      "before_pin": {
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "after": "import P196.CarrySwitchOriginalActualNondepletingTail\nimport P196.CarrySwitchOriginalContactForward\n\n/-! A finite original-period certificate for nondepletion.\n\nEvery tested stock belongs to the SAME supplied original rows n and n+p.\nThe full Candidate return retains all finite coordinates and the true center.\nOnly the finitely many entries of the initial ordered-stock list are tested.\nActualProfile, positive period, full return and starting reserve remain explicit.\nNo dominating return, cap recurrence, accepted edit or literal196 certificate\nis asserted to exist. Existing forward-window, affine-phase and tail theorems\nare reused; no reserve or affine induction is copied.\nSOURCE_ONLY_NOT_COMPILED; outside fixed Guard38. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate\n\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\n  (rows fullWidth)\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily\n  (Candidate ActualProfile)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity\n  (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchStockCycleReturns\n  (actualStock cycleStockShift)\nopen N152CarrySeparation.CarrySwitchOriginalActualNondepletingTail\n  (actual_supplied_window_stock_phases actual_supplied_nondepleting_tail)\nopen N152CarrySeparation.CarrySwitchOriginalContactForward\n  (supplied_reserve_forward_window)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Finite coordinatewise dominance on one supplied actual full period is\nequivalent to all signed cycle shifts being nonnegative. Default stock entries\noutside the initial finite list impose no additional test. -/\ntheorem actual_period_dominance_iff_nonnegative\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (hc : ActualProfile q L threshold c)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) ↔\n    (∀ i : Nat, 0≤cycleStockShift c p i) := by\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    exact Nat.add_comm 3 (2*p)\n  have hWindow :\n      ∀ j, j≤p →\n        Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  have hEndpoint (i : Nat) :\n      actualStock q L c n p i =\n        actualStock q L c n 0 i+cycleStockShift c p i := by\n    have h := (actual_supplied_window_stock_phases\n      q L threshold ha c hc p hp hReturn n p hWindow\n      0 1 (by omega)).2 i\n    simpa only [Nat.mul_one,Nat.zero_add,Int.one_mul] using h\n  constructor\n  · intro hDominates i\n    have hLe : actualStock q L c n 0 i≤actualStock q L c n p i := by\n      by_cases hi :\n          i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length\n      · exact hDominates i hi\n      · have hZero : actualStock q L c n 0 i=0 := by\n          change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)\n            (actualRuns q L n)).getD i 0)=0\n          simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hi]\n        rw [hZero]\n        unfold actualStock\n        exact Int.ofNat_nonneg _\n    have hStep := hEndpoint i\n    omega\n  · intro hNonnegative i _\n    have hStep := hEndpoint i\n    have hShift := hNonnegative i\n    omega\n\n/-- A complete finite dominance certificate supplies the infinite original\nnondepleting tail at the SAME input n. The signs are derived, while the exact\nperiod anchors, every phase realization and every affine stock identity are\nreturned from the already-qualified supplied-tail theorem. -/\ntheorem actual_dominating_period_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (hc : ActualProfile q L threshold c)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    (∀ i : Nat, 0≤cycleStockShift c p i) ∧\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat,\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) := by\n  have hNonnegative := (actual_period_dominance_iff_nonnegative\n    q L threshold ha c hc p hp hReturn n hStart).mp hDominates\n  exact ⟨hNonnegative,\n    actual_supplied_nondepleting_tail q L threshold ha\n      c hc p hp hReturn hNonnegative n hStart⟩\n\n#print axioms actual_period_dominance_iff_nonnegative\n#print axioms actual_dominating_period_nondepleting_tail\n\nend N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate\n",
+      "after_pin": {
+        "git_blob": "0b28ff3a1e2998b6ab083e8a02f71486b288f698",
+        "bytes": 5477,
+        "sha256": "a0e8464b29d17ed86e42cc57cfa757d618115276d109880fa475473374b0b10f"
+      }
+    },
+    {
+      "role": "driver",
+      "before": "",
+      "before_pin": {
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "after": "import P196.CarrySwitchOriginalFinitePeriodCertificate\n\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\n  (rows fullWidth)\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily\n  (Candidate ActualProfile)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity\n  (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchStockCycleReturns\n  (actualStock cycleStockShift)\nopen N152CarrySeparation.CarrySwitchOriginalActualNondepletingTail\n  (actual_supplied_window_stock_phases actual_supplied_nondepleting_tail)\nopen N152CarrySeparation.CarrySwitchOriginalContactForward\n  (supplied_reserve_forward_window)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (hc : ActualProfile q L threshold c)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) ↔\n    (∀ i : Nat, 0≤cycleStockShift c p i) :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate.actual_period_dominance_iff_nonnegative q L threshold ha c hc p hp hReturn n hStart\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (hc : ActualProfile q L threshold c)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    (∀ i : Nat, 0≤cycleStockShift c p i) ∧\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat,\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate.actual_dominating_period_nondepleting_tail q L threshold ha c hc p hp hReturn n hStart hDominates\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate.actual_period_dominance_iff_nonnegative\n#print axioms N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate.actual_dominating_period_nondepleting_tail\n",
+      "after_pin": {
+        "git_blob": "d9bc4fd40ee161a76b3d8dd0d6ac03f233ade43b",
+        "bytes": 2903,
+        "sha256": "b94fe70ae12c8b8d0a051c4d8e14e5d0baff1ea16f7524741dd8443c1388fcce"
+      }
+    }
+  ],
+  "forward": "Place each complete after text at its new excluded research path.",
+  "inverse": "Remove only those exact new source/driver texts; no provider or existing definition changes.",
+  "author_local_proof_history": {
+    "git_blob": "9aaea57db48e85f8cab358a1e0837ff207812628",
+    "bytes": 12215,
+    "sha256": "d40fefb7cb505763b0371deeec0a4d5909ac733716e27e68afd961c211a4926d"
+  }
+}
