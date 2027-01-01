@@ -1,0 +1,162 @@
+const INPUT_PIN={"bytes":9010,"sha256":"aa1a657838857e57a3f29c33dfd76e2dfa6d2d718e2b2a895a52e0e0a1929d16","git_blob":"3ff19d645a6856b686b84d33757e27611902a295"};
+return function checkRepunitVerification(H,T,INPUTraw,r){
+"use strict";
+const checks=[],need=(v,m)=>{if(!v)throw Error(m);checks.push(m);},J=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));if(typeof a!=="object")return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));}
+need(same(H.pin(INPUTraw),INPUT_PIN),"Exact complete verification INPUT");
+const I=JSON.parse(INPUTraw);need(same(Object.keys(I.roles).sort(),Object.keys(r).sort()),"Whole exact finite role domain");
+for(const[k,p]of Object.entries(I.roles))need(typeof r[k]==="string"&&same(H.pin(r[k]),p),"Whole selected role "+k);
+const SI=JSON.parse(r.static_INPUT),staticRoles=Object.fromEntries(Object.keys(SI.roles).map(k=>[k,r["static/"+k]]));
+const built=new Function(r.static_builder)()(H,T,r.static_INPUT,staticRoles),staticRaw=J(built);
+need(same(H.pin(staticRaw),I.expected_static_result),"Exact full source constructor reproduction");
+const providers=Object.fromEntries(["root","github","workflows"].map(k=>[k,r["CI/"+k]]));
+const caller=new Function(r.caller_builder)()(H,T,staticRaw,r.antecedent_renderer,r.CI_actual,providers),callerRaw=J(caller);
+need(same(H.pin(callerRaw),I.expected_caller_result),"Exact current actual CI caller reproduction");
+need(caller.renderer===r.renderer&&caller.interface===r.interface,"Whole final renderer/interface exact reproduction");
+need(same(built.control_pins,I.expected_controls)&&same(built.target,I.expected_source)
+ &&same(built.baseline,I.expected_baseline)&&same(caller.constants.CI,I.expected_CI),"Exact reviewed operational target and file map");
+const api=new Function(r.renderer)(),K=api.constants;api.inspectProviders(H,T,providers);
+const contract=built.files["canonical_delta_contract.py"],driver=built.files["canonical_delta_verify.py"],
+ tests=built.files["test_canonical_delta.py"],workflow=built.files["workflow-template.yml"],sel=built.selection;
+need(same(sel.counts,{old_modules:7758,new_modules:3,dependency_modules:11,closure_modules:14,old_lean_leaves:8453,new_lean_leaves:8457,
+ old_registry_fragments:690,new_registry_fragments:691,public_declarations:35,new_registry_projects:1,physical_additions:4,old_native_inputs:8463,new_native_inputs:8467}),"Exact 7758+3/11/14 and8463+4/691 domain");
+const constants=(raw,name)=>{const m=raw.match(new RegExp("^"+name+"[ \\t]*=[ \\t]*(.*)$","m"));need(!!m,"One exact Python constant "+name);return JSON.parse(m[1]);};
+const dp=constants(driver,"PINS");
+need(same(dp,Object.fromEntries(Object.keys(K.pins).filter(n=>n!=="canonical_delta_verify.py").map(n=>[n,K.pins[n]]))),"Every complete driver local import and fixture pin");
+need(same(constants(tests,"CONTRACT_PIN"),K.pins["canonical_delta_contract.py"])
+ &&same(constants(tests,"SELECTION_PIN"),K.selection),"Complete test-to-contract and selection closure");
+need(same(constants(contract,"COMMON_PIN"),K.pins["public_common.py"])
+ &&same(constants(contract,"COUNTS"),sel.counts)&&same(constants(contract,"BASELINE"),sel.baseline)
+ &&same(constants(contract,"TARGET"),sel.actual_source),"Whole contract local dependency and source constants");
+need(workflow.includes("'"+K.pins["canonical_delta_verify.py"].sha256+"' \"$driver\" | sha256sum --check --strict")
+ &&workflow.includes("ref: "+K.target.commit),"Actual selected driver checksum and current source checkout");
+need(workflow.includes("permissions:\n  contents: read\n")&&workflow.includes("persist-credentials: false")
+ &&workflow.includes("timeout-minutes: 360")&&workflow.includes("timeout-minutes: 350")
+ &&workflow.includes("if: always()")&&workflow.includes("overwrite: false"),"All existing caller/token/retention/time bounds");
+need(workflow.includes("PUBLIC_REPUNIT_WHOLE_RETURNS14_COMPLETE_DIAGNOSTICS ")
+ &&workflow.includes("FILE_MAX=4194304")&&workflow.includes("WIRE_MAX=8388608")
+ &&workflow.includes("MAX_FILES=128"),"Whole original bounded diagnostic exporter remains finite");
+const methods=raw=>[...raw.matchAll(/^    def (test[0-9]+_[A-Za-z0-9_]+)\(/gm)].map(x=>x[1]);
+need(methods(tests).length===36&&same(methods(tests),built.required_cases),"Exact36 synthetic real-file/refusal case domain");
+need(workflow.includes("EXPECTED_METHODS="+JSON.stringify(methods(tests)))
+ &&tests.includes('"expected":36')&&tests.includes('result.testsRun==36 and not result.skipped')
+ &&driver.includes('result["expected"]==result["ran"]==len(names)==36'),"Cases/source/workflow/driver exact complete caller join");
+const bodyMap=raw=>{const block=raw.slice(raw.indexOf("class Runtime:"),raw.indexOf("\ndef main():")),m=[...block.matchAll(/^    def ([A-Za-z0-9_]+)\(/gm)];return Object.fromEntries(m.map((x,i)=>[x[1],block.slice(x.index,i+1<m.length?m[i+1].index:block.length)]));};
+const oldMethods=bodyMap(r["static/antecedent_driver"]),newMethods=bodyMap(driver);
+need(Object.keys(newMethods).length===23&&same(Object.keys(oldMethods),Object.keys(newMethods)),"All23 real Runtime methods plus separate main scope");
+const literalMethods=["remaining","command","git","inputs","source_key","write_executable","shim","compilation_domain","prepare","checker_source","runtime_unchanged","call_evidence","check_after","current_compilation_calls","verify_build_capture","diagnostics","failure_display"];
+for(const m of literalMethods)need(newMethods[m]===oldMethods[m],"Whole literal Runtime mechanism "+m);
+need(driver.slice(driver.indexOf("\ndef main():"))===r["static/antecedent_driver"].slice(r["static/antecedent_driver"].indexOf("\ndef main():")),"Whole main/deadline/resource closure literal");
+need(contract.slice(contract.indexOf("\ndef type_audit("))===r["static/antecedent_contract"].slice(r["static/antecedent_contract"].indexOf("\ndef type_audit(")),"Whole original explicit type/axiom query generator");
+for(const p of built.pairs){need(same(H.pin(p.before_utf8),p.before)&&same(H.pin(p.after_utf8),p.after),"Whole source pair "+p.path);let inverse=p.after_utf8;for(const s of p.spans.slice().reverse()){need(inverse.slice(s.after_offset,s.after_offset+s.after.length)===s.after,"Exact source span inverse "+p.path);inverse=inverse.slice(0,s.after_offset)+s.before+inverse.slice(s.after_offset+s.after.length);}need(inverse===p.before_utf8,"Complete original source inverse "+p.path);}
+
+const current=JSON.parse(r.current67_actual),cw=JSON.parse(r.current67_work),cur=I.current_physical_correspondence;
+need(current.source.commit===K.target.commit&&current.source.tree===K.target.tree&&current.source.files===K.target.files,"Current67 exact source is frozen fresh14 target");
+need(current.target.commit===cur.commit&&current.target.tree===cur.tree&&current.target.files===cur.files
+ &&current.target.active_Lean===cur.lean_tree&&cur.lean_tree===K.target.lean_tree&&current.target.active_modules===7761,"Exact current67 complete native source correspondence");
+need(same(current.counts,{A:3,M:2,D:0,R:0})&&current.operations.length===5&&cur.files===K.target.files+3
+ &&current.main_updated===false&&current.whole_active_Lean_tree_literal===true,"Exact current67 finite three-A/two-M scope only");
+need(same(current.work,H.pin(r.current67_work))&&same(cw.base,current.source)&&cw.expected_tree===cur.tree
+ &&cw.expected_files===cur.files&&same(cw.operations,current.operations),"Current67 whole operative work and actual operation join");
+const cc=JSON.parse(current.complete_commit_provider);
+need(cc.sha===cur.commit&&cc.tree.sha===cur.tree&&same(cc.parents.map(x=>x.sha),[K.target.commit]),"Genuine current67 commit/root/sole-parent");
+need(same(Object.keys(cw.directories).sort(),["","tools","tools/tests"])
+ &&same(Object.keys(current.complete_after_directory_providers).sort(),["","tools","tools/tests"]),"Complete current67 three-directory domain");
+const compact=rows=>rows.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})})).sort((a,b)=>a.path.localeCompare(b.path));
+const tuple=(name,p)=>({path:name,mode:p.mode,type:p.type,sha:p.git_blob,size:p.bytes});
+const seen=new Set();
+for(const[path,d]of Object.entries(cw.directories)){
+ const beforeProvider=JSON.parse(d.provider),afterProvider=JSON.parse(current.complete_after_directory_providers[path]);
+ need(beforeProvider.truncated===false&&afterProvider.truncated===false&&beforeProvider.sha===d.before_sha&&afterProvider.sha===d.after_sha,"Complete current67 native provider "+path);
+ const before=compact(d.before_entries),after=compact(d.after_entries);
+ need(same(compact(beforeProvider.tree),before)&&same(compact(afterProvider.tree),after)
+  &&T(H,before).sha===d.before_sha&&T(H,after).sha===d.after_sha,"Current67 whole typed native hashes "+path);
+ let forward=clone(before),inverse=clone(after);
+ for(const[name,childPath]of Object.entries(d.children)){
+  const child=cw.directories[childPath];
+  need(!!child&&forward.filter(x=>x.path===name&&x.type==="tree"&&x.sha===child.before_sha).length===1
+   &&inverse.filter(x=>x.path===name&&x.type==="tree"&&x.sha===child.after_sha).length===1,"Exact current67 child boundary "+path+"/"+name);
+  forward=forward.map(x=>x.path===name?{...x,sha:child.after_sha}:x);
+  inverse=inverse.map(x=>x.path===name?{...x,sha:child.before_sha}:x);
+ }
+ for(const[name,op]of Object.entries(d.leaves)){
+  need(op.path===(path?path+"/":"")+name&&!seen.has(op.path)
+   &&current.operations.filter(x=>same(x,op)).length===1,"Unique current67 actual leaf "+op.path);seen.add(op.path);
+  need(op.after!==null&&op.after.type==="blob"&&op.after.mode==="100644","Current67 ordinary maintained afterimage "+op.path);
+  const aft=tuple(name,op.after);
+  need(inverse.filter(x=>same(x,aft)).length===1,"Current67 exact sized afterimage "+op.path);
+  if(op.before===null){need(!forward.some(x=>x.path===name),"Current67 native addition absence "+op.path);forward.push(aft);inverse=inverse.filter(x=>x.path!==name);}
+  else {const bef=tuple(name,op.before);need(forward.filter(x=>same(x,bef)).length===1,"Current67 exact sized preimage "+op.path);
+   forward=forward.map(x=>x.path===name?aft:x);inverse=inverse.map(x=>x.path===name?bef:x);}
+ }
+ need(same(compact(forward),after)&&same(compact(inverse),before)
+  &&T(H,forward).sha===d.after_sha&&T(H,inverse).sha===d.before_sha,"Complete current67 forward/inverse "+path);
+}
+need(seen.size===5&&same([...seen].sort(),current.operations.map(x=>x.path).sort()),"No missing/extra current67 operation");
+const selectedPaths=new Set([...Object.keys(sel.fixed_native_inputs),...sel.new_sources.map(x=>x.path),...sel.current_dependencies.map(x=>x.path)]);
+for(const op of current.operations)need(!selectedPaths.has(op.path)&&op.path.startsWith("tools/")&&!op.path.startsWith("lean/"),"Current67 change disjoint from all14 and fixed native inputs "+op.path);
+for(const name of ["lean",".gitattributes","AGENTS.md","reproduction"]){
+ const b=cw.directories[""].before_entries.find(x=>x.path===name),a=cw.directories[""].after_entries.find(x=>x.path===name);
+ need(!!b&&same(compact([b]),compact([a])),"Complete current67 root native subtree/input literal "+name);
+}
+for(const path of ["tools/verify.py","tools/lean_source.py","tools/registry_fragments.py"]){
+ const name=path.slice(6),b=cw.directories.tools.before_entries.find(x=>x.path===name),a=cw.directories.tools.after_entries.find(x=>x.path===name),p=sel.fixed_native_inputs[path];
+ need(!!b&&same(compact([b]),compact([a]))&&b.sha===p.git_blob&&b.size===p.bytes,"Exact current67 external native source literal "+path);
+}
+
+const models=[];
+function model(name,fn,refusal){let value,error=null;try{value=fn();}catch(e){error=String(e.message||e);}need(refusal?error!==null:error===null,"Qualified JS model "+name);models.push({name,outcome:refusal?"REFUSED":"DATA_SHAPE_ONLY",error,Python_result:false,Root_render:false});return value;}
+const shapeFixture={schema:"p196.public-repunit-whole-returns.binding.v1",selection_status:"ROOT_SELECTED_PUBLIC_REPUNIT_WHOLE_RETURNS",
+ repository:"taco-jpg/p196-algorithm",selection:clone(K.selection),baseline:clone(K.baseline),target:clone(K.target),
+ Root_source_adoption:clone(K.source_adoption),physical_actual:clone(K.physical_actual),source_review:clone(I.roles["static/source_review"]),
+ issuer:"Root",expected_ci_parents:[K.CI.commit,K.target.commit],expected_source_parents:[K.baseline.commit],
+ expected_run_number:1,expected_attempt:1,workflow_name:"Fresh repunit whole-return additions",
+ private_restore:false,remote_ref_writes:false,original_Actions_endpoint_requests:0,whole_repository_native_acceptance:null};
+const first=model("data-only exact19-field binding shape, never rendered",()=>api.validate(api.strict(J(shapeFixture))),false);
+need(same(first,{scope:"ROOT_INPUT_DATA_SHAPE_ONLY",current_native_acceptance:null}),"Data shape result explicitly grants no current authority");
+model("data-only permitted singleton CI parent",()=>{const q=clone(shapeFixture);q.expected_ci_parents=[K.CI.commit];return api.validate(q);},false);
+for(const[name,raw]of [
+ ["duplicate key",'{"x":1,"x":2}'],["fraction",'{"x":1.2}'],["exponent",'{"x":1e2}'],
+ ["negative zero",'{"x":-0}'],["NaN",'{"x":NaN}'],["Infinity",'{"x":Infinity}'],
+ ["unsafe integer",'{"x":9007199254740992}'],["trailing material",'{}x'],
+ ["unterminated string",'{"x":"'],["excess nesting","[".repeat(34)+"0"+"]".repeat(34)]
+])model("strict parser refuses "+name,()=>api.strict(raw),true);
+const mutations=[
+ ["missing review",q=>delete q.source_review],["extra field",q=>{q.extra=true;}],
+ ["wrong schema",q=>{q.schema="p196.public-canonical-additions.binding.v1";}],
+ ["old source",q=>{q.target.commit="862a90f31d73bd8fe2804e463fbdeb77b02b0bcb";}],
+ ["wrong source parent",q=>{q.expected_source_parents=[K.target.commit];}],
+ ["wrong CI parent",q=>{q.expected_ci_parents=[K.baseline.commit];}],
+ ["third CI parent",q=>{q.expected_ci_parents.push(K.baseline.commit);}],
+ ["array hash coercion",q=>{q.target.commit=[q.target.commit];}],
+ ["boolean source count",q=>{q.baseline.files=true;}],
+ ["boolean run number",q=>{q.expected_run_number=true;}],
+ ["second attempt",q=>{q.expected_attempt=2;}],
+ ["wrong workflow",q=>{q.workflow_name="Fresh canonical additions";}],
+ ["changed selected identity",q=>{q.selection.bytes++;}],
+ ["private restore",q=>{q.private_restore=true;}],
+ ["ref-write permission",q=>{q.remote_ref_writes=true;}],
+ ["original endpoint permission",q=>{q.original_Actions_endpoint_requests=1;}],
+ ["claimed whole acceptance",q=>{q.whole_repository_native_acceptance=true;}]
+];
+for(const[name,mutate]of mutations)model("binding refuses "+name,()=>{const q=clone(shapeFixture);mutate(q);return api.validate(q);},true);
+model("genuine old fresh356 Root input remains out of scope",()=>api.validate(api.strict(r.prior_current_Root)),true);
+model("an externally pinned empty object is not a grant",()=>api(H,T,"{}\n",H.pin("{}\n"),built.files,providers),true);
+model("whole provider newline mutation",()=>api.inspectProviders(H,T,{...providers,root:providers.root+"\n"}),true);
+model("missing complete CI provider",()=>api.inspectProviders(H,T,{root:providers.root,github:providers.github}),true);
+model("source constructor refuses changed whole registry",()=>new Function(r.static_builder)()(H,T,r.static_INPUT,{...staticRoles,registry_body:staticRoles.registry_body+"\n"}),true);
+need(models.length===34&&models.filter(x=>x.outcome==="DATA_SHAPE_ONLY").length===2,"Exact34 qualified JS models, no positive Root render");
+const result={schema:"p196.repunit-whole-returns.verification-source-check.v1",status:"PASS_SOURCE_ONLY_AND_QUALIFIED_JS_MODELS",
+ INPUT:H.pin(INPUTraw),checks:checks.length,conditions:checks,static_checks:built.checks,caller_checks:caller.checks,
+ exact_static_result:H.pin(staticRaw),exact_caller_result:H.pin(callerRaw),renderer:H.pin(r.renderer),interface:H.pin(r.interface),
+ controls:built.control_pins,source:K.target,baseline:K.baseline,CI_base:K.CI,
+ current67_correspondence:{source:K.target,current:cur,actual:H.pin(r.current67_actual),work:H.pin(r.current67_work),
+  all8467_native_inputs_literal:true,all14_selected_sources_literal:true,scope:"SOURCE_IDENTITY_ONLY",runtime_acceptance:null},
+ cases:{Python_methods:36,actual_Python_result:null,Runtime_methods:23,literal_Runtime_mechanisms:17,whole_main_literal:true,qualified_JS_models:34,models},
+ source_spans:built.pairs.reduce((n,p)=>n+p.spans.length,0),whole_pairs:built.pairs.length,
+ required_execution:{fresh_compile:14,same_current_object_official_replay:14,new_modules:3,suppliers:11,explicit_type_axiom_queries:35,
+  complete_current_modules:7761,complete_current_registry_fragments:691,complete_current_native_inputs:8467},
+ protected_active_native_controls:K.protected,genuine_Root_input:null,positive_Root_render:null,actual_native_acceptance:null,
+ original_Actions_endpoint_requests:0,ref_writes:0};
+return J(result);
+};

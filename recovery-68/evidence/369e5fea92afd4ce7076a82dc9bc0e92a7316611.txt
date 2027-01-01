@@ -1,0 +1,17 @@
+return function(H,label,before,after){
+const A=before.match(/[^\n]*\n|[^\n]+$/g)||[],B=after.match(/[^\n]*\n|[^\n]+$/g)||[];
+const d=Array.from({length:A.length+1},()=>new Uint32Array(B.length+1));
+for(let i=A.length-1;i>=0;i--)for(let j=B.length-1;j>=0;j--)d[i][j]=A[i]===B[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+let i=0,j=0,at=0,active=null,spans=[];
+const flush=()=>{if(active){spans.push(active);active=null;}};
+while(i<A.length||j<B.length){
+if(i<A.length&&j<B.length&&A[i]===B[j]){flush();at+=A[i].length;i++;j++;continue;}
+if(!active)active={at_utf16:at,before:"",after:""};
+if(i<A.length&&(j===B.length||d[i+1][j]>=d[i][j+1])){active.before+=A[i];at+=A[i].length;i++;}
+else{active.after+=B[j];j++;}
+}flush();
+const apply=(s,ops)=>{let out="",pos=0;for(const q of ops){if(q.at_utf16<pos||s.slice(q.at_utf16,q.at_utf16+q.before.length)!==q.before)throw Error("PAIR_PREIMAGE");out+=s.slice(pos,q.at_utf16)+q.after;pos=q.at_utf16+q.before.length;}return out+s.slice(pos);};
+let delta=0;const inverse=spans.map(q=>{let r={at_utf16:q.at_utf16+delta,before:q.after,after:q.before};delta+=q.after.length-q.before.length;return r;});
+if(apply(before,spans)!==after||apply(after,inverse)!==before)throw Error("PAIR_INVERSE");
+return{schema:"p196.exact200.source-pair.v1",label,before:{identity:H.pin(before),whole_utf8:before},after:{identity:H.pin(after),whole_utf8:after},spans,inverse};
+};

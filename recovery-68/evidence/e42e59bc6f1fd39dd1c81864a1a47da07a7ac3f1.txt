@@ -1,0 +1,70 @@
+return function(H,INPUTraw,rawByRole){
+"use strict";
+const EXPECTED={"bytes":1840,"sha256":"8da5807c750c2d5f1ba7f2a5d0f2709c54a2b3ab73f01eb8f5717b3593b7efe3","git_blob":"6e1cfc5172ee68b73ac2712b01fbfca5057c8097"};let conditions=0;const checks=[];
+const same=(a,b)=>{const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;return JSON.stringify(norm(a))===JSON.stringify(norm(b));};
+const need=(v,m)=>{conditions++;if(!v)throw Error("TAIL3_INDEPENDENT:"+m);checks.push(m);};
+need(same(H.pin(INPUTraw),EXPECTED),"Exact INPUT");
+const I=JSON.parse(INPUTraw),raw=k=>rawByRole[k],J=k=>JSON.parse(raw(k));
+need(same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"Exact eight whole roles");
+for(const [r,p]of Object.entries(I.roles))need(typeof raw(r)==="string"&&same(H.pin(raw(r)),p),"Whole immutable "+r);
+const P=J("pairs"),S=J("SOURCE"),D=J("HANDOFF"),G=J("graph"),V=J("selection"),R=J("registry"),ops=J("operations");
+need(P.pairs.length===3&&S.scope.original_active_additions===3&&ops.length===4,"Exact three sources plus one registry");
+need(same(S.complete_pairs,I.roles.pairs)&&same(D.whole_pairs,I.roles.pairs)&&same(S.closed_graph,I.roles.graph)&&same(S.current_verification_selection,I.roles.selection)&&same(S.operations,I.roles.operations),"Package identities complete");
+const project="RepunitWholeBlockReturns";need(same(Object.keys(R),[project])&&R[project].id===project,"One explicit registry project");
+const registry=R[project],decls=[],queries=[],sourceRows=[],moduleSet=new Set(G.new_sources.map(x=>x.module));
+const expectedImports={
+"VariableGuardComplement":["P196.RepunitQuotients.WholeGGFFF","P196.Dynamics.RepunitQuotients.WholeReturns.WholeGGFFF"],
+"WholeGFFF":["P196.RepunitQuotients.WholeGGFFF","P196.Dynamics.RepunitQuotients.WholeReturns.WholeGGFFF"],
+"WholeGGFFF":["P196.RenewalSourceObstructions.SourceRigidity.Padded","P196.Dynamics.RepunitQuotients.Rigidity.Padded"]};
+let theoremCount=0,definitionCount=0;
+for(const p of P.pairs){
+ need(same(H.pin(p.before_utf8),p.before)&&same(H.pin(p.after_utf8),p.after),"Whole original/canonical source pair");
+ const base=p.new_path.split("/").pop().replace(/\.lean$/,""),imports=expectedImports[base],module=p.new_path.slice(5,-5).replaceAll("/",".");
+ need(imports&&p.old_path==="lean/P196/RepunitQuotients/"+base+".lean"&&p.new_path==="lean/P196/Dynamics/RepunitQuotients/WholeReturns/"+base+".lean","Exact mathematical subject paths "+base);
+ need(p.spans.length===1&&p.spans[0].offset===0&&p.spans[0].before==="import "+imports[0]+"\n"&&p.spans[0].after==="import "+imports[1]+"\n","One exact import-line substitution "+base);
+ const span=p.spans[0],body=p.before_utf8.slice(span.before.length);
+ need(p.before_utf8.startsWith(span.before)&&p.after_utf8===span.after+body&&span.before+p.after_utf8.slice(span.after.length)===p.before_utf8,"Complete whole forward/inverse "+base);
+ need(p.before_utf8.slice(p.before_utf8.indexOf("\n")+1)===p.after_utf8.slice(p.after_utf8.indexOf("\n")+1),"Every post-import byte literal "+base);
+ const namespaces=[...p.after_utf8.matchAll(/^namespace ([A-Za-z_][A-Za-z_.0-9]*)$/gm)].map(x=>x[1]);
+ need(same(namespaces,["Fusion196."+base])&&p.after_utf8.includes("end "+namespaces[0]),"Literal public namespace "+base);
+ need(p.after_utf8.includes("set_option autoImplicit false\n")&&p.after_utf8.includes("set_option warningAsError true\n"),"Literal strict options "+base);
+ need(!/^(?:private |protected )?(?:axiom|opaque|unsafe)\b/m.test(p.after_utf8)&&!/^private\b/m.test(p.after_utf8),"No new private or axiom declaration "+base);
+ const headerMatches=[...p.after_utf8.matchAll(/^(def|theorem) ([A-Za-z_][A-Za-z_0-9']*)\b/gm)];
+ const found=headerMatches.map(m=>{const end=p.after_utf8.indexOf(":=",m.index);need(end>m.index,"Complete public header delimiter");return{kind:m[1],name:namespaces[0]+"."+m[2],complete_prefix:p.after_utf8.slice(m.index,end+2),identity:H.pin(p.after_utf8.slice(m.index,end+2))};});
+ need(same(found,p.complete_public_prefixes),"All written public headers independently scanned "+base);
+ for(const h of found){need(p.before_utf8.includes(h.complete_prefix)&&same(H.pin(h.complete_prefix),h.identity),"Whole exact original header "+h.name);decls.push({name:h.name,module,kind:h.kind,header_identity:h.identity});h.kind==="theorem"?theoremCount++:definitionCount++;}
+ const q=[...p.after_utf8.matchAll(/^#print axioms ([A-Za-z_][A-Za-z_.0-9]*)$/gm)].map(m=>m[1]);
+ need(same(q,p.original_axiom_queries)&&q.every(name=>found.some(h=>h.name===name)),"All original source axiom queries "+base);queries.push(...q);
+ const gr=G.new_sources.find(r=>r.module===module),sr=S.subject_routes.find(r=>r.canonical_path===p.new_path),op=ops.find(r=>r.path===p.new_path);
+ need(gr&&same(gr.identity,p.after)&&same(gr.original_identity,p.before)&&same(gr.imports,[imports[1]])&&same(G.graph[module],[imports[1]]),"Current import graph source join "+base);
+ need(sr&&same(sr.before,p.before)&&same(sr.after,p.after)&&sr.original_path===p.old_path,"Original source attribution "+base);
+ need(op&&op.operation==="A"&&op.before===null&&same(op.after,{mode:"100644",type:"blob",git_blob:p.after.git_blob,bytes:p.after.bytes}),"Exact source addition tuple "+base);
+ sourceRows.push({old_path:p.old_path,new_path:p.new_path,before:p.before,after:p.after,headers:found.length,queries:q.length});
+}
+need(decls.length===35&&theoremCount===16&&definitionCount===19&&queries.length===10,"Exact35/16/19/10 domain");
+need(P.public_declarations===35&&P.public_theorems===16&&P.public_definitions===19&&P.original_axiom_queries===10&&P.public_statement_changes===0&&P.proof_body_changes===0,"Author bounded counts agree");
+need(same(registry.modules,G.new_sources.map(x=>x.module))&&same(registry.roots,registry.modules),"Exact three registry modules and roots");
+need(same(registry.endpoints,[...decls.map(x=>x.name)].sort())&&new Set(registry.endpoints).size===35,"All and only35 public registry endpoints");
+need(same(Object.keys(registry.endpoint_modules).sort(),registry.endpoints),"Complete endpoint module mapping");
+for(const d of decls)need(registry.endpoint_modules[d.name]===d.module,"Exact endpoint owner "+d.name);
+const rop=ops.find(x=>x.path===V.registry.path);
+need(rop&&rop.operation==="A"&&rop.before===null&&same(rop.after,{mode:"100644",type:"blob",git_blob:I.roles.registry.git_blob,bytes:I.roles.registry.bytes}),"Exact registry addition tuple");
+need(same(V.registry.identity,I.roles.registry)&&same(V.registry.contract,registry),"Registry verification contract literal");
+need(raw("registry-reader").includes('len(fragment) != 1')&&raw("registry-reader").includes("Duplicate registry fragment basename")&&raw("registry-reader").includes('if key in result:'),"Literal maintained reader shape matches one-project fragment");
+need(G.current_dependencies.length===11&&G.new_sources.length===3&&G.topological_order.length===14&&new Set(G.topological_order).size===14&&same(G.counts,{new:3,current:11,closed:14}),"Finite exact fourteen-module source graph");
+const all=G.current_dependencies.concat(G.new_sources),byModule=new Map(all.map(x=>[x.module,x])),order=new Map(G.topological_order.map((x,i)=>[x,i]));
+need(byModule.size===14&&same(Object.keys(G.graph).sort(),[...byModule.keys()].sort())&&same(G.external_modules,["Std"]),"Complete finite internal/external graph");
+for(const m of all){need(m.path==="lean/"+m.module.replaceAll(".","/")+".lean"&&same(m.imports,G.graph[m.module]),"Exact module path/import record "+m.module);for(const q of m.imports)need(q==="Std"||order.has(q)&&order.get(q)<order.get(m.module),"Topological predecessor "+m.module+" -> "+q);}
+const pad=byModule.get("P196.Dynamics.RepunitQuotients.Rigidity.Padded");
+need(pad.identity.git_blob==="00e125e3952a0a3d127cb13fa0b376de9fd83df3"&&S.current_supplier_binding.exact_current_Padded===pad.identity.git_blob,"Exact retained Padded supplier identity");
+need(same(V.graph,G.graph)&&same(V.topological_order,G.topological_order)&&same(V.new_sources,G.new_sources)&&same(V.current_dependencies,G.current_dependencies),"Finite verification selection literal");
+const kh=decls.find(d=>d.name==="Fusion196.WholeGFFF.existence_of_K_path"),hh=decls.find(d=>d.name==="Fusion196.WholeGGFFF.existence_of_H_path");
+const kbody=P.pairs.find(p=>p.new_path.endsWith("/WholeGFFF.lean")).complete_public_prefixes.find(d=>d.name===kh.name).complete_prefix;
+const hbody=P.pairs.find(p=>p.new_path.endsWith("/WholeGGFFF.lean")).complete_public_prefixes.find(d=>d.name===hh.name).complete_prefix;
+for(const x of ["(k : Nat→Nat)","(hk:∀t,","(hs:∀t,","(ht:∀t,","(hu:∀t,","(hS:∀t,","(hU:∀t,","(hR:∀t,","DecimalLychrelExistence :="])need(kbody.includes(x),"Retained conditional K-path requirement "+x);
+for(const x of ["(h : Nat→Nat)","(hb:∀ t,","(ha:∀ t,","(hB:∀ t,","(hy:∀ t,","(hs:∀ t,","(hr:∀ t,","DecimalLychrelExistence :="])need(hbody.includes(x),"Retained conditional H-path requirement "+x);
+need(registry.scope.includes("no such path witness or unconditional existence certificate is supplied")&&S.qualification.includes("no witness, global P196 result"),"No existence-witness promotion");
+need(S.registry_correspondence.prior_status==="failed"&&S.registry_correspondence.compile_credit===0&&S.actual_installation===null&&S.native_acceptance===null,"Original failed/source-only qualification preserved");
+need(V.current_native_acceptance===null&&V.actual_compilation===null&&V.actual_replay===null&&V.actual_axiom_audit===null&&V.Root_selection===null,"No proposed verification outcome promoted");
+return JSON.stringify({schema:"p196.tail-three.independent.result.v1",status:"PASS_BOUNDED_IMPORT_HEADER_REGISTRY_SOURCE",INPUT:EXPECTED,conditions,checks,source_rows:sourceRows,public_declarations:35,theorems:16,definitions:19,original_axiom_queries:10,registry:I.roles.registry,closed_graph_reference:I.roles.graph,conditional_scope:{K_path:kh.header_identity,H_path:hh.header_identity,witness_constructed:false,global_question_closed:false},review_limits:["Complete three original/canonical bodies and their one-line inverses inspected.","All35 declarations and10 original queries independently scanned and joined to registry.","Eleven-supplier graph metadata checked; supplier proof corpus and full author native-directory proof not replayed.","No compiler, official checker, Python, original endpoint, new tree or ref action."],actual_current_acceptance:null,source_modifications:0,Root_grant:null},null,2)+"\n";
+};

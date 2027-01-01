@@ -1,0 +1,123 @@
+
+return function(H,INPUTraw,rawByRole){
+ const INPUT=JSON.parse(INPUTraw);let checks=0;
+ const need=(v,k)=>{checks++;if(!v)throw Error(k);};
+ const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+ const ascii=v=>canonical(v).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+ const same=(a,b,k)=>need(canonical(a)===canonical(b),k);
+ same(Object.keys(rawByRole).sort(),INPUT.inputs.map(x=>x.role).sort(),"Exact bounded input domain");
+ for(const r of INPUT.inputs)same(H.pin(rawByRole[r.role]),r.identity,"Whole selected input "+r.role);
+ const helper=rawByRole.helper,tests=rawByRole.tests,table=JSON.parse(rawByRole.table),roles=JSON.parse(rawByRole.roles),fixtures=JSON.parse(rawByRole.fixtures);
+ function constant(raw,name){const line=raw.split("\n").find(x=>x.startsWith(name+" = json.loads("));need(!!line,"Exact JSON constant "+name);return JSON.parse(JSON.parse(line.slice((name+" = json.loads(").length,-1)));}
+ function fn(raw,name){const a=raw.indexOf("def "+name+"(");need(a>=0,"Selected function "+name);let b=raw.indexOf("\ndef ",a+1);if(b<0)b=raw.length;return raw.slice(a,b);}
+ function pair(raw){
+  const p=JSON.parse(raw),before=p.before.whole_utf8,after=p.after.whole_utf8;
+  same(H.pin(before),p.before.identity,"Whole pair before");same(H.pin(after),p.after.identity,"Whole pair after");
+  let cursor=0,out="";
+  for(const s of p.spans){need(Number.isSafeInteger(s.at_utf16)&&s.at_utf16>=cursor,"Ordered exact UTF16 source span");need(before.slice(s.at_utf16,s.at_utf16+s.before.length)===s.before,"Exact source before span");out+=before.slice(cursor,s.at_utf16)+s.after;cursor=s.at_utf16+s.before.length;}
+  out+=before.slice(cursor);same(out,after,"Complete source forward");
+  let shift=0,position=0,inverse="";
+  for(const s of p.spans){const at=s.at_utf16+shift;need(after.slice(at,at+s.after.length)===s.after,"Exact inverse source span");inverse+=after.slice(position,at)+s.before;position=at+s.after.length;shift+=s.after.length-s.before.length;}
+  inverse+=after.slice(position);same(inverse,before,"Complete source inverse");return p;
+ }
+ const expected=constant(helper,"EXPECTED"),rowPins=constant(helper,"ROW_PINS"),selection=constant(helper,"SELECTION"),nonautomatic=constant(helper,"NONAUTOMATIC");
+ same(constant(helper,"DATA_PIN"),H.pin(rawByRole.table),"Whole exact table pin");
+ same(table.selection,selection,"Exact source scope");same(table.nonautomatic,nonautomatic,"Two separate nonautomatic rows");
+ same(table.dependencies,[],"No new dependency owner");same(table.qualification,constant(helper,"QUALIFICATION"),"Literal no-authority qualification");
+ need(table.manifests.length===31&&table.nonautomatic.length===2&&Object.keys(expected).length===31,"Exact selected body domain");
+ const rowMap=new Map(),roleSet=new Set(),pathSet=new Set(),kindCounts={},representations={};
+ for(const row of table.manifests){
+  const blob=row.identity.git_blob;need(!rowMap.has(blob)&&!!expected[blob],"One exact automatic row");
+  for(const [key,value]of Object.entries(expected[blob]))same(row[key],value,"Exact selected table projection "+blob+"/"+key);
+  same(H.pin(ascii(row)),rowPins[blob],"Whole canonical table row pin "+blob);
+  same(Object.keys(row.field_identities).sort(),row.top_level_fields,"Complete top-level field identity domain");
+  same(row.links,[],"No implicit local source or owner linkage");
+  const original=roles.records.find(x=>x.tuple[2]===blob);need(!!original,"Selected original occurrence");
+  same(original.tuple,["100644","blob",blob,row.identity.bytes],"Complete original typed tuple");
+  same(original.current_canonical_destination,row.canonical_path,"Exact canonical path");
+  same(original.original_roles.map(x=>x.path),row.original_roles,"Every original role remains distinct");
+  need(original.current_owner===null&&original.origin_profile_selection===null,"Routing never grants owner authority");
+  for(const r of row.original_roles){need(!roleSet.has(r),"Unique original role");roleSet.add(r);}
+  need(!pathSet.has(row.canonical_path),"Unique automatic current path");pathSet.add(row.canonical_path);
+  kindCounts[row.kind]=(kindCounts[row.kind]||0)+1;
+  if(row.kind==="finite196-envelope")representations[row.constraints.representation]=(representations[row.constraints.representation]||0)+1;
+  rowMap.set(blob,row);
+ }
+ need(roleSet.size===37&&pathSet.size===31,"Exact 31 paths and37 original roles");
+ same(kindCounts,{"literal-parts-metadata":4,"finite196-control":6,"finite196-envelope":10,"held-type-only":1,"ffba-inline-control":9,"object-transport-metadata":1},"Six finite predicate families");
+ same(representations,{"json-field-inverse":6,"sequential-utf16-spans":2,"literal-substitution-forward":1,"authenticated-pair-only":1},"Four distinct envelope scopes");
+ for(const row of table.nonautomatic){need(!rowMap.has(row.identity.git_blob)&&!pathSet.has(row.canonical_path),"Nonautomatic selection disjoint");const rec=roles.records.find(x=>x.tuple[2]===row.identity.git_blob);need(!!rec,"Nonautomatic original occurrence");same(rec.current_canonical_destination,row.canonical_path,"Exact nonautomatic route");same(rec.original_roles.map(x=>x.path),row.original_roles,"Exact nonautomatic original role");}
+ const allRows=[...table.manifests,...table.nonautomatic];
+ need(fixtures.files.length===33&&fixtures.whole_original_bodies===33&&fixtures.whole_original_bytes===2840759,"Complete fixture selector domain");
+ need(fixtures.files.reduce((n,x)=>n+x.identity.bytes,0)===2840759,"Complete fixture byte sum");
+ for(const r of allRows){const f=fixtures.files.find(x=>x.identity.git_blob===r.identity.git_blob);need(!!f,"Every selected original fixture pin");same(f.identity,r.identity,"Fixture whole identity");need(f.file==="objects/"+r.identity.git_blob+".json","Exact isolated fixture name");}
+ const parent=pair(rawByRole["parent-pair"]),prior48=pair(rawByRole["prior48-pair"]);
+ need(parent.spans.length===1&&parent.spans[0].before===""&&parent.spans[0].at_utf16===parent.before.whole_utf8.length,"One appended dispatch domain only");
+ need(parent.after.whole_utf8.startsWith(parent.before.whole_utf8),"Literal whole72117-byte parent prefix");
+ need(parent.before.identity.bytes===72117&&parent.after.identity.bytes===80645,"Exact parent source sizes");
+ const suffix=parent.spans[0].after;
+ function frozen(name){const line=suffix.split("\n").find(x=>x.startsWith(name+" = frozenset("));need(!!line,"Exact appended finite set");return JSON.parse(line.slice((name+" = frozenset(").length,-1));}
+ same(frozen("_FIXED185_ROLES").slice().sort(),[...roleSet].sort(),"All exact original dispatch roles");
+ same(frozen("_FIXED185_PATHS").slice().sort(),[...pathSet].sort(),"All exact canonical dispatch paths");
+ const schemas=[...new Set(table.manifests.filter(x=>!["literal-parts-metadata","ffba-inline-control"].includes(x.kind)).map(x=>x.schema))].sort();
+ same(frozen("_FIXED185_SCHEMAS").sort(),schemas,"Only exclusive new schemas preempt old dispatch");
+ need(suffix.includes("if _fixed185_claims(name, value, validator_role):")&&suffix.indexOf("return extension.inspect")<suffix.indexOf("return _fixed179_inspect"),"Exact new roles dispatched before unchanged predecessor");
+ need(suffix.includes("_fixed179_claims = claims")&&suffix.includes("_fixed179_inspect = inspect"),"Original dispatch methods retained");
+ need(prior48.spans.length===1,"Only old48 self-input pin changes");
+ const methods=x=>[...x.matchAll(/^    def (test[^(]+)\(/gm)].map(m=>m[1]);
+ need(methods(prior48.before.whole_utf8).length===48,"All48 antecedent method names");
+ same(methods(prior48.before.whole_utf8),methods(prior48.after.whole_utf8),"Antecedent method domain literal");
+ const firstMethod=prior48.before.whole_utf8.indexOf("    def test");need(prior48.spans[0].at_utf16<firstMethod,"Only before-method pin substitution");
+ same(prior48.before.whole_utf8.slice(firstMethod),prior48.after.whole_utf8.slice(firstMethod),"Every complete old48 method and runner byte literal");
+ same(constant(helper,"DEPENDENCIES")["audit_fixed179_manifests.py"],parent.after.identity,"Actual parent helper pin closure");
+ const testPins=constant(tests,"CURRENT_PINS");
+ same(testPins["audit_fixed185_manifests.py"],H.pin(helper),"Current test helper pin");same(testPins["fixed185_manifest_bindings.json"],H.pin(rawByRole.table),"Current test table pin");same(testPins["audit_fixed179_manifests.py"],parent.after.identity,"Current test parent pin");
+ same(constant(tests,"FIXTURE_PIN"),H.pin(rawByRole.fixtures),"Current fixture pin");
+ const code={
+  claims:fn(helper,"claims"),inspect:fn(helper,"inspect"),bindings:fn(helper,"bindings"),
+  envelope:fn(helper,"verify_envelope"),texts:fn(helper,"envelope_texts"),utf16:fn(helper,"utf16_position"),
+  ffba:fn(helper,"verify_ffba_inline"),held:fn(helper,"verify_held_type"),transport:fn(helper,"verify_transport"),metadata:fn(helper,"verify_metadata"),table:fn(helper,"validate_table")
+ };
+ const required={
+  claims:['type(role) is str and role in ROLE_BODIES','value["schema"] in EXCLUSIVE_SCHEMAS'],
+  inspect:['role in ROLE_BODIES','name in (role, binding["canonical_path"])','H.load_object(root, name, binding["identity"])','F.equal(parsed, value)','"current_payload_authenticated": current','"historical_source_view": not current'],
+  bindings:['B.read_regular(root, name, pin["bytes"])','F.equal(B.identity(raw), DATA_PIN)','validate_table(F.strict(raw))'],
+  envelope:['forward == after and backward == before','byte_inverse, edits_count = True','semantic_inverse, edits_count = True','F.equal(forward, expected) and F.equal(backward, original)','mode == "authenticated-pair-only"','"json_renderer_bytes_reconstructed": False','"original_builder_or_controller_executed": False'],
+  texts:['text.encode("utf-8")','B.identity(text.encode("utf-8"))','type(value[key]) is int and value[key] == 0'],
+  utf16:['type(position) is int','text.encode("utf-16-le")','encoded[:position * 2].decode("utf-16-le")'],
+  ffba:['selection["native_entries_at_preparation"] == 0','"authoritative_source_only_selection" not in selection','1 <= parent_index < child_index <= count','edge["required_status"] == "REQUIRE_FULL_PASS"','"required_parent_pass_observed_here": False','"current_source_binding_authority": False','"copied_provider_execution_credit": 0','"external_catalog_payloads_read": False'],
+  held:['"SOURCE_PASS_TYPE_REJECTED"','old["disposition"]["consumed"] is True','old["disposition"]["admitted"] is False','gate["original_source_compiler_invocations"] == 0','gate["automatic_retry_allowed"] is False','"corrected_type_pass_observed_here": False'],
+  transport:['value["no_proof_execution"] is True','set(outer) == {"bytes", "sha256"}','"transport_executed_here": False','"original_endpoint_requests_here": 0','"transport_payloads_rehashed_here": False'],
+  metadata:['H.compare_record(value, binding)','"current_official_replay_credit": 0','"native_acceptance": False','"runtime_authority_granted": False','"current_origin_profile_admitted": False'],
+  table:['B.identity(F.canonical(row))','ROW_PINS[blob]','aggregate_origin_profile_selected"] is False']
+ };
+ for(const [name,texts]of Object.entries(required))for(const text of texts)need(code[name].includes(text),"Required bounded source mechanism "+name+"/"+text);
+ const names=methods(tests);need(names.length===40&&new Set(names).size===40,"Forty exact current source cases");
+ for(let n=0;n<40;n++)need(names[n].startsWith("test"+String(n+1).padStart(2,"0")+"_"),"Exact ordered case prefix");
+ for(const text of ['result.testsRun == 40','result.started_ids == expected and result.passed_ids == expected','not result.failures and not result.errors and not result.skipped','not result.expectedFailures and not result.unexpectedSuccesses','A.F.equal(before_inputs, after_inputs)','"current_authority": None'])need(tests.includes(text),"Complete real case report source");
+ const modelResults=[];
+ function refuse(label,f){let refused=false;try{f();}catch(e){refused=true;}need(refused,"Qualified model refusal "+label);modelResults.push({label,status:"REFUSED",scope:"QUALIFIED_JAVASCRIPT_MODEL_NOT_PYTHON"});}
+ function selected(path,role,blob){if(typeof role!=="string"||!roleSet.has(role))throw Error("role");const row=table.manifests.find(x=>x.original_roles.includes(role));if(!row||![role,row.canonical_path].includes(path)||blob!==row.identity.git_blob)throw Error("path/body");return row;}
+ const exemplar=table.manifests[0];need(selected(exemplar.canonical_path,exemplar.original_roles[0],exemplar.identity.git_blob)===exemplar,"Qualified exact current pair");
+ for(const [label,path,role,blob]of [
+  ["Canonical path without original role",exemplar.canonical_path,exemplar.canonical_path,exemplar.identity.git_blob],
+  ["Wrong current path","research/other.json",exemplar.original_roles[0],exemplar.identity.git_blob],
+  ["Unknown original role",exemplar.canonical_path,"research/unknown/MANIFEST.json",exemplar.identity.git_blob],
+  ["Changed whole body",exemplar.canonical_path,exemplar.original_roles[0],"0".repeat(40)],
+  ["Nonautomatic selection",table.nonautomatic[0].canonical_path,table.nonautomatic[0].original_roles[0],table.nonautomatic[0].identity.git_blob],
+  ["Array role coercion",exemplar.canonical_path,[exemplar.original_roles[0]],exemplar.identity.git_blob]
+ ])refuse(label,()=>selected(path,role,blob));
+ const exactRow=r=>{if(canonical(H.pin(ascii(r)))!==canonical(rowPins[r.identity.git_blob]))throw Error("row");};
+ for(const [label,edit]of [
+  ["Changed recorded status",r=>r.recorded_status="PASS"],
+  ["Extra original role",r=>r.original_roles.push("research/new/MANIFEST.json")],
+  ["Changed current path",r=>r.canonical_path="research/other.json"],
+  ["Changed inverse qualification",r=>r.constraints.representation="authenticated-pair-only"],
+  ["Missing original field pin",r=>delete r.field_identities[r.top_level_fields[0]]]
+ ]){const r=JSON.parse(JSON.stringify(exemplar));edit(r);refuse(label,()=>exactRow(r));}
+ const utf16=(text,n)=>{if(!Number.isSafeInteger(n)||n<0||n>text.length)throw Error("coordinate");if(n>0&&n<text.length&&/[\uD800-\uDBFF]/.test(text[n-1])&&/[\uDC00-\uDFFF]/.test(text[n]))throw Error("split");return text.slice(0,n);};
+ need(utf16("a\uD83D\uDE00bc",3)==="a\uD83D\uDE00","Qualified whole surrogate coordinate");
+ for(const n of [true,-1,2,100])refuse("Invalid UTF16 coordinate "+JSON.stringify(n),()=>utf16("a\uD83D\uDE00bc",n));
+ const result={schema:"p196.fixed185.independent-bounded-mechanism-review.v1",status:"PASS_SOURCE_ONLY_NO_FINDING_IN_SELECTED_SCOPE",conditions:checks,whole_inputs:INPUT.inputs.length,automatic_bodies:31,original_roles:37,nonautomatic_bodies:2,kind_counts:kindCounts,envelope_representations:representations,case_methods:40,old48_method_bodies_literal:true,complete_parent_prefix_literal:true,whole_source_pairs:2,qualified_JS_models:modelResults,reviewed_functions:Object.keys(code),original_body_sweep:false,author69584_replayed:false,Python_executed:false,origin_profile_granted:false,current_native_acceptance:false,ref_actions:0,qualification:"Independent complete source/pair/finite-table joins and bounded JavaScript refusal models. Original payloads and historical mathematical outcomes are not reacquired or reexecuted; existing actual membership evidence remains separately qualified."};
+ return JSON.stringify(result,null,2)+"\n";
+};

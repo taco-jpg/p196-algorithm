@@ -1,0 +1,21 @@
+
+return function(H,role,before,after,originPath,currentPath){
+ const a=before.match(/[^\n]*\n|[^\n]+$/g)||[],b=after.match(/[^\n]*\n|[^\n]+$/g)||[];
+ const n=a.length,m=b.length,stride=m+1;
+ if(n*m>6000000)throw Error("Bounded complete line-pair domain");
+ const dp=new Uint32Array((n+1)*(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i*stride+j]=a[i]===b[j]?1+dp[(i+1)*stride+j+1]:Math.max(dp[(i+1)*stride+j],dp[i*stride+j+1]);
+ let i=0,j=0,offset=0,active=null;const spans=[];
+ function flush(){if(active){spans.push(active);active=null;}}
+ while(i<n||j<m){
+  if(i<n&&j<m&&a[i]===b[j]){flush();offset+=a[i].length;i++;j++;continue;}
+  if(!active)active={offset,before:"",after:""};
+  if(j<m&&(i===n||dp[i*stride+j+1]>=dp[(i+1)*stride+j]))active.after+=b[j++];
+  else{active.before+=a[i];offset+=a[i++].length;}
+ }
+ flush();let at=0,rebuilt="";for(const p of spans){if(p.offset<at||before.slice(p.offset,p.offset+p.before.length)!==p.before)throw Error("Exact forward span");rebuilt+=before.slice(at,p.offset)+p.after;at=p.offset+p.before.length;}rebuilt+=before.slice(at);if(rebuilt!==after)throw Error("Complete forward pair");
+ let inverse=after,delta=spans.reduce((s,p)=>s+p.after.length-p.before.length,0);
+ for(let k=spans.length-1;k>=0;k--){const p=spans[k];delta-=p.after.length-p.before.length;const off=p.offset+delta;if(inverse.slice(off,off+p.after.length)!==p.after)throw Error("Exact inverse span");inverse=inverse.slice(0,off)+p.before+inverse.slice(off+p.after.length);}
+ if(inverse!==before)throw Error("Complete inverse pair");
+ return {role,kind:"COPY_DERIVATION_ANTECEDENT_UNMODIFIED",origin_path:originPath,current_path:currentPath,coordinate_unit:"UTF16_CODE_UNITS",before:{identity:H.pin(before),utf8:before},after:{identity:H.pin(after),utf8:after},spans,whole_forward_and_inverse:true};
+};

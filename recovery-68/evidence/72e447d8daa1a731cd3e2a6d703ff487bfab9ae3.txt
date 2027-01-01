@@ -1,0 +1,110 @@
+return function(H,INPUTraw,rawByRole,mode){
+"use strict";
+if(mode===undefined)mode="result";
+let checks=0;const need=(p,label)=>{checks++;if(!p)throw Error(label);};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;
+const ascii=s=>s.replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+const encoded=x=>ascii(JSON.stringify(sort(x),null,2))+"\n";
+const plain=x=>x===null?"null":typeof x==="object"?Array.isArray(x)?"["+x.map(plain).join(", ")+"]":"{"+Object.keys(x).sort().map(k=>ascii(JSON.stringify(k))+": "+plain(x[k])).join(", ")+"}":ascii(JSON.stringify(x));
+const same=(a,b,l)=>need(encoded(a)===encoded(b),l);
+const sha=s=>H.pin(s).sha256;
+const input=JSON.parse(INPUTraw);need(input.schema==="p196.native6-plan-reconstruction-input.v1","INPUT schema");
+const data={};for(const row of input.inputs){need(typeof rawByRole[row.role]==="string","Whole role "+row.role);same(H.pin(rawByRole[row.role]),row.identity,"Whole pin "+row.role);data[row.role]=row.json?JSON.parse(rawByRole[row.role]):rawByRole[row.role];}
+const keys=o=>Object.keys(o).sort(),sum=(ns,w)=>ns.reduce((a,n)=>a+w[n],0);
+function four(graph,weights){
+ const names=keys(graph);same(keys(weights),names,"Complete graph/weight domain");
+ for(const n of names){need(Number.isSafeInteger(weights[n])&&weights[n]>=0,"Exact finite weight "+n);need(Array.isArray(graph[n])&&new Set(graph[n]).size===graph[n].length&&graph[n].every(d=>Object.hasOwn(graph,d)),"Complete dependency row "+n);}
+ const indegree=Object.fromEntries(names.map(n=>[n,graph[n].length])),reverse=Object.fromEntries(names.map(n=>[n,[]]));
+ for(const n of names)for(const d of graph[n])reverse[d].push(n);
+ const ready=names.filter(n=>indegree[n]===0),seen=[];
+ while(ready.length){const n=ready.pop();seen.push(n);for(const c of reverse[n])if(--indegree[c]===0)ready.push(c);}
+ need(seen.length===names.length,"Acyclic graph");
+ const targets=[[],[],[],[]],totals=[0,0,0,0];
+ for(const n of [...names].sort((a,b)=>weights[b]-weights[a]||(a<b?-1:a>b?1:0))){let i=0;for(let k=1;k<4;k++)if(totals[k]<totals[i])i=k;targets[i].push(n);totals[i]+=Math.max(1,weights[n]);}
+ const parts=targets.map((owned,index)=>{const closure=new Set(owned),pending=[...owned];while(pending.length){for(const d of graph[pending.pop()])if(!closure.has(d)){closure.add(d);pending.push(d);}}return{partition:index,targets:[...owned].sort(),closure:[...closure].sort(),target_source_bytes:sum(owned,weights),closed_source_bytes:sum([...closure],weights)};});
+ need(new Set(parts.flatMap(x=>x.targets)).size===names.length&&parts.reduce((a,p)=>a+p.targets.length,0)===names.length,"Complete four cover");
+ return{schema:"p196.public-full.four-compilation-closures.v1",module_count:names.length,graph_sha256:sha(encoded(graph)),partitions:parts,native_acceptance:false,inherited_replay_credit:0};
+}
+function proofs(selection,graph,weights){
+ const owners={},out=[];
+ for(const row of selection.parts){const own=new Set(row.targets),prior=new Set(row.predecessors.flatMap(i=>selection.parts[i].targets));
+  need(own.size===row.targets.length&&!row.targets.some(n=>prior.has(n)),"Disjoint batch "+row.index);
+  need(row.targets.every(n=>graph[n].every(d=>prior.has(d)||own.has(d))),"Closed batch "+row.index);
+  if(row.kind==="common"){same([...row.topological_targets].sort(),row.targets,"Exact common domain "+row.index);const done=new Set(prior);for(const n of row.topological_targets){need(graph[n].every(d=>done.has(d)),"Topological "+n);done.add(n);}}
+  for(const n of own){need(!Object.hasOwn(owners,n),"Unique owner "+n);owners[n]=row.index;}
+  row.new_source_bytes=sum([...own],weights);
+  out.push({index:row.index,prerequisite_modules:prior.size,fresh_modules:own.size,closed_source_bytes:sum([...new Set([...prior,...own])],weights),dependency_closed:true});
+ }
+ same(keys(owners),keys(graph),"Every graph module owned");selection.proofs=out;return owners;
+}
+function plan(graph,weights){
+ const names=keys(graph),old=four(graph,weights),multiplicity=Object.fromEntries(names.map(n=>[n,0]));
+ for(const p of old.partitions)for(const n of p.closure)multiplicity[n]++;
+ const shared=names.filter(n=>multiplicity[n]>1),sharedSet=new Set(shared);
+ need(shared.every(n=>graph[n].every(d=>sharedSet.has(d))),"Common prerequisite closure");
+ const degree=Object.fromEntries(shared.map(n=>[n,graph[n].length])),children=Object.fromEntries(shared.map(n=>[n,[]]));
+ for(const n of shared)for(const d of graph[n])children[d].push(n);
+ const ready=shared.filter(n=>degree[n]===0),order=[],cmp=(a,b)=>weights[b]-weights[a]||(a<b?-1:a>b?1:0);
+ while(ready.length){ready.sort(cmp);const n=ready.shift();order.push(n);for(const c of children[n].sort())if(--degree[c]===0)ready.push(c);}
+ need(order.length===shared.length,"Complete common order");
+ const parts=[];
+ for(let i=0;i<32;i++){const own=order.slice(Math.floor(order.length*i/32),Math.floor(order.length*(i+1)/32));parts.push({index:i,kind:"common",job:"common"+String(i).padStart(2,"0"),targets:[...own].sort(),topological_targets:own,predecessors:Array.from({length:i},(_,n)=>n),new_source_bytes:sum(own,weights)});}
+ for(let i=0;i<4;i++){const own=old.partitions[i].closure.filter(n=>!sharedSet.has(n));parts.push({index:32+i,kind:"downstream",job:"tail"+i,targets:own,topological_targets:null,predecessors:Array.from({length:32},(_,n)=>n),original_partition:i,new_source_bytes:sum(own,weights)});}
+ const result={schema:"p196.public-full.closed-prefix-schedule.v1",status:"SOURCE_PLAN_NO_NATIVE_ACCEPTANCE",module_count:names.length,graph_sha256:sha(encoded(graph)),literal_four_plan:H.pin(encoded(old)),common_batches:32,common_modules:shared.length,exclusive_modules:names.length-shared.length,common_topological_order:order,parts,module_owners:{},proofs:[],scheduled_compilation_memberships:names.length,duplicated_compilation_memberships:0,largest_common_new_modules:Math.max(...parts.slice(0,32).map(p=>p.targets.length)),largest_downstream_new_modules:Math.max(...parts.slice(32).map(p=>p.targets.length)),native_acceptance:false,inherited_replay_credit:0,elapsed_success:null};
+ result.module_owners=sort(proofs(result,graph,weights));return result;
+}
+function observed(files,graph,registry,toolchain){
+ const modules={},weights={};for(const p of keys(files))if(p.startsWith("lean/P196/")&&p.endsWith(".lean")){const n=p.slice(5,-5).replaceAll("/",".");modules[n]=files[p].identity.sha256;weights[n]=files[p].identity.bytes;}
+ const registry_sha256=sha(plain(registry));
+ return{files,graph,registry,modules_sha256:modules,weights,registry_sha256,source_tree_sha256:sha(plain({modules,registry:registry_sha256,toolchain}))};
+}
+const key=(cfg,obs)=>({snapshot:cfg.current,input_inventory:H.pin(encoded(obs.files)),source_tree_sha256:obs.source_tree_sha256,module_count:keys(obs.modules_sha256).length});
+const original=data["original-inputs"],g=data["original-graph"],originalPlan=data["original-plan"],registry=clone(data["original-registry"]);
+same(H.pin(encoded(original.files)),original.source.input_inventory,"Original complete inventory");
+need(sha(plain(registry))===g.registry_sha256,"Original registry hash");
+const reconstructed=plan(g.graph,g.weights);same(reconstructed,originalPlan,"Complete original literal S.plan");
+same(H.pin(encoded(reconstructed)),H.pin(rawByRole["original-plan"]),"Original plan exact raw bytes");
+const cfg2=data.cfg2,files=clone(original.files),extra=cfg2.independent_source;
+same(files[cfg2.changed_source.path],{mode:"100644",identity:cfg2.changed_source.before},"Cores original tuple");
+files[cfg2.changed_source.path]={mode:"100644",identity:cfg2.changed_source.after};
+need(!Object.hasOwn(files,extra.path)&&!Object.hasOwn(files,extra.registry_path),"Two exact added inputs");
+files[extra.path]={mode:"100644",identity:extra.identity};files[extra.registry_path]={mode:"100644",identity:cfg2.data["independent-registry.json"]};
+need(!Object.hasOwn(registry.projects,extra.project),"One added registry project");registry.projects[extra.project]=data["independent-registry"][extra.project];
+const graph=clone(g.graph);need(!Object.hasOwn(graph,extra.module),"One added graph module");graph[extra.module]=[];
+let obs=observed(files,graph,registry,"leanprover/lean4:v4.19.0");same(keys(obs.weights),keys(graph),"Complete current graph");
+let auto=plan(graph,obs.weights),selection=clone(originalPlan);
+selection.parts[3].targets=[extra.module,...selection.parts[3].targets].sort();selection.parts[3].topological_targets=[extra.module,...selection.parts[3].topological_targets];
+selection.module_owners[extra.module]=3;selection.common_topological_order.splice(619,0,extra.module);
+selection.module_count=7526;selection.scheduled_compilation_memberships=7526;selection.common_modules=originalPlan.common_modules+1;selection.largest_common_new_modules=Math.max(...selection.parts.filter(p=>p.kind==="common").map(p=>p.targets.length));
+selection.status="SOURCE_FROZEN_MEMBERSHIP_CONTINUATION_NO_NATIVE_ACCEPTANCE";selection.literal_four_plan=auto.literal_four_plan;selection.graph_sha256=auto.graph_sha256;
+selection.continuation={schema:"p196.public-full.explicit-membership-transport.v1",original_selection:H.pin(encoded(originalPlan)),original_source:original.source,current_snapshot:cfg2.current,changed_source:cfg2.changed_source,current_automatic_plan:H.pin(encoded(auto)),automatic_membership_selected:false,original_compilation_prefix_modules:619,fresh_compilation_suffix_modules:6907,fresh_official_replays_required:7526,independent_current_source:extra,early_uncredited_check_required:true,original_replay_credit:0,Root_native_acceptance:null};
+same(proofs(selection,graph,obs.weights),selection.module_owners,"Native2 frozen owners");
+const stages=[{name:"native2",selection:H.pin(encoded(selection)),automatic:H.pin(encoded(auto)),source:key(cfg2,obs)}];
+function sliceByte(s,offset,count){let b=0,i=0,start=-1,end=-1;for(const ch of s){if(b===offset)start=i;if(b===offset+count){end=i;break;}b+=H.utf8(ch).length;i+=ch.length;}if(b===offset)start=i;if(b===offset+count)end=i;need(start>=0&&end>=start,"Exact UTF8 boundaries");return s.slice(start,end);}
+function applyRepairs(edits,currentFiles){
+ const out=clone(currentFiles),changes=[];
+ for(const row of edits.files){same(H.pin(row.before.utf8),row.before.identity,"Repair whole before "+row.path);same(H.pin(row.after.utf8),row.after.identity,"Repair whole after "+row.path);same(out[row.path],{mode:"100644",identity:row.before.identity},"Repair current before "+row.path);
+  let at=0,pieces=[];for(const span of row.spans){need(Number.isSafeInteger(span.offset)&&span.offset>=at,"Repair span order");const n=H.utf8(span.before).length;same(sliceByte(row.before.utf8,span.offset,n),span.before,"Exact repair span");pieces.push(sliceByte(row.before.utf8,at,span.offset-at),span.after);at=span.offset+n;}pieces.push(sliceByte(row.before.utf8,at,row.before.identity.bytes-at));need(pieces.join("")===row.after.utf8,"Complete repair forward");
+  out[row.path]={mode:"100644",identity:row.after.identity};changes.push({path:row.path,before:row.before.identity,after:row.after.identity});
+ }
+ return{files:out,changes};
+}
+for(const spec of [{role:"cfg3",edits:"repairs3",run:2,prefix:826,fresh:6700,jobs:["prefix","common03"],failed:"common04"},{role:"cfg4",edits:"repairs4",run:3,prefix:1033,fresh:6493,jobs:["prefix","common04"],failed:"common05"},{role:"cfg6",edits:"repairs6",run:4,prefix:1033,fresh:6493,jobs:["prefix"],failed:"common05"}]){
+ const cfg=data[spec.role],oldcfg=spec.run===2?cfg2:spec.run===3?data.cfg3:data.cfg4,oldKey=key(oldcfg,obs),oldPin=H.pin(encoded(selection));
+ const applied=applyRepairs(data[spec.edits],obs.files);obs=observed(applied.files,graph,registry,cfg.toolchain);auto=plan(graph,obs.weights);
+ const prefixNames=new Set(selection.parts.slice(0,spec.run===2?4:5).flatMap(p=>p.targets));need(prefixNames.size===spec.prefix,"Exact reused prefix");
+ for(const change of applied.changes){const module=change.path.slice(5,-5).replaceAll("/",".");need(!prefixNames.has(module),"Repair outside completed prefix");}
+ selection.status="SOURCE_FROZEN_COMPLETED_RUN"+spec.run+"_PREFIX_NO_NATIVE_ACCEPTANCE";selection.graph_sha256=auto.graph_sha256;selection.literal_four_plan=auto.literal_four_plan;
+ selection.continuation={schema:"p196.public-native.completed-run"+spec.run+"-membership-continuation.v1",["run"+spec.run+"_source"]:oldKey,["run"+spec.run+"_selection"]:oldPin,current_snapshot:cfg.current,current_automatic_plan:H.pin(encoded(auto)),automatic_membership_selected:false,source_changes:applied.changes,completed_compilation_prefix:spec.prefix,fresh_compilation_suffix:spec.fresh,fresh_same_object_replays:7526,literal_audits:5,inherited_replay_credit:0,whole_original_run_status:"FAILED",selected_successful_jobs:spec.jobs,["partial_"+spec.failed+"_products_selected"]:false,Root_native_acceptance:null};
+ same(proofs(selection,graph,obs.weights),selection.module_owners,"Every frozen owner remains literal");stages.push({name:spec.role,selection:H.pin(encoded(selection)),automatic:H.pin(encoded(auto)),source:key(cfg,obs)});
+}
+const finalRaw=encoded(selection);same(H.pin(finalRaw),input.logged_selection,"Logged native6 whole plan identity");same(key(data.cfg6,obs).input_inventory,input.logged_input_inventory,"Logged native6 whole inventory identity");need(obs.source_tree_sha256===input.logged_source_tree_sha256,"Logged native6 source hash");
+const prefix=selection.parts.slice(0,5).flatMap(p=>p.targets),common05=selection.parts[5].targets,combined=[...prefix,...common05];
+need(prefix.length===1033&&common05.length===206&&new Set(combined).size===1239,"Exact common05 and completed prefix count");
+need(selection.parts.slice(6).reduce((n,p)=>n+p.targets.length,0)===6287,"Exact fresh suffix");
+const repaired=["P196.Certificates.Graphs.ClosedWalkBound.Counts","P196.Certificates.Returns.UniformTemplates.Oracle","P196.Periodic.Bulk.BulkArithmetic.Modular"].map(module=>({module,owner:selection.module_owners[module],in_completed_prefix:combined.includes(module)}));
+need(repaired.every(r=>r.owner===6&&!r.in_completed_prefix),"Three old repairs confined to fresh common06");
+const result={schema:"p196.native6-plan-reconstruction-result.v1",status:"EXACT_LITERAL_PLAN_RECONSTRUCTED_SOURCE_ONLY",conditions:checks,stages,final_plan:H.pin(finalRaw),common05:{index:5,modules:common05.length,targets:common05,targets_pin:H.pin(encoded(common05))},completed:{parts:[0,1,2,3,4,5],modules:1239,source_and_dependency_membership_only:true},fresh_suffix:{parts:Array.from({length:30},(_,i)=>i+6),modules:6287},repair_owners:repaired,original_endpoint_requests:0,archive_acquisition:0,original_execution_body_available:false,current_native_acceptance:null,qualification:"Reconstructs the complete selected plan from exact immutable algorithms and inputs. Logged plan/source identities are joined. Product, diagnostic, runtime and execution admission remains a separate future Root-granted check; no product bytes or unhosted execution marker were fetched."};
+if(mode==="plan")return finalRaw;if(mode==="observed")return encoded(obs);if(mode==="result")return encoded(result);throw Error("Exact output mode");
+};

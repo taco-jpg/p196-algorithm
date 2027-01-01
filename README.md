@@ -1,23 +1,27 @@
-# P196 physical reorganization — recovery checkpoint 67
+# P196 physical reorganization — recovery checkpoint 68
 
-The actual physical candidate is `c0eddfa1dba816efcbae2818f6162e040b37a112`, tree `f9a6acb6ddc1a7db136a33c097c403d3bebedd0c`, with 139,013 files and 7,758 active Lean modules. Canonical Lean packages, registry entries, reports, results, computations, research and reproduction paths are organized by mathematical subject. The completed reorganization has not yet been published to main.
+The physical candidate is `985517ea919ce7a6bcfa8789c511d452265c473d`, tree `6b32b1b66542b459ca8d160c2e26d79610a3d386`, with 139,020 files and 7,761 active Lean modules. Subject-based physical paths cover Lean, registries, reports, results, calculations, research, reproduction, documentation and archives. The completed reorganization is not yet published to main.
 
-Read [STATE.json](recovery-67/STATE.json) for exact source identities, verification status and ownership. [INDEX.json](recovery-67/INDEX.json) preserves all previous mappings and newly anchored complete evidence. Logical PARTS_ONLY whole identities are separated from hosted parts.
+[STATE.json](recovery-68/STATE.json) records exact current source identities, outstanding verification and ownership. [INDEX.json](recovery-68/INDEX.json) retains every prior checkpoint 67 record and anchors complete hosted evidence. PARTS_ONLY logical wholes are separate from their retained parts.
 
-## Completed physical work
+## Physical changes and preservation
 
-The frozen185-commit intake is installed: 2,890 added subject-routed artifacts and93 existing exact aliases preserve all2,983 typed contents,3,507 path versions and20 before-images. Independent review checked all298 actual directories and13,356 sized entries, including a complete inverse. The history guide now links to the stable file index and qualifies historical verification; its independent source and actual-tree review passed.
+Since the prior checkpoint, narrow strict-lint repairs and three subject-routed repunit-return modules are installed, together with their registry and typed historical-manifest reader. Public statements and hypotheses remain preserved. The two latest repairs preserve the public headers and the exact prior proposition as a zeta reduct.
 
-The cumulative63-extension preservation result covers all139,013 paths and28 native transitions with10,045,171 conditions. Its complete22-part proof, receipt and exact seven-field recovery descriptor are retained. P196 remains unresolved.
+The cumulative 67-extension result covers 139,020 paths and 32 native transitions. Extension 68 has its own exact two-file native inverse and actual-tree readback. A final cumulative binding through the eventual published tree is still required.
 
-## Strict verification in progress
+## Runtime results
 
-The frozen maintenance source passed all48 new manifest cases,40 retained cases and the complete unfiltered1,780-case suite without skips, failures or errors. Later source reuse is explicitly qualified.
+The fresh 14-module job passed in CI. Its 13 required inline diagnostic files are complete; the optional error file is absent. Full artifact admission and the final union remain separate.
 
-Native run6 passed its compilation-only1,033-module prefix and common05 batch, then failed three proof-body lint checks in common06. The separate356-module run5 also failed three proof-body lint checks. Each original log is closed after one request; complete diagnostics and failure observations are preserved. Six minimal repairs are assigned without changing theorem statements or strict options. Official same-object kernel replay, axiom audits and the complete native union remain required.
+The 7,526-module continuation is active as run 53197927240 on the existing verification branch. It requires fresh official replay of every current object and the original audits. The separate 356-module continuation needs its final caller after two strict-lint repairs.
 
-## Concurrent intake and publication
+The current maintenance run executed 1,820 tests and exposed two historical-reader representation errors. The retained 48-case and 40-case suites passed; the new 40-case suite and full suite failed. The exact failure artifacts remain retained, and the source repair must pass unchanged test requirements.
 
-The next273-commit history interval is handled incrementally. Its three endpoint Lean additions have an import-only subject-routing proposal and require fresh native verification. Current-origin admission, generated-output regeneration, all39 maintenance commands, inspection/format/publisher gates and final actual-tree review remain open.
+## Recovery and ongoing work
 
-Root owns final normal publication and readback. Union owns fresh356 repairs and final39 assembly; Recovery owns the disjoint old7526 repair and independent reviews; Intake owns incremental history and the current-origin successor. This checkpoint preserves concrete migrated trees and exact failures. It does not claim completion or permit weaker checks.
+The shared exec runtime reset during checkpoint preparation. Git objects, source commits and branch refs remained intact. This checkpoint reconstructs the durable working state from immutable records and preserves original endpoint closure budgets. One missing count 67 descriptor locator is added explicitly; no mathematical value is changed.
+
+The frozen 273-edge history intake continues in disjoint ranges. New main publications are handled as bounded additions. Final 39-command regeneration, finite current-origin admission, reference and reproduction validation, complete native acceptance and final independent review remain open.
+
+Root owns source installation, normal publication and actual-tree inspection. Union owns native union and final 39-command assembly; Intake owns the historical-reader repair and edges 001–137; Recovery owns independent repair review and edges 138–273. P196 remains unresolved.

@@ -1,0 +1,113 @@
+
+return function(H,T,INPUTraw,rawByRole,mode="result"){
+ const INPUT=JSON.parse(INPUTraw);let checks=0;
+ const need=(x,label)=>{checks++;if(!x)throw Error(label);};
+ const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+ const same=(a,b,label)=>need(canonical(a)===canonical(b),label),copy=v=>JSON.parse(JSON.stringify(v));
+ const parent=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"";
+ const project=rows=>rows.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})})).sort((a,b)=>a.path.localeCompare(b.path));
+ same(Object.keys(rawByRole).sort(),INPUT.inputs.map(x=>x.role).sort(),"Exact CI rebase input domain");
+ for(const x of INPUT.inputs)same(H.pin(rawByRole[x.role]),x.identity,"Whole input "+x.role);
+ const old=JSON.parse(rawByRole["old-basis"]),I=JSON.parse(rawByRole["old-interface"]),A=JSON.parse(rawByRole.actual),W=JSON.parse(rawByRole.work);
+ same(A.base,old.snapshot,"Fresh14 actual before selected basis");
+ same(W.base,old.snapshot,"Fresh14 work before selected basis");
+ same(A.work,H.pin(rawByRole.work),"Whole actual/work join");
+ same(A.operations.map(({path,before,after})=>({path,before,after})),W.operations,"Exact ten addition tuples");
+ for(const op of W.operations)same(Object.keys(op).sort(),["after","before","path"],"Exact work operation tuple domain");
+ same(W.counts,{A:10,M:0,D:0,R:0},"Only ten ordinary additions");
+ same(A.target,{commit:"43d0dcf61de41b1090d0e98f9b81eb4370c5974c",tree:"42584fadab48efcd8888a72234f6ab84b331a826",files:972},"Genuine new shared CI target");
+ need(old.snapshot.files===962&&A.target.files===old.snapshot.files+10&&A.all_previous962_files_literal===true,"Literal predecessor and exact count");
+ need(W.expected_tree===A.target.tree&&W.expected_files===A.target.files,"Work target");
+ const paths=["",".github",".github/public-p196-repunit-whole-returns",".github/workflows"];
+ same(Object.keys(W.directories).sort(),paths.slice().sort(),"Four complete work directories");
+ same(Object.keys(A.directories).sort(),paths.slice().sort(),"Four complete actual directories");
+ const dirs={},prior={};
+ for(const path of paths){
+  const w=W.directories[path],record=A.directories[path];
+  same(H.pin(record.complete_provider_utf8),record.identity,"Exact hosted native provider envelope "+path);
+  const a=JSON.parse(record.complete_provider_utf8);dirs[path]=a;
+  need(a.truncated===false&&Array.isArray(a.tree),"Complete actual directory "+path);
+  same(T(H,a.tree).sha,a.sha,"Actual native identity "+path);
+  same(project(a.tree),project(w.after_entries),"Whole after entries "+path);
+  same(a.sha,w.after_sha,"After tree "+path);
+  if(w.before_sha!==null){
+   const p=JSON.parse(w.provider);prior[path]=p;
+   need(p.truncated===false&&Array.isArray(p.tree),"Complete predecessor directory "+path);
+   same(T(H,p.tree).sha,p.sha,"Predecessor native identity "+path);
+   same(p.sha,w.before_sha,"Before tree "+path);
+   same(project(p.tree),project(w.before_entries),"Whole before entries "+path);
+   same(project(p.tree),project(JSON.parse(old.complete_native_directory_providers[path]).tree),"Existing selected basis "+path);
+  }else{
+   need(path===".github/public-p196-repunit-whole-returns"&&w.provider===null,"Only new package lacks predecessor");
+   same(w.before_entries,[],"Empty absent package before");
+  }
+ }
+ const operations=A.operations;
+ need(operations.length===10&&new Set(operations.map(x=>x.path)).size===10,"Unique exact ten paths");
+ for(const x of operations){
+  need(x.operation==="A"&&x.before===null&&x.after.mode==="100644"&&x.after.type==="blob"&&typeof x.after.git_blob==="string"&&/^[0-9a-f]{40}$/.test(x.after.git_blob)&&Number.isSafeInteger(x.after.bytes)&&x.after.bytes>=0,"Exact ordinary addition");
+  const at=x.path.lastIndexOf("/"),parent=x.path.slice(0,at),name=x.path.slice(at+1);
+  need(!W.directories[parent].before_entries.some(e=>e.path===name),"Actual leaf absence "+x.path);
+  same(project(dirs[parent].tree.filter(e=>e.path===name)),[{path:name,mode:x.after.mode,type:x.after.type,sha:x.after.git_blob,size:x.after.bytes}],"Actual leaf tuple "+x.path);
+ }
+ for(const path of paths.slice().sort((a,b)=>b.length-a.length)){
+  const w=W.directories[path],rows=copy(w.before_entries);
+  for(const x of operations.filter(x=>x.path.slice(0,x.path.lastIndexOf("/"))===path)){
+   rows.push({path:x.path.slice(x.path.lastIndexOf("/")+1),mode:"100644",type:"blob",sha:x.after.git_blob,size:x.after.bytes});
+  }
+  for(const child of paths.filter(p=>p!==""&&parent(p)===path)){
+   const name=child.slice(child.lastIndexOf("/")+1),i=rows.findIndex(x=>x.path===name),entry={path:name,mode:"040000",type:"tree",sha:dirs[child].sha};
+   if(i<0)rows.push(entry);else rows[i]=entry;
+  }
+  same(project(rows),project(dirs[path].tree),"Complete native forward "+path);
+  let reverse=copy(dirs[path].tree);
+  const names=new Set(operations.filter(x=>x.path.slice(0,x.path.lastIndexOf("/"))===path).map(x=>x.path.slice(x.path.lastIndexOf("/")+1)));
+  reverse=reverse.filter(x=>!names.has(x.path));
+  for(const child of paths.filter(p=>p!==""&&parent(p)===path)){
+   const name=child.slice(child.lastIndexOf("/")+1),before=w.before_entries.find(x=>x.path===name),i=reverse.findIndex(x=>x.path===name);
+   need(i>=0,"After child exists");
+   if(before)reverse[i]=before;else reverse.splice(i,1);
+  }
+  same(project(reverse),project(w.before_entries),"Complete native inverse "+path);
+ }
+ same(dirs[""].sha,A.target.tree,"Actual root");
+ const commit=JSON.parse(A.commit_provider);
+ need(commit.sha===A.target.commit&&commit.tree.sha===A.target.tree,"Complete native commit binds root");
+ same(commit.parents.map(x=>x.sha),["ed586334f590cf5d815a66a00e0aeace600cc835","eac134442995fd9bf3d73c01c68a995dc72daabf"],"Exact genuine parents");
+ const packagePath=".github/public-p196-repunit-whole-returns",workflowPath=".github/workflows/verify-public-p196-repunit-whole-returns.yml";
+ const fresh14={package:{path:packagePath,tree:dirs[packagePath].sha,complete_provider_utf8:A.directories[packagePath].complete_provider_utf8},workflow:{path:workflowPath,identity:A.workflow}};
+ const workflow=dirs[".github/workflows"].tree.find(x=>".github/workflows/"+x.path===workflowPath);
+ need(workflow&&workflow.mode==="100644"&&workflow.type==="blob"&&workflow.sha===A.workflow.git_blob&&workflow.size===A.workflow.bytes,"Exact fresh14 workflow");
+ const basis=copy(old);basis.actual=H.pin(rawByRole.actual);basis.snapshot=A.target;basis.complete_commit_provider_utf8=A.commit_provider;
+ basis.complete_native_directory_providers=Object.fromEntries(["",".github",".github/workflows"].map(p=>[p,A.directories[p].complete_provider_utf8]));basis.protected_fresh14=fresh14;
+ basis.predecessor_basis=H.pin(rawByRole["old-basis"]);basis.actual_extension=H.pin(rawByRole.work);
+ need(!dirs[".github"].tree.some(e=>".github/"+e.path===basis.new_directory),"Native7 package still absent");
+ const preserved=copy(I);preserved.current_CI_snapshot=A.target;preserved.expected_existing_ci_parent=A.target.commit;
+ preserved.counts.files_before=972;preserved.counts.files_after=983;
+ preserved.current_CI_basis=H.pin(JSON.stringify(basis,null,2)+"\n");
+ preserved.preservation.fresh14={package:{path:packagePath,tree:dirs[packagePath].sha},workflow:fresh14.workflow};
+ preserved.qualification=I.qualification.replace("genuine current CI ed586","genuine current CI 43d0 after the separately activated literal fresh14 package");
+ need(preserved.qualification!==I.qualification,"Exact caller prose continuation");
+ let renderer=rawByRole["old-renderer"];
+ const edits=[
+ ['basis.snapshot.files===962','basis.snapshot.files===972'],
+ ['files_before:962,files_after:973','files_before:972,files_after:983'],
+ ['expected_target:{tree:rootHash,files:973}','expected_target:{tree:rootHash,files:983}']
+ ];
+ for(const [before,after]of edits){need(renderer.split(before).length===2,"One exact caller count span");renderer=renderer.replace(before,after);}
+ const anchor='  same(I.preservation.fresh356_run6_workflow,protectedWorkflow,"Exact protected workflow metadata");\n';
+ const addition='  const fresh14=basis.protected_fresh14,p14=JSON.parse(fresh14.package.complete_provider_utf8);\n'+
+ '  need(p14.truncated===false&&T(H,p14.tree).sha===p14.sha&&p14.sha===fresh14.package.tree,"Complete protected fresh14 package");\n'+
+ '  const p14edge=dirs[".github"].tree.find(x=>".github/"+x.path===fresh14.package.path),w14=dirs[".github/workflows"].tree.find(x=>".github/workflows/"+x.path===fresh14.workflow.path);\n'+
+ '  need(p14edge&&p14edge.mode==="040000"&&p14edge.type==="tree"&&p14edge.sha===p14.sha,"Actual protected fresh14 package edge");\n'+
+ '  need(w14&&w14.mode==="100644"&&w14.type==="blob"&&w14.sha===fresh14.workflow.identity.git_blob&&w14.size===fresh14.workflow.identity.bytes,"Actual protected fresh14 workflow");\n'+
+ '  same(I.preservation.fresh14,{package:{path:fresh14.package.path,tree:p14.sha},workflow:fresh14.workflow},"Exact protected fresh14 metadata");\n';
+ need(renderer.split(anchor).length===2,"One exact fresh14 protection insertion");renderer=renderer.replace(anchor,anchor+addition);
+ let inverse=renderer.replace(addition,"");
+ for(const [before,after]of edits.slice().reverse()){need(inverse.split(after).length===2,"Inverse unique count span");inverse=inverse.replace(after,before);}
+ same(inverse,rawByRole["old-renderer"],"Complete unchanged renderer inverse");
+ const basisRaw=JSON.stringify(basis,null,2)+"\n",interfaceRaw=JSON.stringify(preserved,null,2)+"\n";
+ const result={schema:"p196.native7-fresh14-caller-rebase-result.v1",status:"PASS_SOURCE_ONLY",conditions:checks,actual_directories:4,whole_native_forward_inverse:true,old_CI:old.snapshot,current_CI:A.target,proposed_files:983,operations:{A:11,M:1,D:0},prior962_leaves_literal:true,fresh14_package:fresh14.package.tree,fresh14_workflow:fresh14.workflow,all_native7_Python_configuration_and_workflow_bytes_literal:true,outputs:{basis:H.pin(basisRaw),interface:H.pin(interfaceRaw),renderer:H.pin(renderer)},positive_Root_grant:null,positive_render:null,original_endpoints:0,ref_actions:0};
+ if(mode==="basis")return basisRaw;if(mode==="interface")return interfaceRaw;if(mode==="renderer")return renderer;
+ need(mode==="result","Exact mode");return JSON.stringify(result,null,2)+"\n";
+};
