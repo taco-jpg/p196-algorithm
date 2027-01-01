@@ -1,0 +1,54 @@
+function buildObserver37Plan(prepared,m,mPin,selectionPin,interfacePin,frozen,freezePin,parentSourcePin,parentPlanPin,added,historical35,adapters,componentPeer,rootTargets,textPin,controlAPI,inertReview){
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+ const checks=[];function eq(label,a,b){const ok=canon(a)===canon(b);checks.push({label,pass:ok});if(!ok)throw Error(label);}
+ const P=clone(prepared);
+ eq("current native task",m.task,"root494839-original-guard37");
+ eq("manifest selection",m.selection,selectionPin);
+ eq("current exact counts",[m.counts.restored_qualified_objects,m.counts.native_qualified_objects,m.counts.external_original_objects,m.counts.restored_object_bytes,m.counts.new_guard_sources,m.counts.new_public_types,m.counts.total_source_ordered_axioms,m.counts.source_bytes,m.counts.driver_bytes],[59,34,25,38932776,18,70,57,222415,93577]);
+ eq("new helper",m.adopted_guard36_helper,added.helper);
+ eq("new descriptor",m.adopted_guard36_descriptor,added.descriptor);
+ eq("new retention",m.adopted_guard36_retention,added.retained);
+ eq("historical manifest is original36 manifest",m.historical_original36_manifest,added.original_manifest);
+ for(const k of ["limits","runtime","prior_descriptor","restoration_helper","guard23_snapshot","guard24_consumption_snapshot","guard25_consumption_snapshot","guard26_consumption_snapshot","guard27_consumption_snapshot","guard28_consumption_snapshot","saved_affine_snapshot","guard29_consumption_snapshot","guard30_consumption_snapshot","guard31_consumption_snapshot","guard32_consumption_snapshot","guard33_consumption_snapshot","guard34_consumption_snapshot","guard35_pre_entry_snapshot"])eq("literal inherited "+k,m[k],P[k]);
+ eq("literal old38 catalog",m.saved_carrier_catalog,P.prior_carrier_catalog);
+ for(const n of [25,26,27,28,30,31,32,34])for(const field of ["helper","descriptor"])eq("literal adopted"+n+" "+field,m["adopted_guard"+n+"_"+field],P["adopted_guard"+n][field]);
+ for(const field of ["helper","descriptor"])eq("literal saved affine "+field,m["saved_affine_"+field],P.saved_affine[field]);
+ eq("current36 all eight snapshot fields",m.guard36_consumption_snapshot,P.guard36_consumption_snapshot);
+ eq("current962 identity",m.current_consumption_context,P.current_consumption_context);
+ eq("exact18 native targets",m.build_order.length,18);
+ eq("exact18 Root targets",rootTargets.length,18);
+ P.targets=m.build_order.map((t,i)=>{
+  const r=rootTargets[i];eq("target index "+i,t.index,i);
+  for(const [a,b] of [["module","module"],["source","source"],["imports","imports"],["audits","ordered_audits"],["author_api","API"],["independent_peer","peer"]])eq("target "+i+" "+a,t[a],r[b]);
+  eq("target "+i+" driver",t.public_type_audit.source,r.driver);
+  eq("target "+i+" complete type count",t.public_type_count,r.public_types);
+  const d=textPin(canon(t));
+  return {index:i,module:t.module,source:t.source,source_path:"source_"+i+"/SOURCE.lean.txt",relative_source:t.relative_source,role:t.role,imports:t.imports,evidence_kind:t.evidence_kind,ordered_audits:t.audits,literal_ordered_audits:t.literal_ordered_audits,whole_target_digest:{sha256:d.sha256,bytes:d.bytes},driver:t.public_type_audit,source_object_path:"source_"+i+"/"+t.module.split(".").pop()+".olean",type_folder:"source_"+i+"_public_types",source_api:t.author_api,closed_source_peer:t.independent_peer};
+ });
+ eq("source byte sum",P.targets.reduce((n,t)=>n+t.source.bytes,0),222415);
+ eq("driver byte sum",P.targets.reduce((n,t)=>n+t.driver.source.bytes,0),93577);
+ eq("full public type sum",P.targets.reduce((n,t)=>n+t.driver.public_type_count,0),70);
+ eq("ordered audit sum",P.targets.reduce((n,t)=>n+t.ordered_audits.length,0),57);
+ eq("admitted bd6d removed from fresh targets",P.targets.some(t=>t.source.git_blob==="bd6d8860e8b86784565a99b833cb8af6aa680ccb"),false);
+ P.schema="P196_GUARD37_IMMUTABLE_EXPECTED_PLAN_V1";P.status="EXACT_FROZEN_CONTROL_EXPECTATIONS_NOT_LIVE_EVIDENCE";
+ P.task=m.task;P.checkpoint_root=m.checkpoint_root;P.workflow_path=m.workflow_path;P.activation_path=m.activation_path;
+ P.frozen=clone(frozen);P.manifest=mPin;P.selection=selectionPin;P.interface=interfacePin;
+ P.parent_observer=parentSourcePin;P.parent_plan=parentPlanPin;P.counts=clone(m.counts);
+ P.omission_inventory_schema="P196_GUARD37_ARTIFACT_RETAINED_CLOUD_OMISSION_INVENTORY_V1";
+ P.omission_contract.additional_saved_object_count=21;P.omission_contract.additional_saved_object_bytes=9255336;
+ P.prior_scope.copied_contract=59;P.prior_scope.saved_git_carriers_contract=59;P.prior_scope.native_contract=34;P.prior_scope.additional_fully_emitted_saved_objects=21;
+ P.prior_scope.outside_required_cone_qualification=m.global_qualification_policy;
+ P.global_qualification_policy=m.global_qualification_policy;
+ P.current_inputs_verified.status="EXACT_FIXED59_EIGHTEEN_SOURCE_INPUTS_VERIFIED";P.current_inputs_verified.excluded_source_count=962;
+ P.current_inputs_verified.emitted_evidence_scope="Exact current manifest/authority/input/BATCH/cache bindings. One separately copied original36 object and its complete original source/type evidence retain only the original5 types and4 audits. Original35 history retains its exact19 identities and960 context.";
+ P.historical_guard35_pre_entry_failure=clone(historical35);P.historical_original36_manifest=clone(m.historical_original36_manifest);
+ P.adopted_guard36=clone(added);P.guard36_consumption_snapshot=clone(m.guard36_consumption_snapshot);
+ P.original36_copy_qualification.component_peer=componentPeer;
+ P.declaration_schema_adapters=clone(adapters);
+ P.current_control_review={status:"EXACT_ROOT_FROZEN_CONTROLS_CURRENT_WHOLE_PEER_PENDING_AT_PLAN_SEAL",interface:interfacePin,freeze:freezePin,parent_closed_observer:P.current_control_review.parent_closed_observer};
+ P.current_control_review.API=controlAPI;P.current_control_review.inert_core_review=inertReview;
+ P.execution={plan_text_preparation:true,original_endpoint_requests:0,source_provider_type_invocations:0,refs:0,actual_guard37_observer_calls:0};
+ P.qualification="Frozen-control expectations only. No actual37 run, evidence, process result or theorem admission is presumed. Exact original36 adoption is reused only for the copied provider and current consumed-identity boundary; original35 remains a separate zero-entry history. Complete current source/type/disposition acceptance is inherited unchanged.";
+ return {plan:P,checks};
+}
