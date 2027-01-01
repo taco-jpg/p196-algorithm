@@ -1,0 +1,7 @@
+# Actual zero-sixth continuation of the accepted1510108 family
+
+SOURCE_ONLY_UNCOMPILED. New Lean core derives complete SAME growing history for actual[10,4,6,4,4+9u,0],u<2. The same earlier source is[9,14,10,3+9b,10-u,9+u]; low7=[0,0,1,1,b,1-u,1],high7=[1,1,1,b,1,u,n],u1=>b0,u0=>n0. Actual NG is impossible via three original first-four relations to[1,5,10,10,u], reusing the accepted small-fifth obstruction. OriginalNative130 forces the high third; it is not reproved. Width6 is handled by actual reflection before using source index5.
+
+The thin companion preserves the entire acceptedNative137 AZero history first, then attaches this result to the literal SAME e/K/b/c/u/z/n witness only in its b=c=z=0 arm. Original v choices, all other branches, complete carry collisions, clocks 和 maps remain. No fullfamily exclusion or P196 proof is claimed.
+
+77 author identity/interface checks,13 complete supplier bodies24 used contracts16 original definitions,4 full public types26 ordered callers7 predicate expansions. These checks are not Lean compilation or an independent mathematical review. Core162accepted/0pending; attachment165accepted+one pending core. OriginalNative138 source5322/object0a8b9825 passed originalrun53076449368/job164355838288, head d3ad939c534e7e20056112093b7be83b7eea08d6. No accepted provider is rebuilt/replayed. Exact prior original source/helper credit is retained. P196 OPEN.
