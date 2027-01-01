@@ -1,0 +1,486 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+  "source": {
+    "bytes": 4894,
+    "git_blob": "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+    "sha256": "0b060c6c02546d34fb3d5050200e2c29c0a579d712947ad6f44379278eb2346c"
+  },
+  "exact_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\n\n/-! A complete zero-padding scan cannot carry a state-zero source with\nreflected inlet1/output1 to a target with the same positive reflected\noutlet. The suffix is literal and arbitrary; both empty words are handled.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseSixteenTwentyPaddedTerminalStates\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace PaddedStateZeroElevenPositive\n\nprivate theorem reverse_bit (W : List Nat) (c : Nat)\n    (hW : bounded W) (hc : c≤1) : exitCarry W.reverse c≤1 :=\n  exit_bound W.reverse c hc (fun x hx => hW x (List.mem_reverse.mp hx))\n\nprivate theorem cancel_length (a b : Nat) (h : a+1=b+1) : a=b := by omega\n\nprivate theorem positive_length (n : Nat) (h : n+1=0) : False := by omega\n\nprivate theorem state_zero_cell (x s : Nat)\n    (hx : x≤10) (hs : s≤1) (hr : (x+s)/10=1) :\n    (x+1)%10+(x+s)%10≤2 := by\n  have hxc : x=9 ∨ x=10 := by omega\n  have hsc : s=0 ∨ s=1 := by omega\n  rcases hxc with rfl|rfl <;> rcases hsc with rfl|rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hr ⊢ <;> omega\n\nprivate theorem small_cell (g u : Nat) (hg : g≤2) (hu : u≤1) :\n    (g+u)/10=0 ∧ g%10=g := by omega\n\nprivate theorem small_reverse (x s : Nat) (hx : x≤2) (hs : s≤1) :\n    (x+s)/10=0 := by omega\n\ntheorem state_zero_eleven_zero_padding_positive_impossible\n    (X Y suffix : List Nat)\n    (hX : bounded X) (hY : bounded Y)\n    (hI : bounded (aligned X 1 1))\n    (hState : Terminal16State (X++suffix) 0)\n    (hXr : exitCarry X.reverse 1=1)\n    (hYr : exitCarry Y.reverse 1=1)\n    (hMap : paddedScan (aligned X 1 1) 0 1\n      (exitCarry (aligned X 1 1).reverse 1) 4=Y++[10]) : False := by\n  have hLen : X.length=Y.length := by\n    have hh := congrArg List.length hMap\n    rw [padded_scan_length,PhaseFourteenThirtySmallOnePrefixInverse.aligned_length] at hh\n    simp only [List.length_append,List.length_cons,List.length_nil,Nat.reduceAdd] at hh\n    exact cancel_length X.length Y.length hh\n  cases X with\n  | nil =>\n    have hYnil : Y=[] := List.eq_nil_of_length_eq_zero\n      (by simpa only [List.length_nil] using hLen.symm)\n    change [5]=Y++[10] at hMap\n    have hh := congrArg (fun W : List Nat => W.headD 0) hMap\n    have hBad : (5:Nat)=10 := by\n      simpa only [hYnil,List.nil_append,List.headD_cons] using hh\n    exact (by decide : ¬((5:Nat)=10)) hBad\n  | cons x T =>\n    have hT : bounded T := fun z hz => hX z (List.mem_cons_of_mem x hz)\n    have hs := reverse_bit T 1 hT (by decide)\n    have hx10 : x≤10 := by\n      simpa only [List.cons_append,List.headD_cons,Nat.zero_add] using\n        (terminal16_head_bounds ((x::T)++suffix) 0 hState).2\n    have hSource : (x+exitCarry T.reverse 1)/10=1 := by\n      simpa only [List.reverse_cons,exit_append,exitCarry] using hXr\n    let g := (x+1)%10+(x+exitCarry T.reverse 1)%10\n    let G := aligned T ((x+1)/10) 1\n    have hImage : aligned (x::T) 1 1=g::G := by\n      simp only [aligned_cons,g,G]\n    have hg : g≤2 := state_zero_cell x (exitCarry T.reverse 1) hx10 hs hSource\n    have hG : bounded G := fun z hz => hI z\n      (by rw [hImage]; exact List.mem_cons_of_mem g hz)\n    have hu := reverse_bit G 1 hG (by decide)\n    obtain ⟨hQuot,hMod⟩ := small_cell g (exitCarry G.reverse 1) hg hu\n    have hImageZero : exitCarry (aligned (x::T) 1 1).reverse 1=0 := by\n      rw [hImage,List.reverse_cons,exit_append] <;>\n        simpa only [exitCarry] using hQuot\n    have hYne : Y≠[] := by\n      intro hn\n      have hh : T.length+1=0 := by\n        simpa only [hn,List.length_cons,List.length_nil] using hLen\n      exact positive_length T.length hh\n    obtain ⟨y,V,hYword⟩ := List.exists_cons_of_ne_nil hYne\n    have hV : bounded V := fun z hz => hY z\n      (by rw [hYword]; exact List.mem_cons_of_mem y hz)\n    have hv := reverse_bit V 1 hV (by decide)\n    have hHead : g=y := by\n      have hh := congrArg (fun W : List Nat => W.headD 0) hMap\n      rw [hImageZero,hImage,padded_scan_cons,hYword,List.cons_append] at hh\n      simpa only [List.headD_cons,Nat.add_zero,hMod] using hh\n    have hy2 : y≤2 := by simpa only [hHead] using hg\n    have hTargetZero : exitCarry Y.reverse 1=0 := by\n      rw [hYword,List.reverse_cons,exit_append] <;>\n        simpa only [exitCarry] using small_reverse y (exitCarry V.reverse 1) hy2 hv\n    have hBad : (0:Nat)=1 := hTargetZero.symm.trans hYr\n    exact (by decide : ¬((0:Nat)=1)) hBad\n\n#print axioms state_zero_eleven_zero_padding_positive_impossible\n\nend PaddedStateZeroElevenPositive\nend UniformCapLeftTailDynamics\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 1,
+  "expected_imported_axiom_reports": 1,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 101855,
+    "git_blob": "d1c320c8e9342b8d82e4cdfda2cd03ba36277e30",
+    "sha256": "95c11f565d4faaa459f03b3bff62c205b4d16138b83b72f8105963e33e37310b"
+  },
+  "source_catalog_index": 3,
+  "input_manifest": {
+    "bytes": 88162,
+    "sha256": "5c1abecc8c946cf1bb44b7516a68232cdb0c44b6d5195df59ff61d69898b8537",
+    "git_blob": "51b76eec620589fec8d0d4bce2baa3e177ee168d"
+  },
+  "source_commit": "d08f6a487437b5fadcc85b12091f1b1d00e8f4b3",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target004.json",
+  "imports": [
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target004-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/context/P196/UniformCapLeftTailDynamics/RootEightPaddedStateZeroElevenPositive.olean",
+        "P196/UniformCapLeftTailDynamics/RootEightPaddedStateZeroElevenPositive.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/context",
+      "pid": 2378,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.4724302109999883,
+      "stdout": "'UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 171,
+        "sha256": "898faa36b7f5602b14e581fde395b218865dd1eab89abd75dfbff58902e2c47f",
+        "git_blob": "1c78ef2ba558fd8dcb615780378d782d98b664b2"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target004-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/context",
+      "pid": 2394,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.4215669860000162,
+      "stdout": "replaying P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 81,
+        "sha256": "843da656c4c2065b7196b9b843b1500bf2801e44f4e385de1506097f7f0bf22e",
+        "git_blob": "054319b30069064a85e71c7a707f0f918d627281"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target004-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/Audit4.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/context",
+      "pid": 2402,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.2196461360000228,
+      "stdout": "'UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 171,
+        "sha256": "898faa36b7f5602b14e581fde395b218865dd1eab89abd75dfbff58902e2c47f",
+        "git_blob": "1c78ef2ba558fd8dcb615780378d782d98b664b2"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/18213be9fe89f5fa504f82cda65dc20b7deefa74.json",
+  "original_entry": {
+    "commit": "208d7a30cd9a6943567c44b022f4affa60d877ba",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/18213be9fe89f5fa504f82cda65dc20b7deefa74.json",
+    "binding_identity": {
+      "bytes": 6382,
+      "sha256": "e85700f19fa48336010c870446099b6115b656c930051796cdad813b3047947f",
+      "git_blob": "2d90beab2c2fd3d903880026423321a52c51fcc7"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53072142368",
+      "run_attempt": 1,
+      "head": "d08f6a487437b5fadcc85b12091f1b1d00e8f4b3",
+      "workflow_id": 476267405,
+      "workflow_path": ".github/workflows/root361-ready-supplier-and-raw-five-source-artifact-only.yml",
+      "job_id": 164341873995,
+      "job_name": "FFBA ready supplier and raw five-source artifact-only",
+      "owner_anchor": 8211901373,
+      "claim_marker": "FFBA_READY_SUPPLIER_AND_RAW_FIVE_SOURCE_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 88162,
+        "sha256": "5c1abecc8c946cf1bb44b7516a68232cdb0c44b6d5195df59ff61d69898b8537",
+        "git_blob": "51b76eec620589fec8d0d4bce2baa3e177ee168d"
+      },
+      "controller": {
+        "bytes": 195836,
+        "git_blob": "17d8a4eaaec4108fcb138d3943b5f5be3510a8ba",
+        "sha256": "0b3eda278a0b31712ec20440dcb369df58745c6b2e21cf9bbcd3c2511a281c0c"
+      },
+      "source_catalog": {
+        "bytes": 101855,
+        "git_blob": "d1c320c8e9342b8d82e4cdfda2cd03ba36277e30",
+        "sha256": "95c11f565d4faaa459f03b3bff62c205b4d16138b83b72f8105963e33e37310b"
+      },
+      "provider_catalog": {
+        "bytes": 400019,
+        "git_blob": "a1170b118f3011fde6d15b260193f10e54b37ed1",
+        "sha256": "442cb853a533dba12db85ea2edb6b0d662fbc9b9b958cd84558db597e6ef8e47"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+      "source": {
+        "bytes": 4894,
+        "git_blob": "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "sha256": "0b060c6c02546d34fb3d5050200e2c29c0a579d712947ad6f44379278eb2346c"
+      },
+      "ordered_audits": [
+        "UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible"
+      ],
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18373558557,
+      "initial_context_artifact": 18373678319,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+          "source": {
+            "bytes": 11324,
+            "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+            "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+          },
+          "object": {
+            "bytes": 1129616,
+            "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+            "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "43c30ef02924fa3c4b2caffd94b12bcf06df8a90"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/18213be9fe89f5fa504f82cda65dc20b7deefa74.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/18213be9fe89f5fa504f82cda65dc20b7deefa74.json",
+          "content_identity": {
+            "bytes": 6382,
+            "sha256": "e85700f19fa48336010c870446099b6115b656c930051796cdad813b3047947f",
+            "git_blob": "2d90beab2c2fd3d903880026423321a52c51fcc7"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "208d7a30cd9a6943567c44b022f4affa60d877ba"
+        }
+      },
+      "commit": "208d7a30cd9a6943567c44b022f4affa60d877ba",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+        "source": {
+          "bytes": 11324,
+          "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+          "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+        },
+        "object": {
+          "bytes": 1129616,
+          "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+          "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible"
+    ]
+  },
+  "source_after": {
+    "bytes": 4894,
+    "sha256": "0b060c6c02546d34fb3d5050200e2c29c0a579d712947ad6f44379278eb2346c",
+    "git_blob": "18213be9fe89f5fa504f82cda65dc20b7deefa74"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 229800,
+        "sha256": "18ae625470553a5fe08ecdd6da81e9f2ae3bda0da11006975fededf62d34155a",
+        "git_blob": "59e11ba78932b4ccca60d5fc9c034b9594c98886"
+      },
+      "path": "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/quarantine/18213be9fe89f5fa504f82cda65dc20b7deefa74/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 229800,
+    "sha256": "18ae625470553a5fe08ecdd6da81e9f2ae3bda0da11006975fededf62d34155a",
+    "git_blob": "59e11ba78932b4ccca60d5fc9c034b9594c98886"
+  },
+  "compile_carrier": {
+    "artifact_id": 18373518237,
+    "artifact_name": "ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368-target004-compile",
+    "run": "53072142368",
+    "head": "d08f6a487437b5fadcc85b12091f1b1d00e8f4b3",
+    "outer_archive": {
+      "bytes": 85612,
+      "sha256": "935f9e71b276f3f589a62d3525fce19c583b47afa6df5ab5b9cb35bc253454be"
+    },
+    "package": {
+      "bytes": 85450,
+      "sha256": "7909e9a435c64c7d9a4b75a504fffe6fd9a7be4fa27e24962b7e5355949f69da",
+      "git_blob": "95a2c5119800618bdf2080cf8b7a966cbc356998"
+    },
+    "package_member": "target004-compile.tar.gz",
+    "transport": {
+      "label": "target004-compile",
+      "artifact_name": "ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368-target004-compile",
+      "package": {
+        "bytes": 85450,
+        "sha256": "7909e9a435c64c7d9a4b75a504fffe6fd9a7be4fa27e24962b7e5355949f69da",
+        "git_blob": "95a2c5119800618bdf2080cf8b7a966cbc356998"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.9170330599999943,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3902,
+            "sha256": "fb5f1790c22cc98aedee49c8dc332f83cd1c0ca9f2491eb7c34ada839b17f825",
+            "git_blob": "5670ff858de7eedf98518f9eb7f390a524369c20"
+          },
+          "published_identity": {
+            "bytes": 3363,
+            "sha256": "fd5288c3dfc1cc1f3f8cef1e16279c50f2a8a4f916d22cbccb1fbba5ba27a3cf",
+            "git_blob": "7025e4fcbedd1e4dd88ebdc4a6e191d4e06e35af"
+          },
+          "redactions": 1,
+          "published_path": "transport/target004-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "29b153d8ee5be72ccf31706e525c893955dc667dcbdaadcf5639a3f28edee467",
+            "git_blob": "790dd2b2615fd873164cc442f3ae5ff82c7c4d10"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "29b153d8ee5be72ccf31706e525c893955dc667dcbdaadcf5639a3f28edee467",
+            "git_blob": "790dd2b2615fd873164cc442f3ae5ff82c7c4d10"
+          },
+          "redactions": 0,
+          "published_path": "transport/target004-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/ffba-ready-supplier-and-raw-five-source-artifact-only-53072142368/Audit4.lean",
+  "imported_audit_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive\n\n#print axioms UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 201,
+      "sha256": "2bbe7ffd527bb3bfff9c99ed618109b78159891393991fd8c7d9901db565d24d",
+      "git_blob": "6e812d7d98cb5d4a5ce52f4cbb4921ce1b609d52"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}
