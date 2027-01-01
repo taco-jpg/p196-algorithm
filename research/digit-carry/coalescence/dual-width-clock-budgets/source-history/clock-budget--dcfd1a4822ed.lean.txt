@@ -1,0 +1,151 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+P196: cross-width coalescence record-time budget, researcher 1029.
+Source-only Lean 4.19 draft: no Lean executable in this runtime, no kernel
+acceptance claimed. The paper proof in README.md gives the numeric bridge.
+This is an obstruction to a bounded-macro construction, NOT existence.
+-/
+namespace P196.CoalescenceRecordClockBudget
+
+structure Head where
+  hi : Nat
+  lo : Nat
+  hi1 : Nat
+  lo1 : Nat
+  deriving DecidableEq, Repr
+
+def aliasHeads : List Head :=
+  [⟨1,1,1,0⟩, ⟨1,1,1,1⟩, ⟨1,1,2,1⟩, ⟨1,1,2,2⟩]
+
+def special : Head := ⟨1,1,2,2⟩
+
+def timePot (x : Head) : Nat := if x = special then 0 else 3
+def widthPot (x : Head) : Nat := if x = special then 0 else 1
+
+/-- Exact two outer digit-pair update with actual incoming high carry b
+into the second-most-significant column. Independent choices of b
+OVERAPPROXIMATE physical paths; no spurious path is claimed physical. -/
+def advance (x : Head) (b : Nat) : Head × Nat :=
+  let q := x.hi + x.lo
+  let p := x.hi1 + x.lo1
+  let lo := q % 10
+  let lo1 := (p + q / 10) % 10
+  let hi1 := (p + b) % 10
+  let v := q + (p + b) / 10
+  let g := v / 10
+  if g = 0 then (⟨v % 10,lo,hi1,lo1⟩,0)
+  else (⟨1,lo,v % 10,lo1⟩,1)
+
+/-- Local bridge: equality of short growth and long non-growth outputs
+implies precisely the four permitted exterior digit patterns, as a
+necessary condition. All variables are actual columns/carries. -/
+theorem alias_outer_arithmetic
+    (a b q r c u v w x y z : Nat)
+    (hpos : 0 < r)
+    (hd : a ≤ 9 ∧ b ≤ 9 ∧ y ≤ 9 ∧ z ≤ 9)
+    (hc : c ≤ 1 ∧ u ≤ 1 ∧ v ≤ 1 ∧ w ≤ 1 ∧ x ≤ 1)
+    (hshort0 : b + 10*c = q)
+    (hshort1 : y + 10 = q + u)
+    (hlong0 : b + 10*v = r)
+    (hlong1 : a = r + w)
+    (hlead : a = 1)
+    (hsecond : z + 10*x = y + w + 10*v - w) :
+    q = 11 ∧ r = 1 ∧ b = 1 ∧ 1 ≤ y ∧ y ≤ 2 := by
+  omega
+
+/-- Correct second-pair equation with zero outside carries in the
+longer nongrowth addition. -/
+theorem second_pair_arithmetic (y z k l : Nat)
+    (hy : 1 ≤ y ∧ y ≤ 2) (hz : z ≤ 9)
+    (hk : k ≤ 1) (hl : l ≤ 1)
+    (heq : z + 10*k + l = y) :
+    k = 0 ∧ (z = y ∨ z + 1 = y) := by
+  omega
+
+def after (r : Head × Nat) (b : Nat) : Head × Nat :=
+  let t := advance r.1 b
+  (t.1, r.2+t.2)
+
+def reach (h : Head) : Nat → List (Head × Nat)
+  | 0 => [(h,0)]
+  | k+1 => (reach h k).flatMap (fun r => [after r 0,after r 1])
+
+inductive Trace : Head → Nat → Head → Nat → Prop
+  | zero (h : Head) : Trace h 0 h 0
+  | succ {h k y g} (p : Trace h k y g) (b : Nat) (hb : b ≤ 1) :
+      Trace h (k+1) (advance y b).1 (g+(advance y b).2)
+
+theorem trace_mem {h k y g} (p : Trace h k y g) :
+    (y,g) ∈ reach h k := by
+  induction p with
+  | zero h => simp [reach]
+  | @succ h k y g p b hb ih =>
+    simp only [reach, List.mem_flatMap]
+    refine ⟨(y,g), ih, ?_⟩
+    have hh : b = 0 ∨ b = 1 := by omega
+    rcases hh with rfl | rfl <;> simp [after]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem short_return_certificate :
+    ∀ h ∈ aliasHeads, ∀ t ∈ List.range 8,
+    ∀ r ∈ reach h t, 0 < t → r.1 ∈ aliasHeads →
+      t = 5 ∧ h = special ∧ r.1 ≠ special := by decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem time_certificate :
+    ∀ h ∈ aliasHeads, ∀ t ∈ List.range 11,
+    ∀ r ∈ reach h t, 0 < t → r.1 ∈ aliasHeads →
+      8 + timePot h ≤ t + timePot r.1 := by decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem growth_certificate :
+    ∀ h ∈ aliasHeads, ∀ t ∈ List.range 13,
+    ∀ r ∈ reach h t, 0 < t → r.1 ∈ aliasHeads →
+      3 + widthPot h ≤ r.2 + widthPot r.1 := by decide
+
+theorem time_budget {h k y g} (p : Trace h k y g)
+    (hh : h ∈ aliasHeads) (hy : y ∈ aliasHeads) (hk : 0 < k) :
+    8 + timePot h ≤ k + timePot y := by
+  by_cases ht : k < 11
+  · exact time_certificate h hh k (List.mem_range.mpr ht)
+      (y,g) (trace_mem p) hk hy
+  · have hb : timePot h ≤ 3 := by unfold timePot; split <;> omega
+    omega
+
+/-- The physical premise k ≤ 4*g follows from the imported lower width
+potential, retaining BOTH endpoints' common outer pair sum 2.
+See README for its telescoping derivation. -/
+theorem growth_budget {h k y g} (p : Trace h k y g)
+    (hh : h ∈ aliasHeads) (hy : y ∈ aliasHeads)
+    (hk : 0 < k) (hphysical : k ≤ 4*g) :
+    3 + widthPot h ≤ g + widthPot y := by
+  by_cases ht : k < 13
+  · exact growth_certificate h hh k (List.mem_range.mpr ht)
+      (y,g) (trace_mem p) hk hy
+  · have hb : widthPot h ≤ 1 := by unfold widthPot; split <;> omega
+    omega
+
+theorem no_two_short_returns
+    {a b c : Head} {k l g h : Nat}
+    (p : Trace a k b g) (q : Trace b l c h)
+    (ha : a ∈ aliasHeads) (hb : b ∈ aliasHeads) (hc : c ∈ aliasHeads)
+    (hk : 0 < k ∧ k ≤ 7) (hl : 0 < l ∧ l ≤ 7) : False := by
+  have hp := short_return_certificate a ha k
+    (List.mem_range.mpr (by omega)) (b,g) (trace_mem p) hk.1 hb
+  have hq := short_return_certificate b hb l
+    (List.mem_range.mpr (by omega)) (c,h) (trace_mem q) hl.1 hc
+  exact hp.2.2 hq.2.1
+
+#print axioms alias_outer_arithmetic
+#print axioms second_pair_arithmetic
+#print axioms trace_mem
+#print axioms short_return_certificate
+#print axioms time_budget
+#print axioms growth_budget
+#print axioms no_two_short_returns
+
+end P196.CoalescenceRecordClockBudget

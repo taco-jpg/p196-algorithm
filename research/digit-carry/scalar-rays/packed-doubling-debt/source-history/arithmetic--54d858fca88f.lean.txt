@@ -1,0 +1,110 @@
+import Std
+
+/-! Uncompiled Lean 4.19 draft: the signed arithmetic portion of the
+packed scalar doubling criterion. The paper note supplies the original
+reverse-and-add bridge and the exact three-step delay argument. -/
+namespace P196.PackedScalarDoublingDebt
+
+def evalLE : List Int → Int
+  | [] => 0
+  | a :: as => a + 10 * evalLE as
+
+def place : List Int → Int
+  | [] => 1
+  | _ :: as => 10 * place as
+
+theorem digit_debt_bounds (q i o : Int)
+    (hq : 0 ≤ q ∧ q ≤ 18) (hi : 0 ≤ i ∧ i ≤ 1)
+    (ho : o = 0 ∨ o = 1)
+    (hc : 10 * o ≤ q + i ∧ q + i < 10 * (o + 1)) :
+    -2 ≤ q - 11 * o ∧ q - 11 * o ≤ 9 := by
+  rcases ho with h | h <;> omega
+
+theorem eval_lt_place (xs : List Int)
+    (h : ∀ a ∈ xs, a ≤ 9) : evalLE xs < place xs := by
+  induction xs with
+  | nil => simp [evalLE, place]
+  | cons a xs ih =>
+    have ha : a ≤ 9 := h a (by simp)
+    have ht : ∀ b ∈ xs, b ≤ 9 := by
+      intro b hb
+      exact h b (by simp [hb])
+    have he := ih ht
+    simp only [evalLE, place]
+    omega
+
+theorem eval_zero_iff (xs : List Int)
+    (h : ∀ a ∈ xs, -2 ≤ a ∧ a ≤ 9) :
+    evalLE xs = 0 ↔ ∀ a ∈ xs, a = 0 := by
+  induction xs with
+  | nil => simp [evalLE]
+  | cons a xs ih =>
+    have ha := h a (by simp)
+    have ht : ∀ b ∈ xs, -2 ≤ b ∧ b ≤ 9 := by
+      intro b hb
+      exact h b (by simp [hb])
+    constructor
+    · intro he
+      change a + 10 * evalLE xs = 0 at he
+      have hza : a = 0 := by omega
+      have hzt : evalLE xs = 0 := by omega
+      intro b hb
+      simp only [List.mem_cons] at hb
+      rcases hb with hb | hb
+      · exact hb.trans hza
+      · exact ((ih ht).mp hzt) b hb
+    · intro hz
+      have hza : a = 0 := hz a (by simp)
+      have hzt : evalLE xs = 0 := (ih ht).mpr (by
+        intro b hb
+        exact hz b (by simp [hb]))
+      simp [evalLE, hza, hzt]
+
+theorem growth_double_iff (B Bnext z : Int) (xs : List Int)
+    (hz : z = 0 ∨ z = 1)
+    (h : ∀ a ∈ xs, -2 ≤ a ∧ a ≤ 9)
+    (hstep : Bnext = 2 * B + 9 * (evalLE xs - z * place xs)) :
+    Bnext = 2 * B ↔ z = 0 ∧ ∀ a ∈ xs, a = 0 := by
+  have hlt := eval_lt_place xs (fun a ha => (h a ha).2)
+  constructor
+  · intro he
+    have hd : evalLE xs = z * place xs := by omega
+    rcases hz with hz0 | hz1
+    · have hzero : evalLE xs = 0 := by simpa [hz0] using hd
+      exact ⟨hz0, (eval_zero_iff xs h).mp hzero⟩
+    · simp [hz1] at hd
+      omega
+  · rintro ⟨hz0, hzero⟩
+    have he := (eval_zero_iff xs h).mpr hzero
+    simp [hstep, hz0, he]
+
+theorem center_carry_zero_iff (c a z : Int)
+    (hc : 0 ≤ c ∧ c ≤ 9) (ha : 0 ≤ a ∧ a ≤ 1)
+    (hz : z = 0 ∨ z = 1)
+    (hcarry : 10 * z ≤ 2 * c + a ∧ 2 * c + a < 10 * (z + 1)) :
+    z = 0 ↔ c ≤ 4 := by
+  rcases hz with h | h <;> omega
+
+/-- Transfer of eventual avoidance when every hit is preceded by a doubling
+and every doubling forces a hit within three further clocks. -/
+theorem eventual_avoidance_iff (hit double : Nat → Prop)
+    (hHit : ∀ t, hit (t + 1) → double t)
+    (hDouble : ∀ t, double t → hit (t + 1) ∨ hit (t + 2) ∨ hit (t + 3)) :
+    (∃ N, ∀ t, N ≤ t → ¬ hit t) ↔
+      (∃ N, ∀ t, N ≤ t → ¬ double t) := by
+  constructor
+  · rintro ⟨N, hN⟩
+    refine ⟨N, ?_⟩
+    intro t ht hd
+    rcases hDouble t hd with h | h | h
+    · exact hN (t + 1) (by omega) h
+    · exact hN (t + 2) (by omega) h
+    · exact hN (t + 3) (by omega) h
+  · rintro ⟨N, hN⟩
+    refine ⟨N + 1, ?_⟩
+    intro t ht hh
+    have he : t - 1 + 1 = t := by omega
+    have hhit : hit (t - 1 + 1) := by rwa [he]
+    exact hN (t - 1) (by omega) (hHit (t - 1) hhit)
+
+end P196.PackedScalarDoublingDebt

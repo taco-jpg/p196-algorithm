@@ -1,0 +1,93 @@
+import Lean
+
+/-!
+Source-only draft for Lean 4.19.0. Integer column identities and an
+arbitrary-length alternating telescoping lemma. The physical binding
+and all-k collision construction are given in README.md. This file
+has not been compiled; no kernel acceptance is claimed.
+-/
+namespace GlobalCutCharge
+
+def signed : Nat → Int → Int
+  | 0, x => x
+  | n + 1, x => -signed n x
+
+def altSum (f : Nat → Int) : Nat → Nat → Int
+  | _, 0 => 0
+  | a, n + 1 => f a - altSum f (a + 1) n
+
+-- a=b_i, b=b_(L-i), c=b_(i+1), d=b_(L-i-1).
+theorem nongrowth_column (q a b c d : Int) :
+    (q + a - 10*c) + (q + d - 10*b) - 9 =
+      2*(q-9) + (a+b-1) + (c+d-1) + 11*(1-c-b) := by
+  omega
+
+-- p=q_(j-1), q=q_j; a=b_j, b=b_(L-j),
+-- c=b_(j+1), d=b_(L-j+1).
+theorem growth_column (p q a b c d : Int) :
+    (q+a-10*c) + (p+b-10*d) - 9 =
+      (p+a+d-10) + (q+c+b-10) + 11*(1-c-d) := by
+  omega
+
+theorem growth_head (q b : Int) :
+    q - 10*b + 1 - 9 = (q+b+1-10) + 1 - 11*b := by
+  omega
+
+theorem altSum_zero (a n : Nat) :
+    altSum (fun _ => 0) a n = 0 := by
+  induction n generalizing a with
+  | zero => rfl
+  | succ n ih => simp [altSum, ih]
+
+-- The endpoint contribution is v(a) - (-1)^n v(a+n).
+-- The alternating sign is local to interval a; multiply by (-1)^a
+-- to put this into global orientation.
+theorem telescope (row old v w : Nat → Int)
+    (h : ∀ i, row i = 2*old i + v i + v (i+1) + 11*w i)
+    (a n : Nat) :
+    altSum row a n =
+      2*altSum old a n + v a - signed n (v (a+n)) +
+        11*altSum w a n := by
+  induction n generalizing a with
+  | zero => simp [altSum, signed]
+  | succ n ih =>
+    have hn := ih (a+1)
+    have hi : a+1+n = a+(n+1) := by omega
+    rw [hi] at hn
+    simp only [altSum, signed]
+    rw [h a]
+    omega
+
+-- Pure endpoint law for growth interiors.
+theorem growth_telescope (row e w : Nat → Int)
+    (h : ∀ i, row i = e i + e (i+1) + 11*w i)
+    (a n : Nat) :
+    altSum row a n =
+      e a - signed n (e (a+n)) + 11*altSum w a n := by
+  have hh : ∀ i, row i =
+      2*(fun _ : Nat => (0 : Int)) i + e i + e (i+1) + 11*w i := by
+    intro i
+    simpa using h i
+  simpa [altSum_zero] using telescope row (fun _ => 0) e w hh a n
+
+-- Adjacent intervals compose with their actual orientation.
+theorem altSum_split (f : Nat → Int) (a n m : Nat) :
+    altSum f a (n+m) =
+      altSum f a n + signed n (altSum f (a+n) m) := by
+  induction n generalizing a with
+  | zero => simp [altSum, signed]
+  | succ n ih =>
+    have hn := ih (a+1)
+    have hi : a+1+n = a+(n+1) := by omega
+    rw [hi] at hn
+    simp only [Nat.succ_add, altSum, signed]
+    omega
+
+#print axioms nongrowth_column
+#print axioms growth_column
+#print axioms growth_head
+#print axioms telescope
+#print axioms growth_telescope
+#print axioms altSum_split
+
+end GlobalCutCharge

@@ -1,0 +1,558 @@
+{
+  "schema": "P196_ORIGINAL_ORBIT_FORWARD_COMPLETE_API_V1",
+  "status": "COMPLETE_SOURCE_DRIVER_API_NATIVE_PENDING_DISTINCT_API_PEER_PENDING",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalOrbitForward",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitForward",
+    "source": {
+      "git_blob": "ef5db2a2cd4b52a8e138bb7b02196d30ff9da107",
+      "bytes": 3858,
+      "sha256": "4f9f8e75df752448a77a94ac875ad0ba0ac030979cbf8aab46b0be0616581690"
+    },
+    "driver": {
+      "git_blob": "0971fa980d5aca6b4937a131c43c7d93e90b0b1e",
+      "bytes": 1567,
+      "sha256": "93d652ecf4c75fd786c16ebe7317d98e77e943afa11d4c0ef0e0265c90d5bd05"
+    },
+    "driver_module": "P196.CarrySwitchOriginalOrbitForwardImportedPublicTypes",
+    "driver_namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitForwardImportedPublicTypes"
+  },
+  "ownership": {
+    "source_and_driver_author": "Root494",
+    "metadata_author": "Runtime",
+    "whole_body_reviewer": "Frontier",
+    "final_API_reviewer": "Frontier"
+  },
+  "counts": {
+    "source_bytes": 3858,
+    "driver_bytes": 1567,
+    "declarations": 2,
+    "private_declarations": 0,
+    "public_types": 2,
+    "ordered_audits": 2,
+    "complete_defining_contracts": 14,
+    "whole_defining_sources": 9,
+    "qualified_defining_sources": 8,
+    "pending_defining_sources": 1,
+    "qualified_prior_modules": 52,
+    "pending_prior_modules": 1,
+    "own_source_only_modules": 1,
+    "complete_modules": 54,
+    "qualified_provider_object_bytes": 37019584
+  },
+  "whole_source_utf8": "import P196.CarrySwitchOriginalOrbitCluster\nimport P196.CarrySwitchOriginalNondepletingTail\n\n/-! Forward closure of the joint original-row orbit-cluster relation.\nThe two supplied realizations share one original row. Raising reserve by two\nallows the accepted physical one-step theorem to advance both on that same\nhistory, while the cofinal orbit index advances by one. Iteration keeps the\nlimit orbit inside the cluster family of the original forward orbit.\nNo changing finite cap is asserted to persist.\nSOURCE_ONLY_NOT_COMPILED; outside fixed Guard37. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalOrbitForward\n\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow\n  (Realizes realizes_downward)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity\n  (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchOriginalNondepletingTail\n  (original_realizes_step_with_reserve)\nopen N152CarrySeparation.CarrySwitchOriginalOrbitCluster\n  (CandidateAt OrbitCluster)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- A joint actual cluster advances by the concrete original successor.\nThe witnesses move from (j,n) to (j+1,n+1), never to independent rows. -/\ntheorem orbit_cluster_successor\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u) := by\n  intro K\n  let R : Nat := max K 1+2\n  have hK : K ≤ max K 1 := Nat.le_max_left K 1\n  have hOne : 1 ≤ max K 1 := Nat.le_max_right K 1\n  have hPositive : 0 < max K 1 := by omega\n  have hKR : K ≤ R := by\n    dsimp only [R]\n    omega\n  obtain ⟨j,n,hJ,hN,hAtD,hAtU⟩ := hCluster R\n  have hD : Realizes q L threshold (iterate profileSuccessor j d)\n      (max K 1+2) n := hAtD\n  have hU : Realizes q L threshold u (max K 1+2) n := hAtU\n  have hDNext := original_realizes_step_with_reserve q L threshold ha\n    (iterate profileSuccessor j d) (max K 1) n hPositive hD\n  have hUNext := original_realizes_step_with_reserve q L threshold ha\n    u (max K 1) n hPositive hU\n  refine ⟨j+1,n+1,by omega,by omega,?_,?_⟩\n  · change Realizes q L threshold\n      (profileSuccessor (iterate profileSuccessor j d)) K (n+1)\n    exact realizes_downward q L threshold\n      (profileSuccessor (iterate profileSuccessor j d))\n      K (max K 1) (n+1) hK hDNext\n  · change Realizes q L threshold (profileSuccessor u) K (n+1)\n    exact realizes_downward q L threshold (profileSuccessor u)\n      K (max K 1) (n+1) hK hUNext\n\n/-- Every finite successor of the cluster remains a joint actual cluster of\nthe SAME original forward orbit. Each claim retains cofinal original times\nand cofinal original-orbit indices. -/\ntheorem orbit_cluster_forward_iterates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u) := by\n  intro h\n  induction h with\n  | zero =>\n      exact hCluster\n  | succ h ih =>\n      change OrbitCluster q L threshold\n        (fun j => iterate profileSuccessor j d)\n        (profileSuccessor (iterate profileSuccessor h u))\n      exact orbit_cluster_successor q L threshold ha d\n        (iterate profileSuccessor h u) ih\n\n#print axioms orbit_cluster_successor\n#print axioms orbit_cluster_forward_iterates\n\nend N152CarrySeparation.CarrySwitchOriginalOrbitForward\n",
+  "own_declarations": [
+    {
+      "module": "P196.CarrySwitchOriginalOrbitForward",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitForward",
+      "name": "orbit_cluster_successor",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_successor",
+      "kind": "theorem",
+      "visibility": "public",
+      "private": false,
+      "source": {
+        "git_blob": "ef5db2a2cd4b52a8e138bb7b02196d30ff9da107",
+        "bytes": 3858,
+        "sha256": "4f9f8e75df752448a77a94ac875ad0ba0ac030979cbf8aab46b0be0616581690"
+      },
+      "source_start_utf16": 1391,
+      "source_end_utf16": 2815,
+      "source_start_byte": 1391,
+      "source_end_byte": 2833,
+      "full_header": "theorem orbit_cluster_successor\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u)",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u)",
+      "full_declaration": "theorem orbit_cluster_successor\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u) := by\n  intro K\n  let R : Nat := max K 1+2\n  have hK : K ≤ max K 1 := Nat.le_max_left K 1\n  have hOne : 1 ≤ max K 1 := Nat.le_max_right K 1\n  have hPositive : 0 < max K 1 := by omega\n  have hKR : K ≤ R := by\n    dsimp only [R]\n    omega\n  obtain ⟨j,n,hJ,hN,hAtD,hAtU⟩ := hCluster R\n  have hD : Realizes q L threshold (iterate profileSuccessor j d)\n      (max K 1+2) n := hAtD\n  have hU : Realizes q L threshold u (max K 1+2) n := hAtU\n  have hDNext := original_realizes_step_with_reserve q L threshold ha\n    (iterate profileSuccessor j d) (max K 1) n hPositive hD\n  have hUNext := original_realizes_step_with_reserve q L threshold ha\n    u (max K 1) n hPositive hU\n  refine ⟨j+1,n+1,by omega,by omega,?_,?_⟩\n  · change Realizes q L threshold\n      (profileSuccessor (iterate profileSuccessor j d)) K (n+1)\n    exact realizes_downward q L threshold\n      (profileSuccessor (iterate profileSuccessor j d))\n      K (max K 1) (n+1) hK hDNext\n  · change Realizes q L threshold (profileSuccessor u) K (n+1)\n    exact realizes_downward q L threshold (profileSuccessor u)\n      K (max K 1) (n+1) hK hUNext",
+      "header_identity": {
+        "git_blob": "a5f987450e52953ef7f9a62b03121f1be3c37e27",
+        "bytes": 327,
+        "sha256": "90ad73b25619cb04aa7bd90217b1a83195ab5a1c92879a3d530e9479a467ff2c"
+      },
+      "declaration_identity": {
+        "git_blob": "826289d92fe75cd6d2a3293628c5a3194bf8e09d",
+        "bytes": 1442,
+        "sha256": "fcebe2cb739bde6bdb7e5370ea46f9c0145be21d305a62b500ad01e4c9327fe4"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "d",
+        "u",
+        "hCluster"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitForward",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitForward",
+      "name": "orbit_cluster_forward_iterates",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_forward_iterates",
+      "kind": "theorem",
+      "visibility": "public",
+      "private": false,
+      "source": {
+        "git_blob": "ef5db2a2cd4b52a8e138bb7b02196d30ff9da107",
+        "bytes": 3858,
+        "sha256": "4f9f8e75df752448a77a94ac875ad0ba0ac030979cbf8aab46b0be0616581690"
+      },
+      "source_start_utf16": 3007,
+      "source_end_utf16": 3694,
+      "source_start_byte": 3025,
+      "source_end_byte": 3716,
+      "full_header": "theorem orbit_cluster_forward_iterates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u)",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u)",
+      "full_declaration": "theorem orbit_cluster_forward_iterates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u) := by\n  intro h\n  induction h with\n  | zero =>\n      exact hCluster\n  | succ h ih =>\n      change OrbitCluster q L threshold\n        (fun j => iterate profileSuccessor j d)\n        (profileSuccessor (iterate profileSuccessor h u))\n      exact orbit_cluster_successor q L threshold ha d\n        (iterate profileSuccessor h u) ih",
+      "header_identity": {
+        "git_blob": "b8ccd953937e4e9f7cb3ca09fa7c481d2511464f",
+        "bytes": 363,
+        "sha256": "bf1ed9dd4ae4c48ad41210d83fa865f6c941a53229910f7cc410739563f32dea"
+      },
+      "declaration_identity": {
+        "git_blob": "a69b642f54160e915c41e7ca054970a8af037ceb",
+        "bytes": 691,
+        "sha256": "ee6b5e6bad80d6c0e94bd64f3796772b23088813ff7733f7f192712e10f8905f"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "d",
+        "u",
+        "hCluster"
+      ]
+    }
+  ],
+  "public_types": [
+    {
+      "module": "P196.CarrySwitchOriginalOrbitForward",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitForward",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_successor",
+      "source": {
+        "git_blob": "ef5db2a2cd4b52a8e138bb7b02196d30ff9da107",
+        "bytes": 3858,
+        "sha256": "4f9f8e75df752448a77a94ac875ad0ba0ac030979cbf8aab46b0be0616581690"
+      },
+      "declaration_name": "orbit_cluster_successor",
+      "kind": "theorem",
+      "complete_source_header": "theorem orbit_cluster_successor\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u)",
+      "complete_source_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u)",
+      "source_header_identity": {
+        "git_blob": "a5f987450e52953ef7f9a62b03121f1be3c37e27",
+        "bytes": 327,
+        "sha256": "90ad73b25619cb04aa7bd90217b1a83195ab5a1c92879a3d530e9479a467ff2c"
+      },
+      "source_declaration_start_utf16": 1391,
+      "source_declaration_end_utf16": 2815,
+      "complete_imported_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u) :=\n  orbit_cluster_successor q L threshold ha d u hCluster",
+      "imported_example_identity": {
+        "git_blob": "55252d82c0317dd0c861a6383a0a68c802ae98b4",
+        "bytes": 362,
+        "sha256": "478fc538e1950ec24e99dbb4f8b766067769732c583d1993caeeebece3dc0d36"
+      },
+      "driver_example_start_utf16": 540,
+      "driver_example_end_utf16": 900,
+      "driver_example_start_byte": 540,
+      "driver_example_end_byte": 902,
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "d",
+        "u",
+        "hCluster"
+      ],
+      "driver": {
+        "git_blob": "0971fa980d5aca6b4937a131c43c7d93e90b0b1e",
+        "bytes": 1567,
+        "sha256": "93d652ecf4c75fd786c16ebe7317d98e77e943afa11d4c0ef0e0265c90d5bd05"
+      },
+      "binding_kind": "FULL_THEOREM_TYPE_APPLICATION"
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitForward",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitForward",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_forward_iterates",
+      "source": {
+        "git_blob": "ef5db2a2cd4b52a8e138bb7b02196d30ff9da107",
+        "bytes": 3858,
+        "sha256": "4f9f8e75df752448a77a94ac875ad0ba0ac030979cbf8aab46b0be0616581690"
+      },
+      "declaration_name": "orbit_cluster_forward_iterates",
+      "kind": "theorem",
+      "complete_source_header": "theorem orbit_cluster_forward_iterates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u)",
+      "complete_source_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u)",
+      "source_header_identity": {
+        "git_blob": "b8ccd953937e4e9f7cb3ca09fa7c481d2511464f",
+        "bytes": 363,
+        "sha256": "bf1ed9dd4ae4c48ad41210d83fa865f6c941a53229910f7cc410739563f32dea"
+      },
+      "source_declaration_start_utf16": 3007,
+      "source_declaration_end_utf16": 3694,
+      "complete_imported_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u) :=\n  orbit_cluster_forward_iterates q L threshold ha d u hCluster",
+      "imported_example_identity": {
+        "git_blob": "20c1047e744f4c5c2ba7a444214156a1f770a1ac",
+        "bytes": 398,
+        "sha256": "196449613799887ef02ddd3cf232ac68ee188cb6e461f77bb33e87b4bfd9f6df"
+      },
+      "driver_example_start_utf16": 902,
+      "driver_example_end_utf16": 1296,
+      "driver_example_start_byte": 904,
+      "driver_example_end_byte": 1302,
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "ha",
+        "d",
+        "u",
+        "hCluster"
+      ],
+      "driver": {
+        "git_blob": "0971fa980d5aca6b4937a131c43c7d93e90b0b1e",
+        "bytes": 1567,
+        "sha256": "93d652ecf4c75fd786c16ebe7317d98e77e943afa11d4c0ef0e0265c90d5bd05"
+      },
+      "binding_kind": "FULL_THEOREM_TYPE_APPLICATION"
+    }
+  ],
+  "public_type_order": [
+    "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_successor",
+    "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_forward_iterates"
+  ],
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_successor",
+    "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_forward_iterates"
+  ],
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "0971fa980d5aca6b4937a131c43c7d93e90b0b1e",
+      "bytes": 1567,
+      "sha256": "93d652ecf4c75fd786c16ebe7317d98e77e943afa11d4c0ef0e0265c90d5bd05"
+    },
+    "whole_driver_utf8": "import P196.CarrySwitchOriginalOrbitForward\n\nnamespace N152CarrySeparation.CarrySwitchOriginalOrbitForwardImportedPublicTypes\n\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchOriginalOrbitCluster (OrbitCluster)\nopen N152CarrySeparation.CarrySwitchOriginalOrbitForward\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) (profileSuccessor u) :=\n  orbit_cluster_successor q L threshold ha d u hCluster\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (d u : Candidate)\n    (hCluster : OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d) u) :\n    ∀ h : Nat, OrbitCluster q L threshold\n      (fun j => iterate profileSuccessor j d)\n      (iterate profileSuccessor h u) :=\n  orbit_cluster_forward_iterates q L threshold ha d u hCluster\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_successor\n#print axioms N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_forward_iterates\n\nend N152CarrySeparation.CarrySwitchOriginalOrbitForwardImportedPublicTypes\n",
+    "examples_path": [
+      "public_types"
+    ],
+    "ordered_audits": [
+      "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_successor",
+      "N152CarrySeparation.CarrySwitchOriginalOrbitForward.orbit_cluster_forward_iterates"
+    ]
+  },
+  "declaration_document": {
+    "git_blob": "7a4ed2c3f51ff1329982747513fab11255e5f6e5",
+    "bytes": 7550,
+    "sha256": "a6258070205a96acb2d14fc9fe165ab13d61f1efaaa0164665ed24583c83c361"
+  },
+  "public_type_document": {
+    "git_blob": "d90d7fe8d8352475844c06d5e5e62d2c9beb480a",
+    "bytes": 8783,
+    "sha256": "938a17ef812b51be7982077c7fbe5cc2c06b3b37f7b7ea01c4cf5b7ddac7bb91"
+  },
+  "Root_source_packet": {
+    "git_blob": "7c78884249b60ab205bebd69ddb93ccac15f648e",
+    "bytes": 3172,
+    "sha256": "5ce77d717f2737631fd2c7ef9cfdce57094fc514013be746d46d389996c6ee82"
+  },
+  "direct_imports": [
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "object": null,
+      "status": "CLOSED_SOURCE_AND_IMPORTED_TYPES_PEER_NATIVE_PENDING",
+      "API": {
+        "git_blob": "6af716d35fae2111c6bba43f97bccf229a0e6244",
+        "bytes": 61380,
+        "sha256": "7737750e6c5b850e1d84cdc16874a392aec82190cc9a87a463b67803ea99fedd"
+      },
+      "peer": {
+        "git_blob": "7213582326ec23c078bbfdda81e25b73531b3fdd",
+        "bytes": 17430,
+        "sha256": "3e7bc7b3d0395fb6d80823b8450a83fe97a34706598e54f90a089fa8daadbe73"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalNondepletingTail",
+      "source": {
+        "git_blob": "f3cf77e285dc76b858d42feb5bf78d1884af8e70",
+        "bytes": 20573,
+        "sha256": "20c25d30682935bf12880fe184de2fb92d1e8a822cd53aea6e2c2f8c4b325a02"
+      },
+      "object": {
+        "bytes": 621384,
+        "git_blob": "d8e11451714120587e5f67515f5e4bbb93b903fc",
+        "sha256": "6e5bb5eaa1754b5f86ff659b7b7630fc22dfed1de08c821fbad04ac6880dc446"
+      },
+      "status": "EXISTING_QUALIFIED_PROVIDER_SCOPE_UNCHANGED",
+      "qualification": {
+        "document": {
+          "git_blob": "0a5cf9d2865761862dc5ffed5e318acae67b6270",
+          "bytes": 180647,
+          "sha256": "4d75303a7715a43467aff301bccc08ec77e0574dba0c14b087dabe24b05e4737"
+        },
+        "path": [
+          "providers",
+          55
+        ],
+        "original_scope_unchanged": true
+      },
+      "original_qualification": {
+        "document": {
+          "git_blob": "c4a322f8cfead96fe1d63c030058366136b6426e",
+          "bytes": 17070,
+          "sha256": "9b89095c1bf0dbf61357313cd1b3ce414cc4ed1efb88e4de66269941f7c698ec"
+        },
+        "path": [
+          "targets",
+          1
+        ]
+      },
+      "historical_API": {
+        "git_blob": "72d549d779a83e2401a5e1c1c21192bf2c1989a3",
+        "bytes": 364195,
+        "sha256": "43f125fe5d9a5ee1a995b4f397fb6f4cad06c86b6cede25c5787e085d9fe4c36"
+      }
+    }
+  ],
+  "direct_defining_contracts": {
+    "document": {
+      "git_blob": "fcfc9eb6a092846d5eccaec92c7ef03ec91b5a6a",
+      "bytes": 39023,
+      "sha256": "3e0f6edb8c64159bf8d66406623b00a1749d655b7c580f043d3ff16eb0384996"
+    },
+    "count": 14,
+    "contracts_path": [
+      "contracts"
+    ],
+    "whole_contract_texts_in_document": true
+  },
+  "complete_source_closure": {
+    "document": {
+      "git_blob": "9fb84491bb76855c28519194bc520eebd3399622",
+      "bytes": 115552,
+      "sha256": "64613e56a370b59fe1fb936c250da08587cffe923fd5dbb470675b98916eaa1c"
+    },
+    "module_count": 54,
+    "qualified_prior_modules": 52,
+    "pending_prior_modules": 1,
+    "own_source_only_modules": 1,
+    "modules_path": [
+      "modules"
+    ],
+    "topological_order_path": [
+      "topological_order"
+    ],
+    "root": "P196.CarrySwitchOriginalOrbitForward"
+  },
+  "whole_supplier_sources": {
+    "document": {
+      "git_blob": "0730b3700400252cbcfbfcab9d0a5eba36c5d121",
+      "bytes": 351435,
+      "sha256": "978c18676508f1980056e34006b47d15741767af4670a7b7c73a8f70b167cadf"
+    },
+    "count": 9,
+    "qualified_sources": 8,
+    "pending_source": 1,
+    "suppliers_path": [
+      "suppliers"
+    ],
+    "whole_source_texts_in_document": true
+  },
+  "current_authority": {
+    "original36_adoption": {
+      "git_blob": "a8a8c9f963baecb4326a5e2b97710871794bab02",
+      "bytes": 21725,
+      "sha256": "7b1c5f317377975761717614042f02c6fbf64db2eb0c94d9d504134e806ac512"
+    },
+    "current962": {
+      "git_blob": "5436a34dc07966eab4451d66839e0b832fec0291",
+      "bytes": 58660,
+      "sha256": "79859a3f42e612109ad49c91e8d6984135dc37dca58506164afec6334fcc4802"
+    },
+    "actual59": {
+      "git_blob": "0a5cf9d2865761862dc5ffed5e318acae67b6270",
+      "bytes": 180647,
+      "sha256": "4d75303a7715a43467aff301bccc08ec77e0574dba0c14b087dabe24b05e4737"
+    },
+    "root_current_graph": {
+      "git_blob": "be9f65d4fa99c15b7d78771ea05597126dc355e1",
+      "bytes": 106135,
+      "sha256": "8b41268cd98b5f179e42158009616def107f979951580fe8f13e1ee8cd05dabc"
+    }
+  },
+  "current_parent_bindings": {
+    "cluster": {
+      "API": {
+        "git_blob": "6af716d35fae2111c6bba43f97bccf229a0e6244",
+        "bytes": 61380,
+        "sha256": "7737750e6c5b850e1d84cdc16874a392aec82190cc9a87a463b67803ea99fedd"
+      },
+      "peer": {
+        "git_blob": "7213582326ec23c078bbfdda81e25b73531b3fdd",
+        "bytes": 17430,
+        "sha256": "3e7bc7b3d0395fb6d80823b8450a83fe97a34706598e54f90a089fa8daadbe73"
+      },
+      "status": "CLOSED_SOURCE_AND_IMPORTED_TYPES_PEER_NATIVE_PENDING"
+    },
+    "physical_step": {
+      "module": "P196.CarrySwitchOriginalNondepletingTail",
+      "historical_API": {
+        "git_blob": "72d549d779a83e2401a5e1c1c21192bf2c1989a3",
+        "bytes": 364195,
+        "sha256": "43f125fe5d9a5ee1a995b4f397fb6f4cad06c86b6cede25c5787e085d9fe4c36"
+      },
+      "current_provider_locator": {
+        "document": {
+          "git_blob": "0a5cf9d2865761862dc5ffed5e318acae67b6270",
+          "bytes": 180647,
+          "sha256": "4d75303a7715a43467aff301bccc08ec77e0574dba0c14b087dabe24b05e4737"
+        },
+        "path": [
+          "providers",
+          55
+        ],
+        "original_scope_unchanged": true
+      },
+      "scope": "The historical API's source-only marker predates original34 admission. Current native qualification is supplied by exact original36 actual59 source/object authority; historical API bytes are retained."
+    }
+  },
+  "independent_body_peer": {
+    "document": {
+      "git_blob": "9b60b61f4b854890bc0901403bbbf83b6b8b39ae",
+      "bytes": 9354,
+      "sha256": "069dbcda93378d97c56ec26bcb7d0ddd7a027ba08669762b23a2d39c4124be09"
+    },
+    "source_path": [
+      "subject",
+      "source"
+    ],
+    "driver_path": [
+      "subject",
+      "driver"
+    ],
+    "comparisons": 60,
+    "findings": 0,
+    "status": "BODY_AND_TWO_FULL_DRIVER_TYPES_REVIEWED_CURRENT_API_PENDING",
+    "metadata_qualification": {
+      "body_peer": {
+        "git_blob": "9b60b61f4b854890bc0901403bbbf83b6b8b39ae",
+        "bytes": 9354,
+        "sha256": "069dbcda93378d97c56ec26bcb7d0ddd7a027ba08669762b23a2d39c4124be09"
+      },
+      "path": [
+        "contracts",
+        5,
+        "complete_header"
+      ],
+      "qualification": "The review-only iterate header projection includes a truncated equation body. This packet uses the canonical complete header and whole declaration from Cluster contracts[4], both checked against the same qualified source. Body source and extent remain unchanged.",
+      "canonical_contract_index": 9
+    }
+  },
+  "independent_final_API_peer": {
+    "status": "REQUESTED",
+    "reviewer": "Frontier",
+    "scope": "Full exact type/contract/qualified parent/closure/delivery joins, reusing the closed whole body read."
+  },
+  "prior_work_credit": {
+    "physical_dynamics": "Exactly the already-qualified original_realizes_step_with_reserve is applied to both supplied realizations; no physical dynamics proof is copied or reworked.",
+    "cluster_definition": "The same-row CandidateAt and OrbitCluster definitions are reused from the closed source-only parent.",
+    "reserve_projection": "Existing realizes_downward is called with K<=max K 1.",
+    "finite_iteration": "Uses the existing iterate equations and Nat induction, without an infinite-witness exchange."
+  },
+  "mathematical_contract": {
+    "successor": "At requested reserve K, use R=max K 1+2 and one joint witness (j,n). The existing positive-reserve physical step advances both realizations to n+1 and the original orbit index to j+1. Downward reserve projection restores K.",
+    "finite_iteration": "Each finite successor of the cluster remains a joint cluster of the same original profileSuccessor orbit. The quantifier supplies witnesses separately for each finite iterate.",
+    "premises": [
+      "Original admissibility ha",
+      "The exact same-orbit OrbitCluster relation"
+    ],
+    "not_assumed": [
+      "GreatestActual",
+      "LowBound",
+      "A fixed finite-cap persistence condition",
+      "A simultaneous infinite actual-row witness"
+    ]
+  },
+  "scope_limits": [
+    "OrbitCluster and OrbitForward are still native pending.",
+    "No changing finite cap, contact recurrence or complete original-row recurrence is asserted.",
+    "Each finite-iterate conclusion has its own cofinal original-row witnesses; no single infinite actual trajectory is selected.",
+    "The package retains the original36 59/962 authority snapshot; preliminary original37 reports create no qualification here.",
+    "P196 is not concluded."
+  ],
+  "standard_library_reuse": {
+    "context": "Existing qualified Lean 4.19 import context",
+    "mechanisms": [
+      "Nat induction",
+      "Nat.le_max_left",
+      "Nat.le_max_right",
+      "omega",
+      "definitional equality",
+      "change"
+    ],
+    "new_library_or_provider_execution": 0
+  },
+  "whole_addition_inverse": {
+    "git_blob": "272094722935479cc1c27c877e36dba3cc657bc3",
+    "bytes": 6879,
+    "sha256": "9035f27a1020dfdfba850773fbab8bb83277fa1cd6ff9a75025ee144a94d6968"
+  },
+  "work": {
+    "git_blob": "e121ff45dff79eb48cecd11ee09f5ca6076c832d",
+    "bytes": 6379,
+    "sha256": "5d2b8a8b2e9438434f9f0a4acd42c31e4acb331c4fb2ca09b6f7b0057a53fb3a"
+  },
+  "author_static_checks": {
+    "checker": {
+      "git_blob": "f41888a4644a29684b9914f485e2ab9cd1d78770",
+      "bytes": 8542,
+      "sha256": "57af66b67a421f62a83af2827437c2f383a694fceff06e0f251763a9b8ac0133"
+    },
+    "lexical_helper": {
+      "git_blob": "f6302c846c907448ec41716788d5631a8d9d5638",
+      "bytes": 1874,
+      "sha256": "437c057eb44afcbe1636875597741e39ba2b8e3c807de3a4e57f6b68fa645023"
+    },
+    "inputs": {
+      "git_blob": "18f4822e7d3fab35968b439b08fd8ff71a829f92",
+      "bytes": 14410,
+      "sha256": "c524436e7080c204a276feed453d37edf555785373a00ca96974430a358c0a98"
+    },
+    "results": {
+      "git_blob": "6c91ddfd31c5ed70b5cc2fc2792ef2758237686b",
+      "bytes": 50649,
+      "sha256": "08f7f7f63df70f1e9ef48abd75f1dbdc85dce4c664e0b0750db29ca926dfeec6"
+    },
+    "comparisons": 459,
+    "findings": 0,
+    "scope": "Pure immutable text/data bindings only."
+  },
+  "execution": {
+    "Lean": 0,
+    "native": 0,
+    "source": 0,
+    "imported_type_driver": 0,
+    "provider": 0,
+    "restoration_helper": 0,
+    "observer": 0,
+    "original_endpoints": 0,
+    "ref_changes": 0
+  },
+  "extent_convention": {
+    "source": "UTF16_HALF_OPEN_AND_UTF8_BYTE_HALF_OPEN",
+    "header": "TRAILING_WHITESPACE_EXCLUDED_BEFORE_DEFINING_ASSIGNMENT",
+    "declaration": "EXCLUDES_SEPARATING_COMMENTS_AND_NEXT_TOP_LEVEL_COMMAND"
+  },
+  "storage": {
+    "root": "research/checkpoints/494839-original-orbit-forward",
+    "source_path": "sources/CarrySwitchOriginalOrbitForward.lean.txt",
+    "driver_path": "drivers/CarrySwitchOriginalOrbitForwardImportedPublicTypes.lean.txt"
+  },
+  "fixed37_selection": "EXCLUDED",
+  "future_native_priority": "AFTER_ORIGINAL_ORBIT_CLUSTER"
+}

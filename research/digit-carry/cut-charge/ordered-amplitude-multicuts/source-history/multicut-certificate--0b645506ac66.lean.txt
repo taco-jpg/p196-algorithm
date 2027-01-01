@@ -1,0 +1,106 @@
+import P196.FoldedCarryTransducer.Definitions
+
+/- Source-only Lean 4.19 draft; NOT compiled in this agent runtime.
+Exact local arithmetic certificates for arbitrary ordered amplitude contacts.
+The global gluing argument is supplied in README.md; no all-time claim. -/
+namespace P196.OrderedAmplitudeMulticut
+open Agent107.FoldedTransducer
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+
+def tiles : List (List (List Nat)) :=
+  [[[10,8,9],[10,8,9],[12,6,9],[12,6,9],[10,8,9],[10,8,9],[12,6,9],[12,6,9],[10,8,9],[10,8,9],[12,6,9],[12,6,9],[10,8,9],[10,8,9],[12,6,9],[12,6,9]],
+   [[0,9,18],[0,9,18],[2,9,16],[2,9,16],[0,9,18],[0,9,18],[2,9,16],[2,9,16],[0,9,18],[0,9,18],[2,9,16],[2,9,16],[0,9,18],[0,9,18],[2,9,16],[2,9,16]],
+   [[2,9,16],[2,9,16],[6,9,12],[6,9,12],[2,9,16],[2,9,16],[6,9,12],[6,9,12],[2,9,16],[2,9,16],[6,9,12],[6,9,12],[2,9,16],[2,9,16],[6,9,12],[6,9,12]],
+   [[9,12,6],[9,12,6],[13,16,2],[13,16,2],[5,12,6],[5,12,6],[9,16,2],[9,16,2],[9,12,6],[9,12,6],[13,16,2],[13,16,2],[5,12,6],[5,12,6],[9,16,2],[9,16,2]],
+   [[9,4,14],[9,4,14],[7,13,5],[7,13,6],[11,4,14],[11,4,14],[9,12,5],[9,12,6],[9,4,14],[9,4,14],[7,13,5],[7,13,6],[11,4,14],[11,4,14],[9,12,5],[9,12,6]],
+   [[9,10,8],[9,10,8],[16,6,12],[16,6,14],[2,10,8],[2,10,8],[9,4,12],[9,4,14],[9,10,8],[9,10,8],[16,6,12],[16,6,14],[2,10,8],[2,10,8],[9,4,12],[9,4,14]],
+   [[18,0,9],[18,0,9],[15,13,9],[15,13,11],[5,3,9],[5,3,9],[4,14,7],[4,14,9],[18,0,9],[18,0,9],[15,13,9],[15,13,11],[5,3,9],[5,3,9],[4,14,7],[4,14,9]],
+   [[16,2,9],[16,2,9],[11,7,9],[11,8,3],[11,7,9],[11,7,9],[10,8,15],[10,8,9],[16,2,9],[16,2,9],[11,7,9],[11,8,3],[10,7,9],[10,7,9],[10,8,15],[10,8,9]],
+   [[6,9,12],[6,9,12],[1,9,17],[1,10,11],[1,9,17],[1,9,17],[4,9,14],[4,9,18],[6,9,12],[6,9,12],[1,9,17],[1,10,11],[7,8,17],[7,8,17],[0,9,14],[0,9,18]],
+   [[14,9,4],[14,9,4],[4,9,14],[4,1,3],[4,9,14],[4,9,14],[10,9,8],[10,9,16],[14,9,4],[14,9,4],[4,9,14],[4,1,3],[15,17,14],[15,17,14],[2,9,8],[2,9,16]],
+   [[8,9,10],[8,9,9],[9,9,8],[8,2,7],[10,9,9],[10,9,8],[0,9,18],[1,0,13],[9,9,10],[9,9,9],[10,9,8],[9,2,7],[11,16,10],[11,16,9],[5,18,17],[6,9,12]]]
+
+def tile (t w : Nat) : List Nat := (tiles[t]!)[w]!
+
+def caps : List (List Nat × List Nat × Option Nat) :=
+  [([15,11,10,8,9,10,8,9], [10,8,9], some 10),
+   ([6,8,3,9,18,0,9,18], [0,9,18,0], none),
+   ([12,16,7,9,16,2,9,16], [2,9,16,1], none),
+   ([3,10,14,17,6,9,12,6], [9,12,6,8], some 2),
+   ([7,1,10,15,14,9,4,14], [9,4,13,16], some 4),
+   ([14,3,1,12,9,9,10,8], [9,10,7,13], some 10),
+   ([5,8,4,4,3,0,1,9], [18,0,8,11,5], none),
+   ([10,16,8,8,6,0,3,9], [16,1,17,2,11], none),
+   ([1,8,15,16,14,6,3,13], [6,8,9,10,4], some 4),
+   ([2,17,11,14,9,13,7,6], [13,17,9,0,9], some 8),
+   ([5,15,4,10,0,7,15,13], [7,15,9,1,18], some 16)]
+
+def growth : List Bool := [true,false,true,false,false,true,false,true,false,false]
+
+def norm : List Nat → Nat → List Nat × Nat
+  | [], k => ([],k)
+  | x::xs, k =>
+    let v := x+k
+    let r := norm xs (v/10)
+    (v%10 :: r.1, r.2)
+
+def port (q : List Nat) : Nat := (norm q 0).2
+
+def localStep (p q r : List Nat) (g : Bool) : List Nat :=
+  let l := (norm q (port p)).1
+  let h := (norm q.reverse (port r.reverse)).1.reverse
+  let prev := (p[2]! + port q.reverse) % 10
+  List.zipWith Nat.add l (if g then prev :: h.take 2 else h)
+
+def anchorOK (q : List Nat) : Bool :=
+  q.length == 3 && q.all (fun x => x <= 18) &&
+  q.any (fun x => x != 9) &&
+  (norm q 0).2 == (norm q 1).2 &&
+  (norm q.reverse 0).2 == (norm q.reverse 1).2
+
+def anchorsOK : Bool :=
+  (List.range 10).all (fun t => (List.range 16).all (fun w => anchorOK (tile t w)))
+
+def updatesOK : Bool :=
+  (List.range 10).all (fun t => (List.range 64).all (fun w =>
+    localStep (tile t (w/4)) (tile t (w/2%16)) (tile t (w%16)) (growth[t]!) ==
+      tile (t+1) (w/2%16)))
+
+def boundaryPortsOK : Bool :=
+  (List.range 10).all (fun t => [0,1,8].all (fun w => tile t w == tile t 0))
+
+def refRow (t : Nat) : Word :=
+  let (h,s,c) := caps[t]!
+  ⟨h ++ (List.replicate 5 (tile t 0)).flatten ++ s,c⟩
+
+def rawStep (w : Word) : Word × Bool :=
+  let raw := w.pairs ++ w.center.toList ++ w.pairs.reverse
+  let (ds,k) := norm raw 0
+  let out := ds ++ (if k = 0 then [] else [k])
+  let m := out.length / 2
+  let pairs := (List.range m).map (fun i => out[i]! + out[out.length-1-i]!)
+  let center := if out.length % 2 = 0 then none else some (2*out[m]!)
+  (⟨pairs,center⟩,k != 0)
+
+def capsOK : Bool :=
+  (List.range 10).all (fun t =>
+    let (w,g) := rawStep (refRow t)
+    decide (w = refRow (t+1)) && g == growth[t]!)
+
+def safeHeadsOK : Bool :=
+  (List.range 11).all (fun t => (caps[t]!).1.any (fun x => x%2 == 1))
+
+theorem anchors_certificate : anchorsOK = true := by decide
+theorem local_certificate : updatesOK = true := by decide
+theorem boundary_ports_certificate : boundaryPortsOK = true := by decide
+theorem actual_caps_certificate : capsOK = true := by decide
+theorem safe_heads_certificate : safeHeadsOK = true := by decide
+
+#print axioms anchors_certificate
+#print axioms local_certificate
+#print axioms boundary_ports_certificate
+#print axioms actual_caps_certificate
+#print axioms safe_heads_certificate
+end P196.OrderedAmplitudeMulticut

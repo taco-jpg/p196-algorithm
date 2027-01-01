@@ -1,0 +1,15 @@
+#include <bits/stdc++.h>
+using namespace std; using U=uint64_t;
+int ns(int s){return 2*((s+s/10)%10);}
+U encode(int s, const vector<int>&p){U x=s|(U(p.size())<<5); for(int i=0;i<(int)p.size()/2;i++)x|=U(p[i])<<(10+5*i); return x;}
+void decode(U x,int&s,vector<int>&p){s=x&31;int n=(x>>5)&31;p.assign(n,9);for(int i=0;i<n/2;i++){p[i]=(x>>(10+5*i))&31;p[n-1-i]=18-p[i];}}
+pair<U,int> move(U x,int g){int s;vector<int>p;decode(x,s,p);int t=18-s,n=p.size();vector<int>q(3,s);q.insert(q.end(),p.begin(),p.end());q.insert(q.end(),3,t);int m=q.size(),c=s/10;vector<int>u(m),v(m),z(m);for(int i=0;i<m;i++){int a=q[i]+c;u[i]=a%10;c=a/10;}c=t/10;for(int i=m-1;i>=0;i--){int a=q[i]+c;v[i]=a%10;c=a/10;}for(int i=0;i<m;i++)z[i]=u[i]+(g?(i?v[i-1]:(s+s/10)%10):v[i]);int a=ns(s),b=ns(t),lo=0,hi=m;while(lo<m&&z[lo]==a)lo++;while(hi>lo&&z[hi-1]==b)hi--;vector<int>w(z.begin()+lo,z.begin()+hi);for(int i=0;i<(int)w.size();i++)assert(w[i]+w[w.size()-1-i]==18);assert(2*(lo-3)==g+n-(int)w.size());return {encode(a,w),lo-3};}
+int main(int argc,char**argv){int s=atoi(argv[1]),maxw=atoi(argv[2]),cap=atoi(argv[3]),seedw=atoi(argv[4]);vector<U>states;unordered_map<U,int>ids;vector<array<int,2>>adj;vector<int>seed;
+ auto add=[&](U x){auto it=ids.find(x);if(it!=ids.end())return it->second;int i=states.size();ids[x]=i;states.push_back(x);adj.push_back({-1,-1});return i;};
+ int t=s;do{for(int n=0;n<=seedw;n++){vector<int>p(n,9);auto rec=[&](auto&&self,int i)->void{if(i==n/2){if(n&&p.front()==t)return;seed.push_back(add(encode(t,p)));return;}for(int q=0;q<19;q++){p[i]=q;p[n-1-i]=18-q;self(self,i+1);}};rec(rec,0);}t=ns(t);}while(t!=s);
+ long long cuts=0,edges=0; for(int i=0;i<(int)states.size();i++)for(int g=0;g<2;g++){auto[y,d]=move(states[i],g);int n=(y>>5)&31;if(n>maxw){cuts++;continue;}auto it=ids.find(y);if(it==ids.end()&&(int)states.size()>=cap){cuts++;continue;}int j=add(y);adj[i][g]=j;edges++;}
+ int N=states.size();vector<vector<int>>rev(N);for(int i=0;i<N;i++)for(int j:adj[i])if(j>=0)rev[j].push_back(i);
+ vector<char>vis(N);vector<int>order;order.reserve(N);for(int r=0;r<N;r++)if(!vis[r]){vector<pair<int,int>>stk{{r,0}};vis[r]=1;while(!stk.empty()){int i=stk.back().first,k=stk.back().second;if(k==2){order.push_back(i);stk.pop_back();continue;}stk.back().second++;int j=adj[i][k];if(j>=0&&!vis[j]){vis[j]=1;stk.push_back({j,0});}}}
+ vector<int>comp(N,-1),sizes;for(int ii=N-1;ii>=0;ii--){int r=order[ii];if(comp[r]>=0)continue;int c=sizes.size(),n=0;vector<int>stk{r};comp[r]=c;while(!stk.empty()){int i=stk.back();stk.pop_back();n++;for(int j:rev[i])if(comp[j]<0){comp[j]=c;stk.push_back(j);}}sizes.push_back(n);}
+ int cyc=0,cycE=0;for(int i=0;i<N;i++){bool c=sizes[comp[i]]>1||adj[i][0]==i||adj[i][1]==i;if(!c)continue;cyc++;int a;vector<int>p;decode(states[i],a,p);cout<<i<<' '<<a<<' '<<p.size();for(int q:p)cout<<' '<<q;for(int g=0;g<2;g++){int j=adj[i][g];if(j>=0&&comp[i]==comp[j]){cycE++;cout<<' '<<j;}else cout<<" -1";}cout<<'\n';}
+ cerr<<"s="<<s<<" seed_width="<<seedw<<" seeds="<<seed.size()<<" max_width="<<maxw<<" states="<<N<<" edges="<<edges<<" cut="<<cuts<<" cyclic_vertices="<<cyc<<" cyclic_edges="<<cycE<<'\n';}

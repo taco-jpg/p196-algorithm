@@ -1,0 +1,339 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+P196: cross-width coalescence record-time budget, researcher 1029.
+Source-only Lean 4.19 draft: no Lean executable in this runtime, no kernel
+acceptance claimed. The paper proof in README.md gives the numeric bridge.
+This is an obstruction to a bounded-macro construction, NOT existence.
+-/
+namespace P196.CoalescenceRecordClockBudget
+
+structure Head where
+  hi : Nat
+  lo : Nat
+  hi1 : Nat
+  lo1 : Nat
+  deriving DecidableEq, Repr
+
+def aliasHeads : List Head :=
+  [⟨1,1,1,0⟩, ⟨1,1,1,1⟩, ⟨1,1,2,1⟩, ⟨1,1,2,2⟩]
+
+def special : Head := ⟨1,1,2,2⟩
+
+def timePot (x : Head) : Nat := if x = special then 0 else 3
+def widthPot (x : Head) : Nat := if x = special then 0 else 1
+
+/-- Exact two outer digit-pair update with actual incoming high carry b
+into the second-most-significant column. Independent choices of b
+OVERAPPROXIMATE physical paths; no spurious path is claimed physical. -/
+def advance (x : Head) (b : Nat) : Head × Nat :=
+  let q := x.hi + x.lo
+  let p := x.hi1 + x.lo1
+  let lo := q % 10
+  let lo1 := (p + q / 10) % 10
+  let hi1 := (p + b) % 10
+  let v := q + (p + b) / 10
+  let g := v / 10
+  if g = 0 then (⟨v % 10,lo,hi1,lo1⟩,0)
+  else (⟨1,lo,v % 10,lo1⟩,1)
+
+/-- Local bridge: equality of short growth and long non-growth outputs
+implies precisely the four permitted exterior digit patterns, as a
+necessary condition. All variables are actual columns/carries. -/
+theorem alias_outer_arithmetic
+    (a b q r c u v w y : Nat)
+    (hpos : 0 < r)
+    (hd : a ≤ 9 ∧ b ≤ 9 ∧ y ≤ 9)
+    (hc : c ≤ 1 ∧ u ≤ 1 ∧ v ≤ 1 ∧ w ≤ 1)
+    (hshort0 : b + 10*c = q)
+    (hshort1 : y + 10 = q + u)
+    (hlong0 : b + 10*v = r)
+    (hlong1 : a = r + w)
+    (hlead : a = 1) :
+    q = 11 ∧ r = 1 ∧ b = 1 ∧ 1 ≤ y ∧ y ≤ 2 := by
+  omega
+
+/-- Correct second-pair equation with zero outside carries in the
+longer nongrowth addition. -/
+theorem second_pair_arithmetic (y z k l : Nat)
+    (hy : 1 ≤ y ∧ y ≤ 2) (hz : z ≤ 9)
+    (hk : k ≤ 1) (hl : l ≤ 1)
+    (heq : z + 10*k + l = y) :
+    k = 0 ∧ (z = y ∨ z + 1 = y) := by
+  omega
+
+def after (r : Head × Nat) (b : Nat) : Head × Nat :=
+  let t := advance r.1 b
+  (t.1, r.2+t.2)
+
+def reach (h : Head) : Nat → List (Head × Nat)
+  | 0 => [(h,0)]
+  | k+1 => (reach h k).flatMap (fun r => [after r 0,after r 1])
+
+inductive Trace : Head → Nat → Head → Nat → Prop
+  | zero (h : Head) : Trace h 0 h 0
+  | succ {h k y g} (p : Trace h k y g) (b : Nat) (hb : b ≤ 1) :
+      Trace h (k+1) (advance y b).1 (g+(advance y b).2)
+
+theorem trace_mem {h k y g} (p : Trace h k y g) :
+    (y,g) ∈ reach h k := by
+  induction p with
+  | zero h => simp [reach]
+  | @succ h k y g p b hb ih =>
+    simp only [reach, List.mem_flatMap]
+    refine ⟨(y,g), ih, ?_⟩
+    have hh : b = 0 ∨ b = 1 := by omega
+    rcases hh with rfl | rfl <;> simp [after]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem short_return_certificate :
+    ∀ h ∈ aliasHeads, ∀ t ∈ List.range 8,
+    ∀ r ∈ reach h t, 0 < t → r.1 ∈ aliasHeads →
+      t = 5 ∧ h = special ∧ r.1 ≠ special := by decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem time_certificate :
+    ∀ h ∈ aliasHeads, ∀ t ∈ List.range 11,
+    ∀ r ∈ reach h t, 0 < t → r.1 ∈ aliasHeads →
+      8 + timePot h ≤ t + timePot r.1 := by decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem growth_certificate :
+    ∀ h ∈ aliasHeads, ∀ t ∈ List.range 13,
+    ∀ r ∈ reach h t, 0 < t → r.1 ∈ aliasHeads →
+      3 + widthPot h ≤ r.2 + widthPot r.1 := by decide
+
+theorem time_budget {h k y g} (p : Trace h k y g)
+    (hh : h ∈ aliasHeads) (hy : y ∈ aliasHeads) (hk : 0 < k) :
+    8 + timePot h ≤ k + timePot y := by
+  by_cases ht : k < 11
+  · exact time_certificate h hh k (List.mem_range.mpr ht)
+      (y,g) (trace_mem p) hk hy
+  · have hb : timePot h ≤ 3 := by unfold timePot; split <;> omega
+    omega
+
+/-- The physical premise k ≤ 4*g follows from the imported lower width
+potential, retaining BOTH endpoints' common outer pair sum 2.
+See README for its telescoping derivation. -/
+theorem growth_budget {h k y g} (p : Trace h k y g)
+    (hh : h ∈ aliasHeads) (hy : y ∈ aliasHeads)
+    (hk : 0 < k) (hphysical : k ≤ 4*g) :
+    3 + widthPot h ≤ g + widthPot y := by
+  by_cases ht : k < 13
+  · exact growth_certificate h hh k (List.mem_range.mpr ht)
+      (y,g) (trace_mem p) hk hy
+  · have hb : widthPot h ≤ 1 := by unfold widthPot; split <;> omega
+    omega
+
+theorem no_two_short_returns
+    {a b c : Head} {k l g h : Nat}
+    (p : Trace a k b g) (q : Trace b l c h)
+    (ha : a ∈ aliasHeads) (hb : b ∈ aliasHeads) (hc : c ∈ aliasHeads)
+    (hk : 0 < k ∧ k ≤ 7) (hl : 0 < l ∧ l ≤ 7) : False := by
+  have hp := short_return_certificate a ha k
+    (List.mem_range.mpr (by omega)) (b,g) (trace_mem p) hk.1 hb
+  have hq := short_return_certificate b hb l
+    (List.mem_range.mpr (by omega)) (c,h) (trace_mem q) hl.1 hc
+  exact hp.2.2 hq.2.1
+
+#print axioms alias_outer_arithmetic
+#print axioms second_pair_arithmetic
+#print axioms trace_mem
+#print axioms short_return_certificate
+#print axioms time_budget
+#print axioms growth_budget
+#print axioms no_two_short_returns
+
+open DecimalDigits FoldedDecimal Lychrel196 DecimalQuantitativeMass
+
+def headOf (d : Nat → Nat) (L : Nat) : Head :=
+  ⟨d (L-1), d 0, d (L-2), d 1⟩
+
+/-- Numeric width of the genuine original step. -/
+theorem length_step (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hc : Canonical n d L) :
+    decimalLength (step n) = L + carry (columnSum d L) L := by
+  rcases actual_overflow_cases d L hc.2.1 with h | h
+  · rw [h, Nat.add_zero]
+    exact decimalLength_of_canonical _ _ _ (canonical_next_no_overflow n d L hc h)
+  · rw [h]
+    exact decimalLength_of_canonical _ _ _ (canonical_next_overflow n d L hc h)
+
+/-- Actual numeric dual-width collision: both canonical source widths
+are retained, and the output has one of the four exterior heads. -/
+theorem actual_alias_head (n m : Nat) (d e : Nat → Nat) (L K : Nat)
+    (hn : Canonical n d L) (hm : Canonical m e K)
+    (hlt : L < K) (heq : step n = step m) :
+    K = L+1 ∧ 2 ≤ L ∧
+      ∃ f, Canonical (step n) f K ∧ headOf f K ∈ aliasHeads := by
+  have he := congrArg decimalLength heq
+  rw [length_step n d L hn, length_step m e K hm] at he
+  have hqa := carry_bounded (columnSum d L) L
+    (columnSum_bounded d L hn.2.1) L (by omega)
+  have hra := carry_bounded (columnSum e K) K
+    (columnSum_bounded e K hm.2.1) K (by omega)
+  have hk : K = L+1 := by omega
+  subst K
+  let q := columnSum d L
+  let r := columnSum e (L+1)
+  have hq : carry q L = 1 := by
+    change L + carry q L = L+1 + carry r (L+1) at he
+    change carry q L ≤ 1 at hqa
+    omega
+  have hr : carry r (L+1) = 0 := by
+    change L + carry q L = L+1 + carry r (L+1) at he
+    omega
+  have hcq := carry_bounded q L (columnSum_bounded d L hn.2.1)
+  have hcr := carry_bounded r (L+1) (columnSum_bounded e (L+1) hm.2.1)
+  have hs := canonical_next_overflow n d L hn hq
+  have ht := canonical_next_no_overflow m e (L+1) hm hr
+  have hv : value (extended q L) (L+1) = value (output r) (L+1) :=
+    hs.2.2.2.trans (heq.trans ht.2.2.2.symm)
+  have hd := value_injective (extended q L) (output r) (L+1)
+    hs.2.1 ht.2.1 hv
+  have hlead : output r L = 1 := by
+    have hh := hd L (by omega)
+    simpa [extended, hq] using hh.symm
+  have hlow : output q 0 = output r 0 := by
+    have hh := hd 0 (by omega)
+    simpa [extended, hn.1] using hh
+  have hql := column_equation q (L-1)
+  have hsL : L-1+1 = L := by omega
+  have hqs := columnSum_symmetric d L 0 hn.1
+  simp only [Nat.sub_zero] at hqs
+  change q 0 = q (L-1) at hqs
+  rw [hsL, hq, ← hqs] at hql
+  have hrl := column_equation r L
+  have hrs := columnSum_symmetric e (L+1) 0 (by omega)
+  simp only [Nat.add_sub_cancel, Nat.sub_zero] at hrs
+  change r 0 = r L at hrs
+  rw [hr, ← hrs, hlead] at hrl
+  have hq0 := column_equation q 0
+  have hr0 := column_equation r 0
+  simp only [carry, Nat.zero_add, Nat.add_zero] at hq0 hr0
+  have hpos : 0 < r 0 := by
+    have hp := hm.2.2.1
+    change 0 < e L at hp
+    simp only [r, columnSum, reflected, Nat.add_sub_cancel, Nat.sub_zero]
+    omega
+  have hq1 := hcq 1 (by omega)
+  have hqL := hcq (L-1) (by omega)
+  have hr1 := hcr 1 (by omega)
+  have hrL := hcr L (by omega)
+  have hy := output_bounded q (L-1)
+  have hQ : q 0 = 11 := by omega
+  have hR : r 0 = 1 := by omega
+  have hB : output r 0 = 1 := by omega
+  have hRC1 : carry r 1 = 0 := by omega
+  have hRCL : carry r L = 0 := by omega
+  have hL2 : 2 ≤ L := by
+    by_cases hh : L = 1
+    · have hqq := hQ
+      simp [q, hh, columnSum, reflected] at hqq
+      omega
+    · omega
+  have hd2 := hd (L-1) (by omega)
+  have h2 : output q (L-1) = output r (L-1) := by
+    simpa [extended, show L-1 < L by omega] using hd2
+  have hY : 1 ≤ output r (L-1) ∧ output r (L-1) ≤ 2 := by omega
+  have hrlo := column_equation r 1
+  have hrhi := column_equation r (L-1)
+  have hsym := columnSum_symmetric e (L+1) 1 (by omega)
+  simp only [Nat.add_sub_cancel] at hsym
+  change r 1 = r (L-1) at hsym
+  rw [hsL, hRCL, ← hsym] at hrhi
+  rw [hRC1] at hrlo
+  have hrc2 := hcr 2 (by omega)
+  have hrcL1 := hcr (L-1) (by omega)
+  have hsecond : output r 1 = output r (L-1) ∨
+      output r 1 + 1 = output r (L-1) := by omega
+  refine ⟨rfl, hL2, output r, ?_, ?_⟩
+  · rw [heq]
+    exact ht
+  · have hidx : L+1-2 = L-1 := by omega
+    have hcases : (output r (L-1) = 1 ∧ output r 1 = 0) ∨
+        (output r (L-1) = 1 ∧ output r 1 = 1) ∨
+        (output r (L-1) = 2 ∧ output r 1 = 1) ∨
+        (output r (L-1) = 2 ∧ output r 1 = 2) := by omega
+    rcases hcases with h | h | h | h <;>
+      simp [headOf, aliasHeads, hidx, hlead, hB, h.1, h.2]
+
+/-- Arithmetic identity used at every physical clock; the input is the
+canonical numeral, not a freely chosen head trace. -/
+theorem actual_head_step (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hc : Canonical n d L) (hL : 3 ≤ L) :
+    ∃ e W b, Canonical (step n) e W ∧ b ≤ 1 ∧
+      headOf e W = (advance (headOf d L) b).1 ∧
+      W = L+(advance (headOf d L) b).2 := by
+  let q := columnSum d L
+  let b := carry q (L-2)
+  have hb := carry_bounded q L (columnSum_bounded d L hc.2.1)
+  have hb1 : b ≤ 1 := hb _ (by omega)
+  have hq0 : q 0 = (headOf d L).hi + (headOf d L).lo := by
+    simp [q, headOf, columnSum, reflected, Nat.add_comm]
+  have hq1 : q 1 = (headOf d L).hi1 + (headOf d L).lo1 := by
+    have h : L-1-1 = L-2 := by omega
+    simp [q, headOf, columnSum, reflected, h, Nat.add_comm]
+  have hs0 : q (L-1) = q 0 := by
+    simpa [q] using (columnSum_symmetric d L 0 (by omega)).symm
+  have hs1 : q (L-2) = q 1 := by
+    have h := (columnSum_symmetric d L 1 (by omega)).symm
+    simpa [q, show L-1-1 = L-2 by omega] using h
+  have hidx0 : L-1+1 = L := by omega
+  have hidx1 : L-2+1 = L-1 := by omega
+  have hc1 : carry q 1 = q 0 / 10 := by simp [carry]
+  have hchi : carry q (L-1) = (q 1+b)/10 := by
+    rw [← hidx1]
+    change (q (L-2)+carry q (L-2))/10 = (q 1+b)/10
+    rw [hs1]
+    rfl
+  have hcL : carry q L = (q 0+(q 1+b)/10)/10 := by
+    calc
+      carry q L = carry q ((L-1)+1) := congrArg (carry q) hidx0.symm
+      _ = (q (L-1)+carry q (L-1))/10 := rfl
+      _ = (q 0+(q 1+b)/10)/10 := by rw [hs0,hchi]
+  have ho0 : output q 0 = q 0 % 10 := by simp [output,carry]
+  have ho1 : output q 1 = (q 1+q 0/10)%10 := by simp [output,hc1]
+  have hoH : output q (L-1) = (q 0+(q 1+b)/10)%10 := by
+    simp [output,hs0,hchi]
+  have hoH1 : output q (L-2) = (q 1+b)%10 := by
+    simp [output,hs1,b]
+  rcases actual_overflow_cases d L hc.2.1 with hg | hg
+  · change carry q L = 0 at hg
+    refine ⟨output q,L,b,canonical_next_no_overflow n d L hc hg,hb1,?_,?_⟩
+    · have hz : (q 0+(q 1+b)/10)/10 = 0 := hcL.symm.trans hg
+      simp [headOf, advance, ← hq0, ← hq1, hz, ho0,ho1,hoH,hoH1]
+    · have hz : (q 0+(q 1+b)/10)/10 = 0 := hcL.symm.trans hg
+      simp [advance, ← hq0, ← hq1, hz]
+  · change carry q L = 1 at hg
+    refine ⟨extended q L,L+1,b,canonical_next_overflow n d L hc hg,hb1,?_,?_⟩
+    · have hz : (q 0+(q 1+b)/10)/10 = 1 := hcL.symm.trans hg
+      have hidx : L+1-2 = L-1 := by omega
+      simp [headOf, advance, ← hq0, ← hq1, hz, hidx, extended,
+        hg, show 0 < L by omega, show 1 < L by omega,
+        show L-1 < L by omega, ho0,ho1,hoH]
+    · have hz : (q 0+(q 1+b)/10)/10 = 1 := hcL.symm.trans hg
+      simp [advance, ← hq0, ← hq1, hz]
+
+/-- Additive potentials telescope along ANY ordered collection of events.
+The same lemma applies to width with rate 3 and time with rate 8. -/
+theorem telescope (rate : Nat) (v p : Nat → Nat) (N : Nat)
+    (h : ∀ i, i < N → rate + v i + p i ≤ v (i+1) + p (i+1)) :
+    rate*N + v 0 + p 0 ≤ v N + p N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    have hh := ih (fun i hi => h i (by omega))
+    have hn := h N (by omega)
+    rw [Nat.mul_succ]
+    omega
+
+#print axioms length_step
+#print axioms actual_alias_head
+#print axioms actual_head_step
+#print axioms telescope
+
+end P196.CoalescenceRecordClockBudget

@@ -1,0 +1,16 @@
+#include <bits/stdc++.h>
+using namespace std;using U=__uint128_t;struct Hash{size_t operator()(U x)const{uint64_t a=x,b=x>>64;auto mix=[](uint64_t z){z=(z^(z>>30))*0xbf58476d1ce4e5b9ULL;z=(z^(z>>27))*0x94d049bb133111ebULL;return z^(z>>31);};return mix(a)^mix(b+0x9e3779b97f4a7c15ULL);}};
+const string cal="010101001010101001";int sc(int t){return t%2?6:12;}
+struct R{U key;int g,seam;};
+R step(U x,int k,int h){int t=x&31,s=sc(t),n=2*((s+s/10)%10),q[25],u[25],v[25];for(int i=0;i<k;i++)q[i]=(x>>(5+5*i))&31;int l=0;for(int i=0;i<k;i++){int z=q[i]+l;u[i]=z%10;l=z/10;}int c=h;for(int i=k-1;i>=0;i--){int z=q[i]+c;v[i]=z%10;c=z/10;}int g=c;U key=(t+1)%18;for(int i=0;i<k;i++)key|=U(u[i]+(g?(i?v[i-1]:1):v[i]))<<(5+5*i);return {key,g,(s+l)%10+(g?v[k-1]:(s+s/10)%10)};}
+void print(U x,int k){cout<<int(x&31)<<":";for(int i=0;i<k;i++)cout<<int((x>>(5+5*i))&31)<<",";cout<<"\n";}
+int main(int argc,char**argv){int maxk=atoi(argv[1]);size_t cap=atoll(argv[2]);vector<U>old;for(int t=0;t<18;t++)old.push_back(t);for(int k=1;k<=maxk;k++){if(old.size()*(k==1?18:19)>cap){cout<<"LIMIT k="<<k<<" candidates="<<old.size()*(k==1?18:19)<<endl;break;}vector<U>v;v.reserve(old.size()*(k==1?18:19));for(U x:old)for(int q=(k==1);q<19;q++)v.push_back(x|(U(q)<<(5*k)));vector<U>().swap(old);int N=v.size();unordered_map<U,int,Hash>ids;ids.reserve(N*1.1);for(int i=0;i<N;i++)ids.emplace(v[i],i);vector<array<int,2>>adj(N,{-1,-1});vector<int>ex(N,-1),indeg(N),counts(N+1);long long ec=0,exc=0;
+for(int i=0;i<N;i++){int t=v[i]&31,s=sc(t),ns=2*((s+s/10)%10);for(int h=0;h<2;h++){R r=step(v[i],k,h);if(r.g!=cal[t]-'0')continue;auto it=ids.find(r.key);if(it==ids.end())continue;int j=it->second;adj[i][h]=j;counts[j+1]++;ec++;if(h==s/10&&r.seam==ns){ex[i]=j;indeg[j]++;exc++;}}}unordered_map<U,int,Hash>().swap(ids);
+// exact deterministic bounded head cycle
+vector<int>queue;for(int i=0;i<N;i++)if(!indeg[i])queue.push_back(i);for(size_t a=0;a<queue.size();a++){int j=ex[queue[a]];if(j>=0&&!--indeg[j])queue.push_back(j);}int witness=-1;for(int i=0;i<N;i++)if(indeg[i]){witness=i;break;}
+if(witness>=0){cout<<"FOUND k="<<k<<endl;int i=witness;do{print(v[i],k);i=ex[i];}while(i!=witness);return 0;}
+vector<int>().swap(ex);vector<int>().swap(indeg);vector<int>().swap(queue);
+// exact cyclic SCC, unknown tail carries allowed
+for(int i=1;i<=N;i++)counts[i]+=counts[i-1];vector<int>rev(ec),pos=counts;for(int i=0;i<N;i++)for(int j:adj[i])if(j>=0)rev[pos[j]++]=i;vector<int>().swap(pos);vector<char>vis(N);vector<int>order;order.reserve(N);for(int r=0;r<N;r++)if(!vis[r]){vector<pair<int,int>>stk{{r,0}};vis[r]=1;while(!stk.empty()){auto &x=stk.back();int i=x.first,h=x.second;if(h==2){order.push_back(i);stk.pop_back();continue;}x.second++;int j=adj[i][h];if(j>=0&&!vis[j]){vis[j]=1;stk.push_back({j,0});}}}
+fill(vis.begin(),vis.end(),0);int ccs=0;for(int a=N-1;a>=0;a--){int r=order[a];if(vis[r])continue;vector<int>stk{r},part;vis[r]=1;while(!stk.empty()){int i=stk.back();stk.pop_back();part.push_back(i);for(int b=counts[i];b<counts[i+1];b++){int j=rev[b];if(!vis[j]){vis[j]=1;stk.push_back(j);}}}if(part.size()>1||adj[r][0]==r||adj[r][1]==r){ccs++;for(int i:part)old.push_back(v[i]);}}
+cout<<"depth="<<k<<" candidates="<<N<<" edges_with_multiplicity="<<ec<<" exact_edges="<<exc<<" cyclic="<<old.size()<<" SCCs="<<ccs<<endl;if(old.empty())break;}}

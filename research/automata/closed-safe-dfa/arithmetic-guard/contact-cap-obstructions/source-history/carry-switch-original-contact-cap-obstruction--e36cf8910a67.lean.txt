@@ -1,0 +1,98 @@
+import P196.CarrySwitchOriginalContactCandidate
+
+/-! A finite contact tag cannot realize the earlier same-phase rows already
+supplied by ContactWindow. Those rows have reserve three in the original
+unrefined phase, at the very same literal full-run slot.
+This is a supplied-window obstruction, not a statement about future cap returns.
+SOURCE_ONLY_NOT_COMPILED; outside the fixed Guard37 source selection. -/
+namespace N152CarrySeparation.CarrySwitchOriginalContactCapObstruction
+
+open N152CarrySeparation.CarrySwitchCofinalProfile (coordinateMatch)
+open N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate ActualProfile)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)
+open N152CarrySeparation.CarrySwitchOriginalContactStratum
+  (contactRank contactStocks ContactWindow)
+open N152CarrySeparation.CarrySwitchOriginalContactCandidate
+  (contactCandidate contact_candidate_stock_slot cofinal_contact_candidate)
+open N152CarrySeparation.CarrySwitchStockCycleReturns (cycleStockShift)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- At each positive supplied backward period, the original infinite slot
+has length at least three. The contact refinement fixes that same slot to
+the terminal length one or two, so it cannot realize this earlier row at
+any reserve. The actual n, t, control and finite tag are unchanged. -/
+theorem contact_refinement_excludes_backward_row
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (H Q n t s K : Nat)
+    (profile : Fin (contactRank c r) → Option Nat)
+    (hi : i<contactRank c r)
+    (hTag : profile ⟨i,hi⟩=some v.toNat)
+    (hWindow : ContactWindow q L threshold c p i0 g r i v H Q n t)
+    (hs : 0<s) (hsQ : s≤Q) :
+    ¬ Realizes q L threshold (contactCandidate c r profile)
+      K (n+(t-p*s)) := by
+  rcases hWindow with ⟨_,hCore,_,_,hBack⟩
+  rcases hCore with
+    ⟨_,_,_,_,_,_,_,_,_,_,hPositive,hSmall,_,_,hValue⟩
+  have hValueCases : v=1 ∨ v=2 := by omega
+  have hCapBound : v.toNat≤2 := by
+    rcases hValueCases with hOne | hTwo
+    · rw [hOne]
+      decide
+    · rw [hTwo]
+      decide
+  rcases hBack s hsQ with ⟨_,_,_,hEarlier,_,_⟩
+  obtain ⟨k,_,hNone,hFinite⟩ :=
+    contact_candidate_stock_slot c r profile ⟨i,hi⟩
+  have hLarge := (hEarlier hs).2 k
+  rw [hNone] at hLarge
+  change 3≤((actualRuns q L (n+(t-p*s))).getD k.val (0,0)).2 at hLarge
+  intro hRefined
+  have hAt := hRefined.2 k
+  rw [hFinite,hTag] at hAt
+  change ((actualRuns q L (n+(t-p*s))).getD k.val (0,0)).2=v.toNat at hAt
+  omega
+
+/-- The existing cofinal contact-candidate extraction retains the same
+witness n,t and all original finite coordinates. Arbitrarily many of its
+earlier supplied same-phase rows exclude that very contact Candidate.
+No conclusion about a later row n+t+j or the refined orbit is inserted. -/
+theorem cofinal_contact_refinement_excludes_backward_rows
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int)
+    (hCofinal : ∀ H T Q : Nat, ∃ n t : Nat,
+      T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t) :
+    ∃ profile : Fin (contactRank c r) → Option Nat,
+      g<contactRank c r ∧ i<contactRank c r ∧
+      (∀ j : Fin (contactRank c r),
+        0<cycleStockShift c p j.val → profile j=none) ∧
+      (∀ hi : i<contactRank c r, profile ⟨i,hi⟩=some v.toNat) ∧
+      ActualProfile q L threshold (contactCandidate c r profile) ∧
+      ∀ H T Q K : Nat, ∃ n t : Nat,
+        T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t ∧
+        (∀ j : Fin (contactRank c r),
+          coordinateMatch (profile j) K
+            ((contactStocks q L c r (n+t)).getD j.val 0)) ∧
+        Realizes q L threshold (contactCandidate c r profile) K (n+t) ∧
+        ∀ s : Nat, 0<s → s≤Q → ∀ R : Nat,
+          ¬ Realizes q L threshold (contactCandidate c r profile)
+            R (n+(t-p*s)) := by
+  obtain ⟨profile,hg,hi,hPositive,hTag,hActual,hJoint⟩ :=
+    cofinal_contact_candidate q L threshold c p i0 g r i v hCofinal
+  refine ⟨profile,hg,hi,hPositive,hTag,hActual,?_⟩
+  intro H T Q K
+  obtain ⟨n,t,hn,hWindow,hMatch,hReal⟩ := hJoint H T Q K
+  refine ⟨n,t,hn,hWindow,hMatch,hReal,?_⟩
+  intro s hs hsQ R
+  exact contact_refinement_excludes_backward_row q L threshold c
+    p i0 g r i v H Q n t s R profile hi (hTag hi) hWindow hs hsQ
+
+#print axioms contact_refinement_excludes_backward_row
+#print axioms cofinal_contact_refinement_excludes_backward_rows
+
+end N152CarrySeparation.CarrySwitchOriginalContactCapObstruction
