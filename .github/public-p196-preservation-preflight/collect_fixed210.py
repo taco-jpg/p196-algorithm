@@ -55,6 +55,43 @@ def relative(name):
          and "\0" not in name and all(p not in ("",".","..") for p in name.split("/")), "safe relative path")
     return name
 
+LOG_PART_BYTES = 16384
+LOG_RECORD_BYTES = 32768
+
+def emit_record(marker, value):
+    need(marker in ("P196_PREFLIGHT_WHOLE", "P196_PREFLIGHT_PARTS",
+                    "P196_PREFLIGHT_PART", "P196_PREFLIGHT_PARTS_END",
+                    "FIXED210_ACTUAL48", "FIXED132_ACTUAL40", "P196_PREFLIGHT_CLOSED")
+         and type(value) is dict, "exact bounded log record")
+    line = (marker + " " + json.dumps(value, sort_keys=True) + "\n").encode("ascii")
+    need(len(line) <= LOG_RECORD_BYTES, "bounded complete log record")
+    written = sys.stdout.buffer.write(line)
+    need(written == len(line), "complete bounded log write")
+    sys.stdout.buffer.flush()
+
+def emit_body(name, raw, identity):
+    relative(name)
+    need(type(raw) is bytes and len(raw) <= 1048576 and pin(raw) == identity,
+         "exact bounded log body")
+    if len(raw) <= LOG_PART_BYTES:
+        emit_record("P196_PREFLIGHT_WHOLE", {
+            "path": name, "identity": identity, "encoding": "base64",
+            "data": base64.b64encode(raw).decode("ascii")})
+        return
+    count = (len(raw) + LOG_PART_BYTES - 1) // LOG_PART_BYTES
+    emit_record("P196_PREFLIGHT_PARTS", {
+        "path": name, "identity": identity, "encoding": "base64-parts",
+        "part_bytes": LOG_PART_BYTES, "part_count": count})
+    for index in range(count):
+        offset = index * LOG_PART_BYTES
+        part = raw[offset:offset + LOG_PART_BYTES]
+        emit_record("P196_PREFLIGHT_PART", {
+            "path": name, "whole": identity, "index": index, "offset": offset,
+            "identity": pin(part), "encoding": "base64",
+            "data": base64.b64encode(part).decode("ascii")})
+    emit_record("P196_PREFLIGHT_PARTS_END", {
+        "path": name, "identity": identity, "part_count": count})
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--controls", required=True, type=Path)
 parser.add_argument("--repo", required=True, type=Path)
@@ -147,9 +184,7 @@ def capture(name,raw,export=True):
     files.append({"path":name,"identity":identity,"complete_CI_read":True,
                   "Root_log_body_available":export and len(raw)<=1048576})
     if export and len(raw)<=1048576:
-        print("P196_PREFLIGHT_WHOLE " + json.dumps({
-            "path":name,"identity":identity,"encoding":"base64",
-            "data":base64.b64encode(raw).decode("ascii")},sort_keys=True))
+        emit_body(name, raw, identity)
 capture("result.json",raw_result)
 phase_outputs = {}
 for phase in commands:
@@ -283,7 +318,7 @@ def read_fixed210_report():
                "current_origin_selection": None, "native_acceptance": None}
     encoded = R.encoded(receipt)
     R.need(len(encoded) <= 32768, "FIXED210_BOUNDED_COMPLETE_CASE_PRINT")
-    sys.stdout.buffer.write(b"FIXED210_ACTUAL48 " + encoded)
+    emit_record("FIXED210_ACTUAL48", receipt)
     return {"count": 48, "report": R.pin(raw), "complete_original_inputs": 47,
             "current_origin_selection": None, "native_acceptance": None}
 
@@ -394,7 +429,7 @@ def read_fixed132_report():
                "current_origin_selection": None, "native_acceptance": None}
     encoded = R.encoded(receipt)
     R.need(len(encoded) <= 32768, "FIXED132_BOUNDED_COMPLETE_CASE_PRINT")
-    sys.stdout.buffer.write(b"FIXED132_ACTUAL40 " + encoded)
+    emit_record("FIXED132_ACTUAL40", receipt)
     return {"count": 40, "report": R.pin(raw), "complete_original_inputs": 27,
             "current_origin_selection": None, "native_acceptance": None}
 
@@ -495,13 +530,16 @@ closure = {"schema":"p196.combined.separate-preflight.closed.v2",
            "result":R.pin(raw_result),"reports":{"fixed210":fixed210,"fixed132":fixed132,
                                                "unfiltered":unfiltered},"phases":12,"files":files,
            "complete_unfiltered_tools_unit_execution":True,
+           "log_transport":{"schema":"p196.preflight.bounded-log-parts.v1",
+                            "part_bytes":LOG_PART_BYTES,"max_record_bytes":LOG_RECORD_BYTES,
+                            "whole_body_export_limit":1048576},
            "seven_command_inspection":False,"full39_execution":False,
            "current_capacity_selection":None,"current_origin_selection":None,
            "current_format_selection":None,"native_acceptance":None,"main_publication":False,
-           "qualification":"All listed bytes were read by this exact CI collector. Only explicitly exported bounded bodies are directly available in its log; complete large streams remain in the artifact. Whole unfiltered tools discovery passed; final current formatting, capacity, origin, full39 and native gates remain independent."}
+           "qualification":"All listed bytes were read by this exact CI collector. Only explicitly exported bounded bodies are available as whole or lossless part records in its log; complete large streams remain in the artifact. Whole unfiltered tools discovery passed; final current formatting, capacity, origin, full39 and native gates remain independent."}
 closure_raw = R.encoded(closure)
 R.write_new(root/"preflight-closure.json",closure_raw)
 capture("preflight-closure.json",closure_raw)
-print("P196_PREFLIGHT_CLOSED "+json.dumps({"status":closure["status"],"target":closure["target"],
+emit_record("P196_PREFLIGHT_CLOSED", {"status":closure["status"],"target":closure["target"],
       "phases":12,"standalone_cases":88,"unfiltered_cases":unfiltered["count"],
-      "closure":R.pin(closure_raw),"native_acceptance":None,"main_publication":False},sort_keys=True))
+      "closure":R.pin(closure_raw),"native_acceptance":None,"main_publication":False})
