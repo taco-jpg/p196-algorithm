@@ -85,7 +85,7 @@ theorem phase29_nine_head_excluded
     | nil => exact False.elim (hAne he)
     | cons a T =>
       have ha : a=9 := by simpa only [he,List.headD_cons] using h9
-      exact ⟨T,by simpa only [ha] using he⟩
+      exact ⟨T,by simp only [ha]⟩
   have hTne : T≠[] := by
     simpa only [hAword,List.tail_cons] using hlow.1
   have hTlo : 15≤T.headD 0 := by
