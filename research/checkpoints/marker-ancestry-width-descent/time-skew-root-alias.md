@@ -97,3 +97,36 @@ for g in (0,1):
 ```
 
 Remaining problem: construct a closed grammar permitting arbitrary repetitions of a strictly width-decreasing, hit-time-increasing time-skew substitution; the present third descent still leaves unbounded source widths, and no fixed finite root set has been proved. No Lean runtime available; no kernel PASS asserted.
+
+## 4. All-length obstruction to the next first-successor compression
+
+For every k>=0 the first successor of V_k begins with the same ordinary prefix
+
+    [1,5,11,12,9,10,9,8,7,9,7,3,5,12,9,2,7,8,9,13].
+
+In fact **no history ending at that folded successor can contain two or more growth clocks**, regardless of the number of preceding flat clocks. Indeed the final head sum 1 requires the last clock to be G: a true F emits at the head at least twice its positive input head sum. For G to emit 1, its input head must be 10 (the only other congruent alphabet value is 0, inadmissible at the head). Between the last two G clocks there can be at most three Fs, because each F at least doubles the positive head sum and 2^4>10. Thus it suffices to exclude the four suffix calendars GG, GFG, GFFG, GFFFG, with no restrictions on earlier clocks or seed. The original product transition graph, started at the actual initial states of these clocks, becomes empty on the fixed target prefix at respective zero-based ordinary indices 10,2,2,13. These indices are far from the true center: the last-two-growth segment starts at a width only two digits shorter than the target, so all checked columns are ordinary columns at every phase.
+
+Replay using the exact `initial` and `edges` definitions above:
+
+```python
+def product_edges(states,q):
+    if not states:
+        yield (),q
+        return
+    for s,y in edges(states[0],q):
+        for t,z in product_edges(states[1:],y):
+            yield (s,)+t,z
+Y=[1,5,11,12,9,10,9,8,7,9,7,3,5,12,9,2,7,8,9,13]
+for k,expected in enumerate([10,2,2,13]):
+    S={tuple(initial(g) for g in (1,)+(0,)*k+(1,))}
+    for i,y in enumerate(Y):
+        S={t for s in S for q in range(19)
+           for t,z in product_edges(s,q) if z==y}
+        if not S:
+            assert i==expected
+            break
+    else:
+        raise AssertionError("unexcluded growth suffix")
+```
+
+Therefore the successive first-successor inverse construction cannot compress V further: any smaller-width seed would require at least two growths to reach that successor's folded width. A common future at a *later* time remains open. This is a uniform all-history obstruction for one target family, not a global Lychrel exclusion, and not a finite-horizon simulation.
