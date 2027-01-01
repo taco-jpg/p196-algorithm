@@ -1,0 +1,3 @@
+## Subsequent constructive relaxation
+
+T24 GFFF with nonreflected nonconstant primitive bulk p=3 dividing G/2=3, intrinsic safety at each phase: 42 distinct target ports. Forward discovered 269,776 states; reverse hit the explicit 2,000,000-state bound after expanding 58,002, with no intersection. **Inconclusive, not an all-width obstruction.** No outer attachment found; no independent moving-center witness or Lean theorem. The final chat-runtime archive `p196-reflected-periodic-bulk-final.zip`, SHA256 `10925344753e332db80c987f4e06ffc4a4c2df4987510e7232359a9ce56bdce0`, includes the actual additional source `nonreflected_bidir.cpp` and log. Remaining positive construction: genuine renewable physical return, not a larger negative census.
