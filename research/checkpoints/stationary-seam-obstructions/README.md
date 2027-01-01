@@ -4,3 +4,5 @@
 - StationaryZeroWallHead (exact blob e055f770e0e28d1e48733459d03a65c28cfb9f32) proves original local flat/growth head equations adjacent to last virtual zero and mature FFFGFF genuine growth. These are physical local constraints for stationary zero-left moving-wall analysis; do not infer all-width nonexistence of the reflected wall without its missing complete bridge.
 
 Both modules independently strict-compiled and official lean4checker exit0, standard propext/Quot.sound (one endpoint axiom-free). Exact original sources. No decimal Lychrel existence proof yet.
+
+- ZeroFrontRetreatBudget (exact blob a4d9c34d2df6c4c050291a8174f40190b08dd84a): original local Front formulas and credit potential give `4*r + credit(y) ≤ (1−g) + credit(x)`; cyclic sum bounds retreats by one per four flat clocks. Independent strict Lean 4.19.0 and official lean4checker exit 0; four endpoints, only propext and Quot.sound. This is a retreat budget, not a complete physical reflected-wall exclusion or a seed proof.
