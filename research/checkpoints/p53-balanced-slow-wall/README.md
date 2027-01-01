@@ -11,3 +11,7 @@ The moving frame may distribute its total translation among growth clocks arbitr
 * For fixed T12 maximum drift3 (too fast for true center), complete full graph has 82,796 reachable vertices, 83,031 edges; only 55 coaccessible cut states and 56 live edges; exact sole charge8 W51 wall (neutral in original cap sector) plus pure boundary loops. This max-drift numerical portion was not independently replayed as part of the slow-wall check.
 
 `receipt.json` (blob 0bb4e30c158a2b24950dea98e5957bb1c83e5c2c) contains all source and histories. Its `source` field is a standalone JavaScript function body returning both exact complete slow-wall results; replay using `Function(packet.source)()`. The independently replayed native graph sizes and recurrence intervals matched every reported entry. No sampled width inference.
+
+## Matched-zero target addendum
+
+The identical complete all-width/all-period balanced graph was replayed with only the right target filter changed to homogeneous matched00/raw0 (all l=h=delayed digit=0). Zero target hits at every layer. Same exact fixed repetitions: class A depth14/15, 106 vertices/168 edges; class B depth63/79, 733/1167. Independently root replayed exact `matched-zero-receipt.json` blob a77ba43d1c044eea60a66792e7f20944a45c4616. This only excludes fixed P53 balanced moving-frame finite stationary walls to homogeneous zero, arbitrary period multiplier, as for the original matched18 target. No all-time nonexistence claim.
