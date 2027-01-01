@@ -1,0 +1,19 @@
+return function(H,T,requestsRaw,inputRaw){
+const P=JSON.parse(inputRaw),R=JSON.parse(requestsRaw),checks=[];const ok=(v,n)=>{if(!v)throw Error(n);checks.push(n);};
+const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+ok(same(H.pin(requestsRaw),P.requests),"whole selected75 requests");ok(R.length===75,"exact75domain");
+ok(P.target.commit==="5518c0d50beba086a443b3970cd4ec26315ba402"&&P.target.tree==="8455ca0d7d8f756bdab262949eb78062acfc4b47","exact adopted current target");
+ok(same(H.pin(P.commit_provider.complete_utf8),P.commit_provider.identity),"whole current commit provider");
+const commit=JSON.parse(P.commit_provider.complete_utf8);ok(commit.sha===P.target.commit&&commit.tree.sha===P.target.tree,"current commit/root join");
+const dirs=new Map();let bytes=0;
+for(const row of P.providers){ok(!dirs.has(row.path),"unique current directory "+row.path);ok(same(H.pin(row.complete_utf8),row.identity),"whole current provider "+row.path);const d=JSON.parse(row.complete_utf8);ok(d.truncated===false,"complete current provider "+row.path);ok(T(H,d.tree).sha===d.sha,"native directory hash "+row.path);dirs.set(row.path,d);bytes+=row.identity.bytes;}
+ok(dirs.size===55&&bytes===278459,"exact bounded native provider domain");
+ok(dirs.get("").sha===P.target.tree,"selected native root");
+for(const [path,d]of dirs){if(!path)continue;const parts=path.split("/"),name=parts.pop(),parent=dirs.get(parts.join("/"));ok(!!parent,"complete parent "+path);const edge=parent.tree.find(x=>x.path===name);ok(edge?.type==="tree"&&edge.mode==="040000"&&edge.sha===d.sha,"exact native parent edge "+path);}
+const actual=[];
+for(const row of R){const parts=row.path.split("/"),name=parts.pop(),path=parts.join("/"),dir=dirs.get(path);ok(!!dir,"exact selected parent "+row.path);const entry=dir.tree.find(x=>x.path===name),tuple=entry?{mode:entry.mode,type:entry.type,git_blob:entry.sha,bytes:entry.size}:null;
+ok(tuple?.type==="blob"&&tuple.mode===row.mode&&tuple.git_blob===row.identity.git_blob&&tuple.bytes===row.identity.bytes,"complete current tuple "+row.path);actual.push({path:row.path,tuple,directory:path});}
+ok(new Set(R.map(x=>x.path)).size===75,"unique75currentpaths");ok(same(actual,P.selected),"complete selected projection");
+return JSON.stringify({schema:"p196.exact75.current-membership.result.v1",status:"PASS_TYPED_CURRENT_MEMBERSHIP_ONLY",checks:checks.length,target:P.target,requests:P.requests,complete_native_providers:55,complete_provider_bytes:bytes,selected:actual,whole_payload_SHA256_rechecked:false,map_owner_admission:false,native_acceptance:false,original_endpoint_requests:0,qualification:P.qualification},null,2)+"\n";
+};

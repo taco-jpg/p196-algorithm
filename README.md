@@ -1,22 +1,13 @@
-# Physical reorganization checkpoint 55
+# P196 physical reorganization — recovery checkpoint 56
 
-This branch preserves a recoverable checkpoint of the repository-wide physical reorganization. The completed migration has not yet been published to `main`; P196 remains unresolved.
+This checkpoint preserves the physical candidate and exact evidence. Final native verification, preservation installation and publication to main remain pending.
 
-## Current physical candidate
+Physical candidate: `5518c0d50beba086a443b3970cd4ec26315ba402`, tree `8455ca0d7d8f756bdab262949eb78062acfc4b47`, 124129 files. Complete Lean tree: `5fa6e4f639ddea7b55ff360eb034c0b1af605d3f`.
 
-- Commit: [`446eaafa53a7ea7d1ad8b3bc267f35efa8eca72e`](https://github.com/taco-jpg/p196-algorithm/tree/446eaafa53a7ea7d1ad8b3bc267f35efa8eca72e)
-- Git tree: `91185b9d720fd3124b5c359c635a75c2fc9d03db`
-- Files: 124126
-- Active Lean tree: `5fa6e4f639ddea7b55ff360eb034c0b1af605d3f`
+The current repository run passed 486 owned tests and full unfiltered discovery, with unchanged source and all 14 controller phases successful. Exact75 provenance and the corrected caller are selected for verification only; actual runtime and map ownership remain gated. The first fresh native batch compiled 206 modules. All 7,525 compilations, 7,525 official replays and five audits are required.
 
-The candidate includes the completed fixed176 historical intake, the two strict-compilation repairs, and the actual reproduction/navigation relocation. Exact original contents, aliases, ordered Git parents, changed-directory proofs, and full inverses are retained.
+The finite ce08→ffc210 interval is being preserved incrementally alongside the completed earlier 176-stage intake. Only `.github`, `reports` and `research` differ at its endpoints; intermediate stages remain under review.
 
-## Authoritative checkpoint records
+[STATE.json](STATE.json) records exact current scope, ownership and remaining gates. [recovery-56/INDEX.json](recovery-56/INDEX.json) binds 185 complete records and 11 exact aliases. Closed original LOG or ZIP endpoints must not be reacquired.
 
-[`STATE.json`](STATE.json) records completed migrations, exact scopes, current verification, unresolved gates, ownership, and concurrency boundaries. [`recovery-55/INDEX.json`](recovery-55/INDEX.json) identifies every newly retained complete evidence object and exact-content alias. Earlier checkpoint files remain historical evidence.
-
-Fresh full verification is running at [Actions run53102893263](https://github.com/taco-jpg/p196-algorithm/actions/runs/53102893263), with 7,525 fresh compilations, 7,525 same-object official replays and five audits required. Successful source measurement, historical custody and prior test runs do not constitute final native acceptance.
-
-## Remaining acceptance
-
-The exact historical adapter/status updates, final preservation-map formatting and capacity binding, all 39 maintenance commands, final reference/reproduction/registry/import checks, independent actual-tree review and a normal leased publication to `main` remain required. The original 96 MiB preservation cap and mathematical semantics remain unchanged.
+The mathematical-obligation authority remains `docs/OPEN_PROBLEMS.md` in the physical candidate. P196 remains unresolved.

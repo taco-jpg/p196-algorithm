@@ -1,0 +1,112 @@
+return function(H,T,inputRaw,rawByRole){
+ "use strict";
+ const I=JSON.parse(inputRaw),checks=[],models=[];
+ const ok=(v,n)=>{if(!v)throw Error(n);checks.push(n);};
+ const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+ const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b)),canonical=x=>JSON.stringify(stable(x));
+ const enc=x=>JSON.stringify(x,null,2)+"\n";
+ for(const [role,pin]of Object.entries(I.inputs))ok(same(H.pin(rawByRole[role]),pin),"whole input "+role);
+ const cp=JSON.parse(rawByRole.core_pair),rp=JSON.parse(rawByRole.runner_pair),coverage=JSON.parse(rawByRole.coverage);
+ const replayPair=(pair,label)=>{
+  ok(same(H.pin(pair.before.complete_utf8),pair.before.identity),"whole before "+label);
+  ok(same(H.pin(pair.after.complete_utf8),pair.after.identity),"whole after "+label);
+  let x=pair.before.complete_utf8;
+  for(const [i,s]of pair.sequential_spans.entries()){ok(x.slice(s.offset,s.offset+s.before.length)===s.before,label+" forward preimage "+i);x=x.slice(0,s.offset)+s.after+x.slice(s.offset+s.before.length);}
+  ok(x===pair.after.complete_utf8,label+" complete forward");
+  for(const [i,s]of pair.sequential_spans.slice().reverse().entries()){ok(x.slice(s.offset,s.offset+s.after.length)===s.after,label+" inverse preimage "+i);x=x.slice(0,s.offset)+s.before+x.slice(s.offset+s.after.length);}
+  ok(x===pair.before.complete_utf8,label+" complete inverse");
+ };
+ replayPair(cp,"core");replayPair(rp,"runner");
+ ok(cp.before.identity.git_blob==="cfc1512773a63e39a99a7116e5de108b867924ee"&&cp.sequential_spans.length===2,"exact formatter predecessor/two spans");
+ const functions=body=>{const matches=[...body.matchAll(/^def ([A-Za-z0-9_]+)\(/gm)];return Object.fromEntries(matches.map((m,i)=>[m[1],body.slice(m.index,i+1<matches.length?matches[i+1].index:body.length)]));};
+ const beforeFns=functions(cp.before.complete_utf8),afterFns=functions(cp.after.complete_utf8);
+ ok(same(Object.keys(beforeFns),Object.keys(afterFns)),"all original function names");
+ for(const name of Object.keys(beforeFns))if(name!=="selected_origin_metadata")ok(beforeFns[name]===afterFns[name],"literal function "+name);
+ ok(Object.keys(beforeFns).length===21,"twenty literal other functions");
+ const fn=beforeFns.selected_origin_metadata,a=fn.indexOf('    elif type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact54-origins.v1":'),b=fn.indexOf('    else:\n        need(type(profile) is dict and set(profile)',a),old54=fn.slice(a,b);
+ ok(cp.sequential_spans[0].before===""&&cp.sequential_spans[0].after===old54.replaceAll("54","75"),"new branch mirrors exact54 strict guard");
+ ok(afterFns.selected_origin_metadata.includes(old54),"entire exact54 validation literal");
+ const canonical54='        if type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact54-origins.v1":\n            origin = {field: origin[field] for field in sorted(origin)}';
+ ok(cp.sequential_spans[1].before===canonical54&&cp.sequential_spans[1].after===canonical54+'\n        elif type(profile) is dict and profile.get("schema") == "p196.public-manifest.exact75-origins.v1":\n            origin = {field: origin[field] for field in sorted(origin)}',"existing54 and additive75 output ordering");
+ ok(cp.after.complete_utf8.includes("MAX_MANIFEST_BYTES = 100663296"),"unchanged96MiB");
+ const prior=JSON.parse(rawByRole.old54),six=JSON.parse(rawByRole.six),fifteen=JSON.parse(rawByRole.fifteen),requests=JSON.parse(rawByRole.requests),profile=JSON.parse(rawByRole.profile);
+ ok(rawByRole.old54===canonical(prior)&&prior.length===54,"whole literal prior54 canonical bytes");
+ ok(same(six.existing_requests,prior),"six proposal retains54");
+ ok(same(requests,[...prior,...six.additional_requests,...fifteen.requests]),"exact54plus6plus15");
+ ok(requests.length===75&&six.additional_requests.length===6&&fifteen.requests.length===15,"finite75selecteddomain");
+ ok(canonical(requests)===rawByRole.requests&&canonical(requests.slice(0,54))===rawByRole.old54,"canonical75 and literal54 byte prefix inverse");
+ ok(same(profile,{schema:"p196.public-manifest.exact75-origins.v1",request_count:75,request_identity:H.pin(rawByRole.requests)}),"exact75 typed whole request profile");
+ const paths=new Set(),sources=new Set();
+ for(const [i,r]of requests.entries()){
+  ok(same(Object.keys(r).sort(),["identity","mode","path","post_baseline_origin"]),"exact request keys "+i);
+  ok(typeof r.path==="string"&&!paths.has(r.path)&&r.mode==="100644","unique regular owner "+i);paths.add(r.path);
+  const o=r.post_baseline_origin;
+  ok(same(Object.keys(o).sort(),["reference_policy","source_blob","source_commit","source_mode","source_path"]),"exact origin keys "+i);
+  ok(o.reference_policy==="historical"&&o.source_blob===r.identity.git_blob&&o.source_mode===r.mode,"literal historical payload "+i);
+  ok(/^[a-f0-9]{40}$/.test(o.source_commit)&&typeof o.source_path==="string"&&!o.source_path.split("/").some(x=>!x||x==="."||x===".."),"exact original context "+i);
+  const k=o.source_commit+":"+o.source_path;ok(!sources.has(k),"unique original context "+i);sources.add(k);
+ }
+ ok(coverage.new_owners===21&&coverage.new_original_roles===26&&coverage.excluded_nonautomatic.length===13,"finite extra owner/role/exclusion counts");
+ for(const r of coverage.excluded_nonautomatic)ok(!paths.has(r.path),"nonautomatic excluded "+r.path);
+ ok(coverage.selected_primary_occurrences.length===21&&coverage.all_new_original_roles.length===26,"complete additional provenance domains");
+ for(const row of coverage.selected_primary_occurrences){const r=requests[row.request_index];ok(r&&row.path===r.path&&same(row.identity,r.identity)&&row.original_path===r.post_baseline_origin.source_path&&row.source_commit===r.post_baseline_origin.source_commit,"exact primary occurrence "+row.request_index);const original=coverage.all_new_original_roles.find(x=>x.path===row.path&&x.original_path===row.original_path);ok(original&&original.original_version_index===row.original_version_index&&original.occurrences.some(x=>x.commit===row.source_commit&&x.kind==="A"&&x.side==="after"),"actual original source occurrence "+row.request_index);}
+ ok(coverage.origin_profile_approval===null&&coverage.current_map_owner_admission===null&&coverage.original_native_status_changed===false,"coverage does not grant authority");
+ const membership=new Function(rawByRole.membership_checker)()(H,T,rawByRole.requests,rawByRole.membership_input);
+ ok(membership===rawByRole.membership_result,"exact487 current membership replay");
+ const member=JSON.parse(membership);ok(member.checks===487&&member.selected.length===75&&member.complete_native_providers===55,"all75 current native tuple joins");
+ const m=JSON.parse(rawByRole.test_map),oldMap=JSON.parse(rawByRole.old_test_map);
+ ok(m.file_count===18&&m.files.length===18&&new Set(m.files.map(x=>x.path)).size===18,"exact eighteen fixture inputs");
+ ok(m.total_bytes===642843&&m.files.reduce((n,x)=>n+x.identity.bytes,0)===642843,"complete measured fixture bytes");
+ ok(m.files.every(x=>x.mode==="100644"&&x.identity.bytes<=1048576),"original per-input cap");
+ for(const old of oldMap.files){const row=m.files.find(x=>x.path===old.path);ok(!!row,"old fixture path "+old.path);ok(same(row.identity,old.path==="public_manifest_rebind_core.py"?cp.after.identity:old.identity),"literal old fixture or exact newcore "+old.path);}
+ ok(H.pin(rawByRole.old138).git_blob==="bef6b6293ce222e399d88d7d8e143adaa8be6134"&&[...rawByRole.old138.matchAll(/^    def test[0-9]+_/gm)].length===138,"whole operative138 unchanged");
+ const names=[...rawByRole.tests.matchAll(/^    def (test[0-9]{2}_[A-Za-z0-9_]+)\(self\):/gm)].map(x=>x[1]);
+ ok(names.length===12&&names.every((x,i)=>x.startsWith("test"+String(i+1).padStart(2,"0")+"_")),"exact twelve new method names");
+ ok(same(names,m.exact_case_methods)&&m.expected_cases===12&&m.literal_predecessor_cases===0&&m.new_cases===12,"no old case execution credit");
+ const ids=JSON.parse(rp.after.complete_utf8.split("\n").find(x=>x.startsWith("EXPECTED_IDS = ")).slice(15));
+ ok(same(ids,names.map(n=>"test_public_manifest_origin75.Exact75OriginTests."+n)),"exact runner case identities");
+ const mapPin=JSON.parse(rp.after.complete_utf8.split("\n").find(x=>x.startsWith("EXPECTED_MAP_PIN = ")).slice(19));
+ ok(same(mapPin,H.pin(rawByRole.test_map)),"whole map/runner binding");
+ const block=body=>body.slice(body.indexOf("def need"),body.indexOf("need(len(sys.argv)"));
+ ok(block(rp.before.complete_utf8)===block(rp.after.complete_utf8),"all retained I/O/isolation/report primitives literal");
+ for(const token of ['stage.mkdir(mode=0o700)','with destination.open("xb")','not stage.is_relative_to(repo)','before == after == staged_before == staged_after == expected_inputs','result.started_ids == EXPECTED_IDS and result.passed_ids == EXPECTED_IDS','unittest.defaultTestLoader.loadTestsFromTestCase(module.Exact75OriginTests)','MAX_INPUT = 1048576','MAX_REPORT = 4194304'])ok(rp.after.complete_utf8.includes(token),"runner guard "+token);
+ const validate75=(r,p)=>{
+  if(!p||typeof p!=="object"||Array.isArray(p)||!same(Object.keys(p).sort(),["request_count","request_identity","schema"])||p.schema!=="p196.public-manifest.exact75-origins.v1"||typeof p.request_count!=="number"||!Number.isInteger(p.request_count)||p.request_count!==75)throw Error("PROFILE");
+  if(!Array.isArray(r)||r.length!==75)throw Error("DOMAIN");
+  const d=p.request_identity;
+  if(!d||typeof d!=="object"||Array.isArray(d)||!same(Object.keys(d).sort(),["bytes","git_blob","sha256"])||typeof d.bytes!=="number"||!Number.isInteger(d.bytes)||d.bytes<=0||d.bytes>100663296||typeof d.git_blob!=="string"||!/^[a-f0-9]{40}$/.test(d.git_blob)||typeof d.sha256!=="string"||!/^[a-f0-9]{64}$/.test(d.sha256))throw Error("IDENTITY");
+  if(!same(H.pin(canonical(r)),d))throw Error("CANONICAL");
+  return true;
+ };
+ const model=(name,prepare,want)=>{const r=JSON.parse(rawByRole.requests),p=JSON.parse(rawByRole.profile);let observed=true;try{const value=prepare(r,p)||{r,p};validate75(value.r,value.p);}catch(e){observed=false;}ok(observed===want,"qualified model "+name);models.push({name,passes:observed,expected:want,qualification:"Finite JavaScript profile/data model only; Python integral-float typing and shared payload/owner execution are not modeled."});};
+ model("exact75",(r,p)=>({r,p}),true);
+ model("reversed_dictionary_order",(r,p)=>({r:r.map(x=>Object.fromEntries(Object.entries(x).reverse().map(([k,v])=>[k,v&&typeof v==="object"?Object.fromEntries(Object.entries(v).reverse()):v]))),p}),true);
+ model("one_missing",(r,p)=>({r:r.slice(0,74),p}),false);
+ model("one_extra",(r,p)=>({r:[...r,r[0]],p}),false);
+ model("empty_domain",(r,p)=>({r:[],p}),false);
+ model("nonlist_domain",(r,p)=>({r:{},p}),false);
+ model("unknown_schema",(r,p)=>{p.schema+=".unknown";return{r,p};},false);
+ model("extra_profile_field",(r,p)=>{p.native_acceptance=true;return{r,p};},false);
+ model("boolean_count",(r,p)=>{p.request_count=true;return{r,p};},false);
+ model("fractional_count",(r,p)=>{p.request_count=75.5;return{r,p};},false);
+ model("wrong_count",(r,p)=>{p.request_count=76;return{r,p};},false);
+ model("missing_identity",(r,p)=>{delete p.request_identity;return{r,p};},false);
+ model("extra_identity_field",(r,p)=>{p.request_identity.extra=0;return{r,p};},false);
+ model("boolean_bytes",(r,p)=>{p.request_identity.bytes=true;return{r,p};},false);
+ model("zero_bytes",(r,p)=>{p.request_identity.bytes=0;return{r,p};},false);
+ model("overcap_bytes",(r,p)=>{p.request_identity.bytes=100663297;return{r,p};},false);
+ model("numeric_git",(r,p)=>{p.request_identity.git_blob=111111;return{r,p};},false);
+ model("nonhex_sha",(r,p)=>{p.request_identity.sha256="g".repeat(64);return{r,p};},false);
+ model("last_source_value",(r,p)=>{r[74].post_baseline_origin.source_path+=".changed";return{r,p};},false);
+ model("last_payload_sha",(r,p)=>{r[74].identity.sha256="0".repeat(64);return{r,p};},false);
+ model("list_order",(r,p)=>{[r[54],r[74]]=[r[74],r[54]];return{r,p};},false);
+ const plan={schema:"SYNTHETIC_CONTEXT_TRANSFORM_CASE_ONLY",context:{target_commit:"5518c0d50beba086a443b3970cd4ec26315ba402",post_baseline_origins:prior,post_baseline_origin_profile:{schema:"p196.public-manifest.exact54-origins.v1",request_count:54,request_identity:H.pin(rawByRole.old54)},literal_marker:{preserved:true}},extensions:[{synthetic:true}],qualification:"No real final plan or authority"};
+ const transform=new Function(rawByRole.plan_transformer)(),prepared=transform(H,enc(plan),rawByRole.requests,rawByRole.profile),value=JSON.parse(prepared.plan);
+ ok(same(value.context.post_baseline_origins,requests)&&same(value.context.post_baseline_origin_profile,profile),"exact finite context successor");
+ const back=JSON.parse(prepared.plan);back.context.post_baseline_origins=prior;back.context.post_baseline_origin_profile=plan.context.post_baseline_origin_profile;
+ ok(same(back,plan)&&prepared.pair.before.complete_utf8===enc(plan),"whole predecessor context inverse");
+ ok(prepared.Root_profile_selection===null&&prepared.production_activation===null,"no manufactured profile authority");
+ for(const fault of ["wrong-target","changed-prior54","wrong-prior-profile"]){const altered=JSON.parse(enc(plan));if(fault==="wrong-target")altered.context.target_commit="0".repeat(40);else if(fault==="changed-prior54")altered.context.post_baseline_origins[0].path+=".changed";else altered.context.post_baseline_origin_profile.request_count=75;let refused=false;try{transform(H,enc(altered),rawByRole.requests,rawByRole.profile);}catch(e){refused=true;}ok(refused,"context transformer refuses "+fault);}
+ const result={schema:"p196.exact75-origin.source-result.v1",status:"PASS_SOURCE_AND_TYPED_MEMBERSHIP_ONLY",source_conditions:checks.length,qualified_Javascript_models:models.length,models,exact_current_membership_conditions:member.checks,target:member.target,request_count:75,prior54_requests_literal:true,additional_owners:21,additional_original_roles:26,excluded_selection_bodies:10,excluded_local_dependencies:3,core:cp.after.identity,core_predecessor:cp.before.identity,core_changed_functions:["selected_origin_metadata"],core_additive_spans:2,all20_other_functions_literal:true,old20_exact24_exact54_branches_literal:true,whole_core_inverse:true,old138_tests: H.pin(rawByRole.old138),new_tests:H.pin(rawByRole.tests),new_case_methods:names,new_Python_cases:12,actual_Python_result:null,runner:rp.after.identity,runner_input_files:18,runner_input_bytes:642843,old138_and_formatter20_execution:"SEPARATE_REQUIRED_SUITES_NOT_CREDITED_HERE",default_commands_changed:0,map_cap:100663296,profile:H.pin(rawByRole.profile),requests:H.pin(rawByRole.requests),coverage:H.pin(rawByRole.coverage),Root_profile_approval:null,current_owner_admission:null,current_whole_payload_SHA256_runtime:null,native_acceptance:null,original_endpoint_requests:0,ref_updates:0,checks,qualification:"Source correspondence, exact current native Git membership and explicitly limited JavaScript models only. Actual twelve-case execution, unchanged138/20 suites, strict whole current owner/payload validation and a separately reviewed final Root plan/profile selection remain required."};
+ return enc(result);
+};
