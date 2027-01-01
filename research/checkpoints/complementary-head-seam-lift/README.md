@@ -1,0 +1,7 @@
+# Complementary head-seam existence lift
+
+This is a conditional theorem in the original decimal reverse-and-add system, not a proved decimal Lychrel witness. If a genuine physical inner orbit (palindrome hits allowed) has a fixed ordinary prefix whose carry walk exits at the complemented head port in every clock, or at the exact delay-compensated growth alias when its first raw pair is at least 10, then duplicating that prefix and inserting its complementary copy gives a finite decimal Lychrel seed. No nonzero residue hypothesis is needed. The construction keeps the original clock, physical terminal and center. The invariant requires an actual all-time inner orbit; a temporal prefix cycle by itself is insufficient.
+
+Source: AntiTwinLift.lean. Native strict Lean 4.19.0 and independent root strict/official kernel replay passed all five printed endpoints with only propext, Classical.choice, Quot.sound. Exact dependencies: InternalNeutralSharpHeadAlias (blob 00f343e2afedc9bc2e166b48d602036ba7646473), NeutralSwitchNumeric (existing original provider). The exact verified source blob is a8fe40f709aa481750ff4524f90ba3be4129f9eb. No sorry/admit/native_decide.
+
+The accompanying exact computational packet is scoped: fixed-calendar inverse temporal graphs for the four completed calendars have no anti seam at any spatial width; an arbitrary-calendar reverse spatial-column traversal is resource-capped and does not prove general impossibility.
