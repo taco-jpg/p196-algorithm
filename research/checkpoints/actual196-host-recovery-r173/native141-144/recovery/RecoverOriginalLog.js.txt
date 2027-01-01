@@ -1,0 +1,23 @@
+function recoverOriginalLog(raw,run,head){
+ const p="root95:r173:",m={exports:{}};new Function("module",load(p+"HashHelper"))(m);const {H,U}=m.exports,marker="P196_RAW_EVIDENCE_V1 ";
+ const records=raw.split("\n").filter(s=>s.includes(marker)).map(s=>JSON.parse(s.slice(s.indexOf(marker)+marker.length)));
+ const begin=records[0],end=records.at(-1);if(begin?.kind!=="begin"||end?.kind!=="end"||begin.head!==head||begin.run_id!==String(run)||begin.repository!=="taco-jpg/p196-algorithm"||begin.scope!=="COMPLETE_ORIGINAL_FILE_INDEX")throw Error("Original export identity/scope");
+ for(const k of ["repository","head","run_id","run_attempt","file_count","raw_bytes"])if(begin[k]!==end[k])throw Error("End identity "+k);
+ const equalPin=(a,b)=>a&&b&&["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);if(!equalPin(begin.manifest_pin,end.manifest_pin))throw Error("End manifest");
+ let pos=1,files=[],rows=[],total=0;const paths=new Set();
+ while(pos<records.length-1){const f=records[pos++];if(f.kind!=="file"||f.ordinal!==files.length||paths.has(f.path)||f.path.includes("..")||!/^[A-Za-z0-9_./-]+$/.test(f.path))throw Error("File ordering/path");paths.add(f.path);const chunks=[];
+ while(records[pos]?.kind==="chunk"){const c=records[pos++];if(c.ordinal!==f.ordinal||c.index!==chunks.length)throw Error("Chunk ordering");const bytes=U.b64decode(c.data);if(bytes.length!==c.raw_bytes||bytes.length>9216)throw Error("Chunk bytes");chunks.push(c.data);}
+ const last=records[pos++];if(last?.kind!=="file_end"||last.ordinal!==f.ordinal||last.chunks!==chunks.length)throw Error("File termination");
+ const content64=chunks.join(""),bytes=U.b64decode(content64),pin={bytes:bytes.length,sha256:U.sha256(bytes),git_blob:U.gitBlob(bytes)};if(!equalPin(pin,f.pin)||pin.bytes>12582912)throw Error("Raw pin "+f.path);
+ const binary=f.path.endsWith(".olean"),content=binary?content64:U.utf8decode(bytes);if(!binary&&!equalPin(H(content),pin))throw Error("UTF8 roundtrip");
+ files.push({path:f.path,content,...(binary?{encoding:"base64"}:{})});rows.push({path:f.path,pin,ordinal:f.ordinal});total+=bytes.length;
+ }
+ if(files.length!==begin.file_count||total!==begin.raw_bytes||files.length>512||total>16777216)throw Error("Export total");
+ const sorted=rows.map(x=>({bytes:x.pin.bytes,git_blob:x.pin.git_blob,path:x.path,sha256:x.pin.sha256}));
+ if(!equalPin(H(JSON.stringify(sorted)),begin.manifest_pin))throw Error("Exact original inventory manifest");
+ const index=JSON.parse(files.find(f=>f.path==="FILE_INDEX.json").content);
+ if(Object.keys(index).length!==files.length-1)throw Error("Index count");
+ for(const row of rows)if(row.path!=="FILE_INDEX.json"&&!equalPin(index[row.path],row.pin))throw Error("Index pin "+row.path);
+ const results=files.filter(f=>f.path.endsWith("/RESULT.json")).map(f=>JSON.parse(f.content));
+ return {run,head,begin,end,files,rows,results,raw_bytes:total,complete_file_index:true,log_pin:H(raw)};
+}

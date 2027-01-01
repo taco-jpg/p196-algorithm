@@ -1,0 +1,37 @@
+function adoptEvidence(e,M,numbers,H,U){
+ const same=(a,b)=>a&&b&&["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+ const fail=s=>{throw Error("Original acceptance gate: "+s);};
+ if(!e.complete_file_index||M.targets.length!==numbers.length)fail("complete target evidence");
+ const state=JSON.parse(e.files.find(f=>f.path==="STATE.json").content);
+ if(state.head!==e.head||state.run_id!==String(e.run)||!["ALL_SELECTED_TARGETS_PASS","FAILED"].includes(state.status)||state.accepted_provider_builds!==0||state.accepted_provider_replays!==0)fail("state identity/status");
+ const accepted=[],providers=[],failed=[];
+ for(let i=0;i<M.targets.length;i++){
+  const t=M.targets[i],r=e.results.find(r=>r.module===t.module);
+  if(numbers[i]===null){
+   if(!r||r.accepted||r.status!=="FAILED"||!same(r.source,t.source)||!same(r.audit,t.audit)||r.object)fail("Unaccepted source mismatch");
+   failed.push({module:r.module,status:r.status,source:r.source,audit:r.audit,stages:r.stages.map(s=>({kind:s.kind,status:s.status})),native_number:null});continue;
+  }
+  if(failed.length)fail("Acceptance after original stop");
+  if(!r||!r.accepted||r.status!=="COMPILE_REPLAY_FULL_AUDIT_PASS"||r.accepted_provider_builds!==0||r.accepted_provider_replays!==0)fail(t.module+" original status");
+  if(!same(r.source,t.source)||!same(r.audit,t.audit)||JSON.stringify(r.endpoints)!==JSON.stringify(t.endpoints))fail(t.module+" selected full API");
+  const short=t.module.split(".").at(-1),base="targets/"+short+"/",source=e.files.find(f=>f.path===base+"source.lean.txt"),audit=e.files.find(f=>f.path===base+"audit.lean.txt"),receipt=e.files.find(f=>f.path===base+"RESULT.json");
+  if(!source||!audit||!receipt||!same(H(source.content),r.source)||!same(H(audit.content),r.audit))fail(t.module+" raw source/audit");
+  const object=e.rows.find(x=>x.path===base+"objects/"+t.module.replaceAll(".","/")+".olean");if(!object||!same(object.pin,r.object))fail(t.module+" original object");
+  if(r.stages.length!==3||r.stages.map(s=>s.kind).join(",")!=="compile,replay,audit")fail(t.module+" stages");
+  for(const s of r.stages){
+   if(s.status!=="PASS"||s.returncode!==0||s.timed_out||!s.providers_unchanged||!s.inputs_unchanged||!s.only_permitted_axioms||!same(s.source,r.source)||!same(s.audit,r.audit)||!same(s.object_after,r.object))fail(t.module+" stage "+s.kind);
+   if(s.kind!=="compile"&&!same(s.object_before,r.object))fail(t.module+" same object "+s.kind);
+   if(s.kind==="compile"&&s.object_before!==null)fail(t.module+" prior object");
+   if(s.kind==="replay"){if(!s.command[0].endsWith("/lean4checker")||s.command.at(-1)!==t.module)fail("official kernel replay command");}
+   else{
+    for(const flag of ["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"])if(!s.command.includes(flag))fail("strict "+flag);
+    if(!s.command[0].includes("lean-4.19.0-linux/bin/lean"))fail("Lean version");
+    for(const ep of t.endpoints){const ax=s.observed_axioms[ep.name];if(!Array.isArray(ax)||ax.some(a=>!M.allowed_axioms.includes(a)))fail("public axiom audit "+ep.name);}
+   }
+   for(const stream of ["stdout","stderr"]){const f=e.files.find(f=>f.path===base+s.kind+"."+stream+".log");if(!f||!same(H(f.content),s[stream]))fail("original "+stream);}
+  }
+  const item={native_number:numbers[i],module:t.module,status:r.status,source:r.source,audit:r.audit,object:r.object,receipt:{path:base+"RESULT.json",...H(receipt.content)},original_run:e.run,original_head:e.head,public_types:t.endpoints.length,ordered_callers:t.endpoints.reduce((n,x)=>n+x.arguments.length,0),stages:r.stages.map(s=>({kind:s.kind,status:s.status,elapsed_seconds:s.elapsed_seconds})),allowed_axioms:M.allowed_axioms,accepted_provider_builds:0,accepted_provider_replays:0};
+  accepted.push(item);providers.push({module:t.module,source:r.source,object:r.object,imports:[...source.content.matchAll(/^import\s+(\S+)$/gm)].map(x=>x[1]),authority:{kind:"ORIGINAL_COMPILE_REPLAY_FULL_AUDIT_RECEIPT",native_number:numbers[i],original_run:e.run,original_head:e.head,receipt:item.receipt}});
+ }
+ return {schema:"ROOT95_ORIGINAL_NATIVE_ADOPTION_V3",status:failed.length?"PARTIAL_COHORT_EXACT_ACCEPTED_PREFIX_ONLY":"COMPLETE_ORIGINAL_THREE_STAGE_ACCEPTANCE",run:e.run,head:e.head,raw_file_count:e.files.length,raw_bytes:e.raw_bytes,original_log:e.log_pin,accepted,providers,failed,qualification:"Every original raw file/index/inventory hash was checked; each selected complete public type and ordered caller matches its original manifest. Kernel replay and imported audit use the same original compiled object. This adoption performs no compilation or provider replay."};
+}
