@@ -14,12 +14,13 @@ The source palindrome of pair sums can be realized by an actual duplicate block:
 ```
 907996755211985149320000000000000000050001
 ```
-Literal independent decimal replay for k=0..8 checked all 72 nonpalindromic integer rows, the exact clock, and the duplicated final block `91·0^(40+28k)·8`. The all-parameter Lean endpoints below certify the original folded transition and exact raw target shape. The separate numerical duplicate identity is not yet an exported Lean theorem.
+Literal independent decimal replay for k=0..8 checked all 72 nonpalindromic integer rows, the exact clock, and the duplicated final block `91·0^(40+28k)·8`. The all-parameter Lean endpoints certify the original folded transition, exact raw target shape, and the exact numerical duplicate identity: for any canonical realization of the penultimate row, the original `Lychrel196.step` is `(91*10^(41+28*k)+8)*(10^(43+28*k)+1)`.
 
 ## Verification
 
 - Source `DelayedDuplicatePump.lean`: exact blob `61764c7543248965f98bbd720641fcb17881435b`.
 - Native strict Lean 4.19.0 with warningsAsError and independent root strict replay plus official lean4checker v4.19.0: PASS17, exit0. Step0..6 use only propext; safe0..7 use propext/Quot.sound; sourceShape uses propext; targetShape uses propext/Quot.sound. No sorry/admit/native_decide or custom axioms.
+- Numeric addendum [DelayedDuplicatePumpNumeric.lean](DelayedDuplicatePumpNumeric.lean), exact blob `846612479207f43e81e1b8d2c9d94cfadce9d1d4`: independent strict Lean 4.19.0 + official kernel replay PASS3 (`penultimate`, `fullRawValue`, `final_numeric`), only propext/Quot.sound. Uses the original `FoldedDecimal.step_eq_word_value`, no additional axioms.
 - Imports unchanged [SingletonRelay](../centered-stock-relay/SingletonRelay.lean), with its [exact provider manifest](../multiwall-variable-recharge/manifest.json). Use the existing verified provider directory on LEAN_PATH.
 - [Ancestry receipt](ancestry.json): exact two-sided delayed-duplication transducer, accepted witnesses, and a pump extracted from the already explored product. The cap on that discovery search does not imply global completeness; the explicit physical Lean proofs are independent of it.
 
