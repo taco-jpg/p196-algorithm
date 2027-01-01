@@ -1,0 +1,403 @@
+import P196.OriginalMotifSquare
+
+/-! Arbitrary positive-power reduction of original paired carry loops.
+The trace comparison helpers are exact, attributed copies from the
+uncompiled square attachment ff353760; the new induction treats all
+positive powers, including odd prime powers. No square-cycle or safety
+transport is duplicated. The accepted original motif contract c314d70
+is unchanged. SOURCE_ONLY_UNCOMPILED. -/
+namespace P196.OriginalMotifPowerReduction
+open Agent107.FoldedTransducer
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifSquare
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+private def Trace (B : List Nat) (p : Nat → State) : Prop :=
+  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))
+
+private theorem trace_low_mono (B : List Nat) (p r : Nat → State)
+    (hp : Trace B p) (hr : Trace B r)
+    (h0 : (p 0).low ≤ (r 0).low) :
+    ∀ i, i ≤ B.length → (p i).low ≤ (r i).low := by
+  intro i
+  induction i with
+  | zero => exact fun _ => h0
+  | succ i ih =>
+    intro hi
+    have h := ih (by omega)
+    have a := congrArg State.low (hp i (by omega)).2.2.2.2
+    have b := congrArg State.low (hr i (by omega)).2.2.2.2
+    change (p (i+1)).low = (B.getD i 0 + (p i).low) / 10 at a
+    change (r (i+1)).low = (B.getD i 0 + (r i).low) / 10 at b
+    omega
+
+private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)
+    (hp : Trace B p) (hr : Trace B r)
+    (he : (p B.length).high ≤ (r B.length).high) :
+    ∀ d, d ≤ B.length →
+      (p (B.length-d)).high ≤ (r (B.length-d)).high := by
+  intro d
+  induction d with
+  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)
+  | succ d ih =>
+    intro hd
+    have h := ih (by omega)
+    let i := B.length-(d+1)
+    have hi : i < B.length := by dsimp [i]; omega
+    have hs : i+1 = B.length-d := by dsimp [i]; omega
+    have a := (hp i hi).2.2.2.1
+    have b := (hr i hi).2.2.2.1
+    rw [hs] at a b
+    change (p i).high ≤ (r i).high
+    omega
+
+private theorem trace_high_mono (B : List Nat) (p r : Nat → State)
+    (hp : Trace B p) (hr : Trace B r)
+    (he : (p B.length).high ≤ (r B.length).high)
+    (i : Nat) (hi : i ≤ B.length) :
+    (p i).high ≤ (r i).high := by
+  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)
+  rwa [show B.length-(B.length-i) = i by omega] at h
+
+private theorem trace_overflow (B : List Nat) (p : Nat → State)
+    (hp : Trace B p) :
+    ∀ i, i ≤ B.length → (p i).overflow = (p 0).overflow := by
+  intro i
+  induction i with
+  | zero => exact fun _ => rfl
+  | succ i ih =>
+    intro hi
+    have h := congrArg State.overflow (hp i (by omega)).2.2.2.2
+    change (p (i+1)).overflow = (p i).overflow at h
+    exact h.trans (ih (by omega))
+
+private theorem trace_agree (B : List Nat) (p r : Nat → State)
+    (hp : Trace B p) (hr : Trace B r)
+    (h0 : p 0 = r 0)
+    (he : (p B.length).high = (r B.length).high) :
+    ∀ i, i ≤ B.length → p i = r i := by
+  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by
+    intro i hi
+    exact Nat.le_antisymm
+      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)
+      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)
+  intro i
+  induction i with
+  | zero => exact fun _ => h0
+  | succ i ih =>
+    intro hi
+    have a := (hp i (by omega)).2.2.2.2
+    have b := (hr i (by omega)).2.2.2.2
+    rw [ih (by omega), hh (i+1) hi] at a
+    exact a.trans b.symm
+
+
+private theorem block_low_mono {B X Y : List Nat} {s t u v : State}
+    (p : PairPath s B X t) (r : PairPath u B Y v)
+    (h : s.low ≤ u.low) : t.low ≤ v.low := by
+  obtain ⟨a, ha0, hae, ha, _⟩ := p.realization
+  obtain ⟨b, hb0, hbe, hb, _⟩ := r.realization
+  have hh := trace_low_mono B a b ha hb
+    (by rw [ha0, hb0]; exact h) B.length (Nat.le_refl _)
+  rw [hae, hbe] at hh
+  exact hh
+
+private theorem block_high_mono {B X Y : List Nat} {s t u v : State}
+    (p : PairPath s B X t) (r : PairPath u B Y v)
+    (h : t.high ≤ v.high) : s.high ≤ u.high := by
+  obtain ⟨a, ha0, hae, ha, _⟩ := p.realization
+  obtain ⟨b, hb0, hbe, hb, _⟩ := r.realization
+  have hh := trace_high_mono B a b ha hb
+    (by rw [hae, hbe]; exact h) 0 (Nat.zero_le _)
+  rw [ha0, hb0] at hh
+  exact hh
+
+private theorem path_overflow_eq {B X : List Nat} {s t : State}
+    (p : PairPath s B X t) : t.overflow = s.overflow := by
+  obtain ⟨a, ha0, hae, ha, _⟩ := p.realization
+  have h := trace_overflow B a ha B.length (Nat.le_refl _)
+  rw [hae, ha0] at h
+  exact h
+
+/-- A weak increase at the first block propagates through the entire
+finite remaining repeated input. No assumed carry bound is required. -/
+private theorem low_tail_ge (B : List Nat) (n : Nat)
+    {s t u : State} {X Y : List Nat}
+    (p : PairPath s B X t)
+    (r : PairPath t (motifPower B n) Y u)
+    (h : s.low ≤ t.low) : t.low ≤ u.low := by
+  induction n generalizing s t u X Y with
+  | zero =>
+    change PairPath t [] Y u at r
+    cases r
+    exact Nat.le_refl _
+  | succ n ih =>
+    change PairPath t (B ++ motifPower B n) Y u at r
+    obtain ⟨v, Z, W, _, h1, h2⟩ := pairPath_split r
+    have hv := block_low_mono p h1 h
+    exact Nat.le_trans hv (ih h1 h2 hv)
+
+private theorem low_tail_le (B : List Nat) (n : Nat)
+    {s t u : State} {X Y : List Nat}
+    (p : PairPath s B X t)
+    (r : PairPath t (motifPower B n) Y u)
+    (h : t.low ≤ s.low) : u.low ≤ t.low := by
+  induction n generalizing s t u X Y with
+  | zero =>
+    change PairPath t [] Y u at r
+    cases r
+    exact Nat.le_refl _
+  | succ n ih =>
+    change PairPath t (B ++ motifPower B n) Y u at r
+    obtain ⟨v, Z, W, _, h1, h2⟩ := pairPath_split r
+    have hv := block_low_mono h1 p h
+    exact Nat.le_trans (ih h1 h2 hv) hv
+
+/-- For the reverse-directed high carry, a strict change propagates
+strictly in the forward direction by contrapositive monotonicity. -/
+private theorem high_tail_ge (B : List Nat) (n : Nat)
+    {s t u : State} {X Y : List Nat}
+    (p : PairPath s B X t)
+    (r : PairPath t (motifPower B n) Y u)
+    (h : s.high < t.high) : t.high ≤ u.high := by
+  induction n generalizing s t u X Y with
+  | zero =>
+    change PairPath t [] Y u at r
+    cases r
+    exact Nat.le_refl _
+  | succ n ih =>
+    change PairPath t (B ++ motifPower B n) Y u at r
+    obtain ⟨v, Z, W, _, h1, h2⟩ := pairPath_split r
+    have hv : t.high < v.high := by
+      apply Classical.byContradiction
+      intro hn
+      have hh := block_high_mono h1 p (show v.high ≤ t.high by omega)
+      omega
+    exact Nat.le_trans (Nat.le_of_lt hv) (ih h1 h2 hv)
+
+private theorem high_tail_le (B : List Nat) (n : Nat)
+    {s t u : State} {X Y : List Nat}
+    (p : PairPath s B X t)
+    (r : PairPath t (motifPower B n) Y u)
+    (h : t.high < s.high) : u.high ≤ t.high := by
+  induction n generalizing s t u X Y with
+  | zero =>
+    change PairPath t [] Y u at r
+    cases r
+    exact Nat.le_refl _
+  | succ n ih =>
+    change PairPath t (B ++ motifPower B n) Y u at r
+    obtain ⟨v, Z, W, _, h1, h2⟩ := pairPath_split r
+    have hv : v.high < t.high := by
+      apply Classical.byContradiction
+      intro hn
+      have hh := block_high_mono p h1 (show t.high ≤ v.high by omega)
+      omega
+    exact Nat.le_trans (ih h1 h2 hv) (Nat.le_of_lt hv)
+
+private theorem power_snoc (B : List Nat) (n : Nat) :
+    motifPower B (n+1) = motifPower B n ++ B := by
+  induction n with
+  | zero => simp [motifPower]
+  | succ n ih =>
+    change B ++ motifPower B (n+1) = (B ++ motifPower B n) ++ B
+    rw [ih, List.append_assoc]
+
+/-- Complete endpoint equality from equal endpoint carries and equal
+starting overflow on the SAME nonempty input block. Delay and started
+are overwritten by the actual final original transition. -/
+private theorem block_endpoint_eq {B X Y : List Nat} {s t u v : State}
+    (hne : B ≠ []) (p : PairPath s B X t) (r : PairPath u B Y v)
+    (hL : t.low = v.low) (hH : t.high = v.high)
+    (hO : s.overflow = u.overflow) : t = v := by
+  obtain ⟨a, ha0, hae, ha, _⟩ := p.realization
+  obtain ⟨b, hb0, hbe, hb, _⟩ := r.realization
+  have hpos : 0 < B.length := List.length_pos_iff.mpr hne
+  let j := B.length-1
+  have hj : j < B.length := by dsimp [j]; omega
+  have hj1 : j+1 = B.length := by dsimp [j]; omega
+  have ap := (ha j hj).2.2.2.2
+  have ar := (hb j hj).2.2.2.2
+  rw [hj1, hae] at ap
+  rw [hj1, hbe] at ar
+  have op := trace_overflow B a ha j (by omega)
+  have orr := trace_overflow B b hb j (by omega)
+  rw [ha0] at op
+  rw [hb0] at orr
+  have dp := congrArg State.delay ap
+  have dr := congrArg State.delay ar
+  change t.delay = (if (a j).overflow = 0 then -1
+    else Int.ofNat ((B.getD j 0 + t.high)%10)) at dp
+  change v.delay = (if (b j).overflow = 0 then -1
+    else Int.ofNat ((B.getD j 0 + v.high)%10)) at dr
+  rw [op, hO, hH] at dp
+  rw [orr] at dr
+  have hD : t.delay = v.delay := dp.trans dr.symm
+  have sp := congrArg State.started ap
+  have sr := congrArg State.started ar
+  change t.started = true at sp
+  change v.started = true at sr
+  have hOV : t.overflow = v.overflow :=
+    (path_overflow_eq p).trans (hO.trans (path_overflow_eq r).symm)
+  cases t
+  cases v
+  simp_all
+
+/-- The first cut of an arbitrary finite positive repeated-block loop
+already equals the original COMPLETE port. Odd powers are included. -/
+theorem repeated_block_first_cut {B X Y : List Nat} {s t : State}
+    (hne : B ≠ []) (n : Nat)
+    (p : PairPath s B X t)
+    (r : PairPath t (motifPower B n) Y s) : t = s := by
+  have hL : t.low = s.low := by
+    rcases Nat.le_total s.low t.low with h | h
+    · exact Nat.le_antisymm (low_tail_ge B n p r h) h
+    · exact Nat.le_antisymm h (low_tail_le B n p r h)
+  have hH : t.high = s.high := by
+    by_cases h : t.high < s.high
+    · have hh := high_tail_le B n p r h
+      omega
+    · by_cases h' : s.high < t.high
+      · have hh := high_tail_ge B n p r h'
+        omega
+      · omega
+  cases n with
+  | zero =>
+    change PairPath t [] Y s at r
+    cases r
+    rfl
+  | succ m =>
+    rw [power_snoc] at r
+    obtain ⟨u, Z, W, _, h1, h2⟩ := pairPath_split r
+    have hO : s.overflow = u.overflow :=
+      (path_overflow_eq p).symm.trans (path_overflow_eq h1).symm
+    exact block_endpoint_eq hne p h2 hL hH hO
+
+private theorem block_output_unique {B X Y : List Nat} {s t : State}
+    (p : PairPath s B X t) (r : PairPath s B Y t) : X = Y := by
+  obtain ⟨a, ha0, hae, ha, hax⟩ := p.realization
+  obtain ⟨b, hb0, hbe, hb, hby⟩ := r.realization
+  have hall := trace_agree B a b ha hb
+    (ha0.trans hb0.symm) (by rw [hae, hbe])
+  rw [hax, hby]
+  congr 1
+  funext i
+  rw [hall i.val (by omega), hall (i.val+1) (by omega)]
+
+private theorem repeated_output {B X : List Nat} {s : State}
+    (hne : B ≠ []) (p : PairPath s B X s) (n : Nat)
+    {Y : List Nat} (r : PairPath s (motifPower B n) Y s) :
+    Y = motifPower X n := by
+  induction n generalizing Y with
+  | zero =>
+    change PairPath s [] Y s at r
+    cases r
+    rfl
+  | succ n ih =>
+    change PairPath s (B ++ motifPower B n) Y s at r
+    obtain ⟨t, Z, W, hy, h1, h2⟩ := pairPath_split r
+    have ht := repeated_block_first_cut hne n h1 h2
+    subst t
+    have hz := block_output_unique h1 p
+    simpa only [motifPower, hz, ih h2] using hy
+
+/-- Exact arbitrary-power carry-loop reduction, retaining every output
+coefficient and the complete original port. -/
+theorem power_loop {s : State} {B Y : List Nat}
+    (hne : B ≠ []) (r : Nat) (hr : 0 < r)
+    (p : PairPath s (motifPower B r) Y s) :
+    ∃ X, Y = motifPower X r ∧ PairPath s B X s := by
+  cases r with
+  | zero => omega
+  | succ n =>
+    have hp := p
+    change PairPath s (B ++ motifPower B n) Y s at hp
+    obtain ⟨t, X, Z, _, h1, h2⟩ := pairPath_split hp
+    have ht := repeated_block_first_cut hne n h1 h2
+    subst t
+    exact ⟨X, repeated_output hne h1 (n+1) p, h1⟩
+
+private theorem power_add (B : List Nat) (m n : Nat) :
+    motifPower B (m+n) = motifPower B m ++ motifPower B n := by
+  induction m with
+  | zero => simp [motifPower]
+  | succ m ih =>
+    simpa only [Nat.succ_add, motifPower, List.append_assoc] using
+      congrArg (fun xs : List Nat => B ++ xs) ih
+
+theorem power_flatten (B : List Nat) (r k : Nat) :
+    motifPower (motifPower B r) k = motifPower B (r*k) := by
+  induction k with
+  | zero => simp [motifPower]
+  | succ k ih =>
+    change motifPower B r ++ motifPower (motifPower B r) k =
+      motifPower B (r*(k+1))
+    rw [ih, Nat.mul_succ, Nat.add_comm (r*k) r, power_add]
+
+/-- Exact word reparameterization, including arbitrary odd power. -/
+theorem power_word_reparam (a : Frame) (B : List Nat) (r k : Nat)
+    (hr : 0 < r) (hB : a.motif = motifPower B r) :
+    (halfFrame a B).word (r*(k+1)-1) = a.word k := by
+  have hp : 0 < r*(k+1) := Nat.mul_pos hr (by omega)
+  unfold Frame.word halfFrame
+  simp only
+  rw [hB, power_flatten, show r*(k+1)-1+1 = r*(k+1) by omega]
+
+/-- Original cap/center/port-preserving root reduction on a bridge-empty
+edge with no left insertion. Exponent gain scales by the same r. -/
+theorem power_edge_root {a b : Frame} (e : MotifEdge a b)
+    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 0 < r)
+    (hB : a.motif = motifPower B r)
+    (hb : e.bridge = []) (hl : e.leftAdded = 0) :
+    ∃ X, b.motif = motifPower X r ∧
+      ∃ d : MotifEdge (halfFrame a B) (halfFrame b X),
+        d.added = r*e.added ∧ d.port = e.port ∧ d.finish = e.finish := by
+  have hp := e.loop
+  rw [hB] at hp
+  obtain ⟨X, hx, hloop⟩ := power_loop hne r hr hp
+  have hX := e.bridge_layout
+  rw [hb, List.append_nil, List.nil_append, hx] at hX
+  have hleft := e.left_layout
+  rw [hl, hb] at hleft
+  simp only [motifPower, List.append_nil] at hleft
+  have hright := e.right_layout
+  rw [hb, List.nil_append, hX, power_flatten] at hright
+  let d : MotifEdge (halfFrame a B) (halfFrame b X) :=
+    { overflow := e.overflow
+      port := e.port
+      finish := e.finish
+      outLeft := e.outLeft
+      outMotif := X
+      outRight := e.outRight
+      bridge := []
+      added := r*e.added
+      leftAdded := 0
+      rightAdded := r*e.rightAdded
+      added_split := by simp only [e.added_split, hl, Nat.zero_add]
+      start_valid := e.start_valid
+      prefixPath := e.prefixPath
+      loop := hloop
+      suffix := e.suffix
+      terminal := e.terminal
+      left_layout := by
+        change e.outLeft = (b.left ++ motifPower X 0) ++ []
+        simpa only [motifPower, List.append_nil] using hleft
+      bridge_layout := by simp [halfFrame]
+      right_layout := by
+        change [] ++ (e.outRight ++
+          (terminalExtra e.finish a.center).toList) =
+          motifPower X (r*e.rightAdded) ++ b.right
+        simpa only [List.nil_append] using hright
+      center_layout := e.center_layout }
+  exact ⟨X, hX, d, rfl, rfl, rfl⟩
+
+#print axioms repeated_block_first_cut
+#print axioms power_loop
+#print axioms power_flatten
+#print axioms power_word_reparam
+#print axioms power_edge_root
+end P196.OriginalMotifPowerReduction
