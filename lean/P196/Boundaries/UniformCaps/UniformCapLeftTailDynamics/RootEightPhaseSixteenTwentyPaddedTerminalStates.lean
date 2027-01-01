@@ -163,6 +163,7 @@ private theorem normal_aligned_cell
     (g+i)/10=(g+u)/10 ∧ (x+l)/10=r ∧
     2*x+l+s=d+9*((g+u)/10)+20*r ∧
     (g+u)%10=d-(g+u)/10+u := by
+  have _ := hr
   have hgf : (g+i)/10≤1 := by omega
   have hgr : (g+u)/10≤1 := by omega
   have hxf : (x+l)/10≤1 := by omega

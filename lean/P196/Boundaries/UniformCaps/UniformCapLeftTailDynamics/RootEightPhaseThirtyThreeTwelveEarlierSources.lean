@@ -28,6 +28,7 @@ private theorem earlier_scalar
     (hvc : (v+c)/10=0)
     (hu : u=(v+1)%10+(v+c)%10)
     (ha : 4+4*s=u%10+(u+q)/10) : EarlierRows s v c u := by
+  have _ := hs
   have hv9 : v≤9 := by omega
   have hvne9 : v≠9 := by
     intro hv

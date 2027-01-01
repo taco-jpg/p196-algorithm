@@ -458,7 +458,7 @@ theorem returning_phase35_one_small_following
       have hS : bounded S := by
         intro x hx
         exact hbound x (List.mem_cons_of_mem v hx)
-      exact ⟨S,by simpa only [hv6],hSne,hS⟩
+      exact ⟨S,by simp only [hv6],hSne,hS⟩
   have hSr : exitCarry S.reverse 0=0 := by
     simpa only [h37,hVword,List.tail_cons] using hlate.1
   obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,hQ36,_,_,_,_,_,_,_⟩ := h3138

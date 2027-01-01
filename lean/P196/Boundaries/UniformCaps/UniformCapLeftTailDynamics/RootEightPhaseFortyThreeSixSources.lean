@@ -33,7 +33,7 @@ private theorem phase44_twelve_factor (N : List Nat) (hN : bounded N) :
     simp [List.reverse_cons,digits_append,digits,hm]
   have hxr : exitCarry (12::N).reverse 0=1 := by
     simpa only [List.reverse_cons,exit_append,exitCarry] using hq
-  simpa only [phase44Prefix,phase44AfterTwelve,hlo,hex,hhi,hxr,
+  simp only [phase44Prefix,phase44AfterTwelve,hlo,hex,hhi,hxr,
     List.cons_append,List.zipWith_cons_cons,Nat.reduceAdd]
 
 private theorem source_head_upper (k c q u : Nat)
