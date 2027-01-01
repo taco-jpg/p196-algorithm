@@ -1,0 +1,99 @@
+name: Focused strict BandBudgets Cores build
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/public-p196-focused-cores/**
+      - .github/workflows/verify-public-p196-focused-cores.yml
+permissions:
+  contents: read
+concurrency:
+  group: p196-focused-cores-b1fb28beb56983df5ef9503823e830996973ed80
+  cancel-in-progress: false
+jobs:
+  focused_cores:
+    if: ${{ github.event.before == '46268dae01b1a0a8a15d17458d5e96f2df1ef47f' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out current immutable controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-p196-shared/
+            /.github/public-p196-focused-cores/
+      - name: Check out the exact repaired source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: b1fb28beb56983df5ef9503823e830996973ed80
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/
+            /tools/verify.py
+            /tools/lean_source.py
+            /tools/registry_fragments.py
+            /.gitattributes
+            /AGENTS.md
+            /reproduction/digit-carry/carry-profiles/mirrored-seventeen-nine-incoming/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/twelve-support/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/fourteen-support/ImportedAudit.lean
+            /reproduction/digit-carry/carry-profiles/one-low-two-back-boundary/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/older-high/four-nongrowing-nine-ten-eleven-profiles/FullTypeAudit.lean
+      - name: Authenticate all literal and focused controls
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          sha256sum --check --strict <<'CONTROL_PINS'
+          bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67  controls/.github/public-p196-shared/public_common.py
+          72f66fe066768c5a300694263821f013baf1697bb7e3d93d34e50d78dda64e8a  controls/.github/public-p196-shared/public_products.py
+          5807557e384cf7783830a2be629f6591e0720617cf8b3cc8efb1503060e10a96  controls/.github/public-p196-shared/public_report.py
+          f7a7ce1481a0b0a9c19d99eb936af246696b4d3a0f48fb2ac2e96387c9efc306  controls/.github/public-p196-shared/test_public_full.py
+          d6023576116a126357a9ca4e19447d7a283cdd30eff02467071c630a07dbf332  controls/.github/public-p196-shared/public_full_verify.py
+          1f3cf97339a7803332bc9f6edb01841e13ec690e3b52d15aaa888896c8f11579  controls/.github/public-p196-shared/public_native_call.py
+          84d4e8c37a5ea7bd8765239c8ce77ecbb368e29a6bd68610d9fe94c7c36652bd  controls/.github/public-p196-shared/public_input.json
+          68935d4317446116e077b6f34363079ed33e60f2ba604eb99c9377249aee48f6  controls/.github/public-p196-shared/public_schedule.py
+          3156a6d3657011d991d979456248097e9a5fc993d2f99a8fcead8c56056ac394  controls/.github/public-p196-shared/test_public_schedule.py
+          35bce0cf8a6f728eb0824b12f2ba84663f12eff63178c86d74c59a092d6957ca  controls/.github/public-p196-shared/public_shared_delivery.py
+          5e5c8bbe85c092682241e62605d0967b08377793baf04d8c53d47f0ad4fdc136  controls/.github/public-p196-shared/control_manifest.json
+          e13ea316925b73b802e9ea0a38858b2a7aac7676b4a9487fae447bc99083d7de  controls/.github/public-p196-focused-cores/run.py
+          adc944a802dfd3485e731147d478b2f0081637fe180675dc56d4952fff9ded1a  controls/.github/public-p196-focused-cores/config.json
+          12638d092d09fa9d7cce65c138a50d8a100d7b0581731ef23e73570d5457cdbc  controls/.github/public-p196-focused-cores/test_focused.py
+          CONTROL_PINS
+          test "$(git --no-replace-objects -C public-source rev-parse HEAD)" = b1fb28beb56983df5ef9503823e830996973ed80
+          test "$(git --no-replace-objects -C public-source rev-parse 'HEAD^{tree}')" = 39a7c73e586088587aa0d7737fc0f1bbc42e5053
+          test "$(git --no-replace-objects -C public-source rev-parse HEAD:lean)" = c154d92877929cb4a7dfe4d5ce849cf256568096
+      - name: Run all 65 prior cases, 8 focused cases and the fresh strict build
+        id: focused
+        timeout-minutes: 350
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B "$GITHUB_WORKSPACE/controls/.github/public-p196-focused-cores/run.py" \
+            --repo "$GITHUB_WORKSPACE/public-source" \
+            --evidence "$RUNNER_TEMP/p196-focused-cores-evidence" \
+            --config-sha256 adc944a802dfd3485e731147d478b2f0081637fe180675dc56d4952fff9ded1a
+      - name: Preserve complete focused evidence on every outcome
+        if: always()
+        timeout-minutes: 6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-focused-cores-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-focused-cores-evidence
+            ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
