@@ -1,0 +1,5 @@
+# Full actual v1 growing-mode attachment
+
+SOURCE_ONLY_UNCOMPILED. Three complete theorem statements64 ordered callers and seven full predicate expansions are saved. This composes original native218 and214 with the exact pending J and p0 endpoints. The original same e/K supplied nongrowing record yields f/J from218, J≥5, and prefix[14,3+9*p,3,9,10+4*z]. J forcesp0 and p0 excludes the exact firstfour. The complete nongrowing arm is therefore contradictory once those dependencies pass. The supplied-mode refiner retains PreviousColumnRow first and all of E214's growing history; an actual factory derives the predecessor itself. No new scalar inverse, external clock, new realization hypothesis, or unconstrained witness is used.
+
+J and p0 are unaccepted at this checkpoint. Full used-contract binding, exact original import closure, distinct whole source/API peer, strict compilation, same-object replay and complete imported audits remain required. The earlier weaker K mode-classification draft remains historical; this stronger route is prioritized. The growing arm and global first-hit coverage remain open, so no P196 resolution is claimed.
