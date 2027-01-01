@@ -80,3 +80,30 @@ for N in [1,2,3,9,17]:
 ## Remaining obligation
 
 For a real contact-driven return, find an actual variable clock T and a retained exterior reservoir R such that the coupled inner row satisfies one of the exact supplier grammars, with K' large enough to compensate both reservoir losses (and one additional unit if the subsequent high birth is G). Prove this for an invariant parameter domain and a concrete finite root, not by choosing a new odd guard at every collision. No such identity was found here.
+
+
+## 6. All-time arithmetic restrictions on a genuine return to the compact guard
+
+This applies to the specific sign specialization in the companion Lean source (only e_2=1 and the required e_(m-1), e_m=0), not the general arbitrary-sign splice. It gives an exact restriction on variable-time recurrence even when the two stock lengths and K parity change.
+
+Write K=2r+1 or 2r+2. The explicit earliest odd folded source a is respectively
+    [5,7,17,6,7] [2,7]^(N-1) [1] [8,1]^r ; center4
+    [5,7,17,6,7] [2,7]^(N-1) [1,8]^r [5,18] ; center0.
+For an odd physical word the ordinary integer modulo11 is the alternating sum of its folded pairs starting with plus, followed by the signed true center. (Both reflected digits have the same sign.) The exact alternating sums of these two rows are
+    A_odd(N,r)=5N+14+7r,
+    A_even(N,r)=5N+24+7r.
+This follows by summing the displayed two-cell loops, not by fitting sampled parameters.
+
+After the first even-width reverse-and-add, the actual integer is divisible by11: reversing an even-width word negates its residue, and reversing an odd-width word preserves it, so zero is subsequently invariant. Thus any future return to the EARLIEST odd source of this specific FGF macro must satisfy A=0 mod11. This applies to both the old and new parameter values once the orbit has actually returned at least once. No such congruence is assumed for an arbitrary initial seed.
+
+The endpoint after FGF has digit mass 34+18N+18K, residue7 mod9. Every actual step doubles the integer modulo9, so a true endpoint-to-endpoint return takes a multiple of six actual clocks, irrespective of the growth calendar. Its total number of growths is exactly G=4*(N'-N)+2*(K'-K), from the actual even widths.
+
+Suppose both reservoir lengths are nondecreasing, with positive total growth, and both earliest odd source rows satisfy the required modulo11 neutrality. Put d=N'-N, s=r'-r.
+
+* Same K parity: d,s>=0, 5d+7s=0 mod11, G=4(d+s). The least positive d+s is 4 (d=3,s=1), since the possible values for d+s=1,2,3 are {5,7}, {10,12,14}, {15,17,19,21}, none zero mod11. Hence G>=16.
+* Odd K to even K: d,s>=0, 5d+7s=1 mod11, G=4(d+s)+2. The smallest d+s is 2 (d=s=1), so G>=10.
+* Even K to odd K: d>=0,s>=1, 5d+7s=10 mod11, G=4(d+s)-2. The smallest d+s is 3 (d=0,s=3), so G>=10.
+
+There can be at most three consecutive actual growths in any such decimal row: growth sends the head pair q_0>=9 to 1+(q_0 mod10). Heads 1..8 force flat; the longest possible chain is 18->9->10->1. The endpoint [2,15,2]... forces its next step flat, and the target FGF ends flat. Thus if a return uses G growths it takes at least G+ceil(G/3)+1 clocks, and its time is a multiple of six. A recurrent nondecreasing return preserving K parity consequently needs at least 24 actual clocks; a parity-changing one needs at least 18. A pair of opposite parity-changing returns needs at least 36 actual clocks and 20 growths.
+
+These are exact arithmetic and actual-width restrictions on the compact guard, not a proof that any such contact exists. A general alternative sign pattern can change A; do not apply these numerical minima to arbitrary exteriors or sign choices. The recurrence still needs a real coupled contact generating the required two stock suppliers.
