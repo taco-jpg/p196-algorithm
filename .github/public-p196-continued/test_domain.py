@@ -25,8 +25,8 @@ import inspect
 import sys
 import unittest
 
-CORE_PIN={"bytes":38464,"sha256":"7d87fa397ab1b43ff7c13813bb19b3eb5d6cdd79c6bfb5f22944ce4310760ccb","git_blob":"8f316fbed9f3b9d0f1389ca3bfd53220134abcc1"}
-NATIVE_PIN={"bytes":31826,"sha256":"7b2d02c180c05e94fa429a3b6dba083c482184880f7741943c467efbd7cc0d71","git_blob":"6091f3ae179854f5ca7b573b7b68443f634aaff6"}
+CORE_PIN={"bytes":40541,"sha256":"9b71e225c93be6b470beaf5c6e970bb0dd934b7dbb914882eee5047df6cbcedf","git_blob":"33ff5117b5f48fc2f6af6754ab99d8f54adeb668"}
+NATIVE_PIN={"bytes":32032,"sha256":"7173ec4b77482b2466c5bbdea4768a5c76f2177f68e0a8dc83ec4ba89ee80efe","git_blob":"0a5b317017ae669e1e6ac0950b551c7eaf1d969a"}
 R=B.local_module("resume_core.py",CORE_PIN)
 N=B.local_module("resume_native.py",NATIVE_PIN)
 MODULE="P196.Boundaries.Seams.MovingAntiCopyTransfer"
@@ -64,7 +64,8 @@ def fixture_authority(cfg):
       "original_LOG_requests_authorized":0,"original_ZIP_requests_per_artifact_authorized":1,
       "fresh_suffix_compilations":6907,"fresh_same_object_replays":7526,"literal_audits":5,
       "early_source_precheck":cfg["early_precheck"],"expected_ci_parents":["1"*40],
-      "expected_workflow":N.WORKFLOW,"expected_run_number":1,"expected_attempt":1,
+      "expected_workflow":N.WORKFLOW,"expected_run_number":2,"expected_attempt":1,
+      "previous_failed_attempt":copy.deepcopy(cfg["previous_failed_attempt"]),
       "source_actual":cfg["current_actual"],"root_review":C.pin(b"SYNTHETIC UNIT REVIEW; NO ROOT AUTHORITY"),
       "native_acceptance":None,"remote_ref_writes":False}
     return cp,mp,value
@@ -241,6 +242,40 @@ class CurrentDomainTests(unittest.TestCase):
         self.assertEqual((B.PACKAGE/"resume_transport.py").read_bytes(),(directory/"resume_transport.py").read_bytes())
         self.assertEqual((B.PACKAGE/"resume_bootstrap.py").read_bytes(),(directory/"resume_bootstrap.py").read_bytes())
 
+    def test_17_exact_hho_repair_inverse_and_prior_failed_run_refusals(self):
+        pair=self.held["independent-source.json"]
+        repair=pair["hypothesis_repair"]
+        before=pair["canonical_before_utf8"];after=pair["canonical_utf8"]
+        forward=before
+        for span in repair["spans"]:
+            self.assertEqual(forward.count(span["before"]),1)
+            forward=forward.replace(span["before"],span["after"])
+        self.assertEqual(forward,after)
+        inverse=after
+        for span in reversed(repair["spans"]):
+            self.assertEqual(inverse.count(span["after"]),1)
+            inverse=inverse.replace(span["after"],span["before"])
+        self.assertEqual(inverse,before)
+        self.assertEqual(len(after.encode())-len(before.encode()),36)
+        for mutation in ("missing","wrong-hypothesis","before-drift","failure-drift"):
+            held=copy.deepcopy(self.held);p=held["independent-source.json"]
+            if mutation=="missing":p["hypothesis_repair"]["spans"].pop()
+            elif mutation=="wrong-hypothesis":p["hypothesis_repair"]["spans"][0]["after"]=p["hypothesis_repair"]["spans"][0]["after"].replace("hho","hli")
+            elif mutation=="before-drift":p["canonical_before_utf8"]+="\n-- unselected\n"
+            else:p["hypothesis_repair"]["previous_failed_attempt"]["prefix_started"]=True
+            with self.assertRaises(ValueError):R.source_boundary(self.cfg,held,self.observed)
+        cp,mp,value=fixture_authority(self.cfg)
+        self.assertEqual(value["expected_run_number"],2)
+        self.assertEqual(N.root_authority(value,self.cfg,cp,mp),value)
+        for number in (1,3,True):
+            wrong=copy.deepcopy(value);wrong["expected_run_number"]=number
+            with self.assertRaises(ValueError):N.root_authority(wrong,self.cfg,cp,mp)
+        wrong=copy.deepcopy(value)
+        wrong["previous_failed_attempt"]["original_request_counts"][str(self.cfg["original"]["artifacts"][0]["id"])]=1
+        with self.assertRaises(ValueError):N.root_authority(wrong,self.cfg,cp,mp)
+        self.assertFalse(value["previous_failed_attempt"]["prefix_started"])
+        self.assertIsNone(value["previous_failed_attempt"]["current_native_acceptance"])
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--out",required=True);args=parser.parse_args()
     out=Path(args.out).resolve();C.need(not out.exists() and not out.is_symlink(),"Fresh owned current-domain report")
@@ -250,13 +285,13 @@ def main():
     old={n:C.file_pin(B.OLD/n,1048576) for n in B.OLD_PINS}
     C.enable_reaping();suite=unittest.defaultTestLoader.loadTestsFromTestCase(CurrentDomainTests)
     methods=[n for n in dir(CurrentDomainTests) if n.startswith("test_")]
-    C.need(len(methods)==16 and suite.countTestCases()==16,"Exactly sixteen current-domain methods")
+    C.need(len(methods)==17 and suite.countTestCases()==17,"Exactly seventeen current-domain methods")
     result=unittest.TextTestRunner(stream=sys.stderr,verbosity=2).run(suite)
     cleanup=C.cleanup_owned()
     unchanged=before=={n:C.file_pin(B.PACKAGE/n,16777216) for n in current_names} and old=={n:C.file_pin(B.OLD/n,1048576) for n in B.OLD_PINS} and (prior,prior_pins)==N.antecedent_inputs()
-    good=result.wasSuccessful() and not result.skipped and result.testsRun==16 and unchanged and cleanup=={"killed":[],"remaining":{}}
+    good=result.wasSuccessful() and not result.skipped and result.testsRun==17 and unchanged and cleanup=={"killed":[],"remaining":{}}
     report={"schema":"p196.public-native.current7526-domain-cases.v1","status":"PASSED" if good else "FAILED",
-      "ran":result.testsRun,"expected":16,"methods":methods,"failures":[str(x[0]) for x in result.failures],
+      "ran":result.testsRun,"expected":17,"methods":methods,"failures":[str(x[0]) for x in result.failures],
       "errors":[str(x[0]) for x in result.errors],"skipped":[str(x[0]) for x in result.skipped],
       "unchanged_inputs":unchanged,"cleanup":cleanup,"original_endpoint_requests":0,"native_execution":False,"Root_authority":None}
     C.atomic(out,report,initial=True)

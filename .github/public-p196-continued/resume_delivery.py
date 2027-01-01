@@ -22,8 +22,8 @@ B=bootstrap();C,P,S=B.C,B.P,B.S
 
 import argparse
 
-NATIVE_PIN={"bytes":31826,"sha256":"7b2d02c180c05e94fa429a3b6dba083c482184880f7741943c467efbd7cc0d71","git_blob":"6091f3ae179854f5ca7b573b7b68443f634aaff6"}
-CORE_PIN={"bytes":38464,"sha256":"7d87fa397ab1b43ff7c13813bb19b3eb5d6cdd79c6bfb5f22944ce4310760ccb","git_blob":"8f316fbed9f3b9d0f1389ca3bfd53220134abcc1"}
+NATIVE_PIN={"bytes":32032,"sha256":"7173ec4b77482b2466c5bbdea4768a5c76f2177f68e0a8dc83ec4ba89ee80efe","git_blob":"0a5b317017ae669e1e6ac0950b551c7eaf1d969a"}
+CORE_PIN={"bytes":40541,"sha256":"9b71e225c93be6b470beaf5c6e970bb0dd934b7dbb914882eee5047df6cbcedf","git_blob":"33ff5117b5f48fc2f6af6754ab99d8f54adeb668"}
 N=B.local_module("resume_native.py",NATIVE_PIN)
 R=B.local_module("resume_core.py",CORE_PIN)
 

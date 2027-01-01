@@ -27,7 +27,7 @@ import time
 import traceback
 
 D,V=B.D,B.V
-CORE_PIN={"bytes":38464,"sha256":"7d87fa397ab1b43ff7c13813bb19b3eb5d6cdd79c6bfb5f22944ce4310760ccb","git_blob":"8f316fbed9f3b9d0f1389ca3bfd53220134abcc1"}
+CORE_PIN={"bytes":40541,"sha256":"9b71e225c93be6b470beaf5c6e970bb0dd934b7dbb914882eee5047df6cbcedf","git_blob":"33ff5117b5f48fc2f6af6754ab99d8f54adeb668"}
 TRANSPORT_PIN={"bytes":27278,"sha256":"96dbb1b18c9bfb94db453b600497cb6119c2768959c1991f314d9f50abb10474","git_blob":"9160c7d4a477a4f65395cc5054b47c2b8c57fd87"}
 R=B.local_module("resume_core.py",CORE_PIN)
 X=B.local_module("resume_transport.py",TRANSPORT_PIN)
@@ -42,7 +42,7 @@ def root_authority(value,configuration,configuration_pin,controls_pin):
           "original_LOG_requests_authorized","original_ZIP_requests_per_artifact_authorized",
           "fresh_suffix_compilations","fresh_same_object_replays","literal_audits",
           "expected_ci_parents","expected_workflow","expected_run_number","expected_attempt",
-          "source_actual","root_review","native_acceptance","remote_ref_writes","early_source_precheck"}
+          "source_actual","root_review","native_acceptance","remote_ref_writes","early_source_precheck","previous_failed_attempt"}
     C.need(isinstance(value,dict) and set(value)==keys
            and value["schema"]=="p196.public-native.resume619-current7526-root-input.v1"
            and value["selection_status"]=="ROOT_SELECTED_SIX_ORIGINAL_ARCHIVES_AND_CURRENT_NATIVE_CONTINUATION",
@@ -57,7 +57,7 @@ def root_authority(value,configuration,configuration_pin,controls_pin):
            "No original archive already acquired or uncertain")
     for name,want in (("original_LOG_requests_authorized",0),("original_ZIP_requests_per_artifact_authorized",1),
                       ("fresh_suffix_compilations",6907),("fresh_same_object_replays",7526),("literal_audits",5),
-                      ("expected_run_number",1),("expected_attempt",1)):
+                      ("expected_run_number",2),("expected_attempt",1)):
         C.need(type(value[name]) is int and value[name]==want,"Exact finite Root scope: "+name)
     C.need(value["repository"]==configuration["repository"] and value["branch"]==configuration["branch"]
            and value["expected_workflow"]==WORKFLOW and value["native_acceptance"] is None
@@ -70,6 +70,8 @@ def root_authority(value,configuration,configuration_pin,controls_pin):
     R.need_identity(value["source_actual"],"Actual separately supplied repaired-source receipt")
     S.same(value["source_actual"],configuration["current_actual"],"Exact whole materialized 7526 source receipt")
     S.same(value["early_source_precheck"],configuration["early_precheck"],"Early strict new-source check grants no continuation or replay credit")
+    S.same(value["previous_failed_attempt"],configuration["previous_failed_attempt"],
+           "Closed first-run failure and zero original acquisition before this exact run2")
     return value
 
 def antecedent_inputs():
@@ -153,11 +155,11 @@ class Runtime(D.Runtime):
         added=B.regular_json(self.evidence/"current-domain-owned-cases.json")[1]
         C.need(added.get("schema")=="p196.public-native.current7526-domain-cases.v1"
                and added.get("status")=="PASSED" and type(added.get("ran")) is int
-               and added["ran"]==added["expected"]==16
+               and added["ran"]==added["expected"]==17
                and added["failures"]==added["errors"]==added["skipped"]==[]
-               and len(added["methods"])==len(set(added["methods"]))==16
+               and len(added["methods"])==len(set(added["methods"]))==17
                and added["unchanged_inputs"] is True and added["cleanup"]=={"killed":[],"remaining":{}},
-               "All sixteen current source/domain/refusal cases before acquisition or native work")
+               "All seventeen current source/domain/refusal cases before acquisition or native work")
 
     def preflight(self):
         C.need(not (self.repo/"lean/.lake").exists(),"Fresh current checkout has no build or replay ledger")

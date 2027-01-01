@@ -85,18 +85,46 @@ def source_boundary(configuration,held,observed):
     registry_path="lean/registry.d/boundaries/seams/MovingAntiCopyTransfer.json"
     C.need(extra["module"]==module and extra["path"]==path and extra["registry_path"]==registry_path
            and extra["project"]=="MovingAntiCopyTransfer","Only the separately selected independent source")
-    C.need(set(source_pair)=={"schema","path","original_utf8","canonical_utf8"}
-           and source_pair["schema"]=="p196.public-native.independent-source-pair.v1"
+    C.need(set(source_pair)=={"schema","path","original_utf8","canonical_before_utf8","canonical_utf8","hypothesis_repair"}
+           and source_pair["schema"]=="p196.public-native.independent-source-pair.v2"
            and source_pair["path"]==path,"Exact finite independent source pair")
     old_source=source_pair["original_utf8"].encode("utf-8")
+    canonical_before=source_pair["canonical_before_utf8"].encode("utf-8")
     new_source=source_pair["canonical_utf8"].encode("utf-8")
     S.same(C.pin(old_source),{"bytes":3561,"sha256":"8153d7ebfd83185cca21d2b0291225a0ed29eedb487bf737880e05aa6f42010c",
       "git_blob":"9b8f9ab7692bdd34deaa43b83edeb42f5a75dc1d"},"Whole frozen uncompiled original source")
     old_paper=b"research/checkpoints/moving-anti-copy-seam-transfer.md"
     new_paper=b"reports/boundaries/seams/moving-anti-copy-seam-transfer.md"
-    C.need(old_source.count(old_paper)==1 and new_source==old_source.replace(old_paper,new_paper)
-           and new_source.count(new_paper)==1 and new_source.replace(new_paper,old_paper)==old_source,
-           "Only the exact paper-reference comment changes; complete term/proof inverse")
+    C.need(old_source.count(old_paper)==1 and canonical_before==old_source.replace(old_paper,new_paper)
+           and canonical_before.count(new_paper)==1 and canonical_before.replace(new_paper,old_paper)==old_source,
+           "Only the exact prior paper-reference comment changes; complete original inverse")
+    S.same(C.pin(canonical_before),{"bytes":3565,"sha256":"db573aedeeab9142e4a261b81d3a3132ce5bee690925282e6d872900aa0498b7",
+      "git_blob":"e80a3caf795ac201b0ed1a144f69b763a8478770"},"Whole failed first-run canonical source")
+    repair=source_pair["hypothesis_repair"]
+    C.need(isinstance(repair,dict) and set(repair)=={"source_pair","previous_failed_attempt","spans"},
+           "Exact selected two-hypothesis repair")
+    S.same(repair["source_pair"],extra["hypothesis_repair_source"],"Whole selected repair source pair")
+    S.same(repair["previous_failed_attempt"],configuration["previous_failed_attempt"],
+           "Closed failed first run and zero original requests")
+    exact_spans=[
+      {"theorem":"saturatedInjection","before":"    (hv : q-10*ho = 8) : q = 18 := by omega",
+       "after":"    (hv : q-10*ho = 8) : q = 18 := by\n  have _ := hho\n  omega"},
+      {"theorem":"saturatedPredecessor","before":"    (hv : q+1-10*ho = 9) : q = 18 := by omega",
+       "after":"    (hv : q+1-10*ho = 9) : q = 18 := by\n  have _ := hho\n  omega"}]
+    S.same(repair["spans"],exact_spans,"Only two exact existing-hho proof references")
+    patched=canonical_before
+    for item in exact_spans:
+        old_part=item["before"].encode("ascii");new_part=item["after"].encode("ascii")
+        C.need(patched.count(old_part)==1,"Unique whole selected proof preimage")
+        patched=patched.replace(old_part,new_part)
+    C.need(patched==new_source and len(new_source)-len(canonical_before)==36,
+           "Complete current two-proof forward correspondence")
+    restored=new_source
+    for item in reversed(exact_spans):
+        old_part=item["before"].encode("ascii");new_part=item["after"].encode("ascii")
+        C.need(restored.count(new_part)==1,"Unique whole selected proof afterimage")
+        restored=restored.replace(new_part,old_part)
+    C.need(restored==canonical_before,"Complete failed-canonical byte inverse")
     S.same(C.pin(new_source),extra["identity"],"Exact current independent source body")
     names=["mass","prefixBalance","fPrefix","gPrefix","complementOutputs","gSeamDefect","overlapPeriod",
            "fRightTransfer","gRightTransfer","fLeftTransfer","gLeftTransfer","gStationaryTransfer",
