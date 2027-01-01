@@ -1,0 +1,3084 @@
+{
+  "schema": "P196_CHECKER_ONLY_CORRECTION_V1",
+  "kind": "Official URL representation",
+  "full_before_checker": "function runRightPaddingChecks(d,H) {\n const records=[]; const ck=(topic,pass)=>records.push({index:records.length,topic,pass:!!pass}); const eq=(a,b)=>H.equal(a,b);\n const ex=(function(raw,declaredName){\n const esc=declaredName.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\");\n const re=new RegExp(\"^(?:@\\\\[[^\\\\n]*\\\\][ \\\\t]*)?(?:(?:private|protected|noncomputable|unsafe|partial)\\\\s+)*(?:theorem|def|structure|inductive|abbrev|axiom)\\\\s+\"+esc+\"(?=[\\\\s{(:])\",\"gm\");\n const m=re.exec(raw);if(!m)throw Error(\"declaration not found \"+declaredName);\n let start=m.index;\n const prev=raw.slice(0,start),attrStart=prev.lastIndexOf(\"\\n@[\")+1;\n if(attrStart>0){const a=prev.slice(attrStart);let d=0,ended=-1,str=false;for(let i=1;i<a.length;i++){if(a[i]==='\"'&&a[i-1]!==\"\\\\\"){str=!str;continue;}if(str)continue;if(a[i]===\"[\")d++;if(a[i]===\"]\"){d--;if(d===0){ended=i+1;break;}}}if(ended>0&&a.slice(ended).trim()===\"\")start=attrStart;}\n const rest=raw.slice(m.index+m[0].length);\n const bound=/\\n(?:\\/-|@\\[|#print|end(?:\\s|$)|namespace\\s|section(?:\\s|$)|(?:@\\[[^\\n]*\\][ \\t]*)?(?:(?:private|protected|noncomputable|unsafe|partial)\\s+)*(?:theorem|def|structure|inductive|abbrev|axiom|instance|class|opaque)\\b)/.exec(rest);\n let end=bound?m.index+m[0].length+bound.index:raw.length;\n while(end>start&&/\\s/.test(raw[end-1]))end--;\n const declaration=raw.slice(start,end);\n let depth=0,str=false,sep=-1;for(let i=0;i<declaration.length;i++){const ch=declaration[i];if(ch==='\"'&&declaration[i-1]!==\"\\\\\"){str=!str;continue;}if(str)continue;if(\"([{\".includes(ch))depth++;if(\")]}\".includes(ch))depth--;if(depth===0){if(declaration.slice(i,i+2)===\":=\"){sep=i;break;}if(/\\s/.test(declaration[i-1]||\" \")&&declaration.slice(i,i+5)===\"where\"&&!/[A-Za-z0-9_]/.test(declaration[i+5]||\"\")){sep=i;break;}if(ch===\"|\"&&(i===0||/[\\n ]/.test(declaration[i-1]))){sep=i;break;}}}\n if(sep<0)throw Error(\"header boundary \"+declaredName);\n const header=declaration.slice(0,sep).trimEnd();\n return{source_start_utf16:start,source_end_utf16:end,source_start_byte:H.textPin(raw.slice(0,start)).bytes,source_end_byte:H.textPin(raw.slice(0,end)).bytes,full_header:header,full_declaration:declaration,header_identity:H.textPin(header),declaration_identity:H.textPin(declaration)};\n});\n const src=d.source.raw,drv=d.driver.raw;\n ck(\"exact full source identity\",eq(H.textPin(src),d.source.pin));\n ck(\"exact full imported driver identity\",eq(H.textPin(drv),d.driver.pin));\n ck(\"source packet source literal\",d.sourcePacket.full_source_utf8===src&&eq(d.sourcePacket.source,d.source.pin));\n ck(\"source packet driver literal\",d.sourcePacket.complete_public_type_driver===drv&&eq(d.sourcePacket.driver,d.driver.pin));\n ck(\"only direct GeometricValue import\",eq([...src.matchAll(/^import (.+)$/gm)].map(m=>m[1]),[\"P196.OriginalMotifGeometricValue\"]));\n ck(\"no source evaluator or admitted placeholder\",!/^\\s*(?:#eval|#reduce|axiom\\s)|\\b(?:sorry|admit|native_decide)\\b/m.test(src.replace(/\\/\\-[\\s\\S]*?\\-\\//g,\"\")));\n for(const r of d.declarations.declarations){\n  const v=ex(src,r.name);\n  ck(\"whole own declaration \"+r.name,r.full_declaration===v.full_declaration);\n  ck(\"complete own header \"+r.name,r.full_header===v.full_header);\n  ck(\"own exact source \"+r.name,eq(r.source,d.source.pin));\n  ck(\"own full extents \"+r.name,[\"source_start_utf16\",\"source_end_utf16\",\"source_start_byte\",\"source_end_byte\"].every(k=>r[k]===v[k]));\n  ck(\"own declaration/header identities \"+r.name,eq(r.header_identity,v.header_identity)&&eq(r.declaration_identity,v.declaration_identity));\n }\n const publics=d.declarations.declarations.filter(r=>!r.private);\n function importedType(r){let s=r.full_header.replace(/^(?:theorem|def)\\s+[^\\s{(:]+/,\"\").trim();let dep=0,pos=-1;for(let i=0;i<s.length;i++){if(\"({[\".includes(s[i]))dep++;if(\")}]\".includes(s[i]))dep--;if(dep===0&&s[i]===\":\"){pos=i;break;}}if(pos<0)throw Error(\"type separator\");const bind=s.slice(0,pos).trim(),body=s.slice(pos+1).trim();return bind?\"∀ \"+bind+\", \"+body:body;}\n const norm=s=>s.replace(/\\s+/g,\" \").trim();\n for(const r of d.types.types){\n  const p=publics.find(p=>p.name===r.name),v=ex(src,r.name);\n  ck(\"public source header \"+r.name,r.complete_source_type===p.full_header);\n  ck(\"full quantified imported type \"+r.name,norm(r.complete_imported_type)===norm(importedType(p)));\n  ck(\"whole example byte slice \"+r.name,drv.slice(r.driver_start_utf16,r.driver_end_utf16)===r.complete_imported_example);\n  ck(\"whole example exact identity \"+r.name,eq(H.textPin(r.complete_imported_example),r.example_identity)&&eq(H.textPin(r.complete_imported_type),r.type_identity));\n  ck(\"source declaration extents \"+r.name,r.source_start_utf16===v.source_start_utf16&&r.source_end_utf16===v.source_end_utf16);\n  ck(\"driver byte extents \"+r.name,H.textPin(drv.slice(0,r.driver_start_utf16)).bytes===r.driver_start_byte&&H.textPin(drv.slice(0,r.driver_end_utf16)).bytes===r.driver_end_byte);\n  ck(\"example applies own public name \"+r.name,r.complete_imported_example.slice(r.complete_imported_example.lastIndexOf(\":=\")+2).trim().replace(/^@/,\"\")===r.qualified_name);\n }\n const audits=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1].trim());\n ck(\"all source/driver audits exact\",eq(audits(src),audits(drv))&&eq(audits(src),publics.map(p=>p.qualified_name)));\n ck(\"all six types and audits present\",publics.length===6&&d.types.types.length===6&&audits(src).length===6);\n for(const doc of [d.contracts,d.SDK]){\n  for(const w of doc.whole_sources)ck(\"whole defining source \"+w.module,eq(H.textPin(w.full_source_utf8),w.source));\n  for(const r of doc.contracts){\n   const w=doc.whole_sources.find(w=>w.module===r.module),v=ex(w.full_source_utf8,r.name);\n   ck(\"defining owner \"+r.qualified_name,eq(w.source,r.source));\n   ck(\"complete declaration literal \"+r.qualified_name,r.full_declaration===v.full_declaration);\n   ck(\"complete header literal \"+r.qualified_name,r.full_header===v.full_header);\n   ck(\"complete extents \"+r.qualified_name,[\"source_start_utf16\",\"source_end_utf16\",\"source_start_byte\",\"source_end_byte\"].every(k=>r[k]===v[k]));\n   ck(\"complete declaration hashes \"+r.qualified_name,eq(r.header_identity,v.header_identity)&&eq(r.declaration_identity,v.declaration_identity));\n   if(r.current_qualification){const i=d.providers.providers.findIndex(x=>x.module===r.module);ck(\"contract exact current owner \"+r.qualified_name,i>=0&&eq(r.current_qualification.path,[\"providers\",i])&&eq(r.current_qualification.complete_original_scope,d.providers.providers[i]));}\n   if(r.official_url)ck(\"exact SDK release \"+r.qualified_name,r.official_url===\"https://github.com/leanprover/lean4/blob/v4.19.0/src/\"+r.module.replace(/\\./g,\"/\")+\".lean\");\n  }\n }\n const modules=d.closure.nodes.map(n=>n.module),seen=[];\n for(const n of d.closure.nodes){\n  ck(\"closure whole source \"+n.module,eq(H.textPin(n.full_source_utf8),n.source));\n  ck(\"closure imports literal \"+n.module,eq([...n.full_source_utf8.matchAll(/^import (.+)$/gm)].map(m=>m[1].trim()),n.imports));\n  for(const m of n.imports.filter(x=>x.startsWith(\"P196.\")))ck(\"topological import \"+n.module+\" -> \"+m,seen.includes(m));\n  seen.push(n.module);\n  if(n.module===d.module){ck(\"own remains uncompiled\",n.object===null&&n.qualification===null&&eq(n.source,d.source.pin));}\n  else{const i=d.providers.providers.findIndex(p=>p.module===n.module),p=d.providers.providers[i];ck(\"qualified row locator \"+n.module,i>=0&&eq(n.qualification.path,[\"providers\",i]));ck(\"qualified full original scope \"+n.module,eq(n.qualification.complete_original_scope,p));ck(\"qualified source/object \"+n.module,eq(p.source,n.source)&&eq(p.object,n.object));ck(\"qualified authority \"+n.module,eq(n.qualification.authority,d.authority.providers));}\n }\n ck(\"exact topological module list\",eq(modules,d.closure.topological_order));\n ck(\"exact 14 qualified import parents\",d.closure.nodes.length===15&&d.closure.nodes.filter(n=>n.qualification).length===14);\n for(const r of d.reuse.rows){\n  const w=d.reuse.whole_donor_sources.find(w=>w.module===r.donor_module),a=ex(src,r.name),b=ex(w.full_source_utf8,r.name),i=d.providers.providers.findIndex(p=>p.module===r.donor_module);\n  ck(\"whole donor identity \"+r.name,eq(H.textPin(w.full_source_utf8),r.donor_source));\n  ck(\"literal credited local adapter \"+r.name,a.full_declaration===b.full_declaration);\n  ck(\"complete donor/subject extents \"+r.name,eq(a,r.current_extent)&&eq(b,r.donor_extent));\n  ck(\"qualified donor locator \"+r.name,i>=0&&eq(r.current_donor_qualification.path,[\"providers\",i])&&eq(r.current_donor_qualification.complete_original_scope,d.providers.providers[i]));\n }\n ck(\"all eight literal private adapters\",d.reuse.rows.length===8);\n for(const n of d.qualification.qualified_parent_rows){const i=d.providers.providers.findIndex(p=>p.module===n.module);ck(\"qualification adjunct exact \"+n.module,i>=0&&eq(n.path,[\"providers\",i])&&eq(n.complete_original_scope,d.providers.providers[i]));}\n return {schema:\"P196_RIGHT_PADDING_STATIC_CHECKS_V1\",status:records.every(r=>r.pass)?\"CLOSED\":\"FINDINGS\",comparisons:records.length,findings:records.filter(r=>!r.pass),records,execution:{source:0,driver:0,native:0,original_endpoints:0,refs:0}};\n}",
+  "full_before_result": {
+    "schema": "P196_RIGHT_PADDING_STATIC_CHECKS_V1",
+    "status": "FINDINGS",
+    "comparisons": 609,
+    "findings": [
+      {
+        "index": 269,
+        "topic": "exact SDK release Eq.symm",
+        "pass": false
+      },
+      {
+        "index": 443,
+        "topic": "exact SDK release Nat.add_zero",
+        "pass": false
+      },
+      {
+        "index": 455,
+        "topic": "exact SDK release congrArg",
+        "pass": false
+      }
+    ],
+    "records": [
+      {
+        "index": 0,
+        "topic": "exact full source identity",
+        "pass": true
+      },
+      {
+        "index": 1,
+        "topic": "exact full imported driver identity",
+        "pass": true
+      },
+      {
+        "index": 2,
+        "topic": "source packet source literal",
+        "pass": true
+      },
+      {
+        "index": 3,
+        "topic": "source packet driver literal",
+        "pass": true
+      },
+      {
+        "index": 4,
+        "topic": "only direct GeometricValue import",
+        "pass": true
+      },
+      {
+        "index": 5,
+        "topic": "no source evaluator or admitted placeholder",
+        "pass": true
+      },
+      {
+        "index": 6,
+        "topic": "whole own declaration path_append",
+        "pass": true
+      },
+      {
+        "index": 7,
+        "topic": "complete own header path_append",
+        "pass": true
+      },
+      {
+        "index": 8,
+        "topic": "own exact source path_append",
+        "pass": true
+      },
+      {
+        "index": 9,
+        "topic": "own full extents path_append",
+        "pass": true
+      },
+      {
+        "index": 10,
+        "topic": "own declaration/header identities path_append",
+        "pass": true
+      },
+      {
+        "index": 11,
+        "topic": "whole own declaration motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 12,
+        "topic": "complete own header motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 13,
+        "topic": "own exact source motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 14,
+        "topic": "own full extents motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 15,
+        "topic": "own declaration/header identities motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 16,
+        "topic": "whole own declaration right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 17,
+        "topic": "complete own header right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 18,
+        "topic": "own exact source right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 19,
+        "topic": "own full extents right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 20,
+        "topic": "own declaration/header identities right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 21,
+        "topic": "whole own declaration coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 22,
+        "topic": "complete own header coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 23,
+        "topic": "own exact source coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 24,
+        "topic": "own full extents coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 25,
+        "topic": "own declaration/header identities coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 26,
+        "topic": "whole own declaration coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 27,
+        "topic": "complete own header coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 28,
+        "topic": "own exact source coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 29,
+        "topic": "own full extents coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 30,
+        "topic": "own declaration/header identities coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 31,
+        "topic": "whole own declaration coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 32,
+        "topic": "complete own header coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 33,
+        "topic": "own exact source coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 34,
+        "topic": "own full extents coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 35,
+        "topic": "own declaration/header identities coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 36,
+        "topic": "whole own declaration int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 37,
+        "topic": "complete own header int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 38,
+        "topic": "own exact source int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 39,
+        "topic": "own full extents int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 40,
+        "topic": "own declaration/header identities int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 41,
+        "topic": "whole own declaration power_commute",
+        "pass": true
+      },
+      {
+        "index": 42,
+        "topic": "complete own header power_commute",
+        "pass": true
+      },
+      {
+        "index": 43,
+        "topic": "own exact source power_commute",
+        "pass": true
+      },
+      {
+        "index": 44,
+        "topic": "own full extents power_commute",
+        "pass": true
+      },
+      {
+        "index": 45,
+        "topic": "own declaration/header identities power_commute",
+        "pass": true
+      },
+      {
+        "index": 46,
+        "topic": "whole own declaration rightPad",
+        "pass": true
+      },
+      {
+        "index": 47,
+        "topic": "complete own header rightPad",
+        "pass": true
+      },
+      {
+        "index": 48,
+        "topic": "own exact source rightPad",
+        "pass": true
+      },
+      {
+        "index": 49,
+        "topic": "own full extents rightPad",
+        "pass": true
+      },
+      {
+        "index": 50,
+        "topic": "own declaration/header identities rightPad",
+        "pass": true
+      },
+      {
+        "index": 51,
+        "topic": "whole own declaration rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 52,
+        "topic": "complete own header rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 53,
+        "topic": "own exact source rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 54,
+        "topic": "own full extents rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 55,
+        "topic": "own declaration/header identities rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 56,
+        "topic": "whole own declaration rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 57,
+        "topic": "complete own header rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 58,
+        "topic": "own exact source rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 59,
+        "topic": "own full extents rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 60,
+        "topic": "own declaration/header identities rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 61,
+        "topic": "whole own declaration padded_central_coefficients",
+        "pass": true
+      },
+      {
+        "index": 62,
+        "topic": "complete own header padded_central_coefficients",
+        "pass": true
+      },
+      {
+        "index": 63,
+        "topic": "own exact source padded_central_coefficients",
+        "pass": true
+      },
+      {
+        "index": 64,
+        "topic": "own full extents padded_central_coefficients",
+        "pass": true
+      },
+      {
+        "index": 65,
+        "topic": "own declaration/header identities padded_central_coefficients",
+        "pass": true
+      },
+      {
+        "index": 66,
+        "topic": "whole own declaration padded_central_value",
+        "pass": true
+      },
+      {
+        "index": 67,
+        "topic": "complete own header padded_central_value",
+        "pass": true
+      },
+      {
+        "index": 68,
+        "topic": "own exact source padded_central_value",
+        "pass": true
+      },
+      {
+        "index": 69,
+        "topic": "own full extents padded_central_value",
+        "pass": true
+      },
+      {
+        "index": 70,
+        "topic": "own declaration/header identities padded_central_value",
+        "pass": true
+      },
+      {
+        "index": 71,
+        "topic": "whole own declaration padded_central_width",
+        "pass": true
+      },
+      {
+        "index": 72,
+        "topic": "complete own header padded_central_width",
+        "pass": true
+      },
+      {
+        "index": 73,
+        "topic": "own exact source padded_central_width",
+        "pass": true
+      },
+      {
+        "index": 74,
+        "topic": "own full extents padded_central_width",
+        "pass": true
+      },
+      {
+        "index": 75,
+        "topic": "own declaration/header identities padded_central_width",
+        "pass": true
+      },
+      {
+        "index": 76,
+        "topic": "whole own declaration centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 77,
+        "topic": "complete own header centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 78,
+        "topic": "own exact source centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 79,
+        "topic": "own full extents centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 80,
+        "topic": "own declaration/header identities centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 81,
+        "topic": "whole own declaration rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 82,
+        "topic": "complete own header rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 83,
+        "topic": "own exact source rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 84,
+        "topic": "own full extents rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 85,
+        "topic": "own declaration/header identities rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 86,
+        "topic": "whole own declaration returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 87,
+        "topic": "complete own header returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 88,
+        "topic": "own exact source returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 89,
+        "topic": "own full extents returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 90,
+        "topic": "own declaration/header identities returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 91,
+        "topic": "public source header rightPad",
+        "pass": true
+      },
+      {
+        "index": 92,
+        "topic": "full quantified imported type rightPad",
+        "pass": true
+      },
+      {
+        "index": 93,
+        "topic": "whole example byte slice rightPad",
+        "pass": true
+      },
+      {
+        "index": 94,
+        "topic": "whole example exact identity rightPad",
+        "pass": true
+      },
+      {
+        "index": 95,
+        "topic": "source declaration extents rightPad",
+        "pass": true
+      },
+      {
+        "index": 96,
+        "topic": "driver byte extents rightPad",
+        "pass": true
+      },
+      {
+        "index": 97,
+        "topic": "example applies own public name rightPad",
+        "pass": true
+      },
+      {
+        "index": 98,
+        "topic": "public source header rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 99,
+        "topic": "full quantified imported type rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 100,
+        "topic": "whole example byte slice rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 101,
+        "topic": "whole example exact identity rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 102,
+        "topic": "source declaration extents rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 103,
+        "topic": "driver byte extents rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 104,
+        "topic": "example applies own public name rightPad_word",
+        "pass": true
+      },
+      {
+        "index": 105,
+        "topic": "public source header rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 106,
+        "topic": "full quantified imported type rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 107,
+        "topic": "whole example byte slice rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 108,
+        "topic": "whole example exact identity rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 109,
+        "topic": "source declaration extents rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 110,
+        "topic": "driver byte extents rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 111,
+        "topic": "example applies own public name rightPadEdge",
+        "pass": true
+      },
+      {
+        "index": 112,
+        "topic": "public source header centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 113,
+        "topic": "full quantified imported type centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 114,
+        "topic": "whole example byte slice centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 115,
+        "topic": "whole example exact identity centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 116,
+        "topic": "source declaration extents centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 117,
+        "topic": "driver byte extents centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 118,
+        "topic": "example applies own public name centralDefect_rightPad",
+        "pass": true
+      },
+      {
+        "index": 119,
+        "topic": "public source header rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 120,
+        "topic": "full quantified imported type rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 121,
+        "topic": "whole example byte slice rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 122,
+        "topic": "whole example exact identity rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 123,
+        "topic": "source declaration extents rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 124,
+        "topic": "driver byte extents rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 125,
+        "topic": "example applies own public name rightPad_normalized_defect",
+        "pass": true
+      },
+      {
+        "index": 126,
+        "topic": "public source header returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 127,
+        "topic": "full quantified imported type returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 128,
+        "topic": "whole example byte slice returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 129,
+        "topic": "whole example exact identity returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 130,
+        "topic": "source declaration extents returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 131,
+        "topic": "driver byte extents returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 132,
+        "topic": "example applies own public name returned_nine_padding_nonunique",
+        "pass": true
+      },
+      {
+        "index": 133,
+        "topic": "all source/driver audits exact",
+        "pass": true
+      },
+      {
+        "index": 134,
+        "topic": "all six types and audits present",
+        "pass": true
+      },
+      {
+        "index": 135,
+        "topic": "whole defining source P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 136,
+        "topic": "whole defining source P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 137,
+        "topic": "whole defining source P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 138,
+        "topic": "whole defining source P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 139,
+        "topic": "whole defining source P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 140,
+        "topic": "whole defining source P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 141,
+        "topic": "whole defining source P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 142,
+        "topic": "defining owner DecimalDigits.value",
+        "pass": true
+      },
+      {
+        "index": 143,
+        "topic": "complete declaration literal DecimalDigits.value",
+        "pass": true
+      },
+      {
+        "index": 144,
+        "topic": "complete header literal DecimalDigits.value",
+        "pass": true
+      },
+      {
+        "index": 145,
+        "topic": "complete extents DecimalDigits.value",
+        "pass": true
+      },
+      {
+        "index": 146,
+        "topic": "complete declaration hashes DecimalDigits.value",
+        "pass": true
+      },
+      {
+        "index": 147,
+        "topic": "contract exact current owner DecimalDigits.value",
+        "pass": true
+      },
+      {
+        "index": 148,
+        "topic": "defining owner DecimalDigits.value_shift",
+        "pass": true
+      },
+      {
+        "index": 149,
+        "topic": "complete declaration literal DecimalDigits.value_shift",
+        "pass": true
+      },
+      {
+        "index": 150,
+        "topic": "complete header literal DecimalDigits.value_shift",
+        "pass": true
+      },
+      {
+        "index": 151,
+        "topic": "complete extents DecimalDigits.value_shift",
+        "pass": true
+      },
+      {
+        "index": 152,
+        "topic": "complete declaration hashes DecimalDigits.value_shift",
+        "pass": true
+      },
+      {
+        "index": 153,
+        "topic": "contract exact current owner DecimalDigits.value_shift",
+        "pass": true
+      },
+      {
+        "index": 154,
+        "topic": "defining owner Agent107.FoldedTransducer.State",
+        "pass": true
+      },
+      {
+        "index": 155,
+        "topic": "complete declaration literal Agent107.FoldedTransducer.State",
+        "pass": true
+      },
+      {
+        "index": 156,
+        "topic": "complete header literal Agent107.FoldedTransducer.State",
+        "pass": true
+      },
+      {
+        "index": 157,
+        "topic": "complete extents Agent107.FoldedTransducer.State",
+        "pass": true
+      },
+      {
+        "index": 158,
+        "topic": "complete declaration hashes Agent107.FoldedTransducer.State",
+        "pass": true
+      },
+      {
+        "index": 159,
+        "topic": "contract exact current owner Agent107.FoldedTransducer.State",
+        "pass": true
+      },
+      {
+        "index": 160,
+        "topic": "defining owner Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "index": 161,
+        "topic": "complete declaration literal Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "index": 162,
+        "topic": "complete header literal Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "index": 163,
+        "topic": "complete extents Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "index": 164,
+        "topic": "complete declaration hashes Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "index": 165,
+        "topic": "contract exact current owner Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "index": 166,
+        "topic": "defining owner Agent107.FoldedTransducer.initial",
+        "pass": true
+      },
+      {
+        "index": 167,
+        "topic": "complete declaration literal Agent107.FoldedTransducer.initial",
+        "pass": true
+      },
+      {
+        "index": 168,
+        "topic": "complete header literal Agent107.FoldedTransducer.initial",
+        "pass": true
+      },
+      {
+        "index": 169,
+        "topic": "complete extents Agent107.FoldedTransducer.initial",
+        "pass": true
+      },
+      {
+        "index": 170,
+        "topic": "complete declaration hashes Agent107.FoldedTransducer.initial",
+        "pass": true
+      },
+      {
+        "index": 171,
+        "topic": "contract exact current owner Agent107.FoldedTransducer.initial",
+        "pass": true
+      },
+      {
+        "index": 172,
+        "topic": "defining owner Agent107.FoldedTransducer.Transition",
+        "pass": true
+      },
+      {
+        "index": 173,
+        "topic": "complete declaration literal Agent107.FoldedTransducer.Transition",
+        "pass": true
+      },
+      {
+        "index": 174,
+        "topic": "complete header literal Agent107.FoldedTransducer.Transition",
+        "pass": true
+      },
+      {
+        "index": 175,
+        "topic": "complete extents Agent107.FoldedTransducer.Transition",
+        "pass": true
+      },
+      {
+        "index": 176,
+        "topic": "complete declaration hashes Agent107.FoldedTransducer.Transition",
+        "pass": true
+      },
+      {
+        "index": 177,
+        "topic": "contract exact current owner Agent107.FoldedTransducer.Transition",
+        "pass": true
+      },
+      {
+        "index": 178,
+        "topic": "defining owner Agent107.FoldedTransducer.Terminal",
+        "pass": true
+      },
+      {
+        "index": 179,
+        "topic": "complete declaration literal Agent107.FoldedTransducer.Terminal",
+        "pass": true
+      },
+      {
+        "index": 180,
+        "topic": "complete header literal Agent107.FoldedTransducer.Terminal",
+        "pass": true
+      },
+      {
+        "index": 181,
+        "topic": "complete extents Agent107.FoldedTransducer.Terminal",
+        "pass": true
+      },
+      {
+        "index": 182,
+        "topic": "complete declaration hashes Agent107.FoldedTransducer.Terminal",
+        "pass": true
+      },
+      {
+        "index": 183,
+        "topic": "contract exact current owner Agent107.FoldedTransducer.Terminal",
+        "pass": true
+      },
+      {
+        "index": 184,
+        "topic": "defining owner Agent107.FoldedTransducer.terminalExtra",
+        "pass": true
+      },
+      {
+        "index": 185,
+        "topic": "complete declaration literal Agent107.FoldedTransducer.terminalExtra",
+        "pass": true
+      },
+      {
+        "index": 186,
+        "topic": "complete header literal Agent107.FoldedTransducer.terminalExtra",
+        "pass": true
+      },
+      {
+        "index": 187,
+        "topic": "complete extents Agent107.FoldedTransducer.terminalExtra",
+        "pass": true
+      },
+      {
+        "index": 188,
+        "topic": "complete declaration hashes Agent107.FoldedTransducer.terminalExtra",
+        "pass": true
+      },
+      {
+        "index": 189,
+        "topic": "contract exact current owner Agent107.FoldedTransducer.terminalExtra",
+        "pass": true
+      },
+      {
+        "index": 190,
+        "topic": "defining owner Agent107.FoldedTransducer.terminalCenter",
+        "pass": true
+      },
+      {
+        "index": 191,
+        "topic": "complete declaration literal Agent107.FoldedTransducer.terminalCenter",
+        "pass": true
+      },
+      {
+        "index": 192,
+        "topic": "complete header literal Agent107.FoldedTransducer.terminalCenter",
+        "pass": true
+      },
+      {
+        "index": 193,
+        "topic": "complete extents Agent107.FoldedTransducer.terminalCenter",
+        "pass": true
+      },
+      {
+        "index": 194,
+        "topic": "complete declaration hashes Agent107.FoldedTransducer.terminalCenter",
+        "pass": true
+      },
+      {
+        "index": 195,
+        "topic": "contract exact current owner Agent107.FoldedTransducer.terminalCenter",
+        "pass": true
+      },
+      {
+        "index": 196,
+        "topic": "defining owner Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+        "pass": true
+      },
+      {
+        "index": 197,
+        "topic": "complete declaration literal Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+        "pass": true
+      },
+      {
+        "index": 198,
+        "topic": "complete header literal Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+        "pass": true
+      },
+      {
+        "index": 199,
+        "topic": "complete extents Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+        "pass": true
+      },
+      {
+        "index": 200,
+        "topic": "complete declaration hashes Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+        "pass": true
+      },
+      {
+        "index": 201,
+        "topic": "contract exact current owner Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+        "pass": true
+      },
+      {
+        "index": 202,
+        "topic": "defining owner Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "index": 203,
+        "topic": "complete declaration literal Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "index": 204,
+        "topic": "complete header literal Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "index": 205,
+        "topic": "complete extents Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "index": 206,
+        "topic": "complete declaration hashes Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "index": 207,
+        "topic": "contract exact current owner Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "index": 208,
+        "topic": "defining owner P196.OriginalArithmeticGuard.V",
+        "pass": true
+      },
+      {
+        "index": 209,
+        "topic": "complete declaration literal P196.OriginalArithmeticGuard.V",
+        "pass": true
+      },
+      {
+        "index": 210,
+        "topic": "complete header literal P196.OriginalArithmeticGuard.V",
+        "pass": true
+      },
+      {
+        "index": 211,
+        "topic": "complete extents P196.OriginalArithmeticGuard.V",
+        "pass": true
+      },
+      {
+        "index": 212,
+        "topic": "complete declaration hashes P196.OriginalArithmeticGuard.V",
+        "pass": true
+      },
+      {
+        "index": 213,
+        "topic": "contract exact current owner P196.OriginalArithmeticGuard.V",
+        "pass": true
+      },
+      {
+        "index": 214,
+        "topic": "defining owner P196.OriginalForwardImage.PairPath",
+        "pass": true
+      },
+      {
+        "index": 215,
+        "topic": "complete declaration literal P196.OriginalForwardImage.PairPath",
+        "pass": true
+      },
+      {
+        "index": 216,
+        "topic": "complete header literal P196.OriginalForwardImage.PairPath",
+        "pass": true
+      },
+      {
+        "index": 217,
+        "topic": "complete extents P196.OriginalForwardImage.PairPath",
+        "pass": true
+      },
+      {
+        "index": 218,
+        "topic": "complete declaration hashes P196.OriginalForwardImage.PairPath",
+        "pass": true
+      },
+      {
+        "index": 219,
+        "topic": "contract exact current owner P196.OriginalForwardImage.PairPath",
+        "pass": true
+      },
+      {
+        "index": 220,
+        "topic": "defining owner P196.OriginalMotifCertificate.Frame",
+        "pass": true
+      },
+      {
+        "index": 221,
+        "topic": "complete declaration literal P196.OriginalMotifCertificate.Frame",
+        "pass": true
+      },
+      {
+        "index": 222,
+        "topic": "complete header literal P196.OriginalMotifCertificate.Frame",
+        "pass": true
+      },
+      {
+        "index": 223,
+        "topic": "complete extents P196.OriginalMotifCertificate.Frame",
+        "pass": true
+      },
+      {
+        "index": 224,
+        "topic": "complete declaration hashes P196.OriginalMotifCertificate.Frame",
+        "pass": true
+      },
+      {
+        "index": 225,
+        "topic": "contract exact current owner P196.OriginalMotifCertificate.Frame",
+        "pass": true
+      },
+      {
+        "index": 226,
+        "topic": "defining owner P196.OriginalMotifCertificate.motifPower",
+        "pass": true
+      },
+      {
+        "index": 227,
+        "topic": "complete declaration literal P196.OriginalMotifCertificate.motifPower",
+        "pass": true
+      },
+      {
+        "index": 228,
+        "topic": "complete header literal P196.OriginalMotifCertificate.motifPower",
+        "pass": true
+      },
+      {
+        "index": 229,
+        "topic": "complete extents P196.OriginalMotifCertificate.motifPower",
+        "pass": true
+      },
+      {
+        "index": 230,
+        "topic": "complete declaration hashes P196.OriginalMotifCertificate.motifPower",
+        "pass": true
+      },
+      {
+        "index": 231,
+        "topic": "contract exact current owner P196.OriginalMotifCertificate.motifPower",
+        "pass": true
+      },
+      {
+        "index": 232,
+        "topic": "defining owner P196.OriginalMotifCertificate.Frame.word",
+        "pass": true
+      },
+      {
+        "index": 233,
+        "topic": "complete declaration literal P196.OriginalMotifCertificate.Frame.word",
+        "pass": true
+      },
+      {
+        "index": 234,
+        "topic": "complete header literal P196.OriginalMotifCertificate.Frame.word",
+        "pass": true
+      },
+      {
+        "index": 235,
+        "topic": "complete extents P196.OriginalMotifCertificate.Frame.word",
+        "pass": true
+      },
+      {
+        "index": 236,
+        "topic": "complete declaration hashes P196.OriginalMotifCertificate.Frame.word",
+        "pass": true
+      },
+      {
+        "index": 237,
+        "topic": "contract exact current owner P196.OriginalMotifCertificate.Frame.word",
+        "pass": true
+      },
+      {
+        "index": 238,
+        "topic": "defining owner P196.OriginalMotifCertificate.MotifEdge",
+        "pass": true
+      },
+      {
+        "index": 239,
+        "topic": "complete declaration literal P196.OriginalMotifCertificate.MotifEdge",
+        "pass": true
+      },
+      {
+        "index": 240,
+        "topic": "complete header literal P196.OriginalMotifCertificate.MotifEdge",
+        "pass": true
+      },
+      {
+        "index": 241,
+        "topic": "complete extents P196.OriginalMotifCertificate.MotifEdge",
+        "pass": true
+      },
+      {
+        "index": 242,
+        "topic": "complete declaration hashes P196.OriginalMotifCertificate.MotifEdge",
+        "pass": true
+      },
+      {
+        "index": 243,
+        "topic": "contract exact current owner P196.OriginalMotifCertificate.MotifEdge",
+        "pass": true
+      },
+      {
+        "index": 244,
+        "topic": "defining owner P196.OriginalMotifGeometricValue.coefficientValue",
+        "pass": true
+      },
+      {
+        "index": 245,
+        "topic": "complete declaration literal P196.OriginalMotifGeometricValue.coefficientValue",
+        "pass": true
+      },
+      {
+        "index": 246,
+        "topic": "complete header literal P196.OriginalMotifGeometricValue.coefficientValue",
+        "pass": true
+      },
+      {
+        "index": 247,
+        "topic": "complete extents P196.OriginalMotifGeometricValue.coefficientValue",
+        "pass": true
+      },
+      {
+        "index": 248,
+        "topic": "complete declaration hashes P196.OriginalMotifGeometricValue.coefficientValue",
+        "pass": true
+      },
+      {
+        "index": 249,
+        "topic": "contract exact current owner P196.OriginalMotifGeometricValue.coefficientValue",
+        "pass": true
+      },
+      {
+        "index": 250,
+        "topic": "defining owner P196.OriginalMotifGeometricValue.centralDefect",
+        "pass": true
+      },
+      {
+        "index": 251,
+        "topic": "complete declaration literal P196.OriginalMotifGeometricValue.centralDefect",
+        "pass": true
+      },
+      {
+        "index": 252,
+        "topic": "complete header literal P196.OriginalMotifGeometricValue.centralDefect",
+        "pass": true
+      },
+      {
+        "index": 253,
+        "topic": "complete extents P196.OriginalMotifGeometricValue.centralDefect",
+        "pass": true
+      },
+      {
+        "index": 254,
+        "topic": "complete declaration hashes P196.OriginalMotifGeometricValue.centralDefect",
+        "pass": true
+      },
+      {
+        "index": 255,
+        "topic": "contract exact current owner P196.OriginalMotifGeometricValue.centralDefect",
+        "pass": true
+      },
+      {
+        "index": 256,
+        "topic": "whole defining source Init.Prelude",
+        "pass": true
+      },
+      {
+        "index": 257,
+        "topic": "whole defining source Init.Data.Int.Basic",
+        "pass": true
+      },
+      {
+        "index": 258,
+        "topic": "whole defining source Init.Data.Int.Lemmas",
+        "pass": true
+      },
+      {
+        "index": 259,
+        "topic": "whole defining source Init.Data.Int.Pow",
+        "pass": true
+      },
+      {
+        "index": 260,
+        "topic": "whole defining source Init.Data.List.Basic",
+        "pass": true
+      },
+      {
+        "index": 261,
+        "topic": "whole defining source Init.Data.List.Lemmas",
+        "pass": true
+      },
+      {
+        "index": 262,
+        "topic": "whole defining source Init.Data.Nat.Basic",
+        "pass": true
+      },
+      {
+        "index": 263,
+        "topic": "whole defining source Init.Core",
+        "pass": true
+      },
+      {
+        "index": 264,
+        "topic": "defining owner Eq.symm",
+        "pass": true
+      },
+      {
+        "index": 265,
+        "topic": "complete declaration literal Eq.symm",
+        "pass": true
+      },
+      {
+        "index": 266,
+        "topic": "complete header literal Eq.symm",
+        "pass": true
+      },
+      {
+        "index": 267,
+        "topic": "complete extents Eq.symm",
+        "pass": true
+      },
+      {
+        "index": 268,
+        "topic": "complete declaration hashes Eq.symm",
+        "pass": true
+      },
+      {
+        "index": 269,
+        "topic": "exact SDK release Eq.symm",
+        "pass": false
+      },
+      {
+        "index": 270,
+        "topic": "defining owner Int",
+        "pass": true
+      },
+      {
+        "index": 271,
+        "topic": "complete declaration literal Int",
+        "pass": true
+      },
+      {
+        "index": 272,
+        "topic": "complete header literal Int",
+        "pass": true
+      },
+      {
+        "index": 273,
+        "topic": "complete extents Int",
+        "pass": true
+      },
+      {
+        "index": 274,
+        "topic": "complete declaration hashes Int",
+        "pass": true
+      },
+      {
+        "index": 275,
+        "topic": "exact SDK release Int",
+        "pass": true
+      },
+      {
+        "index": 276,
+        "topic": "defining owner Int.add_assoc",
+        "pass": true
+      },
+      {
+        "index": 277,
+        "topic": "complete declaration literal Int.add_assoc",
+        "pass": true
+      },
+      {
+        "index": 278,
+        "topic": "complete header literal Int.add_assoc",
+        "pass": true
+      },
+      {
+        "index": 279,
+        "topic": "complete extents Int.add_assoc",
+        "pass": true
+      },
+      {
+        "index": 280,
+        "topic": "complete declaration hashes Int.add_assoc",
+        "pass": true
+      },
+      {
+        "index": 281,
+        "topic": "exact SDK release Int.add_assoc",
+        "pass": true
+      },
+      {
+        "index": 282,
+        "topic": "defining owner Int.add_mul",
+        "pass": true
+      },
+      {
+        "index": 283,
+        "topic": "complete declaration literal Int.add_mul",
+        "pass": true
+      },
+      {
+        "index": 284,
+        "topic": "complete header literal Int.add_mul",
+        "pass": true
+      },
+      {
+        "index": 285,
+        "topic": "complete extents Int.add_mul",
+        "pass": true
+      },
+      {
+        "index": 286,
+        "topic": "complete declaration hashes Int.add_mul",
+        "pass": true
+      },
+      {
+        "index": 287,
+        "topic": "exact SDK release Int.add_mul",
+        "pass": true
+      },
+      {
+        "index": 288,
+        "topic": "defining owner Int.mul_add",
+        "pass": true
+      },
+      {
+        "index": 289,
+        "topic": "complete declaration literal Int.mul_add",
+        "pass": true
+      },
+      {
+        "index": 290,
+        "topic": "complete header literal Int.mul_add",
+        "pass": true
+      },
+      {
+        "index": 291,
+        "topic": "complete extents Int.mul_add",
+        "pass": true
+      },
+      {
+        "index": 292,
+        "topic": "complete declaration hashes Int.mul_add",
+        "pass": true
+      },
+      {
+        "index": 293,
+        "topic": "exact SDK release Int.mul_add",
+        "pass": true
+      },
+      {
+        "index": 294,
+        "topic": "defining owner Int.mul_assoc",
+        "pass": true
+      },
+      {
+        "index": 295,
+        "topic": "complete declaration literal Int.mul_assoc",
+        "pass": true
+      },
+      {
+        "index": 296,
+        "topic": "complete header literal Int.mul_assoc",
+        "pass": true
+      },
+      {
+        "index": 297,
+        "topic": "complete extents Int.mul_assoc",
+        "pass": true
+      },
+      {
+        "index": 298,
+        "topic": "complete declaration hashes Int.mul_assoc",
+        "pass": true
+      },
+      {
+        "index": 299,
+        "topic": "exact SDK release Int.mul_assoc",
+        "pass": true
+      },
+      {
+        "index": 300,
+        "topic": "defining owner Int.mul_comm",
+        "pass": true
+      },
+      {
+        "index": 301,
+        "topic": "complete declaration literal Int.mul_comm",
+        "pass": true
+      },
+      {
+        "index": 302,
+        "topic": "complete header literal Int.mul_comm",
+        "pass": true
+      },
+      {
+        "index": 303,
+        "topic": "complete extents Int.mul_comm",
+        "pass": true
+      },
+      {
+        "index": 304,
+        "topic": "complete declaration hashes Int.mul_comm",
+        "pass": true
+      },
+      {
+        "index": 305,
+        "topic": "exact SDK release Int.mul_comm",
+        "pass": true
+      },
+      {
+        "index": 306,
+        "topic": "defining owner Int.mul_left_comm",
+        "pass": true
+      },
+      {
+        "index": 307,
+        "topic": "complete declaration literal Int.mul_left_comm",
+        "pass": true
+      },
+      {
+        "index": 308,
+        "topic": "complete header literal Int.mul_left_comm",
+        "pass": true
+      },
+      {
+        "index": 309,
+        "topic": "complete extents Int.mul_left_comm",
+        "pass": true
+      },
+      {
+        "index": 310,
+        "topic": "complete declaration hashes Int.mul_left_comm",
+        "pass": true
+      },
+      {
+        "index": 311,
+        "topic": "exact SDK release Int.mul_left_comm",
+        "pass": true
+      },
+      {
+        "index": 312,
+        "topic": "defining owner Int.mul_one",
+        "pass": true
+      },
+      {
+        "index": 313,
+        "topic": "complete declaration literal Int.mul_one",
+        "pass": true
+      },
+      {
+        "index": 314,
+        "topic": "complete header literal Int.mul_one",
+        "pass": true
+      },
+      {
+        "index": 315,
+        "topic": "complete extents Int.mul_one",
+        "pass": true
+      },
+      {
+        "index": 316,
+        "topic": "complete declaration hashes Int.mul_one",
+        "pass": true
+      },
+      {
+        "index": 317,
+        "topic": "exact SDK release Int.mul_one",
+        "pass": true
+      },
+      {
+        "index": 318,
+        "topic": "defining owner Int.mul_sub",
+        "pass": true
+      },
+      {
+        "index": 319,
+        "topic": "complete declaration literal Int.mul_sub",
+        "pass": true
+      },
+      {
+        "index": 320,
+        "topic": "complete header literal Int.mul_sub",
+        "pass": true
+      },
+      {
+        "index": 321,
+        "topic": "complete extents Int.mul_sub",
+        "pass": true
+      },
+      {
+        "index": 322,
+        "topic": "complete declaration hashes Int.mul_sub",
+        "pass": true
+      },
+      {
+        "index": 323,
+        "topic": "exact SDK release Int.mul_sub",
+        "pass": true
+      },
+      {
+        "index": 324,
+        "topic": "defining owner Int.ofNat_add",
+        "pass": true
+      },
+      {
+        "index": 325,
+        "topic": "complete declaration literal Int.ofNat_add",
+        "pass": true
+      },
+      {
+        "index": 326,
+        "topic": "complete header literal Int.ofNat_add",
+        "pass": true
+      },
+      {
+        "index": 327,
+        "topic": "complete extents Int.ofNat_add",
+        "pass": true
+      },
+      {
+        "index": 328,
+        "topic": "complete declaration hashes Int.ofNat_add",
+        "pass": true
+      },
+      {
+        "index": 329,
+        "topic": "exact SDK release Int.ofNat_add",
+        "pass": true
+      },
+      {
+        "index": 330,
+        "topic": "defining owner Int.ofNat_mul",
+        "pass": true
+      },
+      {
+        "index": 331,
+        "topic": "complete declaration literal Int.ofNat_mul",
+        "pass": true
+      },
+      {
+        "index": 332,
+        "topic": "complete header literal Int.ofNat_mul",
+        "pass": true
+      },
+      {
+        "index": 333,
+        "topic": "complete extents Int.ofNat_mul",
+        "pass": true
+      },
+      {
+        "index": 334,
+        "topic": "complete declaration hashes Int.ofNat_mul",
+        "pass": true
+      },
+      {
+        "index": 335,
+        "topic": "exact SDK release Int.ofNat_mul",
+        "pass": true
+      },
+      {
+        "index": 336,
+        "topic": "defining owner Int.one_mul",
+        "pass": true
+      },
+      {
+        "index": 337,
+        "topic": "complete declaration literal Int.one_mul",
+        "pass": true
+      },
+      {
+        "index": 338,
+        "topic": "complete header literal Int.one_mul",
+        "pass": true
+      },
+      {
+        "index": 339,
+        "topic": "complete extents Int.one_mul",
+        "pass": true
+      },
+      {
+        "index": 340,
+        "topic": "complete declaration hashes Int.one_mul",
+        "pass": true
+      },
+      {
+        "index": 341,
+        "topic": "exact SDK release Int.one_mul",
+        "pass": true
+      },
+      {
+        "index": 342,
+        "topic": "defining owner Int.pow_succ",
+        "pass": true
+      },
+      {
+        "index": 343,
+        "topic": "complete declaration literal Int.pow_succ",
+        "pass": true
+      },
+      {
+        "index": 344,
+        "topic": "complete header literal Int.pow_succ",
+        "pass": true
+      },
+      {
+        "index": 345,
+        "topic": "complete extents Int.pow_succ",
+        "pass": true
+      },
+      {
+        "index": 346,
+        "topic": "complete declaration hashes Int.pow_succ",
+        "pass": true
+      },
+      {
+        "index": 347,
+        "topic": "exact SDK release Int.pow_succ",
+        "pass": true
+      },
+      {
+        "index": 348,
+        "topic": "defining owner Int.pow_zero",
+        "pass": true
+      },
+      {
+        "index": 349,
+        "topic": "complete declaration literal Int.pow_zero",
+        "pass": true
+      },
+      {
+        "index": 350,
+        "topic": "complete header literal Int.pow_zero",
+        "pass": true
+      },
+      {
+        "index": 351,
+        "topic": "complete extents Int.pow_zero",
+        "pass": true
+      },
+      {
+        "index": 352,
+        "topic": "complete declaration hashes Int.pow_zero",
+        "pass": true
+      },
+      {
+        "index": 353,
+        "topic": "exact SDK release Int.pow_zero",
+        "pass": true
+      },
+      {
+        "index": 354,
+        "topic": "defining owner Int.sub_mul",
+        "pass": true
+      },
+      {
+        "index": 355,
+        "topic": "complete declaration literal Int.sub_mul",
+        "pass": true
+      },
+      {
+        "index": 356,
+        "topic": "complete header literal Int.sub_mul",
+        "pass": true
+      },
+      {
+        "index": 357,
+        "topic": "complete extents Int.sub_mul",
+        "pass": true
+      },
+      {
+        "index": 358,
+        "topic": "complete declaration hashes Int.sub_mul",
+        "pass": true
+      },
+      {
+        "index": 359,
+        "topic": "exact SDK release Int.sub_mul",
+        "pass": true
+      },
+      {
+        "index": 360,
+        "topic": "defining owner Int.zero_add",
+        "pass": true
+      },
+      {
+        "index": 361,
+        "topic": "complete declaration literal Int.zero_add",
+        "pass": true
+      },
+      {
+        "index": 362,
+        "topic": "complete header literal Int.zero_add",
+        "pass": true
+      },
+      {
+        "index": 363,
+        "topic": "complete extents Int.zero_add",
+        "pass": true
+      },
+      {
+        "index": 364,
+        "topic": "complete declaration hashes Int.zero_add",
+        "pass": true
+      },
+      {
+        "index": 365,
+        "topic": "exact SDK release Int.zero_add",
+        "pass": true
+      },
+      {
+        "index": 366,
+        "topic": "defining owner List.append_assoc",
+        "pass": true
+      },
+      {
+        "index": 367,
+        "topic": "complete declaration literal List.append_assoc",
+        "pass": true
+      },
+      {
+        "index": 368,
+        "topic": "complete header literal List.append_assoc",
+        "pass": true
+      },
+      {
+        "index": 369,
+        "topic": "complete extents List.append_assoc",
+        "pass": true
+      },
+      {
+        "index": 370,
+        "topic": "complete declaration hashes List.append_assoc",
+        "pass": true
+      },
+      {
+        "index": 371,
+        "topic": "exact SDK release List.append_assoc",
+        "pass": true
+      },
+      {
+        "index": 372,
+        "topic": "defining owner List.append_nil",
+        "pass": true
+      },
+      {
+        "index": 373,
+        "topic": "complete declaration literal List.append_nil",
+        "pass": true
+      },
+      {
+        "index": 374,
+        "topic": "complete header literal List.append_nil",
+        "pass": true
+      },
+      {
+        "index": 375,
+        "topic": "complete extents List.append_nil",
+        "pass": true
+      },
+      {
+        "index": 376,
+        "topic": "complete declaration hashes List.append_nil",
+        "pass": true
+      },
+      {
+        "index": 377,
+        "topic": "exact SDK release List.append_nil",
+        "pass": true
+      },
+      {
+        "index": 378,
+        "topic": "defining owner List.cons_append",
+        "pass": true
+      },
+      {
+        "index": 379,
+        "topic": "complete declaration literal List.cons_append",
+        "pass": true
+      },
+      {
+        "index": 380,
+        "topic": "complete header literal List.cons_append",
+        "pass": true
+      },
+      {
+        "index": 381,
+        "topic": "complete extents List.cons_append",
+        "pass": true
+      },
+      {
+        "index": 382,
+        "topic": "complete declaration hashes List.cons_append",
+        "pass": true
+      },
+      {
+        "index": 383,
+        "topic": "exact SDK release List.cons_append",
+        "pass": true
+      },
+      {
+        "index": 384,
+        "topic": "defining owner List.getD_cons_succ",
+        "pass": true
+      },
+      {
+        "index": 385,
+        "topic": "complete declaration literal List.getD_cons_succ",
+        "pass": true
+      },
+      {
+        "index": 386,
+        "topic": "complete header literal List.getD_cons_succ",
+        "pass": true
+      },
+      {
+        "index": 387,
+        "topic": "complete extents List.getD_cons_succ",
+        "pass": true
+      },
+      {
+        "index": 388,
+        "topic": "complete declaration hashes List.getD_cons_succ",
+        "pass": true
+      },
+      {
+        "index": 389,
+        "topic": "exact SDK release List.getD_cons_succ",
+        "pass": true
+      },
+      {
+        "index": 390,
+        "topic": "defining owner List.getD_cons_zero",
+        "pass": true
+      },
+      {
+        "index": 391,
+        "topic": "complete declaration literal List.getD_cons_zero",
+        "pass": true
+      },
+      {
+        "index": 392,
+        "topic": "complete header literal List.getD_cons_zero",
+        "pass": true
+      },
+      {
+        "index": 393,
+        "topic": "complete extents List.getD_cons_zero",
+        "pass": true
+      },
+      {
+        "index": 394,
+        "topic": "complete declaration hashes List.getD_cons_zero",
+        "pass": true
+      },
+      {
+        "index": 395,
+        "topic": "exact SDK release List.getD_cons_zero",
+        "pass": true
+      },
+      {
+        "index": 396,
+        "topic": "defining owner List.length_append",
+        "pass": true
+      },
+      {
+        "index": 397,
+        "topic": "complete declaration literal List.length_append",
+        "pass": true
+      },
+      {
+        "index": 398,
+        "topic": "complete header literal List.length_append",
+        "pass": true
+      },
+      {
+        "index": 399,
+        "topic": "complete extents List.length_append",
+        "pass": true
+      },
+      {
+        "index": 400,
+        "topic": "complete declaration hashes List.length_append",
+        "pass": true
+      },
+      {
+        "index": 401,
+        "topic": "exact SDK release List.length_append",
+        "pass": true
+      },
+      {
+        "index": 402,
+        "topic": "defining owner List.length_cons",
+        "pass": true
+      },
+      {
+        "index": 403,
+        "topic": "complete declaration literal List.length_cons",
+        "pass": true
+      },
+      {
+        "index": 404,
+        "topic": "complete header literal List.length_cons",
+        "pass": true
+      },
+      {
+        "index": 405,
+        "topic": "complete extents List.length_cons",
+        "pass": true
+      },
+      {
+        "index": 406,
+        "topic": "complete declaration hashes List.length_cons",
+        "pass": true
+      },
+      {
+        "index": 407,
+        "topic": "exact SDK release List.length_cons",
+        "pass": true
+      },
+      {
+        "index": 408,
+        "topic": "defining owner List.length_nil",
+        "pass": true
+      },
+      {
+        "index": 409,
+        "topic": "complete declaration literal List.length_nil",
+        "pass": true
+      },
+      {
+        "index": 410,
+        "topic": "complete header literal List.length_nil",
+        "pass": true
+      },
+      {
+        "index": 411,
+        "topic": "complete extents List.length_nil",
+        "pass": true
+      },
+      {
+        "index": 412,
+        "topic": "complete declaration hashes List.length_nil",
+        "pass": true
+      },
+      {
+        "index": 413,
+        "topic": "exact SDK release List.length_nil",
+        "pass": true
+      },
+      {
+        "index": 414,
+        "topic": "defining owner List.length_reverse",
+        "pass": true
+      },
+      {
+        "index": 415,
+        "topic": "complete declaration literal List.length_reverse",
+        "pass": true
+      },
+      {
+        "index": 416,
+        "topic": "complete header literal List.length_reverse",
+        "pass": true
+      },
+      {
+        "index": 417,
+        "topic": "complete extents List.length_reverse",
+        "pass": true
+      },
+      {
+        "index": 418,
+        "topic": "complete declaration hashes List.length_reverse",
+        "pass": true
+      },
+      {
+        "index": 419,
+        "topic": "exact SDK release List.length_reverse",
+        "pass": true
+      },
+      {
+        "index": 420,
+        "topic": "defining owner List.nil_append",
+        "pass": true
+      },
+      {
+        "index": 421,
+        "topic": "complete declaration literal List.nil_append",
+        "pass": true
+      },
+      {
+        "index": 422,
+        "topic": "complete header literal List.nil_append",
+        "pass": true
+      },
+      {
+        "index": 423,
+        "topic": "complete extents List.nil_append",
+        "pass": true
+      },
+      {
+        "index": 424,
+        "topic": "complete declaration hashes List.nil_append",
+        "pass": true
+      },
+      {
+        "index": 425,
+        "topic": "exact SDK release List.nil_append",
+        "pass": true
+      },
+      {
+        "index": 426,
+        "topic": "defining owner List.reverse_append",
+        "pass": true
+      },
+      {
+        "index": 427,
+        "topic": "complete declaration literal List.reverse_append",
+        "pass": true
+      },
+      {
+        "index": 428,
+        "topic": "complete header literal List.reverse_append",
+        "pass": true
+      },
+      {
+        "index": 429,
+        "topic": "complete extents List.reverse_append",
+        "pass": true
+      },
+      {
+        "index": 430,
+        "topic": "complete declaration hashes List.reverse_append",
+        "pass": true
+      },
+      {
+        "index": 431,
+        "topic": "exact SDK release List.reverse_append",
+        "pass": true
+      },
+      {
+        "index": 432,
+        "topic": "defining owner Nat.add_succ",
+        "pass": true
+      },
+      {
+        "index": 433,
+        "topic": "complete declaration literal Nat.add_succ",
+        "pass": true
+      },
+      {
+        "index": 434,
+        "topic": "complete header literal Nat.add_succ",
+        "pass": true
+      },
+      {
+        "index": 435,
+        "topic": "complete extents Nat.add_succ",
+        "pass": true
+      },
+      {
+        "index": 436,
+        "topic": "complete declaration hashes Nat.add_succ",
+        "pass": true
+      },
+      {
+        "index": 437,
+        "topic": "exact SDK release Nat.add_succ",
+        "pass": true
+      },
+      {
+        "index": 438,
+        "topic": "defining owner Nat.add_zero",
+        "pass": true
+      },
+      {
+        "index": 439,
+        "topic": "complete declaration literal Nat.add_zero",
+        "pass": true
+      },
+      {
+        "index": 440,
+        "topic": "complete header literal Nat.add_zero",
+        "pass": true
+      },
+      {
+        "index": 441,
+        "topic": "complete extents Nat.add_zero",
+        "pass": true
+      },
+      {
+        "index": 442,
+        "topic": "complete declaration hashes Nat.add_zero",
+        "pass": true
+      },
+      {
+        "index": 443,
+        "topic": "exact SDK release Nat.add_zero",
+        "pass": false
+      },
+      {
+        "index": 444,
+        "topic": "defining owner Nat.succ_add",
+        "pass": true
+      },
+      {
+        "index": 445,
+        "topic": "complete declaration literal Nat.succ_add",
+        "pass": true
+      },
+      {
+        "index": 446,
+        "topic": "complete header literal Nat.succ_add",
+        "pass": true
+      },
+      {
+        "index": 447,
+        "topic": "complete extents Nat.succ_add",
+        "pass": true
+      },
+      {
+        "index": 448,
+        "topic": "complete declaration hashes Nat.succ_add",
+        "pass": true
+      },
+      {
+        "index": 449,
+        "topic": "exact SDK release Nat.succ_add",
+        "pass": true
+      },
+      {
+        "index": 450,
+        "topic": "defining owner congrArg",
+        "pass": true
+      },
+      {
+        "index": 451,
+        "topic": "complete declaration literal congrArg",
+        "pass": true
+      },
+      {
+        "index": 452,
+        "topic": "complete header literal congrArg",
+        "pass": true
+      },
+      {
+        "index": 453,
+        "topic": "complete extents congrArg",
+        "pass": true
+      },
+      {
+        "index": 454,
+        "topic": "complete declaration hashes congrArg",
+        "pass": true
+      },
+      {
+        "index": 455,
+        "topic": "exact SDK release congrArg",
+        "pass": false
+      },
+      {
+        "index": 456,
+        "topic": "closure whole source P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 457,
+        "topic": "closure imports literal P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 458,
+        "topic": "qualified row locator P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 459,
+        "topic": "qualified full original scope P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 460,
+        "topic": "qualified source/object P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 461,
+        "topic": "qualified authority P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 462,
+        "topic": "closure whole source P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 463,
+        "topic": "closure imports literal P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 464,
+        "topic": "topological import P196.Agent107FoldedTransducer.Agent107TransducerDefs -> P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 465,
+        "topic": "qualified row locator P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 466,
+        "topic": "qualified full original scope P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 467,
+        "topic": "qualified source/object P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 468,
+        "topic": "qualified authority P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 469,
+        "topic": "closure whole source P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 470,
+        "topic": "closure imports literal P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 471,
+        "topic": "topological import P196.Agent107FoldedTransducer.Agent107TransducerPath -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 472,
+        "topic": "qualified row locator P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 473,
+        "topic": "qualified full original scope P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 474,
+        "topic": "qualified source/object P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 475,
+        "topic": "qualified authority P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 476,
+        "topic": "closure whole source P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 477,
+        "topic": "closure imports literal P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 478,
+        "topic": "topological import P196.Agent107FoldedTransducer.Agent107TransducerOutput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 479,
+        "topic": "qualified row locator P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 480,
+        "topic": "qualified full original scope P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 481,
+        "topic": "qualified source/object P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 482,
+        "topic": "qualified authority P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 483,
+        "topic": "closure whole source P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 484,
+        "topic": "closure imports literal P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 485,
+        "topic": "topological import P196.Agent107FoldedTransducer.Agent107TransducerTablesData -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 486,
+        "topic": "qualified row locator P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 487,
+        "topic": "qualified full original scope P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 488,
+        "topic": "qualified source/object P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 489,
+        "topic": "qualified authority P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 490,
+        "topic": "closure whole source P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 491,
+        "topic": "closure imports literal P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 492,
+        "topic": "topological import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 493,
+        "topic": "topological import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 494,
+        "topic": "qualified row locator P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 495,
+        "topic": "qualified full original scope P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 496,
+        "topic": "qualified source/object P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 497,
+        "topic": "qualified authority P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 498,
+        "topic": "closure whole source P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 499,
+        "topic": "closure imports literal P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 500,
+        "topic": "topological import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core -> P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 501,
+        "topic": "qualified row locator P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 502,
+        "topic": "qualified full original scope P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 503,
+        "topic": "qualified source/object P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 504,
+        "topic": "qualified authority P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 505,
+        "topic": "closure whole source P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 506,
+        "topic": "closure imports literal P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 507,
+        "topic": "topological import P196.OriginalArithmeticGuard.Numeric -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 508,
+        "topic": "qualified row locator P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 509,
+        "topic": "qualified full original scope P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 510,
+        "topic": "qualified source/object P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 511,
+        "topic": "qualified authority P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 512,
+        "topic": "closure whole source P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 513,
+        "topic": "closure imports literal P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 514,
+        "topic": "topological import P196.Agent107FoldedTransducer.Agent107TransducerInput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 515,
+        "topic": "qualified row locator P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 516,
+        "topic": "qualified full original scope P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 517,
+        "topic": "qualified source/object P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 518,
+        "topic": "qualified authority P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 519,
+        "topic": "closure whole source P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 520,
+        "topic": "closure imports literal P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 521,
+        "topic": "topological import P196.OriginalForwardImage.TransducerLists -> P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 522,
+        "topic": "topological import P196.OriginalForwardImage.TransducerLists -> P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 523,
+        "topic": "qualified row locator P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 524,
+        "topic": "qualified full original scope P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 525,
+        "topic": "qualified source/object P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 526,
+        "topic": "qualified authority P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 527,
+        "topic": "closure whole source P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 528,
+        "topic": "closure imports literal P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 529,
+        "topic": "topological import P196.OriginalArithmeticGuard.Product -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 530,
+        "topic": "qualified row locator P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 531,
+        "topic": "qualified full original scope P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 532,
+        "topic": "qualified source/object P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 533,
+        "topic": "qualified authority P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 534,
+        "topic": "closure whole source P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 535,
+        "topic": "closure imports literal P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 536,
+        "topic": "topological import P196.OriginalArithmeticGuard.CurrentBadComplement -> P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 537,
+        "topic": "qualified row locator P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 538,
+        "topic": "qualified full original scope P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 539,
+        "topic": "qualified source/object P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 540,
+        "topic": "qualified authority P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 541,
+        "topic": "closure whole source P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 542,
+        "topic": "closure imports literal P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 543,
+        "topic": "topological import P196.OriginalMotifCertificate -> P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 544,
+        "topic": "topological import P196.OriginalMotifCertificate -> P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 545,
+        "topic": "qualified row locator P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 546,
+        "topic": "qualified full original scope P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 547,
+        "topic": "qualified source/object P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 548,
+        "topic": "qualified authority P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 549,
+        "topic": "closure whole source P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 550,
+        "topic": "closure imports literal P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 551,
+        "topic": "topological import P196.OriginalMotifGeometricValue -> P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 552,
+        "topic": "qualified row locator P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 553,
+        "topic": "qualified full original scope P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 554,
+        "topic": "qualified source/object P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 555,
+        "topic": "qualified authority P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 556,
+        "topic": "closure whole source P196.OriginalMotifRightPadding",
+        "pass": true
+      },
+      {
+        "index": 557,
+        "topic": "closure imports literal P196.OriginalMotifRightPadding",
+        "pass": true
+      },
+      {
+        "index": 558,
+        "topic": "topological import P196.OriginalMotifRightPadding -> P196.OriginalMotifGeometricValue",
+        "pass": true
+      },
+      {
+        "index": 559,
+        "topic": "own remains uncompiled",
+        "pass": true
+      },
+      {
+        "index": 560,
+        "topic": "exact topological module list",
+        "pass": true
+      },
+      {
+        "index": 561,
+        "topic": "exact 14 qualified import parents",
+        "pass": true
+      },
+      {
+        "index": 562,
+        "topic": "whole donor identity path_append",
+        "pass": true
+      },
+      {
+        "index": 563,
+        "topic": "literal credited local adapter path_append",
+        "pass": true
+      },
+      {
+        "index": 564,
+        "topic": "complete donor/subject extents path_append",
+        "pass": true
+      },
+      {
+        "index": 565,
+        "topic": "qualified donor locator path_append",
+        "pass": true
+      },
+      {
+        "index": 566,
+        "topic": "whole donor identity motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 567,
+        "topic": "literal credited local adapter motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 568,
+        "topic": "complete donor/subject extents motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 569,
+        "topic": "qualified donor locator motifPower_add",
+        "pass": true
+      },
+      {
+        "index": 570,
+        "topic": "whole donor identity right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 571,
+        "topic": "literal credited local adapter right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 572,
+        "topic": "complete donor/subject extents right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 573,
+        "topic": "qualified donor locator right_shift_word",
+        "pass": true
+      },
+      {
+        "index": 574,
+        "topic": "whole donor identity coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 575,
+        "topic": "literal credited local adapter coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 576,
+        "topic": "complete donor/subject extents coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 577,
+        "topic": "qualified donor locator coefficientValue_nil",
+        "pass": true
+      },
+      {
+        "index": 578,
+        "topic": "whole donor identity coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 579,
+        "topic": "literal credited local adapter coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 580,
+        "topic": "complete donor/subject extents coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 581,
+        "topic": "qualified donor locator coefficientValue_cons",
+        "pass": true
+      },
+      {
+        "index": 582,
+        "topic": "whole donor identity coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 583,
+        "topic": "literal credited local adapter coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 584,
+        "topic": "complete donor/subject extents coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 585,
+        "topic": "qualified donor locator coefficientValue_append",
+        "pass": true
+      },
+      {
+        "index": 586,
+        "topic": "whole donor identity int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 587,
+        "topic": "literal credited local adapter int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 588,
+        "topic": "complete donor/subject extents int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 589,
+        "topic": "qualified donor locator int_pow_add",
+        "pass": true
+      },
+      {
+        "index": 590,
+        "topic": "whole donor identity power_commute",
+        "pass": true
+      },
+      {
+        "index": 591,
+        "topic": "literal credited local adapter power_commute",
+        "pass": true
+      },
+      {
+        "index": 592,
+        "topic": "complete donor/subject extents power_commute",
+        "pass": true
+      },
+      {
+        "index": 593,
+        "topic": "qualified donor locator power_commute",
+        "pass": true
+      },
+      {
+        "index": 594,
+        "topic": "all eight literal private adapters",
+        "pass": true
+      },
+      {
+        "index": 595,
+        "topic": "qualification adjunct exact P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "index": 596,
+        "topic": "qualification adjunct exact P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "index": 597,
+        "topic": "qualification adjunct exact P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "index": 598,
+        "topic": "qualification adjunct exact P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "index": 599,
+        "topic": "qualification adjunct exact P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "index": 600,
+        "topic": "qualification adjunct exact P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "index": 601,
+        "topic": "qualification adjunct exact P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "index": 602,
+        "topic": "qualification adjunct exact P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "index": 603,
+        "topic": "qualification adjunct exact P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "index": 604,
+        "topic": "qualification adjunct exact P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "index": 605,
+        "topic": "qualification adjunct exact P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "index": 606,
+        "topic": "qualification adjunct exact P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "index": 607,
+        "topic": "qualification adjunct exact P196.OriginalMotifCertificate",
+        "pass": true
+      },
+      {
+        "index": 608,
+        "topic": "qualification adjunct exact P196.OriginalMotifGeometricValue",
+        "pass": true
+      }
+    ],
+    "execution": {
+      "source": 0,
+      "driver": 0,
+      "native": 0,
+      "original_endpoints": 0,
+      "refs": 0
+    }
+  },
+  "full_after_checker": "function runRightPaddingChecks(d,H) {\n const records=[]; const ck=(topic,pass)=>records.push({index:records.length,topic,pass:!!pass}); const eq=(a,b)=>H.equal(a,b);\n const ex=(function(raw,declaredName){\n const esc=declaredName.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\");\n const re=new RegExp(\"^(?:@\\\\[[^\\\\n]*\\\\][ \\\\t]*)?(?:(?:private|protected|noncomputable|unsafe|partial)\\\\s+)*(?:theorem|def|structure|inductive|abbrev|axiom)\\\\s+\"+esc+\"(?=[\\\\s{(:])\",\"gm\");\n const m=re.exec(raw);if(!m)throw Error(\"declaration not found \"+declaredName);\n let start=m.index;\n const prev=raw.slice(0,start),attrStart=prev.lastIndexOf(\"\\n@[\")+1;\n if(attrStart>0){const a=prev.slice(attrStart);let d=0,ended=-1,str=false;for(let i=1;i<a.length;i++){if(a[i]==='\"'&&a[i-1]!==\"\\\\\"){str=!str;continue;}if(str)continue;if(a[i]===\"[\")d++;if(a[i]===\"]\"){d--;if(d===0){ended=i+1;break;}}}if(ended>0&&a.slice(ended).trim()===\"\")start=attrStart;}\n const rest=raw.slice(m.index+m[0].length);\n const bound=/\\n(?:\\/-|@\\[|#print|end(?:\\s|$)|namespace\\s|section(?:\\s|$)|(?:@\\[[^\\n]*\\][ \\t]*)?(?:(?:private|protected|noncomputable|unsafe|partial)\\s+)*(?:theorem|def|structure|inductive|abbrev|axiom|instance|class|opaque)\\b)/.exec(rest);\n let end=bound?m.index+m[0].length+bound.index:raw.length;\n while(end>start&&/\\s/.test(raw[end-1]))end--;\n const declaration=raw.slice(start,end);\n let depth=0,str=false,sep=-1;for(let i=0;i<declaration.length;i++){const ch=declaration[i];if(ch==='\"'&&declaration[i-1]!==\"\\\\\"){str=!str;continue;}if(str)continue;if(\"([{\".includes(ch))depth++;if(\")]}\".includes(ch))depth--;if(depth===0){if(declaration.slice(i,i+2)===\":=\"){sep=i;break;}if(/\\s/.test(declaration[i-1]||\" \")&&declaration.slice(i,i+5)===\"where\"&&!/[A-Za-z0-9_]/.test(declaration[i+5]||\"\")){sep=i;break;}if(ch===\"|\"&&(i===0||/[\\n ]/.test(declaration[i-1]))){sep=i;break;}}}\n if(sep<0)throw Error(\"header boundary \"+declaredName);\n const header=declaration.slice(0,sep).trimEnd();\n return{source_start_utf16:start,source_end_utf16:end,source_start_byte:H.textPin(raw.slice(0,start)).bytes,source_end_byte:H.textPin(raw.slice(0,end)).bytes,full_header:header,full_declaration:declaration,header_identity:H.textPin(header),declaration_identity:H.textPin(declaration)};\n});\n const src=d.source.raw,drv=d.driver.raw;\n ck(\"exact full source identity\",eq(H.textPin(src),d.source.pin));\n ck(\"exact full imported driver identity\",eq(H.textPin(drv),d.driver.pin));\n ck(\"source packet source literal\",d.sourcePacket.full_source_utf8===src&&eq(d.sourcePacket.source,d.source.pin));\n ck(\"source packet driver literal\",d.sourcePacket.complete_public_type_driver===drv&&eq(d.sourcePacket.driver,d.driver.pin));\n ck(\"only direct GeometricValue import\",eq([...src.matchAll(/^import (.+)$/gm)].map(m=>m[1]),[\"P196.OriginalMotifGeometricValue\"]));\n ck(\"no source evaluator or admitted placeholder\",!/^\\s*(?:#eval|#reduce|axiom\\s)|\\b(?:sorry|admit|native_decide)\\b/m.test(src.replace(/\\/\\-[\\s\\S]*?\\-\\//g,\"\")));\n for(const r of d.declarations.declarations){\n  const v=ex(src,r.name);\n  ck(\"whole own declaration \"+r.name,r.full_declaration===v.full_declaration);\n  ck(\"complete own header \"+r.name,r.full_header===v.full_header);\n  ck(\"own exact source \"+r.name,eq(r.source,d.source.pin));\n  ck(\"own full extents \"+r.name,[\"source_start_utf16\",\"source_end_utf16\",\"source_start_byte\",\"source_end_byte\"].every(k=>r[k]===v[k]));\n  ck(\"own declaration/header identities \"+r.name,eq(r.header_identity,v.header_identity)&&eq(r.declaration_identity,v.declaration_identity));\n }\n const publics=d.declarations.declarations.filter(r=>!r.private);\n function importedType(r){let s=r.full_header.replace(/^(?:theorem|def)\\s+[^\\s{(:]+/,\"\").trim();let dep=0,pos=-1;for(let i=0;i<s.length;i++){if(\"({[\".includes(s[i]))dep++;if(\")}]\".includes(s[i]))dep--;if(dep===0&&s[i]===\":\"){pos=i;break;}}if(pos<0)throw Error(\"type separator\");const bind=s.slice(0,pos).trim(),body=s.slice(pos+1).trim();return bind?\"∀ \"+bind+\", \"+body:body;}\n const norm=s=>s.replace(/\\s+/g,\" \").trim();\n for(const r of d.types.types){\n  const p=publics.find(p=>p.name===r.name),v=ex(src,r.name);\n  ck(\"public source header \"+r.name,r.complete_source_type===p.full_header);\n  ck(\"full quantified imported type \"+r.name,norm(r.complete_imported_type)===norm(importedType(p)));\n  ck(\"whole example byte slice \"+r.name,drv.slice(r.driver_start_utf16,r.driver_end_utf16)===r.complete_imported_example);\n  ck(\"whole example exact identity \"+r.name,eq(H.textPin(r.complete_imported_example),r.example_identity)&&eq(H.textPin(r.complete_imported_type),r.type_identity));\n  ck(\"source declaration extents \"+r.name,r.source_start_utf16===v.source_start_utf16&&r.source_end_utf16===v.source_end_utf16);\n  ck(\"driver byte extents \"+r.name,H.textPin(drv.slice(0,r.driver_start_utf16)).bytes===r.driver_start_byte&&H.textPin(drv.slice(0,r.driver_end_utf16)).bytes===r.driver_end_byte);\n  ck(\"example applies own public name \"+r.name,r.complete_imported_example.slice(r.complete_imported_example.lastIndexOf(\":=\")+2).trim().replace(/^@/,\"\")===r.qualified_name);\n }\n const audits=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1].trim());\n ck(\"all source/driver audits exact\",eq(audits(src),audits(drv))&&eq(audits(src),publics.map(p=>p.qualified_name)));\n ck(\"all six types and audits present\",publics.length===6&&d.types.types.length===6&&audits(src).length===6);\n for(const doc of [d.contracts,d.SDK]){\n  for(const w of doc.whole_sources)ck(\"whole defining source \"+w.module,eq(H.textPin(w.full_source_utf8),w.source));\n  for(const r of doc.contracts){\n   const w=doc.whole_sources.find(w=>w.module===r.module),v=ex(w.full_source_utf8,r.name);\n   ck(\"defining owner \"+r.qualified_name,eq(w.source,r.source));\n   ck(\"complete declaration literal \"+r.qualified_name,r.full_declaration===v.full_declaration);\n   ck(\"complete header literal \"+r.qualified_name,r.full_header===v.full_header);\n   ck(\"complete extents \"+r.qualified_name,[\"source_start_utf16\",\"source_end_utf16\",\"source_start_byte\",\"source_end_byte\"].every(k=>r[k]===v[k]));\n   ck(\"complete declaration hashes \"+r.qualified_name,eq(r.header_identity,v.header_identity)&&eq(r.declaration_identity,v.declaration_identity));\n   if(r.current_qualification){const i=d.providers.providers.findIndex(x=>x.module===r.module);ck(\"contract exact current owner \"+r.qualified_name,i>=0&&eq(r.current_qualification.path,[\"providers\",i])&&eq(r.current_qualification.complete_original_scope,d.providers.providers[i]));}\n   if(r.official_url)ck(\"exact SDK release \"+r.qualified_name,[\"https://github.com/leanprover/lean4/blob/v4.19.0/src/\",\"https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/\"].some(prefix=>r.official_url===prefix+r.module.replace(/\\./g,\"/\")+\".lean\"));\n  }\n }\n const modules=d.closure.nodes.map(n=>n.module),seen=[];\n for(const n of d.closure.nodes){\n  ck(\"closure whole source \"+n.module,eq(H.textPin(n.full_source_utf8),n.source));\n  ck(\"closure imports literal \"+n.module,eq([...n.full_source_utf8.matchAll(/^import (.+)$/gm)].map(m=>m[1].trim()),n.imports));\n  for(const m of n.imports.filter(x=>x.startsWith(\"P196.\")))ck(\"topological import \"+n.module+\" -> \"+m,seen.includes(m));\n  seen.push(n.module);\n  if(n.module===d.module){ck(\"own remains uncompiled\",n.object===null&&n.qualification===null&&eq(n.source,d.source.pin));}\n  else{const i=d.providers.providers.findIndex(p=>p.module===n.module),p=d.providers.providers[i];ck(\"qualified row locator \"+n.module,i>=0&&eq(n.qualification.path,[\"providers\",i]));ck(\"qualified full original scope \"+n.module,eq(n.qualification.complete_original_scope,p));ck(\"qualified source/object \"+n.module,eq(p.source,n.source)&&eq(p.object,n.object));ck(\"qualified authority \"+n.module,eq(n.qualification.authority,d.authority.providers));}\n }\n ck(\"exact topological module list\",eq(modules,d.closure.topological_order));\n ck(\"exact 14 qualified import parents\",d.closure.nodes.length===15&&d.closure.nodes.filter(n=>n.qualification).length===14);\n for(const r of d.reuse.rows){\n  const w=d.reuse.whole_donor_sources.find(w=>w.module===r.donor_module),a=ex(src,r.name),b=ex(w.full_source_utf8,r.name),i=d.providers.providers.findIndex(p=>p.module===r.donor_module);\n  ck(\"whole donor identity \"+r.name,eq(H.textPin(w.full_source_utf8),r.donor_source));\n  ck(\"literal credited local adapter \"+r.name,a.full_declaration===b.full_declaration);\n  ck(\"complete donor/subject extents \"+r.name,eq(a,r.current_extent)&&eq(b,r.donor_extent));\n  ck(\"qualified donor locator \"+r.name,i>=0&&eq(r.current_donor_qualification.path,[\"providers\",i])&&eq(r.current_donor_qualification.complete_original_scope,d.providers.providers[i]));\n }\n ck(\"all eight literal private adapters\",d.reuse.rows.length===8);\n for(const n of d.qualification.qualified_parent_rows){const i=d.providers.providers.findIndex(p=>p.module===n.module);ck(\"qualification adjunct exact \"+n.module,i>=0&&eq(n.path,[\"providers\",i])&&eq(n.complete_original_scope,d.providers.providers[i]));}\n return {schema:\"P196_RIGHT_PADDING_STATIC_CHECKS_V1\",status:records.every(r=>r.pass)?\"CLOSED\":\"FINDINGS\",comparisons:records.length,findings:records.filter(r=>!r.pass),records,execution:{source:0,driver:0,native:0,original_endpoints:0,refs:0}};\n}",
+  "correction": "The three existing official source URLs use the exact raw.githubusercontent.com Lean 4.19 path. The checker now accepts either of the two exact official immutable URL forms. No source, driver, API, project contract, SDK record or byte extent changes.",
+  "author_subject_changes": 0
+}
