@@ -60,7 +60,13 @@ For any finite root set R, at most |R| of these endpoints can have an actual bac
 
 This does not prevent choosing one sparse compatible branch per width. It shows that a uniform distribution on the unrestricted independent tile choices cannot concentrate on bounded roots. A viable existential proof must exhibit such a sparse selection (or prove its nonempty intersection with a uniformly bounded root set) and must use alternative histories that avoid the phase-0 obstruction. The selection need not be a fixed local product weight. No such selection is provided here.
 
-For comparison the general width-residence bound is five visits per width: after any flat step the output has low digit q>=1 and high digit >=q; each additional flat step at least doubles the positive low digit. Four flat steps can at most reach low digit 8 starting from 1; a fifth flat step is impossible. Width-one integers satisfy the same bound directly.
+For comparison the general width-residence bound is five visits per width: after any flat step the output has low digit q>=1 and high digit >=q; each additional flat step at least doubles the positive low digit. Four flat steps require low digit at least 8 at the fourth; a fifth flat step is impossible. Width-one integers satisfy the same bound directly.
+
+### General projected-language obstruction
+
+Let S be a safe language of actual positive decimal integers such that every member outside a finite root set R has a genuine predecessor in S. Since the actual step strictly increases positive integers, repeatedly selecting predecessors necessarily reaches R. Thus S contains at most 5|R| distinct integers of any given digit width, and at most |R| with outer pair sum 1. The same upper bounds hold on the number of distinct folded words represented by S. Any regular full inverse-cover language is consequently slender (bounded cardinality at each width).
+
+In particular, suppose two repeatable same-port cycles emit noncommuting projected endpoint words U,V, i.e. UV != VU, and either ordering can be inserted with the same physical exterior and center. The blocks UV and VU have identical length but are distinct. Arbitrary binary concatenations of m such blocks give 2^m distinct words at the same physical width. This violates the bound for every fixed R. A candidate regular reverse cover must prune such productive cycles or restrict their multiplicities; retaining all independently insertable noncommuting *projected* cycles cannot suffice. This argument is deliberately about distinct endpoint words, not two paths with the same emitted word, and so is separate from the growth-graph alias-mass obstruction. It does not forbid contextual predecessor selection on a thin sublanguage.
 
 ## 4. Exact finite replay
 
