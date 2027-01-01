@@ -1,0 +1,62 @@
+import Std
+
+/-!
+Uncompiled arithmetic draft; ordinary decimal aggregate normalization
+and rank-divisor adapters are proved on paper in ARITHMETIC_RETENTION.md.
+-/
+namespace OddRankArithmeticRetention
+
+theorem profilesEqual (a b : Int → Nat) (r : Nat)
+    (hp : ∀ i : Int,
+      a (i+(2*(r : Int)+1))=a i ∧
+      b (i+(2*(r : Int)+1))=b i)
+    (hb : ∀ i : Int, a i≤10 ∧ b i≤10)
+    (h : ∀ i : Int, a i+10*b i=10*a (i+1)+b (i+1)) :
+    (∀ i : Int, a i=b i) ∧ (∀ i : Int, a (i+1)=a i) := by
+  let w : Int → Nat := fun i => a i+10*b i
+  have hw (i : Int) :
+      w i+w (i+1)=11*(a (i+1)+b (i+1)) := by
+    dsimp [w]
+    have hi := h i
+    omega
+  have hstep (i : Int) : (w i+w (i+1))%11=0 := by
+    rw [hw i]
+    omega
+  have htwo (i : Int) : w (i+2)%11=w i%11 := by
+    have h1 := hstep i
+    have h2 := hstep (i+1)
+    have e : i+1+1=i+2 := by omega
+    rw [e] at h2
+    omega
+  have heven (i : Int) (n : Nat) :
+      w (i+2*(n : Int))%11=w i%11 := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have e : i+2*((n+1 : Nat) : Int)=(i+2*(n : Int))+2 := by omega
+      rw [e, htwo, ih]
+  have hwperiod (i : Int) : w (i+(2*(r : Int)+1))=w i := by
+    dsimp [w]
+    rw [(hp i).1, (hp i).2]
+  have hadj (i : Int) : w (i+1)%11=w i%11 := by
+    have h1 := congrArg (fun z : Nat => z%11) (hwperiod i)
+    have e : i+(2*(r : Int)+1)=(i+1)+2*(r : Int) := by omega
+    rw [e, heven (i+1) r] at h1
+    exact h1
+  have hz (i : Int) : w i%11=0 := by
+    have h1 := hstep i
+    have h2 := hadj i
+    omega
+  have heq (i : Int) : a i=b i := by
+    have hm := hz i
+    have hbound := hb i
+    dsimp [w] at hm
+    omega
+  refine ⟨heq, ?_⟩
+  intro i
+  have hi := h i
+  have h1 := heq i
+  have h2 := heq (i+1)
+  omega
+
+end OddRankArithmeticRetention
