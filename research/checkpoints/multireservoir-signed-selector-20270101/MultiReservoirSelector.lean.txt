@@ -1,0 +1,170 @@
+import Std
+
+/- Uncompiled Lean 4.19 draft: local carry rows for the multi-reservoir
+selector. The paper note proves the physical global assembly. This
+file is not a checked certificate of the macro or of Lychrel existence. -/
+
+namespace MultiReservoirSelector
+
+theorem flat_signed_delta (r d e lo hi : Int)
+    (hl : lo = r + d - 10 * e)
+    (hh : hi = r - e + 10 * d) :
+    lo + hi = 2 * r + 11 * (d - e) := by omega
+
+theorem growth_signed_delta (r s a b c lo hi : Int)
+    (hl : lo = r + b - 10 * c)
+    (hh : hi = s - b + 10 * a) :
+    lo + hi = r + s + 10 * (a - c) := by omega
+
+abbrev Port := Nat × Nat
+
+structure Cell where
+  q : Nat
+  lo : Nat
+  hi : Nat
+  deriving DecidableEq
+
+def Valid (p r : Port) (x : Cell) : Prop :=
+  x.q ≤ 18 ∧ p.1 ≤ 1 ∧ p.2 ≤ 1 ∧ r.1 ≤ 1 ∧ r.2 ≤ 1 ∧
+  x.lo ≤ 9 ∧ x.hi ≤ 9 ∧
+  x.lo + 10 * r.1 = x.q + p.1 ∧
+  x.hi + 10 * p.2 = x.q + r.2
+
+instance (p r : Port) (x : Cell) : Decidable (Valid p r x) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+theorem actual_local_normalization (p r : Port) (x : Cell)
+    (h : Valid p r x) :
+    x.lo = (x.q + p.1) % 10 ∧ r.1 = (x.q + p.1) / 10 ∧
+    x.hi = (x.q + r.2) % 10 ∧ p.2 = (x.q + r.2) / 10 := by
+  rcases h with ⟨hq,hp1,hp2,hr1,hr2,hl,hh,he,he'⟩
+  omega
+
+def Chain : Port → List Cell → Port → Prop
+  | p, [], r => p = r
+  | p, x :: xs, r => ∃ s : Port, Valid p s x ∧ Chain s xs r
+
+def rep {α : Type} (x : α) : Nat → List α
+  | 0 => []
+  | n+1 => x :: rep x n
+
+theorem one {p r : Port} {x : Cell} (h : Valid p r x) :
+    Chain p [x] r := ⟨r,h,rfl⟩
+
+theorem loop {p : Port} {x : Cell} (n : Nat) (h : Valid p p x) :
+    Chain p (rep x n) p := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact ⟨p,h,ih⟩
+
+theorem join {p s r : Port} {xs ys : List Cell}
+    (hx : Chain p xs s) (hy : Chain s ys r) :
+    Chain p (xs ++ ys) r := by
+  induction xs generalizing p with
+  | nil =>
+    change p = s at hx
+    subst p
+    exact hy
+  | cons x xs ih =>
+    rcases hx with ⟨u,hc,ht⟩
+    refine ⟨u,hc,?_⟩
+    apply ih
+    exact ht
+
+def u0 (a b : Nat) : List Cell :=
+  [⟨4,5,5⟩] ++ rep ⟨9,9,0⟩ a ++ [⟨14,4,4⟩] ++ rep ⟨9,0,9⟩ (b+1)
+def v0 (a b : Nat) : List Cell :=
+  rep ⟨9,0,9⟩ (a+1) ++ [⟨3,4,4⟩] ++ rep ⟨9,9,0⟩ b ++ [⟨15,5,5⟩]
+def u1 (a b : Nat) : List Cell :=
+  [⟨10,0,0⟩] ++ rep ⟨9,0,9⟩ a ++ [⟨8,9,8⟩] ++ rep ⟨9,9,9⟩ (b+1)
+def v1 (a b : Nat) : List Cell :=
+  rep ⟨9,9,9⟩ (a+1) ++ [⟨8,8,9⟩] ++ rep ⟨9,9,0⟩ b ++ [⟨10,0,0⟩]
+def u2 (a b : Nat) : List Cell :=
+  [⟨0,0,1⟩] ++ rep ⟨9,9,0⟩ a ++ [⟨17,7,8⟩] ++ rep ⟨18,9,9⟩ b ++ [⟨18,9,8⟩]
+def v2 (a b : Nat) : List Cell :=
+  [⟨18,8,9⟩] ++ rep ⟨18,9,9⟩ a ++ [⟨17,8,7⟩] ++ rep ⟨9,0,9⟩ b ++ [⟨0,1,0⟩]
+
+theorem u0_chain (a b : Nat) : Chain (1,0) (u0 a b) (1,0) := by
+  unfold u0
+  exact join (one (by decide : Valid (1,0) (0,1) ⟨4,5,5⟩))
+    (join (loop a (by decide : Valid (0,1) (0,1) ⟨9,9,0⟩))
+      (join (one (by decide : Valid (0,1) (1,0) ⟨14,4,4⟩))
+        (loop (b+1) (by decide : Valid (1,0) (1,0) ⟨9,0,9⟩))))
+theorem v0_chain (a b : Nat) : Chain (1,0) (v0 a b) (1,0) := by
+  unfold v0
+  exact join (loop (a+1) (by decide : Valid (1,0) (1,0) ⟨9,0,9⟩))
+    (join (one (by decide : Valid (1,0) (0,1) ⟨3,4,4⟩))
+      (join (loop b (by decide : Valid (0,1) (0,1) ⟨9,9,0⟩))
+        (one (by decide : Valid (0,1) (1,0) ⟨15,5,5⟩))))
+theorem u1_chain (a b : Nat) : Chain (0,1) (u1 a b) (0,0) := by
+  unfold u1
+  exact join (one (by decide : Valid (0,1) (1,0) ⟨10,0,0⟩))
+    (join (loop a (by decide : Valid (1,0) (1,0) ⟨9,0,9⟩))
+      (join (one (by decide : Valid (1,0) (0,0) ⟨8,9,8⟩))
+        (loop (b+1) (by decide : Valid (0,0) (0,0) ⟨9,9,9⟩))))
+theorem v1_chain (a b : Nat) : Chain (0,0) (v1 a b) (1,0) := by
+  unfold v1
+  exact join (loop (a+1) (by decide : Valid (0,0) (0,0) ⟨9,9,9⟩))
+    (join (one (by decide : Valid (0,0) (0,1) ⟨8,8,9⟩))
+      (join (loop b (by decide : Valid (0,1) (0,1) ⟨9,9,0⟩))
+        (one (by decide : Valid (0,1) (1,0) ⟨10,0,0⟩))))
+theorem u2_chain (a b : Nat) : Chain (0,0) (u2 a b) (1,0) := by
+  unfold u2
+  exact join (one (by decide : Valid (0,0) (0,1) ⟨0,0,1⟩))
+    (join (loop a (by decide : Valid (0,1) (0,1) ⟨9,9,0⟩))
+      (join (one (by decide : Valid (0,1) (1,1) ⟨17,7,8⟩))
+        (join (loop b (by decide : Valid (1,1) (1,1) ⟨18,9,9⟩))
+          (one (by decide : Valid (1,1) (1,0) ⟨18,9,8⟩)))))
+theorem v2_chain (a b : Nat) : Chain (0,1) (v2 a b) (0,0) := by
+  unfold v2
+  exact join (one (by decide : Valid (0,1) (1,1) ⟨18,8,9⟩))
+    (join (loop a (by decide : Valid (1,1) (1,1) ⟨18,9,9⟩))
+      (join (one (by decide : Valid (1,1) (1,0) ⟨17,8,7⟩))
+        (join (loop b (by decide : Valid (1,0) (1,0) ⟨9,0,9⟩))
+          (one (by decide : Valid (1,0) (0,0) ⟨0,1,0⟩)))))
+
+def raw (xs : List Cell) : List Nat := xs.map Cell.q
+def flat (xs : List Cell) : List Nat := xs.map (fun x => x.lo + x.hi)
+
+@[simp] theorem map_rep {α β : Type} (f : α → β) (x : α) (n : Nat) :
+    List.map f (rep x n) = rep (f x) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [rep, ih]
+
+@[simp] theorem rep_snoc {α : Type} (x : α) (n : Nat) :
+    rep x n ++ [x] = rep x (n+1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [rep, ih]
+
+theorem flat_u0 (a b : Nat) : flat (u0 a b) = raw (u1 a b) := by
+  simp [flat,raw,u0,u1,List.map_append]
+theorem flat_v0 (a b : Nat) : flat (v0 a b) = raw (v1 a b) := by
+  simp [flat,raw,v0,v1,List.map_append]
+theorem flat_u1 (a b : Nat) : flat (u1 a b) = raw (u2 a b) := by
+  simp [flat,raw,u1,u2,List.map_append,List.append_assoc]
+theorem flat_v1 (a b : Nat) : flat (v1 a b) = raw (v2 a b) := by
+  simp [flat,raw,v1,v2,List.map_append,rep]
+
+theorem signed_mass_trade (a b : Int) :
+    (18*(a+1)+17+9*b) - (9*a+17+18*(b+1)) =
+      9*(a-b) := by omega
+
+#print axioms flat_signed_delta
+#print axioms growth_signed_delta
+#print axioms actual_local_normalization
+#print axioms join
+#print axioms u0_chain
+#print axioms v0_chain
+#print axioms u1_chain
+#print axioms v1_chain
+#print axioms u2_chain
+#print axioms v2_chain
+#print axioms flat_u0
+#print axioms flat_v0
+#print axioms flat_u1
+#print axioms flat_v1
+#print axioms signed_mass_trade
+
+end MultiReservoirSelector
