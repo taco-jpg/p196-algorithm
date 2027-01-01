@@ -1,0 +1,19 @@
+function makeNative22Interface(d){
+ const x=JSON.parse(JSON.stringify(d.prior_interface.data)),m=d.manifest.data,a=d.native21_adoption.data;
+ x.schema="P196_FINITE196_NATIVE22_INTERFACE_V1";
+ x.status="FROZEN_FIXED_THREE_PENDING_ROOT_CONTROL_PEER_AND_ACTIVATION";
+ x.subject=Object.fromEntries(Object.entries(d.primary).map(([k,v])=>[k,v.pin]));
+ x.checkpoint_root=m.checkpoint_root;x.workflow_path=m.workflow_path;x.activation_path=m.activation_path;
+ x.source_selection={manifest:d.manifest.pin,path:["build_order"],fixed_count:3,closed_source_type_packets:d.targets.map(t=>({key:t.key,module:t.API.data.subject.module,source:t.source.pin,driver:t.driver.pin,API:t.API.pin,peer:t.peer.pin,api_source_text_path:t.api_source_text_path,api_driver_text_path:t.api_driver_text_path,api_ordered_audits_path:t.api_ordered_audits_path,peer_status:t.peer.data.status,peer_identity_layout:t.peer_identity_layout,peer_findings_check:t.peer_findings_check,public_type_text_fields:t.public_type_text_fields,closure:d.closures[t.key].pin,closure_nodes_path:t.closure_nodes_path}))};
+ x.counts=m.counts;x.source_order=m.build_order.map(t=>t.module);
+ Object.assign(x.baseline,{providers:d.actual159.pin,current_consumption:d.current1075.pin,adoption:d.native21_adoption.pin,ratification:d.native21_ratification.pin,physical_checkpoint:d.authority_checkpoint,physical_readback:d.authority_checkpoint_readback.pin,actual_observer_invocations:a.actual_observer_invocations,complete_observer_results:a.complete_results,all_prior_baseline_fields_retained_from:d.prior_manifest.pin,prior_native19_observer_execution:a.prior_native19_observer_execution,prior_native19_ratification:a.prior_native19_ratification,prior_native20_observer_execution:a.prior_native20_observer_execution,prior_native20_ratification:a.prior_native20_ratification,native21_rejected_source:a.rejected_sources[0].source,native21_uninvoked_source:a.uninvoked[0].source,native21_partition:{admitted:3,consumed:4,rejected:1,uninvoked:1,unresolved:0,no_source_entry:0},first156_rows_literal:true});
+ x.current_parent_qualification=d.current_parent_qualification.pin;x.full_derivation=d.derivation.pin;
+ x.whole_inverses=d.inverse_pins;x.builders=d.builder_pins;x.static=d.static_record;
+ x.root_peer_required={status:"CLOSED_COMPACT_FINITE196_NATIVE22_CONTROL",subject:x.subject,findings:[]};
+ x.root_release_required={status:"ROOT_RELEASED_FIXED_FRESH_SOURCE_NATIVE_BATCH",controller:d.primary.controller.pin,manifest:d.manifest.pin,workflow:d.primary.workflow.pin,peer:"EXACT_ROOT_DISTINCT_CONTROL_PEER_PIN_REQUIRED_AT_ACTIVATION",layout:"EXACT_TOP_LEVEL_FIELDS_CONSUMED_BY_UNCHANGED_ACTIVATION_GUARD"};
+ Object.assign(x.activation_contract,{schema:"P196_FINITE196_NATIVE22_ACTIVATION_V1",source_count:3,full_public_type_count:5,ordered_audit_count:5,publisher_entry:"activateFinite196Native22"});
+ Object.assign(x.result_contract,{result_schema:"P196_FINITE196_NATIVE22_RESULT_V1",inventory_schema:"P196_FINITE196_NATIVE22_ORIGINAL_MEMBER_INVENTORY_V1",batch_schema:"P196_FINITE196_NATIVE22_BATCH_RECEIPT_V1",native_copied_qualification:"COPIED_ACTUAL159_EXISTING_SCOPE_NO_REEXECUTION",actual_origin:"UNASSIGNED_UNTIL_ROOT_SOLE_ACTIVATION",actual_observer:"NOT_INVOKED"});
+ Object.assign(x.scope,{provider_copies:159,core_source_type_object_runtime_axiom_functions:"BYTE_LITERAL_FROM_NATIVE21",whole_source_type_intake_loop:"BYTE_LITERAL_FROM_NATIVE21",native21_accounting:"Exactly one awaited complete observer, one data-adopter call and one original log request. CycleSign, AllFrames and ZeroEntry are the three admitted sources; old Trace632b is rejected and consumed; ActualEntry1846 is explicitly uninvoked and unconsumed. First156 provider rows and all prior execution histories remain literal."});
+ x.qualification=m.qualification+" Frozen order: repaired Trace, unchanged uninvoked ActualEntry, SignFlip. No additional source is selected.";
+ return x;
+}
