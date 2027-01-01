@@ -1,0 +1,47 @@
+function reviewSaved59Delivery(x,H){
+ const findings=[],groups={};let comparisons=0;const C=(g,id,v)=>{comparisons++;groups[g]=(groups[g]||0)+1;if(!v)findings.push({group:g,id});};
+ const E=(a,b)=>H.canonical(a)===H.canonical(b),P=(a,b)=>!!a&&!!b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256,R=p=>x.texts[p.git_blob],D=p=>JSON.parse(R(p));
+ const a=D(x.API),ix=D(x.INDEX),mp=D(x.MAP),ap=D(x.APPEND),it=D(x.INTERFACE),d=D(x.descriptor),p=d.providers[0],iv=D(x.inverse),oldPeer=D(x.parent_peer),ac=D(x.AUTHOR_CHECKS),ret=[{path:p.retained_path,pin:p.object}];
+ for(const z of x.references)C("identity",z.name,P(H.textPin(R(z.pin)),z.pin));
+ const files=mp.files.concat(ap.files);C("publication","17placements",files.length===17&&new Set(files.map(v=>v.path)).size===17);
+ for(const z of files){C("publication","identity:"+z.path,P(H.textPin(R(z)),z));C("publication","research:"+z.path,z.path.startsWith(mp.root+"/")&&!z.path.endsWith("/ACTIVATE.json"));}
+ C("publication","append-parent",P(ap.parent_map,x.MAP));C("publication","index-prefix",E(ix.files,mp.files.slice(0,-1)));
+ C("subject","helper",P(a.subject.helper,x.helper)&&P(it.subject.helper,x.helper)&&P(ix.subject.helper,x.helper));
+ C("subject","descriptor",P(a.subject.descriptor,x.descriptor)&&P(it.subject.descriptor,x.descriptor)&&P(ix.subject.descriptor,x.descriptor));
+ C("subject","full-helper",a.subject.whole_helper_utf8===R(x.helper));
+ C("subject","full-descriptor",E(a.subject.complete_descriptor,d));
+ C("subject","inverse",P(a.whole_inverse,x.inverse)&&P(it.subject.inverse,x.inverse)&&P(ix.inverse,x.inverse));
+ C("subject","API",P(ix.subject.API,x.API));C("subject","interface",P(a.interface,x.INTERFACE)&&P(ix.interface,x.INTERFACE)&&E(a.contract,it));
+ C("subject","entry",a.entry===it.entry&&a.entry==="restore_adopted_guard36(m, imports, ready, restored)");
+ C("parent","closed",P(a.parent.peer,x.parent_peer)&&P(ix.parent_peer,x.parent_peer)&&P(it.parent_closed_peer,x.parent_peer));
+ C("parent","donor",P(a.parent.helper,iv.parent_helper)&&P(a.parent.descriptor,d.parent_saved58.component)&&P(a.parent.API,oldPeer.subject.API));
+ C("parent","manifest",P(a.parent.manifest,d.original_manifest)&&E(a.parent.old58_manifest_bindings,d.parent_saved58.manifest_bindings)&&E(it.parent_literal_bindings,d.parent_saved58.manifest_bindings));
+ const bindings={adopted_guard36_helper:x.helper,adopted_guard36_descriptor:x.descriptor,adopted_guard36_retention:ret,guard36_consumption_snapshot:d.authorities};
+ C("manifest","complete-bindings",E(D(x["MANIFEST_BINDINGS.json"]),bindings)&&E(it.manifest_bindings,bindings)&&P(a.manifest_bindings,x["MANIFEST_BINDINGS.json"]));
+ const record={index:58,module:p.module,source:p.source,object:p.object,imports:p.imports,kind:p.kind,status:"RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",original_qualification_locator:{document:p.qualification.document,path:p.qualification.path},original_qualification_digest:p.qualification.whole_row_digest,original_qualification_scope_unchanged:true,original_public_types:p.public_type_count,original_ordered_audits:p.ordered_audits,original_driver:p.driver,original_qualified_receipt:p.evidence.qualified_receipt,retained_and_fully_emitted:ret[0],new_full_public_type_credit:0,source_compiler_invocations:0,provider_compiler_invocations:0,imported_type_audit_invocations:0,new_external_archive_acquisitions:0,original_endpoint_requests:0,old_archive_downloads:0,historical_registry_or_ledger_writes:0};
+ const expected={schema:"P196_GUARD37_ADOPTED_GUARD36_COPY_RESULT_V1",status:"COMPLETE_EXACT_COPY_ONLY",descriptor:x.descriptor,original_adoption:d.authorities.adoption,copies:[record],retained_and_fully_emitted:ret,counts:d.counts,original_qualification_scope_unchanged:true,new_source_provider_or_type_invocations:0,new_external_archive_acquisitions:0};
+ C("result","complete-record",E(it.expected_record,record));
+ C("result","complete-result",E(it.expected_result,expected)&&E(D(x["EXPECTED_COPY_RESULT_VALUES.json"]),expected)&&P(a.complete_copy_result_values,x["EXPECTED_COPY_RESULT_VALUES.json"]));
+ C("result","pre-post",E(it.precondition,{copied_providers:58,object_bytes:38653904,restore_records_exact_original36_batch_cache:true})&&E(it.postcondition,{copied_providers:59,object_bytes:38932776,added_index:58,original_source_index:0,original_adoption_position:0,original_public_types:5,original_ordered_audits:4,new_type_credit:0}));
+ C("result","counts",E(it.counts,d.counts)&&E(ix.counts,d.counts));
+ C("retention","one-row-array",Array.isArray(bindings.adopted_guard36_retention)&&bindings.adopted_guard36_retention.length===1);
+ const fr=it.final_retention_inventory;
+ C("retention","separate-final-wrapper",fr.key==="adopted_guard36_saved_objects"&&E(fr.shape.objects,[{...ret[0],retained:true,fully_emitted:true}])&&fr.shape.complete===true&&typeof fr.shape.copy_result==="string");
+ C("retention","no-new-omission",fr.old38_omission_paths_unchanged===true&&fr.added_object_may_be_omitted===false&&fr.new_type_object_may_be_omitted===false&&fr.source_and_evidence_fully_emitted===true);
+ C("integration","result-path",it.integration.return_result_key==="adopted_guard36_restore_result"&&it.integration.result_path==="RESTORED_ADOPTED_GUARD36.json");
+ C("integration","source-evidence-paths",it.integration.evidence_root==="adopted_guard36_evidence"&&it.integration.receipt_path==="restored_58/RESTORE_RECEIPT.json"&&it.integration.full_source_path==="adopted_guard36_evidence/source_0/SOURCE.lean.txt"&&it.integration.full_driver_path==="adopted_guard36_evidence/source_0/AUDIT.lean.txt"&&it.integration.full_object_path===p.retained_path);
+ C("integration","six-authorities",E(it.integration.all_six_authority_documents,["ADOPTION.json","CUSTODY.json","INVENTORY.json","BATCH.json","CACHE.json","RUNTIME.json"]));
+ C("integration","ten-evidence-streams",E(it.integration.all_ten_evidence_streams,Object.keys(p.evidence).map(n=>"adopted_guard36_evidence/source_0/"+n+".original")));
+ C("current","authority",E(a.current_original36.authorities,d.authorities)&&E(a.current_original36.partition,d.original_partition)&&P(ix.original36,d.authorities.adoption));
+ C("current","context",P(a.current_original36.current962,x.current962)&&P(it.current_context,x.current962)&&P(ix.current962,x.current962));
+ C("current","pool",P(a.current_original36.current_actual59,x.actual59)&&P(it.current_actual59,x.actual59)&&P(ix.actual59,x.actual59));
+ C("current","zero35-history",E(it.historical35_pre_entry_snapshot,d.historical35_pre_entry_snapshot));
+ const q=a.qualification;
+ C("scope","index-roles",q.original_index===0&&q.restoration_index===58&&P(q.whole_adoption_row_digest,p.qualification.whole_row_digest));
+ C("scope","receipt-roles",P(q.source_receipt,p.evidence.source_receipt)&&P(q.qualified_receipt,p.evidence.qualified_receipt)&&!P(q.source_receipt,q.qualified_receipt));
+ C("scope","original-only-credit",q.source_or_driver_statement_changes===0&&q.original_public_types===5&&q.original_ordered_audits===4&&q.new_public_type_credit===0);
+ C("scope","author-no-execution",Object.values(a.execution).every(v=>v===0)&&Object.values(ix.execution).every(v=>v===0)&&Object.values(it.execution).every(v=>v===0));
+ C("author","static",ac.comparisons===542&&E(ac.findings,[])&&a.static.comparisons===542&&E(a.static.findings,[])&&P(a.static.result,x.AUTHOR_CHECKS));
+ C("author","history",P(a.static.checker_only_history,x["history/CHECKER_QUALIFICATION.json"])&&D(x["history/CHECKER_QUALIFICATION.json"]).subject_amendments===0);
+ return {schema:"P196_GUARD37_SAVED59_PEER_DELIVERY_CHECKS_V1",comparisons,groups,findings,placements:files.length,subject:{helper:x.helper,descriptor:x.descriptor,API:x.API,interface:x.INTERFACE},execution:{helper:0,source:0,provider:0,type:0,binary:0,archive:0,original_endpoint:0,ref:0}};
+}
