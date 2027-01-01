@@ -1,0 +1,220 @@
+import Std
+
+/-! Lean 4.19 source draft, not yet compiler/kernel checked.
+The exterior six-shell certificate uses exact local carry equations;
+the original decimal-to-exterior semantic bridge is in README.md.
+The smaller original-step theorem is in MergerGap.lean.txt. -/
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+
+namespace CrossWidthMergerSix
+
+abbrev Cap := Nat × Nat
+
+structure Port where
+  x : Nat
+  y : Nat
+  u : Nat
+  v : Nat
+  h : Nat
+  H : Nat
+  T : Nat
+  place : Nat
+  deriving DecidableEq
+
+def bits : List Nat := [0,1]
+
+def starts : List Port :=
+  [⟨1,0,0,0,1,1,1,10⟩,⟨1,1,0,0,2,1,1,10⟩]
+
+/-- The exact column equations uniquely determine q and p after the
+three proposed binary carry choices. No digit-split freedom is removed. -/
+def portNext (z : Port) (vn xn yn : Nat) : List Port :=
+  let a := 10*z.v+z.h
+  let q := a-vn
+  let l := (q+z.u)%10
+  let b := 10*xn+l
+  let p := b-z.x
+  if vn ≤ a ∧ q ≤ 18 ∧ z.x ≤ b ∧ p ≤ 18 ∧ (p+yn)/10=z.y then
+    [⟨xn,yn,(q+z.u)/10,vn,(p+yn)%10,
+      10*z.H+z.h,z.T+z.place*l,10*z.place⟩]
+  else []
+
+/-- Every physically compatible local shell occurs in the finite generator. -/
+theorem local_complete (z : Port) (p q vn xn yn un l hn : Nat)
+    (hp : p ≤ 18) (hq : q ≤ 18)
+    (h1 : q+vn=10*z.v+z.h) (h2 : q+z.u=10*un+l)
+    (h3 : p+z.x=10*xn+l) (h4 : p+yn=10*z.y+hn)
+    (hl : l ≤ 9) (hh : hn ≤ 9) :
+    (⟨xn,yn,un,vn,hn,10*z.H+z.h,z.T+z.place*l,10*z.place⟩ : Port)
+      ∈ portNext z vn xn yn := by
+  have A : 10*z.v+z.h-vn=q := by omega
+  have B : (q+z.u)%10=l := by omega
+  have C : 10*xn+l-z.x=p := by omega
+  have D : (q+z.u)/10=un := by omega
+  have E : (p+yn)/10=z.y := by omega
+  have F : (p+yn)%10=hn := by omega
+  have G : vn ≤ 10*z.v+z.h := by omega
+  have J : z.x ≤ 10*xn+l := by omega
+  simp [portNext,A,B,C,D,E,F,G,J,hp,hq]
+
+def extend (z : Port) : List Port :=
+  bits.flatMap fun vn => bits.flatMap fun xn => bits.flatMap fun yn =>
+    portNext z vn xn yn
+
+def ports : Nat → List Port
+  | 0 => starts
+  | n+1 => (ports n).flatMap extend
+
+theorem port_extend_mem {z w : Port} {n vn xn yn : Nat}
+    (hz : z ∈ ports n) (hv : vn ≤ 1) (hx : xn ≤ 1) (hy : yn ≤ 1)
+    (hw : w ∈ portNext z vn xn yn) : w ∈ ports (n+1) := by
+  apply List.mem_flatMap.mpr
+  refine ⟨z,hz,?_⟩
+  unfold extend
+  apply List.mem_flatMap.mpr
+  refine ⟨vn,?_,?_⟩
+  · simp [bits]; omega
+  apply List.mem_flatMap.mpr
+  refine ⟨xn,?_,?_⟩
+  · simp [bits]; omega
+  apply List.mem_flatMap.mpr
+  refine ⟨yn,?_,hw⟩
+  simp [bits]; omega
+
+def uniq : List Cap → List Cap
+  | [] => []
+  | x::xs => if x ∈ xs then uniq xs else x::uniq xs
+
+theorem mem_uniq (p : Cap) (xs : List Cap) : p ∈ uniq xs ↔ p ∈ xs := by
+  induction xs with
+  | nil => simp [uniq]
+  | cons x xs ih =>
+    by_cases h : x ∈ xs
+    · simp only [uniq,if_pos h,ih,List.mem_cons]
+      constructor
+      · intro hp
+        exact Or.inr hp
+      · rintro (rfl | hp)
+        · exact h
+        · exact hp
+    · simp [uniq,h,ih]
+
+def bit (j : Nat) (p : Cap) : Bool :=
+  decide (((p.1*1000000+p.2)/2^j)%2=0)
+
+/-- Radix partition accelerates exact list deduplication. No hash
+collision or assumed injectivity is used; residual equal keys use uniq. -/
+def radix : Nat → List Cap → List Cap
+  | 0,xs => uniq xs
+  | j+1,xs =>
+    if xs.length ≤ 1 then xs
+    else radix j (xs.filter (bit j)) ++
+         radix j (xs.filter fun p => !(bit j p))
+
+theorem mem_radix (p : Cap) (j : Nat) (xs : List Cap) :
+    p ∈ radix j xs ↔ p ∈ xs := by
+  induction j generalizing xs with
+  | zero => exact mem_uniq p xs
+  | succ j ih =>
+    by_cases hs : xs.length ≤ 1
+    · simp [radix,hs]
+    · simp only [radix,if_neg hs,List.mem_append,ih,List.mem_filter]
+      cases hb : bit j p <;> simp [hb]
+
+def C6 : List Cap := radix 40 ((ports 5).map fun z => (z.H,z.T))
+
+theorem cap_mem {z : Port} (hz : z ∈ ports 5) : (z.H,z.T) ∈ C6 := by
+  apply (mem_radix _ _ _).mpr
+  exact List.mem_map.mpr ⟨z,hz,rfl⟩
+
+def reversePad : Nat → Nat → Nat
+  | 0,_ => 0
+  | k+1,n => (n%10)*10^k+reversePad k (n/10)
+
+def hop (p : Cap) (c : Nat) : Cap :=
+  let a := p.1+reversePad 6 p.2+c
+  (if a ≥ 1000000 then a/10 else a,(p.2+reversePad 6 p.1)%1000000)
+
+def next (xs : List Cap) : List Cap :=
+  radix 40 (xs.flatMap fun p => [hop p 0,hop p 1])
+
+theorem next_mem {xs : List Cap} {p : Cap} {c : Nat}
+    (hp : p ∈ xs) (hc : c ≤ 1) : hop p c ∈ next xs := by
+  apply (mem_radix _ _ _).mpr
+  apply List.mem_flatMap.mpr
+  refine ⟨p,hp,?_⟩
+  have h : c=0 ∨ c=1 := by omega
+  rcases h with rfl | rfl <;> simp
+
+def reach (start : List Cap) : Nat → List Cap
+  | 0 => start
+  | t+1 => next (reach start t)
+
+inductive Walk : Nat → Cap → Cap → Prop
+  | zero (p : Cap) : Walk 0 p p
+  | succ {t : Nat} {p q : Cap} {c : Nat}
+      (h : Walk t p q) (hc : c ≤ 1) : Walk (t+1) p (hop q c)
+
+theorem walk_mem {t : Nat} {p q : Cap} {xs : List Cap}
+    (hw : Walk t p q) (hp : p ∈ xs) : q ∈ reach xs t := by
+  induction hw with
+  | zero => exact hp
+  | succ h hc ih => exact next_mem ih hc
+
+def typeH (p : Cap) : Bool :=
+  decide ((p.1/10000)%10=1 ∧ (p.2/10)%10=0)
+
+def H6 : List Cap := C6.filter typeH
+def N6 : List Cap := C6.filter fun p => !(typeH p)
+
+def disjointCheck (xs ys : List Cap) : Bool :=
+  xs.all fun p => decide (p ∉ ys)
+
+private theorem checked_nonmem {xs ys : List Cap} {p : Cap}
+    (h : disjointCheck xs ys=true) (hp : p ∈ xs) : p ∉ ys := by
+  change xs.all (fun p => decide (p ∉ ys)) = true at h
+  exact of_decide_eq_true (List.all_eq_true.mp h p hp)
+
+/-- Finite arithmetic certificate. Kernel replay pending; large list
+reductions may require splitting the individual time checks. -/
+theorem gap_check (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 16) (hne : t ≠ 12) :
+    disjointCheck (reach C6 t) C6 = true := by
+  have h : t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=5 ∨ t=6 ∨ t=7 ∨ t=8 ∨ t=9 ∨
+      t=10 ∨ t=11 ∨ t=13 ∨ t=14 ∨ t=15 ∨ t=16 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+theorem twelve_source_check : disjointCheck (reach N6 12) C6 = true := by
+  decide +kernel
+
+theorem twelve_destination_check : disjointCheck (reach C6 12) H6 = true := by
+  decide +kernel
+
+theorem forced_twelve {p q : Cap} {t : Nat}
+    (hp : p ∈ C6) (hq : q ∈ C6) (hw : Walk t p q)
+    (ht : 1 ≤ t) (ht' : t ≤ 16) : t=12 := by
+  by_contra hne
+  exact checked_nonmem (gap_check t ht ht' hne) (walk_mem hw hp) hq
+
+theorem no_two_short_gaps {p q r : Cap} {t s : Nat}
+    (hp : p ∈ C6) (hq : q ∈ C6) (hr : r ∈ C6)
+    (h₁ : Walk t p q) (h₂ : Walk s q r)
+    (ht : 1 ≤ t) (ht' : t ≤ 16) (hs : 1 ≤ s) (hs' : s ≤ 16) : False := by
+  have A := forced_twelve hp hq h₁ ht ht'
+  have B := forced_twelve hq hr h₂ hs hs'
+  subst t
+  subst s
+  have hnot : q ∉ H6 := checked_nonmem twelve_destination_check (walk_mem h₁ hp)
+  have hn : q ∈ N6 := by
+    cases h : typeH q
+    · simp [N6,hq,h]
+    · exfalso
+      exact hnot (by simp [H6,hq,h])
+  exact checked_nonmem twelve_source_check (walk_mem h₂ hn) hr
+
+#print axioms local_complete
+#print axioms no_two_short_gaps
+
+end CrossWidthMergerSix
