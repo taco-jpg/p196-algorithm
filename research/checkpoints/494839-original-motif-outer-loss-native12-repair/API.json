@@ -1,0 +1,1886 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_OUTER_LOSS_COMPLETE_API_V1",
+  "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_API_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifOuterLoss",
+    "namespace": "P196.OriginalMotifOuterLoss",
+    "source": {
+      "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+      "bytes": 12311,
+      "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+    },
+    "driver": {
+      "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+      "bytes": 4551,
+      "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+    },
+    "full_source_utf8": "import P196.OriginalMotifPotentialLoss\n\n/-!\nQuantitative loss in the original lower-potential inequality, using the\nactual outer column, actual width and original carry recursion. The local\noverflow split uses the admitted original carry equations and the unchanged\nlowerPotential definition. It introduces no clock classification.\n\nThe two cycle consequences use the public PotentialLoss endpoints without\nrepeating their telescope. They are conditional on a supplied original\nMotifDynamics interval. No strict-visit existence claim for the literal196\norbit is made.\n-/\nnamespace P196.OriginalMotifOuterLoss\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifPositiveReturn P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifPotentialLoss\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem potential_zero (a : Nat) (ha : 11 ≤ a) :\n    lowerPotential a = 0 := by\n  unfold lowerPotential\n  split <;> omega\n\nprivate theorem potential_two (a : Nat) (ha : 3 ≤ a) (hb : a ≤ 5) :\n    lowerPotential a = 2 := by\n  have h : a = 3 ∨ a = 4 ∨ a = 5 := by omega\n  rcases h with rfl | rfl | rfl <;> rfl\n\nprivate theorem potential_one (a : Nat) (ha : 6 ≤ a) (hb : a ≤ 10) :\n    lowerPotential a = 1 := by\n  have h : a = 6 ∨ a = 7 ∨ a = 8 ∨ a = 9 ∨ a = 10 := by omega\n  rcases h with rfl | rfl | rfl | rfl | rfl <;> rfl\n\nprivate theorem outer_forces_overflow (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 10 ≤ q 0) :\n    carry q L = 1 := by\n  have hfinal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hlast\n  omega\n\nprivate theorem overflow_coordinates (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    carry q L = 1 ∧ 9 ≤ q 0 ∧ q 0 ≤ 18 ∧\n      nextColumns q L 0 = q 0 + 1 - 10 * (q 0 / 10) ∧\n      nextWidth q L = L + 1 := by\n  have hfinal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hc : carry q L = 1 := by omega\n  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hbound := ha.2.2.1 0 ha.1\n  have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hlast\n  have he := next_column_overflow_outer q L ha.1 hc\n  have hf : carry q 1 = q 0 / 10 := by simp [carry]\n  rw [hf] at he\n  refine ⟨hc, by omega, hbound, by omega, ?_⟩\n  simp only [nextWidth, if_neg hg]\n\n/-- Exact loss for a growing original row. The carry is the original final\ncarry, rather than an independently chosen overflow bit. -/\ntheorem original_overflow_potential_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  rcases overflow_coordinates q L ha hg with ⟨hc, hlo, hhi, he, hw⟩\n  rw [hw]\n  by_cases h9 : q 0 = 9\n  · have hn : nextColumns q L 0 = 10 := by omega\n    simp [h9, hn, lowerPotential] <;> omega\n  by_cases h10 : q 0 = 10\n  · have hn : nextColumns q L 0 = 1 := by omega\n    simp [h10, hn, lowerPotential] <;> omega\n  by_cases h11 : q 0 = 11\n  · have hn : nextColumns q L 0 = 2 := by omega\n    simp [h11, hn, lowerPotential] <;> omega\n  have h12 : 12 ≤ q 0 := by omega\n  have hp := potential_zero (q 0) (by omega)\n  by_cases h15 : 15 ≤ q 0\n  · have hn := potential_one (nextColumns q L 0) (by omega) (by omega)\n    simp only [hp, hn, if_neg h9, if_pos h15]\n    omega\n  · have hn := potential_two (nextColumns q L 0) (by omega) (by omega)\n    simp only [hp, hn, if_neg h9, if_neg h15, if_pos h12]\n    omega\n\n/-- An outer column at least twelve forces original overflow and loses at\nleast one unit in the unchanged lower-potential inequality. -/\ntheorem original_large_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L := by\n  have hc := outer_forces_overflow q L ha (by omega)\n  have hg : carry q L ≠ 0 := by omega\n  have hloss := original_overflow_potential_loss q L ha hg\n  have h9 : q 0 ≠ 9 := by omega\n  by_cases h15 : 15 ≤ q 0\n  · rw [if_neg h9, if_pos h15] at hloss\n    exact ⟨hc, by omega⟩\n  · rw [if_neg h9, if_neg h15, if_pos houter] at hloss\n    exact ⟨hc, by omega⟩\n\n/-- An outer column at least fifteen loses exactly two units. -/\ntheorem original_high_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L := by\n  have hc := outer_forces_overflow q L ha (by omega)\n  have hg : carry q L ≠ 0 := by omega\n  have hloss := original_overflow_potential_loss q L ha hg\n  have h9 : q 0 ≠ 9 := by omega\n  rw [if_neg h9, if_pos houter] at hloss\n  exact ⟨hc, hloss⟩\n\n/-- Nine is a strict-loss trigger only with actual original overflow. -/\ntheorem original_nine_overflow_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  have hloss := original_overflow_potential_loss q L ha hg\n  rw [if_pos houter] at hloss\n  exact hloss\n\n/-- A tight growing original step has outer column ten or eleven. -/\ntheorem original_tight_overflow_outer (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L) :\n    q 0 = 10 ∨ q 0 = 11 := by\n  have hcoords := overflow_coordinates q L ha hg\n  by_cases h9 : q 0 = 9\n  · have hloss := original_nine_overflow_loss q L ha h9 hg\n    omega\n  by_cases h12 : 12 ≤ q 0\n  · have hloss := (original_large_outer_loss q L ha h12).2\n    omega\n  omega\n\n/-- Sharp boundary cases: ten and eleven are tight growing steps, and nine\nwithout growth is also tight. Thus neither threshold nor growth condition\ncan be dropped from the preceding loss criteria. -/\ntheorem original_boundary_steps_tight (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  rcases hboundary with h10 | h11 | ⟨h9, hg⟩\n  · have hc := outer_forces_overflow q L ha (by omega)\n    have hne : carry q L ≠ 0 := by omega\n    have hloss := original_overflow_potential_loss q L ha hne\n    simpa [h10] using hloss\n  · have hc := outer_forces_overflow q L ha (by omega)\n    have hne : carry q L ≠ 0 := by omega\n    have hloss := original_overflow_potential_loss q L ha hne\n    simpa [h11] using hloss\n  · have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n    have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n    simp only [Nat.sub_zero] at hlast\n    have hinner : carry q (L-1) = 0 := by omega\n    have hfirst : carry q 1 = 0 := by simp [carry, h9]\n    have he := next_column_no_overflow q L 0 ha.1 ha.2.2.2.1 hg\n    simp only [Nat.zero_add, Nat.sub_zero, carry, hg, hfirst] at he\n    have hn : nextColumns q L 0 = 18 := by omega\n    simp [hn, h9, lowerPotential, nextWidth, hg] <;> omega\n\n/-- A visit to either exact original-row loss trigger gives the strict\nintegral upper cap on the same finite phase-return interval. -/\ntheorem motif_period_strict_of_outer_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)) :\n    t + 1 ≤ 8*budgetSum x t := by\n  apply motif_period_strict_of_step_loss C i t ht hphase x hx j hj\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have haj := iterPairs_admissible q L j ha\n  change 12 ≤ (iterPairs q L j).2 0 ∨\n    ((iterPairs q L j).2 0 = 9 ∧ carry (iterPairs q L j).2 (iterPairs q L j).1 ≠ 0)\n    at hvisit\n  change lowerPotential (nextColumns (iterPairs q L j).2 (iterPairs q L j).1 0) +\n      1 + 4*(iterPairs q L j).1 <\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*nextWidth (iterPairs q L j).2 (iterPairs q L j).1\n  rcases hvisit with hlarge | ⟨hnine, hgrow⟩\n  · have hloss := (original_large_outer_loss\n      (iterPairs q L j).2 (iterPairs q L j).1 haj hlarge).2\n    omega\n  · have hloss := original_nine_overflow_loss\n      (iterPairs q L j).2 (iterPairs q L j).1 haj hnine hgrow\n    omega\n\n/-- Upper equality excludes both concrete loss triggers on every original\nrow of the same supplied interval. This does not assert that the actual196\norbit must visit either trigger. -/\ntheorem motif_upper_equality_outer_restriction {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0) := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  intro j hj\n  have haj := iterPairs_admissible q L j ha\n  have htight := motif_upper_equality_steps_tight C i t ht hphase x hx hequality j hj\n  change lowerPotential (nextColumns (iterPairs q L j).2 (iterPairs q L j).1 0) +\n      1 + 4*(iterPairs q L j).1 =\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*nextWidth (iterPairs q L j).2 (iterPairs q L j).1 at htight\n  change (iterPairs q L j).2 0 ≤ 11 ∧\n    ((iterPairs q L j).2 0 = 9 → carry (iterPairs q L j).2 (iterPairs q L j).1 = 0)\n  constructor\n  · by_cases hlarge : 12 ≤ (iterPairs q L j).2 0\n    · have hloss := (original_large_outer_loss\n        (iterPairs q L j).2 (iterPairs q L j).1 haj hlarge).2\n      omega\n    · omega\n  · intro hnine\n    by_cases hgrow : carry (iterPairs q L j).2 (iterPairs q L j).1 = 0\n    · exact hgrow\n    · have hloss := original_nine_overflow_loss\n        (iterPairs q L j).2 (iterPairs q L j).1 haj hnine hgrow\n      omega\n\n#print axioms P196.OriginalMotifOuterLoss.original_overflow_potential_loss\n#print axioms P196.OriginalMotifOuterLoss.original_large_outer_loss\n#print axioms P196.OriginalMotifOuterLoss.original_high_outer_loss\n#print axioms P196.OriginalMotifOuterLoss.original_nine_overflow_loss\n#print axioms P196.OriginalMotifOuterLoss.original_tight_overflow_outer\n#print axioms P196.OriginalMotifOuterLoss.original_boundary_steps_tight\n#print axioms P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss\n#print axioms P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction\n\nend P196.OriginalMotifOuterLoss\n",
+    "full_driver_utf8": "import P196.OriginalMotifOuterLoss\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifPositiveReturn P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifPotentialLoss\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_overflow_potential_loss\n\nexample : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0),\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_large_outer_loss\n\nexample : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0),\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_high_outer_loss\n\nexample : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_nine_overflow_loss\n\nexample : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L),\n    q 0 = 10 ∨ q 0 = 11 :=\n  @P196.OriginalMotifOuterLoss.original_tight_overflow_outer\n\nexample : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_boundary_steps_tight\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)),\n    t + 1 ≤ 8*budgetSum x t :=\n  @P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0) :=\n  @P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction\n\n#print axioms P196.OriginalMotifOuterLoss.original_overflow_potential_loss\n#print axioms P196.OriginalMotifOuterLoss.original_large_outer_loss\n#print axioms P196.OriginalMotifOuterLoss.original_high_outer_loss\n#print axioms P196.OriginalMotifOuterLoss.original_nine_overflow_loss\n#print axioms P196.OriginalMotifOuterLoss.original_tight_overflow_outer\n#print axioms P196.OriginalMotifOuterLoss.original_boundary_steps_tight\n#print axioms P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss\n#print axioms P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction\n"
+  },
+  "complete_declarations": {
+    "git_blob": "47f7416b7fdc53a40afcf86f94dfea3696762349",
+    "bytes": 28190,
+    "sha256": "25579896b941aacd65ed5ed39ebf04c2b3ed8eb28b56a8f9958976c41484a08f"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "potential_zero",
+      "qualified_name": "P196.OriginalMotifOuterLoss.potential_zero",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 1078,
+      "source_end_utf16": 1207,
+      "full_header": "private theorem potential_zero (a : Nat) (ha : 11 ≤ a) :\n    lowerPotential a = 0",
+      "full_declaration": "private theorem potential_zero (a : Nat) (ha : 11 ≤ a) :\n    lowerPotential a = 0 := by\n  unfold lowerPotential\n  split <;> omega",
+      "header_identity": {
+        "git_blob": "1fde85badba55c827ad029d7a1a891f5fb927c85",
+        "bytes": 83,
+        "sha256": "b10a45d55a729da118618e2a3df509801a93620732b6aae6b71adf738a1c2571"
+      },
+      "declaration_identity": {
+        "git_blob": "fe4ed8e13172abd60f47d99a788fd669d8c4be54",
+        "bytes": 131,
+        "sha256": "440aee92d3997a8a1b8e33ce009af7dbe6d1190d0af6c2f8b77a9f2b47c6fdd5"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "potential_two",
+      "qualified_name": "P196.OriginalMotifOuterLoss.potential_two",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 1209,
+      "source_end_utf16": 1392,
+      "full_header": "private theorem potential_two (a : Nat) (ha : 3 ≤ a) (hb : a ≤ 5) :\n    lowerPotential a = 2",
+      "full_declaration": "private theorem potential_two (a : Nat) (ha : 3 ≤ a) (hb : a ≤ 5) :\n    lowerPotential a = 2 := by\n  have h : a = 3 ∨ a = 4 ∨ a = 5 := by omega\n  rcases h with rfl | rfl | rfl <;> rfl",
+      "header_identity": {
+        "git_blob": "347462b5a1fc7d6120bac5a15f70918e30df2810",
+        "bytes": 96,
+        "sha256": "4dd69db0ebac1de531db218334b4e364fb14227c26a70b8c9c6080602e7c248d"
+      },
+      "declaration_identity": {
+        "git_blob": "c9f3975c0555764d0af2d7353cd64d16b9bee98f",
+        "bytes": 191,
+        "sha256": "9f02ffbdc10c0eaeeec8fd57c4266364fa7c0a0e596270238871304a0ef41775"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "potential_one",
+      "qualified_name": "P196.OriginalMotifOuterLoss.potential_one",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 1394,
+      "source_end_utf16": 1607,
+      "full_header": "private theorem potential_one (a : Nat) (ha : 6 ≤ a) (hb : a ≤ 10) :\n    lowerPotential a = 1",
+      "full_declaration": "private theorem potential_one (a : Nat) (ha : 6 ≤ a) (hb : a ≤ 10) :\n    lowerPotential a = 1 := by\n  have h : a = 6 ∨ a = 7 ∨ a = 8 ∨ a = 9 ∨ a = 10 := by omega\n  rcases h with rfl | rfl | rfl | rfl | rfl <;> rfl",
+      "header_identity": {
+        "git_blob": "21886831360e38a77dec5bb2428c5e39aebdc568",
+        "bytes": 97,
+        "sha256": "6c789647d8bafd4da61c01d176eec2195466073aa6119130251bd9a53f268f65"
+      },
+      "declaration_identity": {
+        "git_blob": "df4b38fa7afae3758f1703d41ef8b6712765b3a3",
+        "bytes": 225,
+        "sha256": "63ce30c0abd999d6415d9caafff047a09bf6d1323504c98bea4f406cb6d027df"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "outer_forces_overflow",
+      "qualified_name": "P196.OriginalMotifOuterLoss.outer_forces_overflow",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 1609,
+      "source_end_utf16": 1916,
+      "full_header": "private theorem outer_forces_overflow (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 10 ≤ q 0) :\n    carry q L = 1",
+      "full_declaration": "private theorem outer_forces_overflow (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 10 ≤ q 0) :\n    carry q L = 1 := by\n  have hfinal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hlast\n  omega",
+      "header_identity": {
+        "git_blob": "d10915700cf5ac8e2a942d4465170e4bc70447ed",
+        "bytes": 133,
+        "sha256": "0ebfb2c8f75060c9a21bb98318de51bc9865e02d2d971ed93c0dd1deea3c0110"
+      },
+      "declaration_identity": {
+        "git_blob": "9472e59e07e334186442e1e39ee5d338ebac4531",
+        "bytes": 311,
+        "sha256": "9977e4a3394aad14d84c5dca32f22afec1064a9acbb5ed145a7934b325c3bfa4"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "overflow_coordinates",
+      "qualified_name": "P196.OriginalMotifOuterLoss.overflow_coordinates",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 1918,
+      "source_end_utf16": 2651,
+      "full_header": "private theorem overflow_coordinates (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    carry q L = 1 ∧ 9 ≤ q 0 ∧ q 0 ≤ 18 ∧\n      nextColumns q L 0 = q 0 + 1 - 10 * (q 0 / 10) ∧\n      nextWidth q L = L + 1",
+      "full_declaration": "private theorem overflow_coordinates (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    carry q L = 1 ∧ 9 ≤ q 0 ∧ q 0 ≤ 18 ∧\n      nextColumns q L 0 = q 0 + 1 - 10 * (q 0 / 10) ∧\n      nextWidth q L = L + 1 := by\n  have hfinal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hc : carry q L = 1 := by omega\n  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hbound := ha.2.2.1 0 ha.1\n  have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hlast\n  have he := next_column_overflow_outer q L ha.1 hc\n  have hf : carry q 1 = q 0 / 10 := by simp [carry]\n  rw [hf] at he\n  refine ⟨hc, by omega, hbound, by omega, ?_⟩\n  simp only [nextWidth, if_neg hg]",
+      "header_identity": {
+        "git_blob": "49c5bfe42656606b2d80add3c49d9fbef17140d6",
+        "bytes": 250,
+        "sha256": "ad9b71166757121baa8bc1e5f1de222160db30316dad16ce7295c139be13dab7"
+      },
+      "declaration_identity": {
+        "git_blob": "5c488fdadcfc3985fd739a5aa3ac622b5aeeef66",
+        "bytes": 753,
+        "sha256": "1987b71f83757d36b1a9d761f0a3fd15823f3799d5bc89e371d7fc4558346b09"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "original_overflow_potential_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_overflow_potential_loss",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 2788,
+      "source_end_utf16": 3904,
+      "full_header": "theorem original_overflow_potential_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_overflow_potential_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  rcases overflow_coordinates q L ha hg with ⟨hc, hlo, hhi, he, hw⟩\n  rw [hw]\n  by_cases h9 : q 0 = 9\n  · have hn : nextColumns q L 0 = 10 := by omega\n    simp [h9, hn, lowerPotential] <;> omega\n  by_cases h10 : q 0 = 10\n  · have hn : nextColumns q L 0 = 1 := by omega\n    simp [h10, hn, lowerPotential] <;> omega\n  by_cases h11 : q 0 = 11\n  · have hn : nextColumns q L 0 = 2 := by omega\n    simp [h11, hn, lowerPotential] <;> omega\n  have h12 : 12 ≤ q 0 := by omega\n  have hp := potential_zero (q 0) (by omega)\n  by_cases h15 : 15 ≤ q 0\n  · have hn := potential_one (nextColumns q L 0) (by omega) (by omega)\n    simp only [hp, hn, if_neg h9, if_pos h15]\n    omega\n  · have hn := potential_two (nextColumns q L 0) (by omega) (by omega)\n    simp only [hp, hn, if_neg h9, if_neg h15, if_pos h12]\n    omega",
+      "header_identity": {
+        "git_blob": "feb3e64c54b801afa95dcc6ad84ddee2b1f6e451",
+        "bytes": 314,
+        "sha256": "134f41c26f753b768c4ecaccaf2c3ea3dfd785a20b9db430fc564de91a36da66"
+      },
+      "declaration_identity": {
+        "git_blob": "58058f889701f44027310ae052652dfa803b37b7",
+        "bytes": 1137,
+        "sha256": "83925ff54999dfa95a735b8a6dc3b39f1586fbeb3e832d06c00f49bfff640d86"
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "original_large_outer_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_large_outer_loss",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 4043,
+      "source_end_utf16": 4633,
+      "full_header": "theorem original_large_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_large_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L := by\n  have hc := outer_forces_overflow q L ha (by omega)\n  have hg : carry q L ≠ 0 := by omega\n  have hloss := original_overflow_potential_loss q L ha hg\n  have h9 : q 0 ≠ 9 := by omega\n  by_cases h15 : 15 ≤ q 0\n  · rw [if_neg h9, if_pos h15] at hloss\n    exact ⟨hc, by omega⟩\n  · rw [if_neg h9, if_neg h15, if_pos houter] at hloss\n    exact ⟨hc, by omega⟩",
+      "header_identity": {
+        "git_blob": "19aca50fe82930878f3a56b3c4ee2e728562950f",
+        "bytes": 239,
+        "sha256": "eeaad8d2f85658290258c34c34c819b13e3ac53ec79d635e25efd14b6415cf5b"
+      },
+      "declaration_identity": {
+        "git_blob": "ad8c2016f2b5e1aac18416504f48c25e8cd657de",
+        "bytes": 614,
+        "sha256": "192c9e834c4031b9b8ef1764e251cadea4ca64b5def631f3d01801a2f65bf24e"
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "original_high_outer_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_high_outer_loss",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 4700,
+      "source_end_utf16": 5179,
+      "full_header": "theorem original_high_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_high_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L := by\n  have hc := outer_forces_overflow q L ha (by omega)\n  have hg : carry q L ≠ 0 := by omega\n  have hloss := original_overflow_potential_loss q L ha hg\n  have h9 : q 0 ≠ 9 := by omega\n  rw [if_neg h9, if_pos houter] at hloss\n  exact ⟨hc, hloss⟩",
+      "header_identity": {
+        "git_blob": "663487c8d80042d471f340a65850b84e2a41bb86",
+        "bytes": 236,
+        "sha256": "89f21d3b239aa6538e622885c4d98e7ee2f677d77d1096be0f11f1ee71bfe91a"
+      },
+      "declaration_identity": {
+        "git_blob": "2a4c1afb2d1c0fe223ffb0f9bbca5dc7ae8605a5",
+        "bytes": 493,
+        "sha256": "49d28f6213e9f4e16a2cd7ca19cbab6c81ce9be22cdbda6498e08d0fc337db0d"
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "original_nine_overflow_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_nine_overflow_loss",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 5254,
+      "source_end_utf16": 5592,
+      "full_header": "theorem original_nine_overflow_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_nine_overflow_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  have hloss := original_overflow_potential_loss q L ha hg\n  rw [if_pos houter] at hloss\n  exact hloss",
+      "header_identity": {
+        "git_blob": "cdf02d4229ab2ece2c2ac86f8701b30dde143ddc",
+        "bytes": 233,
+        "sha256": "703b202f6d0db5b47d558b8b95e82dfcc6e1cc6e63b790c3ca10e21bfe7522c0"
+      },
+      "declaration_identity": {
+        "git_blob": "53ddead9846d12886aef1a1b254979c91441a966",
+        "bytes": 342,
+        "sha256": "b10770543c9c666e3a11e4937f8f65b35253f11a16179859624dc7d2e6d8a9d8"
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "original_tight_overflow_outer",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_tight_overflow_outer",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 5663,
+      "source_end_utf16": 6157,
+      "full_header": "theorem original_tight_overflow_outer (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L) :\n    q 0 = 10 ∨ q 0 = 11",
+      "full_declaration": "theorem original_tight_overflow_outer (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L) :\n    q 0 = 10 ∨ q 0 = 11 := by\n  have hcoords := overflow_coordinates q L ha hg\n  by_cases h9 : q 0 = 9\n  · have hloss := original_nine_overflow_loss q L ha h9 hg\n    omega\n  by_cases h12 : 12 ≤ q 0\n  · have hloss := (original_large_outer_loss q L ha h12).2\n    omega\n  omega",
+      "header_identity": {
+        "git_blob": "99f5e2819bffe641611f59510e5ea96bfd9d2a9d",
+        "bytes": 249,
+        "sha256": "805c01f3fb93a11a559bb6447204c3032b42956a6eae906acad5d82fdc3359da"
+      },
+      "declaration_identity": {
+        "git_blob": "8151412b45e9f195aedc2be0fa9695d18015b8c4",
+        "bytes": 504,
+        "sha256": "0d20764096a3b2b9d2b31c512ae18ea8213f259b52c9422019b658cf643680e0"
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "original_boundary_steps_tight",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_boundary_steps_tight",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 6360,
+      "source_end_utf16": 7544,
+      "full_header": "theorem original_boundary_steps_tight (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_boundary_steps_tight (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  rcases hboundary with h10 | h11 | ⟨h9, hg⟩\n  · have hc := outer_forces_overflow q L ha (by omega)\n    have hne : carry q L ≠ 0 := by omega\n    have hloss := original_overflow_potential_loss q L ha hne\n    simpa [h10] using hloss\n  · have hc := outer_forces_overflow q L ha (by omega)\n    have hne : carry q L ≠ 0 := by omega\n    have hloss := original_overflow_potential_loss q L ha hne\n    simpa [h11] using hloss\n  · have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n    have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n    simp only [Nat.sub_zero] at hlast\n    have hinner : carry q (L-1) = 0 := by omega\n    have hfirst : carry q 1 = 0 := by simp [carry, h9]\n    have he := next_column_no_overflow q L 0 ha.1 ha.2.2.2.1 hg\n    simp only [Nat.zero_add, Nat.sub_zero, carry, hg, hfirst] at he\n    have hn : nextColumns q L 0 = 18 := by omega\n    simp [hn, h9, lowerPotential, nextWidth, hg] <;> omega",
+      "header_identity": {
+        "git_blob": "8bec613361fffb276bd963e76639238dd3168b50",
+        "bytes": 261,
+        "sha256": "cc161ea6abc9e1efa920e21df9a830b93664c352e52a6be1b3ba21e4fb540e53"
+      },
+      "declaration_identity": {
+        "git_blob": "085e52693d333415dd24474efb73fb6459417544",
+        "bytes": 1203,
+        "sha256": "b54265789be3078775c19f6ef5ddfc292db4b25cdacf89bbb03b160b485e2e50"
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "motif_period_strict_of_outer_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 7681,
+      "source_end_utf16": 9410,
+      "full_header": "theorem motif_period_strict_of_outer_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)) :\n    t + 1 ≤ 8*budgetSum x t",
+      "full_declaration": "theorem motif_period_strict_of_outer_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)) :\n    t + 1 ≤ 8*budgetSum x t := by\n  apply motif_period_strict_of_step_loss C i t ht hphase x hx j hj\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have haj := iterPairs_admissible q L j ha\n  change 12 ≤ (iterPairs q L j).2 0 ∨\n    ((iterPairs q L j).2 0 = 9 ∧ carry (iterPairs q L j).2 (iterPairs q L j).1 ≠ 0)\n    at hvisit\n  change lowerPotential (nextColumns (iterPairs q L j).2 (iterPairs q L j).1 0) +\n      1 + 4*(iterPairs q L j).1 <\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*nextWidth (iterPairs q L j).2 (iterPairs q L j).1\n  rcases hvisit with hlarge | ⟨hnine, hgrow⟩\n  · have hloss := (original_large_outer_loss\n      (iterPairs q L j).2 (iterPairs q L j).1 haj hlarge).2\n    omega\n  · have hloss := original_nine_overflow_loss\n      (iterPairs q L j).2 (iterPairs q L j).1 haj hnine hgrow\n    omega",
+      "header_identity": {
+        "git_blob": "6308b53c567fcdc49d24cbb84d3d0c90efdcff03",
+        "bytes": 836,
+        "sha256": "86c9ffdb30e6b735fc4d9a1067d7648abf783b5383161475259a28c65a9acc53"
+      },
+      "declaration_identity": {
+        "git_blob": "e1c8eaadb53b5458df15f369f66d8df84b81c219",
+        "bytes": 1759,
+        "sha256": "6cecd5e0a1dbd178fe2ec2dfea20fe4ac1363383d526610962682df2e87a1132"
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifOuterLoss",
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "name": "motif_upper_equality_outer_restriction",
+      "qualified_name": "P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_start_utf16": 9597,
+      "source_end_utf16": 11497,
+      "full_header": "theorem motif_upper_equality_outer_restriction {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0)",
+      "full_declaration": "theorem motif_upper_equality_outer_restriction {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0) := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  intro j hj\n  have haj := iterPairs_admissible q L j ha\n  have htight := motif_upper_equality_steps_tight C i t ht hphase x hx hequality j hj\n  change lowerPotential (nextColumns (iterPairs q L j).2 (iterPairs q L j).1 0) +\n      1 + 4*(iterPairs q L j).1 =\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*nextWidth (iterPairs q L j).2 (iterPairs q L j).1 at htight\n  change (iterPairs q L j).2 0 ≤ 11 ∧\n    ((iterPairs q L j).2 0 = 9 → carry (iterPairs q L j).2 (iterPairs q L j).1 = 0)\n  constructor\n  · by_cases hlarge : 12 ≤ (iterPairs q L j).2 0\n    · have hloss := (original_large_outer_loss\n        (iterPairs q L j).2 (iterPairs q L j).1 haj hlarge).2\n      omega\n    · omega\n  · intro hnine\n    by_cases hgrow : carry (iterPairs q L j).2 (iterPairs q L j).1 = 0\n    · exact hgrow\n    · have hloss := original_nine_overflow_loss\n        (iterPairs q L j).2 (iterPairs q L j).1 haj hnine hgrow\n      omega",
+      "header_identity": {
+        "git_blob": "a0e30390858aa09b4d7254c5a63b30ab105bbfca",
+        "bytes": 832,
+        "sha256": "137a19b0ebaa1e1c424f96806a58664e5d0c342d8d1e2fccade38f28d816d120"
+      },
+      "declaration_identity": {
+        "git_blob": "6ca71fb6e9ecc61957cb74caac95bd2639134807",
+        "bytes": 1930,
+        "sha256": "790cf3c9809187afa71d2b8acc40eb1d9c2eb933c1636346792e3f51e9007da1"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "original_overflow_potential_loss",
+      "name": "original_overflow_potential_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_overflow_potential_loss",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 2788,
+      "source_declaration_end_utf16": 3904,
+      "full_header": "theorem original_overflow_potential_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_overflow_potential_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  rcases overflow_coordinates q L ha hg with ⟨hc, hlo, hhi, he, hw⟩\n  rw [hw]\n  by_cases h9 : q 0 = 9\n  · have hn : nextColumns q L 0 = 10 := by omega\n    simp [h9, hn, lowerPotential] <;> omega\n  by_cases h10 : q 0 = 10\n  · have hn : nextColumns q L 0 = 1 := by omega\n    simp [h10, hn, lowerPotential] <;> omega\n  by_cases h11 : q 0 = 11\n  · have hn : nextColumns q L 0 = 2 := by omega\n    simp [h11, hn, lowerPotential] <;> omega\n  have h12 : 12 ≤ q 0 := by omega\n  have hp := potential_zero (q 0) (by omega)\n  by_cases h15 : 15 ≤ q 0\n  · have hn := potential_one (nextColumns q L 0) (by omega) (by omega)\n    simp only [hp, hn, if_neg h9, if_pos h15]\n    omega\n  · have hn := potential_two (nextColumns q L 0) (by omega) (by omega)\n    simp only [hp, hn, if_neg h9, if_neg h15, if_pos h12]\n    omega",
+      "header_identity": {
+        "git_blob": "feb3e64c54b801afa95dcc6ad84ddee2b1f6e451",
+        "bytes": 314,
+        "sha256": "134f41c26f753b768c4ecaccaf2c3ea3dfd785a20b9db430fc564de91a36da66"
+      },
+      "declaration_identity": {
+        "git_blob": "58058f889701f44027310ae052652dfa803b37b7",
+        "bytes": 1137,
+        "sha256": "83925ff54999dfa95a735b8a6dc3b39f1586fbeb3e832d06c00f49bfff640d86"
+      },
+      "complete_source_type": "theorem original_overflow_potential_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "complete_imported_type": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L +\n        (if q 0 = 9 then 3 else if 15 ≤ q 0 then 2\n          else if 12 ≤ q 0 then 1 else 0) =\n      lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_overflow_potential_loss",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 442,
+      "driver_end_utf16": 785,
+      "driver_example_start_utf16": 442,
+      "driver_example_end_utf16": 785,
+      "example_identity": {
+        "git_blob": "caadee6e3603068bc701e956a8e4801292e98214",
+        "bytes": 353,
+        "sha256": "dabf83212f630842f278a29db6210f0f7f359aee4aae2a5ce4b435c328e377d5"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.original_overflow_potential_loss",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_overflow_potential_loss",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_overflow_potential_loss"
+    },
+    {
+      "index": 1,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "original_large_outer_loss",
+      "name": "original_large_outer_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_large_outer_loss",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 4043,
+      "source_declaration_end_utf16": 4633,
+      "full_header": "theorem original_large_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_large_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L := by\n  have hc := outer_forces_overflow q L ha (by omega)\n  have hg : carry q L ≠ 0 := by omega\n  have hloss := original_overflow_potential_loss q L ha hg\n  have h9 : q 0 ≠ 9 := by omega\n  by_cases h15 : 15 ≤ q 0\n  · rw [if_neg h9, if_pos h15] at hloss\n    exact ⟨hc, by omega⟩\n  · rw [if_neg h9, if_neg h15, if_pos houter] at hloss\n    exact ⟨hc, by omega⟩",
+      "header_identity": {
+        "git_blob": "19aca50fe82930878f3a56b3c4ee2e728562950f",
+        "bytes": 239,
+        "sha256": "eeaad8d2f85658290258c34c34c819b13e3ac53ec79d635e25efd14b6415cf5b"
+      },
+      "declaration_identity": {
+        "git_blob": "ad8c2016f2b5e1aac18416504f48c25e8cd657de",
+        "bytes": 614,
+        "sha256": "192c9e834c4031b9b8ef1764e251cadea4ca64b5def631f3d01801a2f65bf24e"
+      },
+      "complete_source_type": "theorem original_large_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "complete_imported_type": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0),\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 12 ≤ q 0),\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 1 ≤\n        lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_large_outer_loss",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 787,
+      "driver_end_utf16": 1055,
+      "driver_example_start_utf16": 787,
+      "driver_example_end_utf16": 1055,
+      "example_identity": {
+        "git_blob": "e32c3605ed2ba28d4e0d914915b31acff6cc9fcb",
+        "bytes": 278,
+        "sha256": "913e8b21af52b23e732f236c90aae6343f5ebf91bff8c2a98d6897d5bedee16e"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.original_large_outer_loss",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_large_outer_loss",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_large_outer_loss"
+    },
+    {
+      "index": 2,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "original_high_outer_loss",
+      "name": "original_high_outer_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_high_outer_loss",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 4700,
+      "source_declaration_end_utf16": 5179,
+      "full_header": "theorem original_high_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_high_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L := by\n  have hc := outer_forces_overflow q L ha (by omega)\n  have hg : carry q L ≠ 0 := by omega\n  have hloss := original_overflow_potential_loss q L ha hg\n  have h9 : q 0 ≠ 9 := by omega\n  rw [if_neg h9, if_pos houter] at hloss\n  exact ⟨hc, hloss⟩",
+      "header_identity": {
+        "git_blob": "663487c8d80042d471f340a65850b84e2a41bb86",
+        "bytes": 236,
+        "sha256": "89f21d3b239aa6538e622885c4d98e7ee2f677d77d1096be0f11f1ee71bfe91a"
+      },
+      "declaration_identity": {
+        "git_blob": "2a4c1afb2d1c0fe223ffb0f9bbca5dc7ae8605a5",
+        "bytes": 493,
+        "sha256": "49d28f6213e9f4e16a2cd7ca19cbab6c81ce9be22cdbda6498e08d0fc337db0d"
+      },
+      "complete_source_type": "theorem original_high_outer_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0) :\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "complete_imported_type": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0),\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : 15 ≤ q 0),\n    carry q L = 1 ∧\n      lowerPotential (nextColumns q L 0) + 1 + 4*L + 2 =\n        lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_high_outer_loss",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 1057,
+      "driver_end_utf16": 1324,
+      "driver_example_start_utf16": 1057,
+      "driver_example_end_utf16": 1324,
+      "example_identity": {
+        "git_blob": "1b7b47e717df93d17f4fd4760996be2f17ceb561",
+        "bytes": 275,
+        "sha256": "3288bfaac234f019483f0796c685f32fc71c7aad61a2de8dd93e85bfc1d78b3c"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.original_high_outer_loss",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_high_outer_loss",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_high_outer_loss"
+    },
+    {
+      "index": 3,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "original_nine_overflow_loss",
+      "name": "original_nine_overflow_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_nine_overflow_loss",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 5254,
+      "source_declaration_end_utf16": 5592,
+      "full_header": "theorem original_nine_overflow_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_nine_overflow_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  have hloss := original_overflow_potential_loss q L ha hg\n  rw [if_pos houter] at hloss\n  exact hloss",
+      "header_identity": {
+        "git_blob": "cdf02d4229ab2ece2c2ac86f8701b30dde143ddc",
+        "bytes": 233,
+        "sha256": "703b202f6d0db5b47d558b8b95e82dfcc6e1cc6e63b790c3ca10e21bfe7522c0"
+      },
+      "declaration_identity": {
+        "git_blob": "53ddead9846d12886aef1a1b254979c91441a966",
+        "bytes": 342,
+        "sha256": "b10770543c9c666e3a11e4937f8f65b35253f11a16179859624dc7d2e6d8a9d8"
+      },
+      "complete_source_type": "theorem original_nine_overflow_loss (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "complete_imported_type": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (houter : q 0 = 9) (hg : carry q L ≠ 0),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L + 3 =\n      lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_nine_overflow_loss",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 1326,
+      "driver_end_utf16": 1592,
+      "driver_example_start_utf16": 1326,
+      "driver_example_end_utf16": 1592,
+      "example_identity": {
+        "git_blob": "e597bc50b1a4c66a576a2b855ff27a850f79b6e1",
+        "bytes": 272,
+        "sha256": "1df38af1e5cbb551a2b9bcaaf7110e9c53b1076672b1c1b4ce8b4e242d28e9d2"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.original_nine_overflow_loss",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_nine_overflow_loss",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_nine_overflow_loss"
+    },
+    {
+      "index": 4,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "original_tight_overflow_outer",
+      "name": "original_tight_overflow_outer",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_tight_overflow_outer",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 5663,
+      "source_declaration_end_utf16": 6157,
+      "full_header": "theorem original_tight_overflow_outer (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L) :\n    q 0 = 10 ∨ q 0 = 11",
+      "full_declaration": "theorem original_tight_overflow_outer (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L) :\n    q 0 = 10 ∨ q 0 = 11 := by\n  have hcoords := overflow_coordinates q L ha hg\n  by_cases h9 : q 0 = 9\n  · have hloss := original_nine_overflow_loss q L ha h9 hg\n    omega\n  by_cases h12 : 12 ≤ q 0\n  · have hloss := (original_large_outer_loss q L ha h12).2\n    omega\n  omega",
+      "header_identity": {
+        "git_blob": "99f5e2819bffe641611f59510e5ea96bfd9d2a9d",
+        "bytes": 249,
+        "sha256": "805c01f3fb93a11a559bb6447204c3032b42956a6eae906acad5d82fdc3359da"
+      },
+      "declaration_identity": {
+        "git_blob": "8151412b45e9f195aedc2be0fa9695d18015b8c4",
+        "bytes": 504,
+        "sha256": "0d20764096a3b2b9d2b31c512ae18ea8213f259b52c9422019b658cf643680e0"
+      },
+      "complete_source_type": "theorem original_tight_overflow_outer (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L) :\n    q 0 = 10 ∨ q 0 = 11",
+      "complete_imported_type": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L),\n    q 0 = 10 ∨ q 0 = 11",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hg : carry q L ≠ 0)\n    (htight : lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L),\n    q 0 = 10 ∨ q 0 = 11 :=\n  @P196.OriginalMotifOuterLoss.original_tight_overflow_outer",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 1594,
+      "driver_end_utf16": 1874,
+      "driver_example_start_utf16": 1594,
+      "driver_example_end_utf16": 1874,
+      "example_identity": {
+        "git_blob": "60cda7b8dc57bfed12ca44eeddebe9bb693b88d8",
+        "bytes": 288,
+        "sha256": "7d9a3677e64e7cfdc4f26c382c5ce7e1ce74c6dd9fac7f39b996bca4641a37f8"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.original_tight_overflow_outer",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_tight_overflow_outer",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_tight_overflow_outer"
+    },
+    {
+      "index": 5,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "original_boundary_steps_tight",
+      "name": "original_boundary_steps_tight",
+      "qualified_name": "P196.OriginalMotifOuterLoss.original_boundary_steps_tight",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 6360,
+      "source_declaration_end_utf16": 7544,
+      "full_header": "theorem original_boundary_steps_tight (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem original_boundary_steps_tight (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L := by\n  rcases hboundary with h10 | h11 | ⟨h9, hg⟩\n  · have hc := outer_forces_overflow q L ha (by omega)\n    have hne : carry q L ≠ 0 := by omega\n    have hloss := original_overflow_potential_loss q L ha hne\n    simpa [h10] using hloss\n  · have hc := outer_forces_overflow q L ha (by omega)\n    have hne : carry q L ≠ 0 := by omega\n    have hloss := original_overflow_potential_loss q L ha hne\n    simpa [h11] using hloss\n  · have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n    have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n    simp only [Nat.sub_zero] at hlast\n    have hinner : carry q (L-1) = 0 := by omega\n    have hfirst : carry q 1 = 0 := by simp [carry, h9]\n    have he := next_column_no_overflow q L 0 ha.1 ha.2.2.2.1 hg\n    simp only [Nat.zero_add, Nat.sub_zero, carry, hg, hfirst] at he\n    have hn : nextColumns q L 0 = 18 := by omega\n    simp [hn, h9, lowerPotential, nextWidth, hg] <;> omega",
+      "header_identity": {
+        "git_blob": "8bec613361fffb276bd963e76639238dd3168b50",
+        "bytes": 261,
+        "sha256": "cc161ea6abc9e1efa920e21df9a830b93664c352e52a6be1b3ba21e4fb540e53"
+      },
+      "declaration_identity": {
+        "git_blob": "085e52693d333415dd24474efb73fb6459417544",
+        "bytes": 1203,
+        "sha256": "b54265789be3078775c19f6ef5ddfc292db4b25cdacf89bbb03b160b485e2e50"
+      },
+      "complete_source_type": "theorem original_boundary_steps_tight (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)) :\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "complete_imported_type": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hboundary : q 0 = 10 ∨ q 0 = 11 ∨ (q 0 = 9 ∧ carry q L = 0)),\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L :=\n  @P196.OriginalMotifOuterLoss.original_boundary_steps_tight",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 1876,
+      "driver_end_utf16": 2166,
+      "driver_example_start_utf16": 1876,
+      "driver_example_end_utf16": 2166,
+      "example_identity": {
+        "git_blob": "9f903c18e2c52ab101c5a4cfd2de5c91ae1c496e",
+        "bytes": 300,
+        "sha256": "a099f3636c98bc3b859f360e10a2ba444d0edab57a83f61bb7b7a4de767e0a9f"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.original_boundary_steps_tight",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_boundary_steps_tight",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.original_boundary_steps_tight"
+    },
+    {
+      "index": 6,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "motif_period_strict_of_outer_loss",
+      "name": "motif_period_strict_of_outer_loss",
+      "qualified_name": "P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 7681,
+      "source_declaration_end_utf16": 9410,
+      "full_header": "theorem motif_period_strict_of_outer_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)) :\n    t + 1 ≤ 8*budgetSum x t",
+      "full_declaration": "theorem motif_period_strict_of_outer_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)) :\n    t + 1 ≤ 8*budgetSum x t := by\n  apply motif_period_strict_of_step_loss C i t ht hphase x hx j hj\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  have haj := iterPairs_admissible q L j ha\n  change 12 ≤ (iterPairs q L j).2 0 ∨\n    ((iterPairs q L j).2 0 = 9 ∧ carry (iterPairs q L j).2 (iterPairs q L j).1 ≠ 0)\n    at hvisit\n  change lowerPotential (nextColumns (iterPairs q L j).2 (iterPairs q L j).1 0) +\n      1 + 4*(iterPairs q L j).1 <\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*nextWidth (iterPairs q L j).2 (iterPairs q L j).1\n  rcases hvisit with hlarge | ⟨hnine, hgrow⟩\n  · have hloss := (original_large_outer_loss\n      (iterPairs q L j).2 (iterPairs q L j).1 haj hlarge).2\n    omega\n  · have hloss := original_nine_overflow_loss\n      (iterPairs q L j).2 (iterPairs q L j).1 haj hnine hgrow\n    omega",
+      "header_identity": {
+        "git_blob": "6308b53c567fcdc49d24cbb84d3d0c90efdcff03",
+        "bytes": 836,
+        "sha256": "86c9ffdb30e6b735fc4d9a1067d7648abf783b5383161475259a28c65a9acc53"
+      },
+      "declaration_identity": {
+        "git_blob": "e1c8eaadb53b5458df15f369f66d8df84b81c219",
+        "bytes": 1759,
+        "sha256": "6cecd5e0a1dbd178fe2ec2dfea20fe4ac1363383d526610962682df2e87a1132"
+      },
+      "complete_source_type": "theorem motif_period_strict_of_outer_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)) :\n    t + 1 ≤ 8*budgetSum x t",
+      "complete_imported_type": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)),\n    t + 1 ≤ 8*budgetSum x t",
+      "full_imported_example": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hvisit :\n      12 ≤ (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ∨\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 ∧\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 ≠ 0)),\n    t + 1 ≤ 8*budgetSum x t :=\n  @P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 2168,
+      "driver_end_utf16": 3025,
+      "driver_example_start_utf16": 2168,
+      "driver_example_end_utf16": 3025,
+      "example_identity": {
+        "git_blob": "97e40114fc5e1bbd1aa78d05dc43dc3c46bfc0a1",
+        "bytes": 875,
+        "sha256": "5dbff26f2dd9b95cd32ed535460306a2a7d04eb5417f8b6efc1421dba1452b7a"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss"
+    },
+    {
+      "index": 7,
+      "namespace": "P196.OriginalMotifOuterLoss",
+      "source_declaration_name": "motif_upper_equality_outer_restriction",
+      "name": "motif_upper_equality_outer_restriction",
+      "qualified_name": "P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "7c89369341865f21cf640f07b513fd0db15d0cdc",
+        "bytes": 12311,
+        "sha256": "dbda1cc587c5fd8adae56262a736244cb5dd2f7e0daae4ed691e4fb73416eea2"
+      },
+      "source_declaration_start_utf16": 9597,
+      "source_declaration_end_utf16": 11497,
+      "full_header": "theorem motif_upper_equality_outer_restriction {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0)",
+      "full_declaration": "theorem motif_upper_equality_outer_restriction {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0) := by\n  let q := columns ((C.frame i).word 2)\n  let L := width ((C.frame i).word 2)\n  have ha : Admissible L q := ready_admissible (motif_edge_sound (C.edge i) 2).1\n  intro j hj\n  have haj := iterPairs_admissible q L j ha\n  have htight := motif_upper_equality_steps_tight C i t ht hphase x hx hequality j hj\n  change lowerPotential (nextColumns (iterPairs q L j).2 (iterPairs q L j).1 0) +\n      1 + 4*(iterPairs q L j).1 =\n    lowerPotential ((iterPairs q L j).2 0) +\n      4*nextWidth (iterPairs q L j).2 (iterPairs q L j).1 at htight\n  change (iterPairs q L j).2 0 ≤ 11 ∧\n    ((iterPairs q L j).2 0 = 9 → carry (iterPairs q L j).2 (iterPairs q L j).1 = 0)\n  constructor\n  · by_cases hlarge : 12 ≤ (iterPairs q L j).2 0\n    · have hloss := (original_large_outer_loss\n        (iterPairs q L j).2 (iterPairs q L j).1 haj hlarge).2\n      omega\n    · omega\n  · intro hnine\n    by_cases hgrow : carry (iterPairs q L j).2 (iterPairs q L j).1 = 0\n    · exact hgrow\n    · have hloss := original_nine_overflow_loss\n        (iterPairs q L j).2 (iterPairs q L j).1 haj hnine hgrow\n      omega",
+      "header_identity": {
+        "git_blob": "a0e30390858aa09b4d7254c5a63b30ab105bbfca",
+        "bytes": 832,
+        "sha256": "137a19b0ebaa1e1c424f96806a58664e5d0c342d8d1e2fccade38f28d816d120"
+      },
+      "declaration_identity": {
+        "git_blob": "6ca71fb6e9ecc61957cb74caac95bd2639134807",
+        "bytes": 1930,
+        "sha256": "790cf3c9809187afa71d2b8acc40eb1d9c2eb933c1636346792e3f51e9007da1"
+      },
+      "complete_source_type": "theorem motif_upper_equality_outer_restriction {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0)",
+      "complete_imported_type": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0)",
+      "full_imported_example": "example : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t),\n    ∀ j : Nat, j < t →\n      (iterPairs (columns ((C.frame i).word 2))\n        (width ((C.frame i).word 2)) j).2 0 ≤ 11 ∧\n      ((iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2 0 = 9 →\n        carry (iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).2\n          (iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).1 = 0) :=\n  @P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction",
+      "driver": {
+        "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+        "bytes": 4551,
+        "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+      },
+      "driver_start_utf16": 3027,
+      "driver_end_utf16": 3880,
+      "driver_example_start_utf16": 3027,
+      "driver_example_end_utf16": 3880,
+      "example_identity": {
+        "git_blob": "a964583b331c70e88399fbd1557f1b57fa7445e6",
+        "bytes": 871,
+        "sha256": "80d82775193df68dbc59c0de11e7b11279795f7dca866043520c519502b4d33c"
+      },
+      "axiom_audit": "P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction",
+      "source_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction",
+      "driver_axiom_command": "#print axioms P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "17b248ae966cbf6ab3104c7d3673824fd92c0894",
+    "bytes": 44100,
+    "sha256": "7b1f3c707f299ac277de2cfbd0e1fa8b2af4cd9b87a3d73926d7f5449f96cad2"
+  },
+  "complete_public_type_driver": {
+    "git_blob": "16b41deb937e45f3969c40dcc7ac855ce979f5cf",
+    "bytes": 4551,
+    "sha256": "b90f9aa8724c7d003fa17dbc556cbc39bbcd5161d32b8eddf76d3c20e381fe22"
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifOuterLoss.original_overflow_potential_loss",
+    "P196.OriginalMotifOuterLoss.original_large_outer_loss",
+    "P196.OriginalMotifOuterLoss.original_high_outer_loss",
+    "P196.OriginalMotifOuterLoss.original_nine_overflow_loss",
+    "P196.OriginalMotifOuterLoss.original_tight_overflow_outer",
+    "P196.OriginalMotifOuterLoss.original_boundary_steps_tight",
+    "P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss",
+    "P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifOuterLoss.original_overflow_potential_loss",
+    "#print axioms P196.OriginalMotifOuterLoss.original_large_outer_loss",
+    "#print axioms P196.OriginalMotifOuterLoss.original_high_outer_loss",
+    "#print axioms P196.OriginalMotifOuterLoss.original_nine_overflow_loss",
+    "#print axioms P196.OriginalMotifOuterLoss.original_tight_overflow_outer",
+    "#print axioms P196.OriginalMotifOuterLoss.original_boundary_steps_tight",
+    "#print axioms P196.OriginalMotifOuterLoss.motif_period_strict_of_outer_loss",
+    "#print axioms P196.OriginalMotifOuterLoss.motif_upper_equality_outer_restriction"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+      "bytes": 407005,
+      "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+    },
+    "path": [
+      "contracts"
+    ],
+    "count": 28,
+    "whole_source_path": [
+      "whole_suppliers"
+    ],
+    "whole_sources": 7
+  },
+  "direct_defining_contracts": [
+    {
+      "qualified_name": "FoldedDecimal.Admissible",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        0
+      ],
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      }
+    },
+    {
+      "qualified_name": "OverflowCarryNormalization.iterPairs",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        1
+      ],
+      "full_header": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)",
+      "header_identity": {
+        "git_blob": "a66f263a8ee5b0c58913b74f0b452591edc225e1",
+        "bytes": 72,
+        "sha256": "57f79ed5a4f22d915955b8e5048e6356b478d1ee71d71122ce9f434be48d3eb5"
+      },
+      "declaration_identity": {
+        "git_blob": "13e69088a650cd715d32647cab62d1082d0f6064",
+        "bytes": 187,
+        "sha256": "85dd5ebeaf4f7878def7f24f04bdab785f717d21c789988162a3596547c5f2dc"
+      }
+    },
+    {
+      "qualified_name": "DecimalWidthGrowth.lowerPotential",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        2
+      ],
+      "full_header": "def lowerPotential : Nat → Nat",
+      "header_identity": {
+        "git_blob": "e76e62d917bda3520cd736a51391194dd327b9cc",
+        "bytes": 32,
+        "sha256": "89a8cd7233b9cba63c1c6639b56c6d3c44fad581a70959ad3d71c340ff3903e8"
+      },
+      "declaration_identity": {
+        "git_blob": "1c1e5138a2d73ff5bd3f95ac80121f6b83814a8a",
+        "bytes": 112,
+        "sha256": "9cfcd079db75a00c70f62cf0068ae30acf506d1612026b4ce79d50e786ab8d5a"
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        3
+      ],
+      "full_header": "structure Word",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      }
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        4
+      ],
+      "full_header": "def width (w : Word) : Nat",
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+        "bytes": 57,
+        "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+      }
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        5
+      ],
+      "full_header": "def columns (w : Word) (i : Nat) : Nat",
+      "header_identity": {
+        "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+        "bytes": 38,
+        "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+      },
+      "declaration_identity": {
+        "git_blob": "43c86e6bd8e036786c2329543e6f10ca8553a7d4",
+        "bytes": 73,
+        "sha256": "85f942197c94842a4ca83c6eb4c3f8a0470199cadff3b45f98469e440f19c852"
+      }
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        6
+      ],
+      "full_header": "def Ready (w : Word) : Prop",
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "8b676860265a5ef231a8317c89be44db090f8a84",
+        "bytes": 333,
+        "sha256": "d50eef91810baebbcfa52771e121e52df70085432c0153aa5b147790eb1fe808"
+      }
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_admissible",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        7
+      ],
+      "full_header": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w)",
+      "header_identity": {
+        "git_blob": "992e8d39de00f25ebcca636d70afed88729dea98",
+        "bytes": 88,
+        "sha256": "982684f243cb60e157f9fdb5527d093dce2bccf3767a52bfd872a7088b115414"
+      },
+      "declaration_identity": {
+        "git_blob": "1ca4d44ddcd02c3a559e1627d57bb7a8d838c236",
+        "bytes": 297,
+        "sha256": "9127b081c779a98a1e8356a0fcd1d2c49a1144ff202c5f2778c4cd1308873fd2"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        8
+      ],
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        9
+      ],
+      "full_header": "structure Frame",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        10
+      ],
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        11
+      ],
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        12
+      ],
+      "full_header": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added)",
+      "header_identity": {
+        "git_blob": "458255349b1b9b32d8953f9e4bdd3a036c708424",
+        "bytes": 138,
+        "sha256": "8fc459574deddf31efc2741ee2ee3acaea774d9daf1a73867209b5c1924a7115"
+      },
+      "declaration_identity": {
+        "git_blob": "fc7bf45a6a045cb1ec5c260cbe3468873eb1b826",
+        "bytes": 2483,
+        "sha256": "2744187971c07fb12bbb84c554de8e6f346bab5482cf2505998212addfa36a07"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifPrefixCycle.MotifDynamics",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        13
+      ],
+      "full_header": "structure MotifDynamics (p : Nat)",
+      "header_identity": {
+        "git_blob": "f9e9bba499abf047a25ad4cb84c1edd26165507e",
+        "bytes": 33,
+        "sha256": "572555dfb3173ebdf9f8217a41416337be6b1c407fe29e36fb22b79a7ee73f96"
+      },
+      "declaration_identity": {
+        "git_blob": "2ca541b3f483ab48184e210e92f0765821cf10b2",
+        "bytes": 143,
+        "sha256": "8fc893d14f7ea2ffeb436e60870e41d19664f7ba250415cb6f120504196cb800"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifPrefixCycle.certificateState",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        14
+      ],
+      "full_header": "def certificateState {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) : Nat → Fin p × Nat",
+      "header_identity": {
+        "git_blob": "e9a8332752fcd5487d29d25265b6d170b365d7b5",
+        "bytes": 101,
+        "sha256": "92f47c3c522d8001e62d7de953a554164195299f19b44cf39232207b77dfe967"
+      },
+      "declaration_identity": {
+        "git_blob": "8f2982fbcf5b5bd7578210c5088ba7cd39256b0f",
+        "bytes": 215,
+        "sha256": "afd87936540873584056f93c9ca597e85e26a8db0585633552ad22bda2ecc8e9"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCycleBudget.budgetSum",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        15
+      ],
+      "full_header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+      "header_identity": {
+        "git_blob": "4cab99386a15f0f74bface87fcb25c420b1829a9",
+        "bytes": 45,
+        "sha256": "1b6300d99a24728b85f6c3d18a328426f7e4415a93f2bf2e69438a01e8224c91"
+      },
+      "declaration_identity": {
+        "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+        "bytes": 87,
+        "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+      }
+    },
+    {
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        16
+      ],
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      }
+    },
+    {
+      "qualified_name": "DecimalWidthGrowth.lower_potential_step",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        17
+      ],
+      "full_header": "theorem lower_potential_step (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    lowerPotential (nextColumns q L 0)+1+4*L ≤\n      lowerPotential (q 0)+4*nextWidth q L",
+      "header_identity": {
+        "git_blob": "b8ebc104c0a000e738cad1520c3a1b97855ade58",
+        "bytes": 172,
+        "sha256": "1171e791e2fa98737255430806d537c08c8cb476b33c38634f583faacf2c2aa2"
+      },
+      "declaration_identity": {
+        "git_blob": "8c06f73d6af569bee267d516892011dd9624304b",
+        "bytes": 1669,
+        "sha256": "3df23b811f635aa1e083b2d31fea4d2527a70cd0b0bace4b43f001ba12209cad"
+      }
+    },
+    {
+      "qualified_name": "CarryHistory.iterPairs_admissible",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        18
+      ],
+      "full_header": "theorem iterPairs_admissible (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    Admissible (iterPairs q L k).1 (iterPairs q L k).2",
+      "header_identity": {
+        "git_blob": "1fcc4574045f274cb6664c9a02d9d5108d2aae06",
+        "bytes": 137,
+        "sha256": "439da373b567cbac63e0be7a255648a81232c02f3e36b1e5e32a06ea8b263252"
+      },
+      "declaration_identity": {
+        "git_blob": "9137de6623b4110b7734349e2394518939b8d781",
+        "bytes": 249,
+        "sha256": "fbb93b84e2beaca78e4a2ce38fecb2326a62ee23b078d28b9501340f079725ff"
+      }
+    },
+    {
+      "qualified_name": "FoldedDecimal.nextWidth",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        19
+      ],
+      "full_header": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat",
+      "header_identity": {
+        "git_blob": "8b85e54d6e4a99a8bedbd5cc6950b2d56ae409a6",
+        "bytes": 47,
+        "sha256": "9c152faff574c29c75899a1023b4cf742e3b350a58e7a91adba25ce4e270a3ce"
+      },
+      "declaration_identity": {
+        "git_blob": "b76530540cc26738f19f144b6595375813c37ed0",
+        "bytes": 87,
+        "sha256": "b43f94029d0dda27bcc4551097a4df56445c5e1a2580ac3dcabeaec0263f1e86"
+      }
+    },
+    {
+      "qualified_name": "FoldedDecimal.nextColumns",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        20
+      ],
+      "full_header": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "header_identity": {
+        "git_blob": "d379668495c3ae7f900ba935a61dc6baac74ebce",
+        "bytes": 59,
+        "sha256": "9e3fc111f4b3f47a0567dd7622813624a362cc006b6f0a7c88f2412262a3c5d3"
+      },
+      "declaration_identity": {
+        "git_blob": "552c68d6c383953b0d03c9d0623ae95312afd96a",
+        "bytes": 153,
+        "sha256": "8b16f5902ee8a3fb3e66066da482b5be654317ffa6c8a281d1fa818969522be6"
+      }
+    },
+    {
+      "qualified_name": "DecimalDigits.carry",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        21
+      ],
+      "full_header": "def carry (q : Nat → Nat) : Nat → Nat",
+      "header_identity": {
+        "git_blob": "d3ae2ccad37017257895dea0cac4a5d10ff9d7e5",
+        "bytes": 41,
+        "sha256": "4226819349f727a8ddc8d708be069df7be555dd1b822c1c310fdb104e637a8a7"
+      },
+      "declaration_identity": {
+        "git_blob": "79b61aacd4bc1e72097f7b275b462e2c080798f9",
+        "bytes": 88,
+        "sha256": "e9fe66a0d122d0d399626b367d4d0f66b32b4619488351b915f8661934abbf73"
+      }
+    },
+    {
+      "qualified_name": "DecimalDigits.carry_bounded",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        22
+      ],
+      "full_header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1",
+      "header_identity": {
+        "git_blob": "4974dac5d762deb33d1c270d760db9b6568f2ac5",
+        "bytes": 129,
+        "sha256": "07992b917d65645bd07d096137ecd4459e64493aa7ca011ecb4f269089384aaa"
+      },
+      "declaration_identity": {
+        "git_blob": "0b5e60d22043a50ba0390c4b968de78c09038459",
+        "bytes": 321,
+        "sha256": "a1a3c10b1a49eafb9d5c7cde743f30dff4710bd32a96ffc098f2ecfe729d53d0"
+      }
+    },
+    {
+      "qualified_name": "FoldedDecimal.folded_carry_transition",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        23
+      ],
+      "full_header": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10",
+      "header_identity": {
+        "git_blob": "1bde83d70f5015c4a0fa0dd6296a1e312578b188",
+        "bytes": 228,
+        "sha256": "62a5abee7d2f408e4cd9ebfef7bd1ede66557a8cf896f70676d7ded9a2981386"
+      },
+      "declaration_identity": {
+        "git_blob": "3e4961d29e3c3905ab7a9acdbfadee0018872fbd",
+        "bytes": 344,
+        "sha256": "f2a3b52f8fa2282d7023391ee56d6df27b170722fdec0e6c63ad8a7ca6ee9819"
+      }
+    },
+    {
+      "qualified_name": "FoldedDecimal.next_column_overflow_outer",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        24
+      ],
+      "full_header": "theorem next_column_overflow_outer (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1",
+      "header_identity": {
+        "git_blob": "96a404400451cb4f1a2526f4709975d73d31a19a",
+        "bytes": 151,
+        "sha256": "470169764d1bb817b8e891c2b58b4c3f16dd8d5a8e98ab3a8f43d7a01e32b9de"
+      },
+      "declaration_identity": {
+        "git_blob": "7acbc7d4bf3d9c9e623630ba7454b26be8bb5c12",
+        "bytes": 474,
+        "sha256": "b4dd03c20f9892ce4cd522829b60c10e63dccfd52f3858ac54ad9ee96f92166f"
+      }
+    },
+    {
+      "qualified_name": "FoldedDecimal.next_column_no_overflow",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        25
+      ],
+      "full_header": "theorem next_column_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i)) =\n      2 * q i + carry q i + carry q (L - 1 - i)",
+      "header_identity": {
+        "git_blob": "36b27ad9d6fb857add540a61803df31321f8b24c",
+        "bytes": 264,
+        "sha256": "79e10855c2157060804b259b7bb0846b4a5bae0c7ad63d52e079a83e5a154bf5"
+      },
+      "declaration_identity": {
+        "git_blob": "e891ef69647eb213c045dfd3e90f8a9db65cc63f",
+        "bytes": 503,
+        "sha256": "9f6c95895ca127be04a97cdeb6c4b916e677a3f80b6c9207d5e7899d102c5a78"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifPotentialLoss.motif_upper_equality_steps_tight",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        26
+      ],
+      "full_header": "theorem motif_upper_equality_steps_tight {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (hequality : t = 8*budgetSum x t) :\n    ∀ j : Nat, j < t →\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 =\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1",
+      "header_identity": {
+        "git_blob": "ead0b9f18efd18967b952f57879312dd7ad85083",
+        "bytes": 873,
+        "sha256": "8fe464cd20eca78a32aa2a65275d5d50f7b00557362f817206ce0572b34ec577"
+      },
+      "declaration_identity": {
+        "git_blob": "c40c69bf6024cdb6797342d8479a10a3784f6811",
+        "bytes": 1428,
+        "sha256": "ed9065a3602dee0bebceedc68cdc464e3b915cf3aa7260a4952e461889e0b108"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifPotentialLoss.motif_period_strict_of_step_loss",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "document": {
+        "git_blob": "5a15dfaecda5323e59b4c53c46044ba11f9f6cb3",
+        "bytes": 407005,
+        "sha256": "8866e18d8d3b689e0d3f0922bfa3904aa9a7c4a0120b1be59a25132b3e1066ec"
+      },
+      "path": [
+        "contracts",
+        27
+      ],
+      "full_header": "theorem motif_period_strict_of_step_loss {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length)\n    (j : Nat) (hj : j < t)\n    (hloss :\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) (j+1)).2 0) + 1 +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) j).1 <\n      lowerPotential\n          ((iterPairs (columns ((C.frame i).word 2))\n            (width ((C.frame i).word 2)) j).2 0) +\n        4*(iterPairs (columns ((C.frame i).word 2))\n          (width ((C.frame i).word 2)) (j+1)).1) :\n    t + 1 ≤ 8*budgetSum x t",
+      "header_identity": {
+        "git_blob": "fe61e6efb4f7d662bc401d5b2106063559c98089",
+        "bytes": 879,
+        "sha256": "d6195c0e7aa5b6ff21525a10e27d23cbd69babe34df0dc32649e343f93cd8589"
+      },
+      "declaration_identity": {
+        "git_blob": "9fc2751871520328ae2ca2f369e0f88d092a11e0",
+        "bytes": 1430,
+        "sha256": "fccf345c5f22ec9a0450c304abc5ce0d70e42487587bdd3dce9946a87e729cb9"
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "1854166f853f9bc0b2d02a84397e66e836fd785a",
+      "bytes": 368194,
+      "sha256": "4d35b745dd912c164c2d46b44c8895c5b558bc02758f17256adfe66030d0ab75"
+    },
+    "path": [
+      "contracts"
+    ],
+    "count": 6,
+    "whole_sources": 3,
+    "release": "Lean4.19.0"
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "319b2f38f2791ffec6cef4684127c67210c4a3e0",
+      "bytes": 620425,
+      "sha256": "17ba36101f6d384d3f683347be6f9308c27d641b2d83b67340903df3c1ecd0d6"
+    },
+    "path": [
+      "nodes"
+    ],
+    "root": "P196.OriginalMotifOuterLoss",
+    "counts": {
+      "project_modules": 30,
+      "qualified_project_providers": 29,
+      "pending_parent_sources": 0,
+      "own_uncompiled": 1,
+      "project_edges": 36,
+      "standard_edges": 2
+    }
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+      "bytes": 524384,
+      "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+    },
+    "consumption": {
+      "git_blob": "708a03f97f0c1bbef749111990714e67cd05c71a",
+      "bytes": 52313,
+      "sha256": "20874ead933eef365025266a2bae914444ad63896c9b21e06838a8218d721665"
+    },
+    "adoption": {
+      "git_blob": "737545e4e9212e2675baa2e8200ed6d2d9ca96b9",
+      "bytes": 51744,
+      "sha256": "da02b2ba7f2a373e984dd22d21168e2f24ab9bb8e95fc3854f82b37b7aac869a"
+    },
+    "ratification": {
+      "git_blob": "d55494b20a2cc99b92a49775c59c4f4fd9d78443",
+      "bytes": 7650,
+      "sha256": "e06ca1ce19210386707dd1f51086608eb21ba8652e5924ce6ecccc476c98ef51"
+    }
+  },
+  "parents": [
+    {
+      "name": "potential_loss",
+      "source": {
+        "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+        "bytes": 7835,
+        "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+      },
+      "driver": {
+        "git_blob": "7f085dcb14ca49645d4990193fe9ace10e3bb950",
+        "bytes": 3005,
+        "sha256": "201be6fcfe2048311097489082055667e65424778766eb83ebceae47e4039ba9"
+      },
+      "API": {
+        "git_blob": "d361e6e57cfc6906b97370c04a7820ac0fcb9def",
+        "bytes": 192453,
+        "sha256": "587df647a24e3cd360e3513da9801fbef7b975e26a632319d8cfe6f9515bd6a0"
+      },
+      "closure": {
+        "git_blob": "14d56b83e219447a848298f1a972e6592da585ea",
+        "bytes": 583225,
+        "sha256": "2e5b94eef39997e0e5d432b0ed6ac2e5f67b84f88f8fd69832b9ef70ad570edc"
+      },
+      "peer": {
+        "git_blob": "6cc28674ce389f8bf630f2a7c6c7fb2a7f3432fc",
+        "bytes": 29381,
+        "sha256": "a0a84cb04eccedf3f9286b072d2b50c3d0734e5d6babea6c0a6f587528d9f345"
+      },
+      "status": "EXACT_CURRENT127_QUALIFIED_PROVIDER",
+      "object": {
+        "bytes": 280472,
+        "git_blob": "020f83ab23eee891cb2facc905797d2001603775",
+        "sha256": "19e81db687b9399109020a7a588a45455ca5a51f6ff789360d2b236a98d26e28"
+      },
+      "current_qualification": {
+        "document": {
+          "git_blob": "4f02b3f52166e8990e2f20c9f2b2892ade9b0f28",
+          "bytes": 524384,
+          "sha256": "c43a7e877c601875faf7708c5a6f4b4615ec16ea6aa0c7398654c8672b5746da"
+        },
+        "path": [
+          "providers",
+          126
+        ]
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "fec237556214b3202a0457e81e58a5e774d86792",
+    "bytes": 53692,
+    "sha256": "db58327252011452d5480a62b451c12c8908c5ef10aa0e49b48c020b36676a28"
+  },
+  "boundary_argument": {
+    "git_blob": "f871348206f10d2fd1ca701a8cb0e02cb0b601e5",
+    "bytes": 3133,
+    "sha256": "be4bd96a3db305adf1f8a3a8e3a14135fc236d36d68734646ff843047ee575c9"
+  },
+  "mathematical_scope": {
+    "local": "Exact loss in the original lower-potential inequality, retaining original q, actual L, Admissible, original final carry and nextColumns/nextWidth.",
+    "overflow_loss": "3 at outer9;0 at10/11;1 at12..14;2 at15..18.",
+    "strict_trigger": "12<=q0 or (q0=9 and carry q L!=0).",
+    "cycle": "The SAME supplied MotifDynamics phase-return interval at offset2: a strict-trigger visit gives t+1<=8E; upper equality t=8E excludes both triggers everywhere.",
+    "sharpness": "Outer10/11 growing steps and nongrowing outer9 are tight; four exact original numeric examples retained.",
+    "not_claimed": [
+      "No actual196 strict-visit existence.",
+      "No exhaustive nongrowth loss classification.",
+      "No all-period contradiction, certificate existence, clock-table reproof or UpperClock object qualification."
+    ]
+  },
+  "counts": {
+    "explicit_declarations": 13,
+    "private_helpers": 5,
+    "full_public_types": 8,
+    "ordered_axiom_audits": 8,
+    "used_contracts": 28,
+    "whole_contract_suppliers": 7,
+    "SDK_contracts": 6,
+    "project_modules": 30,
+    "qualified_project_parents": 29,
+    "pending_parent_sources": 0,
+    "own_uncompiled": 1
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "64af2909257f79c3b15375bd8c491290379830ea",
+      "bytes": 4875,
+      "sha256": "8de5e9510aca39da9d29a639c1afd3ab845fc7fe08174e3cd9ae77e1dd3bab80"
+    },
+    "inputs": {
+      "git_blob": "29667d0127f693aef83f0bcbe704fdbc33103f1c",
+      "bytes": 2003,
+      "sha256": "69cbdd88272b38a69c99c9198cc537e5cee96a82ca6648329b33702f32fcb0ad"
+    },
+    "result": {
+      "git_blob": "20a03bff3b2a828eef8cee3eb0f059f8d99df0ff",
+      "bytes": 31357,
+      "sha256": "b9b2beb487e6cbf900641c3d4b5aa690a3c99878da33c8585b6f06d6969d2882"
+    },
+    "comparisons": 314,
+    "findings": []
+  },
+  "distinct_peer": {
+    "status": "PENDING_ROOT_NARROW_REPAIR_REVIEW",
+    "historical_complete_source_peer": {
+      "git_blob": "9a765cc094b3166b8d7611d04e8c38bbf0004537",
+      "bytes": 25190,
+      "sha256": "384fac160988ed3be05ea1f6d036d65c4609f3857986397748e96dc1dfd4e8ca"
+    }
+  },
+  "WORK": {
+    "git_blob": "509b7a510e31677096647ffa968ee6cb3baacb85",
+    "bytes": 2347,
+    "sha256": "1d1ec90677dc14c36fb6680c0429030538b9b48f497ce3dc376ef41985ddca65"
+  },
+  "ownership_issue": {
+    "number": 506,
+    "comment_id": 8283643175,
+    "url": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8283643175",
+    "readback": {
+      "git_blob": "d4a131f5dbb9d498f29355bd5c0850f49e5e378c",
+      "bytes": 2859,
+      "sha256": "841f0add4ffd6602c36b93c6a90231abb6b14bbd8c223964f6dbfb4f398aa261"
+    }
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": [],
+  "revision": "NATIVE12_MEASURED_TWO_PRIVATE_HELPER_REPAIR",
+  "historical_authority": {
+    "qualified124": {
+      "git_blob": "6ee2a21a3a2e13a35b2bdb0292bd07630504cc06",
+      "bytes": 504463,
+      "sha256": "d1983339a0a59aa7f154646f65d1db09c1a0b69f7f0a43b62d3a70855a797f83"
+    },
+    "native9_adoption": {
+      "git_blob": "a2fc8ddf30d1a74c6d6942147d6755c901aa85bd",
+      "bytes": 50842,
+      "sha256": "a459ab8532af3320fd743ee9e211bb31146815b3566d1a8734131323da27e691"
+    },
+    "current1029": {
+      "git_blob": "5a94524c5a4c5e151e27edce786ad99e379940f2",
+      "bytes": 52113,
+      "sha256": "29f932b5d9cd17778e3546019175d876095914771f12a93585ce6aec82c3b906"
+    },
+    "root_ratification": {
+      "git_blob": "7da72d4b0e9178bb60eda81dbc3be94d3d3abf76",
+      "bytes": 7910,
+      "sha256": "332d0e97e36380b0b2bb3156aa07c60281d4a0976ca7573ee14c3d4781b228c6"
+    }
+  },
+  "historical_whole_addition": {
+    "git_blob": "47793d80189f93354ed8c4cf4d0cba820919196a",
+    "bytes": 52985,
+    "sha256": "50e95f6ca597aedf38e66246fc2d350c0f766af8c9163b8488871fcf68a91472"
+  },
+  "historical_static_checks": {
+    "checker": {
+      "git_blob": "cb236cdc59101add3cf81525b02f6b5fa38fac4e",
+      "bytes": 7741,
+      "sha256": "76358201392642f0dc1782ac74f83281a1ca2f85cd1f0860176fc8e289fe11ad"
+    },
+    "inputs": {
+      "git_blob": "6c79a9cbfdfbf59a4109db7cdb8ca31daa1634d8",
+      "bytes": 2926,
+      "sha256": "91d15328b65c5ccf532baecc1797a64fd3f52a87b1435bcf8ef3a726ec887471"
+    },
+    "result": {
+      "git_blob": "a68ec9abdc9b27b4bd78f16fe26b2c2fc2d0351d",
+      "bytes": 60885,
+      "sha256": "7823b8f33c483d351886a565518050b80f990dca91a08abf492697523d30bc03"
+    },
+    "comparisons": 586,
+    "findings": []
+  },
+  "historical_API": {
+    "git_blob": "b1a690a24506135f31da88ae9026a73899fdac7d",
+    "bytes": 122225,
+    "sha256": "6addc51a7c537143312f3dcb3b27b94e4889ac396d4839ee976c304e76209963"
+  },
+  "measured_repair": {
+    "original_run": 53158405951,
+    "original_job": 164613153941,
+    "original_source": {
+      "git_blob": "5a227b1394f99bfd4b4aab539489a09cffe81047",
+      "bytes": 12184,
+      "sha256": "94b8bc22070d32096dd8c61600e5d4b1232295b75d286a7c8fb06fe87738e2a5"
+    },
+    "original_receipt": {
+      "git_blob": "f7f1b164b2f1b74b09f988b9ea9191fb5b48e918",
+      "bytes": 968,
+      "sha256": "54d842ea007c08bf4fdfceda606cb9f1565b0b9c06bd30c09f87ece838ba7235"
+    },
+    "original_diagnostic": {
+      "git_blob": "5d517b559c07ba4fadea5be2baf3b00557c2dc98",
+      "bytes": 1515,
+      "sha256": "d6cd1237fe6fc32e76deffdd35554b61d492d1df83552566187d936a9fd0c27f"
+    },
+    "whole_two_region_inverse": {
+      "git_blob": "c371c99832a64618cdf3c917a90fa83fd3398d66",
+      "bytes": 27492,
+      "sha256": "731179a8268619edc7e63c4c2e4bd326aec39688db4e52934078df64c0e49bb4"
+    },
+    "current127_parent_qualification": {
+      "git_blob": "6824405c2de5417f04545303033e5fdbf2b3a356",
+      "bytes": 19035,
+      "sha256": "d0b830a43f7997ec7a84fe71393e6e0dcdf8e59141e3c11ffd6208111aedf289"
+    },
+    "changed_declarations": [
+      "potential_two",
+      "potential_one"
+    ],
+    "all_13_headers_literal": true,
+    "other_11_declarations_literal": true,
+    "driver_and_all_8_types_audits_literal": true,
+    "Native12_adoption": "Pending at API sealing. Earlier current127 authority retained; fresh own source remains uninvoked."
+  }
+}
