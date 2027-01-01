@@ -156,7 +156,7 @@ theorem phase44_five_zero_sources
       have hWlen : W.length=0 := by
         simp only [List.length_nil] at hlength
         omega
-      exact hWne (List.length_eq_zero.mp hWlen)
+      exact hWne (List.length_eq_zero_iff.mp hWlen)
     have hN17 := five_residual_head_upper N W hN hWr hfull
     have hL8 := aligned_zero_source_upper L hL hLr hN17
     exact ⟨N,W,rfl,hN,hNne,hN17,hL,hL8,hLf,hLr,

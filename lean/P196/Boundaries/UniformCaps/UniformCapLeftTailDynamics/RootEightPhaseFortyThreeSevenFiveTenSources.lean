@@ -120,7 +120,7 @@ theorem phase40_zero_tail_head_bound
     omega
   have hEne : E≠[] := by
     intro he
-    have hd : D=[] := List.length_eq_zero.mp (by
+    have hd : D=[] := List.length_eq_zero_iff.mp (by
       simpa only [he,List.length_nil] using hlen.symm)
     have hh := congrArg (fun X : List Nat => X.headD 0) hmap
     have hbad : (5:Nat)=10 := by
@@ -132,7 +132,7 @@ theorem phase40_zero_tail_head_bound
   have hDne : D≠[] := by
     intro hd
     apply hEne
-    exact List.length_eq_zero.mp (by
+    exact List.length_eq_zero_iff.mp (by
       simpa only [hd,List.length_nil] using hlen)
   have hr : exitCarry E.reverse 1≤1 := exit_bound E.reverse 1 (by decide)
     (fun x hx => hE x (List.mem_reverse.mp hx))

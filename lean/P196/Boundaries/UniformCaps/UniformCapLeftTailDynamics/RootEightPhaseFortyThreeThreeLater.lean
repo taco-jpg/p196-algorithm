@@ -225,7 +225,7 @@ theorem phase46_phase48_nine_complete
     have hEne : E≠[] := by
       intro hnil
       apply hPne
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [hnil,List.length_nil] using hElen.symm
     let F := phase46NineResidual E n
     have hAform : A=16::n::F := by
@@ -300,7 +300,7 @@ theorem phase46_phase48_nine_complete
       intro hnil
       have hh := hRlen
       simp only [hnil,List.length_nil] at hh
-      exact hFne (List.length_eq_zero.mp hh.symm)
+      exact hFne (List.length_eq_zero_iff.mp hh.symm)
     have hRf : exitCarry R (z/10)=0 := by
       simpa only [hZform,exitCarry,Nat.reduceAdd,Nat.reduceDiv,
         Nat.add_zero] using hZf

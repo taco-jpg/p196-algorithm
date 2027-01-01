@@ -82,7 +82,7 @@ private theorem phase40_twelve_complete
     intro hb
     have hc0 : C.length=0 := by
       simpa only [hb,List.length_nil] using hlen.symm
-    have hc : C=[] := List.length_eq_zero.mp hc0
+    have hc : C=[] := List.length_eq_zero_iff.mp hc0
     have hh := congrArg (fun A : List Nat => A.headD 0) hres
     have hbad : (8:Nat)=10 := by
       simpa [hb,hc,phase40ThreeResidual,digits,exitCarry] using hh
@@ -90,7 +90,7 @@ private theorem phase40_twelve_complete
   have hCne : C≠[] := by
     intro hc
     apply hBne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hc,List.length_nil] using hlen
   have hlower : 2≤C.headD 0 := by
     cases C with
@@ -305,7 +305,7 @@ theorem phase40_phase42_three_refinement
     have hDne : D≠[] := by
       intro hdnil
       apply hPne
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [hdnil,List.length_nil] using hDlen.symm
     exact ⟨hthreeKeep,hres40,hres42,hBne,hCne,hNne,hLne,hlenBC,hlenNL,
       hs.1,hs.2.1,hs.2.2.1,hs.2.2.2.1,hrefined,

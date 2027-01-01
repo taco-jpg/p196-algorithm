@@ -143,7 +143,7 @@ theorem phase38_prefix_eleven_eighteen_reverse_impossible
     rw [phase38_scan_length] at hlen
     simp only [hz,List.length_cons,List.length_nil] at hlen
     have hAlen : A.length=0 := by omega
-    have hAnil : A=[] := List.length_eq_zero.mp hAlen
+    have hAnil : A=[] := List.length_eq_zero_iff.mp hAlen
     have hs : p+i=8 := by
       simpa only [hAnil,List.reverse_nil,exitCarry,Nat.add_zero] using hstate
     have hh := congrArg (fun W : List Nat => W.headD 0) hcut

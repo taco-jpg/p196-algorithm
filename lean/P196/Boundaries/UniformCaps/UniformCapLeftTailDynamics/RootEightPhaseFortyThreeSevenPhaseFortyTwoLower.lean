@@ -55,7 +55,7 @@ theorem phase42_seven_tail_lower
   have hNne : N≠[] := by
     intro hn
     apply hCne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hn,List.length_nil] using hNlen.symm
   have hNr : exitCarry N.reverse 0≤1 :=
     exit_bound N.reverse 0 (by decide)
@@ -74,7 +74,7 @@ theorem phase42_seven_tail_lower
   have hLne : L≠[] := by
     intro hn
     apply hNne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hn,List.length_nil] using hLlen.symm
   have hlower : 5≤L.headD 0 := by
     cases N with

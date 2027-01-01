@@ -72,7 +72,7 @@ theorem phase40_nine_complete_following_zero
   have hDne : D≠[] := by
     intro hd
     have hr : R=[] := by
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [hd,List.length_nil] using hlen.symm
     have hh := congrArg (fun X : List Nat => X.headD 0) hmap
     have hbad : (5:Nat)=10 := by
@@ -83,7 +83,7 @@ theorem phase40_nine_complete_following_zero
   have hRne : R≠[] := by
     intro hr
     apply hDne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hr,List.length_nil] using hlen
   have hDupper := aligned_zero_one_head_upper P D hP hPr hDword
   obtain ⟨d,U,hDcons⟩ := List.exists_cons_of_ne_nil hDne

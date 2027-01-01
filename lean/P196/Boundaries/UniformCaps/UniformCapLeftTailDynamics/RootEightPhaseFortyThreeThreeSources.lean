@@ -189,7 +189,7 @@ theorem phase44_three_sources
       have hWlen : W.length=0 := by
         simp only [List.length_nil] at hlength
         omega
-      exact hWne (List.length_eq_zero.mp hWlen)
+      exact hWne (List.length_eq_zero_iff.mp hWlen)
     have hW9 := reverse_one_zero_head_upper W hWr
     have hfirst := three_residual_head N W hNne hWne hfull
     cases L with

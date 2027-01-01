@@ -284,7 +284,7 @@ theorem phase49_nine_same_j_complete
     have hXnil : X=[] := by
       simp only [X,hnil,N152CarrySeparation.NeutralRunInverse.aligned,
         digits,List.reverse_nil,List.zipWith_nil_left]
-    have hJnil : J=[] := List.length_eq_zero.mp
+    have hJnil : J=[] := List.length_eq_zero_iff.mp
       (hJlen.trans (by simp only [hnil,List.length_nil]))
     have hh := congrArg (fun A : List Nat => A.headD 0) hdeep50
     have hbad : (17:Nat)=16 := by
@@ -294,19 +294,19 @@ theorem phase49_nine_same_j_complete
     exact False.elim (by omega)
   have hXne : X≠[] := by
     intro hnil
-    exact hRne (List.length_eq_zero.mp
+    exact hRne (List.length_eq_zero_iff.mp
       (hXlen.symm.trans (by simp only [hnil,List.length_nil])))
   have hJne : J≠[] := by
     intro hnil
-    exact hRne (List.length_eq_zero.mp
+    exact hRne (List.length_eq_zero_iff.mp
       (hJlen.symm.trans (by simp only [hnil,List.length_nil])))
   have hYne : Y≠[] := by
     intro hnil
-    exact hRne (List.length_eq_zero.mp
+    exact hRne (List.length_eq_zero_iff.mp
       (hYlen.symm.trans (by simp only [hnil,List.length_nil])))
   have hSne : S≠[] := by
     intro hnil
-    exact hRne (List.length_eq_zero.mp
+    exact hRne (List.length_eq_zero_iff.mp
       (hSlen.symm.trans (by simp only [hnil,List.length_nil])))
   have hJf : exitCarry J 1=1 := by
     simpa only [hJword,exitCarry,Nat.reduceAdd,Nat.reduceDiv] using hJ0f

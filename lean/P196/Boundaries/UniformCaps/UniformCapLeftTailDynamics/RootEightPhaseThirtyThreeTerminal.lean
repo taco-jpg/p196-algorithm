@@ -118,7 +118,7 @@ theorem phase32_interior_terminal_pullback
     have he := congrArg List.length hz
     have hx0 : X.length=0 := by
       simpa [hYword,N152CarrySeparation.NeutralRunInverse.aligned,digits_length] using he
-    exact hne (List.length_eq_zero.mp hx0)
+    exact hne (List.length_eq_zero_iff.mp hx0)
   have hx := phase14_last_bound X hX hne
   have hb := exit_bound X.dropLast 0 (by decide) (phase14_drop_bound X hX hne)
   have hy := phase14_last_bound Y hY hYne

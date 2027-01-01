@@ -120,14 +120,14 @@ theorem phase44_seven_tail_complete
     have hMne : M≠[] := by
       intro hm
       apply hWne
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [hm,List.length_nil] using hlenMW.symm
     have hlenLM : L.length=M.length := by
       simp [M,N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
     have hLne : L≠[] := by
       intro hl
       apply hMne
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [hl,List.length_nil] using hlenLM.symm
     have hUshape : u::W=(8+c)::W := by rw [hu]
     exact ⟨hkeep,L,M,c,W,hK7,hL,hLne,hLf,rfl,hc,rfl,hM,hMne,

@@ -108,7 +108,7 @@ private theorem sixteen_terminal_upper
     have he := congrArg List.length hz
     have h0 : H.length=0 := by
       simpa [W,N152CarrySeparation.NeutralRunInverse.aligned,digits_length] using he
-    exact hHne (List.length_eq_zero.mp h0)
+    exact hHne (List.length_eq_zero_iff.mp h0)
   exact phase34_fourteen_last_le_fourteen W (Q 35) hW hWne
     (by simpa only [hword34] using hmap34)
 

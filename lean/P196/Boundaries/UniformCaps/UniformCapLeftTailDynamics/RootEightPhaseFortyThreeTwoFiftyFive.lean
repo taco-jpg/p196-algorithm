@@ -265,7 +265,7 @@ theorem returning_phase54_fiftyfive_complete
   have hVne : V≠[] := by
     intro hn
     have hz : T.length=0 := hVlen.symm.trans (by simp only [hn,List.length_nil])
-    exact hTne (List.length_eq_zero.mp hz)
+    exact hTne (List.length_eq_zero_iff.mp hz)
   have h54fixed : Q 54=V++[2] := by
     simpa only [V,hTf,Nat.reduceAdd] using h54word
   have h54f : exitCarry (Q 54) 1=0 := by
@@ -362,7 +362,7 @@ theorem two_same_j_fiftyfive_sources
     simp [V,N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
   have hVne : V≠[] := by
     intro hn
-    exact hSne (List.length_eq_zero.mp
+    exact hSne (List.length_eq_zero_iff.mp
       (hVlen.symm.trans (by simp only [hn,List.length_nil])))
   have hAlen : A.length=S.length+1 := by
     simp only [A,List.length_append,List.length_cons,List.length_nil,hVlen]
@@ -402,7 +402,7 @@ theorem two_same_j_fiftyfive_sources
     exact Nat.add_right_cancel hh
   have hBne : B≠[] := by
     intro hn
-    exact hAne (List.length_eq_zero.mp
+    exact hAne (List.length_eq_zero_iff.mp
       (hABlen.trans (by simp only [hn,List.length_nil])))
   have hlow : (a+1)/10=1 := by omega
   have hAf : exitCarry A 1=0 := by

@@ -85,7 +85,7 @@ theorem fifteen_following_tail_reverse_zero
   have hTne : T≠[] := by
     intro hn
     apply hSne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hn,List.length_nil] using hTlen.symm
   obtain ⟨s,V,hSword⟩ := List.exists_cons_of_ne_nil hSne
   obtain ⟨t,U,hTword⟩ := List.exists_cons_of_ne_nil hTne

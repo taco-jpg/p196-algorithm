@@ -104,7 +104,7 @@ private theorem previous_pairs_at
     simp [hz] at hb
   have hBlen : 0<B.length := by
     by_cases hz : B.length=0
-    · exact False.elim (hBne (List.length_eq_zero.mp hz))
+    · exact False.elim (hBne (List.length_eq_zero_iff.mp hz))
     · omega
   have hplen :
       (phase14Prefix (N152CarrySeparation.NeutralRunInverse.aligned V 0 0)).length=
@@ -151,7 +151,7 @@ private theorem previous_pairs_at
     have he := congrArg (fun L : List Nat => L.length) hz
     have ha : A.length=0 := by
       simpa only [hWlen,List.length_nil] using he
-    exact hAne (List.length_eq_zero.mp ha)
+    exact hAne (List.length_eq_zero_iff.mp ha)
   have hfull : previousPrefix W u++[16]=(11::B)++[16] := by
     rw [hUform,phase14_peel_last W u hW hu] at hmap
     exact hmap

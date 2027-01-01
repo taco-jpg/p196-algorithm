@@ -259,18 +259,18 @@ theorem seven_even_opening_sources
   have hAne : A≠[] := by
     intro ha
     have hz : P.length=0 := hAP.symm.trans (by simp only [ha,List.length_nil])
-    exact hPne (List.length_eq_zero.mp hz)
+    exact hPne (List.length_eq_zero_iff.mp hz)
   have hKne : K≠[] := by
     intro hk
     simp only [hk,List.length_nil] at hKP
     exact Nat.succ_ne_zero P.length hKP.symm
   have hDne : D≠[] := by
     intro hd
-    exact hKne (List.length_eq_zero.mp
+    exact hKne (List.length_eq_zero_iff.mp
       (hDK.symm.trans (by simp only [hd,List.length_nil])))
   have hRne : R≠[] := by
     intro hr0
-    exact hKne (List.length_eq_zero.mp
+    exact hKne (List.length_eq_zero_iff.mp
       (hRK.symm.trans (by simp only [hr0,List.length_nil])))
   have htrace : SevenEvenOpeningTrace Q := by
     refine ⟨w,exitCarry P.reverse 1,n,exitCarry K.reverse 1,y,

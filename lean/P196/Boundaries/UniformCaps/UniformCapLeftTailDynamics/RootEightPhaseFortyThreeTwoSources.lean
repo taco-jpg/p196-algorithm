@@ -77,7 +77,7 @@ private theorem phase40_eleven_complete
     intro hb
     have hc0 : C.length=0 := by
       simpa only [hb,List.length_nil] using hlen.symm
-    have hc : C=[] := List.length_eq_zero.mp hc0
+    have hc : C=[] := List.length_eq_zero_iff.mp hc0
     have hh := congrArg (fun A : List Nat => A.headD 0) hres
     have hbad : (7:Nat)=10 := by
       simpa [hb,hc,phase40AfterEleven,digits,exitCarry] using hh
@@ -85,7 +85,7 @@ private theorem phase40_eleven_complete
   have hCne : C≠[] := by
     intro hc
     apply hBne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hc,List.length_nil] using hlen
   have hupper : C.headD 0≤11 := by
     cases C with
@@ -331,14 +331,14 @@ theorem phase44_two_tail_complete
     have hMne : M≠[] := by
       intro hm
       apply hWne
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [hm,List.length_nil] using hlenMW.symm
     have hlenLM : L.length=M.length := by
       simp [M,N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
     have hLne : L≠[] := by
       intro hl
       apply hMne
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [hl,List.length_nil] using hlenLM.symm
     have hUshape : u::W=7::W := by rw [hu]
     exact ⟨hkeep,L,M,W,hK2,hL,hLne,hLf,hLr,rfl,hM,hMne,

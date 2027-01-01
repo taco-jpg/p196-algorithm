@@ -164,7 +164,7 @@ theorem phase48_seven_two_complete
       rw [hEword]
       simp [N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
     apply hPne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hn,List.length_nil] using hlen.symm
   have hAf : exitCarry A 0=0 := by
     simpa only [hH9,exitCarry,Nat.reduceAdd,Nat.reduceDiv] using hHf
@@ -246,7 +246,7 @@ theorem phase46_seven_zero_eight_complete
       rw [hNword]
       simp [N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
     apply hWne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hn,List.length_nil] using hlen.symm
   obtain ⟨m,B,hMword⟩ := List.exists_cons_of_ne_nil hMne
   obtain ⟨w,R,hWword⟩ := List.exists_cons_of_ne_nil hWne
@@ -315,7 +315,7 @@ theorem phase46_seven_zero_eight_complete
       rw [hTword]
       simp [N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
     apply hRne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hn,List.length_nil] using hlen.symm
   have hNr : exitCarry N.reverse 1=1 := by
     have hh : (10+exitCarry T.reverse 1)/10=1 := by omega
@@ -386,7 +386,7 @@ theorem phase44_seven_zero_five_complete
       rw [hMword]
       simp [N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
     apply hLne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hn,List.length_nil] using hlen.symm
   have hWne : W≠[] := by
     intro hn

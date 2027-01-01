@@ -67,7 +67,7 @@ theorem phase40_fourteen_complete
   have hBne : B≠[] := by
     intro hb
     apply hCne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [hb,List.length_nil] using hlen.symm
   have hbounds : 4≤C.headD 0 ∧ C.headD 0≤14 := by
     cases C with

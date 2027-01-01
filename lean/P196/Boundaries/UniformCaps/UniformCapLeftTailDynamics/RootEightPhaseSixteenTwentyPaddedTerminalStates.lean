@@ -190,7 +190,7 @@ theorem aligned_padded_normal_step
       PhaseFourteenThirtySmallOnePrefixInverse.aligned_length] at hl
     simp only [hn,List.length_nil,List.length_cons] at hl
     have hz : Z.length=0 := by omega
-    exact hZ (List.length_eq_zero.mp hz)
+    exact hZ (List.length_eq_zero_iff.mp hz)
   obtain ⟨x,T,hX⟩ : ∃ x T, X=x::T := by
     cases X with
     | nil => exact False.elim (hXne rfl)

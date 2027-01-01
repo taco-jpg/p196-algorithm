@@ -111,7 +111,7 @@ theorem phase53_five_zero_sources
   have hVne : V≠[] := by
     intro hn
     apply hTne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     have hh := hVT
     simp only [hn,List.length_nil] at hh
     exact hh.symm

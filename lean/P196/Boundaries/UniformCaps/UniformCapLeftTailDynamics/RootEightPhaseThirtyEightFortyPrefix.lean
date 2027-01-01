@@ -119,7 +119,7 @@ theorem phase38_zero_aligned_terminal_pullback
     have he := congrArg List.length hz
     have ht0 : T.length=0 := by
       simpa [R,N152CarrySeparation.NeutralRunInverse.aligned,digits_length] using he
-    exact hTne (List.length_eq_zero.mp ht0)
+    exact hTne (List.length_eq_zero_iff.mp ht0)
   have hRl := phase14_last_bound R hR hRne
   have hRb := exit_bound R.dropLast 1 (by decide)
     (phase14_drop_bound R hR hRne)

@@ -128,7 +128,7 @@ theorem phase44_seven_tail_head_le_eleven
     exact Nat.add_right_cancel ht
   have hBne : B≠[] := by
     intro hb
-    exact hPne (List.length_eq_zero.mp
+    exact hPne (List.length_eq_zero_iff.mp
       (hBP.symm.trans (by simp only [hb,List.length_nil])))
   have hB : bounded B := by
     intro x hx

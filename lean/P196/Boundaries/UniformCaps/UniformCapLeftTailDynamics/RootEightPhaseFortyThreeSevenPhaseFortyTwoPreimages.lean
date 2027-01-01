@@ -145,7 +145,7 @@ theorem phase42_seven_eight_complete (C N L : List Nat)
     have hAne : A≠[] := by
       intro he
       apply hDne
-      apply List.length_eq_zero.mp
+      apply List.length_eq_zero_iff.mp
       simpa only [he,List.length_nil] using hAlen.symm
     have hnlinear : n=c+c+exitCarry D.reverse 1 := by
       dsimp only [n]
@@ -175,7 +175,7 @@ theorem phase42_seven_eight_complete (C N L : List Nat)
       have hRne : R≠[] := by
         intro he
         apply hAne
-        apply List.length_eq_zero.mp
+        apply List.length_eq_zero_iff.mp
         simpa only [he,List.length_nil] using hRlen.symm
       change l=7 ∨ l=8 at hheads
       have hrows := phase42_head_scalar c (exitCarry D.reverse 1) n

@@ -49,7 +49,7 @@ theorem phase29_ten_interior_penultimate
     have he := congrArg List.length hz
     have hp0 : P.length=0 := by
       simpa [hRword,N152CarrySeparation.NeutralRunInverse.aligned,digits_length] using he
-    exact hPne (List.length_eq_zero.mp hp0)
+    exact hPne (List.length_eq_zero_iff.mp hp0)
   have hcR := exit_bound R 0 (by decide) hR
   have hlastX := phase14_shifted_last R 0 (u/10)
     ((u+exitCarry R 0)%10) (exitCarry R.reverse (u/10)) hRne

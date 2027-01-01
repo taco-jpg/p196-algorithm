@@ -87,6 +87,7 @@ private theorem coupled_head_scalar (x b q e c d a : Nat)
       (3+(((e+1)%10+(e+c)%10)+d)/10))
     (hs : a=11 ∨ a=13) :
     PhaseFifteenNineteenHeadState a e c x b := by
+  have _ := hzero
   simp only [PhaseFifteenHeadState,List.mem_cons,List.not_mem_nil,
     or_false,Prod.mk.injEq] at hstate
   rcases hstate with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|

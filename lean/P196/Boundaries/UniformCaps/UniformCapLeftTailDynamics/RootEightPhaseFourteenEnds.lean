@@ -84,7 +84,7 @@ private theorem zero_aligned_ends (V A : List Nat)
     have he := congrArg List.length hz
     have hv : V.length=0 := by
       simpa [U,N152CarrySeparation.NeutralRunInverse.aligned,digits_length] using he
-    exact hVne (List.length_eq_zero.mp hv)
+    exact hVne (List.length_eq_zero_iff.mp hv)
   have hUl := phase14_last_bound U hU hUne
   have hUb := exit_bound U.dropLast 0 (by decide)
     (phase14_drop_bound U hU hUne)

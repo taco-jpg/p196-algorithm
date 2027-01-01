@@ -519,18 +519,18 @@ theorem fiftysix_sixty_actual_head_rows
     simp [N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
   have h58ne : Q 58≠[] := by
     intro hn
-    exact h57ne (List.length_eq_zero.mp
+    exact h57ne (List.length_eq_zero_iff.mp
       (h58len.symm.trans (by simp only [hn,List.length_nil])))
   have h60ne : Q 60≠[] := by
     intro hn
-    exact h59ne (List.length_eq_zero.mp
+    exact h59ne (List.length_eq_zero_iff.mp
       (h60len.symm.trans (by simp only [hn,List.length_nil])))
   have h56ne : Q 56≠[] := by
     intro hn
     have hh : (1:Nat)=(Q 57).length+1 := by
       simpa [hn,phase56Prefix,digits,exitCarry] using congrArg List.length hmap56
     have hz : (Q 57).length=0 := by omega
-    exact h57ne (List.length_eq_zero.mp hz)
+    exact h57ne (List.length_eq_zero_iff.mp hz)
   obtain ⟨d,D,hdword⟩ := nonempty_word_cons (Q 56) h56ne
   obtain ⟨a,A,haword⟩ := nonempty_word_cons (Q 57) h57ne
   obtain ⟨b,X,hbword⟩ := nonempty_word_cons (Q 58) h58ne

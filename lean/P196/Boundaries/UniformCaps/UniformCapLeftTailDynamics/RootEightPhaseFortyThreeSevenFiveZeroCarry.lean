@@ -40,7 +40,7 @@ theorem phase40_nine_tail_head_bound
   have hEne : E≠[] := by
     intro he
     apply hDne
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     simpa only [he,List.length_nil] using hlen.symm
   obtain ⟨e,V,hEword⟩ := List.exists_cons_of_ne_nil hEne
   obtain ⟨d,T,hDword⟩ := List.exists_cons_of_ne_nil hDne
