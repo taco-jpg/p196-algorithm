@@ -96,3 +96,17 @@ def terminal(port,p0=0,t0=0):
 ```
 
 Preconditions: T positive multiple of 216, all A/B entries bits, H/L entries digits on their active clocks, irrelevant entries unused. A terminal path certificate must validate these domains and the true moving outer port. Next constructive objective: solve the 18-sheet port path, with three distinct modulo-9 sectors at 72-clock cuts; do not constrain the three sectors to be identical. A nonperiodic architecture is not excluded. No Lean toolchain was available here.
+
+## 6. Local charge cocycle: exact all-width graph pruning
+
+For any relative port S=(A,B,H,L), define f_S(t)=A(t)-B(t)+H(t) on G+, A(t)-B(t)-L(t) on G-, and A(t)-B(t) on F. The consume term follows because the appended high digit cancels against the absorbed pair's high digit. For every valid edge S -> S' with cyclic label q,
+  f_S(t)-f_S'(t) = q_(t+1)-2q_t (mod9).
+This follows directly from the three edge equations; no center assumption is needed. Hence at every T divisible by 6 the weighted monodromy
+  C_T(S) = sum_(t=0..T-1) 2^(T-1-t) f_S(t) mod9
+is exactly invariant under every spatial edge (the cyclic q terms telescope to (1-2^T)q_0). Every terminal has C_T=0: its physical mass is 0 on even clocks and its actual center digit on odd clocks, and the same scalar recurrence holds. This proves the T72 obstruction directly in the relative-port graph, at arbitrary finite width and without enumeration. For T216, prefilter reverse-terminal candidates by C_T=0 and retain distinct M,M+3,M+6 sectors across the 72-clock boundaries. The identity was independently tested on every source phase/parity/offset at T72 and T216 (432 traces). It is an exact necessary condition, not sufficient.
+
+Also, an infinite orbit with fixed relative collar width under the prescribed calendar must eventually cycle: the joint phase, spatial cut modulo9, parity, collar q-word and center digit form a finite autonomous state. Any such cycle must satisfy the same 216-divisibility obstruction. This conclusion does not extend to unbounded relative collar widths.
+
+## 7. Odd-length global mod11 stock compatibility
+
+After any even-length step, original reverse-and-add produces a multiple of 11; at odd lengths N' = 2N (mod11). Therefore every subsequent N remains divisible by 11. At odd phases, let Palt,Balt be alternating sums of the prefix and body; P length 34 is even and B length 9 odd. For cap alternating moment V, the stock parity m gives total moment Palt + V when m is even and Palt+Balt-V when m is odd. A macro adding an odd number of stock blocks and returning the same odd cap requires 2Palt+Balt=0 mod11 and V=-Palt mod11. The exact (Palt,Balt) pairs for t=0..11 are (-11,-22),(-5,10),(-22,-11),(32,2),(31,4),(7,8),(-10,9),(-86,40),(-42,40),(-6,12),(20,15),(6,-12). All satisfy the compatibility condition. Thus mod11 does not rule out the minimal T216 cover; it supplies a precise moment target at each odd phase. No actual terminal path is known from this work.
