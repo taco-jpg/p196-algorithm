@@ -12,8 +12,8 @@ import tempfile
 import unittest
 
 PACKAGE=Path(__file__).resolve().parent
-CONTRACT_PIN={"bytes":16341,"sha256":"4d8dc0ac094c4dbe31e238e10ab9b2a7a14292e24e29828a6a33ded023fa6f81","git_blob":"279dd97b70b5d4cf4bf108bcc007c33edae0a369"}
-SELECTION_PIN={"bytes":134264,"sha256":"f34274af9ebf3b5e0b279c7a812cc59201c4a664814de39e31c14c111704d074","git_blob":"e74675570c24b99e65828020f24a45ba610847e4"}
+CONTRACT_PIN={"bytes":16341,"sha256":"f54a1639d82f4f341369f1d09452921834d5538c33f7078e912d9c84e7d97def","git_blob":"fbfe3408a7b11a7938d6588b29f3beb92d0d99aa"}
+SELECTION_PIN={"bytes":135805,"sha256":"3b9ca4a6c722a25ed111cc1336fd4badb57cb69853f0751d9560428bd853ab73","git_blob":"85fd10f07cf42dabf9f0d9ddbe074051dba3dfcb"}
 
 def pin(raw):
     return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
