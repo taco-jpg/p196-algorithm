@@ -12,7 +12,7 @@ The [current state](../CURRENT_STATE.md) describes the live problem. The [author
 
 ## Find a renamed source
 
-Start from the repository root. An old filename or complete path still works in the [catalog](../catalog/sources.json).
+Start from the repository root. The [file inventory](../FILE_INDEX.md) explains the current catalog; use the query below with an old filename or complete path.
 
 ```sh
 python3 tools/research_catalog.py --query reports/Agent10Base50NeutralCycle.md --limit 1
@@ -22,7 +22,7 @@ The first source record gives the old citation as `former_path` and the [base-50
 
 The [preservation ledger](../audit/preservation_changes.json) retains 750 exact published citation aliases from `original_prefix` to `current_prefix` in `document_aliases`. The historical `path_mappings` array, including the earlier computation directory mapping, stays unchanged. Document aliases use complete Markdown filenames; the directory mapping uses a trailing slash. The live readers require each alias to agree with the [canonical preservation map](physical_migration.json) whenever that map is present. Older registry citations, scripts and frozen records can retain the original spelling.
 
-The [original document publication](https://github.com/taco-jpg/p196-algorithm/tree/8b7561d2708ebabfe445a25cd4d95cbf3b72cf30) retains its complete original document versions and parent history. The current integration preserves all 750 existing canonical document-destination bodies: 17 destinations already have the exact published bytes, while 733 retain their different current bytes. The [composition record](maintenance/document-move-compatibility/ORIGIN_MAP.json) binds all 750 destinations and the exact tool changes. Active Lean modules, imports, registry fragments, workflow files, raw computations and checkpoint evidence keep their existing paths. Older results stay bound to their original verification scope.
+The [original document publication](https://github.com/taco-jpg/p196-algorithm/tree/8b7561d2708ebabfe445a25cd4d95cbf3b72cf30) retains its complete original document versions and parent history. The current integration preserves all 750 existing canonical document-destination bodies: 17 destinations already have the exact published bytes, while 733 retain their different current bytes. The [composition record](maintenance/document-move-compatibility/ORIGIN_MAP.json) binds all 750 destinations and the exact tool changes. That earlier document-only migration retained the then-existing paths of Lean modules, imports, registry fragments, workflows, raw computations and checkpoint evidence. The current mathematical subject structure is recorded in the canonical preservation map linked above. Earlier verification results remain bound to their original module identities and source versions.
 
 Three earlier manifests bind the catalog and audit tools by digest. Their [original Git blobs](../audit/history/tooling/document-move-preimages/) are stored as inert files. The checkpoint checker validates those bytes against the original digests. The current tools receive their own maintenance tests.
 
