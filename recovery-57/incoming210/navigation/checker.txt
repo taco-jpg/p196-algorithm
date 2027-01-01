@@ -1,0 +1,59 @@
+return function(H,T,inputRaw,raws){
+const i=JSON.parse(inputRaw),checks=[],detail={};
+const same=(a,b)=>{if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,j)=>same(v,b[j]));const x=Object.keys(a).sort(),y=Object.keys(b).sort();return x.length===y.length&&x.every((k,j)=>k===y[j]&&same(a[k],b[k]));};
+const need=(n,v)=>{if(!v)throw Error("NAVIGATION_SOURCE:"+n);checks.push(n);};
+need("exact-role-domain",same(Object.keys(raws).sort(),Object.keys(i.sources).sort())&&Object.keys(raws).length===15);
+for(const [role,wanted] of Object.entries(i.sources))need("whole."+role,typeof raws[role]==="string"&&same(H.pin(raws[role]),wanted));
+const s=JSON.parse(raws.selection),b=JSON.parse(raws.bindings),pairs=JSON.parse(raws.pairs),p=JSON.parse(raws.plan),e=i.expected;
+need("Root-selected-base",s.physical_base.commit===e.base_commit&&s.physical_base.tree===e.base_tree&&p.source_commit===e.base_commit&&p.source_tree===e.base_tree);
+need("fixed-endpoint-and-cut",s.original_endpoint.commit===e.source_interval_through&&b.source_interval.through_inclusive===e.source_interval_through&&b.source_interval.after_exclusive===e.source_interval_after);
+need("seven-full-sources",s.routes.length===7&&b.sources.length===7&&s.routes.reduce((n,r)=>n+r.identity.bytes,0)===56665);
+for(let n=0;n<7;n++){
+ const route=s.routes[n],bound=b.sources[n],raw=raws["source_"+n];
+ need("source-identity."+n,same(H.pin(raw),route.identity)&&same(bound.identity,route.identity));
+ need("literal-route."+n,bound.source_path===route.source_path&&bound.destination_path===route.destination_path&&bound.mode===route.mode&&bound.body_changes===0&&route.body_changes===0);
+ need("original-status."+n,bound.status===route.status&&bound.mathematical_scope===route.mathematical_scope&&bound.remaining===route.remaining);
+ need("no-credit."+n,bound.current_Lean_acceptance===null&&bound.current_native_acceptance===null&&bound.program_execution_by_this_update===false);
+ for(let k=0;k<bound.exact_scope_anchors.length;k++)need("source-scope-anchor."+n+"."+k,raw.includes(bound.exact_scope_anchors[k]));
+}
+need("only-two-document-operations",p.operations.length===2&&same(p.operations.map(x=>x.path),e.operation_domain)&&same(p.operations.map(x=>x.operation),["M","A"]));
+const tuple=x=>({mode:"100644",type:"blob",git_blob:x.git_blob,bytes:x.bytes});
+need("exact-four-key-M-tuples",same(p.operations[0].before,tuple(i.sources.backlog_before))&&same(p.operations[0].after,tuple(i.sources.backlog_after)));
+need("exact-four-key-A-tuple",p.operations[1].before===null&&same(p.operations[1].after,tuple(i.sources.readme)));
+need("whole-pair-locators",same(p.whole_pairs,i.sources.pairs)&&same(p.bindings,i.sources.bindings)&&same(p.root_source_selection,i.sources.selection));
+need("one-terminal-span",pairs.files[0].spans.length===1&&pairs.files[0].spans[0].byte_offset===e.before_bytes&&pairs.files[0].spans[0].before_utf8===""&&pairs.files[0].spans[0].after_utf8===raws.appendix);
+need("all503879-before-bytes-literal",raws.backlog_after===raws.backlog_before+raws.appendix&&H.utf8(raws.backlog_before).length===e.before_bytes);
+need("exact-append-and-after-size",H.utf8(raws.appendix).length===e.append_bytes&&H.utf8(raws.backlog_after).length===e.after_bytes);
+need("full-inverse",raws.backlog_after.slice(0,raws.backlog_after.length-raws.appendix.length)===raws.backlog_before);
+need("full-new-README",pairs.files[1].after_utf8===raws.readme&&same(pairs.files[1].after,i.sources.readme)&&H.utf8(raws.readme).length===e.readme_bytes);
+need("declared-no-other-source-edits",p.current_Lean_changes===0&&p.mathematical_proof_execution===false&&p.script_execution===false&&p.ref_updates===0&&pairs.original_seven_source_bodies_changed===0);
+need("physical-activation-pending",p.target_commit===null&&p.target_tree===null&&pairs.physical_commit===null&&p.status==="PREPARED_SOURCE_ONLY_PENDING_ROOT_COMPOSITION");
+need("exact-seven-integration-dependencies",same(p.required_literal_payload_installation,s.routes.map(r=>({path:r.destination_path,identity:r.identity,mode:r.mode}))));
+const providers={};
+for(const row of s.current_destination_native_providers){
+ need("whole-native-provider."+row.path,same(H.pin(row.complete_provider_utf8),row.identity));
+ const tree=JSON.parse(row.complete_provider_utf8);need("complete-native-hash."+row.path,tree.truncated===false&&tree.sha===row.tree&&T(H,tree.tree).sha===row.tree);providers[row.path]=tree;
+}
+const edges=[["reports","dynamics"],["reports/dynamics","repunit-quotients"],["reports","obstructions"],["reports/obstructions","periodic-bulk"],["calculation","dynamics"],["calculation/dynamics","repunit-renewal"]];
+for(const [parent,name] of edges)need("native-parent-child."+parent+"/"+name,providers[parent].tree.some(x=>x.path===name&&x.type==="tree"&&x.sha===providers[parent+"/"+name].sha));
+need("README-absent-in-exact-current-directory",!providers["reports/dynamics/repunit-quotients"].tree.some(x=>x.path==="README.md"));
+for(const r of s.routes){const bits=r.destination_path.split("/"),name=bits.pop(),dir=bits.join("/");need("incoming-destination-currently-absent."+r.destination_path,!providers[dir].tree.some(x=>x.path===name));}
+const resolve=(from,href)=>{const path=from.split("/").slice(0,-1);for(const part of href.split("/")){if(part===".."){if(path.length===0)throw Error("PATH_ESCAPE");path.pop();}else if(part&&part!==".")path.push(part);}return path.join("/");};
+const links=[];
+for(const [from,raw] of [["docs/OPEN_PROBLEMS.md",raws.appendix],["reports/dynamics/repunit-quotients/README.md",raws.readme]])for(const match of raw.matchAll(/\[[^\]\n]+\]\(([^()\s]+)\)/g))links.push({from,href:match[1],destination:resolve(from,match[1])});
+need("complete-nineteen-link-projection",links.length===e.links&&same(links,b.links));
+for(const r of s.routes)need("both-documents-link-exact-source."+r.destination_path,links.filter(x=>x.destination===r.destination_path).length===2);
+const allowed=new Set([...s.routes.map(x=>x.destination_path),...e.operation_domain,"docs/FORMALIZATION_BACKLOG.md"]);
+for(const l of links)need("bounded-canonical-link."+l.from+"->"+l.href,allowed.has(l.destination));
+need("odd-tail-original-relative-link-literal",raws.source_2.includes("(odd-tail-gf-rigidity-and-head-obstruction.md)")&&resolve(s.routes[2].destination_path,"odd-tail-gf-rigidity-and-head-obstruction.md")===s.routes[1].destination_path&&b.odd_tail_link.destination===s.routes[1].destination_path);
+need("canonical-script-command",b.reproduction_command===s.reproduction_command&&raws.readme.includes("\n"+s.reproduction_command+"\n"));
+need("script-standard-library-imports",same([...raws.source_6.matchAll(/^from ([A-Za-z0-9_]+) import ([^\n]+)/gm)].map(x=>[x[1],x[2]]),[["math","gcd"],["random","Random"]]));
+need("no-second-backlog",p.new_backlogs===0&&raws.appendix.includes("sole mathematical obligation authority")&&raws.readme.includes("sole mathematical backlog")&&raws.appendix.includes("generated document coverage")&&raws.readme.includes("generated coverage"));
+need("dated-by-source-interval",raws.appendix.includes(e.source_interval_after)&&raws.appendix.includes(e.source_interval_through)&&raws.readme.includes(e.source_interval_after)&&raws.readme.includes(e.source_interval_through));
+need("exact-limits-in-guide",raws.readme.includes("Under strict GF")&&raws.readme.includes("nonzero homogeneous finite-support")&&raws.readme.includes("fixed target/width/borrow fiber")&&raws.readme.includes("stated lattice cone"));
+need("pending-current-verification",raws.appendix.includes("native acceptance for these claims remain pending")&&raws.readme.includes("Exact formalization and current verification remain pending"));
+need("no-rerun-credit",raws.readme.includes("this guide records no new execution")&&raws.appendix.includes("this navigation update does not rerun them"));
+need("all-time-boundary",raws.readme.includes("Neither these reports nor this script establishes a decimal Lychrel seed or settles P196.")&&raws.appendix.includes("Gates at unbounded widths are not successive regeneration along one orbit."));
+need("prior-coverage-reference-reused",raws.backlog_before.includes("[FORMALIZATION_BACKLOG](FORMALIZATION_BACKLOG.md)"));
+return JSON.stringify({schema:"p196.repunit-quotient-navigation-check-result.v1",status:"PASS_SOURCE_APPEND_INVERSE_AND_CANONICAL_LINKS",input:H.pin(inputRaw),conditions:checks.length,checks,operations:p.operations,backlog_before_bytes:e.before_bytes,append_bytes:e.append_bytes,after_bytes:e.after_bytes,README_bytes:e.readme_bytes,source_body_count:7,source_bytes:56665,complete_native_provider_count:s.current_destination_native_providers.length,link_count:links.length,link_bindings:links,original_source_changes:0,claims_verified:"Documentary source/status correspondence only; no independent proof of any theorem.",physical_installation:"PENDING_ROOT_COMPOSITION_WITH_SEVEN_LITERAL_PAYLOADS",version_linkage:"Recovery owns complete incoming interval/version routing; no intermediate version is inferred here.",Python_execution:false,native_execution:false,original_endpoint_requests:0,ref_updates:0},null,2)+"\n";
+};

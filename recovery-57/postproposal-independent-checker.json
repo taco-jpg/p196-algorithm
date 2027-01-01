@@ -1,0 +1,146 @@
+return function(H,inputRaw,raw){
+"use strict";
+const input=JSON.parse(inputRaw),checks=[],models=[];
+const enc=x=>JSON.stringify(x,null,2)+"\n";
+const norm=x=>Array.isArray(x)?x.map(norm):x!==null&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;
+const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+function need(v,label){if(!v)throw Error(label);checks.push(label);}
+function contains(body,token,label){need(body.includes(token),label);}
+need(input.schema==="p196.independent.final5518.post-proposal-transformer.INPUT.v1","EXACT_REVIEW_INPUT_SCHEMA");
+need(eq(Object.keys(raw).sort(),Object.keys(input.inputs).sort()),"EXACT_SIXTEEN_WHOLE_INPUT_ROLES");
+for(const [role,pin]of Object.entries(input.inputs))need(typeof raw[role]==="string"&&eq(H.pin(raw[role]),pin),"WHOLE_"+role);
+const source=raw.transformer,iface=JSON.parse(raw.interface),p=JSON.parse(raw["plan.json"]),f=JSON.parse(raw["full39.json"]),ic=JSON.parse(raw["inspection-configuration.json"]),c=JSON.parse(raw["receipt-contract.json"]),m=JSON.parse(raw["operative-map.json"]),s=JSON.parse(raw["source-package"]),obs=JSON.parse(raw["actual-summary"]),E=input.expected;
+const templateRoles=Object.keys(iface.templates),templates=Object.fromEntries(templateRoles.map(k=>[k,raw[k]]));
+need(templateRoles.length===8,"EIGHT_FIXED_TEMPLATES");
+for(const role of templateRoles)need(eq(iface.templates[role],input.inputs[role]),"EXACT_INTERFACE_TEMPLATE_"+role);
+const authorResult=new Function(raw.checker)()(H,source,templates,raw.interface);
+need(authorResult===raw["claimed-result"],"EXACT_AUTHOR_55_25_REPLAY");
+const author=JSON.parse(authorResult);
+need(author.condition_count===55&&author.model_count===25,"QUALIFIED_AUTHOR_COUNTS");
+const fn=new Function(source)();
+need(fn(H,templates,null,null,null,"interface")===raw.interface,"EXACT_INERT_INTERFACE");
+need(eq(iface.target,E.target)&&eq(iface.CI,{commit:input.execution_reported_by_Root.CI_commit,tree:input.execution_reported_by_Root.CI_tree}),"FIXED_PHYSICAL_AND_CI_TARGET");
+for(const x of [p,f,ic,c,m])need(eq(x.target,E.target),"SAME_TARGET_IN_REVIEWED_TEMPLATE");
+need(eq(s.physical_target,{...E.target,files:E.files,Lean:"5fa6e4f639ddea7b55ff360eb034c0b1af605d3f"}),"SOURCE_PACKAGE_EXACT_PHYSICAL_DOMAIN");
+need(eq(s.workflow,H.pin(raw.workflow))&&eq(s.operative_file_map,H.pin(raw["operative-map.json"])),"SOURCE_WORKFLOW_MAP_JOIN");
+need(eq(iface.workflow,H.pin(raw.workflow))&&eq(iface.SOURCE,H.pin(raw["source-package"])),"INTERFACE_WHOLE_WORKFLOW_SOURCE_JOIN");
+need(eq(p.limits,{manifest_bytes:E.manifest_cap,tracked_paths:E.files,evidence_bytes:2147483648}),"EXACT_PLAN_LIMITS");
+need(p.extensions.length===E.extensions&&Object.keys(p.source_pins).length===E.source_pins,"FINITE_EXTENSION_AND_PHYSICAL_SOURCE_DOMAINS");
+need(p.context.post_baseline_origins.length===75&&eq(H.pin(JSON.stringify(p.context.post_baseline_origins)),c.origin75.requests),"EXACT75_ORDERED_REQUEST_BYTES");
+need(eq(p.context.post_baseline_origin_profile,c.origin75.profile)&&eq(c.origin75.core,H.pin(raw["core.py"])),"EXACT75_PROFILE_CORE_JOIN");
+need(!Object.hasOwn(p.context,"row_format_selection")&&p.scope.Root_format_review===null,"UNSELECTED_PLAN_PREIMAGE");
+need(eq(p.source_pins,f.source_pins)&&eq(p.source_pins,ic.source_pins),"LITERAL_SHARED_PHYSICAL_SOURCE_PINS");
+need(eq(c.configuration,H.pin(raw["inspection-configuration.json"]))&&eq(c.plan,H.pin(raw["plan.json"])),"RECEIPT_CONTRACT_CURRENT_PLAN_CONFIGURATION");
+need(eq(c.selected_runtime_commands,ic.commands)&&ic.commands.length===7&&ic.commands.every(x=>x.critical===true),"EXACT_SEVEN_CRITICAL_INSPECTION_COMMANDS");
+need(c.expected_outer_labels.length===16&&eq(c.expected_outer_labels.slice(4,11),ic.commands.map((x,j)=>String(j+5).padStart(3,"0")+"-"+x.stage)),"EXACT_SIXTEEN_PHASE_DOMAIN");
+need(eq(c.source_map,p.context.map_before),"EXACT_ORIGINAL_MAP_AUTHORITY");
+const files=Object.fromEntries(m.files.map(x=>[x.path,x]));
+need(m.files.length===72&&Object.keys(files).length===72,"UNIQUE72_MAIN_OPERATIVE_FILES");
+for(const [name,pin]of Object.entries(f.control_pins))need(files[name]?.mode==="100644"&&eq(files[name].identity,pin),"FULL39_CONTROL_MAP_"+name);
+for(const [name,pin]of Object.entries(p.control_pins))need(eq(f.control_pins[name],pin),"PLAN_CONTROL_SUBSET_"+name);
+for(const [role,path]of [["plan.json","public_binding_plan.json"],["full39.json","final39-configuration.json"],["inspection-configuration.json","configuration.json"],["receipt-contract.json","receipt-contract.json"],["core.py","public_manifest_rebind_core.py"],["CLI.py","public_manifest_binding_cli.py"],["publisher.py","publish_public_outputs.py"]])need(eq(files[path].identity,H.pin(raw[role])),"TEMPLATE_MAP_MEMBERSHIP_"+role);
+need(eq(c.driver,files["public_maintenance.py"].identity)&&eq(c.runtime,files["process_runtime.py"].identity),"LITERAL_DRIVER_RUNTIME_JOIN");
+need(eq(m.origin75_fixture.files.find(x=>x.path==="test-map.json")?.identity,c.origin75.test_map)&&eq(m.origin75_fixture.files.find(x=>x.path==="run_origin75.py")?.identity,c.origin75.runner),"CORRECTED75_CALLER_TEST_MAP_JOIN");
+need(c.origin75.case_ids.length===12&&c.origin75.input_count===18&&c.origin75.input_bytes===642843,"EXACT75_TWELVE_CASE_EIGHTEEN_INPUT_DOMAIN");
+need(f.origin75_source_selection.current_owner_admission===null&&f.row_format_integration.Root_review===null,"PREIMAGE_NO_OWNER_OR_FORMAT_ADMISSION");
+const stages=JSON.parse(raw["publisher.py"].match(/^STAGES = (\[.*\])$/m)[1]);
+need(f.commands.length===39&&eq(f.commands.map(x=>x.stage),stages),"PUBLISHER_REQUIRES_LITERAL39_STAGE_ORDER");
+contains(f.commands[0].argv.join("\n"),"suite.countTestCases()==138","OPERATIVE_138_CASE_COMMAND_RETAINED");
+contains(f.commands[0].argv.join("\n"),"not result.expectedFailures and not result.unexpectedSuccesses","OPERATIVE_CASE_COMPLETENESS_RETAINED");
+need(f.commands.slice(-7).every(x=>x.critical===false&&x.argv.includes("--check")),"LITERAL_SEVEN_COLLECT_ALL_FINAL_CHECKS");
+need(f.mode==="final-maintenance"&&f.remote_writes===false&&f.reviewed_manifest_transformation===true,"REVIEWED_PUBLIC_MAINTENANCE_SCOPE");
+need(eq(f.catalog_source_encoding,p.context.catalog_source_encoding)&&eq(f.declared_obsolete_generated_paths,["docs/catalog/sources.json"]),"EXACT_GZIP_TRANSITION_RETAINED");
+const catalog=JSON.parse(raw["publisher.py"].match(/^CATALOG = (\[.*\])$/m)[1]),checkpoints=JSON.parse(raw["publisher.py"].match(/^CHECKPOINTS = (\[.*\])$/m)[1]);
+need(catalog.length===14&&checkpoints.length===2,"PUBLISHER14_PLUS3_PLUS2_PLUS_MAP_DOMAIN");
+const constraints=[
+["selected_authority_only","selected.selection_status=\"ROOT_SELECTED_EXACT_ROW_FORMATTING\";selected.Root_review=clone(expectedRootReview);"],
+["whole_proposal_inverse","same(restoredProposal,proposal)"],
+["whole_plan_inverse","same(restoredPlan,beforePlan)"],
+["literal_plan_extensions","same(afterPlan.extensions,beforePlan.extensions)"],
+["literal_plan_limits","same(afterPlan.limits,beforePlan.limits)"],
+["literal_plan_controls","same(afterPlan.control_pins,beforePlan.control_pins)"],
+["literal_plan_sources","same(afterPlan.source_pins,beforePlan.source_pins)"],
+["selected_context","afterPlan.context.row_format_selection=selected;"],
+["root_document_control","afterFull.control_pins[\"inputs/Root-row-format-review.json\"]=clone(expectedRootReview);"],
+["literal39_argv","same(afterFull.commands,beforeFull.commands)"],
+["literal39_sources","same(afterFull.source_pins,beforeFull.source_pins)"],
+["literal39_encoding","same(afterFull.catalog_source_encoding,beforeFull.catalog_source_encoding)"],
+["full_configuration_inverse","same(restoredFull,beforeFull)"],
+["publisher_whole_configuration","maintenance_configuration:fullPin"],
+["publisher_same_controls","control_pins:clone(afterFull.control_pins)"],
+["publisher_no_grant","native_acceptance:false,current_owner:null,production_INPUT:null"],
+["separate_root_input","publisher_Root_INPUT:null,publisher44_case_result:null"],
+["finite_projected_map","projected>0&&projected<=100663296"],
+["exact_physical_rows","row.offset>=lastEnd"],
+["exact_complete_selector_order","same(selectors,expectedSelectors)"],
+["same_measured_proposal_rows","same(proposal.rows,rows)"],
+["whole_current_map_scope","same(proposal.scope,inspection.scope)"],
+["whole_input_pin_grant","same(grant.actual_inputs,pins)"],
+["exact_review_keys","same(Object.keys(grant).sort(),gKeys.slice().sort())"],
+["same_job_execution_identity","e.CI_commit===CI.commit&&e.CI_tree===CI.tree&&same(e.workflow,WORKFLOW)"],
+["case_records_custody","same(grant.case_records,observation.case_records)"],
+["root_custody_opaque_pin","actual_custody:pins[\"Root-custody.json\"]"],
+["selected_pairs_whole_pin","same(grant.selected_pairs,records.pairs)"],
+["no_retained_pair_parse_claim","does not independently replay original case bodies or parse retained multipart row-pair bytes"],
+["future_target_refusal","Any later physical successor needs separately selected exact extensions"]
+];
+for(const [label,token]of constraints)contains(source,token,"SOURCE_BOUNDARY_"+label);
+for(const token of ['inspection = inspect_row_formatting(raw, replacements, appends, B, L, scope)','need(L.canonical(selection) == L.canonical(expected)','prior == L.render_row(before) and L.ident(prior) == row["before"]','start == row["offset"]','L.ident(after) == row["after"]','Semantic and formatting selectors must be disjoint'])contains(raw["core.py"],token,"CORE_RECOMPUTATION_"+token);
+for(const token of ['inspection.get("scope") == C.row_format_scope(context, current, L)','Complete actual proposal pair domain','evidence.large_json("row-format-selected-pairs.json", pair_record)','Format proposal leaves the complete checkout unchanged'])contains(raw["CLI.py"],token,"CLI_ACTUAL_PAIR_BOUNDARY_"+token);
+for(const token of ['"CURRENT_SAME_JOB_PUBLISHER_CASES"','"EXACT_CURRENT_CASE_DOMAIN"','"WHOLE_GENUINE_ROOT_CONTROL"','"EXACT_PHYSICAL_PARENT_NO_REF"','"COMPLETE_DERIVED_PHASE_DOMAIN"','"SUCCESSFUL_COMPLETE_OWNED_PHASE_"+label','"COMPLETE_ACTUAL_TREE_ROOTS"','"EXACT_DRIVER_CHANGE_ACCOUNTING"','cases_scope('])contains(raw["publisher.py"],token,"PUBLISHER_SEPARATE_GATE_"+token);
+contains(raw.workflow,"permissions:\n  contents: read","READ_ONLY_INSPECTION_WORKFLOW_PERMISSION");
+contains(raw.workflow,"p196-current-row-format-inspection-"+"$"+"{{ github.run_id }}-"+"$"+"{{ github.run_attempt }}","RUN_SCOPED_ARTIFACT_NAME");
+contains(raw.workflow,'if: always()',"ALWAYS_PRESERVE_COMPLETE_INSPECTION_EVIDENCE");
+contains(raw.workflow,'summarize_format_inspection.py',"ACTUAL_SUMMARY_CALLER");
+const log=raw["retained-log"],lines=log.split("\n");
+const marked=marker=>lines.filter(x=>x.includes(marker)).map(x=>JSON.parse(x.slice(x.indexOf(marker)+marker.length)));
+const emitted=marked("P196_READ_ONLY_FORMAT_INSPECTION ");
+need(emitted.length===1&&eq(emitted[0].identity,H.pin(raw["actual-summary"]))&&enc(emitted[0].report)===raw["actual-summary"],"EXACT_RETAINED_LOG_EMITTED_SUMMARY_BYTES");
+const outer=marked("P196_PUBLIC_MAINTENANCE_RESULT ");
+need(outer.length===1&&outer[0].commands===16&&outer[0].status==="PASS_SELECTED_PUBLIC_COMMANDS"&&eq(outer[0].result,obs.controller)&&eq(outer[0].target,E.target)&&outer[0].checked_tree===E.target.tree,"RETAINED_LOG_ORIGINAL_CONTROLLER_AND_TARGET");
+need(eq(outer[0].failures,[])&&eq(outer[0].changed_paths,[])&&outer[0].native_acceptance===null&&outer[0].main_publication===false&&outer[0].remote_writes===0,"RETAINED_LOG_NO_FAILURE_CHANGE_NATIVE_PUBLICATION");
+const phases=lines.filter(x=>/^\d{4}-.*\{"cleanup_complete":/.test(x)).map(x=>JSON.parse(x.slice(x.indexOf("{"))));
+need(eq(phases.map(x=>x.phase),c.expected_outer_labels),"RETAINED_LOG_COMPLETE16_PHASE_ORDER");
+for(const phase of phases)need(phase.cleanup_complete===true&&phase.exit_code===0&&phase.status==="PASS"&&phase.stream_complete===true,"RETAINED_PHASE_"+phase.phase);
+contains(log,"ref: "+input.execution_reported_by_Root.CI_commit,"RETAINED_CI_CHECKOUT_IDENTITY");
+contains(log,"p196-current-row-format-inspection-"+input.execution_reported_by_Root.run_id+"-1","RETAINED_RUN_AND_ATTEMPT_NAME");
+contains(log,"Artifact ID "+input.execution_reported_by_Root.artifact_id,"RETAINED_ARTIFACT_ID_ONLY_NO_ACQUISITION");
+need(obs.schema==="p196.current-row-format-proposal.observation.v1"&&obs.status==="PASS_READ_ONLY_INSPECTION_AND_UNSELECTED_PROPOSAL","ACTUAL_SUMMARY_SCHEMA_STATUS");
+need(eq(obs.target,E.target)&&obs.checked_tree===E.target.tree&&obs.tracked_paths===E.files,"ACTUAL_SUMMARY_EXACT_PHYSICAL_DOMAIN");
+need(eq(obs.configuration,H.pin(raw["inspection-configuration.json"]))&&eq(obs.plan,H.pin(raw["plan.json"])),"ACTUAL_SUMMARY_TEMPLATE_BINDING");
+need(eq(obs.actual_cases,E.cases)&&Object.values(obs.actual_cases).reduce((a,b)=>a+b,0)===190,"ACTUAL_SUMMARY190_CASE_COUNTS_NOT_CASE_BODY_REPLAY");
+need(eq(obs.source_map,p.context.map_before)&&obs.source_map.bytes===E.source_map_bytes,"ACTUAL_ORIGINAL_MAP_IDENTITY");
+need(obs.unformatted_result_bytes===E.unformatted_bytes&&obs.unformatted_result_within_cap===false,"ACTUAL_UNFORMATTED_CAP_EXCESS");
+need(obs.eligible_count===E.eligible_rows&&obs.requested_row_count===E.eligible_rows&&obs.eligible_total_saving===E.saving_bytes,"ACTUAL_REPORTED_EXACT_ALL_ELIGIBLE_DOMAIN");
+need(obs.unformatted_result_bytes-obs.eligible_total_saving===E.projected_bytes&&obs.projected_result_bytes===E.projected_bytes&&obs.projected_within_cap===true&&obs.maximum_manifest_bytes===E.manifest_cap,"ACTUAL_REPORTED_SIZE_ARITHMETIC_NOT_NEW_MAP_FIT");
+need(obs.map_written===false&&obs.candidate_map_emitted===false&&obs.production_derivation_complete===false&&obs.full39_acceptance===false&&obs.native_acceptance===false,"ACTUAL_SCOPE_REMAINS_READ_ONLY");
+need(obs.Root_format_review===null&&obs.selected_rows===null&&obs.public_validator_result===null&&obs.proposal_records.Root_review===null&&obs.proposal_records.production_activation===null,"NO_CURRENT_FORMAT_AUTHORITY_OR_PRODUCTION_RESULT");
+need(obs.proposal_records.inline_pair_semantics_rechecked===false&&obs.proposal_records.pairs.parts===25&&obs.proposal_records.pairs.complete_byte_inverse===true,"REPORTED_MULTIPART_SCOPE_WITHOUT_NEW_PAIR_READ");
+need(obs.proposal_records.pairs.whole.bytes===101369206&&obs.proposal_records.pairs.whole.bytes>E.manifest_cap,"REPORTED_ROW_PAIR_BYTES_REQUIRE_MULTIPART_RETENTION");
+need(eq(obs.case_records["origin75-profile12"].test_map,c.origin75.test_map)&&obs.case_records["origin75-profile12"].input_count===18&&obs.case_records["origin75-profile12"].input_bytes===642843&&obs.case_records["origin75-profile12"].current_origin_selection===null,"ACTUAL75_RECEIPT_INPUT_DOMAIN_NO_PRODUCTION_ADMISSION");
+const empty="{}\n",emptyPin=H.pin(empty),nine=Object.fromEntries(Object.keys(iface.actual_input_bounds).map(k=>[k,empty]));
+function refuses(name,call,expected){let observed=null;try{call();}catch(e){observed=String(e.message);}need(observed===expected,"NEGATIVE_"+name);models.push({name,expected,observed});}
+refuses("missing_genuine_authority_check_mode",()=>fn(H,templates,null,null,null,"check"),"GENUINE_ROOT_REVIEW_IDENTITY_REQUIRED");
+for(const [name,value]of [["boolean_bytes",{...emptyPin,bytes:true}],["fractional_bytes",{...emptyPin,bytes:2.5}],["unsafe_bytes",{...emptyPin,bytes:9007199254740992}],["oversized_review",{...emptyPin,bytes:8388609}],["numeric_git",{...emptyPin,git_blob:1111111111111111111111111111111111111111}],["uppercase_sha",{...emptyPin,sha256:emptyPin.sha256.toUpperCase()}]])
+ refuses(name,()=>fn(H,templates,null,empty,value),"GENUINE_ROOT_REVIEW_IDENTITY_REQUIRED");
+for(const role of ["plan.json","full39.json","inspection-configuration.json","receipt-contract.json","operative-map.json"])
+ refuses("changed_template_"+role,()=>fn(H,{...templates,[role]:templates[role]+" "},null,null,null,"interface"),"WHOLE_TEMPLATE_"+role);
+const missingActual={...nine};delete missingActual["Root-custody.json"];
+refuses("missing_custody_role",()=>fn(H,templates,missingActual,empty,emptyPin),"COMPLETE_NINE_ACTUAL_RECORD_ROLES");
+refuses("extra_actual_role",()=>fn(H,templates,{...nine,extra:empty},empty,emptyPin),"COMPLETE_NINE_ACTUAL_RECORD_ROLES");
+refuses("oversized_observation",()=>fn(H,templates,{...nine,"observation.json":" ".repeat(32769)},empty,emptyPin),"BOUNDED_COMPLETE_ACTUAL_observation.json");
+refuses("nontext_observation",()=>fn(H,templates,{...nine,"observation.json":{}},empty,emptyPin),"BOUNDED_COMPLETE_ACTUAL_observation.json");
+refuses("empty_document_is_not_authority",()=>fn(H,templates,nine,empty,emptyPin),"EXACT_GENUINE_REVIEW_TARGET_INPUTS_AND_LIMITED_SELECTION");
+const phaseText=source.match(/^function phasePass\(x\)\{.*\}$/m)[0];
+const sameStart=source.indexOf("const same="),sameEnd=source.indexOf("\nconst enc=",sameStart);
+const phasePass=new Function("const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);"+source.slice(sameStart,sameEnd)+"\n"+phaseText+"\nreturn phasePass;")();
+const phase={status:"PASS",exit_code:0,failure:null,overflow:false,stream_complete:true,cleanup:{complete:true,survivors:[],errors:[]}};
+need(phasePass(phase)===true,"PHASE_HELPER_COMPLETE_DATA_MODEL");
+const faults=[
+["boolean_exit",x=>{x.exit_code=false;}],["string_exit",x=>{x.exit_code="0";}],["nonzero_exit",x=>{x.exit_code=1;}],
+["missing_failure",x=>{delete x.failure;}],["overflow",x=>{x.overflow=true;}],["incomplete_stream",x=>{x.stream_complete=false;}],
+["cleanup_incomplete",x=>{x.cleanup.complete=false;}],["survivor",x=>{x.cleanup.survivors=[1];}],["cleanup_error",x=>{x.cleanup.errors=["EIO"];}],
+["missing_cleanup",x=>{delete x.cleanup;}]];
+for(const [name,mutate]of faults){const x=JSON.parse(JSON.stringify(phase));mutate(x);const observed=phasePass(x);need(observed===false,"PHASE_REFUSAL_"+name);models.push({name:"phase_"+name,expected:false,observed});}
+return enc({schema:"p196.independent.final5518.post-proposal-transformer.result.v1",status:"PASS_SOURCE_AND_RETAINED_OBSERVATION_JOINS_ONLY",input:H.pin(inputRaw),inputs:input.inputs,condition_count:checks.length,checks,qualified_JS_model_count:models.length,qualified_JS_models:models,author_replay:{identity:H.pin(authorResult),condition_count:55,qualified_JS_models:25,exact:true},retained_actual:{observation:H.pin(raw["actual-summary"]),log:H.pin(raw["retained-log"]),execution_metadata:input.execution_reported_by_Root,phases:16,case_counts:obs.actual_cases,source_map:obs.source_map,eligible_rows:obs.eligible_count,unformatted_bytes:obs.unformatted_result_bytes,reported_saving:obs.eligible_total_saving,projected_bytes:obs.projected_result_bytes,projected_headroom:E.manifest_cap-obs.projected_result_bytes,proposal_records:obs.proposal_records},selected_authority:null,positive_build:null,production_afterimages:null,original_endpoint_requests:0,ref_writes:0,Python_execution:false,native_acceptance:false,qualification:"All16 review input bodies are whole-authenticated. The source interface and explicitly invalid non-authority inputs are evaluated in JavaScript; isolated phase predicates use synthetic data only. No genuine Root grant is fabricated and the successful build branch is not invoked. The already-hosted log supplies complete compact phase observations and the exact printed summary, not a new read of original case bodies, full inspection/proposal or multipart row pairs. Root must separately complete that custody/semantic review and supply its real review identity; unchanged production core, all39 commands and separate same-job44 publisher obligations remain."});
+};

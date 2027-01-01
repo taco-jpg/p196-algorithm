@@ -1,13 +1,11 @@
-# P196 physical reorganization — recovery checkpoint 56
+# P196 physical reorganization — recovery checkpoint 57
 
-This checkpoint preserves the physical candidate and exact evidence. Final native verification, preservation installation and publication to main remain pending.
+This branch preserves the in-progress reorganization and complete recovery evidence. It is not the completed main publication.
 
-Physical candidate: `5518c0d50beba086a443b3970cd4ec26315ba402`, tree `8455ca0d7d8f756bdab262949eb78062acfc4b47`, 124129 files. Complete Lean tree: `5fa6e4f639ddea7b55ff360eb034c0b1af605d3f`.
+`STATE.json` is the current status authority. The older `PROGRESS.json`, `CUSTODY.json`, and `MATERIALIZATION.json` remain historical evidence. `recovery-57/INDEX.json` lists exact immutable evidence and content aliases; each record retains its original scope.
 
-The current repository run passed 486 owned tests and full unfiltered discovery, with unchanged source and all 14 controller phases successful. Exact75 provenance and the corrected caller are selected for verification only; actual runtime and map ownership remain gated. The first fresh native batch compiled 206 modules. All 7,525 compilations, 7,525 official replays and five audits are required.
+The physically reorganized research candidate is `5518c0d50beba086a443b3970cd4ec26315ba402` (124,129 files). All 210 subsequent source commits have now been collected and joined to their native history. Their version reconciliation and physical integration remain in progress. The selected Lean tree is unchanged; 619 fresh compile memberships have completed, while the full native, official replay, and axiom requirements remain open.
 
-The finite ce08→ffc210 interval is being preserved incrementally alongside the completed earlier 176-stage intake. Only `.github`, `reports` and `research` differ at its endpoints; intermediate stages remain under review.
+The 190-case inspection passed. Original archive bytes were acquired once and retained through a read-only derivative recovery after an unacknowledged Git blob write. That uncertain write and the original download must not be retried. A bounded multipart successor is being prepared and independently reviewed.
 
-[STATE.json](STATE.json) records exact current scope, ownership and remaining gates. [recovery-56/INDEX.json](recovery-56/INDEX.json) binds 185 complete records and 11 exact aliases. Closed original LOG or ZIP endpoints must not be reacquired.
-
-The mathematical-obligation authority remains `docs/OPEN_PROBLEMS.md` in the physical candidate. P196 remains unresolved.
+No completed reorganization has been published to `main`. P196 remains unresolved. See `STATE.json` for exact owners, evidence, closed original endpoints, and remaining gates.

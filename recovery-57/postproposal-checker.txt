@@ -1,0 +1,88 @@
+return function(H,source,templates,expectedInterface){
+const checks=[],models=[],pinMemo=new Map();
+const HH={...H,pin:x=>{if(!pinMemo.has(x))pinMemo.set(x,H.pin(x));return pinMemo.get(x);}};
+const need=(v,n)=>{if(!v)throw Error(n);checks.push(n);};
+const enc=x=>JSON.stringify(x,null,2)+"\n",fn=new Function(source)();
+const result=fn(HH,templates,null,null,null,"interface"),value=JSON.parse(result);
+need(result===expectedInterface,"EXACT_INERT_INTERFACE_REPRODUCTION");
+need(value.status==="INERT_REQUIRES_COMPLETE_ACTUAL_INPUTS_AND_GENUINE_ROOT_REVIEW","INERT_STATUS");
+for(const key of ["selected_rows","measured_result_bytes","Root_format_review","production_DATA","publisher_Root_INPUT"])
+ need(value[key]===null,"UNBOUND_"+key);
+need(value.original39_argv_literal===true&&value.source_controls_changed===false,"NO_SOURCE_CONTROL_MUTATION");
+need(value.byte_caps.manifest===100663296&&value.byte_caps.evidence===2147483648,"UNCHANGED_BYTE_CAPS");
+need(value.target.commit==="5518c0d50beba086a443b3970cd4ec26315ba402"
+ &&value.target.tree==="8455ca0d7d8f756bdab262949eb78062acfc4b47","EXACT5518_ONLY");
+need(value.CI.commit==="0603323404b90d07fd7d86ed0b826d3e48ac2ba6","EXACT_ACTIVATED_INSPECTION_CI");
+need(Object.keys(value.actual_input_bounds).length===9&&Object.keys(value.templates).length===8,"FINITE_INPUT_DOMAINS");
+need(value.pending_physical_changes.length===2&&value.retargeting.includes("No target/count change"),"LATER_TREE_EXPLICITLY_OUTSIDE");
+function refuse(name,call,label){
+ let error=null;try{call();}catch(e){error=String(e.message);}
+ need(error===label,"REFUSAL_"+name);models.push({name,expected:label,observed:error});
+}
+refuse("absent_review",()=>fn(HH,templates,null,null,null),"GENUINE_ROOT_REVIEW_IDENTITY_REQUIRED");
+refuse("mode_not_known",()=>fn(HH,templates,null,null,null,"activate"),"KNOWN_POST_PROPOSAL_MODE");
+const empty="{}\n",emptyPin=H.pin(empty);
+refuse("no_expected_review_pin",()=>fn(HH,templates,null,empty,null),"GENUINE_ROOT_REVIEW_IDENTITY_REQUIRED");
+for(const [name,p]of [
+ ["extra_review_pin_field",{...emptyPin,extra:true}],
+ ["string_review_bytes",{...emptyPin,bytes:String(emptyPin.bytes)}],
+ ["zero_review_bytes",{...emptyPin,bytes:0}],
+ ["nonhex_review_digest",{...emptyPin,sha256:"G".repeat(64)}]
+])refuse(name,()=>fn(HH,templates,null,empty,p),"GENUINE_ROOT_REVIEW_IDENTITY_REQUIRED");
+refuse("wrong_review_whole_body",()=>fn(HH,templates,null,"[]\n",emptyPin),"EXACT_SEPARATELY_SUPPLIED_ROOT_REVIEW");
+refuse("no_actual_records",()=>fn(HH,templates,null,empty,emptyPin),"COMPLETE_NINE_ACTUAL_RECORD_ROLES");
+const nine=Object.fromEntries(Object.keys(value.actual_input_bounds).map(k=>[k,empty]));
+refuse("empty_non_authority_document",()=>fn(HH,templates,nine,empty,emptyPin),"EXACT_GENUINE_REVIEW_TARGET_INPUTS_AND_LIMITED_SELECTION");
+const missing={...templates};delete missing["publisher.py"];
+refuse("missing_template",()=>fn(HH,missing,null,null,null,"interface"),"EXACT_EIGHT_REVIEWED_TEMPLATE_ROLES");
+refuse("extra_template",()=>fn(HH,{...templates,extra:empty},null,null,null,"interface"),"EXACT_EIGHT_REVIEWED_TEMPLATE_ROLES");
+for(const role of ["core.py","CLI.py","publisher.py"])
+ refuse("altered_"+role,()=>fn(HH,{...templates,[role]:templates[role]+"\n"},null,null,null,"interface"),"WHOLE_TEMPLATE_"+role);
+const begin=source.indexOf("const same="),end=source.indexOf("\nconst enc=",begin);
+need(begin>=0&&end>begin,"WHOLE_STRICT_COMPARATOR_AVAILABLE");
+const same=new Function(source.slice(begin,end)+"\nreturn same;")();
+const structural=[
+ ["object_order",{bytes:3,git_blob:"a",sha256:"b"},{sha256:"b",bytes:3,git_blob:"a"},true],
+ ["extra_field",{a:1},{a:1,b:2},false],
+ ["string_number",{a:1},{a:"1"},false],
+ ["boolean_number",{a:false},{a:0},false],
+ ["array_order",[1,2],[2,1],false],
+ ["dense_array",[1,2],[1,2],true],
+ ["sparse_array",Array(2),[null,null],false],
+ ["nested_order",{a:[{b:1,c:2}]},{a:[{c:2,b:1}]},true],
+ ["nonfinite",{a:NaN},{a:NaN},false],
+ ["missing_null",{a:null},{},false]
+];
+for(const [name,a,b,wanted]of structural){const actual=same(a,b);need(actual===wanted,"STRICT_COMPARATOR_"+name);models.push({name:"strict_"+name,expected:wanted,observed:actual});}
+const snippets=[
+ ["core_receives_selected_context","afterPlan.context.row_format_selection=selected;"],
+ ["two_field_selection","selected.selection_status=\"ROOT_SELECTED_EXACT_ROW_FORMATTING\";selected.Root_review=clone(expectedRootReview);"],
+ ["literal39","same(afterFull.commands,beforeFull.commands)"],
+ ["literal_source_pins","same(afterFull.source_pins,beforeFull.source_pins)"],
+ ["literal_context_inverse","delete restoredPlan.context.row_format_selection;restoredPlan.scope=clone(beforePlan.scope);"],
+ ["new_root_body_pinned","afterFull.control_pins[\"inputs/Root-row-format-review.json\"]=clone(expectedRootReview);"],
+ ["separate_publisher_input","publisher_Root_INPUT:null,publisher44_case_result:null"],
+ ["correct_pair_count_type","Number.isSafeInteger(records.pairs.parts)"],
+ ["actual_domain_producer","const domains=iCLI.generated_domains;"],
+ ["exact_twenty_outputs","EXACT_TWENTY_CURRENT_PUBLIC_OUTPUTS_WITHOUT_MAINTAINED_DOC_EXPANSION"]
+];
+for(const [name,token]of snippets)need(source.includes(token),"SOURCE_BOUNDARY_"+name);
+need(!source.includes("pCLI.generated_domains"),"NO_ABSENT_PROPOSAL_CLI_DOMAIN_FIELD");
+const p=JSON.parse(templates["plan.json"]),f=JSON.parse(templates["full39.json"]);
+need(p.context.post_baseline_origins.length===75&&f.commands.length===39,"EXACT_REVIEWED_PREIMAGE_DOMAINS");
+need(!Object.hasOwn(p.context,"row_format_selection")&&f.row_format_integration.Root_review===null,"ORIGINAL_UNSELECTED_PREIMAGES");
+need(p.limits.manifest_bytes===100663296&&p.limits.tracked_paths===124129&&p.limits.evidence_bytes===2147483648,"EXACT_PREIMAGE_LIMITS");
+need(templates["core.py"].includes('expected["selection_status"] = "ROOT_SELECTED_EXACT_ROW_FORMATTING"')
+ &&templates["core.py"].includes('expected["Root_review"] = copy.deepcopy(review)'),
+ "SELECTED_FIELDS_MATCH_UNCHANGED_CORE_CONTRACT");
+need(templates["publisher.py"].includes('def verify_splices(')
+ &&templates["publisher.py"].includes('def control_scope(')
+ &&templates["publisher.py"].includes('def cases_scope('),"LITERAL_PUBLISHER_GUARDS_PRESENT");
+return enc({
+ schema:"p196.final5518.post-proposal.interface-source-check.v1",status:"PASS_SOURCE_INTERFACE_AND_NEGATIVE_MODELS_ONLY",
+ source:H.pin(source),interface:H.pin(result),templates:Object.fromEntries(Object.entries(templates).map(([k,v])=>[k,H.pin(v)])),
+ checks,condition_count:checks.length,qualified_JS_models:models,model_count:models.length,
+ actual_proposal_inputs:null,genuine_Root_review:null,production_afterimages:null,positive_build_execution:null,
+ Python_execution:null,full39_execution:null,publisher_execution:null,native_acceptance:false,
+ qualification:"The interface and absence/type/pin refusal boundary run in JavaScript. Empty JSON is used only as an explicit rejected non-authority document. No successful synthetic Root grant, measured row selection, production result or publisher authorization is manufactured. Full positive transformation requires the real selected inspection records."});
+};

@@ -1,0 +1,105 @@
+return function(H,T,frontierRaw,integrated,mode="build"){
+const F={bytes:50150,sha256:"c98f4d96618e13034912bfb0de93d3d2f92d70e367edff09dc1f57e40515cde4",git_blob:"02ba0446665eda513a901a944a0a65908bacbe2a"};
+const checks=[],memo=new Map(),pin=raw=>{if(!memo.has(raw))memo.set(raw,H.pin(raw));return memo.get(raw);};
+const enc=v=>JSON.stringify(v,null,2)+"\n",cmp=(a,b)=>a<b?-1:a>b?1:0,copy=v=>JSON.parse(JSON.stringify(v));
+const same=(a,b)=>{if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return (typeof a!=="number"||Number.isFinite(a)&&Number.isFinite(b))&&a===b;
+ if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&Object.keys(a).length===a.length&&Object.keys(b).length===b.length&&a.every((x,i)=>Object.hasOwn(b,i)&&same(x,b[i]));
+ const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return aa.length===bb.length&&aa.every((k,i)=>k===bb[i]&&same(a[k],b[k]));};
+function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+function exact(raw,p,label){need(typeof raw==="string"&&same(pin(raw),p),label);}
+function tuple(e){return e.type==="blob"?{mode:e.mode,type:"blob",git_blob:e.sha,bytes:e.size}:{mode:e.mode,type:"tree",git_tree:e.sha};}
+function entries(rows){return rows.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})})).sort((a,b)=>cmp(a.path,b.path));}
+function safe(path){return typeof path==="string"&&path&&!path.startsWith("/")&&!path.includes("\\")&&!path.includes("\0")&&path.split("/").every(x=>x&&x!=="."&&x!=="..");}
+const I={"bytes":32167,"sha256":"0bc4aa59a1023abbb0bbaba47815780c51ce3977eebda592e76ebf6fbc39dc48","git_blob":"88a45920b58c008d392442eee0f6170f0bd61b2d"};
+exact(enc(integrated.result),I,"EXACT_SELECTED_INTEGRATION_RESULT");
+need(same(Object.keys(integrated.files).sort(),Object.keys(integrated.result.files).sort()),"EXACT_GENERATED_BODY_DOMAIN");
+for(const [path,body]of Object.entries(integrated.files))exact(body,integrated.result.files[path],"EXACT_INTEGRATED_BODY_"+path);
+exact(integrated.workflow,integrated.result.workflow,"EXACT_INTEGRATED_WORKFLOW");
+exact(integrated.files["operative-file-map.json"],integrated.result.operative_file_map,"EXACT_INTEGRATED_FILE_MAP");
+need(same(integrated.fixture_installation,integrated.result.fixture_installation),"EXACT_INTEGRATED_SIBLING_INSTALLATION");
+exact(frontierRaw,F,"EXACT_COMPLETE_CURRENT_CI_FRONTIER");const f=JSON.parse(frontierRaw);
+need(f.base.commit==="3c30393b4f0c27cad2c80242178512cf1cdff566"&&f.base.tree==="8a185747655af9d52c484fcb196f271f08350d68"&&f.base.files===837,"EXACT_CURRENT_CI_BASE");
+const providers=new Map();
+for(const [key,p]of Object.entries(f.providers)){
+ exact(p.complete_utf8,p.identity,"WHOLE_CURRENT_"+key);const v=JSON.parse(p.complete_utf8);
+ if(key==="commit"){need(v.sha===f.base.commit&&v.tree.sha===f.base.tree,"NATIVE_CURRENT_COMMIT_ROOT");continue;}
+ const path={root:"",github:".github",workflows:".github/workflows"}[key];
+ need(path!==undefined&&v.truncated===false&&T(H,v.tree).sha===v.sha,"COMPLETE_NATIVE_DIRECTORY_"+key);
+ providers.set(path,{sha:v.sha,rows:entries(v.tree),source:p.identity});
+}
+for(const [suffix,p]of Object.entries(f.format_providers)){
+ exact(p.complete_utf8,p.identity,"WHOLE_CURRENT_FORMAT_"+suffix);const v=JSON.parse(p.complete_utf8);
+ need(v.truncated===false&&T(H,v.tree).sha===v.sha,"COMPLETE_NATIVE_FORMAT_DIRECTORY_"+suffix);
+ providers.set(".github/public-p196-format-inspection"+(suffix?"/"+suffix:""),{sha:v.sha,rows:entries(v.tree),source:p.identity});
+}
+for(const [path,p]of providers){
+ if(path===""){need(p.sha===f.base.tree,"ROOT_DIRECTORY");continue;}
+ const pos=path.lastIndexOf("/"),parent=pos<0?"":path.slice(0,pos),name=pos<0?path:path.slice(pos+1),q=providers.get(parent);
+ need(q&&q.rows.some(e=>e.path===name&&e.type==="tree"&&e.mode==="040000"&&e.sha===p.sha),"COMPLETE_DIRECTORY_ANCESTRY_"+path);
+}
+need(!providers.get(".github").rows.some(e=>e.path==="public-p196-origin75")&&f.new_origin75_directory_absent===true,"NEW_SIBLING_FIXTURE_ROOT_ABSENT");
+const prefix=".github/public-p196-format-inspection/",fixturePrefix=".github/public-p196-origin75/";
+const beforeLeaves={};
+for(const [path,p]of providers)for(const row of p.rows)if(row.type==="blob")beforeLeaves[(path?path+"/":"")+row.path]=row;
+const desired={};
+for(const row of integrated.fileMap.files){
+ need(safe(row.path)&&row.mode==="100644","SAFE_COMPLETE_OPERATIVE_ROW");
+ desired[prefix+row.path]={path:row.path,mode:row.mode,type:"blob",sha:row.identity.git_blob,size:row.identity.bytes,identity:row.identity};
+}
+const mapRaw=integrated.files["operative-file-map.json"],mapPin=pin(mapRaw),workflowPin=pin(integrated.workflow);
+need(same(JSON.parse(mapRaw),integrated.fileMap)&&integrated.fileMap.files.length===72,"EXACT_COMPLETE_OPERATIVE_FILE_MAP");
+desired[prefix+"operative-file-map.json"]={path:"operative-file-map.json",mode:"100644",type:"blob",sha:mapPin.git_blob,size:mapPin.bytes,identity:mapPin};
+for(const row of integrated.fixture_installation.files){
+ need(safe(row.path)&&row.mode==="100644","SAFE_COMPLETE_SIBLING_FIXTURE_ROW");
+ desired[fixturePrefix+row.path]={path:row.path,mode:row.mode,type:"blob",sha:row.identity.git_blob,size:row.identity.bytes,identity:row.identity};
+}
+need(integrated.fixture_installation.files.length===20&&Object.keys(desired).length===93,"EXACT73_MAIN_AND20_SIBLING_LEAVES");
+desired[".github/workflows/inspect-public-p196-row-format.yml"]={path:"inspect-public-p196-row-format.yml",mode:"100644",type:"blob",sha:workflowPin.git_blob,size:workflowPin.bytes,identity:workflowPin};
+for(const [name,raw]of Object.entries(integrated.files))exact(raw,desired[prefix+name].identity,"WHOLE_GENERATED_OPERATIVE_"+name);
+const priorFormatLeaves=Object.entries(beforeLeaves).filter(([path])=>path.startsWith(prefix));
+need(priorFormatLeaves.length===64,"COMPLETE64_PRIOR_MAIN_LEAVES");
+for(const [path]of priorFormatLeaves)need(Object.hasOwn(desired,path),"NO_OLD_OPERATIVE_LEAF_DROPPED");
+const ops=[];
+for(const [path,after]of Object.entries(desired).sort((a,b)=>cmp(a[0],b[0]))){
+ const old=beforeLeaves[path]??null;
+ if(old&&same(tuple(old),tuple(after)))continue;
+ if(!old){const pos=path.lastIndexOf("/"),parent=path.slice(0,pos),name=path.slice(pos+1);if(providers.has(parent))need(!providers.get(parent).rows.some(e=>e.path===name),"EXACT_NEW_LEAF_ABSENCE_"+path);else need(path.startsWith(fixturePrefix),"NEW_LEAF_ONLY_IN_ABSENT_FIXTURE_ROOT");}
+ ops.push({operation:old?"M":"A",path,before:old?tuple(old):null,after:tuple(after),after_identity:after.identity});
+}
+const counts={A:ops.filter(x=>x.operation==="A").length,M:ops.filter(x=>x.operation==="M").length,R:0,D:0};
+need(counts.A===29&&counts.M===17&&ops.length===46,"EXACT29A17M_DOMAIN");
+const affected=new Set();
+for(const op of ops){let d=op.path.slice(0,op.path.lastIndexOf("/"));for(;;){affected.add(d);if(!d)break;const i=d.lastIndexOf("/");d=i<0?"":d.slice(0,i);}}
+const ordered=[...affected].sort((a,b)=>(b?b.split("/").length:0)-(a?a.split("/").length:0)||cmp(a,b));
+const plans=[],afterByDir=new Map();
+for(const path of ordered){
+ const prior=providers.get(path)??null;
+ need(prior!==null||path===".github/public-p196-origin75"||path===".github/public-p196-origin75/tools","ONLY_TWO_NEW_FIXTURE_DIRECTORIES");
+ const after=prior?copy(prior.rows):[];
+ function set(row){const i=after.findIndex(e=>e.path===row.path);if(i<0)after.push(row);else after[i]=row;}
+ for(const op of ops)if(op.path.slice(0,op.path.lastIndexOf("/"))===path)set({path:op.path.slice(op.path.lastIndexOf("/")+1),mode:op.after.mode,type:"blob",sha:op.after.git_blob,size:op.after.bytes});
+ for(const [child,value]of afterByDir){const j=child.lastIndexOf("/"),parent=j<0?"":child.slice(0,j);if(parent===path)set({path:j<0?child:child.slice(j+1),mode:"040000",type:"tree",sha:value.sha});}
+ const rows=entries(after),hashed=T(H,rows);afterByDir.set(path,{sha:hashed.sha,rows});
+ const inverse=copy(rows);
+ function restore(name,old){const i=inverse.findIndex(e=>e.path===name);if(old){if(i<0)inverse.push(copy(old));else inverse[i]=copy(old);}else{need(i>=0,"INVERSE_EXPECTED_NEW_ENTRY");inverse.splice(i,1);}}
+ for(const op of ops)if(op.path.slice(0,op.path.lastIndexOf("/"))===path){const name=op.path.slice(op.path.lastIndexOf("/")+1);restore(name,prior?.rows.find(e=>e.path===name)??null);}
+ for(const child of afterByDir.keys()){const j=child.lastIndexOf("/"),parent=j<0?"":child.slice(0,j);if(child&&parent===path){const name=j<0?child:child.slice(j+1);restore(name,prior?.rows.find(e=>e.path===name)??null);}}
+ const inverseRows=entries(inverse);
+ need(prior?same(inverseRows,prior.rows)&&T(H,inverseRows).sha===prior.sha:inverseRows.length===0,"WHOLE_NATIVE_DIRECTORY_INVERSE_"+path);
+ plans.push({path,before:prior?{sha:prior.sha,source:prior.source,entries:prior.rows}:null,after:{sha:hashed.sha,entries:rows},inverse:{sha:prior?.sha??null,entries:inverseRows},complete_inverse:true});
+}
+need(afterByDir.has("")&&plans.length===7,"EXACT_SEVEN_CHANGED_OR_NEW_NATIVE_DIRECTORIES");
+for(const p of plans)if(p.before){
+ const selected=new Set(ops.filter(x=>x.path.slice(0,x.path.lastIndexOf("/"))===p.path).map(x=>x.path.slice(x.path.lastIndexOf("/")+1)));
+ for(const q of plans){const j=q.path.lastIndexOf("/"),par=j<0?"":q.path.slice(0,j);if(q.path&&par===p.path)selected.add(j<0?q.path:q.path.slice(j+1));}
+ for(const row of p.before.entries)if(!selected.has(row.path))need(p.after.entries.some(e=>e.path===row.path&&same(tuple(e),tuple(row))),"UNSELECTED_IMMEDIATE_ENTRY_LITERAL_"+p.path+"/"+row.path);
+}
+const result={schema:"p196.final5518.origin75-inspection.CI-source-plan.v1",status:"PREPARED_DETACHED_CI_PLAN_NO_MATERIALIZATION",
+ frontier:F,base:f.base,expected:{tree:afterByDir.get("").sha,files:866,file_count_basis:"Root-reported837 current count plus exact29 proved additions; no independent new837 census."},
+ operations:ops,counts,changed_directory_count:plans.length,directories:plans,checks,conditions:checks.length,
+ complete_inverse:true,old_existing_paths_literal:820,physical_target:integrated.result.target,physical_files:124129,
+ Root_profile_selection:integrated.result.Root_profile_source_selection,operative_file_map:mapPin,workflow:workflowPin,
+ actual_CI_commit:null,actual_CI_tree:null,ref_update:null,actual_cases:null,inspection:null,proposal:null,formatting_authority:null,native_acceptance:false,
+ qualification:"Complete bounded current native directory providers close every selected preimage, new path absence, unchanged sibling and full inverse. This is a computed CI tree only. Root owns actual materialization and existing-branch activation. Source-control additions do not alter the124129-file physical target or native inputs."};
+if(mode==="check")return enc(result);if(mode!=="build")throw Error("UNKNOWN_CI_PLAN_MODE");return result;
+};

@@ -1,0 +1,263 @@
+return function(H,T,physicalConstructorRaw,R,bindingRaw,O,mode="build"){
+const FIXED={"origin-source.json":{"bytes":260769,"sha256":"f8c436f4afe765df1d27cc8d3737a2a943d7407ad5e9e9a377fc97d948b17049","git_blob":"208013113b07518815809ea1d69dd11bcc43083e"},"caller-source.json":{"bytes":57536,"sha256":"46ca0aab99817617618d1f90ae9c55c650f5b8217a62c42dd66ce0d2f1c645ed","git_blob":"5bef34f7654182e3a748175338c6863f2ad679ca"},"requests.json":{"bytes":46026,"sha256":"60341df7291c90729cf92e996bec48c06d199d2339b1579ac40850b53b5f90c0","git_blob":"868074579121c8b1721b0fbaa0f3144d0d6edd1a"},"profile.json":{"bytes":271,"sha256":"9b244f7fd55ceef81cd9258889a379dbbf10ed8a1198e013bf49e898ddd6e458","git_blob":"437471605324a90879c93cecb34eaf94812f73ef"},"Root-selection.json":{"bytes":5701,"sha256":"e1f910e8dc6943adaaad47a73da5c8712d52650f12d01c35e5b77f157f48ee71","git_blob":"545879fbf9d35b778675ea04228a7fb500881d63"},"collector-template.py":{"bytes":24733,"sha256":"33a6e14d1d60f3225c7f07ba16a706cc2b78b27d6e0088a92cb33b62df423ec1","git_blob":"42a356f7557c3cf46b82e75a95faff7b155404f8"}};
+const BEFORE_CONSTRUCTOR={"bytes":37004,"sha256":"bf07c3223ee30540c05e8a0820029b34a0ec1efec07bf18ddc5e70827c99d64e","git_blob":"15b0133a7ff8fc70f18c8d5c337cf942784ac257"};
+const BEFORE_BINDING={"bytes":647546,"sha256":"0553f360cab065277da8dec4d235b65b6abf50f317fd2bd8f7806fa9b741e489","git_blob":"3c315cc53f03f6b538faf0625a2caa535d6069e7"};
+const BEFORE_RESULT={"bytes":357150,"sha256":"dc55d1b3bd7ee3395882829b5033d36f71f64394b8f564f28c0f8fbbb25744f3","git_blob":"7f4498aedceb0aa0b5061db9e75ec425b5beba24"};
+const checks=[],pairs=[],memo=new Map(),enc=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const same=(a,b)=>{if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a==="number")return Number.isFinite(a)&&Number.isFinite(b)&&a===b;if(typeof a==="string"||typeof a==="boolean")return a===b;if(typeof a!=="object")return false;if(Array.isArray(a)||Array.isArray(b)){if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length||Object.keys(a).length!==a.length||Object.keys(b).length!==b.length)return false;for(let i=0;i<a.length;i++)if(!Object.hasOwn(a,i)||!Object.hasOwn(b,i)||!same(a[i],b[i]))return false;return true;}const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return aa.length===bb.length&&aa.every((k,i)=>k===bb[i]&&same(a[k],b[k]));};
+const pin=raw=>{if(!memo.has(raw))memo.set(raw,H.pin(raw));return memo.get(raw);};
+const HP={...H,pin};
+function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+function exact(raw,p,label){need(typeof raw==="string"&&same(pin(raw),p),label);}
+function safe(path,label){need(typeof path==="string"&&path&&!path.startsWith("/")&&!path.includes("\\")&&!path.includes("\0")&&path.split("/").every(x=>x&&x!=="."&&x!==".."),label);}
+function pair(role,before,edits){
+ let after=before;const spans=[];
+ for(const [old,now]of edits){const at=after.indexOf(old);need(at>=0&&after.indexOf(old,at+old.length)<0,role+"_UNIQUE");spans.push({offset:at,before:old,after:now});after=after.slice(0,at)+now+after.slice(at+old.length);}
+ let inverse=after;for(const s of [...spans].reverse()){need(inverse.slice(s.offset,s.offset+s.after.length)===s.after,role+"_INVERSE_PREIMAGE");inverse=inverse.slice(0,s.offset)+s.before+inverse.slice(s.offset+s.after.length);}
+ need(inverse===before,role+"_WHOLE_INVERSE");pairs.push({role,before:{identity:pin(before),complete_utf8:before},after:{identity:pin(after),complete_utf8:after},sequential_spans:spans,whole_inverse:true});return after;
+}
+function jp(role,before,value){return pair(role,before,[[before,enc(value)]]);}
+function assignment(raw,name){const m=raw.match(new RegExp("^"+name+" = (\\{[^\\n]*\\}|\\[[^\\n]*\\])$","m"));need(!!m,"EXACT_ASSIGNMENT_"+name);return {raw:m[1],value:JSON.parse(m[1])};}
+function authoredPair(p,label){
+ exact(p.before.complete_utf8,p.before.identity,label+"_BEFORE");exact(p.after.complete_utf8,p.after.identity,label+"_AFTER");
+ let after=p.before.complete_utf8;for(const s of p.sequential_spans){need(Number.isSafeInteger(s.offset)&&s.offset>=0&&after.slice(s.offset,s.offset+s.before.length)===s.before,label+"_FORWARD");after=after.slice(0,s.offset)+s.after+after.slice(s.offset+s.before.length);}
+ need(after===p.after.complete_utf8,label+"_WHOLE_FORWARD");
+ for(const s of [...p.sequential_spans].reverse()){need(after.slice(s.offset,s.offset+s.after.length)===s.after,label+"_INVERSE");after=after.slice(0,s.offset)+s.before+after.slice(s.offset+s.after.length);}
+ need(after===p.before.complete_utf8,label+"_WHOLE_INVERSE");return p.after.complete_utf8;
+}
+exact(physicalConstructorRaw,BEFORE_CONSTRUCTOR,"EXACT_ROOT_REVIEWED_PHYSICAL_CONSTRUCTOR");exact(bindingRaw,BEFORE_BINDING,"EXACT_ADOPTED5518_PHYSICAL_BINDING");
+need(same(Object.keys(O).sort(),Object.keys(FIXED).sort()),"EXACT_SIX_ORIGIN_INTEGRATION_ROLES");
+for(const [role,p]of Object.entries(FIXED))exact(O[role],p,"WHOLE_"+role);
+const base=new Function(physicalConstructorRaw)()(HP,T,R,bindingRaw,"build");
+exact(enc(base.result),BEFORE_RESULT,"EXACT11759_PHYSICAL_REPLAY");
+const S=JSON.parse(O["origin-source.json"]),CS=JSON.parse(O["caller-source.json"]),A=JSON.parse(O["Root-selection.json"]);
+const binding=JSON.parse(bindingRaw),target=base.result.target;
+need(A.schema==="p196.exact75-origin.Root-source-selection.v2"&&A.status==="ROOT_SELECTED_EXACT75_AND_CORRECTED_CALLER_FOR_FINAL5518_VERIFICATION"
+ &&same({commit:A.target.commit,tree:A.target.tree},target)&&A.target.files===124129
+ &&same(A.physical_adoption,binding.final_adoption.identity)&&same(A.source,FIXED["origin-source.json"])
+ &&same(A.caller_correction.source,FIXED["caller-source.json"]),"GENUINE_EXACT_TARGET_ROOT_PROFILE_SELECTION");
+need(A.qualifications.current_map_owner_admission===false&&A.qualifications.row_format_selection===false&&A.qualifications.production_DATA===false
+ &&A.qualifications.full39_acceptance===false&&A.qualifications.native_acceptance===false,"NO_PROFILE_AUTHORITY_PROMOTION");
+const core=authoredPair(S.core_pair,"ORIGIN75_CORE"),runner=authoredPair(CS.whole_pair,"CORRECTED_ORIGIN75_CALLER");
+need(S.core_pair.before.complete_utf8===R["public_manifest_rebind_core.py"]&&S.core_pair.sequential_spans.length===2,"LITERAL_FORMATTER_CORE_PREDECESSOR");
+need(CS.whole_pair.before.complete_utf8===S.runner_pair.after.complete_utf8&&CS.whole_pair.sequential_spans.length===1
+ &&pin(runner).bytes-pin(CS.whole_pair.before.complete_utf8).bytes===40,"ONE_EXACT_CALLER_CORRECTION");
+exact(core,A.selected.core,"ROOT_SELECTED_EXACT75_CORE");exact(runner,A.selected.runner,"ROOT_SELECTED_CORRECTED_RUNNER");
+need(same(A.selected.core_predecessor,S.core_pair.before.identity),"ROOT_CORE_PREIMAGE");
+exact(O["requests.json"],A.selected.requests,"ROOT_SELECTED75_REQUESTS");exact(O["profile.json"],A.selected.profile,"ROOT_SELECTED75_PROFILE");
+exact(S.new_tests.complete_utf8,A.selected.tests,"ROOT_SELECTED_SEPARATE12_TESTS");
+exact(S.fixture_map.complete_utf8,A.selected.test_map,"ROOT_SELECTED18_INPUT_MAP");
+exact(S.plan_transformer.complete_utf8,A.selected.plan_transformer,"LITERAL_TWO_FIELD_TRANSFORMER");
+const requests=JSON.parse(O["requests.json"]),profile=JSON.parse(O["profile.json"]),fixture=JSON.parse(S.fixture_map.complete_utf8);
+need(requests.length===75&&profile.schema==="p196.public-manifest.exact75-origins.v1"&&profile.request_count===75
+ &&same(profile.request_identity,pin(O["requests.json"])),"EXACT75_CANONICAL_PROFILE");
+need(S.fixture_installation.files.length===18&&fixture.file_count===18&&fixture.total_bytes===642843&&fixture.expected_cases===12
+ &&same(S.fixture_installation.files,fixture.files),"LITERAL_COMPLETE18_FIXTURE_DOMAIN");
+need(CS.installation.complete_utf8===runner&&CS.installation.argv[4]===runner&&CS.installation.argv.length===7
+ &&same(CS.installation.argv.slice(0,4),["python3","-I","-B","-c"])
+ &&same(CS.installation.argv.slice(5),["<external-evidence>","<public-controls>"])
+ &&CS.installation.stage==="origin75-profile12"&&CS.installation.critical===true,"LITERAL_CORRECTED_INLINE_CALLER");
+need(runner.includes('controls.name in ("public-p196-maintenance", "public-p196-format-inspection")')
+ &&runner.includes('controls.parent.name == ".github"')&&runner.includes('fixture_controls = controls.parent / "public-p196-origin75"'),"EXACT_REVIEWED_CALLER_AND_SIBLING_FIXTURE_ROOT");
+const caseIds=assignment(runner,"EXPECTED_IDS").value;
+need(caseIds.length===12&&new Set(caseIds).size===12,"EXACT_TWELVE_ORIGIN_CASE_IDS");
+const fixtureRows=S.fixture_installation.files.concat([
+ {path:S.fixture_installation.runner.path,mode:"100644",identity:pin(runner)},
+ {path:S.fixture_installation.map.path,mode:"100644",identity:A.selected.test_map}
+]);
+need(fixtureRows.length===20&&new Set(fixtureRows.map(x=>x.path)).size===20,"EXACT_COMPLETE20_INSTALLATION");
+for(const row of fixtureRows){safe(row.path,"SAFE_ORIGIN_FIXTURE_PATH");need(row.mode==="100644"&&Number.isSafeInteger(row.identity.bytes)&&row.identity.bytes>0&&row.identity.bytes<=1048576,"EXACT_BOUNDED_ORIGIN_FIXTURE_TUPLE");}
+need(fixtureRows.reduce((n,x)=>n+x.identity.bytes,0)===660703,"EXACT20_TOTAL_BYTES");
+const files={...base.files},beforePlan=JSON.parse(base.files["public_binding_plan.json"]);
+files["public_manifest_rebind_core.py"]=core;
+
+const fmt=JSON.parse(files["row_format_case_profile.json"]);
+need(same(fmt.controls["public_manifest_rebind_core.py"],S.core_pair.before.identity),"PREVIOUS158_CORE_PIN");
+fmt.controls["public_manifest_rebind_core.py"]=pin(core);
+const fmtRaw=jp("origin75-158-profile-core-pin",files["row_format_case_profile.json"],fmt);
+files["row_format_case_profile.json"]=fmtRaw;
+const fm=assignment(files["run_optional_row_format_cases.py"],"FILES");
+need(same(fm.value["public_manifest_rebind_core.py"],S.core_pair.before.identity),"PREVIOUS158_RUNNER_CORE_PIN");
+fm.value["public_manifest_rebind_core.py"]=pin(core);fm.value["row_format_case_profile.json"]=pin(fmtRaw);
+files["run_optional_row_format_cases.py"]=pair("origin75-158-runner-dependent-pins",files["run_optional_row_format_cases.py"],[[fm.raw,JSON.stringify(fm.value)]]);
+const sm=assignment(files["run_all_eligible_format_cases.py"],"FILES");
+need(same(sm.value["public_manifest_rebind_core.py"],S.core_pair.before.identity),"PREVIOUS12_SELECTOR_CORE_PIN");
+sm.value["public_manifest_rebind_core.py"]=pin(core);
+files["run_all_eligible_format_cases.py"]=pair("origin75-selector12-core-pin",files["run_all_eligible_format_cases.py"],[[sm.raw,JSON.stringify(sm.value)]]);
+need(same(fmt.counts,{legacy:138,new:20,total:158})&&fmt.production_target===null&&fmt.formatting_selection===null&&fmt.Root_review===null,"ORIGINAL138_FORMATTER20_REEXECUTE_UNCHANGED");
+const operativeOld138=base.fileMap.files.find(x=>x.path==="test_public_manifest_rebinding.py");
+need(operativeOld138&&same(operativeOld138.identity,fixtureRows.find(x=>x.path==="test_public_manifest_rebinding.py").identity)
+ &&operativeOld138.identity.git_blob==="bef6b6293ce222e399d88d7d8e143adaa8be6134","OPERATIVE138_WHOLE_BODY_LITERAL");
+const moved=new Function(S.plan_transformer.complete_utf8)()(HP,base.files["public_binding_plan.json"],O["requests.json"],O["profile.json"]);
+need(same(moved.changed_fields,["context.post_baseline_origins","context.post_baseline_origin_profile"])
+ &&moved.Root_profile_selection===null&&moved.production_activation===null,"LITERAL_TWO_CONTEXT_FIELD_TRANSFORM");
+const plan=JSON.parse(moved.plan),contextCheck=clone(plan.context);
+contextCheck.post_baseline_origins=beforePlan.context.post_baseline_origins;contextCheck.post_baseline_origin_profile=beforePlan.context.post_baseline_origin_profile;
+need(same(contextCheck,beforePlan.context)&&same(plan.extensions,beforePlan.extensions)&&same(plan.source_pins,beforePlan.source_pins)
+ &&same(plan.fixtures,beforePlan.fixtures)&&same(plan.limits,beforePlan.limits),"ALL_OTHER_PLAN_SEMANTIC_INPUTS_LITERAL");
+need(same(plan.context.post_baseline_origins.slice(0,54),beforePlan.context.post_baseline_origins)
+ &&plan.context.post_baseline_origins.length===75&&same(plan.context.post_baseline_origin_profile,profile),"ALL54_PRIOR_ORIGINS_PLUS_EXACT21");
+plan.control_pins["public_manifest_rebind_core.py"]=pin(core);
+plan.scope.status="PREPARED_EXACT5518_ROOT_SELECTED75_VERIFICATION_CONTEXT";
+plan.scope.origin_profile_status="ROOT_SELECTED_EXACT75_VERIFICATION_RUNTIME_OWNER_CHECKS_PENDING";
+plan.scope.new_origin_requests_selected=21;
+plan.scope.origin75={source:FIXED["origin-source.json"],caller_source:FIXED["caller-source.json"],Root_selection:FIXED["Root-selection.json"],requests:pin(O["requests.json"]),profile:pin(O["profile.json"]),core:pin(core),current_owner_admission:null,actual_cases:null};
+plan.scope.qualification="Exact Root-adopted5518 physical transitions and Root-selected75 verification context. The original54 requests and every other context field remain literal. Complete current payload and unique-unowned-owner checks must still pass during actual inspection/derivation. No row-format authority, native acceptance or production activation is supplied.";
+files["public_binding_plan.json"]=jp("origin75-complete-plan-context-and-control-pins",base.files["public_binding_plan.json"],plan);
+const full=JSON.parse(base.files["final39-configuration.json"]);
+const coreDependentNames=["public_manifest_rebind_core.py","row_format_case_profile.json","run_optional_row_format_cases.py","run_all_eligible_format_cases.py","public_binding_plan.json"];
+for(const name of coreDependentNames)full.control_pins[name]=pin(files[name]);
+full.row_format_integration.core=pin(core);
+full.row_format_integration.origin_profile_status=plan.scope.origin_profile_status;
+full.origin75_source_selection={Root_selection:FIXED["Root-selection.json"],source:FIXED["origin-source.json"],caller_source:FIXED["caller-source.json"],current_owner_admission:null,actual_cases:null};
+full.qualification="Inert exact5518 full39 configuration. Every original39 argv and critical flag is literal. Only the reviewed75 core/context/dependent pins and exact124129 capacity are bound. No formatting selection, current map fit, publisher INPUT, native acceptance or maintenance execution is supplied.";
+files["final39-configuration.json"]=jp("origin75-inert39-dependent-pins",base.files["final39-configuration.json"],full);
+const inspection=JSON.parse(base.files["configuration.json"]),oldSix=clone(inspection.commands);
+for(const name of coreDependentNames)inspection.control_pins[name]=pin(files[name]);
+inspection.control_pins["final39-configuration.json"]=pin(files["final39-configuration.json"]);
+inspection.row_format_integration=clone(full.row_format_integration);inspection.origin75_source_selection=clone(full.origin75_source_selection);
+const originCommand={stage:CS.installation.stage,argv:clone(CS.installation.argv),critical:true};
+inspection.commands=oldSix.slice(0,3).concat([originCommand],oldSix.slice(3));
+inspection.qualification="Read-only exact5518 seven-command verification: capacity8, original138 plus formatter20 against the exact75 operative core, selector12, separate exact75-profile12, complete inspect-format, all-eligible selector request and unchanged CLI propose-format. The finite output remains unselected for formatting and no production map is emitted or installed.";
+files["configuration.json"]=jp("origin75-inspection-seven-exact-commands",base.files["configuration.json"],inspection);
+need(same(full.commands,JSON.parse(R["full39-before.json"]).commands)&&full.commands.length===39,"ALL39_ORIGINAL_COMMANDS_AND_CRITICAL_FLAGS_LITERAL");
+need(same(inspection.commands.filter(x=>x.stage!==originCommand.stage),oldSix)&&inspection.commands.length===7,"SIX_INSPECTION_COMMANDS_LITERAL_PLUS_ONE_SEPARATE12");
+need(same(inspection.source_pins,full.source_pins)&&Object.keys(full.source_pins).length===33,"ALL33_CURRENT_SOURCE_PINS_LITERAL");
+for(const owner of [plan,full,inspection])need(same(owner.control_pins["public_manifest_rebind_core.py"],pin(core)),"ONE_EXACT75_OPERATIVE_CORE_PIN");
+const contract=JSON.parse(base.files["receipt-contract.json"]);
+contract.status="PREPARED_ROOT_SELECTED75_VERIFICATION_NO_FORMAT_AUTHORITY";
+contract.configuration=pin(files["configuration.json"]);contract.plan=pin(files["public_binding_plan.json"]);
+contract.format_profile=pin(fmtRaw);contract.format_input_files=fm.value;contract.selector_input_files=sm.value;
+contract.origin_profile_status=plan.scope.origin_profile_status;
+contract.origin75={Root_selection:FIXED["Root-selection.json"],source:FIXED["origin-source.json"],caller_source:FIXED["caller-source.json"],
+ core:pin(core),profile,requests:pin(O["requests.json"]),runner:pin(runner),test_map:A.selected.test_map,
+ case_ids:caseIds,input_files:Object.fromEntries(fixtureRows.slice(0,18).map(x=>[x.path,x.identity])),
+ input_count:18,input_bytes:642843,current_owner_admission:null,actual_cases:null};
+contract.expected_outer_labels=["001-selected-head","002-selected-tree","003-initial-clean","004-before-tree-inventory",
+ ...inspection.commands.map((x,i)=>String(i+5).padStart(3,"0")+"-"+x.stage),
+ ...["after-private-index","after-stage-working-copy","after-write-tree","after-exact-diff","after-tree-inventory"].map((x,i)=>String(i+12).padStart(3,"0")+"-"+x)];
+contract.selected_runtime_commands=inspection.commands;
+files["receipt-contract.json"]=jp("origin75-complete-sixteen-phase-contract",base.files["receipt-contract.json"],contract);
+need(contract.expected_outer_labels.length===16&&contract.selected_runtime_commands.length===7,"EXACT16_PHASE7_COMMAND_DOMAIN");
+need(same(contract.format_input_files["public_manifest_rebind_core.py"],pin(core))
+ &&same(contract.selector_input_files["public_manifest_rebind_core.py"],pin(core))
+ &&same(contract.origin75.input_files["public_manifest_rebind_core.py"],pin(core)),"EVERY158_SELECTOR12_ORIGIN12_USES_SAME75_CORE");
+const collectorAssignment=assignment(O["collector-template.py"],"CONTRACT");
+files["summarize_format_inspection.py"]=pair("origin75-collector-exact-final-contract-pin",O["collector-template.py"],[[collectorAssignment.raw,JSON.stringify(pin(files["receipt-contract.json"]))]]);
+const fileMap=clone(base.fileMap),bodyPins=Object.fromEntries(fileMap.files.map(x=>[x.path,x.identity]));
+for(const [name,raw]of Object.entries(files))if(name!=="operative-file-map.json")bodyPins[name]=pin(raw);
+fileMap.status="PREPARED_ROOT_SELECTED75_INSPECTION_AND_UNSELECTED_PROPOSAL";
+fileMap.files=Object.entries(bodyPins).sort((a,b)=>a[0]<b[0]?-1:1).map(([path,identity])=>({path,mode:"100644",identity}));
+fileMap.origin_profile_status=plan.scope.origin_profile_status;
+fileMap.origin_requests_unchanged=false;fileMap.original54_origin_requests_literal=true;fileMap.selected_verification_origin_requests=75;
+fileMap.actual_cases={capacity8:null,formatter158:null,selector12:null,origin75_12:null};
+fileMap.extra_six_origins="Included only within the exact Root-selected75 verification context; current-owner runtime checks remain pending.";
+fileMap.origin75_fixture={root:"public-p196-origin75",files:fixtureRows,complete_files:20,input_files:18,input_bytes:642843,total_bytes:660703,Root_selection:FIXED["Root-selection.json"],source:FIXED["origin-source.json"],caller_source:FIXED["caller-source.json"]};
+fileMap.Root_profile_source_selection=FIXED["Root-selection.json"];fileMap.current_origin_owner_admission=null;
+files["operative-file-map.json"]=jp("origin75-operative-map-and-external-fixtures",base.files["operative-file-map.json"],fileMap);
+need(fileMap.files.length===72&&fileMap.origin75_fixture.files.length===20,"EXACT72_OPERATIVE_PLUS20_ISOLATED_FIXTURE_FILES");
+
+const oldMapPin=pin(base.files["operative-file-map.json"]),newMapPin=pin(files["operative-file-map.json"]);
+const fixtureBlock=[
+'          fixture=table["origin75_fixture"]',
+'          if (fixture["root"]!="public-p196-origin75" or fixture["complete_files"]!=20',
+'              or fixture["input_files"]!=18 or fixture["input_bytes"]!=642843',
+'              or fixture["total_bytes"]!=660703 or len(fixture["files"])!=20',
+'              or len({row["path"] for row in fixture["files"]})!=20):',
+'              raise ValueError("EXACT_COMPLETE_ORIGIN75_FIXTURE_DOMAIN")',
+'          fixture_root=controls.parent/fixture["root"]',
+'          if (fixture_root.is_symlink() or not fixture_root.is_dir()',
+'              or fixture_root.resolve(strict=True).parent!=controls.parent',
+'              or controls.parent.name!=".github"):',
+'              raise ValueError("EXACT_SIBLING_ORIGIN75_FIXTURE_ROOT")',
+'          fixture_observed={}',
+'          fixture_total=0',
+'          for row in fixture["files"]:',
+'              relative=Path(row["path"])',
+'              if (row["mode"]!="100644" or relative.is_absolute() or not relative.parts',
+'                  or any(x in ("",".","..") for x in relative.parts)):',
+'                  raise ValueError("EXACT_SAFE_ORIGIN75_FIXTURE_PATH")',
+'              candidate=fixture_root/relative',
+'              if (not candidate.resolve(strict=True).is_relative_to(fixture_root)',
+'                  or any(p.is_symlink() for p in [candidate,*candidate.parents]',
+'                         if p!=fixture_root.parent)):',
+'                  raise ValueError("NO_ORIGIN75_FIXTURE_SYMLINK_ESCAPE")',
+'              raw=read(candidate,row["identity"])',
+'              if row["path"].endswith(".py"):',
+'                  ast.parse(raw,filename=row["path"])',
+'              fixture_observed[row["path"]]=identity(raw)',
+'              fixture_total+=len(raw)',
+'          if fixture_total!=660703:',
+'              raise ValueError("EXACT_COMPLETE_ORIGIN75_FIXTURE_BYTES")',
+'          total+=fixture_total',
+''
+].join("\n");
+const workflow=pair("origin75-workflow-map-fixture-authentication-and-diagnostic",base.workflow,[
+ ["      - .github/public-p196-format-inspection/**\n","      - .github/public-p196-format-inspection/**\n      - .github/public-p196-origin75/**\n"],
+ ["          expected="+JSON.stringify(oldMapPin),"          expected="+JSON.stringify(newMapPin)],
+ ["          if total>2147483648:\n",fixtureBlock+"          if total>2147483648:\n"],
+ ['                   "files":observed,"bytes":total,"native_acceptance":False,',
+  '                   "files":observed,"origin75_fixture":fixture_observed,\n                   "origin75_fixture_bytes":fixture_total,"bytes":total,"native_acceptance":False,'],
+ ['          print(json.dumps({"status":receipt["status"],"files":72,"bytes":total,',
+  '          print(json.dumps({"status":receipt["status"],"files":72,"origin75_fixture_files":20,"bytes":total,'],
+ ['                 "selector-cases/cases.json","selectors/selector-result.json",',
+  '                 "selector-cases/cases.json","selectors/selector-result.json","origin75-12.json",']
+]);
+need(workflow.includes("permissions:\n  contents: read\n")&&!workflow.includes("contents: write")
+ &&workflow.includes("          ref: "+target.commit+"\n")&&workflow.includes('or table["tracked_paths"]!=124129:')
+ &&workflow.includes('          if total>2147483648:\n')
+ &&workflow.includes('a.st_size>100663296:')&&workflow.includes('stream.read(262145)')
+ &&workflow.includes('if total>8388608:')&&workflow.includes('if: always()'),"LITERAL_WORKFLOW_TARGET_AND_RESOURCE_BOUNDARIES");
+const oldFetch=base.workflow.split("\n").find(x=>x.includes('git -C "$GITHUB_WORKSPACE/public-source" fetch'));
+need(oldFetch&&workflow.split("\n").filter(x=>x.includes('git -C "$GITHUB_WORKSPACE/public-source" fetch')).length===1&&workflow.includes(oldFetch+"\n"),"ORIGINAL_BASELINE_AND_ADOPTED_GIT_FETCH_LINE_LITERAL");
+need(workflow.match(/timeout-minutes: \d+/g).join("\n")===base.workflow.match(/timeout-minutes: \d+/g).join("\n"),"ALL_WORKFLOW_TIMEOUTS_LITERAL");
+for(const name of ["public_manifest_binding_cli.py","publish_public_outputs.py"]){
+ need(files[name].includes("MAX_PATHS = 124129")&&!files[name].includes("MAX_PATHS = 120000"),"EXACT_FINAL_CAPACITY_"+name);
+}
+need(plan.limits.manifest_bytes===100663296&&plan.limits.evidence_bytes===2147483648,"UNCHANGED_MAP_AND_EVIDENCE_CAPS");
+need(plan.scope.formatting_rows===null&&plan.scope.Root_format_review===null&&plan.scope.activation===null
+ &&fileMap.selected_rows===null&&fileMap.Root_review===null&&fileMap.activation===null,"NO_FORMATTING_OR_ACTIVATION_AUTHORITY");
+need(contract.tracked_paths===124129&&contract.source_map.git_blob==="4d6ef631240fa14c08d230d0050d172d1078f41c"
+ &&plan.extensions.length===35&&same(plan.source_pins,beforePlan.source_pins),"EXACT_PHYSICAL_CHAIN_AND_ORIGINAL_RAW_MAP");
+for(const row of fileMap.files){
+ safe(row.path,"SAFE_OPERATIVE_MAP_PATH");
+ need(row.mode==="100644"&&Number.isSafeInteger(row.identity.bytes)&&row.identity.bytes>0&&row.identity.bytes<=100663296,"EXACT_BOUNDED_OPERATIVE_MAP_TUPLE");
+ if(Object.hasOwn(files,row.path))exact(files[row.path],row.identity,"GENERATED_OPERATIVE_WHOLE_"+row.path);
+}
+need(same(Object.keys(contract.origin75.input_files).sort(),fixtureRows.slice(0,18).map(x=>x.path).sort()),"EXACT18_RECEIPT_INPUT_DOMAIN");
+need(same(fixtureRows.find(x=>x.path==="run_origin75.py").identity,pin(runner))
+ &&same(fixtureRows.find(x=>x.path==="test-map.json").identity,A.selected.test_map),"EXACT_CORRECTED_SIBLING_RUNNER_AND_MAP");
+const fixtureInstallation={root:".github/public-p196-origin75",files:fixtureRows,total_files:20,total_bytes:660703,
+ input_files:18,input_bytes:642843,runner:pin(runner),test_map:A.selected.test_map,
+ Root_source_selection:FIXED["Root-selection.json"],actual_cases:null};
+const result={
+ schema:"p196.final5518.origin75-row-format-integration.source-result.v1",
+ status:"PASS_SOURCE_COMPOSITION_ONLY_PENDING_PYTHON_AND_ACTUAL_INSPECTION",
+ predecessor_constructor:BEFORE_CONSTRUCTOR,predecessor_binding:BEFORE_BINDING,predecessor_result:BEFORE_RESULT,
+ predecessor_conditions:base.result.conditions,conditions:checks.length,checks,
+ target,tracked_paths:124129,physical_adoption:binding.final_adoption.identity,
+ Root_profile_source_selection:FIXED["Root-selection.json"],
+ core:pin(core),requests:pin(O["requests.json"]),profile:pin(O["profile.json"]),
+ plan:pin(files["public_binding_plan.json"]),configuration:pin(files["configuration.json"]),
+ final39_configuration:pin(files["final39-configuration.json"]),receipt_contract:pin(files["receipt-contract.json"]),
+ files:Object.fromEntries(Object.entries(files).map(([path,raw])=>[path,pin(raw)])),
+ operative_file_map:pin(files["operative-file-map.json"]),operative_files:72,
+ fixture_installation:fixtureInstallation,workflow:pin(workflow),
+ total_extensions:35,current_source_pins:33,original54_requests_literal:true,selected_verification_requests:75,
+ original39_commands_literal:true,inspection_commands:inspection.commands.map(x=>({stage:x.stage,critical:x.critical})),
+ complete_outer_phases:contract.expected_outer_labels,
+ required_fresh_cases:{capacity:8,original_binding:138,formatter:20,selector:12,origin75:12,total:190},
+ same_exact75_core_for_original138_formatter20_selector12_origin12:true,
+ complete_additional_pairs:pairs.length,whole_inverse:true,
+ source_map:contract.source_map,limits:{paths:124129,manifest:100663296,evidence:2147483648,summary:32768},
+ current_origin_owner_admission:null,actual_python:null,actual_inspection:null,actual_proposal:null,
+ current_map_fit:null,formatting_authority:null,Root_format_review:null,production_DATA:null,production_activation:null,
+ native_acceptance:false,full39_acceptance:false,ref_updates:0,original_endpoint_requests:0,future_path_allowance:0,
+ qualification:"This exact source composition joins the Root-selected75 verification context and corrected separate caller to the reviewed5518 physical constructor. The original138 plus formatter20, selector12 and origin12 are required to execute freshly against the same operative75 core. The original raw map,35 physical extensions,33 source pins,39 maintenance commands and all byte/resource limits remain exact. The pipeline produces a complete all-eligible unapproved proposal and byte inverses only; it supplies no current owner admission, formatting authority, production DATA, runtime or native acceptance."
+};
+if(mode==="check")return enc(result);
+if(mode==="pairs")return enc({schema:"p196.final5518.origin75-row-format-integration.pairs.v1",predecessor_result:BEFORE_RESULT,pairs,whole_inverse:true});
+if(mode!=="build")throw Error("UNKNOWN_INTEGRATION_MODE");
+return {files,fileMap,workflow,pairs,result,fixture_installation:fixtureInstallation};
+};

@@ -1,0 +1,35 @@
+return function(tools,H,T,store,load){
+ const prefix="U171:fixed210:",key=k=>{if(!k.startsWith("ULI:A946:"))throw Error("Foreign helper namespace");return prefix+k.slice("ULI:A946:".length);};
+ const nsStore=(k,v)=>store(key(k),v),nsLoad=k=>load(key(k));
+ const base=new Function(load("U171:IO.raw"))()(tools,H,nsStore,nsLoad);
+ const IO={...base,
+  provider:async(kind,sha,recursive=false)=>{
+   if(kind!=="trees"||recursive!==false)throw Error("This fixed slice reads only complete immediate tree providers");
+   const calls=load("U171:provider-calls")||[];const n=calls.length;
+   calls.push({kind,sha,recursive:false,state:"REQUESTED_READ_ONLY"});store("U171:provider-calls",calls);
+   try{
+    const r=await base.provider(kind,sha,false),p=JSON.parse(r.complete_provider_utf8);
+    if(p.truncated!==false||!Array.isArray(p.tree)||T(H,p.tree).sha!==sha){
+     store("U171:failed-provider:"+n,r);throw Error("Complete native tree hash differs:"+sha);
+    }
+    const done=load("U171:provider-calls")||calls;
+    done[n]={kind,sha,recursive:false,state:"COMPLETE_NATIVE_HASH_VERIFIED",identity:r.identity};store("U171:provider-calls",done);
+    return r;
+   }catch(error){
+    const failed=load("U171:provider-calls")||calls;failed[n]={...failed[n],state:"FAILED_READ_ONLY",error:String(error)};store("U171:provider-calls",failed);throw error;
+   }
+  },
+  publish:async(role,raw)=>{
+   const external="union171-210/"+role,pin=H.pin(raw),k="U171:publication:"+external,prior=load(k);
+   if(prior){if(JSON.stringify(prior.identity)!==JSON.stringify(pin))throw Error("Conflicting exact publication:"+external);
+    if(prior.state==="ACKNOWLEDGED_WHOLE_READBACK")return prior.identity;
+    throw Error("UNCERTAIN_IMMUTABLE_WRITE_REQUIRES_READ_ONLY_RECONCILIATION:"+external);
+   }
+   store(k,{role:external,identity:pin,state:"INTENT_NO_RETRY"});
+   try{const got=await base.publish(external,raw);store(k,{role:external,identity:got,state:"ACKNOWLEDGED_WHOLE_READBACK"});return got;}
+   catch(error){store(k,{role:external,identity:pin,state:"UNKNOWN_OR_FAILED_NO_RETRY",error:String(error)});throw error;}
+  }
+ };
+ const collector=new Function(load("U171:collector.raw"))()(H,T,IO,nsStore,nsLoad);
+ return {collector,IO};
+};

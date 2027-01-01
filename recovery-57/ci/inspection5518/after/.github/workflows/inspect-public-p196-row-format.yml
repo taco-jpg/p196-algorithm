@@ -1,0 +1,198 @@
+name: Inspect exact current preservation row formatting
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/public-p196-format-inspection/**
+      - .github/public-p196-origin75/**
+      - .github/workflows/inspect-public-p196-row-format.yml
+permissions:
+  contents: read
+concurrency:
+  group: p196-current-row-format-inspection-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  inspect-format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out exact review-selected controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+      - name: Check out the exact physical inspection target
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 5518c0d50beba086a443b3970cd4ec26315ba402
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: public-source
+      - name: Authenticate every complete operative input
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast,hashlib,json,os,stat
+          from pathlib import Path
+          expected={"bytes":29162,"sha256":"8f73ad6aff8b99a5c5dd430ee90fa916c5980099c9a8d346dfcde8d9222ca911","git_blob":"836fb036114cea22e89d5d08c87ba246bcd95934"}
+          def identity(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          def read(path,pin):
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  a=os.fstat(fd)
+                  if not stat.S_ISREG(a.st_mode) or a.st_nlink!=1 or a.st_size!=pin["bytes"] or a.st_size>100663296:
+                      raise ValueError("EXACT_BOUNDED_REGULAR_INPUT")
+                  with os.fdopen(fd,"rb",closefd=False) as f:
+                      raw=f.read(a.st_size+1)
+                  z=os.fstat(fd)
+                  if (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)!=(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns) or identity(raw)!=pin:
+                      raise ValueError("EXACT_WHOLE_INPUT_PIN")
+                  return raw
+              finally:
+                  os.close(fd)
+          controls=Path("ci-controls/.github/public-p196-format-inspection").resolve(strict=True)
+          table=json.loads(read(controls/"operative-file-map.json",expected))
+          if table["schema"]!="p196.current-row-format-inspection.files.v1" or len(table["files"])!=72:
+              raise ValueError("EXACT_COMPLETE_72_FILE_DOMAIN")
+          if table["target"]!={"commit":"5518c0d50beba086a443b3970cd4ec26315ba402","tree":"8455ca0d7d8f756bdab262949eb78062acfc4b47"} or table["tracked_paths"]!=124129:
+              raise ValueError("EXACT_PHYSICAL_TARGET_AND_FINITE_COUNT")
+          if len({row["path"] for row in table["files"]})!=72 or table["selected_rows"] is not None or table["activation"] is not None:
+              raise ValueError("UNIQUE_UNSELECTED_OPERATIVE_DOMAIN")
+          observed={}
+          total=0
+          for row in table["files"]:
+              relative=Path(row["path"])
+              if row["mode"]!="100644" or relative.is_absolute() or not relative.parts or any(x in ("",".","..") for x in relative.parts):
+                  raise ValueError("EXACT_SAFE_OPERATIVE_PATH")
+              candidate=controls/relative
+              if not candidate.resolve(strict=True).is_relative_to(controls) or any(p.is_symlink() for p in [candidate,*candidate.parents] if p!=controls.parent):
+                  raise ValueError("NO_SYMLINK_ESCAPE")
+              raw=read(candidate,row["identity"])
+              if row["path"].endswith(".py"):
+                  ast.parse(raw,filename=row["path"])
+              observed[row["path"]]=identity(raw)
+              total+=len(raw)
+          fixture=table["origin75_fixture"]
+          if (fixture["root"]!="public-p196-origin75" or fixture["complete_files"]!=20
+              or fixture["input_files"]!=18 or fixture["input_bytes"]!=642843
+              or fixture["total_bytes"]!=660703 or len(fixture["files"])!=20
+              or len({row["path"] for row in fixture["files"]})!=20):
+              raise ValueError("EXACT_COMPLETE_ORIGIN75_FIXTURE_DOMAIN")
+          fixture_root=controls.parent/fixture["root"]
+          if (fixture_root.is_symlink() or not fixture_root.is_dir()
+              or fixture_root.resolve(strict=True).parent!=controls.parent
+              or controls.parent.name!=".github"):
+              raise ValueError("EXACT_SIBLING_ORIGIN75_FIXTURE_ROOT")
+          fixture_observed={}
+          fixture_total=0
+          for row in fixture["files"]:
+              relative=Path(row["path"])
+              if (row["mode"]!="100644" or relative.is_absolute() or not relative.parts
+                  or any(x in ("",".","..") for x in relative.parts)):
+                  raise ValueError("EXACT_SAFE_ORIGIN75_FIXTURE_PATH")
+              candidate=fixture_root/relative
+              if (not candidate.resolve(strict=True).is_relative_to(fixture_root)
+                  or any(p.is_symlink() for p in [candidate,*candidate.parents]
+                         if p!=fixture_root.parent)):
+                  raise ValueError("NO_ORIGIN75_FIXTURE_SYMLINK_ESCAPE")
+              raw=read(candidate,row["identity"])
+              if row["path"].endswith(".py"):
+                  ast.parse(raw,filename=row["path"])
+              fixture_observed[row["path"]]=identity(raw)
+              fixture_total+=len(raw)
+          if fixture_total!=660703:
+              raise ValueError("EXACT_COMPLETE_ORIGIN75_FIXTURE_BYTES")
+          total+=fixture_total
+          if total>2147483648:
+              raise ValueError("UNCHANGED_TOTAL_INPUT_BOUND")
+          out=Path(os.environ["RUNNER_TEMP"])/"p196-current-row-format-inspection"
+          out.mkdir(mode=0o700,exist_ok=False)
+          receipt={"schema":"p196.current-row-format-inspection.source-authentication.v1",
+                   "status":"PASS_COMPLETE_OPERATIVE_PINS","file_map":expected,
+                   "files":observed,"origin75_fixture":fixture_observed,
+                   "origin75_fixture_bytes":fixture_total,"bytes":total,"native_acceptance":False,
+                   "selected_rows":None,"activation":None}
+          with (out/"source-authentication.json").open("x",encoding="utf-8") as f:
+              json.dump(receipt,f,sort_keys=True,indent=2);f.write("\n")
+          print(json.dumps({"status":receipt["status"],"files":72,"origin75_fixture_files":20,"bytes":total,
+                            "target":table["target"],"tracked_paths":124129,
+                            "selected_rows":None,"native_acceptance":False},sort_keys=True))
+          PY
+      - name: Obtain exact original baseline and adopted transition objects
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153 869a38e8edb46b7d79802296fa0acb639d7a11a6 0c056ffb427b5e455e8a03db315694fc68e565f7 0885ef680e3b834866ce7f51b231c870d2b00ca9 6b84d350a48c9f1033880399b1db9ce3482b889c c7c0017671be47966f284e60765d077c8077a293 29b6825c6572adbb467f5276c36d67055b7886b2 faed87bd9ca3b92b8d993b97b568d7485f57a18d 204a72c10ad0113409cc6101313368a4db71d7f7 db30c70e24ee37d7d373272199fc3a30a187146a a3658ef9a67605a6f5bcee4fc5951a244b28eae6 92ab40ded0be22e88e365e01a597443e6dcc37f0 e5e6b6c1298d8c0dde84f6208f00c23462e778c8 3e5ec379291c3ed5773787c4605f2989d47ef896 eccc60cc5bb48409b2f54edf8bcbd4bd80c8b047 ee1c68d67fd6d71b7598b06e611e3825cffe84fd 2e4c7a9e53d5347a31f70d1e83ccec7deb3bf1a0 22806421f1474e067935e9778e50e74ed38d01d6 bd502c84a85fe28b05da24314fff71f75452f30c 92f7d90c16841c98aaf2361f38480f0f4df3d129 cc80c4ad93b1c8caf73617f57ea7c84035bee68d 5391bf66a4b47e2cb60a792af7819795b52bbbba 9d2ea7767e50b3f4494d81e620ed6aeb817bf767 9a8641eb29c5819cd74dc89dde0bb21bff67d683 0d4fd0cc34071efcd228e320e540b9988a424251 d2119203194a237c10f1724863e71158197a86fa 6dcb4511fb96149b763d46e41fea18332fd97c21 31059b1ae4933c9e26869f2b04ac60c0598a7c66 c2de167882f894305ee0e69495f0104b9927aead 20cc819f4095a5560bb20a7647693d1532cf82b4 07f80453869d3ddc8a6612655add77908eef20e5 09ba20ed4e311a3aff58ee99c63c56d46b18230f 24b78295abf69e33ad9ac9c5fb5c139abab1cf0c 756cc464fad1e7fd6cd240d0f7906bdb5f66dd34 446eaafa53a7ea7d1ad8b3bc267f35efa8eca72e a25dfae6c677cbaa9fc7404d10e756f19b934a16 5518c0d50beba086a443b3970cd4ec26315ba402
+      - name: Run finite cases then inspect and propose all eligible rows
+        timeout-minutes: 70
+        shell: bash
+        run: |
+          set -euo pipefail
+          controls="$GITHUB_WORKSPACE/ci-controls/.github/public-p196-format-inspection"
+          python3 -I -B "$controls/public_maintenance.py" \
+            --config "$controls/configuration.json" \
+            --repo "$GITHUB_WORKSPACE/public-source" \
+            --out "$RUNNER_TEMP/p196-current-row-format-inspection/execution"
+      - name: Close complete read-only evidence and print compact identities
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-format-inspection/summarize_format_inspection.py \
+            --controls ci-controls/.github/public-p196-format-inspection \
+            --evidence "$RUNNER_TEMP/p196-current-row-format-inspection/execution"
+      - name: Print bounded failure diagnostics without changing the result
+        if: failure()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"p196-current-row-format-inspection"/"execution"
+          names=["controller-exception.txt","result.json","inspection/exception.txt","inspection/result.json",
+                 "capacity/capacity-case-exception.txt","capacity/capacity-case-result.json",
+                 "format-cases/row-format-case-exception.txt","format-cases/row-format-case-result.json",
+                 "selector-cases/cases.json","selectors/selector-result.json","origin75-12.json",
+                 "proposal/exception.txt","proposal/result.json"]
+          total=0
+          for name in names:
+              path=root/name
+              if not path.is_file() or path.is_symlink():
+                  print(json.dumps({"file":name,"status":"NOT_CREATED"}))
+                  continue
+              with path.open("rb") as stream:
+                  raw=stream.read(262145)
+              complete=len(raw)<=262144
+              shown=raw[:262144]
+              total+=len(shown)
+              if total>8388608:
+                  raise ValueError("FINITE_DIAGNOSTIC_TOTAL")
+              print(json.dumps({"file":name,"displayed_bytes":len(shown),
+                                "display_is_complete":complete,
+                                "complete_file_bytes":path.stat().st_size,
+                                "complete_utf8_if_complete":shown.decode("utf-8",errors="replace") if complete else None,
+                                "display_prefix":shown.decode("utf-8",errors="replace") if not complete else None,
+                                "verification_result_changed":False},sort_keys=True))
+          PY
+      - name: Preserve complete inspection and original-byte evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-current-row-format-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-current-row-format-inspection
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6

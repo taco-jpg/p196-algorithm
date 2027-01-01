@@ -1,0 +1,159 @@
+return function reviewNative146149(H,inputRaw,rawByRole){
+"use strict";
+const I=JSON.parse(inputRaw), checks={}, events=[], batches=[], supplements=[];
+function requireThat(ok,label){const group=label.split(":")[0];checks[group]=(checks[group]||0)+1;if(!ok)throw Error(label);}
+function sorted(v){if(Array.isArray(v))return v.map(sorted);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])]));return v;}
+function equal(a,b){return JSON.stringify(sorted(a))===JSON.stringify(sorted(b));}
+function pinOf(p){return {git_blob:p.git_blob||p.blob,sha256:p.sha256,bytes:p.bytes};}
+function validPin(p,label){const q=pinOf(p);requireThat(typeof q.git_blob==="string"&&/^[0-9a-f]{40}$/.test(q.git_blob)&&typeof q.sha256==="string"&&/^[0-9a-f]{64}$/.test(q.sha256)&&Number.isSafeInteger(q.bytes)&&q.bytes>=0,"pin:"+label);return q;}
+function whole(raw,p,label){requireThat(typeof raw==="string","whole:"+label+":text");requireThat(equal(H.pin(raw),validPin(p,label)),"whole:"+label+":identity");}
+function identity(p,q,label){requireThat(equal(pinOf(p),pinOf(q)),"join:"+label);}
+function fragment(v){return H.pin(JSON.stringify(v)+"\n");}
+const selectorRaw=rawByRole.selector;whole(selectorRaw,I.selector,"selector");const sel=JSON.parse(selectorRaw);
+requireThat(sel.schema==="p196.fixedce08eb-ffc579.native146-149-endpoint-selector.v1","selector:schema");
+requireThat(equal(sel.before,I.before)&&equal(sel.after,I.after),"selector:endpoints");
+requireThat(sel.records.length===15&&sel.total_bytes===3123436,"selector:domain");
+requireThat(equal(Object.keys(rawByRole).sort(),["selector",...I.records.map(x=>x.role)].sort()),"selector:exact-input-domain");
+requireThat(new Set(I.records.map(x=>x.role)).size===15,"selector:unique-roles");
+const bodies={};
+for(const r of I.records){
+ const old=sel.records.find(x=>x.role===r.role);requireThat(!!old,"selector:role:"+r.role);
+ requireThat(old.kind==="A"&&old.endpoint_commit===sel.after.commit&&old.original_path===r.original_path,"selector:path:"+r.role);
+ requireThat(equal(old.tuple,{mode:"100644",type:"blob",sha:r.identity.git_blob,size:r.identity.bytes}),"selector:typed-tuple:"+r.role);
+ whole(rawByRole[r.role],r.identity,r.role);bodies[r.role]=JSON.parse(rawByRole[r.role]);
+}
+requireThat(I.records.reduce((n,r)=>n+r.identity.bytes,0)===3123436,"selector:whole-byte-total");
+function rolePin(role){return I.records.find(r=>r.role===role).identity;}
+const stageNames=["strict-build","official-replay","imported-audit"];
+const limits={address_space_bytes:8589934592,cpu_seconds:1200,wall_seconds:1210,threads:1};
+function stage(s,module,label){
+ requireThat(stageNames.includes(s.name)&&Number.isInteger(s.exit_code)&&typeof s.wall_timeout==="boolean"&&typeof s.elapsed_seconds==="number","stage:typed:"+label);
+ requireThat(equal(s.limits,limits)&&equal(s.cpu_affinity,[0]),"stage:limits:"+label);
+ requireThat(s.wall_timeout===false,"stage:no-wall-timeout:"+label);
+ validPin(s.log_pin,label+":log");
+ requireThat(s.status===(s.exit_code===0?"passed":"failed"),"stage:exit-status:"+label);
+ if(s.name==="official-replay")requireThat(s.command.length===2&&s.command[0].endsWith("/lean4checker")&&s.command[1]===module,"stage:default-checker:"+label);
+ else requireThat(s.command[0].endsWith("/lean")&&s.command.includes("-j1")&&s.command.includes("-DwarningAsError=true"),"stage:strict-lean:"+label);
+ return {name:s.name,status:s.status,exit_code:s.exit_code,wall_timeout:s.wall_timeout,elapsed_seconds:s.elapsed_seconds,log:pinOf(s.log_pin),complete_call_record:fragment(s)};
+}
+let inlineAudits=0,pinOnlyAudits=0,headersChecked=0;
+for(const n of [146,147,148,149]){
+ const ar="Native"+n+"Admissions.json",sr="Native"+n+"NativeSummary.json",vr="Native"+n+"Validation.json";
+ const A=bodies[ar],S=bodies[sr],V=bodies[vr],want=I.expected_batches[String(n)];
+ requireThat(Array.isArray(A)&&S.schema==="p196.native162.hosted-summary.v1"&&V.schema==="p196.native"+n+".root-admission-validation.v1","batch:schema:"+n);
+ requireThat(S.status==="INCOMPLETE_OR_FAILED"&&V.status==="COMPLETE_ORIGINAL_RESULTS_VALIDATED","batch:mixed-status:"+n);
+ requireThat(S.actual196_resolved===false&&V.actual196_resolved===false&&V.global_actual_first_hit_k1_resolved===false,"batch:open-global:"+n);
+ requireThat(S.provider_compilations===0&&S.provider_replays===0&&V.counts.provider_compiles===0&&V.counts.provider_replays===0,"batch:provider-zero:"+n);
+ requireThat(S.targets.length===want.targets&&A.length===want.passed&&V.accepted.length===want.passed&&V.failed.length===want.failed+want.blocked,"batch:counts:"+n);
+ requireThat(equal(V.counts,{passed_modules:want.passed,public_artifact_exports:want.exports,failed_modules:want.failed,blocked_modules:want.blocked,restored_accepted_parents:want.restored_parents,provider_compiles:0,provider_replays:0}),"batch:reported-counts:"+n);
+ requireThat(V.artifact.workflow_run.id===V.run_id&&V.artifact.workflow_run.head_sha===V.commit,"batch:original-execution:"+n);
+ requireThat(new Set(S.targets.map(t=>t.target.key)).size===S.targets.length,"batch:unique-targets:"+n);
+ requireThat(equal(S.targets.map(t=>t.target.key).sort(),[...V.accepted,...V.failed].map(t=>t.key).sort()),"batch:complete-dispositions:"+n);
+ requireThat(equal(A.map(a=>a.key).sort(),V.accepted.map(a=>a.key).sort()),"batch:admission-domain:"+n);
+ const acceptedByKey=new Map(A.map(a=>[a.key,a])),validatedByKey=new Map([...V.accepted,...V.failed].map(v=>[v.key,v]));
+ const seen=new Map();
+ for(let i=0;i<S.targets.length;i++){
+  const T=S.targets[i],t=T.target,v=validatedByKey.get(t.key),a=acceptedByKey.get(t.key);
+  requireThat(T.schema==="p196.native162.hosted-target.v1"&&T.actual196_resolved===false&&T.input_files_unchanged===true&&equal(T.terminal_identity_errors,[]),"target:terminal:"+n+":"+t.key);
+  requireThat(T.provider_compilations===0&&T.provider_replays===0&&T.new_object_encodings===0,"target:provider-zero:"+n+":"+t.key);
+  requireThat(v.module===t.module,"join:module:"+n+":"+t.key);identity(v.source,t.source,"source:"+n+":"+t.key);validPin(t.source,"source");
+  requireThat(equal(v.stages,T.stages)&&T.proof_invocations===T.stages.length,"join:complete-stages:"+n+":"+t.key);
+  validPin(v.original_result,"original-result");
+  const names=T.stages.map(s=>s.name);
+  const expected=T.status==="PASSED"||T.status==="FAILED_IMPORTED_AUDIT"?stageNames:T.status==="FAILED_STRICT"?["strict-build"]:T.status==="BLOCKED_MISSING_ACCEPTED_PARENT"?[]:null;
+  requireThat(expected!==null&&equal(names,expected),"target:status-domain:"+n+":"+t.key);
+  const stages=T.stages.map(s=>stage(s,t.module,n+":"+t.key+":"+s.name));
+  const namesPublic=t.ordered_public_endpoints;
+  requireThat(Array.isArray(namesPublic)&&new Set(namesPublic).size===namesPublic.length&&equal(namesPublic,t.ordered_endpoint_headers.map(h=>(h.qualified_name??h.endpoint??h.name))),"type:complete-domain:"+n+":"+t.key);
+  const headers=t.ordered_endpoint_headers.map(h=>{
+   whole(h.header,h.header_pin,"header:"+(h.qualified_name??h.endpoint??h.name));headersChecked++;
+   if(h.defining_source)identity(h.defining_source,t.source,"header-source:"+(h.qualified_name??h.endpoint??h.name));validPin(h.complete_declaration_pin,"declaration");
+   return {name:(h.qualified_name??h.endpoint??h.name),complete_header:h.header,header:pinOf(h.header_pin),declaration:pinOf(h.complete_declaration_pin)};
+  });
+  const literal=t.literal_imported_audit;
+  const auditBody=typeof literal==="string"?literal:literal.complete_source??literal.complete_text;
+  const auditPin=typeof literal==="string"?t.literal_type_audit:literal.pin??literal;
+  validPin(auditPin,"literal-audit");
+  if(typeof auditBody==="string"){whole(auditBody,auditPin,"inline-audit:"+n+":"+t.key);inlineAudits++;}else pinOnlyAudits++;
+  for(const d of t.pending_dependencies||[]){validPin(d.source,"pending-source");if(T.status==="PASSED"){const earlier=seen.get(d.module);requireThat(!!earlier&&earlier.status==="PASSED"&&equal(pinOf(earlier.target.source),pinOf(d.source)),"dependency:earlier-pass:"+n+":"+t.key+":"+d.module);}}
+  let admission=null;
+  if(T.status==="PASSED"){
+   requireThat(!!a&&a.status==="PASSED_ALL_THREE_NATIVE_STAGES"&&T.stages.every(s=>s.exit_code===0),"accept:three-stages:"+n+":"+t.key);
+   identity(a.source,t.source,"admission-source");identity(a.raw_olean_identity,T.object,"admission-object");identity(v.object,T.object,"validation-object");
+   identity(a.original_result,v.original_result,"original-result");identity(a.original_plan,T.plan,"plan");
+   identity(a.root_validation,rolePin(vr),"root-validation");
+   requireThat(equal(a.stages,T.stages)&&equal(a.public_exports,namesPublic)&&equal(v.public_exports,namesPublic),"accept:literal-domains:"+n+":"+t.key);
+   requireThat(a.public_export_count===namesPublic.length&&a.complete_type_disposition.exports===namesPublic.length&&T.audited_public_theorems===namesPublic.length,"accept:export-count:"+n+":"+t.key);
+   requireThat(equal(a.complete_type_disposition.axioms,v.axioms)&&equal(v.axioms,T.imported_axioms)&&equal(T.build_axioms,T.imported_axioms),"accept:axes-join:"+n+":"+t.key);
+   requireThat(equal(Object.keys(v.axioms).sort(),namesPublic.slice().sort())&&Object.values(v.axioms).every(xs=>Array.isArray(xs)&&xs.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))),"accept:allowed-axes:"+n+":"+t.key);
+   requireThat(a.same_object_unchanged===true&&a.input_files_unchanged===true&&T.same_object_unchanged===true&&T.complete_type_output_no_ellipsis===true&&v.same_object===true&&v.inputs_unchanged===true,"accept:identity-claims:"+n+":"+t.key);
+   requireThat(a.source_reruns===0&&v.current_exact_source_native_invocations===3&&equal(a.source_execution_history.current_operation,{strict_build:1,official_replay:1,imported_audit:1}),"accept:original-call-count:"+n+":"+t.key);
+   requireThat(a.execution.source_commit===V.commit&&a.execution.github_run_id===V.run_id&&a.execution.github_job_id===V.job_id,"accept:run:"+n+":"+t.key);
+   requireThat(v.scope===a.complete_type_disposition.assessment&&a.complete_type_disposition.status==="COMPLETE_IMPORTED_TYPE_READ","accept:scope:"+n+":"+t.key);
+   identity(a.exact_object_transport,v.carrier,"carrier");requireThat(equal(a.exact_object_literal_parts,v.carrier_parts),"accept:parts-join:"+n+":"+t.key);
+   let end=0;for(const p of a.exact_object_literal_parts){validPin(p.pin,"carrier-part");requireThat(p.start===end&&p.end_exclusive-p.start===p.pin.bytes,"accept:part-offset:"+n+":"+t.key);end=p.end_exclusive;}
+   requireThat(end===a.exact_object_transport.bytes&&a.exact_object_transport.bytes===4*Math.ceil(T.object.bytes/3),"accept:declared-carrier-size:"+n+":"+t.key);
+   identity(a.original_imported_audit.source,T.imported_audit_identity,"imported-audit-source");identity(a.original_imported_audit.log,T.stages[2].log_pin,"imported-audit-log");
+   admission={admissions_record:rolePin(ar),scope:a.complete_type_disposition.assessment,axioms:a.complete_type_disposition.axioms,source_execution_history:a.source_execution_history,object:pinOf(T.object),carrier:pinOf(a.exact_object_transport),carrier_parts:a.exact_object_literal_parts,imported_audit:a.original_imported_audit,attribution:a.attribution,historical_interface_exports_zero_novelty:a.historical_interface_exports_zero_novelty,technical_finite_certificate:a.technical_finite_certificate,historical_cache_recovery:a.historical_cache_recovery};
+  }else{
+   requireThat(!a&&v.accepted===false&&v.status===T.status,"reject:admission-absent:"+n+":"+t.key);
+   if(T.status==="BLOCKED_MISSING_ACCEPTED_PARENT")requireThat(T.proof_invocations===0&&Array.isArray(T.missing)&&T.missing.length>0&&!T.object,"reject:unentered:"+n+":"+t.key);
+   else requireThat(T.stages[T.stages.length-1].exit_code!==0,"reject:failed-terminal:"+n+":"+t.key);
+   if(T.status==="FAILED_STRICT")requireThat(!T.object,"reject:no-completed-object:"+n+":"+t.key);
+   if(T.status==="FAILED_IMPORTED_AUDIT")requireThat(T.stages[0].exit_code===0&&T.stages[1].exit_code===0&&!!T.object,"reject:partial-object:"+n+":"+t.key);
+  }
+  const history={};for(const k of ["source_family_history","exact_source_family_history","preentry_history","preentry_source_delta","entry_conditions"])if(t[k]!==undefined)history[k]=t[k];
+  const event={batch:n,key:t.key,module:t.module,source:pinOf(t.source),original_status:T.status,original_result:pinOf(v.original_result),summary_record:rolePin(sr),summary_target_index:i,validation_record:rolePin(vr),stages,object:T.object?pinOf(T.object):null,missing:T.missing||[],complete_public_headers:headers,source_declared_mathematical_scope:t.mathematical_scope,source_peer_status:t.source_peer_status,preexecution_native_status:t.native_status,preexecution_source_invocations:t.current_source_invocations,prior_exact_source_invocation_count:t.prior_source_invocation_count,preexecution_history:history,source_only_pending_descriptors:(t.pending_dependencies||[]).map(d=>({module:d.module,source:pinOf(d.source),status:d.status})),literal_audit:pinOf(auditPin),literal_audit_body_embedded:typeof auditBody==="string",admission};
+  events.push(event);seen.set(t.module,T);
+ }
+ batches.push({batch:n,admissions:rolePin(ar),summary:rolePin(sr),validation:rolePin(vr),status:S.status,counts:V.counts,original_execution:{commit:V.commit,run_id:V.run_id,job_id:V.job_id,artifact_id:V.artifact.id,archive:pinOf(V.archive),index:pinOf(V.index)}});
+}
+const supplementalRoles=["UpperFourthAuditResumeBAdmissionValidation.json","Native147AAdmissionValidation.json","Native147BAdmissionValidation.json"];
+for(const role of supplementalRoles){
+ const r=bodies[role],e=events.find(e=>e.module===r.module&&equal(e.source,pinOf(r.source))&&e.original_status==="FAILED_IMPORTED_AUDIT");
+ requireThat(!!e&&r.status==="ORIGINAL_STRICT_CHECKER_AND_CORRECTED_SAME_OBJECT_AUDIT_VALIDATED","supplement:exact-original:"+role);
+ identity(r.object,e.object,"same-original-object");identity(r.original_result,e.original_result,"same-original-result");
+ const summary=bodies["Native"+e.batch+"NativeSummary.json"].targets[e.summary_target_index];
+ requireThat(equal(r.original_strict,summary.stages[0])&&equal(r.original_default_checker,summary.stages[1])&&equal(r.original_failed_audit_retained,summary.stages[2]),"supplement:original-stages-literal:"+role);
+ const corrected=stage(r.new_audit,r.module,role+":corrected-audit");requireThat(corrected.name==="imported-audit"&&corrected.exit_code===0,"supplement:corrected-audit-pass:"+role);
+ requireThat(r.counts.source_compiles_in_continuation===0&&r.counts.checker_replays_in_continuation===0&&r.counts.provider_compiles===0&&r.counts.provider_replays===0&&r.counts.corrected_audit_calls===1&&r.counts.added_pairs===1,"supplement:zero-new-source-replay:"+role);
+ requireThat(r.counts.added_public_artifact_exports===e.complete_public_headers.length&&equal(Object.keys(r.axioms).sort(),e.complete_public_headers.map(h=>h.name).sort()),"supplement:exports:"+role);
+ requireThat(Object.values(r.axioms).every(xs=>xs.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))),"supplement:axioms:"+role);
+ requireThat(r.actual196_resolved===false&&r.global_actual_first_hit_k1_resolved===false,"supplement:open-global:"+role);
+ if(r.complete_type_disposition.complete_imported_log)whole(r.complete_type_disposition.complete_imported_log,r.complete_type_disposition.log_pin,"corrected-inline-log:"+role);
+ supplements.push({record:rolePin(role),role,module:r.module,source:pinOf(r.source),object:pinOf(r.object),original_batch:e.batch,original_result:pinOf(r.original_result),original_failed_audit_log:pinOf(r.original_failed_audit_retained.log_pin),corrected_audit:corrected,original_source_compiles_in_continuation:0,official_checker_replays_in_continuation:0,provider_compiles:0,provider_replays:0,public_exports:Object.keys(r.axioms),axioms:r.axioms,full_type_disposition:r.complete_type_disposition,execution:{commit:r.execution.commit,run_id:r.execution.run_id,job_id:r.execution.job_id,artifact_id:r.execution.artifact.id,configuration:pinOf(r.execution.configuration)},new_result:pinOf(r.new_result),new_export_index:pinOf(r.new_export_index)});
+}
+const sourceKeys=[...new Set(events.map(e=>e.module+"@"+e.source.git_blob))];
+const sourceVersions=sourceKeys.map(k=>{const es=events.filter(e=>e.module+"@"+e.source.git_blob===k),last=es[es.length-1],supp=supplements.find(s=>s.module===last.module&&equal(s.source,last.source));return {module:last.module,source:last.source,events:es.map(e=>({batch:e.batch,key:e.key,status:e.original_status,result:e.original_result})),selected_record_final_status:supp?"ADMITTED_BY_CORRECTED_AUDIT_OF_ORIGINAL_STRICT_AND_REPLAYED_OBJECT":last.original_status,supplement:supp?.record||null};});
+const statusCounts=events.reduce((o,e)=>(o[e.original_status]=(o[e.original_status]||0)+1,o),{});
+const stageCounts=events.flatMap(e=>e.stages).reduce((o,s)=>{o[s.name]??={attempts:0,passed:0,failed:0};o[s.name].attempts++;o[s.name][s.status==="passed"?"passed":"failed"]++;return o;},{});
+const accepted=sourceVersions.filter(s=>s.selected_record_final_status==="PASSED"||s.supplement!==null);
+const latestModules=[...new Set(events.map(e=>e.module))].map(m=>{const es=events.filter(e=>e.module===m),last=es[es.length-1];return sourceVersions.find(v=>v.module===m&&equal(v.source,last.source));});
+requireThat(events.length===53&&sourceVersions.length===48&&latestModules.length===43&&accepted.length===38,"totals:domains");
+requireThat(equal(statusCounts,{PASSED:35,FAILED_IMPORTED_AUDIT:3,FAILED_STRICT:6,BLOCKED_MISSING_ACCEPTED_PARENT:9}),"totals:events");
+requireThat(events.filter(e=>e.admission).reduce((n,e)=>n+e.complete_public_headers.length,0)===98&&supplements.reduce((n,e)=>n+e.public_exports.length,0)===4,"totals:exports");
+requireThat(headersChecked===152&&inlineAudits===37&&pinOnlyAudits===16,"totals:typed-evidence");
+requireThat(latestModules.filter(m=>m.selected_record_final_status==="FAILED_STRICT").length===2&&latestModules.filter(m=>m.selected_record_final_status==="BLOCKED_MISSING_ACCEPTED_PARENT").length===3,"totals:latest-open");
+return JSON.stringify({
+ schema:"p196.native146-149.finite-independent-status-classification.v1",
+ status:"PASS_QUALIFIED_ORIGINAL_RECORD_JOINS",
+ inputs:{selector:I.selector,records:I.records,before:sel.before,after:sel.after,endpoint_index:sel.endpoint_index,endpoint_delta:sel.endpoint_delta},
+ checks:{total:Object.values(checks).reduce((n,v)=>n+v,0),groups:checks},
+ totals:{selected_records:15,whole_record_bytes:3123436,target_events:53,exact_source_versions:48,module_names:43,original_status_counts:statusCounts,original_stage_counts:stageCounts,corrected_same_object_audits:3,accepted_exact_original_pairs:38,initial_public_artifact_exports:98,composed_added_exports:4,total_accepted_public_artifact_exports:102,complete_headers_authenticated:152,inline_literal_audits_authenticated:37,pin_only_literal_audits:16},
+ qualifications:[
+ "This is a static reading and identity join of exactly the selected endpoint records, not an independent Lean proof check, native invocation, original archive replay or current canonical admission.",
+ "Original PASSED means the recorded strict build, default lean4checker replay and complete imported type/axiom audit passed for that exact original source/object. Existing provider objects were restored; their compile/replay counts are zero.",
+ "All preexecution NEVER_STARTED/pending/zero-entry annotations remain historical snapshots. Runtime statuses and later exact-source audit continuations are separate records; source-family failures are never transferred to repaired identities.",
+ "All 53 original events remain explicit. The three supplements re-use their exact original strict/checker-passed objects and add only one selected corrected audit each; they do not erase original audit failures or establish a complete earlier retry history.",
+ "Complete public header bytes and embedded literal audit sources were hashed here. Original log/result/object/carrier pins are joined as recorded; standalone log streams, raw objects and carrier binaries were not newly acquired or reassembled.",
+ "The exact 152 event headers include repeated source interfaces. There are 102 accepted public artifact exports across 38 original pairs; these counts are not independent mathematical novelty.",
+ "Actual canonical orbit196 hypotheses, widths, coefficient/bit bounds, prior full-history assumptions, same witnesses/maps/modes/strict ages and conditional outer guards are retained in complete_public_headers and the original scope dispositions.",
+ "No record resolves actual196, global first-hit k1, the full original branch or all surviving predecessor alternatives. Strict failures and blocked sources supply no accepted theorem claim.",
+ "The endpoint selector proof is reused only for its 15 typed endpoint locators. Recovery retains the complete 210-stage version/occurrence and incoming physical routing scope.",
+ "No current5518/native/repository acceptance, ref mutation, source repair or original Actions endpoint request occurred."
+ ],
+ batches,events,supplements,source_versions:sourceVersions,
+ latest_unaccepted_modules:latestModules.filter(m=>!["PASSED","ADMITTED_BY_CORRECTED_AUDIT_OF_ORIGINAL_STRICT_AND_REPLAYED_OBJECT"].includes(m.selected_record_final_status)),
+ actual196_resolved:false,current_canonical_native_credit:false,original_Actions_requests:0
+},null,2)+"\n";
+};

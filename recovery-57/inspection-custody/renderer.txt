@@ -1,0 +1,76 @@
+return function(H,rawByRole,genuineRootInputRaw,expectedGenuineRootInputPin,mode="render"){
+const pins={"configuration":{"bytes":35072,"sha256":"02d21e36ac3a4848ffeac4e4e9ae7406293a029d5f35d7660e638da4c5793d45","git_blob":"be8448778829292353f8a6665df18e1fc80923be"},"adapter":{"bytes":35785,"sha256":"a215c387e5daba59b6ddabd2196fd01560ef8494cea4f37eb582055d95fdd124","git_blob":"cc519564d1d6c965945765f056c1f4201a3db908"},"tests":{"bytes":17452,"sha256":"a6b3823ad322ef855e9901e8c688a63ca91fb6414697d754b083d6340c19aedc","git_blob":"06f4b416035d157d7506679316d854aa7317cb7a"},"workflow_template":{"bytes":7972,"sha256":"4ac615671916fb424d809b0a5e9c38ca6af1fe9ef486bd00ff33d2835b14e8bf","git_blob":"ac92a4b245fdf086f80447ede1b00a0c211cf119"}};
+const need=(v,m)=>{if(!v)throw Error(m);};
+const same=(a,b)=>{
+ if(a===null||b===null)return a===b;
+ if(typeof a!==typeof b)return false;
+ if(typeof a!=="object")return a===b;
+ if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));
+ const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();
+ return ka.length===kb.length&&ka.every((k,i)=>k===kb[i]&&same(a[k],b[k]));
+};
+const hex=(x,n)=>typeof x==="string"&&new RegExp("^[0-9a-f]{"+n+"}$").test(x);
+const identity=p=>p&&typeof p==="object"&&!Array.isArray(p)&&same(Object.keys(p).sort(),["bytes","git_blob","sha256"])
+ &&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=2147483648&&hex(p.git_blob,40)&&hex(p.sha256,64);
+const expectedFiles={"archive_inspection.py":pins.adapter,"test_archive_inspection.py":pins.tests,"configuration.json":pins.configuration};
+const target={commit:"5518c0d50beba086a443b3970cd4ec26315ba402",tree:"8455ca0d7d8f756bdab262949eb78062acfc4b47"};
+const iface={schema:"p196.public-row-format.custody-renderer.interface.v1",
+ source_pins:pins,local_files:expectedFiles,target,
+ required_Root_INPUT_schema:"p196.public-row-format.custody.Root-INPUT.v1",
+ required_Root_status:"ROOT_AUTHORIZED_SINGLE_ORIGINAL_FORMAT_ARCHIVE_CUSTODY",
+ required_Root_top_level_fields:["schema","status","configuration","files","original","not_before","expires","activation","original_ZIP_requests","original_LOG_requests","automatic_retry","ref_updates","native_acceptance","formatting_authority"],
+ required_activation_fields:["ref","workflow_path","workflow_name","job","actor","actor_id","parent"],
+ installation_directory:".github/public-p196-row-format-custody",
+ workflow_path:".github/workflows/recover-public-p196-row-format-evidence.yml",
+ original_artifact:18390681241,original_ZIP_requests:1,original_LOG_requests:0,
+ automatic_retry:false,ref_updates:0,native_acceptance:false,
+ Root_single_acquisition_authorization:null,Root_closed_custody_acknowledgment:null,
+ Root_formatting_authority:null,production_DATA:null,
+ qualification:"Source-only renderer; a genuine separately pinned Root single-acquisition INPUT is required. It supplies no closed-custody acknowledgment, row-format grant, native or production acceptance."};
+if(mode==="interface")return JSON.stringify(iface,null,2)+"\n";
+need(mode==="render","Exact inert interface or Root-authorized render");
+need(rawByRole&&typeof rawByRole==="object"&&same(Object.keys(rawByRole).sort(),Object.keys(pins).sort()),"Exact four whole source roles");
+for(const role of Object.keys(pins))need(typeof rawByRole[role]==="string"&&same(H.pin(rawByRole[role]),pins[role]),"Whole pinned source role "+role);
+need(typeof genuineRootInputRaw==="string"&&identity(expectedGenuineRootInputPin)
+ &&same(H.pin(genuineRootInputRaw),expectedGenuineRootInputPin),"Exact separately supplied genuine Root INPUT");
+const cfg=JSON.parse(rawByRole.configuration),r=JSON.parse(genuineRootInputRaw);
+need(same(Object.keys(r).sort(),iface.required_Root_top_level_fields.slice().sort())
+ &&r.schema===iface.required_Root_INPUT_schema&&r.status===iface.required_Root_status
+ &&same(r.configuration,pins.configuration)&&same(r.files,expectedFiles)&&same(r.original,cfg.original)
+ &&r.original_ZIP_requests===1&&r.original_LOG_requests===0&&r.automatic_retry===false
+ &&r.ref_updates===0&&r.native_acceptance===false&&r.formatting_authority===null,
+ "Exact finite original archive authorization without formatting authority");
+const a=r.activation;
+need(a&&same(Object.keys(a).sort(),iface.required_activation_fields.slice().sort())
+ &&a.parent&&same(Object.keys(a.parent).sort(),["commit","tree"])&&hex(a.parent.commit,40)&&hex(a.parent.tree,40)
+ &&a.ref===cfg.branch&&a.workflow_path===cfg.workflow_path&&a.workflow_name===cfg.workflow&&a.job===cfg.job
+ &&typeof a.actor==="string"&&a.actor.length>0&&a.actor.length<=100&&!/[\x00-\x20\x7f]/.test(a.actor)
+ &&typeof a.actor_id==="string"&&/^[1-9][0-9]{0,19}$/.test(a.actor_id),"Exact current Root activation event");
+const stamp=x=>{need(typeof x==="string"&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/.test(x),"Canonical UTC lease");
+ const t=Date.parse(x);need(Number.isFinite(t)&&new Date(t).toISOString().replace(".000Z","Z")===x,"Exact timestamp");return t;};
+const begin=stamp(r.not_before),end=stamp(r.expires);
+need(end>begin&&end-begin<=28800000,"Finite Root interval; runtime must independently check current time");
+need(same(cfg.target,target)&&cfg.Root_INPUT===null&&cfg.Root_format_selection===null
+ &&cfg.production_DATA===null&&cfg.current_owner===null&&cfg.native_acceptance===false
+ &&cfg.ref_updates===0,"Unchanged inert profile");
+let workflow=rawByRole.workflow_template;
+need(workflow.split("__ROOT_INPUT_PIN_JSON__").length===3,"Exactly two Root pin substitutions");
+workflow=workflow.split("__ROOT_INPUT_PIN_JSON__").join(JSON.stringify(expectedGenuineRootInputPin));
+need(!workflow.includes("__ROOT_INPUT_PIN_JSON__"),"Complete workflow binding");
+const dir=iface.installation_directory;
+const files={
+ [dir+"/configuration.json"]:rawByRole.configuration,
+ [dir+"/archive_inspection.py"]:rawByRole.adapter,
+ [dir+"/test_archive_inspection.py"]:rawByRole.tests,
+ [dir+"/Root-INPUT.json"]:genuineRootInputRaw,
+ [iface.workflow_path]:workflow
+};
+const rows=Object.keys(files).sort().map(path=>({operation:"A",path,mode:"100644",before:null,after:H.pin(files[path])}));
+return JSON.stringify({schema:"p196.public-row-format.custody-rendered-source.v1",
+ status:"PREPARED_EXACT_ROOT_SINGLE_ARCHIVE_CUSTODY",parent:a.parent,source_pins:pins,
+ genuine_Root_INPUT:expectedGenuineRootInputPin,files,operations:rows,
+ original_acquisition_executed:false,original_artifact:cfg.original,
+ prior_cases:12,new_cases:20,actual_case_results:null,actual_archive_custody:null,
+ Root_closed_custody_acknowledgment:null,Root_formatting_authority:null,
+ production_DATA:null,native_acceptance:false,ref_updates:0},null,2)+"\n";
+};

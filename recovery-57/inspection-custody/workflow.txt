@@ -1,0 +1,140 @@
+name: Recover exact current row-format proposal evidence
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/public-p196-row-format-custody/**
+      - .github/workflows/recover-public-p196-row-format-evidence.yml
+permissions: {}
+concurrency:
+  group: p196-row-format-original-custody-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check out exact Root-selected custody sources
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+      - name: Authenticate all original and new controls without credentials
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast,hashlib,json,os,stat
+          from pathlib import Path
+          root=Path("ci-controls").resolve(strict=True)
+          here=root/".github/public-p196-row-format-custody"
+          expected={"archive_inspection.py":{"bytes":35785,"sha256":"a215c387e5daba59b6ddabd2196fd01560ef8494cea4f37eb582055d95fdd124","git_blob":"cc519564d1d6c965945765f056c1f4201a3db908"},"test_archive_inspection.py":{"bytes":17452,"sha256":"a6b3823ad322ef855e9901e8c688a63ca91fb6414697d754b083d6340c19aedc","git_blob":"06f4b416035d157d7506679316d854aa7317cb7a"},"configuration.json":{"bytes":35072,"sha256":"02d21e36ac3a4848ffeac4e4e9ae7406293a029d5f35d7660e638da4c5793d45","git_blob":"be8448778829292353f8a6665df18e1fc80923be"}}
+          expected["Root-INPUT.json"]=__ROOT_INPUT_PIN_JSON__
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          def read(path,wanted):
+              if path.is_symlink() or path.resolve(strict=True)!=path.absolute():
+                  raise ValueError("Exact regular source path")
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  before=os.fstat(fd)
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=wanted["bytes"] or before.st_size>100663296:
+                      raise ValueError("Exact bounded whole source")
+                  with os.fdopen(fd,"rb",closefd=False) as stream:raw=stream.read(before.st_size+1)
+                  after=os.fstat(fd)
+                  if (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns) or pin(raw)!=wanted:
+                      raise ValueError("Whole unchanged source identity")
+                  if path.suffix==".py":ast.parse(raw,filename=str(path))
+                  return raw
+              finally:os.close(fd)
+          for name,wanted in expected.items():read(here/name,wanted)
+          cfg=json.loads(read(here/"configuration.json",expected["configuration.json"]))
+          names=set();observed={}
+          for row in cfg["controls"]:
+              name=row["path"]
+              if name in names or name.startswith("/") or "\\" in name or any(x in ("",".","..") for x in name.split("/")):
+                  raise ValueError("Unique exact prior source domain")
+              names.add(name);observed[name]=pin(read(root/name,row["identity"]))
+          if len(observed)!=90:raise ValueError("All ninety literal controls")
+          owned=Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)/"p196-row-format-custody-job"
+          owned.mkdir(mode=0o700)
+          report={"status":"PASS_COMPLETE_PINNED_SOURCE_SYNTAX","new_files":expected,"literal_controls":observed,
+                  "original_endpoint_requests":0,"native_execution":False}
+          (owned/"source-preflight.json").write_text(json.dumps(report,sort_keys=True)+"\n")
+          print(json.dumps({"source_preflight":pin((owned/"source-preflight.json").read_bytes()),
+                            "literal_controls":len(observed),"new_files":len(expected),
+                            "original_endpoint_requests":0,"native_execution":False},sort_keys=True))
+          PY
+      - name: Run all twelve literal custody cases
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-full-domain-custody/test_publish_measurement.py --out "$RUNNER_TEMP/p196-row-format-custody-job/prior12.json"
+      - name: Run twenty exact archive and full-pair cases
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-row-format-custody/test_archive_inspection.py --out "$RUNNER_TEMP/p196-row-format-custody-job/cases.json"
+      - name: Retain the single Root-authorized original archive and verify every pair
+        timeout-minutes: 32
+        env:
+          P196_EVIDENCE_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-row-format-custody/archive_inspection.py \
+            --root-input ci-controls/.github/public-p196-row-format-custody/Root-INPUT.json \
+            --root-input-pin '__ROOT_INPUT_PIN_JSON__' \
+            --prior-cases "$RUNNER_TEMP/p196-row-format-custody-job/prior12.json" \
+            --cases "$RUNNER_TEMP/p196-row-format-custody-job/cases.json" \
+            --evidence "$RUNNER_TEMP/p196-row-format-original-custody"
+      - name: Print bounded complete custody identities
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          paths=["p196-row-format-custody-job/source-preflight.json","p196-row-format-custody-job/prior12.json",
+                 "p196-row-format-custody-job/cases.json","p196-row-format-original-custody/assessment.json",
+                 "p196-row-format-original-custody/custody.json","p196-row-format-original-custody/failure.json",
+                 "p196-row-format-original-custody/request-journal.json"]
+          result=[]
+          for name in paths:
+              path=root/name
+              if not path.is_file() or path.is_symlink():
+                  result.append({"file":name,"status":"NOT_CREATED"});continue
+              if path.stat().st_size>8388608:raise ValueError("Bounded custody receipt")
+              raw=path.read_bytes()
+              identity={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                        "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+              value=json.loads(raw)
+              result.append({"file":name,"identity":identity,"status":value.get("status"),
+                             "error_type":value.get("error_type"),"native_acceptance":False})
+          shown=json.dumps({"retained_reports":result,"Root_formatting_authority":None},sort_keys=True,separators=(",",":"))
+          if len(shown.encode("utf-8"))>32768:raise ValueError("Compact terminal custody identities")
+          print("P196_FORMAT_CUSTODY_LOCAL_IDENTITIES "+shown,flush=True)
+          PY
+      - name: Preserve all acquired original bytes and failure evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-row-format-original-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-row-format-custody-job
+            ${{ runner.temp }}/p196-row-format-original-custody
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
