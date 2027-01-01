@@ -1062,3 +1062,15 @@ def inspect(name, value, rows, *, root, validator_role=None):
                 "native_invocations": 0, "proof_promotion": False, "native_acceptance": False,
                 "current_official_replay_credit": 0, "runtime_authority_granted": False,
                 "current_origin_profile_admitted": False}
+
+
+# The complete fixed210 inspector above remains literal.
+_fixed210_inspect = inspect
+
+
+def inspect(name, value, rows, *, root, validator_role=None):
+    result = _fixed210_inspect(name, value, rows, root=root, validator_role=validator_role)
+    if result is not None:
+        return result
+    import audit_fixed132_manifests as extension
+    return extension.inspect(name, value, rows, root=root, validator_role=validator_role)
