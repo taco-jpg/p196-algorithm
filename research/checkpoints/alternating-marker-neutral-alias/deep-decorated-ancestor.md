@@ -1,0 +1,5 @@
+# Deeper actual decorated source
+
+`AlternatingMarkerDeepAncestor.lean` exact source blob `6ed840ecddb3d994ccacd5e932463bd510e07ac3` proves the actual seven-clock GFFGGGF family with independent repeated 32- and 6-column physical Walk loops, including genuine finite head, even/odd center, all original carry transitions, and one fixed mandatory first-stock copy. `final_shape` identifies row 7 as `[2,4,13,10] ++ 9^(42+32*u+6*v) ++ [5]`, even. `actual_safe` constructs a positive integer with exactly these folded histories and proves the eight subsequent original steps nonpalindromic. This is a finite safe family with unbounded source widths, not an all-time closed invariant or a bounded-root cover.
+
+Independent root verification: identical source compiled Lean 4.19.0 warnings-as-errors; official lean4checker module replay exited 0. Printed axioms only propext, Classical.choice, Quot.sound. Dependencies are original `MultiwallCutMacro` (68c422c70fd640346ec6eb57060d3cf16dd856ec) and `NeutralSwitchNumeric` (99ed879b5ea6a13608380753a88d0839555d5233), as documented in the existing verified source closures. 
