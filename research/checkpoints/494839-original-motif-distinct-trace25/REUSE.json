@@ -1,0 +1,190 @@
+{
+  "schema": "P196_DISTINCT_TRACE25_LITERAL_REUSE_V1",
+  "subject": {
+    "module": "P196.OriginalMotifDistinctTrace25",
+    "source": {
+      "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+      "bytes": 9439,
+      "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+    },
+    "driver": {
+      "git_blob": "728f77a6d3380fad81a0734b1868e89a191cc903",
+      "bytes": 1486,
+      "sha256": "9c6a5f52ba77a3c8fe6120b0718d12ec24c753601e2c03a1af901ac8721e15be"
+    }
+  },
+  "original_source_owner": "Independent row25 owner, Issue506 comment 8290517137",
+  "full_donor_source_utf8": "import P196.OriginalMotifCycleBudget\n\n/-!\nExact complete-port obstruction at the literal escape Word.\nA closed input motif must join two equal states in the full original\naccepting trace. Its only possible nonempty span is the third input\ncoefficient 9, whose output is 0. Thus every complete outgoing edge has\nzero target motif mass. No central-defect hypothesis is used.\n\nThe proof joins finite PairPath traces with both marked cut positions,\nthen calls the qualified accepting_state_eq_actual theorem. The only\nclosed comparisons are the six original transitions and the seven\nresulting complete ports. No external grid or arithmetic search is used.\npath_append/loop_power are literal private adapters from MotifCertificate;\nnat_sum_append is literal accepted reuse from PositiveMass.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifEscapeTrace\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 8000000\n\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\nprivate theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih\n\nprivate theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]\n\n/-- Prefix extension preserves every later trace state, including the\nmarked end of the first motif copy. -/\nprivate theorem path_prepend_trace {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ (zs : List Nat) (p : Nat → State), p 0 = t →\n      (∀ i, i < zs.length →\n        Transition (p i) (zs.getD i 0) (p (i + 1))) →\n      ∃ r : Nat → State,\n        r 0 = s ∧\n        (∀ j, r (xs.length + j) = p j) ∧\n        ∀ i, i < (xs ++ zs).length →\n          Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1)) := by\n  induction hp with\n  | nil s =>\n      intro zs p h0 htrace\n      refine ⟨p, h0, ?_, ?_⟩\n      · intro j\n        simp only [List.length_nil, Nat.zero_add]\n      · exact htrace\n  | @cons s t u q xs ys he ht ih =>\n      intro zs p h0 htrace\n      obtain ⟨r, hr0, hrshift, hrtrace⟩ := ih zs p h0 htrace\n      let r' : Nat → State\n        | 0 => s\n        | i + 1 => r i\n      refine ⟨r', rfl, ?_, ?_⟩\n      · intro j\n        change r' ((xs.length + 1) + j) = p j\n        rw [show (xs.length + 1) + j = (xs.length + j) + 1 by omega]\n        exact hrshift j\n      · intro i hi\n        cases i with\n        | zero =>\n            change Transition s q (r 0)\n            rw [hr0]\n            exact he\n        | succ i =>\n            change Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1))\n            apply hrtrace i\n            simp only [List.cons_append, List.length_cons] at hi\n            omega\n\nprivate def escapePairs : List Nat := [17,9,9,10,9,8]\n\nprivate def escapeWord : Word := ⟨escapePairs, none⟩\n\nprivate def escapeTrace : Nat → State\n  | 0 => ⟨1,0,1,1,false⟩\n  | 1 => ⟨1,1,1,8,true⟩\n  | 2 => ⟨1,1,1,0,true⟩\n  | 3 => ⟨1,1,1,0,true⟩\n  | 4 => ⟨1,1,0,0,true⟩\n  | 5 => ⟨1,1,0,9,true⟩\n  | _ => ⟨1,0,0,8,true⟩\n\nprivate theorem escape_columns :\n    ∀ i : Fin 6, columns escapeWord i.val = escapePairs.getD i.val 0 := by\n  decide\n\nprivate theorem escape_trace_accepts :\n    Accepts (width escapeWord) (columns escapeWord) escapeTrace := by\n  refine ⟨⟨1, by decide, rfl⟩, ?_, ?_⟩\n  · have h : ∀ i : Fin 6,\n        Transition (escapeTrace i.val) (columns escapeWord i.val)\n          (escapeTrace (i.val + 1)) := by\n      decide\n    intro i hi\n    exact h ⟨i, hi⟩\n  · decide\n\nprivate theorem escape_trace_collision :\n    ∀ l r : Fin 7, l.val < r.val →\n      escapeTrace l.val = escapeTrace r.val →\n      l.val = 2 ∧ r.val = 3 := by\n  decide\n\nprivate theorem singleton_loop_output {s : State} {q : Nat} {ys : List Nat}\n    (h : PairPath s [q] ys s) :\n    ys = [emit s q s.high] := by\n  cases h with\n  | cons he ht =>\n      cases ht\n      rfl\n\n/-- Every nonempty input loop representing the escape Word has the exact\nleft cap [17,9], input motif [9], full port (1,1,1,0,true), and output [0].\nThe supplied original edge retains both layouts, the full suffix, and\nthe true terminal center throughout this classification. -/\ntheorem escape_edge_loop_data\n    (a b : Frame) (k : Nat)\n    (hNonempty : a.motif ≠ [])\n    (hWord : a.word k = (⟨[17,9,9,10,9,8], none⟩ : Word))\n    (e : MotifEdge a b) :\n    a.left = [17,9] ∧ a.motif = [9] ∧\n      e.port = (⟨1,1,1,0,true⟩ : State) ∧ e.outMotif = [0] := by\n  have hpairs :\n      (a.left ++ motifPower a.motif (k + 1)) ++ a.right = escapePairs :=\n    congrArg Word.pairs hWord\n  have hcenter : a.center = none := congrArg Word.center hWord\n  have hwords :\n      a.left ++ (a.motif ++ (motifPower a.motif k ++ a.right)) = escapePairs := by\n    simpa only [motifPower, List.append_assoc] using hpairs\n  have htail := path_append (loop_power e.loop k) e.suffix\n  obtain ⟨pt, ht0, htEnd, htTrace, _⟩ := htail.realization\n  obtain ⟨pl, hl0, hlShift, hlTrace⟩ :=\n    path_prepend_trace e.loop (motifPower a.motif k ++ a.right)\n      pt ht0 htTrace\n  obtain ⟨p, h0, hShift, hTrace⟩ :=\n    path_prepend_trace e.prefixPath\n      (a.motif ++ (motifPower a.motif k ++ a.right)) pl hl0 hlTrace\n  have hPortLeft : p a.left.length = e.port := by\n    simpa only [Nat.add_zero, hl0] using hShift 0\n  have hPortRight : p (a.left.length + a.motif.length) = e.port := by\n    calc\n      p (a.left.length + a.motif.length) = pl a.motif.length :=\n        hShift a.motif.length\n      _ = pt 0 := by simpa only [Nat.add_zero] using hlShift 0\n      _ = e.port := ht0\n  have hend :\n      p (a.left.length +\n        (a.motif.length + (motifPower a.motif k ++ a.right).length)) = e.finish :=\n    (hShift _).trans ((hlShift _).trans htEnd)\n  have hlen :\n      a.left.length +\n        (a.motif.length + (motifPower a.motif k ++ a.right).length) = 6 := by\n    simpa only [List.length_append] using congrArg List.length hwords\n  rw [hlen] at hend\n  rw [hwords] at hTrace\n  have hp : Accepts (width escapeWord) (columns escapeWord) p := by\n    refine ⟨⟨e.overflow, e.start_valid, h0⟩, ?_, ?_⟩\n    · intro j hj\n      rw [escape_columns ⟨j, hj⟩]\n      exact hTrace j hj\n    · change Terminal (p 6) none\n      rw [hend, ← hcenter]\n      exact e.terminal\n  have hr : Ready escapeWord := by\n    have hs := (motif_edge_sound e k).1\n    rw [hWord] at hs\n    exact hs\n  have ha := ready_admissible hr\n  have hagree : ∀ j, j ≤ 6 → p j = escapeTrace j := by\n    intro j hj\n    exact (accepting_state_eq_actual _ _ p ha hp j hj).trans\n      (accepting_state_eq_actual _ _ escapeTrace ha escape_trace_accepts j hj).symm\n  have hmpos : 0 < a.motif.length := List.length_pos_iff.mpr hNonempty\n  have hportEq :\n      escapeTrace a.left.length =\n        escapeTrace (a.left.length + a.motif.length) := by\n    rw [← hagree a.left.length (by omega),\n      ← hagree (a.left.length + a.motif.length) (by omega),\n      hPortLeft, hPortRight]\n  obtain ⟨hl2, hlm3⟩ :=\n    escape_trace_collision\n      ⟨a.left.length, by omega⟩\n      ⟨a.left.length + a.motif.length, by omega⟩ (by omega) hportEq\n  have hm1 : a.motif.length = 1 := by omega\n  have hleft : a.left = [17,9] := by\n    have htake : escapePairs.take a.left.length = a.left := by\n      rw [← hpairs, List.append_assoc, List.take_left]\n    rw [hl2] at htake\n    exact htake.symm\n  have hmotif : a.motif = [9] := by\n    have htake :\n        (escapePairs.drop a.left.length).take a.motif.length = a.motif := by\n      rw [← hpairs, List.append_assoc, List.drop_left]\n      change ((a.motif ++ motifPower a.motif k) ++ a.right).take a.motif.length =\n        a.motif\n      rw [List.append_assoc, List.take_left]\n    rw [hl2, hm1] at htake\n    exact htake.symm\n  have hport : e.port = (⟨1,1,1,0,true⟩ : State) := by\n    have hp2 : p 2 = e.port := by simpa only [hl2] using hPortLeft\n    exact hp2.symm.trans (hagree 2 (by decide))\n  have hloop :\n      PairPath (⟨1,1,1,0,true⟩ : State) [9] e.outMotif\n        (⟨1,1,1,0,true⟩ : State) := by\n    simpa only [hmotif, hport] using e.loop\n  have hemit : emit (⟨1,1,1,0,true⟩ : State) 9 1 = 0 := by decide\n  have hout : e.outMotif = [emit (⟨1,1,1,0,true⟩ : State) 9 1] :=\n    singleton_loop_output hloop\n  rw [hemit] at hout\n  exact ⟨hleft, hmotif, hport, hout⟩\n\n/-- Any complete original edge representing this escape Word with a\nnonempty input motif has zero target motif mass. No central-defect or\nreturn assumption is needed. This is compatible with one outgoing edge,\nbut conflicts with qualified positive motif mass for a finite carrier\nattached to the literal 196 orbit. -/\ntheorem escape_edge_target_motif_zero\n    (a b : Frame) (k : Nat)\n    (hNonempty : a.motif ≠ [])\n    (hWord : a.word k = (⟨[17,9,9,10,9,8], none⟩ : Word))\n    (e : MotifEdge a b) :\n    b.motif.sum = 0 := by\n  obtain ⟨_, _, _, hout⟩ := escape_edge_loop_data a b k hNonempty hWord e\n  have hs := congrArg List.sum e.bridge_layout\n  rw [nat_sum_append, nat_sum_append, hout] at hs\n  simp only [List.sum_cons, List.sum_nil, Nat.zero_add, Nat.add_zero] at hs\n  omega\n\n#print axioms P196.OriginalMotifEscapeTrace.escape_edge_loop_data\n#print axioms P196.OriginalMotifEscapeTrace.escape_edge_target_motif_zero\n\nend P196.OriginalMotifEscapeTrace\n",
+  "donor_source": {
+    "git_blob": "632b057b73ea69c1a96ca35df6de3664f65d1dd3",
+    "bytes": 10051,
+    "sha256": "bc8822b21d2f7786cd67c7157dc1f7bba9d6a42daf519da3500a1c5e043f134e"
+  },
+  "donor_status": "Historical unadmitted EscapeTrace632b source; no import or object credit is claimed.",
+  "copied_private_adapters": [
+    {
+      "name": "path_append",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_utf16": 1009,
+      "source_end_utf16": 1359,
+      "donor_source": {
+        "git_blob": "632b057b73ea69c1a96ca35df6de3664f65d1dd3",
+        "bytes": 10051,
+        "sha256": "bc8822b21d2f7786cd67c7157dc1f7bba9d6a42daf519da3500a1c5e043f134e"
+      },
+      "donor_start_utf16": 1151,
+      "donor_end_utf16": 1501,
+      "full_declaration": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)",
+      "declaration_identity": {
+        "git_blob": "a263b02c4217b4cccc949031340907322bddd23b",
+        "bytes": 354,
+        "sha256": "04cdd94d984c18572b7d4bf2033e3f956d08ede0739c0da162a4d202d6278a0c"
+      },
+      "literal": true
+    },
+    {
+      "name": "loop_power",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_utf16": 1361,
+      "source_end_utf16": 1604,
+      "donor_source": {
+        "git_blob": "632b057b73ea69c1a96ca35df6de3664f65d1dd3",
+        "bytes": 10051,
+        "sha256": "bc8822b21d2f7786cd67c7157dc1f7bba9d6a42daf519da3500a1c5e043f134e"
+      },
+      "donor_start_utf16": 1503,
+      "donor_end_utf16": 1746,
+      "full_declaration": "private theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih",
+      "declaration_identity": {
+        "git_blob": "053a20020388dd58ad1df8e013f54d691b6cc79c",
+        "bytes": 243,
+        "sha256": "099dcaa745aaa4fb44e93c9520b1ed570e1b02c3a1f972ed101bd08bfe7bc2b0"
+      },
+      "literal": true
+    },
+    {
+      "name": "nat_sum_append",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_utf16": 1606,
+      "source_end_utf16": 1871,
+      "donor_source": {
+        "git_blob": "632b057b73ea69c1a96ca35df6de3664f65d1dd3",
+        "bytes": 10051,
+        "sha256": "bc8822b21d2f7786cd67c7157dc1f7bba9d6a42daf519da3500a1c5e043f134e"
+      },
+      "donor_start_utf16": 1748,
+      "donor_end_utf16": 2013,
+      "full_declaration": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]",
+      "declaration_identity": {
+        "git_blob": "72f8ece4994e01e4500f995bee07c5a25511372d",
+        "bytes": 265,
+        "sha256": "244063b93d6e3d85099903c3caabfee60d7ada0f7541eb9a7c2c03e321b8bf2e"
+      },
+      "literal": true
+    },
+    {
+      "name": "path_prepend_trace",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_utf16": 1982,
+      "source_end_utf16": 3296,
+      "donor_source": {
+        "git_blob": "632b057b73ea69c1a96ca35df6de3664f65d1dd3",
+        "bytes": 10051,
+        "sha256": "bc8822b21d2f7786cd67c7157dc1f7bba9d6a42daf519da3500a1c5e043f134e"
+      },
+      "donor_start_utf16": 2124,
+      "donor_end_utf16": 3438,
+      "full_declaration": "private theorem path_prepend_trace {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ (zs : List Nat) (p : Nat → State), p 0 = t →\n      (∀ i, i < zs.length →\n        Transition (p i) (zs.getD i 0) (p (i + 1))) →\n      ∃ r : Nat → State,\n        r 0 = s ∧\n        (∀ j, r (xs.length + j) = p j) ∧\n        ∀ i, i < (xs ++ zs).length →\n          Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1)) := by\n  induction hp with\n  | nil s =>\n      intro zs p h0 htrace\n      refine ⟨p, h0, ?_, ?_⟩\n      · intro j\n        simp only [List.length_nil, Nat.zero_add]\n      · exact htrace\n  | @cons s t u q xs ys he ht ih =>\n      intro zs p h0 htrace\n      obtain ⟨r, hr0, hrshift, hrtrace⟩ := ih zs p h0 htrace\n      let r' : Nat → State\n        | 0 => s\n        | i + 1 => r i\n      refine ⟨r', rfl, ?_, ?_⟩\n      · intro j\n        change r' ((xs.length + 1) + j) = p j\n        rw [show (xs.length + 1) + j = (xs.length + j) + 1 by omega]\n        exact hrshift j\n      · intro i hi\n        cases i with\n        | zero =>\n            change Transition s q (r 0)\n            rw [hr0]\n            exact he\n        | succ i =>\n            change Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1))\n            apply hrtrace i\n            simp only [List.cons_append, List.length_cons] at hi\n            omega",
+      "declaration_identity": {
+        "git_blob": "bffa954e41bf42913474c6c0a05cee96728812fe",
+        "bytes": 1358,
+        "sha256": "7364f053b31cfd82a4816a6eddde140306e561c9ee502f7dae5fedbf1db1b14c"
+      },
+      "literal": true
+    }
+  ],
+  "admitted_public_contracts": [
+    {
+      "qualified_name": "Agent107.FoldedTransducer.accepting_state_eq_actual",
+      "source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "header_identity": {
+        "git_blob": "f705a03c9f6fc75012ec64db376b03596901a698",
+        "bytes": 182,
+        "sha256": "41dda1f6abf0f5a475fe0e775165ae54c36c05f47f4363955d9e34984022cd92"
+      }
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_admissible",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "992e8d39de00f25ebcca636d70afed88729dea98",
+        "bytes": 88,
+        "sha256": "982684f243cb60e157f9fdb5527d093dce2bccf3767a52bfd872a7088b115414"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalForwardImage.PairPath.realization",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "header_identity": {
+        "git_blob": "e2b9c270564e52ac7ecb7dfa9a3bfa81f9d93ff5",
+        "bytes": 351,
+        "sha256": "e70c2f0dea99e9df94a10e8fce38cab178fe738675d3a4ed07b27bd0ace0962d"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "header_identity": {
+        "git_blob": "458255349b1b9b32d8953f9e4bdd3a036c708424",
+        "bytes": 138,
+        "sha256": "8fc459574deddf31efc2741ee2ee3acaea774d9daf1a73867209b5c1924a7115"
+      }
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "header_identity": {
+        "git_blob": "a45eb66f222e0fa966b8be81004751a1db991f63",
+        "bytes": 97,
+        "sha256": "c98de08769488c22f1a1c932f9dd5c62e0eab8c688c3028fe7284df6678be5c9"
+      }
+    }
+  ],
+  "scope": "Four existing helper bodies are literal copies supplied by the independent owner. No carry, trace uniqueness, finite-closure, or original arithmetic theorem is reproved by this qualification packet."
+}

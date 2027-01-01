@@ -1,0 +1,58 @@
+name: P196 Root494839 finite196 native23
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/494839-finite196-native23/ACTIVATE.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-root494839-finite196-native23-once
+  cancel-in-progress: false
+jobs:
+  preserve-original-bytes:
+    if: github.run_attempt == 1 && github.run_number == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Read exact pinned finite196 controller
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, urllib.request
+          pin={"git_blob":"b7b4629b78ef735da70a36f590e3c94413de24b8","bytes":169490,"sha256":"dfbf001b8817e244c3369e1035003412ecc7befdda6c439c8568657975babd78"}
+          assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_EVENT_NAME"]=="push"
+          assert os.environ["GITHUB_REF"]=="refs/heads/main"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert os.environ["GITHUB_RUN_NUMBER"]=="1"
+          req=urllib.request.Request(
+              "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+pin["git_blob"],
+              headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                       "Accept":"application/vnd.github+json",
+                       "User-Agent":"p196-finite196-native23-bootstrap"})
+          with urllib.request.urlopen(req, timeout=60) as response:
+              data=response.read(1048577)
+          assert len(data)<=1048576
+          doc=json.loads(data)
+          assert doc["sha"]==pin["git_blob"] and doc["encoding"]=="base64"
+          raw=base64.b64decode("".join(doc["content"].split()), validate=True)
+          actual={"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                  "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          assert actual==pin
+          (pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-finite196-native23-controller.py").write_bytes(raw)
+          PY
+      - name: Copy162 exact existing objects and verify frozen fresh Lean sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 "$RUNNER_TEMP/p196-finite196-native23-controller.py"
+      - name: Preserve current native evidence and partial outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-root494839-finite196-native23-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-finite196-native23-${{ github.run_id }}/
+          if-no-files-found: warn
+          retention-days: 30
