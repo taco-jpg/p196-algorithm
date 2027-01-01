@@ -1,0 +1,82 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_SQUARE_CYCLE_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifSquareCycle",
+  "subject": {
+    "source": {
+      "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+      "bytes": 10045,
+      "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+    },
+    "driver": {
+      "git_blob": "d0234fc63781f76b66da47afa173cf8f78318e04",
+      "bytes": 2935,
+      "sha256": "9496e5cfc48cb6f00709da7cc3c053c6ba65c07caeec5b6f6576e8a4cc212e66"
+    }
+  },
+  "source_utf8": "import P196.OriginalMotifCycleBudget\nimport P196.OriginalMotifSquareSafety\n\n/-!\nCanonical square reduction of a finite returned original motif path.\nOnly the initial motif is supplied as a nonempty square. The existing\nrigid-cycle theorem removes bridges; the external square-loop theorem\npropagates the square and supplies each exact half edge. Canonical halves\nmake repeated frames, including the final wrap, agree literally.\nThe original complete caps and true center are unchanged. Safety is\ntransported only by OriginalMotifSquareSafety, without a monitor proof.\nSOURCE_ONLY_UNCOMPILED. No certificate occurrence is asserted.\n-/\nnamespace P196.OriginalMotifSquareCycle\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifSquare\nopen P196.OriginalMotifSquareSafety\nopen P196.OriginalMotifBaseSafety\nopen P196.OriginalArithmeticGuard.CurrentBadComplement (noBadDFA)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\n/-- A literal, uniquely determined half, independent of any chosen path. -/\ndef canonicalHalf (A : List Nat) : List Nat :=\n  A.take (A.length / 2)\n\ntheorem canonicalHalf_square (A B : List Nat) (h : A = B ++ B) :\n    canonicalHalf A = B := by\n  subst A\n  unfold canonicalHalf\n  have hlen : (B ++ B).length / 2 = B.length := by\n    simp only [List.length_append]\n    omega\n  rw [hlen]\n  exact List.take_left\n\nprivate theorem nonempty_length_pos {A : List Nat} (h : A ≠ []) :\n    0 < A.length := by\n  have hz : A.length ≠ 0 := by\n    intro he\n    exact h (List.length_eq_zero_iff.mp he)\n  omega\n\n/-- Every reached frame has the canonical nonempty square. No compatible\nhalf is assumed at any later frame or at the return endpoint. -/\ntheorem returning_cycle_canonical_square\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif =\n        canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n      canonicalHalf (f j).motif ≠ [] := by\n  revert hj\n  induction j with\n  | zero =>\n    intro hj\n    have hh := canonicalHalf_square (f 0).motif B hB\n    rw [hh]\n    exact ⟨hB, hne⟩\n  | succ j ih =>\n    intro hj\n    have hlt : j < t := by omega\n    have hs := ih (by omega)\n    have hr := returning_cycle_rigid_left t f e hreturn j hlt\n    obtain ⟨X, hX, hloop⟩ :=\n      motif_edge_square_output (e j hlt)\n        (canonicalHalf (f j).motif) hs.2 hs.1 hr.2.1\n    have hlen := edge_motif_length (e j hlt)\n    have hsource := congrArg List.length hs.1\n    have htarget := congrArg List.length hX\n    simp only [List.length_append] at hsource htarget\n    have hpositive := nonempty_length_pos hs.2\n    have hXne : X ≠ [] := by\n      intro hx\n      have hz : X.length = 0 := congrArg List.length hx\n      omega\n    have hh := canonicalHalf_square (f (j+1)).motif X hX\n    change (f (j+1)).motif =\n        canonicalHalf (f (j+1)).motif ++\n          canonicalHalf (f (j+1)).motif ∧\n      canonicalHalf (f (j+1)).motif ≠ []\n    rw [hh]\n    exact ⟨hX, hXne⟩\n\n/-- The exact original caps, center, input/output ports and finish are\nretained while the exponent gain doubles. The target half is canonical,\nrather than a separately supplied existential choice. -/\ntheorem returning_cycle_canonical_half_edge\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t) :\n    ∃ d : MotifEdge\n        (halfFrame (f j) (canonicalHalf (f j).motif))\n        (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n      d.added = 2 * (e j hj).added ∧\n      d.port = (e j hj).port ∧ d.finish = (e j hj).finish := by\n  have hs := returning_cycle_canonical_square t f e hreturn B hne hB\n    j (by omega)\n  have ht := returning_cycle_canonical_square t f e hreturn B hne hB\n    (j+1) (by omega)\n  have hr := returning_cycle_rigid_left t f e hreturn j hj\n  have htarget : (f (j+1)).motif ≠ [] := by\n    intro hz\n    have hlen := congrArg List.length ht.1\n    have hzlen : (f (j+1)).motif.length = 0 := congrArg List.length hz\n    simp only [List.length_append] at hlen\n    have hp := nonempty_length_pos ht.2\n    omega\n  obtain ⟨X, hX, d, hadd, hport, hfinish⟩ :=\n    square_edge_halves (e j hj) (canonicalHalf (f j).motif)\n      hs.2 hs.1 hr.2.1 (hr.2.2.1 htarget)\n  have hh := canonicalHalf_square (f (j+1)).motif X hX\n  subst X\n  exact ⟨d, hadd, hport, hfinish⟩\n\nprivate def castEdgeTarget {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) : MotifEdge a c :=\n  h ▸ d\n\nprivate theorem castEdgeTarget_added {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).added = d.added := by\n  cases h\n  rfl\n\nprivate theorem castEdgeTarget_port {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).port = d.port := by\n  cases h\n  rfl\n\nprivate theorem castEdgeTarget_finish {a b c : Frame} (h : b = c)\n    (d : MotifEdge a b) :\n    (castEdgeTarget h d).finish = d.finish := by\n  cases h\n  rfl\n\n/-- A single initial square determines a globally consistent reduced\ncertificate on the finite returned path. Safety is required only for the\nORIGINAL finite base words. Full-word equality preserves every original\nentry word, not merely its width, mass, prefix or center. -/\ntheorem returning_cycle_half_certificate\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)) :\n    ∃ C : BaseSafeMotifCertificate t,\n      (∀ j : Fin t, C.frame j =\n        halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n      (∀ j : Fin t, (C.next j).val =\n        if j.val + 1 < t then j.val + 1 else 0) ∧\n      (∀ j : Fin t,\n        (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n        (C.edge j).port = (e j.val j.isLt).port ∧\n        (C.edge j).finish = (e j.val j.isLt).finish) ∧\n      (∀ (j : Fin t) (k : Nat),\n        (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n      (∀ j : Fin t,\n        0 < (C.frame j).motif.length ∧\n        2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n        (C.frame j).motif.length < (f j.val).motif.length) := by\n  classical\n  let g : Nat → Frame := fun j =>\n    halfFrame (f j) (canonicalHalf (f j).motif)\n  let next : Fin t → Fin t := fun j =>\n    if h : j.val + 1 < t then ⟨j.val + 1, h⟩ else ⟨0, ht⟩\n  have hgreturn : g t = g 0 :=\n    congrArg (fun a : Frame => halfFrame a (canonicalHalf a.motif)) hreturn\n  have hnext : ∀ j : Fin t, g (j.val+1) = g (next j).val := by\n    intro j\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h]\n    · have hlast : j.val + 1 = t := by omega\n      simp only [next, dif_neg h]\n      rw [hlast]\n      exact hgreturn\n  have he : ∀ j : Fin t,\n      ∃ d : MotifEdge (g j.val) (g (j.val+1)),\n        d.added = 2 * (e j.val j.isLt).added ∧\n        d.port = (e j.val j.isLt).port ∧\n        d.finish = (e j.val j.isLt).finish := by\n    intro j\n    exact returning_cycle_canonical_half_edge\n      t f e hreturn B hne hB j.val j.isLt\n  let rawEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (j.val+1)) :=\n    fun j => Classical.choose (he j)\n  have hraw : ∀ j : Fin t,\n      (rawEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (rawEdge j).port = (e j.val j.isLt).port ∧\n      (rawEdge j).finish = (e j.val j.isLt).finish :=\n    fun j => Classical.choose_spec (he j)\n  let closedEdge : ∀ j : Fin t, MotifEdge (g j.val) (g (next j).val) :=\n    fun j => castEdgeTarget (hnext j) (rawEdge j)\n  have hclosed : ∀ j : Fin t,\n      (closedEdge j).added = 2 * (e j.val j.isLt).added ∧\n      (closedEdge j).port = (e j.val j.isLt).port ∧\n      (closedEdge j).finish = (e j.val j.isLt).finish := by\n    intro j\n    change (castEdgeTarget (hnext j) (rawEdge j)).added =\n        2 * (e j.val j.isLt).added ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).port = (e j.val j.isLt).port ∧\n      (castEdgeTarget (hnext j) (rawEdge j)).finish = (e j.val j.isLt).finish\n    rw [castEdgeTarget_added, castEdgeTarget_port, castEdgeTarget_finish]\n    exact hraw j\n  let C : BaseSafeMotifCertificate t :=\n    { frame := fun j => g j.val\n      next := next\n      edge := closedEdge\n      safe_base := by\n        intro j\n        have hs := returning_cycle_canonical_square\n          t f e hreturn B hne hB j.val (by omega)\n        exact (half_frame_accepts_iff (f j.val)\n          (canonicalHalf (f j.val).motif) hs.1 0).mpr\n            (hsafe j.val j.isLt) }\n  refine ⟨C, ?_, ?_, ?_, ?_, ?_⟩\n  · intro j\n    rfl\n  · intro j\n    change (next j).val =\n      if j.val + 1 < t then j.val + 1 else 0\n    by_cases h : j.val + 1 < t\n    · simp only [next, dif_pos h, if_pos h]\n    · simp only [next, dif_neg h, if_neg h]\n  · intro j\n    exact hclosed j\n  · intro j k\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    exact square_word_reparam (f j.val)\n      (canonicalHalf (f j.val).motif) k hs.1\n  · intro j\n    have hs := returning_cycle_canonical_square\n      t f e hreturn B hne hB j.val (by omega)\n    have hp := nonempty_length_pos hs.2\n    have hlen := congrArg List.length hs.1\n    simp only [List.length_append] at hlen\n    change 0 < (canonicalHalf (f j.val).motif).length ∧\n      2 * (canonicalHalf (f j.val).motif).length =\n        (f j.val).motif.length ∧\n      (canonicalHalf (f j.val).motif).length < (f j.val).motif.length\n    omega\n\n#print axioms P196.OriginalMotifSquareCycle.canonicalHalf_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_half_certificate\n\nend P196.OriginalMotifSquareCycle\n",
+  "driver_utf8": "import P196.OriginalMotifSquareCycle\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifSquare\nopen P196.OriginalMotifBaseSafety\nopen P196.OriginalMotifSquareCycle\nopen P196.OriginalArithmeticGuard.CurrentBadComplement (noBadDFA)\n\nset_option autoImplicit false\nset_option Elab.async false\n\n-- Complete imported definition equation and all public theorem types.\nexample : ∀ (A : List Nat),\n    P196.OriginalMotifSquareCycle.canonicalHalf A = A.take (A.length / 2) := by\n  intro A\n  rfl\n\nexample : ∀ (A B : List Nat) (h : A = B ++ B),\n  canonicalHalf A = B :=\n  P196.OriginalMotifSquareCycle.canonicalHalf_square\n\nexample : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j ≤ t),\n  (f j).motif =\n          canonicalHalf (f j).motif ++ canonicalHalf (f j).motif ∧\n        canonicalHalf (f j).motif ≠ [] :=\n  P196.OriginalMotifSquareCycle.returning_cycle_canonical_square\n\nexample : ∀ (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (j : Nat) (hj : j < t),\n  ∃ d : MotifEdge\n          (halfFrame (f j) (canonicalHalf (f j).motif))\n          (halfFrame (f (j+1)) (canonicalHalf (f (j+1)).motif)),\n        d.added = 2 * (e j hj).added ∧\n        d.port = (e j hj).port ∧ d.finish = (e j hj).finish :=\n  P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge\n\nexample : ∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ [])\n    (hB : (f 0).motif = B ++ B)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0)),\n  ∃ C : BaseSafeMotifCertificate t,\n        (∀ j : Fin t, C.frame j =\n          halfFrame (f j.val) (canonicalHalf (f j.val).motif)) ∧\n        (∀ j : Fin t, (C.next j).val =\n          if j.val + 1 < t then j.val + 1 else 0) ∧\n        (∀ j : Fin t,\n          (C.edge j).added = 2 * (e j.val j.isLt).added ∧\n          (C.edge j).port = (e j.val j.isLt).port ∧\n          (C.edge j).finish = (e j.val j.isLt).finish) ∧\n        (∀ (j : Fin t) (k : Nat),\n          (C.frame j).word (2*k+1) = (f j.val).word k) ∧\n        (∀ j : Fin t,\n          0 < (C.frame j).motif.length ∧\n          2 * (C.frame j).motif.length = (f j.val).motif.length ∧\n          (C.frame j).motif.length < (f j.val).motif.length) :=\n  P196.OriginalMotifSquareCycle.returning_cycle_half_certificate\n\n#print axioms P196.OriginalMotifSquareCycle.canonicalHalf_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_square\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_canonical_half_edge\n#print axioms P196.OriginalMotifSquareCycle.returning_cycle_half_certificate\n",
+  "counts": {
+    "declarations": 10,
+    "public_definition_equations": 1,
+    "public_theorems": 4,
+    "complete_imported_types": 5,
+    "source_audits": 4,
+    "driver_audits": 4
+  },
+  "mathematical_scope": "One initial nonempty square plus an exact finite original returned Frame path derives every canonical half, every exact half edge and its wrap, and a BaseSafeMotifCertificate from original base safety. Both caps and true center remain exact. Full words reparameterize by 2*k+1; every half motif has positive strictly smaller length. No certificate occurrence or actual196 entry is supplied.",
+  "external_credit": {
+    "author": "sodium-qed",
+    "source": {
+      "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+      "bytes": 10393,
+      "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+    },
+    "driver": {
+      "git_blob": "a15253d96e58434d0fa7a69c9e96428dc59cb016",
+      "bytes": 1600,
+      "sha256": "25e574b0bcdadc9b49c267d4644676c6b11e1d32bc71145767c6dee9a814ecc2"
+    },
+    "README": {
+      "git_blob": "870660233c9893e8682a6e5dcfaac3ef5b20e069",
+      "bytes": 2587,
+      "sha256": "332375484a4bbca3af648eebfe3871bef176824aab607a51d5d2b6abd04c2ab8"
+    },
+    "status": "SOURCE_ONLY_UNCOMPILED",
+    "reused_theorems": [
+      "motif_edge_square_output",
+      "square_edge_halves",
+      "square_word_reparam"
+    ],
+    "local_square_or_carry_reproof": false
+  },
+  "Root_safety_adapter": {
+    "git_blob": "ae93e15ca8e3a924083d3f782eab13b2cbb52a8f",
+    "bytes": 1991,
+    "sha256": "bb74263a0bffcb2f7ec0657363e1eff2f0a26270e82f74a380a57300f07065de"
+  },
+  "base_safety": {
+    "source": {
+      "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+      "bytes": 8922,
+      "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+    },
+    "status": "SOURCE_PASS_IMPORTED_TYPE_QUALIFICATION_HELD_AT_AUTHORING"
+  },
+  "admitted_cycle_budget": {
+    "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+    "bytes": 6155,
+    "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+  },
+  "issue": {
+    "id": 8284178163,
+    "url": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8284178163"
+  },
+  "execution": {
+    "Lean": false,
+    "native": false,
+    "refs": false,
+    "original_endpoints": false,
+    "finite_grid": false
+  }
+}

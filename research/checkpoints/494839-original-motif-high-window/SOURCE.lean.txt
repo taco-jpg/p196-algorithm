@@ -1,0 +1,134 @@
+import P196.OriginalMotifPositiveMass
+import P196.OriginalMotifCarryBudget
+
+/-!
+A bounded high-coefficient window in a finite original MotifDynamics family.
+The local threshold is 9, exactly as in the admitted maxCharge contract.
+A low-only step doubles positive motif mass. The accepted finite injection
+bound excludes p+1 strictly increasing phase masses in a family of p phases.
+The actual196 endpoint retains its exact numeric entry and every time offset.
+No control-phase return, safety premise, or certificate witness is assumed.
+SOURCE_ONLY_UNCOMPILED; outside fixed Native11.
+-/
+namespace P196.OriginalMotifHighWindow
+
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle
+open P196.OriginalMotifStateCount P196.OriginalMotifCarryBudget
+open P196.OriginalMotifPositiveMass (actual196_attached_motif_mass_pos)
+open P196.OriginalArithmeticGuard (V)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem maxCharge_zero_of_low (xs : List Nat)
+    (hlow : ∀ q : Nat, q ∈ xs → q < 9) :
+    maxCharge xs = 0 := by
+  induction xs with
+  | nil => rfl
+  | cons q qs ih =>
+    have hq : q < 9 := hlow q (by simp)
+    have hrest : ∀ r : Nat, r ∈ qs → r < 9 := by
+      intro r hr
+      exact hlow r (by simp [hr])
+    have ht := ih hrest
+    have hn : ¬ 9 ≤ q := by omega
+    simp only [maxCharge, if_neg hn, ht, Nat.zero_add]
+
+/-- Positive motif mass forces a coefficient at least 9 within the next
+p states. The original complete edge structure is retained. -/
+theorem positive_motif_high_window {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k : Nat) (hpos : 0 < (C.frame i).motif.sum) :
+    ∃ d : Nat, d < p ∧
+      ∃ q : Nat, q ∈ (C.frame (certificateState C i k d).1).motif ∧
+        9 ≤ q := by
+  apply Classical.byContradiction
+  intro hnone
+  have hlow : ∀ d : Nat, d < p →
+      ∀ q : Nat, q ∈ (C.frame (certificateState C i k d).1).motif → q < 9 := by
+    intro d hd q hq
+    apply Classical.byContradiction
+    intro hn
+    have hge : 9 ≤ q := by omega
+    exact hnone ⟨d, hd, q, hq, hge⟩
+  let M : Nat → Nat := fun d =>
+    (C.frame (certificateState C i k d).1).motif.sum
+  have hdouble : ∀ d : Nat, d < p → M (d + 1) = 2 * M d := by
+    intro d hd
+    obtain ⟨charge, hm, hmin, hmax⟩ :=
+      motif_edge_charge (C.edge (certificateState C i k d).1)
+    have hz := maxCharge_zero_of_low _ (hlow d hd)
+    have hc : charge = 0 := by
+      rw [hz] at hmax
+      omega
+    change M (d + 1) + 9 * charge = 2 * M d at hm
+    simpa only [hc, Nat.mul_zero, Nat.add_zero] using hm
+  have hinc : ∀ b : Nat, b ≤ p →
+      0 < M b ∧ ∀ a : Nat, a < b → M a < M b := by
+    intro b
+    induction b with
+    | zero =>
+      intro hb
+      refine ⟨hpos, ?_⟩
+      intro a ha
+      omega
+    | succ b ih =>
+      intro hb
+      obtain ⟨hbpos, hbefore⟩ := ih (by omega)
+      have hd := hdouble b (by omega)
+      refine ⟨by omega, ?_⟩
+      intro a ha
+      by_cases hab : a = b
+      · subst a
+        omega
+      · have hab' : a < b := by omega
+        have hh := hbefore a hab'
+        omega
+  let f : Fin (p + 1) → Fin p := fun j =>
+    (certificateState C i k j.val).1
+  have hinj : ∀ u v : Fin (p + 1), f u = f v → u = v := by
+    intro u v he
+    apply Fin.ext
+    apply Classical.byContradiction
+    intro hne
+    have hm : M u.val = M v.val :=
+      congrArg (fun j : Fin p => (C.frame j).motif.sum) he
+    have hu := u.isLt
+    have hv := v.isLt
+    by_cases huv : u.val < v.val
+    · have hlt := (hinc v.val (by omega)).2 u.val huv
+      omega
+    · have hvu : v.val < u.val := by omega
+      have hlt := (hinc u.val (by omega)).2 v.val hvu
+      omega
+  have hp := fin_injective_le (p + 1) p f hinj
+  omega
+
+/-- Every p-step window of an exactly actual196-attached family contains
+a motif coefficient at least 9, at the same original offset a+d. -/
+theorem actual196_attached_high_motif_window {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) (k n a : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :
+    ∃ d : Nat, d < p ∧
+      ∃ q : Nat, q ∈ (C.frame (certificateState C i k (a + d)).1).motif ∧
+        9 ≤ q := by
+  let s := certificateState C i k a
+  have hv : V ((C.frame s.1).word s.2) = Lychrel196.orbit 196 (n + a) := by
+    have hs := motif_state_value C i k a
+    change V ((C.frame s.1).word s.2) =
+      Lychrel196.orbit (V ((C.frame i).word k)) a at hs
+    simpa only [hactual, ← LychrelCertificates.orbit_add] using hs
+  have hpos := actual196_attached_motif_mass_pos C s.1 s.2 (n + a) hv
+  obtain ⟨d, hd, q, hq, hge⟩ := positive_motif_high_window C s.1 s.2 hpos
+  have hadd := motif_state_add C i k a d
+  change certificateState C i k (a + d) =
+    certificateState C s.1 s.2 d at hadd
+  refine ⟨d, hd, q, ?_, hge⟩
+  simpa only [hadd] using hq
+
+#print axioms P196.OriginalMotifHighWindow.positive_motif_high_window
+#print axioms P196.OriginalMotifHighWindow.actual196_attached_high_motif_window
+
+end P196.OriginalMotifHighWindow
