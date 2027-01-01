@@ -1,0 +1,11 @@
+# Minus-to-plus larger-factor migration
+
+Finite actual original decimal reverse-and-add rank migration, not a Lychrel certificate.
+
+Let r≥1, P=10^r, d=r+2. F is any d-digit word with leading1, units5, arbitrary digit-palindromic interior of width r. Put A=F+1,E=rev_d(10^d−1−F). Take X=10^m with m≥r+3 (guarded disjoint caps), Y=10X,Z=PY. Source N=(X−1)(AX−E). Since F+rev_d(E)=10^d−1, normalized source length2m+d. In the actual F+E digit addition: LSD13 starts carry, every interior raw9 propagates, top raw5 stops; reflected carry word B=(10P−1)/9. Signed block addition gives A′=A+rev_d(E)=100P, E′=E+rev_d(F)−10^d=−1,a′+A′+E′=99B, thus a′=10(P−1). Hence literal N1=(Y+1)(Z−1), gaining both new factors simultaneously (source does not already have either for the generous m≥3r+8 used in replay; multiply modular evaluations by100 and (10P)^2 to bound nonzero residues). N1 width2m+r+3, true G. Next N2=11Y(Z−1), true G: actual cap d=r+1, A=P,a=P−1,E=−1; reversed high increment10P, middle increment−P−10, low increment1, so new coeffs11P,−11,0. Then N3=(11Y+99)(Z−1), true F, because rev(11(Z−1))=99(Z−1). Source lead1/units8; N1 lead1/units9; N2 positive with trailing Y zeros. N3 separately checked; for r≥2 its disjoint multiplier 11Y+99 has residue2 mod9.
+
+While A_small<Z the exact factor multiplier step is Φ(A_small)=A_small+10^digits(A_small−1)−rev(A_small−1). Starting 11Y+99, it retains the minus factor until overlap. Multiplier residue2 mod9 persists, so no palindrome in each retained step (palindrome would double A_small, giving residue4 instead of2).
+
+At first overlap A_small=bZ+B0, 0<B0<Z,B0>b+1. Write q=digits b. Original reversal of bZ²+(B0−b−1)Z+(Z−B0) is 10^q rev_mZ(Z−B0)Z+10^q rev_mZ(B0−b−1)+rev_q(b). If B0−1−b is digitwise borrow-free, this is (Z−1)(10^q(Z−rev_mZ(B0−1))−rev_q(b)), so factor retention continues. Mod9 multiplier new residue2 and no pal as before. On a borrow event reflected carry word C in b+(B0−b−1)=B0−1 leaves extra positive residual 99·10^q C. No arbitrary future retention is inferred.
+
+Run `bridge.js`. Exact independently root-replayed blob 1208c669990cd200fc31e398b49e1fd474f9e657 PASS72 independent variable r,m,pal interior inputs,216 original GGF clocks,1845 separated multiplier recharge clocks,72 first overlaps borrow-free and exactly retained. No recurrence/contact renewal claim.
