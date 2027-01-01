@@ -120,6 +120,7 @@ theorem safeTest_spec {r : Nat} (H B : Nat) (hH : 0<H) (v : Template r)
 theorem uniformTest_spec {r : Nat} (H B : Nat) (hH : 0<H) (v w : Template r)
     (hv : v.Bounded B) (hw : w.Bounded B) (δ : Fin r → Int) :
     uniformTest H v w δ=true ↔ Uniform H v w δ := by
+  have _ := hw
   have ha : Lower H (edgeBase H δ) := fun i=>by simp only [edgeBase]; omega
   have hb : Lower H (targetBase H δ) := fun i=>by simp only [targetBase]; omega
   have hp := shifted_positive H hH v (edgeBase H δ) ha
