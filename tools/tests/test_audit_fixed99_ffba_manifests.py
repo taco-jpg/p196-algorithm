@@ -19,6 +19,8 @@ FIXTURES = None
 FIXTURE_PIN = {"bytes":4989,"sha256":"2a3331c11ec8d9e9677f958709472268ca0abc2fc37562d2f0d216431a18db71","git_blob":"818f45304de671427f6217a5c36cb0a3e35c0b2b"}
 GUARD_BEFORE = {"bytes":105184,"sha256":"47221da004e7effc9a8560817e64cc9fae9690691952b245305e5b2c5e660b27","git_blob":"2bad48cd6eea20496cd1b46c038594511f53f980"}
 GUARD_AFTER = {"bytes":105699,"sha256":"3925e2029368353cd78a0ac9db6c51b24f422845dff2956f0f59da5acdb1d38d","git_blob":"818316053b573d9e77ace323d6ac32645639cdf0"}
+CURRENT_GUARD_AFTER = {"bytes":106205,"sha256":"6dece2ded14a292f358de445c46c69d21028f7f846109a720c329c26c5fe20f3","git_blob":"c3e41c58c57ec13cbf34a8979dd3a44bde50443d"}
+GUARD177_SUFFIX = "\n\n# Additive fixed177 historical admission; the complete predecessor remains literal.\n_fixed177_predecessor_inspect = inspect\n\ndef inspect(name, value, rows, *, root, validator_role=None):\n    from audit_fixed177_manifests import inspect as inspect_fixed177\n    observed = inspect_fixed177(name, value, rows, root=root, validator_role=validator_role)\n    if observed is not None:\n        return observed\n    return _fixed177_predecessor_inspect(name, value, rows, root=root, validator_role=validator_role)\n".encode("utf-8")
 DISPATCHER_PIN = {"bytes":247013,"sha256":"fc71946a09e05cea43683ab09796459c3e14ccf950f191123f224ad8e38e0bbf","git_blob":"2d65a9ff4c05ac44d7f832d302ba65ff9cbf7d77"}
 OLD_TESTS = [
     [
@@ -564,7 +566,11 @@ class Fixed99FFBAManifestTests(unittest.TestCase):
         dispatcher = A.B.read_regular(TOOLS, "audit_checkpoints.py", DISPATCHER_PIN["bytes"])
         self.assertEqual(A.B.identity(dispatcher), DISPATCHER_PIN)
         compile(ast.parse(dispatcher.decode("utf-8")), "tools/audit_checkpoints.py", "exec")
-        raw = A.B.read_regular(TOOLS, "audit_fixed_interval_manifests.py", GUARD_AFTER["bytes"])
+        raw = A.B.read_regular(TOOLS, "audit_fixed_interval_manifests.py", CURRENT_GUARD_AFTER["bytes"])
+        self.assertEqual(A.B.identity(raw), CURRENT_GUARD_AFTER)
+        self.assertTrue(raw.endswith(GUARD177_SUFFIX))
+        self.assertEqual(len(raw), GUARD_AFTER["bytes"] + len(GUARD177_SUFFIX))
+        raw = raw[:-len(GUARD177_SUFFIX)]
         self.assertEqual(A.B.identity(raw), GUARD_AFTER)
         self.assertEqual(A.B.identity(raw[:GUARD_BEFORE["bytes"]]), GUARD_BEFORE)
         suffix = raw[GUARD_BEFORE["bytes"]:]

@@ -1593,3 +1593,14 @@ def inspect(name, value, rows, *, root, validator_role=None):
     if observed is not None:
         return observed
     return _fixed99_guard_inspect(name, value, rows, root=root, validator_role=validator_role)
+
+
+# Additive fixed177 historical admission; the complete predecessor remains literal.
+_fixed177_predecessor_inspect = inspect
+
+def inspect(name, value, rows, *, root, validator_role=None):
+    from audit_fixed177_manifests import inspect as inspect_fixed177
+    observed = inspect_fixed177(name, value, rows, root=root, validator_role=validator_role)
+    if observed is not None:
+        return observed
+    return _fixed177_predecessor_inspect(name, value, rows, root=root, validator_role=validator_role)
