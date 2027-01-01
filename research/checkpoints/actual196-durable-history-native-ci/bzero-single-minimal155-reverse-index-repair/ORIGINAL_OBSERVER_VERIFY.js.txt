@@ -1,0 +1,34 @@
+function review(I,H){
+ const checks=[],c=(label,x)=>checks.push({label,pass:!!x}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ const {M,P,B,BP,provider,delta:d}=I,peer=JSON.parse(I.peerText),r=JSON.parse(I.receipt),t=M.targets[0];
+ c("Original154 control524 unchanged",I.oldControl.passed===524&&I.oldControl.failed.length===0);
+ for(const key of["runtime","limits","allowed_axioms","execution_controller"])c("Frozen gate "+key,eq(M[key],B[key]));
+ c("Frozen ec5 controller",H(I.controller).git_blob==="ec5b696b9d9e0b2dff76a0baf938012e611d30d9");
+ c("Literal154 provider prefix",M.providers.length===155&&eq(M.providers.slice(0,154),B.providers)&&eq(M.providers[154],provider));
+ c("Original archive recipes",eq(P.archives,BP.archives));
+ for(const [sha,row] of Object.entries(BP.raw_files))c("Literal old role "+sha,eq(P.raw_files[sha],row));
+ c("Exactly2 added raw roles",Object.keys(P.raw_files).length===Object.keys(BP.raw_files).length+2&&Object.keys(P.raw_files).length===310);
+ c("Original135 receipt pinned",pe(H(I.receipt),provider.authority.original_receipt)&&r.accepted&&r.status==="COMPILE_REPLAY_FULL_AUDIT_PASS"&&r.module===provider.module&&pe(r.source,provider.source)&&pe(r.object,provider.object));
+ c("Original135 source and imports",pe(H(I.providerSource),provider.source)&&eq([...I.providerSource.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),provider.imports));
+ c("Original135 three gates",r.stages.length===3&&r.stages.map(s=>s.kind).join(",")==="compile,replay,audit"&&r.stages.every(s=>s.status==="PASS"&&s.returncode===0&&!s.timed_out&&s.only_permitted_axioms&&s.inputs_unchanged&&s.providers_unchanged&&pe(s.object_after,r.object)&&(s.kind==="compile"||pe(s.object_before,r.object))));
+ c("Original135 zero accepted proof work",r.accepted_provider_builds===0&&r.accepted_provider_replays===0);
+ for(const role of["source","object"]){const row=P.raw_files[provider[role].git_blob];c("New original135 "+role,pe(row.pin,provider[role])&&eq(row.recipe,{kind:"git"})&&eq(row.roles,[{module:provider.module,role}])&&eq(row.original_authority,{...provider.authority,source:provider.source,object:provider.object}));}
+ c("Selected one target",M.targets.length===1&&t.module===B.targets[1].module&&t.pending_selected_dependencies.length===0&&!M.providers.some(p=>p.module===t.module));
+ c("Full4 public types30 callers retained",eq(t.endpoints,B.targets[1].endpoints)&&t.endpoints.length===4&&t.endpoints.reduce((s,x)=>s+x.arguments.length,0)===30);
+ c("Literal original audit",pe(H(I.audit),t.audit)&&pe(t.audit,B.targets[1].audit));
+ c("Original failed2f104 exact",pe(H(I.oldSource),d.original)&&d.original.git_blob==="2f104b3418f9d6654a34d8c6baddfa9607de0e05");
+ c("Selected5322 exact",pe(H(I.source),d.selected)&&pe(t.source,d.selected)&&d.selected.git_blob==="5322ce0b051c6bf85988f4f460d6b3f8ec5281ac");
+ const lines=I.oldSource.split("\n");c("Single old line",lines[d.line-1]===d.before);lines[d.line-1]=d.after;
+ c("Exact complete+7 reconstruction",lines.join("\n")===I.source&&H(I.source).bytes-H(I.oldSource).bytes===7&&d.after==="  simp only [Nat.sub_zero,mode,first] at reverse0");
+ const heads=s=>[...s.matchAll(/^(?:private )?theorem\s+\w+[\s\S]*? := by/gm)].map(x=>x[0]);
+ c("All19 complete headers literal",heads(I.source).length===19&&eq(heads(I.source),heads(I.oldSource)));
+ c("Original single diagnostic",pe(H(I.stdout),d.original_stdout)&&[...I.stdout.matchAll(/\.lean:\d+:\d+: error:/g)].length===1);
+ c("Distinct101 amendment",H(I.peerText).git_blob==="f71ffe64b7909014d43d7136eb2105a9ada2c5e1"&&peer.verification.passed===101&&peer.verification.failed===0&&pe(peer.candidate.source,t.source)&&pe(peer.candidate.audit,t.audit)&&peer.verdict.source_delta_objection===null&&!peer.verdict.api_drift);
+ c("Prior544 whole peer retained",eq(t.source_api_review,B.targets[1].source_api_review)&&peer.prior_whole_review.passed===544&&peer.prior_whole_review.failed===0&&peer.prior_whole_review.report.git_blob===t.source_api_review.pin.git_blob);
+ c("Transport pin",pe(H(JSON.stringify(P,null,2)+"\n"),M.input_transport_plan));
+ const bytes=Object.values(P.raw_files).reduce((s,x)=>s+x.pin.bytes,0);c("Fixed176MiB cap",P.maximum_restored_raw_bytes===BP.maximum_restored_raw_bytes&&bytes===158513910&&bytes<=184549376);
+ const map=new Map(M.providers.map(x=>[x.module,x])),reached=new Set(),runtime=new Set(),edges=[];function visit(name){if(!map.has(name)){runtime.add(name);return;}if(reached.has(name))return;reached.add(name);for(const dep of map.get(name).imports){edges.push([name,dep]);visit(dep);}}for(const dep of [...I.source.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]))visit(dep);
+ c("Full import closure155",reached.size===155&&[...runtime].every(x=>x.startsWith("Lean.")||x==="Lean"||x.startsWith("Init")));
+ c("No supplier proof replay",M.accepted_provider_builds===0&&M.accepted_provider_replays===0&&M.prior_accepted_targets_selected_again.length===0&&P.accepted_provider_builds===0&&P.accepted_provider_replays===0);
+ const failed=checks.filter(x=>!x.pass);return{schema:"ROOT95_SINGLE155_MEASURED_BZERO_CONTROL_V1",status:failed.length?"CONTROL_FAILED":"CONTROL_PASS",passed:checks.length-failed.length,failed,checks,providers:155,raw_roles:310,raw_bytes:bytes,public_types:4,ordered_callers:30,predicate_expansions:5,source_delta:{lines:1,bytes:7},prior_whole_peer:544,distinct_delta_peer:101,graph:{accepted_nodes:reached.size,runtime:[...runtime],import_edges:edges.length},accepted_provider_builds:0,accepted_provider_replays:0,native_acceptance_claimed:false};
+}
