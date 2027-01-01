@@ -1,0 +1,63 @@
+function(I,H,R){
+ const checks=[],check=(name,ok)=>checks.push({name,ok:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+ const M=I.manifest,P=I.plan,C=I.closure;
+ check("literal controller",H(I.runner).git_blob==="ec5b696b9d9e0b2dff76a0baf938012e611d30d9");
+ check("literal workflow",H(I.workflow).git_blob==="87274238007fd571d9dca766c43758140eb8279a");
+ check("literal exporter",H(I.exporter).git_blob==="082f96084286949d68ec98c85b9a384097f9262c");
+ check("exact132 original provider closure",eq(M.providers,C.accepted_providers));
+ check("original runtime",eq(M.runtime,I.old_manifest.runtime));
+ check("original limits",eq(M.limits,I.old_manifest.limits));
+ check("no provider build/replay",M.accepted_provider_builds===0&&M.accepted_provider_replays===0);
+ check("two unentered targets",M.targets.length===2&&M.prior_accepted_targets_selected_again.length===0);
+ const nodes=new Map(M.providers.map(p=>[p.module,p]));
+ M.targets.forEach((t,i)=>nodes.set(t.module,{module:t.module,imports:I.apis[i].imports}));
+ const states=new Map(),order=[],holes=[];function visit(m){if(states.get(m)===1)throw Error("cycle "+m);if(states.get(m)===2)return;states.set(m,1);for(const d of nodes.get(m).imports){if(d==="Std"||d==="Lean.PrivateName")continue;if(!nodes.has(d)){holes.push([m,d]);continue;}visit(d);}states.set(m,2);order.push(m);}
+ for(const t of M.targets)visit(t.module);
+ check("all134 nodes reachable",order.length===134&&order.length===nodes.size);
+ check("no import holes",holes.length===0);
+ check("selected target order",order.indexOf(M.targets[0].module)<order.indexOf(M.targets[1].module));
+
+ for(let i=0;i<2;i++){const t=M.targets[i],s=I.sources[i],a=I.audits[i],api=I.apis[i],defs=R.declarations(s);
+ check(t.module+" source",eq(H(s),pin(t.source))&&eq(H(s),pin(api.source)));
+ check(t.module+" audit",eq(H(a),pin(t.audit))&&eq(H(a),pin(api.audit)));
+ check(t.module+" namespace",s.includes("namespace "+t.module+"\n"));
+ check(t.module+" imports",eq([...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),api.imports));
+ check(t.module+" no placeholders",!(/\b(sorry|admit|native_decide)\b|^axiom\s/m.test(s+a)));
+ check(t.module+" audit count",[...a.matchAll(/^example/gm)].length===t.endpoints.length);
+ for(const e of t.endpoints){const d=defs.find(x=>x.name===e.name.split(".").pop());
+ check(e.name+" full public type",!!d&&d.visibility!=="private"&&d.raw_type===e.raw_type);
+ check(e.name+" all ordered callers",!!d&&eq(R.binders(d.raw_type).arguments,e.arguments));
+ check(e.name+" imported full type",a.includes("example"+e.raw_type+" :="));
+ check(e.name+" source axiom query",s.includes("#print axioms "+e.name.split(".").pop()));
+ check(e.name+" imported axiom query",a.includes("#print axioms "+e.name)||a.includes("#print axioms "+e.name.split(".").pop()));}
+ check(t.module+" distinct peer",t.source_api_review.failed===0&&t.source_api_review.passed===I.peer_counts[i]);
+ check(t.module+" whole report",eq(H(I.peer_reports[i]),t.source_api_review.report));
+ check(t.module+" literal returned",eq(H(I.peer_returns[i]),t.source_api_review.returned));
+ }
+ const up=Array.isArray(I.u_closure.providers)?I.u_closure.providers:Object.values(I.u_closure.providers);
+ for(const p of up){const q=M.providers.find(q=>q.module===p.module);check("literal U subset "+p.module,!!q&&eq(pin(q.source),pin(p.source))&&eq(pin(q.object),pin(p.object))&&eq(q.imports,p.imports));}
+ const roles=new Map();for(const p of M.providers)for(const r of["source","object"]){const q=pin(p[r]),row=P.raw_files[q.git_blob];
+ check(p.module+" "+r+" pin",!!row&&eq(row.pin,q));
+ check(p.module+" "+r+" role",!!row&&row.roles.some(x=>x.module===p.module&&x.role===r));roles.set(q.git_blob,q);}
+ check("264 exact raw roles",roles.size===264&&Object.keys(P.raw_files).length===264);
+ check("132 providers",M.providers.length===132&&P.provider_count===132);
+ const total=[...roles.values()].reduce((n,p)=>n+p.bytes,0);
+ check("aggregate114947326",total===114947326&&P.maximum_restored_raw_bytes===total);
+ check("original176MiB ceiling",total<=176*1024*1024);
+ check("original400 roles",roles.size<=400);
+ check("original16MiB member ceiling",[...roles.values()].every(p=>p.bytes<=16*1024*1024));
+
+ const arch=P.archives.carrier85;
+ check("original605 inventory",Object.keys(I.inventory).length===605);
+ check("literal inventory",H(I.inventory_text).git_blob==="3f02e3eb0118670b5197d325f79217d3fb2d56c2");
+ check("original archive manifest",eq(arch.manifest_pin,I.old_plan.archives.carrier85.manifest_pin));
+ check("exact166 selected",Object.keys(arch.members).length===166);
+ for(const [name,p]of Object.entries(arch.members)){const inv=I.inventory[name],row=P.raw_files[p.git_blob];
+ check("original archive member "+name,!!inv&&p.bytes===inv.bytes&&p.sha256===inv.sha256&&!!row&&eq(row.recipe,{kind:"archive_member",archive:"carrier85",member:name}));}
+
+ for(const [key,row]of Object.entries(P.raw_files))check("literal original recipe "+key,!!I.donor_plan.raw_files[key]&&eq(row.recipe,I.donor_plan.raw_files[key].recipe));
+ check("new first target fully accepted context",I.closure.pending_suppliers.length===0);
+ check("new subcut fully accepted context",Object.keys(I.u_closure.pending_suppliers).length===0&&up.length===111);
+ check("no previously accepted target selected",M.targets.every(t=>!I.accepted_target_modules.includes(t.module)));
+ return{schema:"p196-root95-fifth-subcut-exact-control-v1",status:checks.every(x=>x.ok)?"PASS":"FAIL",passed:checks.filter(x=>x.ok).length,failed:checks.filter(x=>!x.ok).length,checks,graph:{nodes:order.length,holes,order},operations:{proof_execution:0,provider_edits:0,controller_edits:0},qualification:"Static exact control/input checks only; acceptance requires original strict compile, same-object replay and complete imported audits."};
+}
