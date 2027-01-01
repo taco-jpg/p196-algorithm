@@ -71,7 +71,7 @@ For h>=0 let displayed quotient strings be
     X_h = (20)^h 22089 (09)^h,
     Y_h = (20)^h 20019 (09)^h.
 
-Here powers denote concatenation. The base products are 242979 and 220209, both with carry array (0,0,1,0,0,0,0), low-first j=2, first quotient mismatch i=0,d=7. Each added outer block has zero next to the old word, so no seam carry is introduced, and the first carry is shifted by 2h. The true product width is 6+4h. Outer product digits are 2 on the high side and 9 on the low side, so A_i=11 in each added position; the inner A_i are exactly those of the base. The X inner raw is all 11; the Y inner raw is (11,2,2,2,2,11) low-first (verify directly from 220209: 9+2=11, 0+2=2, 2+0=2, etc.). Both grow, but X successor is 1 followed by 4+4h digits 2 followed by 1, with one additional 2 (total 5+4h twos), i.e. 1222221 at h=0, and always palindrome. Y has a raw 2, hence its successor is never palindrome. This is an unbounded-width G obstruction as well.
+Here powers denote concatenation. The base products are 242979 and 220209, both with carry array (0,0,1,0,0,0,0), low-first j=2, first quotient mismatch i=0,d=7. Each added outer block has zero next to the old word, so no seam carry is introduced, and the first carry is shifted by 2h. The true product width is 6+4h. Outer product digits are 2 on the high side and 9 on the low side, so A_i=11 in each added position; the inner A_i are exactly those of the base. The X inner raw is all 11; the Y inner raw is (11,2,2,2,2,11) low-first (verify directly from 220209: 9+2=11, 0+2=2, 2+0=2, etc.). Both grow, but X successor is 1 followed by 5+4h digits 2 followed by 1, i.e. 1222221 at h=0, and always palindrome. Y has a raw 2, hence its successor is never palindrome. This is an unbounded-width G obstruction as well.
 
 ## Constructive consequence and remaining gap
 
@@ -128,3 +128,13 @@ print("exact transport and paired families pass")
 ```
 
 The finite test supplements the proofs; it is not an all-time argument. No forbidden Lean constructs are used, and no Lean verification is represented.
+
+## Executed local verification
+
+A Python 3 run including the displayed F/G mismatch formulas and integer quotient formula reported:
+
+```
+exact transport and phase tests: PASS on 181818 consecutive positive multiples of 11 and 200 paired families (400 additional transitions)
+```
+
+No Lean executable or network clone was available in the local runtime. This is exact integer checking, not kernel certification.
