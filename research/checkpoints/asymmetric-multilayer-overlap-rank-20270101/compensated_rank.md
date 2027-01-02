@@ -16,7 +16,7 @@ AA:1111,2222,4444,8888,7777.
 BB:121121,242242,484484,968968,838838.
 All first three sums have zero terminal carry; at t=3 all reflected sums >=9, with exterior >9. All X endpoints are 5..8, the second digit plus first >=10, and the forced first-out-one multiplication carry tape ends in one. Thus the physical proof of nonuniform_rank_barrier.md applies unchanged, including actual initial and final carry corrections M4=X+E-1, M5=11X, M6=22X-99(D_total-E/10), E=10^W. Here D_total is the reflected multiplication carry tape, not tile D.
 
-The old local charge residual, i.e. 990000*d -28746149*u0 +17758239*u1 -1109890*x +989*(10^l-1), is -9900000 for D (d=1101) and zero for H (d=110011). For AA, BB, C and their orientations it is zero by telescoping the original tiles. Summing at actual positional weights, let Z be the sum of 10^p over every oriented D occurrence across both halves. Then
+The old local charge residual, i.e. 990000*d -28746149*u0 +17758239*u1 -1109890*x +989*(10^l-1), is -9900000 for D (d=1101) and zero for H (d=111111). For AA, BB, C and their orientations it is zero by telescoping the original tiles. Summing at actual positional weights, let Z be the sum of 10^p over every oriented D occurrence across both halves. Then
     10000*M6 = -28746149*M0 +17758239*M1 -889890*M4
                +989879*E -890879 +9900000*Z.
 The sign is positive: the local residual is subtracted when substituting -99*D_total into the M6 equation.
