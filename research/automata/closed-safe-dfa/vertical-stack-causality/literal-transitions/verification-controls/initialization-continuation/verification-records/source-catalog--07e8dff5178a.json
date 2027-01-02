@@ -1,0 +1,337 @@
+{
+  "schema": "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "TWO_UNCHANGED_LITERAL_INITIALIZATION_SOURCE_REVIEWS_CLOSED_ORIGINAL_ZERO_ENTRY",
+  "source_count": 2,
+  "sources": [
+    {
+      "module": "P196.VerticalStack.LiteralCore",
+      "source_identity": {
+        "bytes": 9245,
+        "sha256": "7ed1965d572fc540ac9fe744971aeef7ace8a9f8a7de4167eb42452c64f8ae63",
+        "git_blob": "6c50ae21375785baf7a50bb111901d632795f878"
+      },
+      "relative_source": "P196/VerticalStack/LiteralCore.lean",
+      "full_source_utf8": "import P196.Agent107FoldedTransducer.Agent107TransducerOutput\n\nnamespace Fusion196.VerticalStack\n\nopen Agent107.FoldedTransducer DecimalDigits FoldedDecimal\n\n/-- One spatial column through the whole temporal stack, with every age still active. -/\ninductive Column : List State → Nat → List State → Nat → Prop\n| nil (a : Nat) : Column [] a [] a\n| cons {p r : State} {ps rs : List State} {a b : Nat} :\n    Transition p a r → Column ps (emit p a r.high) rs b →\n    Column (p::ps) a (r::rs) b\n\n/-- A complete single row with a prescribed incoming carry state. -/\ninductive Row : State → List Nat → Option Nat → List Nat → Option Nat → Prop\n| done {p : State} {c : Option Nat} :\n    Terminal p c →\n    Row p [] c (terminalExtra p c).toList (terminalCenter p c)\n| cons {p r : State} {a : Nat} {xs ys : List Nat} {c d : Option Nat} :\n    Transition p a r → Row r xs c ys d →\n    Row p (a::xs) c (emit p a r.high::ys) d\n\n/-- Spatial-first evaluation. A terminal removes the oldest remaining port.\nA growth terminal can immediately supply the next pair to the shorter stack. -/\ninductive Vertical : List State → List Nat → Option Nat → List Nat → Option Nat → Prop\n| end (c : Option Nat) : Vertical [] [] c [] c\n| pair {ps rs : List State} {a b : Nat} {xs ys : List Nat} {c d : Option Nat} :\n    Column ps a rs b → Vertical rs xs c ys d →\n    Vertical ps (a::xs) c (b::ys) d\n| terminal {p : State} {ps : List State} {c : Option Nat} {ys : List Nat} {d : Option Nat} :\n    Terminal p c → Vertical ps (terminalExtra p c).toList (terminalCenter p c) ys d →\n    Vertical (p::ps) [] c ys d\n\ntheorem vertical_nil (xs : List Nat) (c : Option Nat) (ys : List Nat) (d : Option Nat) :\n    Vertical [] xs c ys d ↔ xs = ys ∧ c = d := by\n  constructor\n  · intro h\n    induction xs generalizing ys d with\n    | nil => cases h; exact ⟨rfl,rfl⟩\n    | cons a xs ih =>\n      cases h with\n      | pair hcol hrest =>\n        cases hcol\n        obtain ⟨rfl,rfl⟩ := ih _ _ hrest\n        exact ⟨rfl,rfl⟩\n  · rintro ⟨rfl,rfl⟩\n    induction xs with\n    | nil => exact Vertical.end c\n    | cons a xs ih => exact Vertical.pair (Column.nil a) ih\n\ntheorem vertical_cons_forward (p : State) (ps : List State) (xs : List Nat)\n    (c : Option Nat) (ys : List Nat) (d : Option Nat)\n    (h : Vertical (p::ps) xs c ys d) :\n    ∃ zs e, Row p xs c zs e ∧ Vertical ps zs e ys d := by\n  induction xs generalizing p ps ys d with\n  | nil =>\n    cases h with\n    | terminal ht hv => exact ⟨_,_,Row.done ht,hv⟩\n  | cons a xs ih =>\n    cases h with\n    | pair hc hv =>\n      cases hc with\n      | cons ht hs =>\n        obtain ⟨zs,e,hr,hv'⟩ := ih _ _ _ _ hv\n        exact ⟨_,_,Row.cons ht hr,Vertical.pair hs hv'⟩\n\ntheorem vertical_cons_backward {p : State} {xs zs : List Nat} {c e : Option Nat}\n    (hr : Row p xs c zs e) (ps : List State) (ys : List Nat) (d : Option Nat)\n    (hv : Vertical ps zs e ys d) :\n    Vertical (p::ps) xs c ys d := by\n  induction hr generalizing ps ys d with\n  | done ht => exact Vertical.terminal ht hv\n  | cons ht hr ih =>\n    cases hv with\n    | pair hc hv' =>\n      exact Vertical.pair (Column.cons ht hc) (ih _ _ _ hv')\n\ntheorem vertical_cons_iff (p : State) (ps : List State) (xs : List Nat)\n    (c : Option Nat) (ys : List Nat) (d : Option Nat) :\n    Vertical (p::ps) xs c ys d ↔\n      ∃ zs e, Row p xs c zs e ∧ Vertical ps zs e ys d := by\n  constructor\n  · exact vertical_cons_forward p ps xs c ys d\n  · rintro ⟨zs,e,hr,hv⟩\n    exact vertical_cons_backward hr ps ys d hv\n\n/-- Two complete rows with the same input and incoming low bit have the same\nincoming reflected high bit, by propagation from their true terminal. -/\ntheorem row_high_unique {xs : List Nat} {c : Option Nat}\n    {p r : State} {ys zs : List Nat} {d e : Option Nat}\n    (hp : Row p xs c ys d) (hr : Row r xs c zs e) (hl : p.low = r.low) :\n    p.high = r.high := by\n  induction xs generalizing p r ys zs d e with\n  | nil =>\n    cases hp with\n    | done hp =>\n      cases hr with\n      | done hr =>\n        rcases hp with ⟨_,hp⟩\n        rcases hr with ⟨_,hr⟩\n        cases c with\n        | none => simp at hp hr; omega\n        | some a => simp at hp hr; rw [← hp.2.2,← hr.2.2,hl]\n  | cons a xs ih =>\n    cases hp with\n    | cons ht hp =>\n      cases hr with\n      | cons hu hr =>\n        have hlow : _ := congrArg State.low ht.2.2.2.2\n        have hlow' : _ := congrArg State.low hu.2.2.2.2\n        simp only [nextState] at hlow hlow'\n        have hl' : _ := hlow.trans (by rw [hl,← hlow'])\n        have hh := ih hp hr hl'\n        rw [← ht.2.2.2.1,← hu.2.2.2.1,hh]\n\ntheorem row_output_unique {xs : List Nat} {c : Option Nat}\n    {p : State} {ys zs : List Nat} {d e : Option Nat}\n    (hp : Row p xs c ys d) (hr : Row p xs c zs e) : ys = zs ∧ d = e := by\n  induction xs generalizing p ys zs d e with\n  | nil =>\n    cases hp with\n    | done hp =>\n      cases hr with\n      | done hr => exact ⟨rfl,rfl⟩\n  | cons a xs ih =>\n    cases hp with\n    | cons ht hp =>\n      cases hr with\n      | cons hu hr =>\n        have hlow : _ := congrArg State.low ht.2.2.2.2\n        have hlow' : _ := congrArg State.low hu.2.2.2.2\n        simp only [nextState] at hlow hlow'\n        have hh := row_high_unique hp hr (hlow.trans hlow'.symm)\n        have he : _ := ht.2.2.2.2.trans (by rw [hh,← hu.2.2.2.2])\n        cases he\n        obtain ⟨rfl,rfl⟩ := ih hp hr\n        exact ⟨rfl,rfl⟩\n\ntheorem actual_row_from (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (k i : Nat) (hi : i+k=L/2) :\n    Row (actualState L q i) (List.ofFn (fun j : Fin k => q (i+j.val))) (inputCenter L q)\n      ((List.ofFn (fun j : Fin k => emit (actualState L q (i+j.val)) (q (i+j.val))\n        (actualState L q (i+j.val+1)).high)) ++\n        (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList)\n      (terminalCenter (actualState L q (L/2)) (inputCenter L q)) := by\n  induction k generalizing i with\n  | zero =>\n    have he : i=L/2 := by omega\n    subst i\n    simpa using Row.done (actual_terminal L q ha)\n  | succ k ih =>\n    rw [List.ofFn_succ,List.ofFn_succ,List.cons_append]\n    have hr := ih (i+1) (by omega)\n    have h := Row.cons (actual_transition L q ha i (by omega)) hr\n    simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using h\n\ntheorem actual_row (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :\n    Row (initial (carry q L)) (foldPrefix L q).pairs (foldPrefix L q).center\n      (foldPrefix (nextWidth q L) (nextColumns q L)).pairs\n      (foldPrefix (nextWidth q L) (nextColumns q L)).center := by\n  rw [← actual_output L q ha]\n  have h := actual_row_from L q ha (L/2) 0 (by omega)\n  simpa [foldPrefix,pathOutput,actual_initial L q ha] using h\n\ntheorem row_actual_unique (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (g : Nat) (ys : List Nat) (c : Option Nat)\n    (h : Row (initial g) (foldPrefix L q).pairs (foldPrefix L q).center ys c) :\n    ys = (foldPrefix (nextWidth q L) (nextColumns q L)).pairs ∧\n    c = (foldPrefix (nextWidth q L) (nextColumns q L)).center := by\n  have ht := actual_row L q ha\n  have hh := row_high_unique h ht (by simp [initial])\n  have hg : g = carry q L := by simpa [initial] using hh\n  subst g\n  exact row_output_unique h ht\n\ndef initStack (ps : List State) : Prop :=\n  ∀ p ∈ ps, ∃ g : Nat, g≤1 ∧ p = initial g\n\ndef iterateWord : Nat → Nat → (Nat → Nat) → Word\n| 0,L,q => foldPrefix L q\n| n+1,L,q => iterateWord n (nextWidth q L) (nextColumns q L)\n\ntheorem vertical_actual (ps : List State) (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (hp : initStack ps) (ys : List Nat) (c : Option Nat)\n    (hv : Vertical ps (foldPrefix L q).pairs (foldPrefix L q).center ys c) :\n    ys = (iterateWord ps.length L q).pairs ∧ c = (iterateWord ps.length L q).center := by\n  induction ps generalizing L q ys c with\n  | nil =>\n    obtain ⟨h1,h2⟩ := (vertical_nil _ _ _ _).mp hv\n    exact ⟨h1.symm,h2.symm⟩\n  | cons p ps ih =>\n    obtain ⟨g,hg,rfl⟩ := hp p (by simp)\n    obtain ⟨zs,e,hr,hv'⟩ := (vertical_cons_iff _ _ _ _ _ _).mp hv\n    obtain ⟨rfl,rfl⟩ := row_actual_unique L q ha g zs e hr\n    have hp' : initStack ps := by\n      intro a ha'; exact hp a (by simp [ha'])\n    exact ih _ _ (NormalizationBridge.admissible_next q L ha) hp' _ _ hv'\n\ntheorem vertical_complete (n L : Nat) (q : Nat → Nat) (ha : Admissible L q) :\n    ∃ ps, ps.length = n ∧ initStack ps ∧\n      Vertical ps (foldPrefix L q).pairs (foldPrefix L q).center\n        (iterateWord n L q).pairs (iterateWord n L q).center := by\n  induction n generalizing L q with\n  | zero =>\n    refine ⟨[],rfl,?_,(vertical_nil _ _ _ _).mpr ⟨rfl,rfl⟩⟩\n    simp [initStack]\n  | succ n ih =>\n    obtain ⟨ps,hlen,hp,hv⟩ := ih _ _ (NormalizationBridge.admissible_next q L ha)\n    let g := carry q L\n    refine ⟨initial g::ps,by simp [hlen],?_,?_⟩\n    · intro p hp'\n      rcases List.mem_cons.mp hp' with rfl|hm\n      · exact ⟨g,carry_bounded q L ha.2.2.1 L (Nat.le_refl L),rfl⟩\n      · exact hp p hm\n    · exact vertical_cons_backward (actual_row L q ha) ps _ _ hv\n\n#print axioms vertical_cons_iff\n#print axioms row_actual_unique\n#print axioms vertical_actual\n#print axioms vertical_complete\n\nend Fusion196.VerticalStack\n",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+      ],
+      "exact_ordered_audit_names": [
+        "Fusion196.VerticalStack.vertical_cons_iff",
+        "Fusion196.VerticalStack.row_actual_unique",
+        "Fusion196.VerticalStack.vertical_actual",
+        "Fusion196.VerticalStack.vertical_complete"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "Fusion196.VerticalStack.vertical_cons_iff",
+        "Fusion196.VerticalStack.row_actual_unique",
+        "Fusion196.VerticalStack.vertical_actual",
+        "Fusion196.VerticalStack.vertical_complete"
+      ],
+      "expected_audit_count": 4,
+      "expected_imported_audit_count": 4,
+      "audit_bindings": [
+        {
+          "source_directive": "#print axioms vertical_cons_iff",
+          "declaration_visibility": "public",
+          "user_qualified_name": "Fusion196.VerticalStack.vertical_cons_iff",
+          "qualified_name": "Fusion196.VerticalStack.vertical_cons_iff"
+        },
+        {
+          "source_directive": "#print axioms row_actual_unique",
+          "declaration_visibility": "public",
+          "user_qualified_name": "Fusion196.VerticalStack.row_actual_unique",
+          "qualified_name": "Fusion196.VerticalStack.row_actual_unique"
+        },
+        {
+          "source_directive": "#print axioms vertical_actual",
+          "declaration_visibility": "public",
+          "user_qualified_name": "Fusion196.VerticalStack.vertical_actual",
+          "qualified_name": "Fusion196.VerticalStack.vertical_actual"
+        },
+        {
+          "source_directive": "#print axioms vertical_complete",
+          "declaration_visibility": "public",
+          "user_qualified_name": "Fusion196.VerticalStack.vertical_complete",
+          "qualified_name": "Fusion196.VerticalStack.vertical_complete"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms vertical_cons_iff",
+        "#print axioms row_actual_unique",
+        "#print axioms vertical_actual",
+        "#print axioms vertical_complete"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.VerticalStack.LiteralCore\n\n#print axioms Fusion196.VerticalStack.vertical_cons_iff\n\n#print axioms Fusion196.VerticalStack.row_actual_unique\n\n#print axioms Fusion196.VerticalStack.vertical_actual\n\n#print axioms Fusion196.VerticalStack.vertical_complete\n",
+      "imported_audit_source_identity": {
+        "bytes": 264,
+        "sha256": "22a4028c4fcd52ff3c6d489c056f731e8862004e003d74249cd5d43f47a87b91",
+        "git_blob": "e9f1c0d82f37566db9fb6bb900071167f153316a"
+      },
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Exact literal vertical-stack transition contracts over the accepted Output module; no all-time safety claim.",
+      "predecessor": {
+        "disposition": "FRESH_IMPORT_CORRECTED_SUPPORT_NATIVE_PENDING",
+        "original_support": "9afd9e9e1dcf71a2d3ce0f16765c5147e65fd8ab",
+        "original_support_native_qualification": "UNRECOVERED_NOT_ASSUMED",
+        "exact_import_delta": {
+          "bytes": 19851,
+          "sha256": "89eb3a335787059858bf46cfde000ad3fa9d9ed1cb242f42367aeb37ea68b712",
+          "git_blob": "5000639190fb419b7eecf0c41851b79cb8b1e24e"
+        }
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "ORIGINAL_UNCHANGED_ZERO_ENTRY_CONTINUATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_ROOT_SOURCE_REVIEW_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 9494,
+          "sha256": "492e7ec2c2bb7b0d15c22521c34d14078284f8039cda120e8baa4346ce21c52c",
+          "git_blob": "083ab58312779739f13577a9be4dce255aff5335"
+        },
+        "complete_API": {
+          "bytes": 893522,
+          "sha256": "750f572050b7fb9ec70d36f92d1098c25c5dd49335cec7280e1cef76e92be703",
+          "git_blob": "b2813ad694d50cb28129d5e64064dd9a2ef82abe"
+        },
+        "INDEX": {
+          "bytes": 2755,
+          "sha256": "afc24ad701248e0101c8fb4dde29f1bfbfce75c96c48abba07f366dd796a9bc7",
+          "git_blob": "ea2da98147f8f937dbe4212a814f53857c0618b1"
+        },
+        "PEER": {
+          "bytes": 6623,
+          "sha256": "d2b4653e2e416e1231af3a0dc4c8e23fabb9b06b826303f4d126706fe55014df",
+          "git_blob": "f88c9676ab94fc928e7a586c7f656a3ec471c645"
+        },
+        "complete_peer_API": {
+          "bytes": 51122,
+          "sha256": "00fc7410dd417c43a7375586d54719b0bda86ce1edab851975721e47ae015dc0",
+          "git_blob": "ffeeae2c3a01ecfd4151c106ac70e715508ae3eb"
+        }
+      },
+      "original_zero_entry": {
+        "original_target_index": 1,
+        "original_status": "UNENTERED_INFRASTRUCTURE_STOP",
+        "original_native_entries": 0,
+        "original_global_binding": {
+          "identity": {
+            "bytes": 10605,
+            "sha256": "a10e192259dc141b33a57e7af0da83b7316aeeb375642d617c7939c00cd9a3df",
+            "git_blob": "ac98bcd8fe12130091626729d64167b1c4557af9"
+          },
+          "commit": "1ea41bde9670d92a64387eb250e5666ab4c403e3",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/6c50ae21375785baf7a50bb111901d632795f878.json"
+        },
+        "original_summary": {
+          "container": {
+            "bytes": 17495,
+            "sha256": "bab04fc63c2248df3dd26aa9ded61abb6af8dfc6f8e49df87205476a689f37ec",
+            "git_blob": "d26910ee135e82db29a86215007b5f5de5c22483"
+          },
+          "json_pointer": "/targets/0",
+          "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"
+        },
+        "original_creation_custody": {
+          "bytes": 88017,
+          "sha256": "ebd8c2a5da99959887f70a4bc74f05f4befe1faa59d43d27985d3131d7e5e6f4",
+          "git_blob": "89ca4d0a904781af5c8636634421f87c260cbf0c"
+        },
+        "adoption": {
+          "bytes": 4215,
+          "sha256": "fdfcb3f83af714ea7bd21f80fa57014d60fe0a098d4eb2415144fa6c61beb71a",
+          "git_blob": "6b77b7971c243d3fc706f8b66d3611fe28900312"
+        }
+      }
+    },
+    {
+      "module": "P196.VerticalStack.LiteralInitialTerminalGeometry",
+      "source_identity": {
+        "bytes": 6284,
+        "sha256": "f5c5d82179882e415610dc63b38647e759ef1d24b532d7fe89cd5486c5216538",
+        "git_blob": "72f84996bd55006839ad1d316733b646d7b154b0"
+      },
+      "relative_source": "P196/VerticalStack/LiteralInitialTerminalGeometry.lean",
+      "full_source_utf8": "import P196.VerticalStack.LiteralCore\n\nnamespace Fusion196.VerticalStack\n\nopen Agent107.FoldedTransducer FoldedDecimal\n\nset_option autoImplicit false\n\nprivate theorem empty_odd_vertical_zero\n    {ps : List State} {c : Nat} {d : Option Nat}\n    (h : Vertical ps [] (some c) [] d) :\n    ∀ p ∈ ps, p.overflow = 0 := by\n  induction ps generalizing c d with\n  | nil => simp\n  | cons p ps ih =>\n    cases h with\n    | terminal ht hv =>\n      by_cases hz : p.overflow = 0\n      · have hv' : Vertical ps [] (some (2 * ((c + p.low) % 10))) [] d := by\n          simpa [terminalExtra, terminalCenter, hz] using hv\n        have hs := ih hv'\n        intro q hq\n        rcases List.mem_cons.mp hq with rfl | hq\n        · exact hz\n        · exact hs q hq\n      · have hv' :\n            Vertical ps [((c + p.low) % 10 + p.delay.toNat)] none [] d := by\n          simpa [terminalExtra, terminalCenter, hz] using hv\n        cases hv'\n\nprivate theorem initialized_zero_output\n    {p r : State} {ps : List State} {a : Nat}\n    (hi : initStack (p :: ps)) (ht : Transition p a r)\n    (hz : r.overflow = 0) : p = initial 0 := by\n  obtain ⟨g, hg, hp⟩ := hi p (by simp)\n  have hc : r.overflow = p.overflow := by\n    simpa [nextState] using congrArg State.overflow ht.2.2.2.2\n  have hp0 : p.overflow = 0 := hc.symm.trans hz\n  have hg0 : g = 0 := by\n    rw [hp] at hp0\n    simpa [initial] using hp0\n  exact hp.trans (congrArg initial hg0)\n\nprivate theorem high_zero_column_empty\n    {ini ps : List State} {a b : Nat}\n    (hi : initStack ini) (hc : Column ini a ps b)\n    (hz : ∀ p ∈ ps, p.overflow = 0) (ha : 10 ≤ a) :\n    ini = [] := by\n  cases ini with\n  | nil => rfl\n  | cons p ini =>\n    cases hc with\n    | cons ht hc =>\n      have hp : p = initial 0 := initialized_zero_output hi ht (hz _ (by simp))\n      have hh := ht.2.2.2.1\n      rw [hp] at hh\n      simp only [initial] at hh\n      omega\n\nprivate theorem seed_column_cons\n    {p : State} {ini ps : List State} {a : Nat}\n    (h : Column (p :: ini) 7 ps a) :\n    ∃ r rs, ps = r :: rs ∧\n      Transition p 7 r ∧ Column ini (emit p 7 r.high) rs a := by\n  cases h with\n  | cons ht hc => exact ⟨_, _, rfl, ht, hc⟩\n\n/-- A complete empty suffix after the literal first column leaves only\nthe original seed row or its first original successor. The initial\ncolumn and the terminal suffix use the same retained temporal states. -/\ntheorem literal_initial_terminal_cases\n    {ini ps : List State} {a : Nat} {d : Option Nat}\n    (hi : initStack ini) (hc : Column ini 7 ps a)\n    (hv : Vertical ps [] (some 18) [] d) :\n    (ini = [] ∧ a = 7 ∧ d = some 18) ∨\n      (ini = [initial 0] ∧ a = 15 ∧ d = some 16) := by\n  have hz := empty_odd_vertical_zero hv\n  cases ini with\n  | nil =>\n    cases hc\n    have hd := (vertical_nil [] (some 18) [] d).mp hv\n    exact Or.inl ⟨rfl, rfl, hd.2.symm⟩\n  | cons p ini =>\n    obtain ⟨r, rs, hps, ht, htail⟩ := seed_column_cons hc\n    subst ps\n    have hr0 : r.overflow = 0 := hz r (by simp)\n    have hp : p = initial 0 := initialized_zero_output hi ht hr0\n    subst p\n    have hiTail : initStack ini := by\n      intro q hq\n      exact hi q (List.mem_cons_of_mem _ hq)\n    have hzTail : ∀ q ∈ rs, q.overflow = 0 := by\n      intro q hq\n      exact hz q (List.mem_cons_of_mem _ hq)\n    have hh : r.high = 0 ∨ r.high = 1 := by\n      have hb := ht.2.2.1\n      omega\n    have hlarge : 10 ≤ emit (initial 0) 7 r.high := by\n      rcases hh with hh | hh <;> simp [emit, initial, hh]\n    have hnil : ini = [] := high_zero_column_empty hiTail htail hzTail hlarge\n    subst ini\n    cases htail\n    cases hv with\n    | terminal hterm hrest =>\n      have hlow : r.low = 0 := by\n        simpa [nextState, initial] using congrArg State.low ht.2.2.2.2\n      have hhigh : (18 + r.low) / 10 = r.high := hterm.2.2.2\n      have hr1 : r.high = 1 := by\n        simpa [hlow] using hhigh.symm\n      have hrest' : Vertical [] [] (some 16) [] d := by\n        simpa [terminalExtra, terminalCenter, hr0, hlow] using hrest\n      have hd : some 16 = d := ((vertical_nil [] (some 16) [] d).mp hrest').2\n      refine Or.inr ⟨rfl, ?_, hd.symm⟩\n      simp [emit, initial, hr1]\n\ntheorem literal_initial_terminal_length\n    {ini ps : List State} {a : Nat} {d : Option Nat}\n    (hi : initStack ini) (hc : Column ini 7 ps a)\n    (hv : Vertical ps [] (some 18) [] d) :\n    ini.length ≤ 1 := by\n  rcases literal_initial_terminal_cases hi hc hv with h | h\n  · simp [h.1]\n  · simp [h.1]\n\n\nprivate theorem large_one_pair_word_not_bad\n    {L : Nat} {q : Nat → Nat} {a c : Nat}\n    (he : foldPrefix L q = ⟨[a], some c⟩)\n    (ha : a ≠ 11) (hc : 9 < c) : ¬ BadWord L q := by\n  have hlen : L / 2 = 1 := by\n    simpa [foldPrefix] using congrArg (fun w : Word => w.pairs.length) he\n  have hodd : L % 2 ≠ 0 := by\n    intro hz\n    have hcenter := congrArg Word.center he\n    simpa [foldPrefix, inputCenter, hz] using hcenter\n  have hL : L = 3 := by omega\n  subst L\n  have hhead : q 0 = a := by\n    simpa [foldPrefix, List.ofFn_succ] using\n      congrArg (fun w : Word => w.pairs.headD 0) he\n  have hcenter : q 1 = c := by\n    simpa [foldPrefix, inputCenter] using congrArg Word.center he\n  intro hb\n  rcases hb with hsmall | hexceptional\n  · have hsmallCenter := hsmall 1 (by decide)\n    omega\n  · exact ha (hhead.symm.trans hexceptional.1)\n\n/-- The same initialized literal first column cannot terminate in an\noriginal BadWord. No temporal-window completion or reader abstraction\nis used: the terminal suffix shares every retained state with Column. -/\ntheorem literal_initial_terminal_not_bad\n    {ini ps : List State} {a : Nat} {d : Option Nat}\n    (hi : initStack ini) (hc : Column ini 7 ps a)\n    (hv : Vertical ps [] (some 18) [] d)\n    {L : Nat} {q : Nat → Nat} (he : foldPrefix L q = ⟨[a], d⟩) :\n    ¬ BadWord L q := by\n  rcases literal_initial_terminal_cases hi hc hv with h | h\n  · rcases h with ⟨_, ha, hd⟩\n    subst a\n    subst d\n    exact large_one_pair_word_not_bad he (by decide) (by decide)\n  · rcases h with ⟨_, ha, hd⟩\n    subst a\n    subst d\n    exact large_one_pair_word_not_bad he (by decide) (by decide)\n\n#print axioms literal_initial_terminal_cases\n#print axioms literal_initial_terminal_length\n#print axioms literal_initial_terminal_not_bad\n\nend Fusion196.VerticalStack\n",
+      "imports": [
+        "P196.VerticalStack.LiteralCore"
+      ],
+      "exact_ordered_audit_names": [
+        "Fusion196.VerticalStack.literal_initial_terminal_cases",
+        "Fusion196.VerticalStack.literal_initial_terminal_length",
+        "Fusion196.VerticalStack.literal_initial_terminal_not_bad"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "Fusion196.VerticalStack.literal_initial_terminal_cases",
+        "Fusion196.VerticalStack.literal_initial_terminal_length",
+        "Fusion196.VerticalStack.literal_initial_terminal_not_bad"
+      ],
+      "expected_audit_count": 3,
+      "expected_imported_audit_count": 3,
+      "audit_bindings": [
+        {
+          "source_directive": "#print axioms literal_initial_terminal_cases",
+          "declaration_visibility": "public",
+          "user_qualified_name": "Fusion196.VerticalStack.literal_initial_terminal_cases",
+          "qualified_name": "Fusion196.VerticalStack.literal_initial_terminal_cases"
+        },
+        {
+          "source_directive": "#print axioms literal_initial_terminal_length",
+          "declaration_visibility": "public",
+          "user_qualified_name": "Fusion196.VerticalStack.literal_initial_terminal_length",
+          "qualified_name": "Fusion196.VerticalStack.literal_initial_terminal_length"
+        },
+        {
+          "source_directive": "#print axioms literal_initial_terminal_not_bad",
+          "declaration_visibility": "public",
+          "user_qualified_name": "Fusion196.VerticalStack.literal_initial_terminal_not_bad",
+          "qualified_name": "Fusion196.VerticalStack.literal_initial_terminal_not_bad"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms literal_initial_terminal_cases",
+        "#print axioms literal_initial_terminal_length",
+        "#print axioms literal_initial_terminal_not_bad"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.VerticalStack.LiteralInitialTerminalGeometry\n\n#print axioms Fusion196.VerticalStack.literal_initial_terminal_cases\n\n#print axioms Fusion196.VerticalStack.literal_initial_terminal_length\n\n#print axioms Fusion196.VerticalStack.literal_initial_terminal_not_bad\n",
+      "imported_audit_source_identity": {
+        "bytes": 270,
+        "sha256": "a612c430032fc2c84a55acb9c96aff51a536924e1e4e64f67dfb078b615c2c85",
+        "git_blob": "6322f0668e8d930986626bfb7b72db87e107c356"
+      },
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "SAME initialized trace terminal geometry and original BadWord exclusion at this literal initialization boundary; high-budget closure remains open.",
+      "predecessor": {
+        "disposition": "FRESH_NEW_GEOMETRY_SOURCE_NO_PREVIOUS_NATIVE_ENTRY"
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 2,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "ORIGINAL_UNCHANGED_ZERO_ENTRY_CONTINUATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_ROOT_SOURCE_REVIEW_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 9494,
+          "sha256": "492e7ec2c2bb7b0d15c22521c34d14078284f8039cda120e8baa4346ce21c52c",
+          "git_blob": "083ab58312779739f13577a9be4dce255aff5335"
+        },
+        "complete_API": {
+          "bytes": 893522,
+          "sha256": "750f572050b7fb9ec70d36f92d1098c25c5dd49335cec7280e1cef76e92be703",
+          "git_blob": "b2813ad694d50cb28129d5e64064dd9a2ef82abe"
+        },
+        "INDEX": {
+          "bytes": 2755,
+          "sha256": "afc24ad701248e0101c8fb4dde29f1bfbfce75c96c48abba07f366dd796a9bc7",
+          "git_blob": "ea2da98147f8f937dbe4212a814f53857c0618b1"
+        },
+        "PEER": {
+          "bytes": 6623,
+          "sha256": "d2b4653e2e416e1231af3a0dc4c8e23fabb9b06b826303f4d126706fe55014df",
+          "git_blob": "f88c9676ab94fc928e7a586c7f656a3ec471c645"
+        },
+        "complete_peer_API": {
+          "bytes": 51122,
+          "sha256": "00fc7410dd417c43a7375586d54719b0bda86ce1edab851975721e47ae015dc0",
+          "git_blob": "ffeeae2c3a01ecfd4151c106ac70e715508ae3eb"
+        }
+      },
+      "original_zero_entry": {
+        "original_target_index": 2,
+        "original_status": "UNENTERED_BLOCKED",
+        "original_native_entries": 0,
+        "original_global_binding": {
+          "identity": {
+            "bytes": 10907,
+            "sha256": "e025573ed9226a0d186a0d3259d64331e011f3b3be48136a9467a8cdbddbfe58",
+            "git_blob": "29db9ef723943f5a24069404962385706d50b3f7"
+          },
+          "commit": "d1dc4cb421217ccf9df317b42d73edfd45079e8f",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/72f84996bd55006839ad1d316733b646d7b154b0.json"
+        },
+        "original_summary": {
+          "container": {
+            "bytes": 17495,
+            "sha256": "bab04fc63c2248df3dd26aa9ded61abb6af8dfc6f8e49df87205476a689f37ec",
+            "git_blob": "d26910ee135e82db29a86215007b5f5de5c22483"
+          },
+          "json_pointer": "/targets/1",
+          "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"
+        },
+        "original_creation_custody": {
+          "bytes": 89967,
+          "sha256": "f606be726af16fde4b858bb412cc40e434c4d5d2477d450bb25925939c934cce",
+          "git_blob": "d56ce36471867ceb5f841f478b00b1a8a52b13cb"
+        },
+        "adoption": {
+          "bytes": 4215,
+          "sha256": "fdfcb3f83af714ea7bd21f80fa57014d60fe0a098d4eb2415144fa6c61beb71a",
+          "git_blob": "6b77b7971c243d3fc706f8b66d3611fe28900312"
+        }
+      }
+    }
+  ],
+  "copied_context_count": 4,
+  "actual_selected_required_union": 4,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 6,
+  "accepted_closure_roots": [
+    "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+  ],
+  "audit_vector": [
+    4,
+    3
+  ],
+  "ordered_inline_audits": [
+    "Fusion196.VerticalStack.vertical_cons_iff",
+    "Fusion196.VerticalStack.row_actual_unique",
+    "Fusion196.VerticalStack.vertical_actual",
+    "Fusion196.VerticalStack.vertical_complete",
+    "Fusion196.VerticalStack.literal_initial_terminal_cases",
+    "Fusion196.VerticalStack.literal_initial_terminal_length",
+    "Fusion196.VerticalStack.literal_initial_terminal_not_bad"
+  ],
+  "ordered_imported_audits": [
+    "Fusion196.VerticalStack.vertical_cons_iff",
+    "Fusion196.VerticalStack.row_actual_unique",
+    "Fusion196.VerticalStack.vertical_actual",
+    "Fusion196.VerticalStack.vertical_complete",
+    "Fusion196.VerticalStack.literal_initial_terminal_cases",
+    "Fusion196.VerticalStack.literal_initial_terminal_length",
+    "Fusion196.VerticalStack.literal_initial_terminal_not_bad"
+  ],
+  "selected_target_dependencies": [
+    {
+      "consumer_index": 2,
+      "provider_index": 1,
+      "module": "P196.VerticalStack.LiteralCore",
+      "source": {
+        "bytes": 9245,
+        "sha256": "7ed1965d572fc540ac9fe744971aeef7ace8a9f8a7de4167eb42452c64f8ae63",
+        "git_blob": "6c50ae21375785baf7a50bb111901d632795f878"
+      },
+      "required_status": "REQUIRE_FULL_PASS"
+    }
+  ],
+  "exact_project_imports": [
+    {
+      "module": "P196.VerticalStack.LiteralCore",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+      ]
+    },
+    {
+      "module": "P196.VerticalStack.LiteralInitialTerminalGeometry",
+      "imports": [
+        "P196.VerticalStack.LiteralCore"
+      ]
+    }
+  ],
+  "p196_impossibility_claims": 0,
+  "qualification": "The two unchanged mathematical sources retain their closed source peers. Original held bindings and distinct zero-entry statuses are preserved. A separately reviewed current continuation is required; no native credit is inferred."
+}

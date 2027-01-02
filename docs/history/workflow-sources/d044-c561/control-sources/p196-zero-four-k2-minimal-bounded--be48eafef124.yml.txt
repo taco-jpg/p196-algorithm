@@ -1,0 +1,149 @@
+name: P196 minimal ZeroFour and ordinary K2 bounded native attempt
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - research/checkpoints/actual196-zero-four-k2-minimal-native-intake/bounded-profile/activations/6495dfecdfd9879b14950f49ec97742b4a5cc416453cf77063e7e375486238b4.json
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: p196-owner-native-verification-v1
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      LEAN_NUM_THREADS: '1'
+      P196_PACKET: research/checkpoints/actual196-zero-four-k2-minimal-native-intake/bounded-profile
+    steps:
+      - name: Verify exact minimal source pair within retained cumulative budget
+        timeout-minutes: 3
+        env:
+          P196_AUTHORITY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          P196_CI_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import email.utils,hashlib,json,os,pathlib,re,signal,sys,time,traceback,urllib.error,urllib.request
+          control=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-zero-four-k2-control"
+          control.mkdir(exist_ok=False)
+          started=time.monotonic_ns()
+          observation={"started_monotonic_ns":started,"started_unix_ns":time.time_ns(),
+            "head":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+            "status":"BOOTSTRAP_STARTED","native_started":False,"downloads":[]}
+          fixed=json.loads(r'''{"run_exact.py":{"bytes":47947,"sha256":"d97a2d4be812174783f94b51389c26cd32a789ce32384359a561e990e7243e4f","git_blob":"d29150c165db367a4a0f905b125ca6905e2d2357"},"MANIFEST.json":{"bytes":20739,"sha256":"a0aec8a8254bf6d935b5e57affe954bddbcf58c20ac5431224b10588ebf36908","git_blob":"c3c81475ab2172e3f199bd9968ff634f975df5e3"},"PLAN.json":{"bytes":5581,"sha256":"76d2d7c874d42199bdd668fd8665fffc0bf0bcc537e69e4b402a50e19468079f","git_blob":"dff12874cda7d0af7f6bbf8228689ba1136d43b6"},"ACCEPTED_PROVIDER_IDENTITIES.json":{"bytes":7467,"sha256":"4152adb80712b611da96fc19af6f6a1a9e30e0b2b66553950b0983e246d07e1a","git_blob":"c17b387a6ba0a0b37c244423f12f93d69585d047"},"SOURCE_AUDIT_REVIEW.json":{"bytes":7006,"sha256":"522386f6046b70cb92de5ee59d634c5f9e1236abba0eac263efcf8dfb7b14dd3","git_blob":"1cb07fdbc83ffeecf4f3a26f48144aeec021e1ec"},"PRIOR_ATTEMPT_ACCOUNTING.json":{"bytes":12440,"sha256":"9afd1f06c12eb46352ec68ff24edf0fdb89137d2f5531f1175558cfd71d6d003","git_blob":"09c5a5da4e21bfe055dcb38a45985909f45265b1"}}''')
+          bootstrap_budget_ns=min(120000000000,137537069680-30000000000)
+          def save():
+              (control/"BOOTSTRAP.json").write_text(json.dumps(observation,indent=2)+"\n")
+          def fetch(path,limit):
+              sha=os.environ["GITHUB_SHA"]
+              assert re.fullmatch("[0-9a-f]{40}",sha)
+              assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+              assert os.environ["GITHUB_REF_NAME"]=="main"
+              assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              url="https://raw.githubusercontent.com/taco-jpg/p196-algorithm/"+sha+"/"+path
+              before=time.monotonic_ns()
+              for attempt in range(1,5):
+                  remaining=(started+bootstrap_budget_ns-time.monotonic_ns())/10**9
+                  if remaining<=0:
+                      raise TimeoutError("Bootstrap reached the inherited cumulative deadline")
+                  try:
+                      with urllib.request.urlopen(url,timeout=min(20,remaining)) as response:
+                          assert response.status==200
+                          data=response.read(limit+1)
+                      break
+                  except urllib.error.HTTPError as error:
+                      if error.code not in (429,502,503,504) or attempt==4:
+                          raise
+                      delay=10*2**(attempt-1)
+                      retry_after=error.headers.get("Retry-After")
+                      if retry_after is not None:
+                          retry_after=retry_after.strip()
+                          if re.fullmatch(r"[0-9]+",retry_after):
+                              requested=int(retry_after)
+                          else:
+                              parsed=email.utils.parsedate_to_datetime(retry_after)
+                              if parsed.tzinfo is None:
+                                  raise ValueError("Retry-After date lacks timezone") from error
+                              requested=max(0,parsed.timestamp()-time.time())
+                          delay=max(delay,requested)
+                      remaining=(started+bootstrap_budget_ns-time.monotonic_ns())/10**9
+                      if delay>=remaining:
+                          raise
+                      observation.setdefault("retries",[]).append({
+                          "url":url,"attempt":attempt,"http_status":error.code,
+                          "retry_after":retry_after,"wait_seconds":delay})
+                      error.close()
+                      save()
+                      time.sleep(delay)
+              assert len(data)<=limit
+              observation["downloads"].append({"url":url,"bytes":len(data),
+                "sha256":hashlib.sha256(data).hexdigest(),"elapsed_ns":time.monotonic_ns()-before})
+              save()
+              return data
+          def pinned(raw,pin):
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"]
+              assert hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()==pin["git_blob"]
+          save()
+          def bootstrap_deadline(_signum,_frame):
+              raise TimeoutError("Bootstrap reached the inherited absolute deadline")
+          try:
+              signal.signal(signal.SIGALRM,bootstrap_deadline)
+              signal.setitimer(signal.ITIMER_REAL,max(0.001,(started+bootstrap_budget_ns-time.monotonic_ns())/10**9))
+              packet=os.environ["P196_PACKET"]
+              source=fetch(packet+"/HOSTED_RUNNER.py",200000)
+              pinned(source,json.loads(r'''{"bytes":53970,"sha256":"b52cecf1b45230247ad9e298b1b99a2eeebee7005fdcd29b8451ee8bf435a485","git_blob":"38c64d1ea70bb3b4d7aaf6362e5ba356a8e1f854"}'''))
+              (control/"HOSTED_RUNNER.py").write_bytes(source)
+              activation_raw=fetch(packet+"/activations/6495dfecdfd9879b14950f49ec97742b4a5cc416453cf77063e7e375486238b4.json",262144)
+              (control/"ACTIVATION.json").write_bytes(activation_raw)
+              activation=json.loads(activation_raw)
+              assert activation["approved_runner_sha256"]=="b52cecf1b45230247ad9e298b1b99a2eeebee7005fdcd29b8451ee8bf435a485"
+              workflow=fetch(".github/workflows/p196-zero-four-k2-minimal-bounded.yml",100000)
+              assert hashlib.sha256(workflow).hexdigest()==activation["approved_workflow_sha256"]
+              (control/"WORKFLOW.yml").write_bytes(workflow)
+              for filename,pin in fixed.items():
+                  raw=fetch(packet+"/"+filename,max(pin["bytes"]+1,1024))
+                  pinned(raw,pin)
+                  (control/filename).write_bytes(raw)
+              review=fetch(packet+"/CURRENT_CONTROL_REVIEW.json",2097152)
+              assert [len(review),hashlib.sha256(review).hexdigest()]==activation["current_control_review_pin"]
+              (control/"CURRENT_CONTROL_REVIEW.json").write_bytes(review)
+              for filename in ["HOSTED_RUNNER.py","ACTIVATION.json","WORKFLOW.yml","CURRENT_CONTROL_REVIEW.json",*fixed]:
+                  (control/filename).chmod(0o444)
+              observation["status"]="BOOTSTRAP_EXACT_FILES_READY"
+              observation["ended_monotonic_ns"]=time.monotonic_ns()
+              observation["ended_unix_ns"]=time.time_ns()
+              observation["elapsed_ns"]=observation["ended_monotonic_ns"]-started
+              save()
+              signal.setitimer(signal.ITIMER_REAL,0)
+              os.execv(sys.executable,[sys.executable,"-u",str(control/"HOSTED_RUNNER.py")])
+          except BaseException as error:
+              signal.setitimer(signal.ITIMER_REAL,0)
+              observation["status"]="FAILED_BOOTSTRAP_NO_NATIVE"
+              observation["error_type"]=type(error).__name__
+              observation["error"]=str(error)
+              observation["traceback"]=traceback.format_exc()
+              observation["ended_monotonic_ns"]=time.monotonic_ns()
+              observation["ended_unix_ns"]=time.time_ns()
+              observation["elapsed_ns"]=observation["ended_monotonic_ns"]-started
+              observation["measured_cumulative_charge_ns"]=492462930320+observation["elapsed_ns"]
+              observation["remaining_ns"]=max(0,137537069680-observation["elapsed_ns"])
+              save()
+              raise
+          PY
+      - name: Preserve complete original engine and control evidence
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-zero-four-k2-minimal-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-zero-four-k2-control
+            ${{ runner.temp }}/p196-root95-evidence
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90

@@ -1,0 +1,113 @@
+function verify(files) {
+const hm={exports:{}};new Function("module",files["verification/HashHelpers.js.txt"])(hm);const H=hm.exports.H;
+const checks=[],check=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),J=p=>JSON.parse(files[p]);
+for(const row of J("verification/INPUTS.json").files){const p=H(files[row.path]||"");for(const k of ["bytes","sha256","git_blob"])check("whole:"+row.path+":"+k,p[k]===row[k]);}
+const delta=J("CONTROL_DELTA.json"), runner=files["HOSTED_RUNNER.py"], original=files["references/OriginalFreshRunner.py.txt"];
+let replay=original;
+for(const [i,x]of delta.runner_frames.entries()){
+check("controller-frame:"+i,replay.slice(x.index_before,x.index_before+x.before.length)===x.before);
+check("frame-before-pin:"+i,eq(H(x.before),x.before_pin));check("frame-after-pin:"+i,eq(H(x.after),x.after_pin));
+replay=replay.slice(0,x.index_before)+x.after+replay.slice(x.index_before+x.before.length);
+}
+check("twenty-controller-frames",delta.runner_frames.length===20);check("controller-forward-replay",replay===runner);
+for(const x of [...delta.runner_frames].reverse()){check("reverse-frame:"+x.label,replay.slice(x.index_before,x.index_before+x.after.length)===x.after);replay=replay.slice(0,x.index_before)+x.before+replay.slice(x.index_before+x.after.length);}
+check("controller-reverse-d32",replay===original&&H(replay).git_blob==="d32d36e4339e60651b08d1f669dd66852932aa93");
+const body=new Function(files["verification/PythonFunctionBody.js.txt"]+";return body;")();
+for(const x of delta.unchanged_function_bodies){const ind=["parse_queries","emit_leaf_failure_excerpt","emit_public_admitted_evidence"].includes(x.name)?"":"    ",a=body(original,x.name,ind),b=body(runner,x.name,ind);check("original-function:"+x.name,a!==null&&a===b&&eq(H(b),x.pin));}
+let w=files["references/OriginalFreshWorkflow.yml.txt"];
+for(const x of delta.workflow_frames){check("workflow-frame:"+x.label,w.split(x.before).length-1===x.count);w=w.split(x.before).join(x.after);}
+check("four-workflow-frames",delta.workflow_frames.length===4);check("workflow-forward-replay",w===files["workflow/PROPOSED_WORKFLOW.yml.txt"]);
+for(const x of [...delta.workflow_frames].reverse())w=w.split(x.after).join(x.before);
+check("workflow-reverse-original",w===files["references/OriginalFreshWorkflow.yml.txt"]&&H(w).git_blob==="30bd73577ae0824163501e8ca940a79ba0edfcc1");
+check("current-runner-pin",eq(H(runner),delta.current_runner));check("current-workflow-pin",eq(H(files["workflow/PROPOSED_WORKFLOW.yml.txt"]),delta.current_workflow));check("runner-fetch-cap",H(runner).bytes<=200000);
+const manifest=J("CLOSED_ACCEPTED_OBJECT_MANIFEST.json"),old=J("references/OriginalManifest.json"),custody=J("ACCEPTED_PROVIDER_IDENTITIES_201.json"),projection=J("DATA_PROJECTION.json");
+check("literal-original-provider-objects",eq(manifest.objects,old.objects));check("literal-provider-imports",eq(manifest.accepted_imports,old.accepted_imports));check("literal-materialization",eq(manifest.materialization,old.materialization));
+check("exact201-providers",manifest.objects.length===201&&custody.providers.length===201);check("exact201-authority",J("ORIGINAL_PROVIDER_AUTHORITY_201.json").records.length===201);
+for(const x of projection.literal_files)check("literal-data:"+x.path,eq(H(files[x.path]),{bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}));
+const cmap=new Map(custody.providers.map(x=>[x.module,x])),recipes=J("transport/O7_ACQ_RECIPES.json"),rmap=new Map(recipes.outputs.map(x=>[x.module+"/"+x.side,x]));
+for(const row of manifest.objects){
+const c=cmap.get(row.module);check("source:"+row.module,eq(row.source,c.source));
+check("object:"+row.module,row.bytes===c.object.bytes&&row.sha256===c.object.sha256&&row.git_blob_sha1===c.object.git_blob);
+check("modes:"+row.module,row.permissions===c.permissions&&row.source_permissions===292&&[292,420].includes(row.permissions));
+check("imports:"+row.module,eq(row.imports,c.imports)&&eq(row.imports,manifest.accepted_imports[row.module]));
+check("authority:"+row.module,eq(row.admission,c.original_authority));
+check("no-provider-execution:"+row.module,c.compile===0&&c.replay===0&&c.new_mathematical_credit===0);
+const s=rmap.get(row.module+"/source"),o=rmap.get(row.module+"/object");
+check("physical-source:"+row.module,!!s&&eq(s.expected,row.source)&&s.compile===0&&s.replay===0);
+check("physical-object:"+row.module,!!o&&o.expected.bytes===row.bytes&&o.expected.sha256===row.sha256&&o.expected.git_blob===row.git_blob_sha1&&o.compile===0&&o.replay===0);
+}
+check("exact112436756-raw-bytes",manifest.objects.reduce((n,x)=>n+x.bytes+x.source.bytes,0)===112436756);
+check("exact402-roles",recipes.outputs.length===402&&recipes.output_count===402&&rmap.size===402);
+check("literal-materializer",eq(H(files["DATA_MATERIALIZER.py"]),manifest.materialization.script));
+for(const [p,pin]of Object.entries(manifest.materialization.inputs))check("materializer-input:"+p,eq(H(files["transport/"+p]),pin));
+const runtime=J("STANDARD_LIBRARY_PINS.json").files,pn=runtime.find(x=>x.path==="lib/lean/Lean/PrivateName.olean");
+check("original1471-runtime",runtime.length===1471);
+check("exact-named-PrivateName",eq(pn,{path:"lib/lean/Lean/PrivateName.olean",bytes:84280,sha256:"01331d62033f1a153ccfce0e26b19eec216989653b9170e09690f3f30017cd9e",permissions:420}));
+check("manifest-runtime-pin",eq(manifest.graph.runtime_source_imports,{"Lean.PrivateName":pn}));
+
+const targets=J("TARGETS.json"),graph=J("DEPENDENCY_GRAPH.json"),names=targets.map(x=>x.module);
+check("exact-two-fresh-targets",eq(names,["P196.Direct196Nongrowth.ThreeEntryElevenReturnInterior","P196.Actual196NongrowthAdjacency.SourceNineFourthGap"]));
+check("no-C2-target",!names.some(x=>x.endsWith("ThreeEntryElevenReturnSecondHighModel")));
+check("target-order",eq(manifest.target_order,names)&&eq(graph.target_order,names));
+const declarations=s=>(s.match(/^\s*(?:example|def|theorem|abbrev|structure|inductive)\b/gm)||[]).length;
+const imports=s=>[...s.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
+const commands=s=>s.split("\n").filter(x=>/^\s*#(?:check|print\s+axioms)\s/.test(x)).map(x=>x.trim());
+for(const t of targets){
+const source=files[t.source_archive_path],audit=files[t.audit_archive_path],sp=H(source),ap=H(audit);
+check("target-source:"+t.module,eq([sp.bytes,sp.sha256],t.source_pin)&&sp.git_blob===t.source_git_sha1);
+check("target-audit:"+t.module,eq([ap.bytes,ap.sha256],t.audit_pin)&&ap.git_blob===t.audit_git_sha1);
+check("source-imports:"+t.module,eq(imports(source),t.source_imports));check("audit-imports:"+t.module,eq(imports(audit),t.audit_imports));
+check("source-query-commands:"+t.module,eq(commands(source),t.source_commands));check("audit-query-commands:"+t.module,eq(commands(audit),t.audit_commands));
+check("full-audit-declarations:"+t.module,declarations(audit)===t.literal_declarations);
+check("canonical-module-path:"+t.module,t.source_relative_path===t.module.replace(/\./g,"/")+".lean"&&t.object_relative_path===t.module.replace(/\./g,"/")+".olean");
+check("full-three-gates:"+t.module,eq(t.required_leaf_stage_order,["compile","default_replay","full_literal_audit"])&&t.required_leaf_stage_count===3);
+check("uncompiled-source-only:"+t.module,/SOURCE_ONLY_UNCOMPILED|REPAIR_SOURCE_ONLY_UNCOMPILED/.test(t.source_status)&&t.provider_execution_permitted===false&&t.activation_authority==="NONE_INACTIVE_PREPARATION");
+}
+check("source-query-counts",eq(targets.map(t=>t.source_queries.length),[3,1]));check("audit-query-counts",eq(targets.map(t=>t.audit_queries.length),[154,156]));check("audit-declaration-counts",eq(targets.map(t=>t.literal_declarations),[115,116]));
+const selected=new Map([...manifest.objects.map(x=>[x.module,x.imports]),...targets.map(x=>[x.module,x.source_imports])]),reached=new Set(),active=new Set(),project=[],external=[];
+function visit(n){if(["Std","Lean.PrivateName"].includes(n))return;if(active.has(n))throw Error("cycle "+n);if(reached.has(n))return;if(!selected.has(n))throw Error("missing "+n);active.add(n);for(const d of selected.get(n)){(selected.has(d)?project:external).push([n,d]);visit(d);}active.delete(n);reached.add(n);}
+names.forEach(visit);const sort=a=>a.map(x=>JSON.stringify(x)).sort();
+check("exact203-nodes",reached.size===203&&eq([...reached].sort(),[...graph.nodes].sort()));check("exact339-project-edges",project.length===339&&eq(sort(project),sort(graph.project_edges)));check("exact7-runtime-edges",external.length===7&&eq(sort(external),sort(graph.runtime_edges)));check("no-unresolved-holes",eq(graph.holes,[]));
+check("sole-new-runtime-edge",external.filter(x=>x[1]==="Lean.PrivateName").length===1&&external.some(x=>x[0]===names[1]&&x[1]==="Lean.PrivateName"));
+const acct=J("PRIOR_ATTEMPT_ACCOUNTING.json"),first=J("references/Original532127Receipt.json"),second=J("references/Original532192Receipt.public.json");
+check("accounting-ready-status",acct.ready===true&&acct.status==="EXACT_TWO_ORIGINAL_WHOLE_CHARGES_BOUND"&&!acct.refund&&!acct.c2_selected&&!acct.unrun_continuation_reused);
+const receipts=[first,second],paths=["references/Original532127Receipt.json","references/Original532192Receipt.public.json"],c2="P196.Direct196Nongrowth.ThreeEntryElevenReturnSecondHighModel";
+for(let i=0;i<2;i++){const x=receipts[i],a=acct.original_attempts[i];
+check("original-whole-receipt:"+i,eq(H(files[paths[i]]),a.receipt.pin));
+check("original-run-identity:"+i,x.github.GITHUB_RUN_ID===String(a.run)&&x.github.GITHUB_SHA===a.head&&x.github.GITHUB_RUN_ATTEMPT==="1");
+check("original-whole-charge:"+i,x.current_runner_charge_ns===a.whole_charge_ns&&x.current_runner_charge_seconds===a.whole_charge_seconds);
+check("original-C2-zero-stages:"+i,!x.stages.some(s=>s.label.includes(c2))&&x.modules[1].module===c2&&x.modules[1].status==="UNRUN"&&x.modules[1].accepted===false);
+check("original-zero-admissions:"+i,x.status==="FAILED_PARTIAL_0_ADMITTED"&&eq(x.accepted_modules,[])&&eq(x.component_verified_prefix,[])&&x.canonical_pool_admission===false);
+check("original-no-object-or-provider-replay:"+i,!x.generated_objects_preserved.some(o=>o.module===c2)&&x.accepted_provider_stage_reruns_started===0&&x.accepted_provider_replays_started===0&&x.accepted_source_recompilations_started===0&&x.provider_reconstruction_attempts===0&&x.provider_verification_is_repeated===false);
+check("original-final-integrity:"+i,x.runtime_inputs_unchanged===true&&eq(x.final_input_integrity_errors,[])&&Number.isInteger(x.terminal_observed_unix_ns));
+}
+check("prior-charge-exact-sum",first.current_runner_charge_ns===113860630803&&second.current_runner_charge_ns===126628945516&&first.current_runner_charge_ns+second.current_runner_charge_ns===acct.prior_total_charge_ns&&acct.prior_total_charge_ns===240489576319);
+check("original750-no-budget-reset",acct.cumulative_cap_ns===750000000000&&acct.remaining_before_new_bootstrap_ns===509510423681&&acct.cumulative_cap_ns-acct.prior_total_charge_ns===acct.remaining_before_new_bootstrap_ns);
+check("second-original-cumulative",second.unrun_continuation_prior_charge_ns===first.current_runner_charge_ns&&second.continuation_cumulative_charge_ns===acct.prior_total_charge_ns&&second.continuation_remaining_ns===acct.remaining_before_new_bootstrap_ns);
+check("old-C2-source-claim-literal",eq(H(files["references/OriginalC2SourceClaim.json"]),acct.preserved_c2_records[0].pin));check("old-C2-continuation-literal",eq(H(files["references/OriginalC2ConsumedContinuation.json"]),acct.preserved_c2_records[1].pin));
+
+const guard=files["control/validate_prior_attempt_accounting.py.txt"];
+check("exact-guard-in-runner",runner.includes(guard)&&eq(H(guard),delta.guard));
+const returned=guard.slice(guard.lastIndexOf("    return "));
+check("guard-returns-no-original-object",!returned.includes("receipts")&&!returned.includes("authorization"));
+check("no-old-authorization-prose-in-runner",!runner.includes("Fresh authenticated owner authorization under standing user instruction to repair and continue; original closed claim and charges remain immutable."));
+check("remaining-debits-all-prior",runner.includes("return self.start_ns + RUNNER_BUDGET_NS - CARRIED_PRIOR_CHARGE_NS - time.monotonic_ns()"));
+check("materializer-debits-all-prior",runner.includes("(self.start_ns + RUNNER_BUDGET_NS - CARRIED_PRIOR_CHARGE_NS - FINAL_RESERVE_NS) / 10**9"));
+check("original750-cap",runner.includes("RUNNER_BUDGET_NS = 750 * 10**9"));check("original30-reserve",runner.includes("FINAL_RESERVE_NS = 30 * 10**9"));
+const l0=J("references/OriginalRootLedger.json"),l1=J("CURRENT_ROOT_LEDGER.json");
+check("global-ledger-original-reconciliations",eq(l1.unique_native_reconciliations.slice(0,-1),l0.unique_native_reconciliations));
+check("global-ledger-unknowns-preserved",l1.prior_consumed_seconds===null&&l1.all_column50_seconds===null&&l1.old70705_status===l0.old70705_status&&l1.unknown_historical_remainder===l0.unknown_historical_remainder&&eq(l1.pending_full_original_totals,l0.pending_full_original_totals));
+check("global-known-receipt-bound",l1.all_column50_known_lower_bound_seconds===second.all_column50_known_lower_bound_seconds&&l1.known_lower_bound_seconds==="19658.31600411499273839986");
+check("global-single-new-charge",l1.unique_native_reconciliations.filter(x=>x.run===53219270295).length===1&&l1.unique_native_reconciliations.at(-1).whole_charge_added_once==="126.628945516");
+const activation=J("templates/ACTIVATION_TEMPLATE.json");
+check("inactive-template",activation.enabled===false&&activation.current_control_review_pin===null&&activation.approved_preparation_commit===null);
+check("template-targets",eq(activation.target_order,names)&&!Object.hasOwn(activation,"unrun_continuation"));
+check("template-accounting",eq(activation.prior_attempt_accounting,acct));
+check("template-manifest-pin",eq(activation.closed_manifest_pin,[H(files["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]).bytes,H(files["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]).sha256]));
+check("template-review-pin",eq(activation.imported_audit_review_pin,[H(files["IMPORTED_AUDIT_REVIEW.json"]).bytes,H(files["IMPORTED_AUDIT_REVIEW.json"]).sha256]));
+for(let i=0;i<2;i++){const c=J("templates/TARGET_"+(i+1)+"_SOURCE_CLAIM_TEMPLATE.json");check("fresh-claim-template:"+i,c.status==="INACTIVE_TEMPLATE_NOT_A_CONSUMED_SOURCE_CLAIM"&&c.contract.module===names[i]&&eq(c.contract.source_pin,targets[i].source_pin)&&eq(c.contract.prior_attempt_accounting,acct)&&c.activation===null&&c.bootstrap_failure_refunds_attempt===false);}
+check("no-activation-or-live-workflow",!Object.keys(files).some(p=>p.startsWith(".github/")||p.startsWith("activations/")||p.startsWith("claims/")));
+check("resource-caps-literal",eq(activation.limits,J("references/Original532127Activation.json").limits)&&activation.runner_budget_seconds===750);
+const failed=checks.filter(x=>!x.pass);
+return{schema:"p196-fresh-interior-source-nine-profile-author-checks-v1",status:failed.length?"FAIL_STATIC_AUTHOR":"PASS_STATIC_AUTHOR_NOT_EXECUTION_OR_AUTHORIZATION",passed:checks.length-failed.length,failed:failed.length,checks,native_execution:0,provider_execution:0,python_execution:"NOT_RUN",independent_control_review:"PENDING",source_review_counts_separate:[163,190]};
+}

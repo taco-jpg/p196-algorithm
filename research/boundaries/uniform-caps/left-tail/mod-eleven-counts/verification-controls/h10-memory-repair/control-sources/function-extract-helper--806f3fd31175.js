@@ -1,0 +1,1 @@
+function functionBody(source,name){const m=new RegExp("^def "+name+"\\(","m").exec(source);if(!m)throw Error(name);const t=source.slice(m.index+1),n=t.search(/\n(?=def \w+\(|class \w+|[A-Z][A-Z0-9_]*\s*=|if __name__)/);return source.slice(m.index,n<0?source.length:m.index+1+n+1);}

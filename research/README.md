@@ -186,3 +186,7 @@ The [native27–37 continuation](automata/closed-safe-dfa/arithmetic-guard/motif
 ## Original motif source families
 
 The [motif source-family and repair-history guide](automata/closed-safe-dfa/arithmetic-guard/motif-certificates/source-packets-d044-c561.md) joins singleton-nine cap interfaces, six/twelve alias seams, stock-debt ledgers, uniform padding and exact original verification contexts. It preserves 1397 additional original bodies and 165 existing aliases with their complete version histories. Historical source/type outcomes remain distinct from current native acceptance.
+
+## Remaining frozen-interval families
+
+The [remaining subject-family collection](remaining-source-families-d044-c561.md) preserves the last 1,384 previously absent typed contents from the closed d044→c561 interval, with 190 selected current aliases and every original path/version. Its guides separate conditional mathematical statements, finite computations and historical source/control outcomes. Thirty-three current source/argument entrypoints and one supplied closure append are prepared but unrun. Later main intake and final original-owner verification remain separate.

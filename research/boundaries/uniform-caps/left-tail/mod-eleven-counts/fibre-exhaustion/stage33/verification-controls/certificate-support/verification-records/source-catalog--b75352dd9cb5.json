@@ -1,0 +1,340 @@
+{
+  "schema": "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "PREPARED_EXACT_FRESH_SUPPORT67CA_SOURCE_CATALOG",
+  "source_count": 1,
+  "sources": [
+    {
+      "module": "P196.OriginalCountObserver.StageThirtyThreeCertificateSupport",
+      "relative_source": "P196/OriginalCountObserver/StageThirtyThreeCertificateSupport.lean",
+      "source_identity": {
+        "bytes": 7027,
+        "sha256": "8f585851208fed495c497038e0a1e242ca6b18271b1e13899783380e91dc4ec9",
+        "git_blob": "67ca3fa2530fac439e961c9697d3ed2e6b6cf417"
+      },
+      "full_source_utf8": "import P196.OriginalCountObserver.StageThirtyThreePrefixFamily\nimport P196.OriginalCountObserver.StageThirtyThreeWords\n\nnamespace P196.OriginalCountObserver.StageThirtyThreeInverseCertificate\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.StageThirtyThreeCompactMachine\nopen P196.OriginalCountObserver.StageThirtyThreeCompactExecution\nopen P196.OriginalCountObserver.StageThirtyThreePrefixFamily\nopen P196.OriginalCountObserver.StageThirtyThreeWords\nopen P196.OriginalCountObserver.FiniteFibreDecisionCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 64000000\n\n/-- Balanced half-open intervals. Concrete checks below use this actual\nBoolean function, not an assumed meaning of an external mask encoding. -/\ninductive CodeSet where\n  | empty\n  | branch (lo hi : Nat) (left right : CodeSet)\n\ndef codeMem : CodeSet → Nat → Bool\n  | .empty, _ => false\n  | .branch lo hi left right, n =>\n      if n < lo then codeMem left n\n      else if n < hi then true else codeMem right n\n\ndef decodedCode (n : Nat) : CompactNode :=\n  if n < 3 then .first ⟨n%3, Nat.mod_lt _ (by decide)⟩\n  else if n < 11 then .carry ⟨(n-3)%8, Nat.mod_lt _ (by decide)⟩\n  else if n < 22137 then\n    .parent (.live ⟨(n-11)%481, Nat.mod_lt _ (by decide)⟩\n      ⟨((n-11)/481)%46, Nat.mod_lt _ (by decide)⟩)\n  else if n < 27428 then\n    .parent (.done ⟨((n-22137)/11)%481, Nat.mod_lt _ (by decide)⟩\n      (if (n-22137)%11 = 0 then none else\n        some ⟨((n-22137)%11-1)%10, Nat.mod_lt _ (by decide)⟩))\n  else if n < 27951 then .safe ⟨(n-27428)%523, Nat.mod_lt _ (by decide)⟩\n  else if n < 27981 then .guard ⟨(n-27951)%30, Nat.mod_lt _ (by decide)⟩\n  else if n < 28462 then .image ⟨(n-27981)%481, Nat.mod_lt _ (by decide)⟩\n  else if n < 28471 then .mass ⟨(n-28462)%9, Nat.mod_lt _ (by decide)⟩\n  else .residue ⟨(n-28471)%11, Nat.mod_lt _ (by decide)⟩\n\n/-- A finite carrier with a balanced lookup. Lookup success is proved to\ngive membership; no injectivity or global enumeration premise is used. -/\ninductive CarrierTree where\n  | empty\n  | branch (key index : Nat) (left right : CarrierTree)\n\ndef carrierValues : CarrierTree → List CompactNode\n  | .empty => []\n  | .branch key _ left right =>\n      carrierValues left ++ decodedCode key :: carrierValues right\n\ndef carrierFind : CarrierTree → Nat → Option CompactNode\n  | .empty, _ => none\n  | .branch key _ left right, n =>\n      if n < key then carrierFind left n\n      else if key < n then carrierFind right n else some (decodedCode key)\n\ndef carrierIndex : CarrierTree → Nat → Option Nat\n  | .empty, _ => none\n  | .branch key index left right, n =>\n      if n < key then carrierIndex left n\n      else if key < n then carrierIndex right n else some index\n\ninductive WordBits where\n  | leaf (bits : Nat)\n  | split (pivot : Nat) (left right : WordBits)\n\ndef wordAt : WordBits → Nat → Nat\n  | .leaf bits, _ => bits\n  | .split pivot left right, n =>\n      if n < pivot then wordAt left n else wordAt right n\n\ndef bitAllowed (carrier : CarrierTree) (bits : WordBits) (s : CompactNode) : Bool :=\n  match carrierIndex carrier (code s) with\n  | none => false\n  | some i => decide ((wordAt bits (i/64) / 2^(i%64))%2 = 1)\n\ndef makeQuery (carrier : CarrierTree) (allowed : WordBits)\n    (hits : List CodeSet) : Query CompactNode where\n  count := hits.length\n  allowed := bitAllowed carrier allowed\n  hit i s := codeMem (hits.get i) (code s)\n\ntheorem carrier_find_mem (tree : CarrierTree) (n : Nat) (s : CompactNode)\n    (h : carrierFind tree n = some s) : s ∈ carrierValues tree := by\n  induction tree generalizing n s with\n  | empty => cases h\n  | branch key index left right ihLeft ihRight =>\n    simp only [carrierFind] at h\n    split at h\n    · exact List.mem_append.mpr (Or.inl (ihLeft n s h))\n    · split at h\n      · exact List.mem_append.mpr\n          (Or.inr (List.mem_cons_of_mem (decodedCode key) (ihRight n s h)))\n      · have he : decodedCode key = s := Option.some.inj h\n        cases he\n        exact List.mem_append.mpr (Or.inr List.mem_cons_self)\n\ntheorem run_echo_members (xs : List Nat)\n    (hx : ∀ a, a ∈ xs → a < 19) :\n    CompactNode.mass (massObserver.run massObserver.start xs) ∈\n      run nextFast xs compactInitial ∧\n    CompactNode.residue (residueObserver.run residueObserver.start xs) ∈\n      run nextFast xs compactInitial := by\n  rw [runFast_exact xs hx, compact_run_exact]\n  simp [compactLayer]\n\ntheorem echo_forces (q : Query CompactNode) (m : Fin 9) (r : Fin 11)\n    (hMass : ∀ a : Fin 9, q.allowed (.mass a) = true → a = m)\n    (hResidue : ∀ a : Fin 11, q.allowed (.residue a) = true → a = r)\n    (xs : List Nat) (hx : Eligible 4 xs)\n    (ht : test q (run nextFast xs compactInitial) = true) :\n    massObserver.run massObserver.start xs = m ∧\n    residueObserver.run residueObserver.start xs = r := by\n  have he := run_echo_members xs hx.2.1\n  have hh := (test_exact q _).mp ht\n  exact ⟨hMass _ (hh.1 _ he.1), hResidue _ (hh.1 _ he.2)⟩\n\ntheorem supported_zero_lookup (tree : CarrierTree)\n    (h : ∀ s, s ∈ compactInitial → carrierFind tree (code s) = some s) :\n    Supported nextFast compactInitial 0 (carrierValues tree) := by\n  apply supported_zero\n  intro s hs\n  exact carrier_find_mem tree (code s) s (h s hs)\n\ntheorem supported_succ_lookup (before after : CarrierTree) (n : Nat)\n    (hBefore : Supported nextFast compactInitial n (carrierValues before))\n    (hStep : ∀ a : Fin 19, (n = 0 → 0 < a.val) →\n      ∀ s, s ∈ carrierValues before →\n      ∀ t, t ∈ nextFast a.val s → carrierFind after (code t) = some t) :\n    Supported nextFast compactInitial (n+1) (carrierValues after) := by\n  apply supported_succ nextFast compactInitial (carrierValues before)\n    (carrierValues after) n hBefore\n  intro a ha s hs t ht\n  exact carrier_find_mem after (code t) t (hStep a ha s hs t ht)\n\ntheorem pullback_from_sources (a : Nat) (carrier : List CompactNode)\n    (parent child : Query CompactNode)\n    (choose : Fin child.count → Fin parent.count)\n    (hAllowed : ∀ s, s ∈ carrier →\n      (∀ t, t ∈ nextFast a s → parent.allowed t = true) →\n      child.allowed s = true)\n    (hHits : ∀ i : Fin child.count, ∀ s, s ∈ carrier →\n      (∀ t, t ∈ nextFast a s → parent.allowed t = true) →\n      (∃ t, t ∈ nextFast a s ∧ parent.hit (choose i) t = true) →\n      child.hit i s = true) :\n    PullbackCheck nextFast a carrier parent child := by\n  exact ⟨hAllowed, fun i => ⟨choose i, hHits i⟩⟩\n\n#print axioms carrier_find_mem\n#print axioms run_echo_members\n#print axioms echo_forces\n#print axioms supported_zero_lookup\n#print axioms supported_succ_lookup\n#print axioms pullback_from_sources\n\nend P196.OriginalCountObserver.StageThirtyThreeInverseCertificate\n",
+      "imports": [
+        "P196.OriginalCountObserver.StageThirtyThreePrefixFamily",
+        "P196.OriginalCountObserver.StageThirtyThreeWords"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup",
+        "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources"
+      ],
+      "expected_audit_count": 6,
+      "expected_imported_audit_count": 6,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem",
+          "qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem",
+          "source_directive": "#print axioms carrier_find_mem",
+          "type_check_command": "#check @P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members",
+          "qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members",
+          "source_directive": "#print axioms run_echo_members",
+          "type_check_command": "#check @P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces",
+          "qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces",
+          "source_directive": "#print axioms echo_forces",
+          "type_check_command": "#check @P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup",
+          "qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup",
+          "source_directive": "#print axioms supported_zero_lookup",
+          "type_check_command": "#check @P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup",
+          "qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup",
+          "source_directive": "#print axioms supported_succ_lookup",
+          "type_check_command": "#check @P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources",
+          "qualified_name": "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources",
+          "source_directive": "#print axioms pullback_from_sources",
+          "type_check_command": "#check @P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms carrier_find_mem",
+        "#print axioms run_echo_members",
+        "#print axioms echo_forces",
+        "#print axioms supported_zero_lookup",
+        "#print axioms supported_succ_lookup",
+        "#print axioms pullback_from_sources"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.StageThirtyThreeCertificateSupport\n\n#print axioms P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem\n\n#print axioms P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members\n\n#print axioms P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces\n\n#print axioms P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup\n\n#print axioms P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup\n\n#print axioms P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources\n",
+      "imported_audit_source_identity": {
+        "bytes": 643,
+        "sha256": "90ea17fc09de98edcf998f61cf37c65bad51c48bbe0fe8af8dc8c657194c9a8a",
+        "git_blob": "de609217d6a5edd0108654aadea9c39bf1909693"
+      },
+      "audit_template_qualification": "Literal established public imported-audit generator; empty lists produce an import-only audit module and zero expected reports.",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Exact reviewed stage33 compact-machine, finite execution or certificate support result, retaining its complete stated hypotheses. No global safety, CountEscape or Decimal196 conclusion.",
+      "predecessor": {
+        "kind": "MEASURED_REJECTED_SOURCE_PROOF_REPAIR",
+        "source": {
+          "bytes": 7511,
+          "sha256": "944fb7bcd4c4018c703ac17948203e7dae25c10067fca5aac7cf2f89ec2560d9",
+          "git_blob": "eb6427cbfece9037750ae3695212b676c13b1303"
+        },
+        "original_receipt": {
+          "bytes": 96397,
+          "sha256": "70d54a29fefb9dae8f4aa132aa0522265a853ca9a18be45cf0c85786dbe129c9",
+          "git_blob": "45d99429eba127ffd9b60ac6914aec6971025f90"
+        },
+        "original_stdout": {
+          "bytes": 2722,
+          "sha256": "2df9729f01de3a162f167c4d49861ff2effed9719cdb3125629252727b832f22",
+          "git_blob": "98b034d35f041742f24448acfb01f7244d6e9231"
+        },
+        "root_disposition": {
+          "bytes": 12777,
+          "sha256": "03f5f2e96d92f2abeca453099372139084143ff2cc2dc9efe688d8fd6b49685e",
+          "git_blob": "7c213cb50367c3db4dc2e0780085d6c35cd05298"
+        },
+        "delta": {
+          "bytes": 1882,
+          "sha256": "c3d50b264298f1633764038ed88d738389f11e9a3ae50f4c39272ec727e2e29e",
+          "git_blob": "d9a8c4f5e6156ea5ea856b128e90d2838557a6e1"
+        },
+        "original_native_invocations": 1,
+        "fresh_source_native_invocations": 0,
+        "original_claim_remains_held": true
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_STATIC_NARROW_SOURCE_REVIEW_NATIVE_PENDING",
+        "author": {
+          "bytes": 2617,
+          "sha256": "22dd911c7aa9198797c29bf6b6dc3b685d9ff66e6a4b100dbae50479db11c78f",
+          "git_blob": "34db0b1432561755215e4c910147cc196ceebda2"
+        },
+        "complete_author_api": {
+          "bytes": 753536,
+          "sha256": "79ccc70b6f9a8348ed97b63a408a8ed507bae9ed5d28cb86fff4adb0e444e584",
+          "git_blob": "7260f6bd33e3e58cec692516b4151805eb11dfa4"
+        },
+        "peer": {
+          "bytes": 18084,
+          "sha256": "1dc436dd410488cae1a5a027f9d6e7a83bc6892cf3b40374052bf43f597a1df2",
+          "git_blob": "d11193cdd2b23a5af0e23e0565abc227eb8a82d0",
+          "full_readback": true
+        },
+        "complete_peer_api": {
+          "bytes": 1421615,
+          "sha256": "da8fdbbc1de2fae05f81f260cf0657d95732fa2f62dde27753cc5f3683efa79f",
+          "git_blob": "60dffd80aa942f4c05cfa79f98f5c1aa25a3cdde",
+          "full_readback": true
+        },
+        "mandatory_peer_api_route": {
+          "bytes": 2248,
+          "sha256": "7012eab00e06b0f278fd284139d6d81e3fb11f7ea0b9f7b0ef3ff6bb24a26606",
+          "git_blob": "e071854b9f4891e7376f115142fd64e83b80b60e",
+          "full_readback": true
+        },
+        "peer_index": {
+          "bytes": 3469,
+          "sha256": "286149a50f41adf3f5e41a3e8b1618e56659570f67bad85e2297db83e40ebc32",
+          "git_blob": "34a7558fe09ba0d6811bc4532f14dd71d23ca4d0",
+          "full_readback": true
+        },
+        "basis_whole_source_review": {
+          "status": "DISTINCT_SOURCE_REVIEW_CLOSED_NATIVE_PENDING",
+          "selection_overlay": {
+            "bytes": 131884,
+            "sha256": "56f9a8aadf8275b85c384cb96849d0eec4ad22b32b956cf051dc4971496d1c15",
+            "git_blob": "edc8de2f7be4316082348ac031589064d32b4288"
+          },
+          "base_API": {
+            "bytes": 24416,
+            "sha256": "861d7746204dcdfa19f9b65ee650c37b58566ab0f43796b71c2ae46212038328",
+            "git_blob": "f7001c5129cac09f2b3634bc636994fd58b995c3"
+          },
+          "base_INDEX": {
+            "bytes": 10073,
+            "sha256": "95c6e3c3225549d68b0f2ea661b38e89e33009054c713da731cf5a91a35e7d61",
+            "git_blob": "cb6b6d16cc92531eeda530468d098366263f7d3e"
+          },
+          "mandatory_project_bank": {
+            "logical_identity": {
+              "bytes": 5085917,
+              "sha256": "52aebc70be4604c7c5c3a3a5f1a3eab17bf00fc85ff6517aa11daa82537677ec",
+              "git_blob": "4ae1abfb43f4b7af0683f83f90f32121cf4cc42e"
+            },
+            "route": {
+              "bytes": 6558,
+              "sha256": "6f7805fa3b5d96532955bf6646a605913423d770f6ffe7a5cc4463c26273abf7",
+              "git_blob": "123ccba970628f95ca99c3b616576e89f51e7af9"
+            },
+            "parts": 26,
+            "direct_monolithic_object_created": false
+          },
+          "mandatory_declaration_inventory": {
+            "logical_identity": {
+              "bytes": 2319032,
+              "sha256": "a2d1cd98eff6b629c2bf80860925f42d0da5d61bf1cdc451071845864d1133ea",
+              "git_blob": "a5e551c8023df8a6a1ffdb675c62af70e14409a3"
+            },
+            "route": {
+              "bytes": 3283,
+              "sha256": "96e0b42df7b9259d96d64000496fcf3df9837b504448b501ce652d6244faec5c",
+              "git_blob": "3a1a2d2a35fa65c1cbc00370a3750607d1b5519f"
+            },
+            "parts": 12,
+            "direct_monolithic_object_created": false
+          },
+          "source_identity": {
+            "bytes": 7511,
+            "sha256": "944fb7bcd4c4018c703ac17948203e7dae25c10067fca5aac7cf2f89ec2560d9",
+            "git_blob": "eb6427cbfece9037750ae3695212b676c13b1303"
+          },
+          "closed_reviews": {
+            "compact_pair": {
+              "bytes": 34031,
+              "sha256": "b1be3d333edc2a17f5e93fa78803823eb44f11c00b3fd82869b1afb661c4c5e8",
+              "git_blob": "4ddaa709ba9bba52bda55e456ec02e8fcc2f2abd"
+            },
+            "generic_repair": {
+              "bytes": 8787,
+              "sha256": "0a73100f07611b91d6b056317621d6492e67e2d8a728add004bb256639e7890f",
+              "git_blob": "1ee74efeb9dc4ff574be6c57bc94778f6812740e"
+            },
+            "prefix_family": {
+              "review": "3be5f40f178c1ffcc640d0e2e3289970353044df",
+              "api": {
+                "bytes": 242052,
+                "sha256": "47200da3803f56c3d0107faf76f7a63aa33505f8b86a25775961c4ba94629882",
+                "git_blob": "70ae91223ab95a0927458a7a3672dd73549fd226"
+              }
+            },
+            "selected_carrier": {
+              "review": {
+                "bytes": 1364,
+                "sha256": "135c95fb7d5d164762e506452ca7fdf447f5ee4ecabbdd7b14e2e9748cff9c97",
+                "git_blob": "e6ab1df588acbd0b86bed71839249840aa03ea2f"
+              },
+              "source": {
+                "bytes": 7511,
+                "sha256": "944fb7bcd4c4018c703ac17948203e7dae25c10067fca5aac7cf2f89ec2560d9",
+                "git_blob": "eb6427cbfece9037750ae3695212b676c13b1303"
+              },
+              "delta": {
+                "bytes": 1617,
+                "sha256": "413c29b2624f14ae89a7f1f7783a3d9e9aedd630bd643bb84f52fbb3e6bca634",
+                "git_blob": "7867fb5b18603ea88863d60c1855dc7049fde3b8"
+              }
+            },
+            "finite_filter": {
+              "PEER": {
+                "bytes": 12968,
+                "sha256": "9418154a087decfdba41ee6e1d5c6a2fab328328b7084f1ae395afe9ffd1cf8d",
+                "git_blob": "e1a894cc1d81068fc823e143dfba8f71a383e6e3"
+              },
+              "API": "fa2a12f88559a7907234d0a59a9214d2ae04cad7",
+              "INDEX": {
+                "bytes": 4281,
+                "sha256": "3f7e49b62abfcbcd24945768f4f32e4537288d7075fe5de88e7a61871d6ff8f4",
+                "git_blob": "6b644a166a9eeee7aace9c8fe4593aa4551f26fa"
+              }
+            },
+            "inverse_certificate_component": {
+              "PEER": {
+                "bytes": 5184,
+                "sha256": "d5e727692d23d8c7af89eb8f946ed1bd88f98359f9c6bc9994ebd90afe43615d",
+                "git_blob": "c1914eca9099a6bdd44d452d486288ee26f13c9f"
+              },
+              "API": {
+                "bytes": 481373,
+                "sha256": "04792e4f87f552a7e06e2fcba99960fbb8bf85786fe900e7b72028163bf06e47",
+                "git_blob": "4c0105850eeefbf292590555e147be101261eb4c"
+              },
+              "CHECKS": {
+                "bytes": 119516,
+                "sha256": "1b846a6840c0add7bb97afb5afcc4dc1daea33fdf51ce46a20eaefd71bfc5eb1",
+                "git_blob": "9935a4a1e693243cf92b4b084db115a8609d3526"
+              }
+            }
+          },
+          "qualification": "Use the exact selected-source and whole-review overlay. Historical generic27a rejection and unentered3b88 remain separate; current0da is copied only through its later actual PASS qualification.",
+          "current_original_disposition": "UNENTERED_BLOCKED",
+          "original_summary": {
+            "bytes": 55674,
+            "sha256": "da519aca76c87222aa50b1fcfd7b047770cefc2110ef18f0969b59b2e88249cf",
+            "git_blob": "10284cbf1c367d7369884b386e737fc6053176d5"
+          },
+          "original_target_index": 5,
+          "original_native_entries": 0
+        },
+        "unchanged_public_statements": 6,
+        "source_only_native_entries": 0
+      },
+      "data_only": false
+    }
+  ],
+  "copied_context_count": 26,
+  "actual_selected_required_union": 26,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 27,
+  "accepted_closure_roots": [
+    "P196.OriginalCountObserver.StageThirtyThreePrefixFamily",
+    "P196.OriginalCountObserver.StageThirtyThreeWords"
+  ],
+  "audit_vector": [
+    6
+  ],
+  "ordered_inline_audits": [
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources"
+  ],
+  "ordered_imported_audits": [
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.carrier_find_mem",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.run_echo_members",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.echo_forces",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_zero_lookup",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.supported_succ_lookup",
+    "P196.OriginalCountObserver.StageThirtyThreeInverseCertificate.pullback_from_sources"
+  ],
+  "selected_target_dependencies": [],
+  "exact_project_imports": [
+    "P196.OriginalCountObserver.StageThirtyThreePrefixFamily",
+    "P196.OriginalCountObserver.StageThirtyThreeWords"
+  ],
+  "p196_impossibility_claims": 0,
+  "qualification": "Only fresh measured Support67ca proof repair; no ReachData binding, no selected parent, no original-source replay.",
+  "copy_qualification_status": "All 26 source/object pairs have original PASS receipts; physical availability is validated separately by the final current provider catalog.",
+  "no_reachdata_entry_authority": true
+}

@@ -1,0 +1,47 @@
+function verifyPreparedSnapshot(snapshot, spec, activationTemplate, claimTemplate, H) {
+ const checks=[], check=(name,pass)=>checks.push({name,pass:!!pass});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const files=snapshot.files||{};
+ const pinPair=p=>[p.bytes,p.sha256];
+ const validRef=x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x);
+ check("actual-preparation-commit",validRef(snapshot.preparation_commit));
+ check("immediate-proposed-parent",snapshot.parent===snapshot.preparation_commit);
+ const changes=snapshot.changes||[];
+ check("exact-two-added-paths",changes.length===2&&eq(changes.map(x=>x.path).sort(),[...spec.expected_added_paths].sort())&&changes.every(x=>x.status==="added"&&x.previous_filename===undefined&&x.mode==="100644"));
+ check("no-prior-activation-or-recovery-file",spec.expected_added_paths.every(p=>files[p]===undefined));
+ let activation,claim;
+ try { activation=JSON.parse(snapshot.activation_text);claim=JSON.parse(snapshot.joint_claim_text); } catch(e) {check("parse-activation-and-claim",false);return{schema:"p196-bootstrap-recovery-prepared-snapshot-result-v1",status:"FAIL",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,native_authorization:false};}
+ const ap=H(snapshot.activation_text),cp=H(snapshot.joint_claim_text);
+ check("bounded-new-activation-and-claim",ap.bytes<=262144&&cp.bytes<=65536);
+ check("enabled-explicit-status",activation.enabled===true&&activation.status===activationTemplate.required_activation_status);
+ check("unique-activation-id",typeof activation.activation_id==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.-]{7,100}$/.test(activation.activation_id));
+ check("preparation-binding",activation.approved_preparation_commit===snapshot.preparation_commit);
+ const fixed=["schema","scope_id","expected_branch","approved_runner_sha256","approved_workflow_sha256","target_order","maximum_new_targets","physical_custody_sha256","standard_pins_sha256","closed_manifest_pin","imported_audit_review_pin","limits","runner_budget_seconds","provider_restoration","required_leaf_actions","prior_accounting","workflow_path","activation_path","prior_attempt_accounting","gap_unrun_continuation","bootstrap_recovery","unmeasured_bootstrap_reserve_ns"];
+ for(const k of fixed)check("literal-activation-contract:"+k,eq(activation[k],activationTemplate[k]));
+ const owner=activation.owner_authorization||{},oldOwner=activationTemplate.owner_authorization;
+ check("joint-owner-kind-and-path",owner.kind===oldOwner.kind&&eq(owner.writer,oldOwner.writer)&&eq(owner.claim_paths,[spec.joint_claim_path]));
+ check("finite-owner-window",Number.isSafeInteger(owner.issued_at_ms)&&Number.isSafeInteger(owner.expires_at_ms)&&owner.issued_at_ms>0&&owner.expires_at_ms>owner.issued_at_ms&&owner.expires_at_ms-owner.issued_at_ms>=750000&&owner.expires_at_ms-owner.issued_at_ms<=3600000);
+ check("current-dedup-qualification",activation.deduplication?.selected_target_scope_checked===true&&activation.deduplication?.no_other_selected_target_launch_active===true&&activation.deduplication?.no_observed_selected_target_acceptance===true&&activation.deduplication?.old70705_unknown_not_reinterpreted===true);
+ check("current-legacy-qualification",eq(activation.legacy_preflight?.same_source_active_runs,[])&&activation.legacy_preflight?.same_source_admission_observed===false&&activation.legacy_preflight?.manager_consumed_dispatch_reused===false&&activation.legacy_preflight?.original_source_seven_dispatch_reused===false&&!!activation.legacy_preflight?.current_manager_coordination);
+ check("distinct-current-review-pin",snapshot.current_control_review_pin&&eq(activation.current_control_review_pin,pinPair(snapshot.current_control_review_pin)));
+ for(const [i,row] of spec.bootstrap_downloads.entries()){
+   const f=row.new_file?{mode:"100644",content:snapshot.activation_text}:files[row.repository_path];
+   check("bootstrap-path-present:"+i,!!f&&typeof f.content==="string"&&f.mode==="100644");
+   if(!f||typeof f.content!=="string")continue;
+   const got=H(f.content),expected=row.pin||(row.new_file?ap:snapshot.current_control_review_pin);
+   check("bootstrap-path-pin:"+i,!!expected&&eq(got,expected)&&got.bytes<=row.limit);
+   if(row.repository_path.endsWith("/CURRENT_CONTROL_REVIEW.json"))check("review-at-profile-root",row.repository_path===spec.packet+"/CURRENT_CONTROL_REVIEW.json");
+ }
+ for(const row of spec.preserved_records){const f=files[row.path];check("consumed-record-preserved:"+row.path,!!f&&f.mode==="100644"&&eq(H(f.content),row.pin));}
+ check("six-original-records",spec.preserved_records.length===6);
+ check("new-claim-schema-status",claim.schema===claimTemplate.schema&&claim.status===claimTemplate.required_status);
+ check("new-claim-whole-activation",eq(claim.activation,{bytes:ap.bytes,sha256:ap.sha256,git_blob_sha1:ap.git_blob}));
+ check("new-claim-owner-times",claim.activation_id===activation.activation_id&&claim.preparation_commit===snapshot.preparation_commit&&eq(claim.writer,owner.writer)&&claim.issued_at_ms===owner.issued_at_ms&&claim.expires_at_ms===owner.expires_at_ms);
+ const contract={...claimTemplate.contract,current_control_review_pin:activation.current_control_review_pin};
+ check("new-claim-entire-contract",eq(claim.contract,contract));
+ for(const k of ["serotine_identity_or_fence_claimed","existing_serotine_workflows_modified","automatic_retry","refund","original_source_claims_reused","original_gap_continuation_reused"])check("false-claim-flag:"+k,claim[k]===false);
+ check("gap-count-literal-one",activation.gap_unrun_continuation?.maximum_continuations_for_this_source===1);
+ check("separate-unmeasured-reserve",activation.bootstrap_recovery?.actual_bootstrap_charge_ns===null&&activation.bootstrap_recovery?.measured_prior_charge_ns===352528259581&&activation.unmeasured_bootstrap_reserve_ns===120000000000&&activation.bootstrap_recovery?.remaining_before_current_bootstrap_ns===277471740419);
+ const failed=checks.filter(x=>!x.pass);
+ return {schema:"p196-bootstrap-recovery-prepared-snapshot-result-v1",status:failed.length?"FAIL":"PASS_PREPARATION_PATH_PIN_SNAPSHOT_NOT_AUTHORIZATION",passed:checks.length-failed.length,failed:failed.length,checks,native_authorization:false,network_requests:0,processes_started:0,provider_execution:0};
+}

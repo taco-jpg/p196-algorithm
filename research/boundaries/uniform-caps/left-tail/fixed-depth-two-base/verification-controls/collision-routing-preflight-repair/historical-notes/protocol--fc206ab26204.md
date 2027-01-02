@@ -1,0 +1,9 @@
+# Full collision routing repair ONE current20 repair01
+
+The selected Lean source11f662e83c3c16df27b27e6f4b54f593f7ec8532 remains unchanged and unentered. Original run53229845219 failed READ_ONLY_PREFLIGHT before probe, provider copies, source entry or compiler execution; summaryacb1ba2b3da28888a1d3a33c77e76470ee6b4819. No old original run or endpoint is replayed.
+
+The inherited current17 validator retains its19 original conjuncts. Exactly three selectors now read TARGET_SPECS[0]["predecessor"]["prior_consumed_history"] to bind the original bb74 timeout receipt to its actual historical source, continuation path and original path. Immediate f3a history remains independent. All remaining executable logic is literal apart from fresh namespace strings. Existing source, source peer, same20 copied providers, four audits,34 diagnostics, source-entry checks and resource limits remain unchanged.
+
+Root static preparation is inert. Distinct peer and Root control must close before changing prepared status, review_evidence.current_distinct_control_review and review_evidence.Root_freeze_review. The frozen manifest full Git identity and exact marker require owner8211901373 readback before the sole ACTIVATE.json commit. The exact current renderer requires actual run/job/probe/context metadata, one original supported create_file success and complete custody. The seven-field admission uses FFBA_ROOT_FULL_COLLISION_ROUTING_REPAIR_ONE_REPAIR01_ADMISSIONS_V1 delimiters. Static fixtures provide no authority.
+
+Native qualification remains compile, official checker on the same captured object, and exact imported axiom audit. Per process1200seconds/8GiB/one thread; same finite GET/artifact budgets and authorization-stop behavior. No currently accepted source is rebuilt. On any source-entry outcome its original claim stays held. No P196 conclusion is supplied by this control.

@@ -1,0 +1,127 @@
+function verify(files) {
+const hm={exports:{}};new Function("module",files["verification/HashHelpers.js.txt"])(hm);const H=hm.exports.H;
+const checks=[],check=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),J=p=>JSON.parse(files[p]);
+for(const row of J("verification/INPUTS.json").files){const p=H(files[row.path]||"");for(const k of ["bytes","sha256","git_blob"])check("whole:"+row.path+":"+k,p[k]===row[k]);}
+const delta=J("CONTROL_DELTA.json"), runner=files["HOSTED_RUNNER.py"], previous=files["references/PreviousFreshPairRunner.py.txt"], original=files["references/OriginalFreshRunner.py.txt"], previousDelta=J("references/PreviousFreshPairControlDelta.json");
+function replayFrames(input,frames,label){let s=input;for(const [i,x]of frames.entries()){check(label+":frame:"+i,s.slice(x.index_before,x.index_before+x.before.length)===x.before);check(label+":before-pin:"+i,eq(H(x.before),x.before_pin));check(label+":after-pin:"+i,eq(H(x.after),x.after_pin));s=s.slice(0,x.index_before)+x.after+s.slice(x.index_before+x.before.length);}return s;}
+function reverseFrames(input,frames,label){let s=input;for(const [i,x]of [...frames].reverse().entries()){check(label+":reverse:"+i,s.slice(x.index_before,x.index_before+x.after.length)===x.after);s=s.slice(0,x.index_before)+x.before+s.slice(x.index_before+x.after.length);}return s;}
+check("twenty-original-d32-frames",previousDelta.runner_frames.length===20);
+check("previous-exact-d32-forward",replayFrames(original,previousDelta.runner_frames,"historical-d32")===previous);
+check("previous-exact-d32-reverse",reverseFrames(previous,previousDelta.runner_frames,"historical-d32")===original);
+check("eleven-current-frames",delta.runner_frames.length===11);
+check("current-controller-forward",replayFrames(previous,delta.runner_frames,"current")===runner);
+check("current-controller-reverse",reverseFrames(runner,delta.runner_frames,"current")===previous);
+check("literal-original-d32",H(original).git_blob==="d32d36e4339e60651b08d1f669dd66852932aa93");
+check("literal-previous-runner",H(previous).git_blob==="bd386c180cd9626fd95360104bedd75896c32b29");
+const body=new Function(files["verification/PythonFunctionBody.js.txt"]+";return body;")();
+for(const x of delta.unchanged_function_bodies){const ind=["parse_queries","emit_leaf_failure_excerpt","emit_public_admitted_evidence"].includes(x.name)?"":"    ",a=body(original,x.name,ind),b=body(runner,x.name,ind);check("original-engine:"+x.name,a!==null&&a===b&&eq(H(b),x.pin));}
+check("eleven-original-engine-functions",delta.unchanged_function_bodies.length===11);
+const pg=body(previous,"validate_prior_attempt_accounting"),po=body(previous,"validate_owner_authorization"),cu=body(files["references/OriginalReviewedC2ContinuationRunner.py.txt"],"validate_unrun_evidence");
+for(const [k,a,b]of [["prior_accounting",pg,files["control/validate_prior_attempt_accounting.py.txt"]],["owner_guard",po,files["control/validate_owner_authorization.py.txt"]],["unrun_evidence",cu,files["control/validate_gap_unrun_evidence.py.txt"]]]){const p=delta.function_frame_provenance[k];check("function-baseline:"+k,eq(H(a),p.original));check("function-forward:"+k,replayFrames(a,p.frames,k)===b);check("function-reverse:"+k,reverseFrames(b,p.frames,k)===a);check("function-current-pin:"+k,eq(H(b),p.current));check("function-current-in-runner:"+k,runner.includes(b));}
+let w=files["references/PreviousFreshPairWorkflow.yml.txt"];for(const x of delta.workflow_frames){check("workflow-frame:"+x.label,w.split(x.before).length-1===x.count);w=w.split(x.before).join(x.after);}check("four-workflow-frames",delta.workflow_frames.length===4);check("workflow-forward",w===files["workflow/PROPOSED_WORKFLOW.yml.txt"]);for(const x of [...delta.workflow_frames].reverse())w=w.split(x.after).join(x.before);check("workflow-reverse",w===files["references/PreviousFreshPairWorkflow.yml.txt"]);
+check("current-runner-pin",eq(H(runner),delta.current_runner));check("current-workflow-pin",eq(H(files["workflow/PROPOSED_WORKFLOW.yml.txt"]),delta.current_workflow));check("runner-fetch-cap",H(runner).bytes<=200000);
+const manifest=J("CLOSED_ACCEPTED_OBJECT_MANIFEST.json"),old=J("references/OriginalManifest.json"),custody=J("ACCEPTED_PROVIDER_IDENTITIES_201.json"),projection=J("DATA_PROJECTION.json");
+check("literal-original-provider-objects",eq(manifest.objects,old.objects));check("literal-provider-imports",eq(manifest.accepted_imports,old.accepted_imports));check("literal-materialization",eq(manifest.materialization,old.materialization));
+check("exact201-providers",manifest.objects.length===201&&custody.providers.length===201);check("exact201-authority",J("ORIGINAL_PROVIDER_AUTHORITY_201.json").records.length===201);
+for(const x of projection.literal_files)check("literal-data:"+x.path,eq(H(files[x.path]),{bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}));
+const cmap=new Map(custody.providers.map(x=>[x.module,x])),recipes=J("transport/O7_ACQ_RECIPES.json"),rmap=new Map(recipes.outputs.map(x=>[x.module+"/"+x.side,x]));
+for(const row of manifest.objects){
+const c=cmap.get(row.module);check("source:"+row.module,eq(row.source,c.source));
+check("object:"+row.module,row.bytes===c.object.bytes&&row.sha256===c.object.sha256&&row.git_blob_sha1===c.object.git_blob);
+check("modes:"+row.module,row.permissions===c.permissions&&row.source_permissions===292&&[292,420].includes(row.permissions));
+check("imports:"+row.module,eq(row.imports,c.imports)&&eq(row.imports,manifest.accepted_imports[row.module]));
+check("authority:"+row.module,eq(row.admission,c.original_authority));
+check("no-provider-execution:"+row.module,c.compile===0&&c.replay===0&&c.new_mathematical_credit===0);
+const s=rmap.get(row.module+"/source"),o=rmap.get(row.module+"/object");
+check("physical-source:"+row.module,!!s&&eq(s.expected,row.source)&&s.compile===0&&s.replay===0);
+check("physical-object:"+row.module,!!o&&o.expected.bytes===row.bytes&&o.expected.sha256===row.sha256&&o.expected.git_blob===row.git_blob_sha1&&o.compile===0&&o.replay===0);
+}
+check("exact112436756-raw-bytes",manifest.objects.reduce((n,x)=>n+x.bytes+x.source.bytes,0)===112436756);
+check("exact402-roles",recipes.outputs.length===402&&recipes.output_count===402&&rmap.size===402);
+check("literal-materializer",eq(H(files["DATA_MATERIALIZER.py"]),manifest.materialization.script));
+for(const [p,pin]of Object.entries(manifest.materialization.inputs))check("materializer-input:"+p,eq(H(files["transport/"+p]),pin));
+const runtime=J("STANDARD_LIBRARY_PINS.json").files,pn=runtime.find(x=>x.path==="lib/lean/Lean/PrivateName.olean");
+check("original1471-runtime",runtime.length===1471);
+check("exact-named-PrivateName",eq(pn,{path:"lib/lean/Lean/PrivateName.olean",bytes:84280,sha256:"01331d62033f1a153ccfce0e26b19eec216989653b9170e09690f3f30017cd9e",permissions:420}));
+check("manifest-runtime-pin",eq(manifest.graph.runtime_source_imports,{"Lean.PrivateName":pn}));
+
+const targets=J("TARGETS.json"),graph=J("DEPENDENCY_GRAPH.json"),names=targets.map(x=>x.module);
+check("exact-selected-targets",eq(names,["P196.Direct196Nongrowth.ThreeEntryElevenReturnInterior","P196.Actual196NongrowthAdjacency.SourceNineFourthGap"]));
+check("no-C2-target",!names.some(x=>x.endsWith("ThreeEntryElevenReturnSecondHighModel")));
+check("target-order",eq(manifest.target_order,names)&&eq(graph.target_order,names));
+const declarations=s=>(s.match(/^\s*(?:example|def|theorem|abbrev|structure|inductive)\b/gm)||[]).length;
+const imports=s=>[...s.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
+const commands=s=>s.split("\n").filter(x=>/^\s*#(?:check|print\s+axioms)\s/.test(x)).map(x=>x.trim());
+for(const t of targets){
+const source=files[t.source_archive_path],audit=files[t.audit_archive_path],sp=H(source),ap=H(audit);
+check("target-source:"+t.module,eq([sp.bytes,sp.sha256],t.source_pin)&&sp.git_blob===t.source_git_sha1);
+check("target-audit:"+t.module,eq([ap.bytes,ap.sha256],t.audit_pin)&&ap.git_blob===t.audit_git_sha1);
+check("source-imports:"+t.module,eq(imports(source),t.source_imports));check("audit-imports:"+t.module,eq(imports(audit),t.audit_imports));
+check("source-query-commands:"+t.module,eq(commands(source),t.source_commands));check("audit-query-commands:"+t.module,eq(commands(audit),t.audit_commands));
+check("full-audit-declarations:"+t.module,declarations(audit)===t.literal_declarations);
+check("canonical-module-path:"+t.module,t.source_relative_path===t.module.replace(/\./g,"/")+".lean"&&t.object_relative_path===t.module.replace(/\./g,"/")+".olean");
+check("full-three-gates:"+t.module,eq(t.required_leaf_stage_order,["compile","default_replay","full_literal_audit"])&&t.required_leaf_stage_count===3);
+check("uncompiled-source-only:"+t.module,/SOURCE_ONLY_UNCOMPILED|REPAIR_SOURCE_ONLY_UNCOMPILED|ORIGINAL_UNRUN_GAP_SOURCE_CLAIM_CONSUMED_SEPARATE_CONTINUATION_REQUIRED/.test(t.source_status)&&t.provider_execution_permitted===false&&t.activation_authority==="NONE_INACTIVE_PREPARATION");
+}
+check("source-query-counts",eq(targets.map(t=>t.source_queries.length),[3,1]));check("audit-query-counts",eq(targets.map(t=>t.audit_queries.length),[154,156]));check("audit-declaration-counts",eq(targets.map(t=>t.literal_declarations),[115,116]));
+const selected=new Map([...manifest.objects.map(x=>[x.module,x.imports]),...targets.map(x=>[x.module,x.source_imports])]),reached=new Set(),active=new Set(),project=[],external=[];
+function visit(n){if(["Std","Lean.PrivateName"].includes(n))return;if(active.has(n))throw Error("cycle "+n);if(reached.has(n))return;if(!selected.has(n))throw Error("missing "+n);active.add(n);for(const d of selected.get(n)){(selected.has(d)?project:external).push([n,d]);visit(d);}active.delete(n);reached.add(n);}
+names.forEach(visit);const sort=a=>a.map(x=>JSON.stringify(x)).sort();
+check("exact203-nodes",reached.size===203&&eq([...reached].sort(),[...graph.nodes].sort()));check("exact339-project-edges",project.length===339&&eq(sort(project),sort(graph.project_edges)));check("exact7-runtime-edges",external.length===7&&eq(sort(external),sort(graph.runtime_edges)));check("no-unresolved-holes",eq(graph.holes,[]));
+check("sole-new-runtime-edge",external.filter(x=>x[1]==="Lean.PrivateName").length===1&&external.some(x=>x[0]===names[1]&&x[1]==="Lean.PrivateName"));
+const acct=J("PRIOR_ATTEMPT_ACCOUNTING.json"),c=J("GAP_UNRUN_CONTINUATION.json"),paths=["references/Original532127Receipt.json","references/Original532192Receipt.public.json","references/Original532249Receipt.public.json"],receipts=paths.map(J),first=receipts[0],second=receipts[1],third=receipts[2],c2="P196.Direct196Nongrowth.ThreeEntryElevenReturnSecondHighModel";
+check("three-original-accounting-ready",acct.ready===true&&acct.status==="EXACT_THREE_ORIGINAL_WHOLE_CHARGES_BOUND"&&!acct.refund&&!acct.c2_selected&&!acct.unrun_continuation_reused&&!acct.gap_source_claim_reused);
+check("three-exact-original-attempts",eq(acct.original_attempts.map(x=>[x.run,x.job,x.head]),[[53212731435,164785132053,"5e757ae009f0f5c57d323a5d7763fa7848aa67c7"],[53219270295,164805788990,"3e7d47acd1a300b7450d6c0be495cd3c64c7ff46"],[53224913688,164824089258,"6b04cab1f751f6a49e1c7436c4ceb47dd62c029d"]]));
+for(let i=0;i<3;i++){const x=receipts[i],a=acct.original_attempts[i],unrun=i===2?names[1]:c2;check("original-receipt:"+i,eq(H(files[paths[i]]),a.receipt.pin));check("original-run:"+i,x.github.GITHUB_RUN_ID===String(a.run)&&x.github.GITHUB_SHA===a.head&&x.github.GITHUB_RUN_ATTEMPT==="1"&&x.github.GITHUB_REPOSITORY==="taco-jpg/p196-algorithm");check("original-whole-charge:"+i,x.current_runner_charge_ns===a.whole_charge_ns&&x.current_runner_charge_seconds===a.whole_charge_seconds);check("original-target-order:"+i,eq(x.target_order,[names[0],unrun])&&eq(a.target_order,x.target_order));check("original-zero-stages:"+i,!x.stages.some(s=>s.label.includes(unrun)||s.command.join(" ").includes(unrun))&&x.modules[1].module===unrun&&x.modules[1].status==="UNRUN"&&x.modules[1].accepted===false);check("original-zero-admissions:"+i,x.status==="FAILED_PARTIAL_0_ADMITTED"&&eq(x.accepted_modules,[])&&eq(x.component_verified_prefix,[])&&x.canonical_pool_admission===false);check("original-no-object-provider-execution:"+i,!x.generated_objects_preserved.some(o=>o.module===unrun)&&x.accepted_provider_stage_reruns_started===0&&x.accepted_provider_replays_started===0&&x.accepted_source_recompilations_started===0&&x.provider_reconstruction_attempts===0&&!x.provider_verification_is_repeated);check("original-final-integrity:"+i,x.runtime_inputs_unchanged===true&&eq(x.final_input_integrity_errors,[])&&Number.isInteger(x.terminal_observed_unix_ns));}
+check("three-whole-charge-sum",eq(receipts.map(x=>x.current_runner_charge_ns),[113860630803,126628945516,112038683262])&&receipts.reduce((n,x)=>n+x.current_runner_charge_ns,0)===352528259581&&acct.prior_total_charge_ns===352528259581);
+check("unchanged750-exact-remaining",acct.cumulative_cap_ns===750000000000&&acct.remaining_before_new_bootstrap_ns===397471740419&&acct.cumulative_cap_ns-acct.prior_total_charge_ns===acct.remaining_before_new_bootstrap_ns);
+check("second-original-cumulative",second.unrun_continuation_prior_charge_ns===113860630803&&second.continuation_cumulative_charge_ns===240489576319&&second.continuation_remaining_ns===509510423681);
+check("third-original-cumulative",third.carried_prior_charge_ns===240489576319&&third.fresh_pair_cumulative_charge_ns===352528259581&&third.fresh_pair_remaining_ns===397471740419);
+const records=acct.preserved_c2_records.concat(acct.preserved_fresh_pair_records),claimFiles=["references/OriginalC2SourceClaim.json","references/OriginalC2ConsumedContinuation.json","references/Original532249InteriorClaim.json","references/Original532249GapClaim.json"];
+check("four-preserved-records",records.length===4);
+for(let i=0;i<4;i++){check("original-claim-bytes:"+i,eq(H(files[claimFiles[i]]),records[i].pin));check("original-claim-creation:"+i,records[i].creation_head===records[i].commit);}
+const oldAct=J("references/Original532249Activation.json"),oldClaim=J("references/Original532249GapClaim.json"),oldRun=J("references/Original532249Run.json");
+check("gap-complete-original-receipt",eq(c.original_public_receipt,acct.original_attempts[2].receipt));
+check("gap-consumed-source-claim",eq(c.original_source_claim,records[3])&&oldClaim.status==="CONSUMED_FOR_ONE_NATIVE_ATTEMPT"&&oldClaim.activation_id===c.original_activation_id&&oldClaim.bootstrap_failure_refunds_attempt===false);
+check("gap-original-activation",eq(H(files["references/Original532249Activation.json"]),c.original_activation.pin)&&c.original_activation_id===oldAct.activation_id&&oldAct.owner_authorization.claim_paths[1]===c.original_source_claim.path);
+check("gap-original-activation-claim-binding",eq(oldClaim.activation,{bytes:c.original_activation.pin.bytes,sha256:c.original_activation.pin.sha256,git_blob_sha1:c.original_activation.pin.git_blob}));
+check("gap-original-closed-run",oldRun.id===c.original_run&&oldRun.head_sha===c.original_head&&oldRun.run_attempt===1&&oldRun.status==="completed"&&oldRun.conclusion==="failure"&&oldRun.event==="push");
+for(const k of ["module","source_pin","source_git_sha1","audit_pin","audit_git_sha1"])check("gap-five-original-target-identities:"+k,eq(oldClaim.contract[k],targets[1][k]));
+check("gap-original-zero-stage-prefix",eq(third.stages.map(s=>s.label),["setup00_restore_original_provider_data","setup01_unpack_lean","setup02_build_official_checker","01_P196.Direct196Nongrowth.ThreeEntryElevenReturnInterior_compile"])&&third.stages.every(s=>s.protected_unchanged===true)&&third.stages.at(-1).status==="FAILED_ACTUAL_STAGE"&&third.stages.at(-1).returncode===1&&third.p196_verification_subprocesses_started===1);
+check("gap-original-restored201",third.restored_accepted_sources.length===201&&third.restored_accepted_objects.length===201);
+check("gap-distinct-continuation-key",c.continuation_claim_path==="research/checkpoints/owner-native-verification/continuations/"+targets[1].source_pin[1]+".json"&&!records.some(x=>x.path===c.continuation_claim_path)&&!c.original_claim_erased&&!c.original_claim_reused&&!c.automatic_refund&&c.maximum_continuations_for_this_source===1);
+const guard=files["control/validate_prior_attempt_accounting.py.txt"],ug=files["control/validate_gap_unrun_evidence.py.txt"],og=files["control/validate_owner_authorization.py.txt"];
+const summary=guard.slice(guard.indexOf("    summary ="),guard.indexOf("    # Full old receipts"));
+check("compact-original-report-only",!summary.includes("receipts")&&!summary.includes("authorization")&&og.includes('"original_accounting": original_accounting')&&!og.includes('"original_receipt": original_receipt'));
+check("old-prose-absent-runner",!runner.includes("Fresh authenticated owner authorization under standing user instruction to repair and continue; original closed claim and charges remain immutable."));
+check("exact-three-original-charges-code",runner.includes("CARRIED_PRIOR_CHARGE_NS = 352528259581"));
+check("remaining-original-envelope",runner.includes("return self.start_ns + RUNNER_BUDGET_NS - CARRIED_PRIOR_CHARGE_NS - time.monotonic_ns()"));
+check("materializer-original-envelope",runner.includes("(self.start_ns + RUNNER_BUDGET_NS - CARRIED_PRIOR_CHARGE_NS - FINAL_RESERVE_NS) / 10**9"));
+check("original750-and30",runner.includes("RUNNER_BUDGET_NS = 750 * 10**9")&&runner.includes("FINAL_RESERVE_NS = 30 * 10**9"));
+check("original-three-receipt-headchecks",guard.includes('original["status"] == "completed"')&&guard.includes('original["conclusion"] == "failure"')&&guard.includes('original["head_sha"] == row["head"]'));
+check("four-old-byte-and-history-checks",guard.includes("old == current == current_head")&&guard.includes('history[0]["sha"] == record["creation_head"]'));
+check("new-paths-empty-and-single-current-history",og.includes('raw_base + prep + "/" + claim_path, 65536, absent=True')&&og.includes('len(history) == 1 and history[0]["sha"] == head'));
+check("exact-three-added-push",og.includes('len(files) == 3')&&og.includes('all(row["status"] == "added"')&&og.includes('event["before"] == prep')&&og.includes('event["after"] == head'));
+check("original-owner-and-scope",og.includes('"AUTHENTICATED_GITHUB_WRITER_FRESH_INTERIOR_AND_UNRUN_GAP_CONTINUATION"')&&og.includes('os.environ.get("GITHUB_ACTOR_ID") == "128518157"')&&og.includes('os.environ.get("GITHUB_REPOSITORY_ID") == "1417407400"'));
+check("same80second-authority-window",og.includes("authority_deadline = time.monotonic() + 80")&&og.includes("for attempt in range(3)")&&og.includes("timeout=min(20, remaining)"));
+check("exact-current-targets-code",ug.includes('"9ea587722abffa7e0fed7694aa089388f8a2e30e"')&&ug.includes('"60c8d5a376f0d72824e22ddd1c492de51e4371a8"')&&ug.includes('"dd5718172bf37d31b58d9f2b54159addbcd3a0db"'));
+check("all-source-receipt-binding-code",og.includes('c["original_public_receipt"] == PRIOR_ATTEMPT_ACCOUNTING["original_attempts"][2]["receipt"]')&&og.includes('c["original_source_claim"] == PRIOR_ATTEMPT_ACCOUNTING["preserved_fresh_pair_records"][1]'));
+const l0=J("references/PreviousFreshPairRootLedger.json"),l1=J("CURRENT_ROOT_LEDGER.json");
+check("global-old-reconciliations-literal",eq(l1.unique_native_reconciliations.slice(0,-1),l0.unique_native_reconciliations));
+check("global-unknowns-literal",l1.prior_consumed_seconds===null&&l1.all_column50_seconds===null&&l1.old70705_status===l0.old70705_status&&l1.unknown_historical_remainder===l0.unknown_historical_remainder&&eq(l1.pending_full_original_totals,l0.pending_full_original_totals));
+check("global-current-receipt-bound",l1.all_column50_known_lower_bound_seconds===third.all_column50_known_lower_bound_seconds&&l1.known_lower_bound_seconds==="19770.35468737699273839986");
+check("global-third-charge-once",l1.unique_native_reconciliations.filter(x=>x.run===53224913688).length===1&&l1.unique_native_reconciliations.at(-1).whole_charge_added_once==="112.038683262");
+const activation=J("templates/ACTIVATION_TEMPLATE.json");
+check("inactive-template",activation.enabled===false&&activation.current_control_review_pin===null&&activation.approved_preparation_commit===null);
+check("template-targets",eq(activation.target_order,names)&&!Object.hasOwn(activation,"unrun_continuation"));
+check("template-exact-accounting-and-gap",eq(activation.prior_attempt_accounting,acct)&&eq(activation.gap_unrun_continuation,c));
+check("template-manifest-pin",eq(activation.closed_manifest_pin,[H(files["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]).bytes,H(files["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]).sha256]));
+check("template-review-pin",eq(activation.imported_audit_review_pin,[H(files["IMPORTED_AUDIT_REVIEW.json"]).bytes,H(files["IMPORTED_AUDIT_REVIEW.json"]).sha256]));
+check("mixed-claim-paths",eq(activation.owner_authorization.claim_paths,["research/checkpoints/owner-native-verification/claims/"+targets[0].source_pin[1]+".json",c.continuation_claim_path]));
+for(let i=0;i<2;i++){const x=J(i===0?"templates/TARGET_1_SOURCE_CLAIM_TEMPLATE.json":"templates/TARGET_2_UNRUN_CONTINUATION_TEMPLATE.json");check("mixed-claim-template:"+i,x.status==="INACTIVE_TEMPLATE_NOT_A_CONSUMED_SOURCE_CLAIM"&&x.contract.module===names[i]&&eq(x.contract.source_pin,targets[i].source_pin)&&eq(x.contract.prior_attempt_accounting,acct)&&eq(x.contract.gap_unrun_continuation,c)&&x.activation===null&&!x.bootstrap_failure_refunds_attempt);}
+check("no-activation-or-live-workflow",!Object.keys(files).some(p=>p.startsWith(".github/")||p.startsWith("activations/")||p.startsWith("claims/")||p.startsWith("continuations/")));
+check("original-resource-limits",eq(activation.limits,J("references/Original532127Activation.json").limits)&&activation.runner_budget_seconds===750);
+const currentReview=J("IMPORTED_AUDIT_REVIEW.json");check("current-184-peer",targets[0].source_review_passed===184&&targets[0].source_review_blob===H(files["references/InteriorPeer184.json"]).git_blob&&eq(currentReview.targets[0].review,J("references/InteriorPeer184.json")));check("original190-peer",targets[1].source_review_passed===190&&targets[1].source_review_blob==="0e3af10b5fcc7ba3f8f60151477a9b976084ef28");check("imported-review-both-pins",runner.includes("IMPORTED_AUDIT_REVIEW_PIN = ("+H(files["IMPORTED_AUDIT_REVIEW.json"]).bytes+', "'+H(files["IMPORTED_AUDIT_REVIEW.json"]).sha256+'")')&&runner.includes('IMPORTED_AUDIT_REVIEW_GIT = "'+H(files["IMPORTED_AUDIT_REVIEW.json"]).git_blob+'"'));
+const failed=checks.filter(x=>!x.pass);
+return{schema:"p196-fresh-interior-unrun-gap-profile-author-checks-v1",status:failed.length?"FAIL_STATIC_AUTHOR":"PASS_STATIC_AUTHOR_NOT_EXECUTION_OR_AUTHORIZATION",passed:checks.length-failed.length,failed:failed.length,checks,native_execution:0,provider_execution:0,python_execution:"NOT_RUN_NO_EXECUTION_ENVIRONMENT",independent_control_review:"PENDING",source_review_counts_separate:[184,190]};
+}

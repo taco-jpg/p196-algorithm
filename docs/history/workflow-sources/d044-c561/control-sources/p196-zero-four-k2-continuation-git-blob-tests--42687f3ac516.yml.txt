@@ -1,0 +1,104 @@
+name: P196 isolated repaired-ZeroFour K2 controls through exact Git blobs
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/actual196-zero-four-k2-measured-compile-continuation/bounded-profile/isolated-control-tests/git-blob-transport-repair/activations/profile8d6639f0-gitblobs-e0e51afc.json
+permissions:
+  contents: read
+concurrency:
+  group: p196-minimal-continuation-data-git-blob-tests
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      P196_TEST_PACKET: research/checkpoints/actual196-zero-four-k2-measured-compile-continuation/bounded-profile/isolated-control-tests/git-blob-transport-repair
+    steps:
+      - name: Run pinned offline Python controls only
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import hashlib,json,os,pathlib,re,signal,sys,time,traceback,urllib.request
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-zero-four-k2-continuation-git-blob-tests"
+          root.mkdir(exist_ok=False)
+          started=time.monotonic_ns()
+          result={"status":"DATA_BOOTSTRAP_STARTED","started_monotonic_ns":started,
+                  "head":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],
+                  "attempt":os.environ["GITHUB_RUN_ATTEMPT"],"downloads":[],
+                  "native":0,"provider_execution":0,"source_claim_creation":0}
+          def save():
+              (root/"BOOTSTRAP.json").write_text(json.dumps(result,indent=2)+"\n")
+          def expired(_sig,_frame):
+              raise TimeoutError("isolated DATA bootstrap deadline")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*_args,**_kwargs):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def fetch(ref,path,limit,pin=None):
+              assert re.fullmatch("[0-9a-f]{40}",ref)
+              assert path and not path.startswith("/") and all(p not in ("",".","..") for p in path.split("/"))
+              remaining=(started+145000000000-time.monotonic_ns())/10**9
+              if remaining<=0:
+                  raise TimeoutError("isolated DATA bootstrap deadline")
+              url="https://raw.githubusercontent.com/taco-jpg/p196-algorithm/"+ref+"/"+path
+              with opener.open(url,timeout=min(15,remaining)) as response:
+                  assert response.status==200
+                  raw=response.read(limit+1)
+              assert len(raw)<=limit
+              actual={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+              if pin is not None:
+                  assert actual==pin
+              result["downloads"].append({"path":path,"commit":ref,"pin":actual})
+              save()
+              return raw
+          save()
+          try:
+              assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+              assert os.environ["GITHUB_REF_NAME"]=="main" and os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              assert os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_ACTOR"]=="sodium-qed"
+              signal.signal(signal.SIGALRM,expired)
+              signal.setitimer(signal.ITIMER_REAL,145)
+              fixed_ref="f14d2323f126cea3ac3cfb7608f7a4897b157c7a"
+              packet=os.environ["P196_TEST_PACKET"]
+              program=fetch(fixed_ref,packet+"/RUN_TESTS.py",15537,json.loads(r'''{"bytes":15537,"sha256":"b898541cbe04fc8ab320d32ba14f1044b846c0567beb206455ad73a0861257df","git_blob":"4687b2d8ab4b14f1217dea488d5f8f0bfd72ee8a"}'''))
+              selection=fetch(fixed_ref,packet+"/SELECTION.json",15493,json.loads(r'''{"bytes":15493,"sha256":"639f95b92a587aa7c63559393a9c737c0447f30120ad7d1674d7b11666eb6eb7","git_blob":"47dbcff7f7411180713c0b79f9d8e996fe3b4b7c"}'''))
+              head=os.environ["GITHUB_SHA"]
+              activation=fetch(head,packet+"/activations/profile8d6639f0-gitblobs-e0e51afc.json",65536)
+              review=fetch(head,packet+"/CURRENT_TEST_REVIEW.json",262144)
+              workflow=fetch(head,".github/workflows/p196-zero-four-k2-continuation-git-blob-tests.yml",65536)
+              for name,raw in [("RUN_TESTS.py",program),("SELECTION.json",selection),
+                               ("ACTIVATION.json",activation),("CURRENT_TEST_REVIEW.json",review),("WORKFLOW.yml",workflow)]:
+                  (root/name).write_bytes(raw)
+                  (root/name).chmod(0o444)
+              result["status"]="DATA_BOOTSTRAP_READY"
+              result["bootstrap_elapsed_ns"]=time.monotonic_ns()-started
+              save()
+              signal.setitimer(signal.ITIMER_REAL,0)
+              os.execv(sys.executable,[sys.executable,"-u",str(root/"RUN_TESTS.py"),str(root)])
+          except BaseException as error:
+              signal.setitimer(signal.ITIMER_REAL,0)
+              result["status"]="FAILED_DATA_BOOTSTRAP_NO_NATIVE"
+              result["error_type"]=type(error).__name__
+              result["error"]=str(error)
+              result["traceback"]=traceback.format_exc()
+              result["data_elapsed_ns"]=time.monotonic_ns()-started
+              save()
+              raise
+          PY
+      - name: Preserve original DATA logs and exact fixtures
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-zero-four-k2-continuation-git-blob-control-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-zero-four-k2-continuation-git-blob-tests
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90

@@ -38,3 +38,7 @@ git show 24312e308a8bac32b6d3105f1531c98e688690c3:reports/Agent10Base50NeutralCy
 The [branch inventory](repository/branch-heads-before-document-migration.tsv) records each observed head and its full commit ID against main at `24312e30`. The ancestry column records Git reachability at that snapshot. It says nothing about current ownership, running jobs or whether a branch is safe to retire. A unique commit on a moving branch requires a durable ref before retirement. This inventory retires no branches.
 
 For an ancestor, use `git show <commit>` or `git worktree add --detach <directory> <commit>` in a clone that contains the recorded history. For a branch still in use, check its latest tip and open pull requests before relying on the historical snapshot.
+
+## Complete d044→c561 content correspondence
+
+The [final frozen-interval preservation index](../audit/subject-preservation/original-d044-c561/remaining-family-closure/INDEX.json) records the remaining exact original bodies, aliases, author/committer headers and before/after versions. [Inactive original workflow history](workflow-sources/d044-c561/README.md) stays outside the active workflow directory. [The original-role composition input](../audit/subject-preservation/original-d044-c561/remaining-family-closure/ORIGINAL_ROLE_INPUT.json) is preserved for the separate complete current-source origin measurement; no old request domain is silently reused as coverage for these additions.

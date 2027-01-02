@@ -1,0 +1,66 @@
+function stage33MixedControlChecks(input,hash,extract){
+ const {base,precedent,current,edits,manifest:M,catalog:C,providers:P,renderer,workflow,budget}=input,checks=[];
+ const ok=(topic,name,p)=>checks.push({topic,name,passed:!!p}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ let forward=base,reverse=current,last=0,shift=0;
+ ok("delta","23_exact_spans",edits.length===23);
+ for(const s of edits){
+  ok("delta",s.label+"_original",base.slice(s.old_start,s.old_end)===s.before);
+  ok("delta",s.label+"_selected",current.slice(s.new_start,s.new_end)===s.after);
+  ok("delta",s.label+"_disjoint",s.old_start>=last);last=s.old_end;
+  ok("delta",s.label+"_offset",s.new_start===s.old_start+shift&&s.new_end===s.new_start+s.after.length);shift+=s.after.length-s.before.length;
+ }
+ for(const s of [...edits].reverse()){forward=forward.slice(0,s.old_start)+s.after+forward.slice(s.old_end);reverse=reverse.slice(0,s.new_start)+s.before+reverse.slice(s.new_end);}
+ ok("delta","whole_forward",forward===current);ok("delta","whole_inverse",reverse===base);
+ ok("identities","current_controller",eq(hash(current),M.controller_identity));
+ ok("identities","renderer",eq(hash(renderer),M.root_binding_details.typed_renderer));
+ ok("identities","workflow",eq(hash(workflow),M.workflow_identity));
+ const oldNames=[...base.matchAll(/^def ([a-zA-Z_0-9]+)\(/gm)].map(m=>m[1]),newNames=[...current.matchAll(/^def ([a-zA-Z_0-9]+)\(/gm)].map(m=>m[1]);
+ const changed=new Set(edits.map(e=>e.label));
+ for(const n of oldNames)if(!changed.has(n))ok("literal_functions",n,extract(base,n).text===extract(current,n).text);
+ for(const n of ["check_target","current_entry_path","read_original_zero_entry_authority","assert_continuation_paths_absent","revalidate_continuation_before_process","root_binding_expected","read_root_binding","reserve_original"])ok("precedent_functions",n,extract(precedent,n).text===extract(current,n).text);
+ ok("precedent_functions","await_root_bindings",extract(current,"await_root_bindings").text===extract(precedent,"await_root_bindings").text.replace("len(INITIAL_PROVIDER_MODULES) != 12","len(INITIAL_PROVIDER_MODULES) != 23"));
+ ok("precedent_functions","root_file_creation_authority",extract(current,"root_file_creation_authority").text===extract(precedent,"root_file_creation_authority").text.replace("len(ids) > 4","len(ids) > 5"));
+ const oldApi=extract(precedent,"api").text,oldLines=oldApi.split("\n").filter(l=>l.includes('or path == "/contents/research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/')),newLines=C.sources.slice(1).map(t=>'        or path == "/contents/'+M.global_continuation_entry_prefix+'/'+t.source_identity.git_blob+'.json?ref=main"');
+ ok("finite_route","api_exact_four_paths",extract(current,"api").text===oldApi.replace(oldLines.join("\n"),newLines.join("\n")));
+ ok("finite_route","no_other_continuation_path",extract(current,"api").text.split("original_source_entry_continuations/").length-1===4);
+ const api=extract(current,"api").text;
+ for(const [k,p] of Object.entries({GET_only:api.includes('if method != "GET" or payload is not None:'),request_cap:api.includes("API_REQUESTS >= 750"),JSON_bound:api.includes("8 * 1024 * 1024 + 1"),no_redirect:api.includes("NoRedirect"),denial_observation:api.includes("observe_http_failure(exc, context)")}))ok("limits",k,p);
+ ok("limits","original_runtime",eq(M.runtime,input.oldManifest.runtime));
+ ok("limits","original_checker",eq(M.checker,input.oldManifest.checker));
+ ok("limits","original_limits",eq(M.limits,input.oldManifest.limits));
+ ok("limits","original_artifact_cap",M.maximum_artifacts===16);
+ ok("limits","immutable_launcher",eq(M.launcher_identity,input.oldManifest.launcher_identity));
+ ok("limits","immutable_action",eq(M.action_identity,input.oldManifest.action_identity));
+ const process=extract(current,"check_target").text;
+ ok("once_only","three_guard_calls",(process.match(/revalidate_continuation_before_process\(/g)||[]).length===3);
+ ok("once_only","compile_guard_precedes_compile",process.indexOf('revalidate_continuation_before_process(target, record, name + "-compile"')<process.indexOf('run_process(name + "-compile"'));
+ ok("once_only","guard_before_checker",process.indexOf('revalidate_continuation_before_process(target, record, name + "-official-checker"')<process.indexOf('run_process(name + "-official-checker"'));
+ ok("once_only","guard_before_imported",process.indexOf('revalidate_continuation_before_process(target, record, name + "-imported-audit"')<process.indexOf('run_process(name + "-imported-audit"'));
+ ok("once_only","exclusive_local_intent",extract(current,"reserve_original").text.includes('with path.open("xb") as stream:'));
+ ok("once_only","all_5_bindings_required",extract(current,"await_root_bindings").text.includes("if len(ROOT_BINDINGS) == len(TARGETS):"));
+ ok("once_only","old_status_preserved",extract(current,"root_binding_expected").text.includes('"status": "UNENTERED_BLOCKED"'));
+ ok("once_only","no_source_claims_by_controller",!current.includes('method="POST"')&&!current.includes('method="PUT"'));
+ const stem=M.prefix.split("/").pop(),upload=extract(current,"upload_package").text;
+ ok("namespace","artifact_prefix",upload.includes('name = "'+stem+'-" + RUN + "-" + label'));
+ ok("namespace","upload_only_namespace_change",upload===extract(base,"upload_package").text.replace('"original196-stage33-first-six-fresh-source-current22-repair02-artifact-only-"','"'+stem+'-"'));
+ ok("namespace","workflow_ACTIVATE",workflow.includes(M.prefix+"/ACTIVATE.json"));
+ ok("namespace","workflow_fallback",workflow.includes("name: "+stem+"-${{ github.run_id }}-${{ github.run_attempt }}-fallback"));
+ ok("namespace","renderer_artifacts",renderer.includes('artifact.name==="'+stem+'-"+String(run.id)+"-"+suffix'));
+ ok("namespace","raw_block_once_instruction",M.root_binding_details.raw_admission_transport.includes("Insert exactly once"));
+ ok("scope","five_sources",C.sources.length===5);ok("scope","23_copies",P.count===23);
+ ok("scope","32_audits",C.audit_vector.reduce((a,b)=>a+b,0)===32);
+ ok("scope","4_selected_edges",C.selected_target_dependencies.length===4);
+ ok("scope","23_copy_graph",P.project_edges.length===27);
+ ok("scope","no_Words_selected",!C.sources.some(t=>t.source_identity.git_blob==="544a3eaefcee1d7be43e7379253c783bea3f09a0"));
+ ok("scope","no0090_selected",!C.sources.some(t=>t.source_identity.git_blob==="0090cae452815e673d5cae15f407dfadf7060fd1"));
+ ok("scope","all_copied_required",C.actual_selected_required_union===23&&P.unused_providers===0);
+ ok("budget","normal220",M.read_only_route.normal_all_PASS_GETs===220);
+ ok("budget","worst360",M.read_only_route.conservative_ungated_GET_bound===360);
+ ok("budget","reserve_within_cap",360+150<=750);
+ ok("budget","artifacts14within16",M.artifact_accounting.maximum_modeled_total_artifacts===14&&14<=16);
+ ok("budget","native15",M.execution_budget.target_native_process_maximum===15);
+ ok("budget","copied_compiles0",budget.modeled_processes.accepted_provider_compiler_processes===0);
+ ok("definitions","unique_top_level_functions",new Set(newNames).size===newNames.length);
+ ok("definitions","new6helpers",newNames.filter(n=>!oldNames.includes(n)).sort().join(",")===["current_entry_path","read_original_zero_entry_authority","assert_continuation_paths_absent","revalidate_continuation_before_process","validate_zero_entry_evidence","validate_stage33_words_original"].sort().join(","));
+ return {schema:"P196_STAGE33_MIXED23_WHOLE_CONTROL_STATIC_CHECKS_V1",checks,count:checks.length,failed:checks.filter(x=>!x.passed),old_function_count:oldNames.length,new_function_count:newNames.length,qualification:"Pure text, exact inverse, finite route and retained-function checks only. No Python parsing/execution, no controller/native/source-entry action, no payload or endpoint acquisition."};
+}

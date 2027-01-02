@@ -1,0 +1,11 @@
+# Collision held-zero continuation01
+
+The unchanged source11f has original terminal status UNENTERED_INFRASTRUCTURE_STOP, zero compiler entries, no local entry and no target outcome. Its original global binding remains held. The original malformed duplicate admission delimiters are preserved as a failure; the historical raw block is not treated as accepted authority.
+
+The exact eleven original inputs and seven original control-flow spans establish where the original run stopped. Twenty qualified source/object pairs, four audits, the source text and three direct dependencies remain literal. The new path is exclusively the one fixed original_source_entry_continuations/11f...json path. The controller adds only this exact GET route, verifies the original file live, and requires a distinct supported Root create_file success for the current actual run. No overwritten old file, recursive continuation, old run retry or accepted-provider replay is allowed.
+
+Root freezes only status and the two review_evidence freeze fields. Static publication is inert. The separately added ACTIVATE.json must be the sole added file of its exact staging parent. Root then reads the actual original run/job/probe/context and calls the exact typed renderer. The binding has36 fields; the dedicated raw admission has8 fields, including the original zero-entry adoption. The renderer already returns both delimiters: append it exactly once. Preserve the complete supported create arguments, original response, single-added commit and full readback.
+
+Every native stage revalidates both original/current bindings, source bytes, prerequisite objects, runtime and exclusive local intent. The actual authority guard limit stays60 seconds; a conservative120 seconds per stage is reserved, making target reserve5620 and cutoff13170. Original1200-second/8GiB/1thread process,19800 cohort,21600 job,750GET/150 reserve and artifact limits remain fixed. Additional exact evidence and guards yield a conservative140 GET upper bound and92 normal modeled GETs. At most3 selected native processes,0 accepted recompiles,0 original endpoint recalls.
+
+Source11f's mathematical claim is the exact full raw signature collision and consequent obstruction for invariants factoring through that particular signature. It does not decide P196. Native qualification remains pending.
