@@ -1,0 +1,107 @@
+{
+  "schema": "P196_SCALAR_PREFIX_ANALYTIC_RESEARCH_CHECKPOINT_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_WITH_FINITE_COMPUTATIONAL_EVIDENCE",
+  "source": {
+    "git_blob": "7f2dd3235310a0a854e86b540cd79038d3ba0b64",
+    "bytes": 3543,
+    "sha256": "39e9c753dd791dbf71b485cd61b84753a32cd3303d2e2fc2ef60acfc8592d604"
+  },
+  "full_lean_source_utf8": "import P196.OriginalForwardImage.TransducerLists\n\n/-!\nSOURCE_ONLY_UNCOMPILED. Exact finite scalar left-prefix research model.\nEvery generated candidate retains the original Transition and PairPath.\nNo suffix, true center, full MotifEdge, safety or original196 ancestry is\ninferred. The separate JavaScript acyclicity diagnostic at lengths 1..5 is\ncomputational evidence only; no finite or arbitrary-length exclusion is\nasserted by this file.\n-/\nnamespace P196.OriginalMotifScalarPrefixResearch\n\nopen Agent107.FoldedTransducer P196.OriginalForwardImage\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Complete original prefix witnesses for a supplied input word. -/\ndef certifiedPaths (s : State) :\n    (xs : List Nat) → List {p : State × List Nat // PairPath s xs p.2 p.1}\n  | [] => [⟨(s, []), PairPath.nil s⟩]\n  | a :: xs =>\n      [0, 1].flatMap fun h =>\n        let t := nextState s a h\n        if he : Transition s a t then\n          (certifiedPaths t xs).map fun z =>\n            ⟨(z.val.1, emit s a t.high :: z.val.2),\n              PairPath.cons he z.property⟩\n        else []\n\n/-- Original scalar prefix and singleton loop, with zero left gain.\nThe scalar output is the opposite 6/12 coefficient. -/\nstructure ScalarPrefixStep (q : Nat) (xs : List Nat) where\n  output : List Nat\n  growth : Nat\n  port : State\n  scalar : q = 6 ∨ q = 12\n  growth_bound : growth ≤ 1\n  prefix : PairPath (initial growth) xs output port\n  loop : PairPath port [q] [18-q] port\n\n/-- Enumerate only candidates carrying actual original path proofs. -/\ndef certifiedSteps (q : Nat) (xs : List Nat) :\n    List (ScalarPrefixStep q xs) :=\n  if hq : q = 6 ∨ q = 12 then\n    [0, 1].attach.flatMap fun h =>\n      (certifiedPaths (initial h.val) xs).flatMap fun z =>\n        if ht : Transition z.val.1 q z.val.1 then\n          if ho : emit z.val.1 q z.val.1.high = 18-q then\n            [{ output := z.val.2\n               growth := h.val\n               port := z.val.1\n               scalar := hq\n               growth_bound := by\n                 have hh : h.val = 0 ∨ h.val = 1 := by\n                   simpa using h.property\n                 rcases hh with hh | hh <;> omega\n               prefix := z.property\n               loop := by\n                 simpa only [ho] using\n                   (PairPath.cons ht (PairPath.nil z.val.1)) }]\n          else []\n        else []\n  else []\n\n/-- Executable endpoint list; all entries came from original path witnesses. -/\ndef successors (q : Nat) (xs : List Nat) : List (Nat × List Nat) :=\n  (certifiedSteps q xs).map fun s => (18-q, s.output)\n\n/-- A bounded search program only. An empty endpoint list is not promoted\nto an all-length or full-frame theorem. -/\ndef endpoints : Nat → Nat → List Nat → List (Nat × List Nat)\n  | 0, q, xs => [(q, xs)]\n  | n+1, q, xs =>\n      (successors q xs).flatMap fun s => endpoints n s.1 s.2\n\n/-- Every explicit generated step keeps the exact original loop and prefix. -/\ntheorem generated_step_original (q : Nat) (xs : List Nat)\n    (s : ScalarPrefixStep q xs) :\n    s.growth ≤ 1 ∧\n    PairPath (initial s.growth) xs s.output s.port ∧\n    PairPath s.port [q] [18-q] s.port :=\n  ⟨s.growth_bound, s.prefix, s.loop⟩\n\n#print axioms P196.OriginalMotifScalarPrefixResearch.certifiedPaths\n#print axioms P196.OriginalMotifScalarPrefixResearch.certifiedSteps\n#print axioms P196.OriginalMotifScalarPrefixResearch.generated_step_original\n\nend P196.OriginalMotifScalarPrefixResearch\n",
+  "diagnostic_source": {
+    "git_blob": "82cfb0c23a7be9f32944fc5a42a7d60addbb3456",
+    "bytes": 1980,
+    "sha256": "9736aa91f70d7922adf0eefb5c0a9dec3a2c50fc32a4cfba8276bf1ed3838ef5"
+  },
+  "full_diagnostic_source_utf8": "function scalarPrefixStep(A,q,g){\n const l=q===6?0:1,lo=[0];for(const a of A)lo.push(Math.floor((a+lo[lo.length-1])/10));\n const hi=Array(A.length+1);hi[A.length]=l;for(let i=A.length-1;i>=0;i--)hi[i]=Math.floor((A[i]+hi[i+1])/10);\n if(hi[0]!==g||lo[A.length]!==l||A.length===0||A[0]===0)return null;\n let delay=g?1:-1;const states=[],out=[];\n for(let i=0;i<A.length;i++){states.push([g,lo[i],hi[i],delay,i>0]);out.push(g?(A[i]+lo[i])%10+delay:(A[i]+lo[i])%10+(A[i]+hi[i+1])%10);delay=g?(A[i]+hi[i+1])%10:-1;}\n states.push([g,l,l,delay,true]);if(g&&delay!==(q+l)%10)return null;\n return{out,states};\n}\n\nfunction scalarPrefixSuccessor(A,q){\n const hi=Array(A.length+1);hi[A.length]=q===6?0:1;\n for(let i=A.length-1;i>=0;i--)hi[i]=Math.floor((A[i]+hi[i+1])/10);\n const s=scalarPrefixStep(A,q,hi[0]);return s?{q:18-q,A:s.out,g:hi[0],states:s.states}:null;\n}\nfunction scalarPrefixEnumerate(maxLength){\n const trials=[],hits=[];\n for(let L=1;L<=maxLength;L++){\n  const N=19**L,done=new Uint8Array(2*N);let roots=0,visited=0,edges=0,maximumPath=0;\n  const encode=(A,q)=>A.reduce((v,a)=>v*19+a,0)+(q===12?N:0);\n  for(let id=0;id<2*N;id++){\n   if(done[id])continue;let code=id%N;const A=Array(L);for(let i=L-1;i>=0;i--){A[i]=code%19;code=Math.floor(code/19)}\n   if(A[0]===0){done[id]=1;continue;}roots++;\n   let node={A,q:id<N?6:12},trail=[],local=new Map();\n   while(node){\n    const k=encode(node.A,node.q);if(done[k])break;\n    if(local.has(k)){const cyc=trail.slice(local.get(k));hits.push({L,cycle:cyc});return{trials:[...trials,{L,roots,visited,edges,maximumPath,stoppedOnHit:true}],hits};}\n    local.set(k,trail.length);const next=scalarPrefixSuccessor(node.A,node.q);\n    trail.push({...node,g:next?.g??null,states:next?.states??null});visited++;\n    if(next)edges++;node=next;\n   }\n   maximumPath=Math.max(maximumPath,trail.length);for(const n of trail)done[encode(n.A,n.q)]=1;\n  }\n  trials.push({L,roots,visited,edges,maximumPath,stoppedOnHit:false});\n }\n return{trials,hits};\n}",
+  "diagnostic": {
+    "trials": [
+      {
+        "L": 1,
+        "roots": 27,
+        "visited": 36,
+        "edges": 10,
+        "maximumPath": 2,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 2,
+        "roots": 568,
+        "visited": 684,
+        "edges": 181,
+        "maximumPath": 4,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 3,
+        "roots": 11023,
+        "visited": 12996,
+        "edges": 3430,
+        "maximumPath": 6,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 4,
+        "roots": 210269,
+        "visited": 246924,
+        "edges": 65161,
+        "maximumPath": 9,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 5,
+        "roots": 4003524,
+        "visited": 4691556,
+        "edges": 1238050,
+        "maximumPath": 12,
+        "stoppedOnHit": false
+      }
+    ],
+    "hits": []
+  },
+  "finite_scope": {
+    "lengths": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "coefficient_range": [
+      0,
+      18
+    ],
+    "nonzero_first": true,
+    "scalar_values": [
+      6,
+      12
+    ],
+    "initial_low": 0,
+    "terminal_low_high": "q / 10",
+    "growth_delay": "(q + q/10) % 10",
+    "left_gain": 0
+  },
+  "interpretation": "The finite JavaScript graph has no cycle in the checked lengths. maximumPath is the longest newly visited trail, not an upper bound on full orbit duration. The Lean model enumerates only witnessed original Transition/PairPath prefixes; no equality with the optimized JavaScript implementation or exhaustive negative theorem has been formalized.",
+  "analytic_notes": [
+    "Every growth prefix has final input coefficient q: original loop delay and both carry endpoints force it.",
+    "FlatDebt supplies nonincrease of final scalar stock on flat full edges. A full scalar return containing growth therefore has positive final scalar stock in every phase; this observation is subsumed by existing exact debt suppliers and is not claimed as a new established theorem.",
+    "The tentative flat last-coefficient deviation equation delta_next=2*delta+low_previous-q/10 preserves a nonzero sign. It does not control alias stock one column farther left.",
+    "Alias stock can feed a growth while flat loss changes the reduced cap. The existing returned alias debt is an equality, not a strict potential; it cannot by itself exclude all returns.",
+    "The suffix-only10-cycle has a preperiodic empty contact and no matching finite prefix. It supplies no full-cycle counterexample."
+  ],
+  "coordination": {
+    "issue": 506,
+    "anchor": 8274724376,
+    "root": "Exact Lean prefix model and original finite diagnostic",
+    "frontier": "Analytic scalar prefix alias-stock/carry potential; no repeated finite diagnostic",
+    "semantic": "Alias repairs and ordinary-contact composition",
+    "runtime": "Original38 adoption and held type-only repair"
+  },
+  "open_obligations": [
+    "Compile exact Lean source in isolated research build.",
+    "Prove any optimized diagnostic correspondence before treating it as a Lean certificate.",
+    "Find either an arbitrary-length prefix obstruction or an exact original prefix cycle.",
+    "Keep full suffix/terminal/actual196 attachment separate."
+  ],
+  "source_compiler_invocations": 0,
+  "native_invocations": 0
+}
