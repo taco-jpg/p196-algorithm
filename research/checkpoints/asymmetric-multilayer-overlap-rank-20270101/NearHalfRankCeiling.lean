@@ -18,7 +18,7 @@ theorem fixed26 (c prev : Int) (hprev : 1≤prev ∧ prev≤2)
     (he : 26+prev=10*c) : False := by omega
 
 /-- For the central forced column at rank r+1. -/
-theorem singleton9 (c prev : Int) (hc : 1≤c) (hp : 1≤prev ∧ prev≤2)
+theorem singleton9 (c prev : Int) (_hc : 1≤c) (hp : 1≤prev ∧ prev≤2)
     (he : 9+prev=10*c) : c=1 ∧ prev=1 := by omega
 
 theorem paired24 (a b c d prev : Int)
@@ -59,7 +59,7 @@ theorem mirror_delta (a b p q : Int) (hp : -1≤p ∧ p≤1)
 
 /-- Integer scaled bound when a lead-one positive factor loses one digit.
     A is ten times the old leading-width power. -/
-theorem drop_top9 (n A : Int) (hA : 0<A)
+theorem drop_top9 (n A : Int) (_hA : 0<A)
     (hl : 10*n≥9*A) (hh : n<A) :
     9*A≤10*n ∧ 10*n<10*A := by omega
 

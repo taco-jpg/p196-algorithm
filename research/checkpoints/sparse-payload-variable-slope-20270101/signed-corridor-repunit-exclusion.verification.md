@@ -1,0 +1,3 @@
+# Independent Lean replay
+
+January 2, 2027. Exact source `8e81cd21cf128d162610305d89b7ddcc66f8539a` repairs `53f45cab09153609e3685f0b9648756848c2911b` with a small induction for the power of one; statements unchanged. Lean 4.19.0 (commit 6caaee842e94), strict warnings-as-errors, and official Lean4Checker commit e11f65c651edd58d68ba260015d2bfde5102cd7f both exit 0. 6 theorem axiom reports use only propext, Classical.choice, Quot.sound, or none. No sorryAx. Supersedes the pending/uncompiled label; conditional on stated reduced mass bound; numeral-to-cyclic-carry bridge remains paper. Neither result establishes an all-time orbit or repository-wide CI.

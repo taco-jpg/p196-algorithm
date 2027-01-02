@@ -1,0 +1,3 @@
+# Independent Lean replay
+
+January 2, 2027. Exact source `66b0c899620beb9d7ee03c1b0377a464c14b258d` repairs `c49f7b7533d329de7581975798b0d5c733a947ce` with unused-hypothesis linter fixes; statements unchanged. Lean 4.19.0 (commit 6caaee842e94), strict warnings-as-errors, and official Lean4Checker commit e11f65c651edd58d68ba260015d2bfde5102cd7f both exit 0. 13 theorem axiom reports use only propext, Classical.choice, Quot.sound, or none. No sorryAx. Supersedes the pending/uncompiled label; local arithmetic only, physical adapter remains paper. Neither result establishes an all-time orbit or repository-wide CI.
