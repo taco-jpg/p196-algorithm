@@ -1,0 +1,914 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.OriginalCountObserver.QuietGapCompleteRawProfile",
+  "source": {
+    "bytes": 17570,
+    "sha256": "606e0c88fbfd1b505a3cac1d860af5b433a26cdf69f3ee9441c009c4ac2862b5",
+    "git_blob": "df0ea2543133a96afc72475ade4fee5a9b8848b6"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.QuietGapRawPhysicalProfile\nimport P196.OriginalCountObserver.FixedDepthTwoImageProjection\nimport P196.OriginalCountObserver.WeightedPrefixComputation\n\n/-!\nComplete all-positive-padding raw profile of the accepted quiet-gap family.\nAll child labels are supplied by the SAME original input cap and suffix.\nThe nonterminal shadow and consumed true-center tags are retained.\nNo singleton, inverse-depth cutoff, or literal196 reachability follows here.\n-/\nnamespace P196.OriginalCountObserver.QuietGapCompleteRawProfile\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.RawPrefixProjection\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.WeightedPrefixComputation\nopen P196.OriginalCountObserver.FirstHit89QuietGapFamily\nopen P196.OriginalCountObserver.QuietGapCompleteCaps\nopen P196.OriginalCountObserver.QuietGapRawPhysicalProfile\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 3000000\n\nprivate theorem path_append {S : Type} (M : NFA S)\n    {s t u : S} {xs ys : List Nat}\n    (hx : NFA.Path M s xs t) (hy : NFA.Path M t ys u) :\n    NFA.Path M s (xs ++ ys) u := by\n  induction xs generalizing s t with\n  | nil =>\n    have he := (NFA.path_nil_iff M s t).mp hx\n    subst t\n    exact hy\n  | cons a xs ih =>\n    obtain ⟨v, he, hp⟩ := (NFA.path_cons_iff M s t a xs).mp hx\n    exact NFA.Path.cons he (ih (s := v) (t := t) hp hy)\n\nprivate theorem path_from_done {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin P) (c : Center) {xs : List Nat} {t : Node B P}\n    (hp : NFA.Path (machine A M) (.done a c) xs t) :\n    xs = [] ∧ t = .done a c := by\n  cases hp with\n  | nil s => exact ⟨rfl, rfl⟩\n  | cons he hp => exact False.elim he\n\nprivate theorem path_echo {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin B) (xs : List Nat) (t : Node B P) :\n    NFA.Path (machine A M) (.echo a) xs t ↔\n      t = .echo (A.run a xs) := by\n  induction xs generalizing a t with\n  | nil =>\n    rw [NFA.path_nil_iff, DFA.run_nil]\n    exact eq_comm\n  | cons o os ih =>\n    rw [NFA.path_cons_iff, DFA.run_cons]\n    constructor\n    · rintro ⟨u, he, hp⟩\n      cases u with\n      | echo b =>\n        change b = A.step a o at he\n        subst b\n        exact (ih (A.step a o) t).mp hp\n      | live b s => exact False.elim he\n      | done b c => exact False.elim he\n    · intro ht\n      refine ⟨.echo (A.step a o), rfl, ?_⟩\n      exact (ih (A.step a o) t).mpr ht\n\nprivate def liveMeaning {B P : Nat} (M : DFA P)\n    (a : Fin P) (s : State) (os : List Nat) : Node B P → Prop\n  | .echo _ => False\n  | .live b t =>\n      ∃ xs, PairPath s xs os t.decode ∧ M.run a xs = b\n  | .done b c =>\n      ∃ xs ys t o, PairPath s xs ys t ∧\n        Terminal t (centerValue c) ∧\n        terminalExtra t (centerValue c) = some o ∧\n        os = ys ++ [o] ∧ M.run a xs = b\n\nprivate theorem path_live_sound {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin P) (s : SmallState) (os : List Nat) (t : Node B P)\n    (hp : NFA.Path (machine A M) (.live a s) os t) :\n    liveMeaning M a s.decode os t := by\n  induction os generalizing a s t with\n  | nil =>\n    have ht := (NFA.path_nil_iff (machine A M) (.live a s) t).mp hp\n    subst t\n    exact ⟨[], PairPath.nil _, rfl⟩\n  | cons o os ih =>\n    obtain ⟨u, he, hp'⟩ :=\n      (NFA.path_cons_iff (machine A M) (.live a s) t o os).mp hp\n    cases u with\n    | echo b => exact False.elim he\n    | live b v =>\n      obtain ⟨q, hq, ho, hb⟩ := he\n      subst b\n      have htail := ih (M.step a q) v t hp'\n      cases t with\n      | echo b => exact htail\n      | live b v' =>\n        obtain ⟨xs, hpath, hstate⟩ := htail\n        refine ⟨q :: xs, ?_, hstate⟩\n        rw [ho]\n        exact PairPath.cons hq hpath\n      | done b c =>\n        obtain ⟨xs, ys, u', e, hpath, ht, hx, hout, hstate⟩ := htail\n        refine ⟨q :: xs, emit s.decode q v.decode.high :: ys,\n          u', e, PairPath.cons hq hpath, ht, hx, ?_, hstate⟩\n        rw [ho, hout] <;> rfl\n    | done b c =>\n      obtain ⟨hb, ht, hx⟩ := he\n      obtain ⟨hos, htarget⟩ := path_from_done A M b c hp'\n      subst os\n      subst t\n      exact ⟨[], [], s.decode, o, PairPath.nil _, ht, hx, rfl, hb.symm⟩\n\n\nprivate theorem path_live_complete {B P : Nat} (A : DFA B) (M : DFA P)\n    {s t : State} {xs ys : List Nat} (hp : PairPath s xs ys t)\n    (a : Fin P) (b : SmallState) (hb : b.decode = s) :\n    ∃ u : SmallState, u.decode = t ∧\n      NFA.Path (machine A M) (.live a b) ys (.live (M.run a xs) u) := by\n  induction hp generalizing a b with\n  | nil s => exact ⟨b,hb,NFA.Path.nil _⟩\n  | @cons s t u q xs ys he hp ih =>\n    let q' : Fin 19 := ⟨q,by have hq := he.1; omega⟩\n    let h' : Fin 2 := ⟨t.high,by have hh := he.2.2.1; omega⟩\n    let c : SmallState := nextSmall b q' h'\n    have hc : c.decode = t := by\n      dsimp only [c]\n      rw [nextSmall_decode,hb]\n      exact he.2.2.2.2.symm\n    obtain ⟨v,hv,hpath⟩ := ih (M.step a q) c hc\n    refine ⟨v,hv,NFA.Path.cons ?_ hpath⟩\n    change ∃ q'', Transition b.decode q'' c.decode ∧\n      emit s q t.high = emit b.decode q'' c.decode.high ∧\n      M.step a q = M.step a q''\n    refine ⟨q,?_,?_,rfl⟩\n    · simpa only [hb,hc] using he\n    · rw [hb,hc]\n\nprivate theorem initial_small (b : Nat) (hb : b ≤ 1) :\n    ∃ s : SmallState, s.decode = initial b := by\n  have h : b = 0 ∨ b = 1 := by omega\n  rcases h with rfl | rfl\n  · exact ⟨initialZero,rfl⟩\n  · exact ⟨initialOne,rfl⟩\n\nprivate theorem reached_live_path {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (a : Fin P) (s : SmallState) :\n    reached A M w (.live a s) ↔\n      ∃ b xs, b ≤ 1 ∧ PairPath (initial b) xs w.pairs s.decode ∧\n        M.run M.start xs = a := by\n  rw [reached_iff_path]\n  constructor\n  · rintro ⟨u,hu,hpath⟩\n    cases u with\n    | echo c =>\n      have hn := (path_echo A M c w.pairs (.live a s)).mp hpath\n      cases hn\n    | live c t =>\n      obtain ⟨hc,b,hb,ht⟩ := hu\n      subst c\n      obtain ⟨xs,hp,ha⟩ := path_live_sound A M M.start t w.pairs (.live a s) hpath\n      exact ⟨b,xs,hb,by simpa only [ht] using hp,ha⟩\n    | done c t => exact False.elim hu\n  · rintro ⟨b,xs,hb,hp,ha⟩\n    obtain ⟨u,hu⟩ := initial_small b hb\n    obtain ⟨t,ht,hpath⟩ := path_live_complete A M hp M.start u hu\n    have hts : t = s := smallState_decode_injective t s ht\n    subst t\n    rw [ha] at hpath\n    exact ⟨.live M.start u,⟨rfl,b,hb,hu⟩,hpath⟩\n\nprivate theorem reached_done_path {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (a : Fin P) (c : Center) :\n    reached A M w (.done a c) ↔\n      ∃ b xs ys t o, b ≤ 1 ∧ PairPath (initial b) xs ys t ∧\n        Terminal t (centerValue c) ∧\n        terminalExtra t (centerValue c) = some o ∧\n        w.pairs = ys ++ [o] ∧ M.run M.start xs = a := by\n  rw [reached_iff_path]\n  constructor\n  · rintro ⟨u,hu,hpath⟩\n    cases u with\n    | echo b =>\n      have hn := (path_echo A M b w.pairs (.done a c)).mp hpath\n      cases hn\n    | live e s =>\n      obtain ⟨he,b,hb,hs⟩ := hu\n      subst e\n      obtain ⟨xs,ys,t,o,hp,ht,hx,hout,ha⟩ :=\n        path_live_sound A M M.start s w.pairs (.done a c) hpath\n      exact ⟨b,xs,ys,t,o,hb,by simpa only [hs] using hp,ht,hx,hout,ha⟩\n    | done e s => exact False.elim hu\n  · rintro ⟨b,xs,ys,t,o,hb,hp,ht,hx,hout,ha⟩\n    obtain ⟨s,hs⟩ := initial_small b hb\n    obtain ⟨u,hu,hpath⟩ := path_live_complete A M hp M.start s hs\n    have he : (machine A M).step (.live (M.run M.start xs) u) o (.done a c) := by\n      refine ⟨ha.symm,?_,?_⟩\n      · simpa only [hu] using ht\n      · simpa only [hu] using hx\n    have hlast : NFA.Path (machine A M) (.live (M.run M.start xs) u) [o]\n        (.done a c) := NFA.Path.cons he (NFA.Path.nil _)\n    refine ⟨.live M.start s,⟨rfl,b,hb,hs⟩,?_⟩\n    rw [hout]\n    exact path_append (machine A M) hpath hlast\n\nprivate theorem zeros_snoc (k : Nat) :\n    List.replicate (k+1) 0 = List.replicate k 0 ++ [0] := by\n  induction k with\n  | zero => rfl\n  | succ k ih =>\n    simpa only [List.replicate_succ,List.cons_append] using\n      congrArg (List.cons 0) ih\n\nprivate theorem center_zero (c : Center) :\n    centerValue c = some 0 ↔ c = some 0 := by\n  constructor\n  · intro h\n    cases c with\n    | none => cases h\n    | some d =>\n      change some (2 * d.val) = some 0 at h\n      have hv : d.val = 0 := by have he := Option.some.inj h; omega\n      have hd : d = (0 : Fin 10) := Fin.ext hv\n      exact congrArg some hd\n  · intro h\n    subst c\n    rfl\n\n\ndef familyNodeProfile {B P : Nat} (A : DFA B) (M : DFA P)\n    (k : Nat) : Node B P → Prop\n  | .echo a =>\n      A.run A.start (outputCap ++ List.replicate (k+1) 0) = a\n  | .live a s =>\n      (s.decode = zeroState ∧ ∃ front ∈ zeroCaps,\n        M.run M.start (front ++ List.replicate (k+1) 0) = a) ∨\n      ((s.decode = overflowState ∨ s.decode = shadowState) ∧\n        ∃ front ∈ overflowZeroCaps,\n          M.run M.start (front ++ List.replicate (k+1) 0) = a) ∨\n      (s.decode = nineState ∧ ∃ front ∈ overflowNineCaps,\n        M.run M.start (front ++ List.replicate (k+1) 9) = a)\n  | .done a c =>\n      c = some 0 ∧ ∃ front ∈ overflowZeroCaps,\n        M.run M.start (front ++ List.replicate k 0) = a\n\n/-- Complete raw reached-node description for the SAME family word,\nincluding all live endpoints and the true input center of every done tag. -/\ntheorem family_reached_exact {B P : Nat} (A : DFA B) (M : DFA P)\n    (k : Nat) (n : Node B P) :\n    reached A M (family (k+1)) n ↔ familyNodeProfile A M k n := by\n  cases n with\n  | echo a =>\n    exact reached_echo A M (family (k+1)) a\n  | live a s =>\n    rw [reached_live_path]\n    constructor\n    · rintro ⟨b,xs,hb,hp,ha⟩\n      change PairPath (initial b) xs\n        (outputCap ++ List.replicate (k+1) 0) s.decode at hp\n      rcases (family_live_path_exact k b hb xs s.decode).mp hp with\n        ⟨_,front,hm,hxs,ht⟩ | ⟨_,front,hm,hxs,ht⟩ | ⟨_,front,hm,hxs,ht⟩\n      · refine Or.inl ⟨ht,front,hm,?_⟩\n        simpa only [hxs] using ha\n      · refine Or.inr (Or.inl ⟨ht,front,hm,?_⟩)\n        simpa only [hxs] using ha\n      · refine Or.inr (Or.inr ⟨ht,front,hm,?_⟩)\n        simpa only [hxs] using ha\n    · rintro (⟨ht,front,hm,ha⟩ | ⟨ht,front,hm,ha⟩ | ⟨ht,front,hm,ha⟩)\n      · refine ⟨0,front ++ List.replicate (k+1) 0,by decide,?_,ha⟩\n        exact (family_live_path_exact k 0 (by decide) _ s.decode).mpr\n          (Or.inl ⟨rfl,front,hm,rfl,ht⟩)\n      · refine ⟨1,front ++ List.replicate (k+1) 0,by decide,?_,ha⟩\n        exact (family_live_path_exact k 1 (by decide) _ s.decode).mpr\n          (Or.inr (Or.inl ⟨rfl,front,hm,rfl,ht⟩))\n      · refine ⟨1,front ++ List.replicate (k+1) 9,by decide,?_,ha⟩\n        exact (family_live_path_exact k 1 (by decide) _ s.decode).mpr\n          (Or.inr (Or.inr ⟨rfl,front,hm,rfl,ht⟩))\n  | done a c =>\n    rw [reached_done_path]\n    constructor\n    · rintro ⟨b,xs,ys,t,o,hb,hp,ht,hx,hout,ha⟩\n      change outputCap ++ List.replicate (k+1) 0 = ys ++ [o] at hout\n      rw [zeros_snoc,← List.append_assoc] at hout\n      have parts := List.append_inj' hout (by rfl)\n      have hys : ys = outputCap ++ List.replicate k 0 := parts.1.symm\n      have ho : o = 0 := (List.cons.inj parts.2).1.symm\n      rw [hys] at hp\n      rw [ho] at hx\n      obtain ⟨_,front,hm,hxs,_,hc⟩ :=\n        (family_terminal_extra_exact k b hb xs t (centerValue c)).mp ⟨hp,ht,hx⟩\n      refine ⟨(center_zero c).mp hc,front,hm,?_⟩\n      simpa only [hxs] using ha\n    · rintro ⟨rfl,front,hm,ha⟩\n      have h := (family_terminal_extra_exact k 1 (by decide)\n        (front ++ List.replicate k 0) overflowState (some 0)).mpr\n        ⟨rfl,front,hm,rfl,rfl,rfl⟩\n      refine ⟨1,front ++ List.replicate k 0,\n        outputCap ++ List.replicate k 0,overflowState,0,\n        by decide,h.1,h.2.1,h.2.2,?_,ha⟩\n      change outputCap ++ List.replicate (k+1) 0 =\n        (outputCap ++ List.replicate k 0) ++ [0]\n      rw [zeros_snoc,List.append_assoc]\n\ndef familyKeyProfile {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K)\n    (k : Nat) : KeyNode B K → Prop\n  | .echo a =>\n      A.run A.start (outputCap ++ List.replicate (k+1) 0) = a\n  | .live a s =>\n      (s.decode = zeroState ∧ ∃ front ∈ zeroCaps,\n        key (M.run M.start (front ++ List.replicate (k+1) 0)) = a) ∨\n      ((s.decode = overflowState ∨ s.decode = shadowState) ∧\n        ∃ front ∈ overflowZeroCaps,\n          key (M.run M.start (front ++ List.replicate (k+1) 0)) = a) ∨\n      (s.decode = nineState ∧ ∃ front ∈ overflowNineCaps,\n        key (M.run M.start (front ++ List.replicate (k+1) 9)) = a)\n  | .done a c =>\n      c = some 0 ∧ ∃ front ∈ overflowZeroCaps,\n        key (M.run M.start (front ++ List.replicate k 0)) = a\n\nprivate theorem key_profile_exact {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K) (k : Nat) (n : KeyNode B K) :\n    (∃ s, familyNodeProfile A M k s ∧ nodeKey key s = n) ↔\n      familyKeyProfile A M key k n := by\n  cases n with\n  | echo a =>\n    constructor\n    · rintro ⟨s,hs,he⟩\n      cases s with\n      | echo b =>\n        change (KeyNode.echo b : KeyNode B K) = KeyNode.echo a at he\n        cases he\n        exact hs\n      | live b t => cases he\n      | done b c => cases he\n    · intro h\n      exact ⟨.echo a,h,rfl⟩\n  | live a t =>\n    constructor\n    · rintro ⟨s,hs,he⟩\n      cases s with\n      | echo b => cases he\n      | live b u =>\n        change (KeyNode.live (key b) u : KeyNode B K) = KeyNode.live a t at he\n        cases he\n        rcases hs with ⟨ht,front,hm,hv⟩ | ⟨ht,front,hm,hv⟩ | ⟨ht,front,hm,hv⟩\n        · exact Or.inl ⟨ht,front,hm,congrArg key hv⟩\n        · exact Or.inr (Or.inl ⟨ht,front,hm,congrArg key hv⟩)\n        · exact Or.inr (Or.inr ⟨ht,front,hm,congrArg key hv⟩)\n      | done b c => cases he\n    · rintro (⟨ht,front,hm,hv⟩ | ⟨ht,front,hm,hv⟩ | ⟨ht,front,hm,hv⟩)\n      · refine ⟨.live (M.run M.start (front ++ List.replicate (k+1) 0)) t,\n          Or.inl ⟨ht,front,hm,rfl⟩,?_⟩\n        exact congrArg (fun z : K => (KeyNode.live z t : KeyNode B K)) hv\n      · refine ⟨.live (M.run M.start (front ++ List.replicate (k+1) 0)) t,\n          Or.inr (Or.inl ⟨ht,front,hm,rfl⟩),?_⟩\n        exact congrArg (fun z : K => (KeyNode.live z t : KeyNode B K)) hv\n      · refine ⟨.live (M.run M.start (front ++ List.replicate (k+1) 9)) t,\n          Or.inr (Or.inr ⟨ht,front,hm,rfl⟩),?_⟩\n        exact congrArg (fun z : K => (KeyNode.live z t : KeyNode B K)) hv\n  | done a c =>\n    constructor\n    · rintro ⟨s,hs,he⟩\n      cases s with\n      | echo b => cases he\n      | live b t => cases he\n      | done b d =>\n        change (KeyNode.done (key b) d : KeyNode B K) = KeyNode.done a c at he\n        cases he\n        obtain ⟨hc,front,hm,hv⟩ := hs\n        exact ⟨hc,front,hm,congrArg key hv⟩\n    · rintro ⟨hc,front,hm,hv⟩\n      refine ⟨.done (M.run M.start (front ++ List.replicate k 0)) c,\n        ⟨hc,front,hm,rfl⟩,?_⟩\n      exact congrArg (fun z : K => (KeyNode.done z c : KeyNode B K)) hv\n\n/-- Every key is attached to the SAME listed cap word; equal child keys\nmay coalesce, but no parent, physical endpoint, or done center is discarded. -/\ntheorem keyed_family_profile_exact {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K) (k : Nat) :\n    keyedPrefixObservation A M key (family (k+1)) =\n      (familyKeyProfile A M key k,some 0) := by\n  apply Prod.ext\n  · funext n\n    apply propext\n    change (∃ s, reached A M (family (k+1)) s ∧ nodeKey key s = n) ↔ _\n    simp only [family_reached_exact]\n    exact key_profile_exact A M key k n\n  · rfl\n\n\ntheorem family_pair_count (k : Nat) :\n    (family k).pairs.length = 13 + k := by\n  change (outputCap ++ List.replicate k 0).length = 13 + k\n  rw [List.length_append,List.length_replicate]\n  rfl\n\nprivate theorem carry_zeros (k : Nat) :\n    (List.replicate k 0).foldl CarryParityFactor.next (0 : Fin 8) = 0 := by\n  induction k with\n  | zero => rfl\n  | succ k ih =>\n    change (List.replicate k 0).foldl CarryParityFactor.next\n      (CarryParityFactor.next 0 0) = 0\n    exact ih\n\ntheorem family_carry_zero (k : Nat) :\n    CarryParityFactor.prefixState (family k) = 0 := by\n  change (outputCap ++ List.replicate k 0).foldl\n    CarryParityFactor.next (0 : Fin 8) = 0\n  rw [List.foldl_append]\n  have hcap : outputCap.foldl CarryParityFactor.next (0 : Fin 8) = 0 := by decide\n  rw [hcap]\n  exact carry_zeros k\n\n/-- The complete actual six-coordinate, depth-two, counted carry signature.\nThe profile uses decoded inner layers of every SAME cap word. -/\ntheorem full_raw_family_profile (k : Nat) :\n    fullRawSignature (family (k+1)) =\n      (13 + (k+1),(0 : Fin 8),\n        (familyKeyProfile fullBase inner\n          (decodedLayer fullBase fullBase) k,some 0)) := by\n  unfold fullRawSignature\n  apply Prod.ext\n  · exact family_pair_count (k+1)\n  · apply Prod.ext\n    · exact family_carry_zero (k+1)\n    · exact keyed_family_profile_exact fullBase inner\n        (decodedLayer fullBase fullBase) k\n\n#print axioms family_reached_exact\n#print axioms keyed_family_profile_exact\n#print axioms family_pair_count\n#print axioms family_carry_zero\n#print axioms full_raw_family_profile\n\nend P196.OriginalCountObserver.QuietGapCompleteRawProfile\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_AND_COMPLETE_RAW_PROFILE",
+  "proof_claim": "Exact reached-node and keyed-prefix profile of the quiet-gap family under arbitrary DFA observations, plus exact count/carry and fullRawSignature profile; no singleton or fibre-exhaustion conclusion.",
+  "expected_public_theorem_audits": 5,
+  "expected_imported_axiom_reports": 5,
+  "expected_existing_api_type_checks": [
+    "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_reached_exact",
+    "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.keyed_family_profile_exact",
+    "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_pair_count",
+    "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_carry_zero",
+    "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.full_raw_family_profile"
+  ],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 149415,
+    "sha256": "6c5317a49c4b2e37f2784b17b06a113575fbbbda7de9624cb14c177238100c41",
+    "git_blob": "82f4ec59d61bb3f09f72c32e926f1ce1d6d71414"
+  },
+  "source_catalog_index": 3,
+  "input_manifest": {
+    "bytes": 88851,
+    "sha256": "19568c5708919f3a94fe15d25c413cd7633ee0f8a5f2b209f1a860b37ea2f913",
+    "git_blob": "e0b86111e1cb75d8d6d8f1499d8646c4f841fedf"
+  },
+  "source_commit": "deaedf53ac255e01f4c65589f3141e4f098a0ccc",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target004.json",
+  "imports": [
+    "P196.OriginalCountObserver.QuietGapRawPhysicalProfile",
+    "P196.OriginalCountObserver.FixedDepthTwoImageProjection",
+    "P196.OriginalCountObserver.WeightedPrefixComputation"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target004-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/context/P196/OriginalCountObserver/QuietGapCompleteRawProfile.olean",
+        "P196/OriginalCountObserver/QuietGapCompleteRawProfile.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/context",
+      "pid": 2386,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.9230818359999944,
+      "stdout": "'P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_reached_exact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfile.keyed_family_profile_exact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_pair_count' depends on axioms: [propext]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_carry_zero' depends on axioms: [propext, Quot.sound]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfile.full_raw_family_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 641,
+        "sha256": "b879ae5e0c4e7f5044043800310a0fc4217e0b241a52f8a84d7f1aab52c62d28",
+        "git_blob": "a1d7b7757fd9813d68b564ba1206f47f1da53c32"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target004-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.OriginalCountObserver.QuietGapCompleteRawProfile"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/context",
+      "pid": 2402,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.32028721400001814,
+      "stdout": "replaying P196.OriginalCountObserver.QuietGapCompleteRawProfile\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 64,
+        "sha256": "0f1ac378d20565804fb986902a839fdb14e86d97da9e0543abc23364686d0c0a",
+        "git_blob": "74fde2c432909191b734df8eeec17e0247a124f5"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target004-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/Audit4.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/context",
+      "pid": 2410,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.26999575299998924,
+      "stdout": "'P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_reached_exact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.keyed_family_profile_exact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_pair_count' depends on axioms: [propext]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_carry_zero' depends on axioms: [propext, Quot.sound]\n'P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.full_raw_family_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 666,
+        "sha256": "01040ae7010c4f4a57ab1b89a99dcec4293b741b1b92892036ac6643ccdd8d45",
+        "git_blob": "5a09a820a222d3ff530e7d20a759941d2669aed0"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/df0ea2543133a96afc72475ade4fee5a9b8848b6.json",
+  "original_entry": {
+    "commit": "551a98d2a45b816f9e535ef85da03f366b4d64ab",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/df0ea2543133a96afc72475ade4fee5a9b8848b6.json",
+    "binding_identity": {
+      "bytes": 15418,
+      "sha256": "0f606d677b76055f8548478af8e569122696da88deeec63fd46f9fcfeac883de",
+      "git_blob": "f9e31b56af2416a43e247601e92d27bc65aea7c3"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53336151778",
+      "run_attempt": 1,
+      "head": "deaedf53ac255e01f4c65589f3141e4f098a0ccc",
+      "workflow_id": 478095614,
+      "workflow_path": ".github/workflows/original196-even-zero-and-complete-raw-four-source-current28-artifact-only.yml",
+      "job_id": 165177748482,
+      "job_name": "Original196 even-zero and complete-raw four current28 artifact-only",
+      "owner_anchor": 8308936759,
+      "claim_marker": "ORIGINAL196_EVEN_ZERO_COMPLETE_RAW_FOUR_CURRENT28_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 88851,
+        "sha256": "19568c5708919f3a94fe15d25c413cd7633ee0f8a5f2b209f1a860b37ea2f913",
+        "git_blob": "e0b86111e1cb75d8d6d8f1499d8646c4f841fedf"
+      },
+      "controller": {
+        "bytes": 1274954,
+        "sha256": "bb99e7a95f9a144209fdb9e92b0ab6cd1e5a9c7a9d5544bd2c2686b2c50e8af5",
+        "git_blob": "4b1ecc2c0a19f02c7464530f048de8c926efc084"
+      },
+      "source_catalog": {
+        "bytes": 149415,
+        "sha256": "6c5317a49c4b2e37f2784b17b06a113575fbbbda7de9624cb14c177238100c41",
+        "git_blob": "82f4ec59d61bb3f09f72c32e926f1ce1d6d71414"
+      },
+      "provider_catalog": {
+        "bytes": 98185,
+        "sha256": "ef02d8e475d73114cd9c12cdf815c402c0434cc922f3a878500630b25e5cb5f3",
+        "git_blob": "e00710ad23d871e55c6bb9bdd2ab80562af480f1"
+      },
+      "module": "P196.OriginalCountObserver.QuietGapCompleteRawProfile",
+      "source": {
+        "bytes": 17570,
+        "sha256": "606e0c88fbfd1b505a3cac1d860af5b433a26cdf69f3ee9441c009c4ac2862b5",
+        "git_blob": "df0ea2543133a96afc72475ade4fee5a9b8848b6"
+      },
+      "ordered_audits": [
+        "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_reached_exact",
+        "P196.OriginalCountObserver.QuietGapCompleteRawProfile.keyed_family_profile_exact",
+        "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_pair_count",
+        "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_carry_zero",
+        "P196.OriginalCountObserver.QuietGapCompleteRawProfile.full_raw_family_profile"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_AND_COMPLETE_RAW_PROFILE",
+      "proof_claim": "Exact reached-node and keyed-prefix profile of the quiet-gap family under arbitrary DFA observations, plus exact count/carry and fullRawSignature profile; no singleton or fibre-exhaustion conclusion.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18481451882,
+      "initial_context_artifact": 18481935103,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "PLANNED_EARLIER_FRESH_TARGET",
+          "module": "P196.OriginalCountObserver.QuietGapRawPhysicalProfile",
+          "source": {
+            "bytes": 21126,
+            "sha256": "cadeb1a58fd4c2c5c92e3e273817736a379e8496a85f61b07edd328f01cffd13",
+            "git_blob": "212212cdf29195e26527d1cbfe402ba606d699f9"
+          },
+          "target_index": 3,
+          "ordered_audits": [
+            "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_path_endpoints",
+            "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_live_path_exact",
+            "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_overflow_path_exact",
+            "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_terminal_extra_exact",
+            "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_shadow_same_input"
+          ],
+          "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_AND_COMPLETE_RAW_PROFILE",
+          "required_status": "REQUIRE_FULL_PASS",
+          "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+        },
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.FixedDepthTwoImageProjection",
+          "source": {
+            "bytes": 48078,
+            "sha256": "4987fb0f3ba469db4781cea7733de8c9160632135d197d04530fb845ce5bf396",
+            "git_blob": "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c"
+          },
+          "object": {
+            "bytes": 5414912,
+            "sha256": "5ebfceeff2d26da450815bf86d009b4cf68220b178af1e1bae73e9b52155f57c",
+            "git_blob": "6f58b3790f5d7a147b1df9a3f41e0e582dbc81fb"
+          }
+        },
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+          "source": {
+            "bytes": 11044,
+            "sha256": "fb9eb8b4394c9f69650697a597da9ae08c6f6c3d582410a8b8b4a30d4c53cd9c",
+            "git_blob": "48e519de0dbdbcdeb43144a855bc56de75e0bb3e"
+          },
+          "object": {
+            "bytes": 604192,
+            "sha256": "8c8cc468c7f089d61a51e6a8c4b9f7c5ca3b8ab5e65fc9238db7142eff55e259",
+            "git_blob": "edf1bb711d6d28fb99224d5562a08e1cece3c9f8"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3",
+        "bcc6e37845e38b79d19f76624d9a71be148ff7c9",
+        "358afe43829f10bb0a64179c2eb3875e44a39f61",
+        "d27f9d79fb4526557efda01c6de45736e71461f2",
+        "4574ec3d8d3a86efc5210b19c3714c761f57d780",
+        "52a20d0ab91c4eaf509007603a416f1876ab014e",
+        "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4",
+        "595341b060a99fa758a1d9ccd1f08f0e79ccc003",
+        "8610cc84df29e818dbf7169ff52bf5093696adf1",
+        "4352d49a986003e9fe1dab52714233109faf099a",
+        "3909b7a1d8a2e90fd84dc0aa376965aa60342407",
+        "48e519de0dbdbcdeb43144a855bc56de75e0bb3e",
+        "ebc1388c7ac2776911ea7f8224180d89d18bf9fb",
+        "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c",
+        "bb74ce90df3360b483ac3db167bcdabd4175ba3e",
+        "b8cbeabbe2e037a3d2c899002acb4b447609b163",
+        "e44b8bfe5361720837db4ebccad28e9d7ac8a2da",
+        "aa53a52fc6d4303d5159678e05e26d092df3f56d",
+        "cec139129bd249c277312632f7dc9a6589dd71ab",
+        "0bbb3d636457794a2c78b871bd5b1232e62509af",
+        "4b576fab1b14778cc36d19d0cd9961ea0fc9e2bb",
+        "936e2df6389e74e4d020f2faee2bf9aea77d8f0f",
+        "9db953ecf6fdbe4ab107beeda095cc908102065d",
+        "d4345497be977509ee01f9f9fad20ac249d169c5",
+        "4bc0ed5e9cd28ce8f1eda68126aa948730d789e1",
+        "7a6c51b38ea907c087e0b225400186ec61bffb79",
+        "9afd9e9e1dcf71a2d3ce0f16765c5147e65fd8ab",
+        "6c50ae21375785baf7a50bb111901d632795f878",
+        "72f84996bd55006839ad1d316733b646d7b154b0",
+        "994a7e69a80cafe30ba2e1c873d86e76fa3ee70b",
+        "deefa852a33bb36b3453898fae41bbe482581f65",
+        "81c24ad8b1b0c5de670a61e5593f8c045ab45866",
+        "fd1088211e103ef6515b33f4a6dbf776a8517bca",
+        "b1541ba84c30f9b2231fa7801b059e185fb31495",
+        "e24bac79d6c5a973ea760bbc2f8d4bd9e4ac4b71",
+        "27a2eeb40209a286211c29655cb4267722821a76",
+        "0090cae452815e673d5cae15f407dfadf7060fd1",
+        "eb6427cbfece9037750ae3695212b676c13b1303",
+        "d144cb12e030ff07054a1e98d8aeba520c99434f",
+        "ca2bc2ba5d45e0abe14dbc5e2faecd9f9dfc78df",
+        "f3a427d6ce67df47a97ba017262a57f2b4ae0703",
+        "11f662e83c3c16df27b27e6f4b54f593f7ec8532",
+        "e8a024aa48c4b31741c0ecfbd69d05a3580af427",
+        "2d9ffa9ee27f4d9b3e86cbec3471f25ca21f672a",
+        "8caeee1750a4a215143583713f785010618b5e02",
+        "8cc71805ad7009bd698a8f78d9960bd8eceff325",
+        "ee5198cc2dae7b14bb2b6075bf717bf83cae8238",
+        "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "c7405852744dc641967344df5da46c808046bad2",
+        "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "17176b4bdfd78391adb319c1f1188b84f23479ec",
+        "fc449d9439d46150ef53831c387c9193625c0b7a",
+        "0da6458bd5f104e230522520da5220d7a671663a",
+        "544a3eaefcee1d7be43e7379253c783bea3f09a0",
+        "039d278a466d6a2187e24bd19e49291d6eb5d022",
+        "0c6439f9430276197b75b7cc83476517cce30a10",
+        "67ca3fa2530fac439e961c9697d3ed2e6b6cf417",
+        "cf685a091b22e7116c322823da51fb8f976e2d20",
+        "344ae6a960590aee0f2db4039118f4e4cc49a795",
+        "475ddd78923ee3db29c8fad5dbce0f402c3e9d9e",
+        "b8793e9fed75c86dab6dc105d5de0cca80a4bb6e",
+        "c842eb7d70e36df9323422fc58bc3d663440352f",
+        "b37e9c8f027c62caea1303e2ff60627435e086c9",
+        "317723ae45bcec0ee9ad1ebca71a80f36ed19e46",
+        "8509c9be71558534f3da646b2010ff8261c9d106",
+        "0e83e3138abd098a9586d01fefed7f1e11720399",
+        "0c8571043cc690dde5674659e7744cd3bafd7b57",
+        "2cdc5d07783312706f0a13fa6e3e5785c382ca65",
+        "e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834",
+        "bb8304c111a062c91683b7657688d6809d4380c0",
+        "bd1e5f2560a223b948c44cf2f289e1e5c375eced",
+        "e51142036763ba5b78d3bb5e5c1f7483ca1032e4",
+        "83dbf60a1da6767bf67ecfe9613a80a5895f66ca",
+        "94c30d014a6f630498f894fb69770df94fd3cec2",
+        "2dbf4e6cf9163d7af09be7b8af8bbd242d9f8d74",
+        "0692c93f15b5126aa19731925ed20be868b6da77",
+        "c41e3172ca2f2e0df5b23d9ebc7ed01612d0146a",
+        "2cdea3cdf22c084f1923c41770e45eb50d04a9cd",
+        "2bbb2ad5dcc60e70531c8ede6a1fa94e553d99a2",
+        "09bcada84ba17a3badeafbda6f0a091e2c5a9212"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/df0ea2543133a96afc72475ade4fee5a9b8848b6.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "df0ea2543133a96afc72475ade4fee5a9b8848b6",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/df0ea2543133a96afc72475ade4fee5a9b8848b6.json",
+          "content_identity": {
+            "bytes": 15418,
+            "sha256": "0f606d677b76055f8548478af8e569122696da88deeec63fd46f9fcfeac883de",
+            "git_blob": "f9e31b56af2416a43e247601e92d27bc65aea7c3"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "551a98d2a45b816f9e535ef85da03f366b4d64ab"
+        }
+      },
+      "commit": "551a98d2a45b816f9e535ef85da03f366b4d64ab",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "PLANNED_EARLIER_FRESH_TARGET",
+        "module": "P196.OriginalCountObserver.QuietGapRawPhysicalProfile",
+        "source": {
+          "bytes": 21126,
+          "sha256": "cadeb1a58fd4c2c5c92e3e273817736a379e8496a85f61b07edd328f01cffd13",
+          "git_blob": "212212cdf29195e26527d1cbfe402ba606d699f9"
+        },
+        "target_index": 3,
+        "ordered_audits": [
+          "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_path_endpoints",
+          "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_live_path_exact",
+          "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_overflow_path_exact",
+          "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_terminal_extra_exact",
+          "P196.OriginalCountObserver.QuietGapRawPhysicalProfile.family_shadow_same_input"
+        ],
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_AND_COMPLETE_RAW_PROFILE",
+        "required_status": "REQUIRE_FULL_PASS",
+        "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY",
+        "object": {
+          "bytes": 628752,
+          "sha256": "16d38df8df88d797c955aefc49302a11bdddb18f1341abf456e824f0440afc5b",
+          "git_blob": "bb0f949073650925093e75d0d18b6141b3d55eb4"
+        },
+        "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+        "original_binding_commit": "d8c566895e468f4b6261ff4cbfbcf602c6fd41e2",
+        "final_local_receipt": {
+          "bytes": 60798,
+          "sha256": "fcb852d3d54a422755c34f2922ccd7972b367329a9208c458424ddcfbe9195bc",
+          "git_blob": "324e2b57a7b8a1b5b4fc290055b1fafe544be7e7"
+        },
+        "compile_carrier": {
+          "artifact_id": 18480773088,
+          "artifact_name": "original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778-target003-compile",
+          "run": "53336151778",
+          "head": "deaedf53ac255e01f4c65589f3141e4f098a0ccc",
+          "outer_archive": {
+            "bytes": 222277,
+            "sha256": "94b64c95c4f59d95f244d858f2b4dcf045ba1d97b7a594675acc26f2d6ad3523"
+          },
+          "package": {
+            "bytes": 222115,
+            "sha256": "42c5801736c4c10693cced123005cbabdbeebc784554ad8385cf679859227fb5",
+            "git_blob": "0ce7a9b08812e87555550b201c2998a8a8850eb4"
+          },
+          "package_member": "target003-compile.tar.gz",
+          "transport": {
+            "label": "target003-compile",
+            "artifact_name": "original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778-target003-compile",
+            "package": {
+              "bytes": 222115,
+              "sha256": "42c5801736c4c10693cced123005cbabdbeebc784554ad8385cf679859227fb5",
+              "git_blob": "0ce7a9b08812e87555550b201c2998a8a8850eb4"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 1.6258131959999673,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 4001,
+                  "sha256": "597c6de66103528b532b8fc1d19a05a0be86b4205952e5e8dd001a1d43941875",
+                  "git_blob": "6034d112ddd8518d330611f0b93d2d6cf76e0092"
+                },
+                "published_identity": {
+                  "bytes": 3470,
+                  "sha256": "7b6f5d93d82f2257cb865595ebaf0461476ed51ea47b0e0d21c6a8c18d0cc841",
+                  "git_blob": "4151ea9f98b652cbc1e2f7b0f31b140c06f70144"
+                },
+                "redactions": 1,
+                "published_path": "transport/target003-compile.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "0c6e13c4d08006ee5d58e602b05824f036a996b11822c53bb203c3ecf45e7ffe",
+                  "git_blob": "88bb24aef90f3a092f2dc0b7b1b6f362b86d6ad0"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "0c6e13c4d08006ee5d58e602b05824f036a996b11822c53bb203c3ecf45e7ffe",
+                  "git_blob": "88bb24aef90f3a092f2dc0b7b1b6f362b86d6ad0"
+                },
+                "redactions": 0,
+                "published_path": "transport/target003-compile.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        },
+        "final_carrier": {
+          "artifact_id": 18480049977,
+          "artifact_name": "original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778-target003-result",
+          "run": "53336151778",
+          "head": "deaedf53ac255e01f4c65589f3141e4f098a0ccc",
+          "outer_archive": {
+            "bytes": 17008,
+            "sha256": "780a77eda19ce8c44abc7f3600421cfe59691217c26508893e603a65d5f118ca"
+          },
+          "package": {
+            "bytes": 16848,
+            "sha256": "59e273ba3715f1becb2ae947ab45f609aa8fac5366d1ca50c143ec46fcd985d7",
+            "git_blob": "85dbec80c1dc7247f14aedf1eaa11af4b49b3bae"
+          },
+          "package_member": "target003-result.tar.gz",
+          "transport": {
+            "label": "target003-result",
+            "artifact_name": "original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778-target003-result",
+            "package": {
+              "bytes": 16848,
+              "sha256": "59e273ba3715f1becb2ae947ab45f609aa8fac5366d1ca50c143ec46fcd985d7",
+              "git_blob": "85dbec80c1dc7247f14aedf1eaa11af4b49b3bae"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 1.4675677579999729,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 4015,
+                  "sha256": "15656d2b4502f6cf926b7a601f0a509160549782c87c6ee145163610933839b7",
+                  "git_blob": "25e86409df22ee3a79ef5cb32f8c0705e001ddf6"
+                },
+                "published_identity": {
+                  "bytes": 3472,
+                  "sha256": "cc52699131b1c0e13655adcb0f76dce22527136fad91a8dd7245965548e72205",
+                  "git_blob": "de2e272eec57e6ab2262200952c36390a0ae3caf"
+                },
+                "redactions": 1,
+                "published_path": "transport/target003-result.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "1fa89b6d400c7e8fd8e09664845323eb11ba24f3b193f86f5898b847fa0709b3",
+                  "git_blob": "aa532a45018b4e0b549bad993eb463e3fd1b6f6a"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "1fa89b6d400c7e8fd8e09664845323eb11ba24f3b193f86f5898b847fa0709b3",
+                  "git_blob": "aa532a45018b4e0b549bad993eb463e3fd1b6f6a"
+                },
+                "redactions": 0,
+                "published_path": "transport/target003-result.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        }
+      },
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalCountObserver.FixedDepthTwoImageProjection",
+        "source": {
+          "bytes": 48078,
+          "sha256": "4987fb0f3ba469db4781cea7733de8c9160632135d197d04530fb845ce5bf396",
+          "git_blob": "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c"
+        },
+        "object": {
+          "bytes": 5414912,
+          "sha256": "5ebfceeff2d26da450815bf86d009b4cf68220b178af1e1bae73e9b52155f57c",
+          "git_blob": "6f58b3790f5d7a147b1df9a3f41e0e582dbc81fb"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      },
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+        "source": {
+          "bytes": 11044,
+          "sha256": "fb9eb8b4394c9f69650697a597da9ae08c6f6c3d582410a8b8b4a30d4c53cd9c",
+          "git_blob": "48e519de0dbdbcdeb43144a855bc56de75e0bb3e"
+        },
+        "object": {
+          "bytes": 604192,
+          "sha256": "8c8cc468c7f089d61a51e6a8c4b9f7c5ca3b8ab5e65fc9238db7142eff55e259",
+          "git_blob": "edf1bb711d6d28fb99224d5562a08e1cece3c9f8"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_reached_exact",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfile.keyed_family_profile_exact",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_pair_count",
+        "axioms": [
+          "propext"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_carry_zero",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfile.full_raw_family_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_reached_exact",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfile.keyed_family_profile_exact",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_pair_count",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_carry_zero",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfile.full_raw_family_profile"
+    ]
+  },
+  "source_after": {
+    "bytes": 17570,
+    "sha256": "606e0c88fbfd1b505a3cac1d860af5b433a26cdf69f3ee9441c009c4ac2862b5",
+    "git_blob": "df0ea2543133a96afc72475ade4fee5a9b8848b6"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 617576,
+        "sha256": "7290eb1ff3f91c59b2b89fc6bcf928c7df841802b81a8226e7c51456cc052ba5",
+        "git_blob": "3a4627aaf628fceeff54b8b66ca2897cb833a977"
+      },
+      "path": "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/quarantine/df0ea2543133a96afc72475ade4fee5a9b8848b6/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 617576,
+    "sha256": "7290eb1ff3f91c59b2b89fc6bcf928c7df841802b81a8226e7c51456cc052ba5",
+    "git_blob": "3a4627aaf628fceeff54b8b66ca2897cb833a977"
+  },
+  "compile_carrier": {
+    "artifact_id": 18480972801,
+    "artifact_name": "original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778-target004-compile",
+    "run": "53336151778",
+    "head": "deaedf53ac255e01f4c65589f3141e4f098a0ccc",
+    "outer_archive": {
+      "bytes": 231630,
+      "sha256": "71cfff29a82c53308128c3ae130bf9c550866275266ea90de9ad64ee07422aba"
+    },
+    "package": {
+      "bytes": 231468,
+      "sha256": "e2639f15c26c7b6f76bc1e0f7091c75cb2d2a81cf25a40612b61e795863c05c2",
+      "git_blob": "0f46afada07e05d69232cbf0544b591c340469b8"
+    },
+    "package_member": "target004-compile.tar.gz",
+    "transport": {
+      "label": "target004-compile",
+      "artifact_name": "original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778-target004-compile",
+      "package": {
+        "bytes": 231468,
+        "sha256": "e2639f15c26c7b6f76bc1e0f7091c75cb2d2a81cf25a40612b61e795863c05c2",
+        "git_blob": "0f46afada07e05d69232cbf0544b591c340469b8"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.6211684100000525,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 4023,
+            "sha256": "8d19c9e35c1489bc2a012a4c879134e8cab02795c671e6ae321046ffef7c1fd1",
+            "git_blob": "20ef33cc362959dd10c24071841c3c33aa447af0"
+          },
+          "published_identity": {
+            "bytes": 3480,
+            "sha256": "8de0506d451c14cc5379e90af614043e03f2ab84478bcbe9b4bb5447c5f4907e",
+            "git_blob": "57e5935f60ad33dc5a5a307414e46406d8282e3c"
+          },
+          "redactions": 1,
+          "published_path": "transport/target004-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "50ba034316aec98cdf3899e9d2e0b457ec602d5f555fcbb8af3a014a45c9ea6d",
+            "git_blob": "4915a4571193d75a10d7a1dffac7d81634347327"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "50ba034316aec98cdf3899e9d2e0b457ec602d5f555fcbb8af3a014a45c9ea6d",
+            "git_blob": "4915a4571193d75a10d7a1dffac7d81634347327"
+          },
+          "redactions": 0,
+          "published_path": "transport/target004-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/original196-even-zero-and-complete-raw-four-source-current28-artifact-only-53336151778/Audit4.lean",
+  "imported_audit_source_utf8": "import P196.OriginalCountObserver.QuietGapCompleteRawProfile\n\nnamespace P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.RawPrefixProjection\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.FirstHit89QuietGapFamily\nopen P196.OriginalCountObserver.QuietGapCompleteRawProfile\n\nset_option autoImplicit false\nset_option Elab.async false\n\ntheorem family_reached_exact {B P : Nat} (A : DFA B) (M : DFA P)\n    (k : Nat) (n : Node B P) :\n    reached A M (family (k+1)) n ↔ familyNodeProfile A M k n :=\n  P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_reached_exact A M k n\n\ntheorem keyed_family_profile_exact {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K) (k : Nat) :\n    keyedPrefixObservation A M key (family (k+1)) =\n      (familyKeyProfile A M key k,some 0) :=\n  P196.OriginalCountObserver.QuietGapCompleteRawProfile.keyed_family_profile_exact A M key k\n\ntheorem family_pair_count (k : Nat) :\n    (family k).pairs.length = 13 + k :=\n  P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_pair_count k\n\ntheorem family_carry_zero (k : Nat) :\n    CarryParityFactor.prefixState (family k) = 0 :=\n  P196.OriginalCountObserver.QuietGapCompleteRawProfile.family_carry_zero k\n\ntheorem full_raw_family_profile (k : Nat) :\n    fullRawSignature (family (k+1)) =\n      (13 + (k+1),(0 : Fin 8),\n        (familyKeyProfile fullBase inner\n          (decodedLayer fullBase fullBase) k,some 0)) :=\n  P196.OriginalCountObserver.QuietGapCompleteRawProfile.full_raw_family_profile k\n\n#print axioms P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_reached_exact\n#print axioms P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.keyed_family_profile_exact\n#print axioms P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_pair_count\n#print axioms P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_carry_zero\n#print axioms P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.full_raw_family_profile\n\nend P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_reached_exact",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.keyed_family_profile_exact",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_pair_count",
+        "axioms": [
+          "propext"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_carry_zero",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.full_raw_family_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_reached_exact",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.keyed_family_profile_exact",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_pair_count",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_carry_zero",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.full_raw_family_profile"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_reached_exact",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.keyed_family_profile_exact",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_pair_count",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.family_carry_zero",
+      "P196.OriginalCountObserver.QuietGapCompleteRawProfileAudit.full_raw_family_profile"
+    ],
+    "command_template": "LITERAL_REVIEWED_FULL_TYPE_ASSERTIONS_AND_EXACT_AXIOM_NAMES",
+    "passed": true,
+    "source": {
+      "bytes": 2267,
+      "sha256": "f8acae8416119e0677afd815ef9ea2cf2b80e894b95fea520ca02d3bb64cfacc",
+      "git_blob": "7efae809b92636491087aba48a509aa64d1396dd"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}
