@@ -1,0 +1,101 @@
+return function actualReview(H,T,inputRaw,R){
+ const I=JSON.parse(inputRaw),checks=[],eq=(a,b)=>canonical(a)===canonical(b);
+ function canonical(v){return v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";}
+ function need(v,s){if(!v)throw Error(s);checks.push(s);}
+ const pin=(raw,p,s)=>need(typeof raw==="string"&&eq(H.pin(raw),p),s);
+ const J=r=>JSON.parse(R[r]);
+ need(eq(Object.keys(R).sort(),Object.keys(I.roles).sort()),"Complete exact actual input role domain");
+ for(const[r,p]of Object.entries(I.roles))pin(R[r],p,"Whole actual input "+r);
+ const A=J("installed-ACTUAL.json"),W=J("installed-WORK.json"),G=J("genuine-ROOT.json"),B=J("genuine-CI_BASIS.json"),SB=J("CI_BASIS-source-review.json"),F=J("INPUT.json"),review=J("Root-review.json"),sourceReview=J("source-review-RESULT.json");
+ need(sourceReview.conditions===631&&sourceReview.qualified_JS_refusals===22&&sourceReview.findings.length===0,"Closed independent631/22 source review");
+ need(eq(A.base,I.expected_base)&&eq(W.base,A.base)&&eq(G.ci_parent,A.base)&&eq(B.source,A.base),"Exact checkpoint81 predecessor across actual/control/Root");
+ need(eq(A.target,I.expected_target)&&W.expected_tree===A.target.tree&&W.expected_files===A.target.files,"Exact installed365ad target");
+ need(eq(A.native_source,F.source)&&eq(A.native_source,G.source),"Source114 fixed separately from CI");
+ pin(R["Root-review.json"],A.Root_review,"Root actual/source review join");
+ pin(R["genuine-ROOT.json"],A.Root_binding,"Actual genuine external binding join");
+ pin(R["installed-WORK.json"],A.work,"Whole installed work correspondence");
+ pin(R["genuine-CI_BASIS.json"],G.ci_basis,"Exact genuine selected native basis");
+ pin(R["Root-review.json"],G.native_gate_review,"Exact genuine native gate source review");
+ pin(R["workflow-counter-observation.json"],G.workflow_counter_observation,"Whole prospective workflow observation");
+ need(review.independent_caller_source_review==="Pending parallel Recovery review; its findings must be resolved before Root native evidence acceptance or final repository publication.","Root pre-review receipt preserves pending independent scope");
+ need(eq(B.source,SB.source)&&eq(B.directories,SB.directories),"Compact genuine basis equals complete independently reproduced native providers");
+ need(eq(G.expected_ci_parents,[A.base.commit,F.source.commit])&&G.expected_run_number===1&&G.expected_attempt===1,"Genuine ordered parents and prospective1/1");
+ const counter=J("workflow-counter-observation.json");
+ need(counter.prospective_run_number===1&&counter.expected_attempt===1&&counter.original_log_or_archive_requests===0,"Prospective counter observation has no original endpoint acquisition");
+ const runtime=Object.fromEntries(Object.keys(F.runtime_files).map(n=>[n,R[n]]));
+ const generated=new Function(R["renderer.js"])()(H,T,R["INPUT.json"],runtime,R["workflow.template.yml"],R["genuine-ROOT.json"],R["genuine-CI_BASIS.json"]);
+ const generatedRaw=JSON.stringify(generated,null,2)+"\n";
+ need(generatedRaw===R["Root-RENDER.json"],"Byte-identical genuine Root renderer reproduction");
+ pin(generatedRaw,A.rendered,"Root supplied positive render exact whole pin");
+ need(eq(generated.source,A.base)&&generated.target.tree===A.target.tree&&generated.target.files===A.target.files&&eq(generated.target.ordered_parents,G.expected_ci_parents),"Render/actual target correspondence");
+ need(eq(A.operations,{A:15,M:0,D:0,R:0})&&eq(W.counts,A.operations)&&W.operations.length===15&&generated.operations.length===15,"Exactly15 actual additions");
+ const normalized=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});
+ const rows=a=>a.map(normalized).sort((x,y)=>x.path<y.path?-1:x.path>y.path?1:0);
+ const paths=Object.keys(generated.after_directories).sort();
+ need(paths.length===4&&eq(paths,Object.keys(A.actual_directories).sort())&&eq(paths,Object.keys(W.directories).sort()),"Exactly four complete native directory scopes");
+ const before={},after={};let afterRows=0,sizedRows=0,protectedRows=0;
+ for(const p of paths){
+  const record=A.actual_directories[p];pin(record.complete_provider_utf8,record.identity,"Whole native actual provider "+p);
+  const d=JSON.parse(record.complete_provider_utf8);
+  need(eq(d,record.parsed)&&d.truncated===false&&Array.isArray(d.tree),"Complete actual provider structure "+p);
+  need(T(H,d.tree).sha===d.sha&&d.sha===generated.after_directories[p].sha&&d.sha===W.directories[p].after_sha,"Actual/render/work native hash "+p);
+  need(eq(rows(d.tree),rows(generated.after_directories[p].tree))&&eq(rows(d.tree),rows(W.directories[p].after_entries)),"Complete actual rows equal proposed and work rows "+p);
+  const seen=new Set();
+  for(const row of d.tree){
+   need(typeof row.path==="string"&&row.path&&!row.path.includes("/")&&!seen.has(row.path),"Unique complete after entry "+p+"/"+row.path);seen.add(row.path);afterRows++;
+   need(row.type==="tree"?/^0?40000$/.test(row.mode):row.type==="blob"&&["100644","100755","120000"].includes(row.mode)&&Number.isSafeInteger(row.size)&&row.size>=0,"Typed/sized after entry "+p+"/"+row.path);
+   if(row.type==="blob")sizedRows++;
+  }
+  after[p]=d.tree;
+  const work=W.directories[p];
+  if(p in B.directories){
+   const body=JSON.parse(work.provider);
+   need(work.before_sha===B.directories[p].sha&&body.sha===work.before_sha&&body.truncated===false&&T(H,body.tree).sha===work.before_sha,"Complete work native predecessor "+p);
+   need(eq(rows(work.before_entries),rows(body.tree))&&eq(rows(body.tree),rows(B.directories[p].tree)),"Complete predecessor rows match selected basis "+p);
+   before[p]=body.tree;
+  }else{
+   need(p===F.package_directory&&work.before_sha===null&&work.provider===null&&work.before_entries.length===0,"Only the new package has no predecessor provider");before[p]=[];
+  }
+ }
+ const opMap=new Map(W.operations.map(o=>[o.path,o]));
+ need(opMap.size===15&&eq([...opMap.keys()].sort(),Object.keys(generated.files).sort()),"All and only fifteen installed leaf paths");
+ for(const [p,file]of Object.entries(generated.files)){
+  const op=opMap.get(p);const parts=p.split("/"),leaf=parts.pop(),parent=parts.join("/");
+  const native=after[parent].filter(r=>r.path===leaf);
+  need(op.before===null&&native.length===1&&native[0].mode==="100644"&&native[0].type==="blob","Exact absent-to-ordinary-file addition "+p);
+  pin(file.utf8,file.identity,"Whole selected installed body "+p);
+  need(eq(op.after,{mode:"100644",type:"blob",git_blob:file.identity.git_blob,bytes:file.identity.bytes})&&native[0].sha===file.identity.git_blob&&native[0].size===file.identity.bytes,"Whole selected body/native leaf tuple "+p);
+  need(!before[parent].some(r=>r.path===leaf),"Complete existing-parent absence "+p);
+ }
+ const mutableChildren={"":[".github"],".github":["workflows",F.package_directory.split("/").pop()],".github/workflows":[F.workflow_path.split("/").pop()]};
+ for(const[p,names]of Object.entries(mutableChildren)){
+  for(const row of before[p]){
+   if(names.includes(row.path))continue;
+   const current=after[p].filter(r=>r.path===row.path);
+   need(current.length===1&&eq(normalized(current[0]),normalized(row)),"Literal protected native sibling "+p+"/"+row.path);protectedRows++;
+  }
+ }
+ const pkg=F.package_directory.split("/").pop(),wf=F.workflow_path.split("/").pop();
+ const backW=after[".github/workflows"].filter(r=>r.path!==wf);
+ const backG=after[".github"].filter(r=>r.path!==pkg).map(r=>r.path==="workflows"?{...r,sha:T(H,backW).sha}:r);
+ const backR=after[""].map(r=>r.path===".github"?{...r,sha:T(H,backG).sha}:r);
+ need(eq(rows(backW),rows(before[".github/workflows"]))&&T(H,backW).sha===B.directories[".github/workflows"].sha,"Whole workflow inverse");
+ need(eq(rows(backG),rows(before[".github"]))&&T(H,backG).sha===B.directories[".github"].sha,"Whole github inverse");
+ need(eq(rows(backR),rows(before[""]))&&T(H,backR).sha===A.base.tree,"Whole root inverse");
+ need(after[""].find(r=>r.path===".github").sha===T(H,after[".github"]).sha&&after[".github"].find(r=>r.path==="workflows").sha===T(H,after[".github/workflows"]).sha&&after[".github"].find(r=>r.path===pkg).sha===T(H,after[F.package_directory]).sha,"Complete changed native child chain");
+ pin(R["actual-control-manifest.json"],generated.control_manifest,"Whole hosted actual control manifest readback");
+ pin(R["actual-workflow.yml"],generated.workflow,"Whole hosted actual workflow readback");
+ need(R["actual-workflow.yml"]===generated.files[F.workflow_path].utf8&&R["actual-control-manifest.json"]===generated.files[F.package_directory+"/control_manifest.json"].utf8,"Actual manifest/workflow bytes equal genuine render");
+ const manifest=J("actual-control-manifest.json");
+ need(manifest.schema==="p196.width-one.controls.v1"&&Object.keys(manifest.files).length===13,"Complete installed thirteen-file runtime manifest");
+ for(const[name,p]of Object.entries(manifest.files))pin(generated.files[F.package_directory+"/"+name].utf8,p,"Installed full manifest source join "+name);
+ for(const token of [F.runtime_files["width_one_native.py"].sha256,F.runtime_files["export_diagnostics.py"].sha256,generated.control_manifest.sha256,H.pin(R["genuine-ROOT.json"]).sha256])need(R["actual-workflow.yml"].includes(token),"Actual workflow exact embedded checksum "+token);
+ need(!R["actual-workflow.yml"].includes("@@"),"No unresolved workflow control substitution");
+ pin(A.commit_provider.complete_provider_utf8,A.commit_provider.identity,"Whole actual commit API provider");
+ const commit=JSON.parse(A.commit_provider.complete_provider_utf8);
+ need(eq(commit,A.commit_provider.parsed)&&commit.sha===A.target.commit&&commit.tree.sha===A.target.tree&&eq(commit.parents.map(p=>p.sha),G.expected_ci_parents),"Actual complete commit/tree/ordered parent API join");
+ need(A.installation.failures.length===0&&A.installation.writes.length===4&&A.installation.writes.every(w=>w.status==="CREATE_ACKNOWLEDGED"),"Four acknowledged native directory writes without unresolved failure");
+ need(A.all27196_prior_leaves_literal===true&&A.target.files===A.base.files+15,"All27196 old leaves protected by exact native inverse/count");
+ need(A.actual_Python===null&&A.actual_Lean===null&&A.official_same_object_replay===null&&A.native_acceptance===false&&A.whole_repository_acceptance===false&&A.main_updates===0,"Actual receipt contains no Python/Lean/native/main acceptance");
+ return {schema:"p196.width-one.independent-actual-caller-result.v1",status:"PASS_GENUINE_RENDER_AND_ACTUAL15A_NATIVE_CORRESPONDENCE_ONLY",conditions:checks.length,checks,input:H.pin(inputRaw),input_roles:Object.keys(R).length,input_bytes:Object.values(I.roles).reduce((n,p)=>n+p.bytes,0),source_review:I.source_review,genuine_Root:H.pin(R["genuine-ROOT.json"]),render:H.pin(generatedRaw),actual:H.pin(R["installed-ACTUAL.json"]),base:A.base,target:A.target,ordered_parents:G.expected_ci_parents,native_source:A.native_source,operations:A.operations,complete_native_directories:paths.length,complete_native_rows:afterRows,complete_sized_rows:sizedRows,protected_sibling_rows:protectedRows,prior_leaf_count_preserved:A.base.files,whole_native_inverse:true,findings:[],limits:{actual_Python:null,actual_Lean:null,official_same_object_replay:null,public_type_and_axiom_results:null,run_metadata_independently_acquired:false,remote_ref_independently_read:false,original_endpoint_requests:0,remote_ref_writes:0,whole_repository_native_acceptance:false,commit_provider_scope:"Complete authenticated GitHub commit API JSON joins its SHA, root and ordered parents. No reconstruction of unavailable raw native commit timezone/header bytes is asserted."}};
+};

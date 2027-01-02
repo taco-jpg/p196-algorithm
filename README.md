@@ -1,13 +1,13 @@
 # P196 physical reorganization — recovery checkpoint
 
-The reorganization remains in progress. The completed mathematical repository has not been published to main; P196 remains unresolved.
+The repository reorganization remains in progress. Main publication and complete acceptance remain open. P196 remains unresolved.
 
-The latest recoverable boundary is [checkpoint81](recovery-81/README.md), with its exact [state](recovery-81/STATE.json) and [append-only evidence index](recovery-81/INDEX.json). All earlier recovery files remain intact.
+The latest recoverable boundary is [checkpoint82](recovery-82/README.md), with its exact [state](recovery-82/STATE.json) and [evidence index](recovery-82/INDEX.json). Every earlier recovery file and both intervening CI callers remain intact.
 
-The installed mathematical tree is commit [d44af9f22ed261b64b24d85731acc32a6f280d29](https://github.com/taco-jpg/p196-algorithm/tree/d44af9f22ed261b64b24d85731acc32a6f280d29), containing 150,648 files and 7,780 active Lean modules. The five-family migration112 passed independent actual-tree review. The nonlocal-carry migration113 and minimal WidthOne repair114 are installed, with their remaining verification obligations stated explicitly.
+The installed mathematical tree is commit [3205dc523eab1e27c3f4a005e4ad26622252cbd6](https://github.com/taco-jpg/p196-algorithm/tree/3205dc523eab1e27c3f4a005e4ad26622252cbd6), with 150,724 files and 7,780 active Lean modules. It includes the asymmetric-cap family, fifteen stock/contact families and the preservation-reader source update. Its history is retained as an additional checkpoint parent.
 
-The common04 diagnostic has been recovered completely from one bounded archive request. Its exact compiler failure led to a one-token repair preserving all six public theorem statements. Fresh current-identity compilation, official same-object replay and axiom queries remain pending. The source53 verification continuation passed independent source review; its 152 actual cases and current-source production checks remain open.
+All 152 actual preservation-reader cases passed; Root reproduced their exact semantic receipt. The fresh WidthOne run succeeded with 64 controlled cases and five reported compile/replay outcomes; complete new artifact custody remains pending. The earlier failed full baseline is still unaccepted. These bounded results do not substitute for full compilation, official replay or the remaining repository checks.
 
-The executor is offline. A shared runtime reset interrupted only pure checkpoint preparation; actual Git identities were reinspected. Complete source records, delivery parts, original failure evidence and 109 closed inspection5 recovery parts are retained. The remaining 36 uncreated parts are identified. This checkpoint changes recovery material and its root README only; existing workflows and controls remain literal.
+There are 4,437 frozen historical contents still awaiting subject placement before subsequent alias decisions, plus incremental later-main intake. Current-origin execution, representation measurement, final catalog generation, all 39 maintenance checks, independent whole-repository review and published-main inspection remain open.
 
-Coordination remains in issue506, comment8245650627 while Serotine registration is blocked. Final main publication requires all outstanding acceptance gates, followed by a normal checked ref update and inspection of the published main tree.
+The executor is offline; complete sources, earlier failures, exact delivery parts and endpoint-closure records are retained. Coordination remains in issue506/comment8245650627 while Serotine registration is blocked. This checkpoint changes only recovery files and this README on the existing recovery branch; the canonical mathematical repository is a separate, explicitly identified tree.

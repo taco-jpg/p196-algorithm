@@ -1,0 +1,36 @@
+return function build(H,T,checkpointRaw,priorRaw){
+const K={"checkpoint":{"bytes":240807,"sha256":"60db9b4f80c480429de7809a7d839b326efc9fd1efa59e3869c58d9888fa471b","git_blob":"33e2f2ddf37766a20bf572766d7db622ba5e95fa"},"prior":{"bytes":53847,"sha256":"0d59793270c90fea01d0cfd7427ce3722bdc3c89656e9a75ddae1335a0988dfa","git_blob":"b6cfbeb47184cd4e9f8a678b16cc979525dbc5f0"}};
+
+const checks=[];function need(x,s){if(!x)throw Error(s);checks.push(s);}
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const[k,raw]of[["checkpoint",checkpointRaw],["prior",priorRaw]])need(eq(H.pin(raw),K[k]),"Whole actual "+k);
+const A=JSON.parse(checkpointRaw),P=JSON.parse(priorRaw);
+need(A.base.commit===P.target.commit&&A.base.tree===P.target.tree,"Literal prior CI scope");
+need(A.target.commit==="60076009ccc87045e112eb3a885b89fe0384ae21"&&A.target.tree==="79703ee02694734c9740c49a01618a2a229d9114"&&A.target.files===27196,"Exact actual checkpoint81");
+need(eq(H.pin(A.commit_provider.complete_provider_utf8),A.commit_provider.identity),"Whole checkpoint commit provider");
+const commit=JSON.parse(A.commit_provider.complete_provider_utf8);
+need(commit.sha===A.target.commit&&commit.tree.sha===A.target.tree
+     &&eq(commit.parents.map(x=>x.sha),[P.target.commit,"d44af9f22ed261b64b24d85731acc32a6f280d29"]),"Actual checkpoint81 ordered parents");
+const recs={"":A.actual_directories[""],".github":P.directories[".github"],".github/workflows":P.directories[".github/workflows"]},dirs={};
+for(const[path,r]of Object.entries(recs)){
+ need(eq(H.pin(r.complete_provider_utf8),r.identity),"Whole retained native provider "+path);
+ const d=JSON.parse(r.complete_provider_utf8);
+ need(d.truncated===false&&T(H,d.tree).sha===d.sha,"Complete native tree "+path);
+ for(const row of d.tree)need(row.type!=="blob"||(Number.isSafeInteger(row.size)&&row.size>=0),"Sized native leaf "+path+"/"+row.path);
+ dirs[path]=d;
+}
+need(dirs[""].sha===A.target.tree&&dirs[""].tree.find(x=>x.path===".github").sha===dirs[".github"].sha
+     &&dirs[".github"].tree.find(x=>x.path==="workflows").sha===dirs[".github/workflows"].sha,"Exact current root/github/workflow joins");
+need(!dirs[".github"].tree.some(x=>x.path==="public-p196-width-one-proof-check")
+     &&!dirs[".github/workflows"].tree.some(x=>x.path==="public-p196-width-one-proof-check.yml"),"Fifteen proposed paths remain absent");
+const basis={schema:"p196.width-one.ci-basis.v1",source:A.target,directories:dirs,
+             correspondence:{checkpoint_actual:K.checkpoint,retained_github_actual:K.prior,
+                             complete_commit_provider:A.commit_provider.identity,
+                             inherited_github_and_workflow_bytes_literal:true},
+             positive_Root_binding:null,native_execution:null,remote_ref_writes:0};
+return {basis,basis_utf8:JSON.stringify(basis,null,2)+"\n",
+        result:{schema:"p196.width-one.ci81-basis-source-check.v1",status:"PASSED_ACTUAL_PROVIDER_CORRESPONDENCE_ONLY",
+                conditions:checks.length,checks,source:A.target,complete_native_directories:3,
+                complete_native_rows:Object.values(dirs).reduce((n,d)=>n+d.tree.length,0),
+                native_acceptance:false,Root_binding:null,remote_ref_writes:0}};
+};

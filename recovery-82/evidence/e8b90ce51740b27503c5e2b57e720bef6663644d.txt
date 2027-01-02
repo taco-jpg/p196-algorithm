@@ -1,0 +1,29 @@
+{
+  "schema": "p196.width-one.independent-consumer-finding.v1",
+  "reviewer": "recovery_source_review",
+  "consumer": {
+    "bytes": 72469,
+    "sha256": "f8ed2046c66b5198a26a8f5a1985f98ce5fda9ecb481087246a9045a5861f8df",
+    "git_blob": "14340f6195f42cf6f2a34254666da16ed7e9d54f"
+  },
+  "code": "EVIDENCE_AGGREGATE_BOUND_PRECEDES_MATERIALIZATION",
+  "observed_source": {
+    "shared_archive_bound": 68719476736,
+    "producer_evidence_bound": 1073741824,
+    "consumer_evidence_bound": 1073741824,
+    "order": [
+      "archiveIndex validates either archive up to 64 GiB",
+      "verifyCustody materializes each evidence member into UTF8 or base64",
+      "only afterward census.total_bytes is required to be at most 1 GiB"
+    ]
+  },
+  "source_slices": {
+    "archive_index": " exact(ix,[\"schema\",\"archive\",\"files\",\"directories\",\"file_count\",\"total_bytes\"],\"Exact whole member index\");\n need(ix.schema===\"p196.width-one.complete-artifact-members.v1\"&&same(ix.archive,a.archive)&&obj(ix.files)&&Array.isArray(ix.directories)&&ix.file_count===Object.keys(ix.files).length&&integer(ix.file_count,1,100000)&&integer(ix.total_bytes,1,68719476736),\"Bounded complete original artifact census\");\n need(same(Object.keys(members).sort(),Object.keys(ix.files).sort()),\"Every raw original artifact member supplied\");\n let total=0;const names=new Set();for(const path of ix.directories){need(safe(path)&&!names.has(path)&&!Object.hasOwn(ix.files,path),\"Ordinary unique archive directory\");names.add(path);}\n for(const [path,p]of Object.entries(ix.files)){need(safe(path)&&pin(p)&&p.bytes<=2147483648&&!names.has(path),\"Ordinary unique bounded archive file\");names.add(path);total+=p.bytes;need(total<=68719476736,\"Running complete archive byte bound\");byteMeasure(members[path],p,path);}\n need(total===ix.total_bytes,\"Every member byte accounted\");",
+    "materialization": " const ep=\"p196-width-one-evidence/\",cp=\"p196-width-one-runtime/diagnostic-census.json\";\n need(Object.hasOwn(ei.files,cp)&&Object.keys(ei.files).every(p=>p===cp||p.startsWith(ep)),\"Exact workflow evidence upload root layout\");\n const evidence={},all={};\n for(const [p,pin_]of Object.entries(ei.files)){\n  if(p===cp)continue;const name=p.slice(ep.length);need(safe(name),\"Exact evidence-relative member\");\n  const raw=asBytes(evidenceMembers[p],1073741824,name);let text=null;try{text=dec(raw);}catch(error){text=null;}\n  evidence[name]=text===null?{identity:pin_,utf8:null,base64:U.base64(raw)}:{identity:pin_,utf8:text};all[name]=pin_;\n }\n const census=strict(dec(asBytes(evidenceMembers[cp],16777216,\"complete diagnostic census\")));\n need(census.schema===\"p196.public-full.complete-diagnostics.v1\"&&census.native_scope===\"PASSED_FRESH_WIDTH_ONE_FIVE_MODULE_CHECK_ONLY\"&&census.Root_acceptance===null&&same(census.files,all)&&census.file_count===Object.keys(all).length&&integer(census.total_bytes,0,1073741824)&&census.total_bytes===Object.values(all).reduce((n,p)=>n+p.bytes,0),\"Complete original diagnostic census\");",
+    "producer": "    def diagnostics(self):\n        C.need(not C.owned_children(),\"No owned process remains before evidence census\")\n        result={};total=0\n        for path in sorted(self.evidence.rglob(\"*\")):\n            st=path.lstat();C.need(not stat.S_ISLNK(st.st_mode),\"No diagnostic symlinks\")\n            if stat.S_ISDIR(st.st_mode):continue\n            C.need(stat.S_ISREG(st.st_mode),\"Only ordinary diagnostic files\")\n            name=path.relative_to(self.evidence).as_posix()\n            identity=C.file_pin(path,1073741824);total+=identity[\"bytes\"]\n            C.need(total<=1073741824 and len(result)<100000,\"Complete finite diagnostic census\")\n            result[name]=identity\n        return {\"schema\":\"p196.public-full.complete-diagnostics.v1\",\"files\":result,\"file_count\":len(result),\n                \"total_bytes\":total,\"native_scope\":self.record[\"status\"],\"Root_acceptance\":None}\n\n    def inputs(self):"
+  },
+  "requested_correction": "Validate the evidence-specific complete index/census aggregate before any evidence-member materialization; preserve distinct object bounds and all existing byte/census predicates.",
+  "demonstrated_scope": "Source-level ordering inspection only; no oversized allocation, archive input, original request, or process execution.",
+  "actual_selected_log": "Byte-identical afd6e6e receipt and 66+8 author models pass; existing selected-log scope unchanged.",
+  "status": "SUBMITTED_TO_AUTHOR_PENDING_CORRECTION"
+}

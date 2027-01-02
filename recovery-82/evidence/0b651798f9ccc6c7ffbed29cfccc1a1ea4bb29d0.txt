@@ -1,0 +1,27 @@
+return function(H,T,raw,inventory){
+ let conditions=0;const ck=(b,m)=>{conditions++;if(!b)throw Error("signed-cap inventory recovery: "+m)},eq=(a,b)=>JSON.stringify(a?[a.mode,a.type,a.git_blob,a.bytes]:null)===JSON.stringify(b?[b.mode,b.type,b.git_blob,b.bytes]:null);
+ const expected=[
+ ["WORK109","c281dfacc669f2a97e8f154a9e7e3e6cd0f24ce0",147225,232,0],
+ ["WORK110","10d00dfea96cc902cc7fd23a097de33f7822873e",147357,132,0],
+ ["PLAN111","e8ba35204949dcf23b2264a175fdda22ad61d6f7",147415,58,0],
+ ["PLAN112","334216e887fb355048c99e53d84c7146f25d4101",150627,3212,2],
+ ["PLAN113","72a4fe6b6328ef874ec62965dfe30767e171c055",150648,21,1],
+ ["WORK114","f28ac1da97b8c4418c3d0dc6b310a97fa3cc1fc9",150648,0,1]];
+ let root="e2d09b702b2b5f2796fb3c09534d653ca1a59332",files=146993,b=T.build(inventory);
+ ck(b.files===files&&b.ids[""]===root,"complete authenticated108 native root");b=null;
+ const transitions=[],allops=[];
+ for(const[role,target,count,add,mod]of expected){
+  const r=raw[role],p=JSON.parse(r);ck(p.base.tree===root&&p.base.files===files,"literal ordered base "+role);ck((p.expected_tree??p.target.tree)===target&&(p.expected_files??p.target.files)===count,"exact selected target "+role);
+  const seen=new Set(),ops=[];let a=0,m=0;
+  for(const o of p.operations){T.validatePath(o.path);ck(!seen.has(o.path),"unique path");seen.add(o.path);const kind=o.kind??(o.before===null?"A":"M");ck(kind==="A"||kind==="M","finite A/M scope");ck(kind==="A"?!Object.hasOwn(inventory,o.path)&&o.before===null:eq(inventory[o.path],o.before),"exact original preimage");ck(o.after&&o.after.type==="blob"&&o.after.mode==="100644"&&Number.isSafeInteger(o.after.bytes),"typed afterimage");ops.push({kind,path:o.path,before:o.before,after:o.after});inventory[o.path]=o.after;if(kind==="A")a++;else m++}
+  ck(a===add&&m===mod&&Object.keys(inventory).length===count,"exact operation and file cardinality "+role);
+  transitions.push({role,whole:H.pin(r),before_tree:root,after_tree:target,before_files:files,after_files:count,A:a,M:m});
+  allops.push(...ops);root=target;files=count;
+ }
+ b=T.build(inventory);ck(b.ids[""]===root&&b.files===files,"complete114 native root");const protectedSources={lean:b.ids.lean,P196:b.ids["lean/P196"],tools:b.ids.tools,github:b.ids[".github"]};b=null;
+ for(const o of allops.slice().reverse()){ck(eq(inventory[o.path],o.after),"whole ordered inverse beforeimage");if(o.kind==="A")delete inventory[o.path];else inventory[o.path]=o.before}
+ ck(Object.keys(inventory).length===146993,"full inverse cardinality");
+ for(const o of allops){ck(o.kind==="A"?!Object.hasOwn(inventory,o.path):eq(inventory[o.path],o.before),"deterministic ordered forward");inventory[o.path]=o.after}
+ ck(Object.keys(inventory).length===150648,"restored current domain");
+ return{inventory,result:{schema:"p196.latest663.signed-cap-runtime-recovery.v1",conditions,complete108_inventory:{git_blob:"19bc020601744e31bc8359589ec0f6164a8eec64",bytes:33844447,sha256:"2847355bc1b3832b94cd4b06eb886dc44fbf73dc7260f4877f2cb232b70fe40f",whole_hosted:false,availability:"PARTS_ONLY",delivery:"c84486255c5d761986275b0e6c80b345a4a1922f"},transitions,target:{commit:"d44af9f22ed261b64b24d85731acc32a6f280d29",tree:root,files},protectedSources,reused_closed_actual_basis:{checker:"64ecd0bba80efaa84b7ae5deae2a30aceebbae5e",result:"4bb88d9a264adeb443af3cb1355dd3a780bc6650",conditions:602858},qualification:"Lossless bounded recovery from already authenticated complete108 inventory carriers and exact previously reviewed operations. No old chronology or original artifact reacquisition; actual113/114 native readback review is reused at its exact immutable identities."}};
+};

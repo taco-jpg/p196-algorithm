@@ -1,0 +1,135 @@
+return function render(H,T,inputRaw,runtimeBodies,workflowRaw,rootRaw,basisRaw){
+  const INPUT={"bytes":6261,"sha256":"ebda8bb2178c488270a91c1794dc573d2ea97b343d15deede6997c4121ff8342","git_blob":"487cb07d5b069ae631e1b9609c54d5e23e66d3bf"};
+  const need=(ok,why)=>{if(!ok)throw Error(why);};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+  const eq=(a,b)=>canonical(a)===canonical(b);
+  const pin=raw=>{need(typeof raw==="string","Complete UTF8 input body");const p=H.pin(raw);return{bytes:p.bytes,git_blob:p.git_blob,sha256:p.sha256};};
+  const sha=x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x);
+  const complete=(raw,p,why)=>need(eq(pin(raw),p),why);
+  const validPin=p=>p&&eq(Object.keys(p).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(p.bytes)&&p.bytes>0&&p.bytes<=100663296&&sha(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256);
+  complete(inputRaw,INPUT,"Exact sealed WidthOne native gate INPUT");
+ function strictJSON(raw){
+   let i=0;const n=raw.length,white=()=>{while(i<n&&/[\t\n\r ]/.test(raw[i]))i++;};
+   function string(){need(raw[i]==='"',"JSON string");const start=i++;for(;i<n;i++){
+     const c=raw[i];need(c.charCodeAt(0)>=32,"JSON string control character");
+     if(c==="\\"){i++;need(i<n&&/["\\/bfnrtu]/.test(raw[i]),"JSON string escape");if(raw[i]==="u"){need(/^[0-9a-fA-F]{4}$/.test(raw.slice(i+1,i+5)),"JSON Unicode escape");i+=4;}}
+     else if(c==='"'){i++;return JSON.parse(raw.slice(start,i));}
+   }throw Error("Incomplete JSON string");}
+   function value(depth){
+     need(depth<256,"Bounded JSON nesting");white();const c=raw[i];
+     if(c==='"')return string();
+     if(c==="{"){i++;const out={},seen=new Set();white();if(raw[i]==="}"){i++;return out;}for(;;){
+       white();const key=string();need(!seen.has(key),"Duplicate JSON key");seen.add(key);white();need(raw[i++]===":","JSON object colon");
+       Object.defineProperty(out,key,{value:value(depth+1),enumerable:true,configurable:true,writable:true});
+       white();const end=raw[i++];if(end==="}")return out;need(end===",","JSON object delimiter");
+     }}
+     if(c==="["){i++;const out=[];white();if(raw[i]==="]"){i++;return out;}for(;;){out.push(value(depth+1));white();const end=raw[i++];if(end==="]")return out;need(end===",","JSON array delimiter");}}
+     for(const [text,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+text.length)===text){i+=text.length;return v;}
+     const match=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;match.lastIndex=i;const m=match.exec(raw);need(m,"JSON finite value");i=match.lastIndex;const v=Number(m[0]);need(Number.isFinite(v)&&(!Number.isInteger(v)||Number.isSafeInteger(v)),"JSON exact finite numeric range");return v;
+   }
+   const out=value(0);white();need(i===n,"No trailing JSON data");return out;
+ }
+
+
+  const I=strictJSON(inputRaw);
+  need(typeof rootRaw==="string"&&typeof basisRaw==="string","Genuine external Root and actual checkpoint basis required");
+  const R=strictJSON(rootRaw),B=strictJSON(basisRaw);
+  const rootKeys=["schema","selection_status","issuer","repository","branch","selection","source","expected_source_parents","source_actual","source_adoption","source_review","source_correspondence","source_checker_result","independent_source_review","ci_parent","ci_basis","expected_ci_parents","expected_run_number","expected_attempt","workflow_name","issued_at","expires","resource_policy","historical_endpoint_requests","historical_object_reuse","inherited_replay_credit","failed_common04_product_reuse","private_restore","remote_ref_writes","whole_repository_native_acceptance","native_gate_review","gate_input","workflow_counter_observation"];
+  need(R&&typeof R==="object"&&!Array.isArray(R)&&eq(Object.keys(R).sort(),rootKeys.sort()),"Exact external WidthOne Root fields");
+  need(R.schema==="p196.width-one.Root-binding.v1"&&R.selection_status==="ROOT_SELECTED_FRESH_WIDTH_ONE_PROOF_CHECK"
+       &&R.issuer==="Root"&&R.repository===I.repository&&R.branch===I.branch,"Exact bounded Root authority");
+  need(eq(R.gate_input,INPUT)&&eq(R.selection,I.selection)&&eq(R.source,I.source)
+       &&eq(R.expected_source_parents,[I.source_parent.commit]),"Exact gate and installed source114");
+  need(eq(R.source_actual,I.source_actual)&&eq(R.source_review,I.source_review)
+       &&eq(R.source_correspondence,I.source_pair)&&eq(R.source_checker_result,I.source_checker_result)
+       &&eq(R.independent_source_review,I.independent_source_review),"Exact actual source, complete inverse and separate reviews");
+  for(const key of ["source_adoption","native_gate_review","workflow_counter_observation","ci_basis"])
+    need(validPin(R[key]),"Whole genuine external role: "+key);
+  need(R.ci_parent&&eq(Object.keys(R.ci_parent).sort(),["commit","files","tree"])
+       &&sha(R.ci_parent.commit)&&sha(R.ci_parent.tree)&&Number.isSafeInteger(R.ci_parent.files)&&R.ci_parent.files>0,
+       "Exact checkpoint lease tuple");
+  need(eq(R.expected_ci_parents,[R.ci_parent.commit,I.source.commit]),"One explicit ordered CI/source parent contract");
+  need(R.workflow_name===I.workflow_name&&Number.isSafeInteger(R.expected_run_number)&&R.expected_run_number>0
+       &&R.expected_attempt===1,"Externally observed prospective workflow counter");
+  const isTime=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(x)&&Number.isFinite(Date.parse(x));
+  need(isTime(R.issued_at)&&isTime(R.expires)&&Date.parse(R.expires)>Date.parse(R.issued_at)
+       &&Date.parse(R.expires)-Date.parse(R.issued_at)<=604800000,"Finite genuine UTC interval");
+  need(eq(R.resource_policy,I.resource_policy)&&R.historical_endpoint_requests===0&&R.historical_object_reuse===0
+       &&R.inherited_replay_credit===0&&R.failed_common04_product_reuse===false&&R.private_restore===false
+       &&R.remote_ref_writes===false&&R.whole_repository_native_acceptance===null,"Literal limits and zero historical authority");
+  complete(basisRaw,R.ci_basis,"Whole genuine current checkpoint basis");
+  need(B.schema==="p196.width-one.ci-basis.v1"&&eq(B.source,R.ci_parent)
+       &&eq(Object.keys(B.directories).sort(),["",".github",".github/workflows"]),"Complete native checkpoint basis");
+  need(runtimeBodies&&eq(Object.keys(runtimeBodies).sort(),Object.keys(I.runtime_files).sort()),"All twelve complete runtime roles");
+  for(const [name,expected]of Object.entries(I.runtime_files))complete(runtimeBodies[name],expected,"Whole runtime source: "+name);
+  complete(workflowRaw,I.workflow_template,"Exact inert workflow template");
+  const profile=strictJSON(runtimeBodies["width_one_selection.json"]);
+  need(eq(profile.actual_source,I.source)&&eq(profile.resource_policy,I.resource_policy)&&eq(profile.object_bounds,I.object_bounds),
+       "Source selection and original resources agree");
+  function tree(path,expected){
+    const x=B.directories[path];
+    need(x&&x.truncated===false&&Array.isArray(x.tree)&&x.sha===expected,"Complete native provider: "+path);
+    for(const e of x.tree){
+      need(typeof e.path==="string"&&e.path&&!e.path.includes("/")&&!e.path.includes("\0")&&sha(e.sha),"Literal native entry identity");
+      need((e.type==="tree"&&/^0?40000$/.test(e.mode))||(e.type==="blob"&&["100644","100755","120000"].includes(e.mode))||(e.type==="commit"&&e.mode==="160000"),"Exact native tree mode/type");
+      if(e.type==="blob")need(Number.isSafeInteger(e.size)&&e.size>=0,"Complete sized native blob entry");
+    }
+    need(T(H,x.tree).sha===expected,"Whole native tree hash: "+path);
+    return x.tree.map(e=>({...e}));
+  }
+  function child(rows,name,type){const found=rows.filter(e=>e.path===name&&e.type===type);need(found.length===1,"Exact one native child: "+name);return found[0];}
+
+  const root=tree("",R.ci_parent.tree),github=tree(".github",child(root,".github","tree").sha);
+  const workflows=tree(".github/workflows",child(github,"workflows","tree").sha);
+  const directory=I.package_directory.split("/").pop(),workflow=I.workflow_path.split("/").pop();
+  need(!github.some(e=>e.path===directory)&&!workflows.some(e=>e.path===workflow),"All fifteen new paths absent in actual parent");
+  const content={...runtimeBodies,"root_binding.json":rootRaw};
+  const manifest={schema:"p196.width-one.controls.v1",files:Object.fromEntries(Object.entries(content).map(([name,body])=>[name,pin(body)]))};
+  const manifestRaw=JSON.stringify(manifest,null,2)+"\n";
+  content["control_manifest.json"]=manifestRaw;
+  let yaml=workflowRaw;
+  const substitutions={"@@ROOT_SHA256@@":pin(rootRaw).sha256,"@@MANIFEST_SHA256@@":pin(manifestRaw).sha256,
+                       "@@DRIVER_SHA256@@":I.runtime_files["width_one_native.py"].sha256,
+                       "@@EXPORT_SHA256@@":I.runtime_files["export_diagnostics.py"].sha256};
+  for(const [name,value]of Object.entries(substitutions)){
+    need(yaml.split(name).length===2,"One exact workflow substitution: "+name);
+    yaml=yaml.replace(name,value);
+  }
+  need(!yaml.includes("@@")&&yaml.includes("cancel-in-progress: false")&&yaml.includes("timeout-minutes: 360")
+       &&yaml.includes("          ref: "+I.source.commit+"\n")&&!yaml.includes("workflow_dispatch"),
+       "Literal exact source, path trigger, resource and no-dispatch predicates");
+  const files={};
+  for(const [name,body]of Object.entries(content))files[I.package_directory+"/"+name]={mode:"100644",identity:pin(body),utf8:body};
+  files[I.workflow_path]={mode:"100644",identity:pin(yaml),utf8:yaml};
+  need(Object.keys(files).length===I.expected_additions&&I.expected_additions===15
+       &&Object.values(files).reduce((n,r)=>n+r.identity.bytes,0)<2147483648,"Exact bounded fifteen additions");
+  const entries=Object.entries(content).map(([path,body])=>({path,mode:"100644",type:"blob",sha:pin(body).git_blob,size:pin(body).bytes}));
+  const afterTrees={};
+  afterTrees[I.package_directory]={sha:T(H,entries).sha,tree:entries,truncated:false};
+  const wp=pin(yaml),newW=[...workflows,{path:workflow,mode:"100644",type:"blob",sha:wp.git_blob,size:wp.bytes}];
+  afterTrees[".github/workflows"]={sha:T(H,newW).sha,tree:newW,truncated:false};
+  const newG=github.map(e=>e.path==="workflows"?{...e,sha:afterTrees[".github/workflows"].sha}:e);
+  newG.push({path:directory,mode:"040000",type:"tree",sha:afterTrees[I.package_directory].sha});
+  afterTrees[".github"]={sha:T(H,newG).sha,tree:newG,truncated:false};
+  const newR=root.map(e=>e.path===".github"?{...e,sha:afterTrees[".github"].sha}:e);
+  afterTrees[""]={sha:T(H,newR).sha,tree:newR,truncated:false};
+  const backW=newW.filter(e=>e.path!==workflow);
+  const backG=newG.filter(e=>e.path!==directory).map(e=>e.path==="workflows"?{...e,sha:T(H,backW).sha}:e);
+  const backR=newR.map(e=>e.path===".github"?{...e,sha:T(H,backG).sha}:e);
+  need(T(H,backW).sha===B.directories[".github/workflows"].sha&&T(H,backG).sha===B.directories[".github"].sha
+       &&T(H,backR).sha===R.ci_parent.tree,"Complete native inverse and every old file literal");
+  return {schema:"p196.width-one.rendered-fresh-native-gate.v1",status:"SOURCE_READY_FOR_ROOT_ACTUAL_INSTALLATION_ONLY",
+          Root_binding:pin(rootRaw),gate_input:INPUT,actual_ci_basis:pin(basisRaw),native_source:I.source,
+          source:R.ci_parent,target:{commit:null,tree:afterTrees[""].sha,files:R.ci_parent.files+15,
+                                    ordered_parents:R.expected_ci_parents},
+          operations:Object.entries(files).map(([path,r])=>({operation:"A",path,before:null,after:{mode:r.mode,type:"blob",...r.identity}})),
+          files,before_directories:B.directories,after_directories:afterTrees,
+          whole_native_inverse:{remove:Object.keys(files),restore_directories:B.directories,all_prior_native_entries_literal:true},
+          control_manifest:pin(manifestRaw),workflow:pin(yaml),case_domains:I.case_domains,native_domain:I.native_domain,
+          resource_policy:I.resource_policy,object_bounds:I.object_bounds,
+          retained_antecedent_cases_literal:true,historical_endpoint_requests:0,historical_object_reuse:0,inherited_replay_credit:0,
+          expected_run_number:R.expected_run_number,expected_attempt:1,Python_cases:null,native_execution:null,
+          official_kernel_replay:null,axiom_query_result:null,whole_repository_native_acceptance:false,
+          Root_native_acceptance:null,remote_ref_writes:0};
+};

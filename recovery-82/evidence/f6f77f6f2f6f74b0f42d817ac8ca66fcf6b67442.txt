@@ -1,0 +1,107 @@
+
+return function test(H,T,V,U,actualRaw,renderRaw,rootRaw,basisRaw){
+ const results=[];const same=U.equal,clone=x=>JSON.parse(JSON.stringify(x));function need(x,s){if(!x)throw Error(s);}
+ function test(name,fn){const value=fn();results.push({name,status:"PASS",qualification:"JavaScript protocol/source model only",value:value===undefined?null:value});}
+ function refuses(name,fn){test(name,()=>{let error=null;try{fn();}catch(e){error=String(e.message||e);}need(error!==null,"Expected concrete refusal: "+name);return{refused:error};});}
+ const K=V.contract,A=U.strictJSON(actualRaw),R=U.strictJSON(renderRaw),root=U.strictJSON(rootRaw),basis=U.strictJSON(basisRaw),PREFIX="PUBLIC_WIDTH_ONE_COMPLETE_DIAGNOSTICS ";
+ need(same(H.pin(actualRaw),K.actual.receipt)&&same(H.pin(renderRaw),K.actual.render)&&same(H.pin(rootRaw),K.actual.Root),"Whole actual inputs to protocol tests");
+ function manifest(bodyMap){
+  const files=Object.fromEntries(Object.entries(bodyMap).map(([p,b])=>[p,H.identity(b)])),paths=Object.keys(files).sort();
+  return{schema:"p196.width-one.complete-selected-diagnostics.v1",selected_files:paths,missing_files:[],required_missing:[],files,file_count:paths.length,whole_original_bytes:Object.values(files).reduce((n,p)=>n+p.bytes,0),selection:"execution, literal36 antecedents and28 separate cases, exact source/native/query proofs, complete fixture/build/replay/query/failed/final phase streams",exact28_method_domain:null,literal36_method_domain:null,per_file_bound:4194304,encoded_output_bound:8388608,native_acceptance:false,original_endpoint_requests:0};
+ }
+ function frames(bodyMap,m=null){
+  m=m||manifest(bodyMap);const out=[{kind:"manifest",manifest:m}];
+  for(const path of Object.keys(bodyMap).sort()){
+   const raw=bodyMap[path],whole=H.identity(raw);out.push({kind:"file",path,whole,chunks:Math.ceil(raw.length/16384),encoding:"base64"});
+   for(let i=0;i<raw.length;i+=16384){const chunk=raw.subarray(i,Math.min(i+16384,raw.length));out.push({kind:"chunk",path,index:i/16384,byte_offset:i,bytes:chunk.length,base64:U.base64(chunk)});}
+   out.push({kind:"end",path,whole,complete:true});
+  }
+  out.push({kind:"complete",manifest_identity:H.pin(V.helpers.canonical(m)+"\n"),file_count:Object.keys(bodyMap).length,truncation:false,missing_files:m.missing_files,native_acceptance:false});return out;
+ }
+ function wire(f,stamp=false){return f.map(r=>(stamp?"2027-01-02T11:42:00.0000000Z ":"")+PREFIX+V.helpers.canonical(r)+"\n").join("");}
+ function extract(f){const raw=wire(f);return V.extract(raw,H.pin(raw));}
+ const little={"alpha.txt":H.utf8("complete α 😀\n"),"empty.log":new Uint8Array(0),"payload.bin":new Uint8Array([0,255,128,1])};
+ const f=frames(little),raw=wire(f,true);
+ test("01_complete_utf8_binary_and_empty_files",()=>{const x=V.extract(raw,H.pin(raw));need(x.file_count===3&&x.files["alpha.txt"].utf8==="complete α 😀\n"&&x.files["payload.bin"].utf8===null&&x.files["empty.log"].identity.bytes===0,"Complete mixed byte domain");});
+ test("02_exact_multiple_chunk_offsets",()=>{const b=new Uint8Array(33001);for(let i=0;i<b.length;i++)b[i]=i%251;const x=extract(frames({"many.bin":b}));need(same(x.files["many.bin"].identity,H.identity(b)),"Every chunk inverse");});
+ test("03_nonprotocol_runner_lines_preserved",()=>{const x="ordinary runner line\n"+wire(f)+"runner end\n";need(V.extract(x,H.pin(x)).file_count===3,"Allowed complete surrounding runner log");});
+ refuses("04_wrong_whole_log_pin",()=>V.extract(raw,H.pin(raw+" ")));
+ refuses("05_missing_terminal_frame",()=>extract(f.slice(0,-1)));
+ refuses("06_duplicate_initial_manifest",()=>extract([f[0],...f]));
+ refuses("07_protocol_after_complete",()=>extract([...f,{kind:"manifest",manifest:f[0].manifest}]));
+ refuses("08_unknown_protocol_kind",()=>extract([f[0],{kind:"other"},...f.slice(1)]));
+ refuses("09_chunk_without_file",()=>extract([f[0],f[2],...f.slice(1)]));
+ refuses("10_wrong_sorted_file_order",()=>{const z=clone(f);z[1].path="zeta";return extract(z);});
+ refuses("11_duplicate_chunk",()=>extract([...f.slice(0,3),f[2],...f.slice(3)]));
+ refuses("12_noncontiguous_chunk_offset",()=>{const z=clone(f);z[2].byte_offset=1;return extract(z);});
+ refuses("13_wrong_chunk_index",()=>{const z=clone(f);z[2].index=1;return extract(z);});
+ refuses("14_wrong_chunk_size",()=>{const z=clone(f);z[2].bytes++;return extract(z);});
+ refuses("15_noncanonical_base64",()=>{const z=clone(f);z[2].base64=z[2].base64.replace(/.$/,"!");return extract(z);});
+ refuses("16_extra_base64_padding",()=>{const z=clone(f);z[2].base64+="=";return extract(z);});
+ refuses("17_boolean_chunk_count",()=>{const z=clone(f);z[1].chunks=true;return extract(z);});
+ refuses("18_incomplete_file_closure",()=>{const z=clone(f);z[3].complete=false;return extract(z);});
+ refuses("19_wrong_whole_file_hash",()=>{const z=clone(f);z[3].whole.sha256="0".repeat(64);return extract(z);});
+ refuses("20_duplicate_selected_path",()=>{const z=clone(f);z[0].manifest.selected_files.push(z[0].manifest.selected_files[0]);return extract(z);});
+ refuses("21_traversal_selected_path",()=>{const z=clone(f);z[0].manifest.selected_files[0]="../escape";return extract(z);});
+ refuses("22_declared_file_over_bound",()=>{const z=clone(f);z[0].manifest.files["alpha.txt"].bytes=4194305;return extract(z);});
+ refuses("23_declared_total_mismatch",()=>{const z=clone(f);z[0].manifest.whole_original_bytes++;return extract(z);});
+ refuses("24_changed_wire_bound",()=>{const z=clone(f);z[0].manifest.encoded_output_bound++;return extract(z);});
+ refuses("25_false_truncation_contract",()=>{const z=clone(f);z.at(-1).truncation=true;return extract(z);});
+ refuses("26_incomplete_terminal_file_count",()=>{const z=clone(f);z.at(-1).file_count--;return extract(z);});
+ refuses("27_duplicate_JSON_key",()=>{let x=wire(f);x=x.replace('"kind":"manifest"','"kind":"manifest","kind":"manifest"');return V.extract(x,H.pin(x));});
+ refuses("28_malformed_protocol_prefix",()=>{const x=wire(f).replace(PREFIX,"PUBLIC_WIDTH_ONE_COMPLETE_DIAGNOSTICS_BAD ");return V.extract(x,H.pin(x));});
+ refuses("29_trailing_data_in_frame",()=>{const x=wire(f).replace("\n"," true\n");return V.extract(x,H.pin(x));});
+ refuses("30_extra_frame_field",()=>{const z=clone(f);z[2].unexpected=true;return extract(z);});
+ const allBefore={CI_commit:A.commit_provider.parsed,CI_root:A.actual_directories[""].parsed,CI_github:A.actual_directories[".github"].parsed,CI_workflows:A.actual_directories[".github/workflows"].parsed,CI_package:A.actual_directories[K.package].parsed,CI_basis:basis};
+ const selectedActual={head_sha:A.target.commit,head_tree:A.target.tree,head_files:A.target.files,roles:{Root:H.pin(rootRaw),manifest:R.control_manifest,workflow:R.workflow}};
+ test("31_actual_Root_binding",()=>V.helpers.rootBinding(root));
+ test("32_actual_complete15A_native_inverse",()=>V.helpers.installed(T,selectedActual,allBefore,root,U.strictJSON(R.files[K.package+"/control_manifest.json"].utf8)));
+ for(const [label,change]of [
+  ["33_source_retarget",x=>x.source.commit="1".repeat(40)],["34_boolean_counter",x=>x.expected_run_number=true],
+  ["35_historical_object_credit",x=>x.historical_object_reuse=1],["36_raised_native_memory",x=>x.resource_policy.address_space_bytes*=2],
+  ["37_changed_parent_order",x=>x.expected_ci_parents.reverse()],["38_full_repository_credit",x=>x.whole_repository_native_acceptance=true],
+  ["39_extra_Root_field",x=>x.extra=true],["40_changed_gate_input",x=>x.gate_input.sha256="0".repeat(64)],
+  ["41_missing_counter_observation",x=>x.workflow_counter_observation=null],["42_unbounded_Root_interval",x=>x.expires="2030-01-01T00:00:00Z"]
+ ])refuses(label,()=>{const r=clone(root);change(r);return V.helpers.rootBinding(r);});
+ const expected=V.helpers.expectedSource();test("43_exact_five_source_and_three_config_domain",()=>need(Object.keys(expected.value.files).length===8&&Object.keys(expected.value.graph).length===5&&expected.key.module_count===5,"Exact complete selected domain"));
+ const report={schema:"p196.width-one.owned-cases.v1",status:"PASSED",expected:28,ran:28,failures:0,errors:0,skipped:0,methods:K.case_methods,cases:K.case_methods.map(name=>({name,status:"PASS"})),native_execution:false,original_endpoint_requests:0,production_authority:false};
+ test("44_complete28_case_source_projection",()=>V.helpers.cases(report,K.case_methods,report.schema));
+ refuses("45_one_skipped_case",()=>V.helpers.cases({...report,skipped:1},K.case_methods,report.schema));
+ refuses("46_wrong_test_method",()=>V.helpers.cases({...report,methods:[...report.methods.slice(1),report.methods[0]]},K.case_methods,report.schema));
+ refuses("47_boolean_case_count",()=>V.helpers.cases({...report,ran:true},K.case_methods,report.schema));
+ refuses("48_case_report_native_grant",()=>V.helpers.cases({...report,native_execution:true},K.case_methods,report.schema));
+ const bytes=new Uint8Array(1048583);for(let i=0;i<bytes.length;i++)bytes[i]=(i*7)%256;
+ const chunks=[bytes.subarray(0,1048576),bytes.subarray(1048576)],bp=H.identity(bytes);
+ test("49_complete_bounded_byte_chunks",()=>need(V.helpers.byteMeasure(chunks,bp,"fixture").length===2,"Two exact chunks"));
+ refuses("50_missing_object_chunk",()=>V.helpers.byteMeasure(chunks.slice(0,1),bp,"fixture"));
+ refuses("51_duplicated_object_chunk",()=>V.helpers.byteMeasure([...chunks,chunks[1]],bp,"fixture"));
+ refuses("52_changed_object_byte",()=>{const b=new Uint8Array(chunks[1]);b[0]^=1;return V.helpers.byteMeasure([chunks[0],b],bp,"fixture");});
+ test("53_git_commit_hash_kind",()=>{const b=H.utf8("tree "+"0".repeat(40)+"\n\nfixture\n");const h=H.stream.init("sha1");H.stream.update(h,H.utf8("commit "+b.length+"\0"));H.stream.update(h,b);need(V.helpers.gitHash("commit",b)===H.stream.finish(h),"Exact Git commit kind/length/NUL");});
+ function failedModel(){
+  const provider={GITHUB_REPOSITORY:K.repository,GITHUB_SHA:K.actual.head,GITHUB_REF:"refs/heads/"+K.branch,GITHUB_RUN_ID:String(K.actual.run_id),GITHUB_RUN_ATTEMPT:"1",GITHUB_RUN_NUMBER:"1",GITHUB_WORKFLOW:K.workflow_name,GITHUB_JOB:K.job,GITHUB_EVENT_NAME:"push"};
+  const e={schema:"p196.width-one.fresh-native-execution.v1",status:"FAILED_OR_INCOMPLETE",provider,snapshot:K.source,selection:K.profile,Root_binding:H.pin(rootRaw),phases:[],historical_endpoint_requests:0,historical_object_reuse:0,inherited_replay_credit:0,failed_common04_product_reuse:false,private_restore:false,remote_ref_writes:false,whole_repository_native_acceptance:false,Root_acceptance:null};
+  const body={"execution.json":H.utf8(V.helpers.pretty(e))},m=manifest(body),req=["execution.json","antecedent-cases.json","owned-cases.json","controls-before.json"],opt=["driver-error.txt","source-before.json","source-after.json","width-one-native-proof.json","public-types-and-axioms.json","fresh-replay-ledger.json","runtime-preparation.json","native-call-index.json"];
+  m.selected_files=[...req,...opt];m.missing_files=m.selected_files.filter(p=>!body[p]);m.required_missing=m.missing_files.filter(p=>req.includes(p));
+  const log=wire(frames(body,m)),run={id:K.actual.run_id,run_number:1,run_attempt:1,head_sha:K.actual.head,head_branch:K.branch,event:"push",path:K.workflow,name:K.workflow_name,repository:{full_name:K.repository},status:"completed",conclusion:"failure",synthetic_protocol_fixture:true};
+  const job={id:K.actual.job_id,run_id:K.actual.run_id,run_attempt:1,head_sha:K.actual.head,name:K.job,status:"completed",conclusion:"failure",started_at:root.issued_at,completed_at:root.issued_at,synthetic_protocol_fixture:true};
+  const custody={schema:"p196.width-one.terminal-log-custody.v1",status:"CLOSED",run_id:K.actual.run_id,job_id:K.actual.job_id,head_sha:K.actual.head,log:H.pin(log),original_LOG_requests:1,original_archive_requests:0,retries:0};
+  const bodies={Root:rootRaw,manifest:R.files[K.package+"/control_manifest.json"].utf8,workflow:R.files[K.workflow].utf8,CI_commit:A.commit_provider.complete_provider_utf8,CI_root:A.actual_directories[""].complete_provider_utf8,CI_github:A.actual_directories[".github"].complete_provider_utf8,CI_workflows:A.actual_directories[".github/workflows"].complete_provider_utf8,CI_package:A.actual_directories[K.package].complete_provider_utf8,CI_basis:basisRaw,run:JSON.stringify(run),jobs:JSON.stringify({total_count:1,jobs:[job]}),log,custody:JSON.stringify(custody)};
+  const selection={schema:"p196.width-one.terminal-log-selection.v1",status:"ROOT_SELECTED_CURRENT_WIDTH_ONE_TERMINAL_LOG",issuer:"Root",repository:K.repository,branch:K.branch,workflow:K.workflow,workflow_name:K.workflow_name,job_name:K.job,run_id:K.actual.run_id,job_id:K.actual.job_id,head_sha:K.actual.head,head_tree:K.actual.tree,head_files:K.actual.files,run_number:1,attempt:1,original_LOG_requests:1,original_archive_requests:0,retries:0,roles:{}};
+  function bind(){selection.roles=Object.fromEntries(Object.entries(bodies).map(([k,v])=>[k,H.pin(v)]));const raw=JSON.stringify(selection);return V.verify(T,raw,H.pin(raw),bodies);}
+  return{selection,bodies,bind};
+ }
+ test("54_failed_protocol_model_cannot_grant_native_acceptance",()=>{const m=failedModel(),x=m.bind();need(x.receipt.status==="AUTHENTICATED_FAILED_OR_INCOMPLETE_SELECTED_DIAGNOSTICS"&&x.receipt.Root_native_acceptance===null&&x.receipt.object_binary_custody===false,"No acceptance in deliberately failed model");return{model_only:true};});
+ for(const [label,change]of[
+  ["55_wrong_actual_job",m=>m.selection.job_id++],["56_wrong_actual_attempt",m=>m.selection.attempt=2],
+  ["57_archive_request_during_log_gate",m=>m.selection.original_archive_requests=1],["58_second_original_log",m=>m.selection.original_LOG_requests=2],
+  ["59_metadata_wrong_head",m=>{const r=JSON.parse(m.bodies.run);r.head_sha="0".repeat(40);m.bodies.run=JSON.stringify(r);}],
+  ["60_metadata_incomplete",m=>{const r=JSON.parse(m.bodies.run);r.status="in_progress";m.bodies.run=JSON.stringify(r);}],
+  ["61_green_incomplete_execution",m=>{const r=JSON.parse(m.bodies.run),j=JSON.parse(m.bodies.jobs);r.conclusion="success";j.jobs[0].conclusion="success";m.bodies.run=JSON.stringify(r);m.bodies.jobs=JSON.stringify(j);}],
+  ["62_truncated_jobs_list",m=>{const j=JSON.parse(m.bodies.jobs);j.total_count=2;m.bodies.jobs=JSON.stringify(j);}],
+  ["63_duplicate_selected_job",m=>{const j=JSON.parse(m.bodies.jobs);j.jobs.push(j.jobs[0]);j.total_count=2;m.bodies.jobs=JSON.stringify(j);}],
+  ["64_wrong_custody_log",m=>{const c=JSON.parse(m.bodies.custody);c.log=H.pin("other");m.bodies.custody=JSON.stringify(c);}],
+  ["65_changed_selected_workflow",m=>m.bodies.workflow+="\n"],
+  ["66_retargeted_runtime_package",m=>{const p=JSON.parse(m.bodies.CI_package);p.tree[0].sha="0".repeat(40);m.bodies.CI_package=JSON.stringify(p);}]
+ ])refuses(label,()=>{const m=failedModel();change(m);return m.bind();});
+ return{schema:"p196.width-one.complete-terminal-consumer-tests.v1",status:"PASSED_JS_PROTOCOL_AND_SOURCE_MODELS_ONLY",cases:results.length,results,actual_Root_and_complete_CI_inverse:true,deliberately_failed_model_only:true,actual_terminal_log:null,actual_native_evidence:null,actual_artifacts:null,original_endpoint_requests:0,Root_native_acceptance:null};
+};

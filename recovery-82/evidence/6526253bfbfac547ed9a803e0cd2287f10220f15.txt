@@ -1,0 +1,68 @@
+
+const F=new Function(framingRaw)()(H);
+function need(v,s){if(!v)throw Error(s);}
+function obj(x){return x!==null&&typeof x==="object"&&!Array.isArray(x);}
+function sort(x){return Array.isArray(x)?x.map(sort):obj(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;}
+function same(a,b){return JSON.stringify(sort(a))===JSON.stringify(sort(b));}
+function exact(x,ks,s){need(obj(x)&&same(Object.keys(x).sort(),[...ks].sort()),s);}
+function integer(n,lo=0,hi=Number.MAX_SAFE_INTEGER){return Number.isSafeInteger(n)&&n>=lo&&n<=hi;}
+function pin(p){return obj(p)&&same(Object.keys(p).sort(),["bytes","git_blob","sha256"])&&integer(p.bytes,0,2147483648)&&typeof p.git_blob==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256);}
+function boundedPath(p){return typeof p==="string"&&p.length>0&&!p.startsWith("/")&&p.split("/").every(x=>x!==""&&x!=="."&&x!=="..");}
+function json(raw){return F.strictJSON(raw);}
+function whole(raw,p,label){need(typeof raw==="string"&&pin(p)&&same(H.pin(raw),p),"Whole "+label);return json(raw);}
+function encoded(x){return JSON.stringify(sort(x),null,2)+"\n";}
+function utc(s){need(typeof s==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(s)&&Number.isFinite(Date.parse(s)),"Exact UTC timestamp");return Date.parse(s);}
+function nulls(x,fields){for(const f of fields)need(x[f]===null,"No selected "+f);}
+function falseFields(x,fields){for(const f of fields)need(x[f]===false,"No "+f);}
+function zeros(x,fields){for(const f of fields)need(x[f]===0,"Zero "+f);}
+function gitRawCommit(cp){
+ const person=x=>{need(typeof x.name==="string"&&!/[\n<>]/.test(x.name)&&typeof x.email==="string"&&!/[\n<>]/.test(x.email),"Exact Git identity");return x.name+" <"+x.email+"> "+String(utc(x.date)/1000)+" +0000";};
+ need(cp.verification?.signature===null&&cp.verification?.reason==="unsigned","Exact unsigned current commit serializer");
+ const raw="tree "+cp.tree.sha+"\n"+cp.parents.map(x=>"parent "+x.sha+"\n").join("")+"author "+person(cp.author)+"\ncommitter "+person(cp.committer)+"\n\n"+cp.message;
+ const candidates=[raw,raw+"\n"].filter(r=>{const b=H.utf8(r);return H.sha1(H.utf8("commit "+b.length+"\0"+r))===cp.sha;});
+ need(candidates.length===1,"Exact native Git commit byte reconstruction");return candidates[0];
+}
+need(same(H.pin(framingRaw),K.framing),"Literal prior framing implementation only");
+function setup(T,inputRaw,inputPin,bodies){
+ const s=whole(inputRaw,inputPin,"current source53 review input");
+ exact(s,["schema","status","issuer","actual","roles","original_LOG_requests","archive_requests","retries","Root_native_acceptance","production_encoding_selection"],"Exact non-authorizing review input");
+ need(s.schema==="p196.current-origin53.terminal-review-input.v1"&&s.status==="READ_ONLY_CURRENT152_REVIEW"&&s.issuer==="union_lean_inputs"&&same(s.actual,K.actual),"Only exact actual current152 review");
+ need(s.original_LOG_requests===1&&s.archive_requests===0&&s.retries===0&&s.Root_native_acceptance===null&&s.production_encoding_selection===null,"Closed one new LOG without any production authority");
+ const names=["Root","SourceINPUT","STAGES","driver","child","runtime","template","workflow","basis","CI_commit","CI_root","CI_github","CI_package","CI_workflows","run","jobs","log","custody"];
+ exact(bodies,names,"Complete eighteen role bodies");exact(s.roles,names,"All eighteen roles pinned");
+ const b={};for(const n of names){need(typeof bodies[n]==="string"&&pin(s.roles[n])&&same(H.pin(bodies[n]),s.roles[n]),"Exact whole input "+n);if(!["driver","child","runtime","template","workflow","log"].includes(n))b[n]=json(bodies[n]);}
+ need(same(s.roles.Root,K.Root)&&same(s.roles.SourceINPUT,K.source_input)&&same(b.SourceINPUT,K.source),"Exact existing Root and source INPUT");
+ const R=b.Root,I=b.SourceINPUT;exact(R,K.Root_fields,"Literal Root field domain");
+ need(R.schema==="p196.current-origin53.Root-source-gate.v1"&&R.status==="ROOT_SELECTED_SOURCE_CASES_ONLY"&&R.repository===K.repository&&R.branch===K.branch&&same(R.source_input,K.source_input)&&same(R.source_files,I.static_files)&&same(R.case_domains,I.case_domains)&&same(R.limits,K.limits)&&R.decoded_document_byte_limit===2147483648&&R.complete_log_delivery_byte_limit===16777216&&same(R.source_gate_receipt,I.accepted_454_source_gate_receipt),"Exact finite current fixture authority and unchanged limits");
+ nulls(R,["current_source","native_origin_result","production_encoding_selection","format_grant"]);falseFields(R,["full39_acceptance","native_acceptance"]);zeros(R,["original_endpoint_requests","ref_updates"]);
+ for(const n of ["source_review","ci_basis","workflow_counter_observation"])need(pin(R[n]),"Actual separately pinned "+n);
+ need(same(R.ci_basis,s.roles.basis)&&R.run_number===1&&R.attempt===1,"Actual observed first workflow and basis");
+ const begin=utc(R.issued_at),end=utc(R.expires);need(end>begin&&end-begin<=604800000,"Original finite Root interval");
+ const roleFile={driver:"run_source53_gate.py",child:"run_source53_cases.py",runtime:"process_runtime.py",template:"workflow.template.yml",STAGES:"STAGES.json"};
+ for(const [r,n]of Object.entries(roleFile))need(same(s.roles[r],I.static_files[n]),"Literal selected producer source "+n);
+ const wf=bodies.template.replaceAll("@@ROOT_SHA256@@",s.roles.Root.sha256).replaceAll("@@DRIVER_SHA256@@",s.roles.driver.sha256).replaceAll("@@INPUT_SHA256@@",K.source_input.sha256);
+ need(wf===bodies.workflow,"Exact generated current workflow");
+ const protectedFiles={[K.package+"/Root-binding.json"]:s.roles.Root,[K.package+"/SOURCE_INPUT.json"]:K.source_input,[K.workflow]:s.roles.workflow};
+ for(const [n,p]of Object.entries(I.static_files))protectedFiles[K.package+"/"+n]=p;
+ const cp=b.CI_commit,dirs={"":b.CI_root,".github":b.CI_github,".github/workflows":b.CI_workflows,[K.package]:b.CI_package};
+ function typed(p){need(p.truncated===false&&Array.isArray(p.tree)&&T(H,p.tree).sha===p.sha,"Complete native provider");const seen=new Set();for(const r of p.tree){need(typeof r.path==="string"&&boundedPath(r.path)&&!r.path.includes("/")&&!seen.has(r.path)&&/^[0-9a-f]{40}$/.test(r.sha),"Unique native entries");seen.add(r.path);need(r.type==="tree"?r.mode==="040000":r.type==="blob"&&["100644","100755","120000"].includes(r.mode)&&integer(r.size),"Sized typed native member");}return p;}
+ for(const p of Object.values(dirs))typed(p);
+ need(cp.sha===K.actual.head&&cp.tree.sha===K.actual.tree&&same(cp.parents.map(x=>x.sha),[R.ci_parent.commit])&&dirs[""].sha===K.actual.tree&&K.actual.files===R.ci_parent.files+8,"Exact actual8A current commit and sole parent");
+ for(const [parent,child]of [["",".github"],[".github",".github/workflows"],[".github",K.package]])need(dirs[parent].tree.find(x=>x.path===child.split("/").at(-1))?.sha===dirs[child].sha,"Exact current native directory link");
+ need(dirs[K.package].tree.length===7,"Exactly seven package files");
+ for(const row of dirs[K.package].tree){const p=protectedFiles[K.package+"/"+row.path];need(p&&row.mode==="100644"&&row.type==="blob"&&row.sha===p.git_blob&&row.size===p.bytes,"Exact current package leaf");}
+ const w=dirs[".github/workflows"].tree.find(x=>x.path===K.workflow.split("/").at(-1));need(w&&w.mode==="100644"&&w.type==="blob"&&w.sha===s.roles.workflow.git_blob&&w.size===s.roles.workflow.bytes,"Exact workflow native leaf");
+ const B=b.basis;need(B.schema==="p196.current-origin53.ci-basis.v1"&&same(B.source,R.ci_parent),"Exact external current basis");exact(B.directories,["",".github",".github/workflows"],"Complete current before directories");
+ for(const p of Object.values(B.directories))typed(p);
+ need(B.directories[""].sha===R.ci_parent.tree&&!B.directories[".github"].tree.some(x=>x.path===K.package.split("/").at(-1))&&!B.directories[".github/workflows"].tree.some(x=>x.path===K.workflow.split("/").at(-1)),"Actual complete absence before8A");
+ const inverse={".github/workflows":dirs[".github/workflows"].tree.filter(x=>x.path!==K.workflow.split("/").at(-1))};
+ inverse[".github"]=dirs[".github"].tree.filter(x=>x.path!==K.package.split("/").at(-1)).map(x=>x.path==="workflows"?B.directories[".github"].tree.find(v=>v.path==="workflows"):x);
+ inverse[""]=dirs[""].tree.map(x=>x.path===".github"?B.directories[""].tree.find(v=>v.path===".github"):x);
+ for(const p of Object.keys(inverse))need(same(inverse[p],B.directories[p].tree)&&T(H,inverse[p]).sha===B.directories[p].sha,"Whole native8A inverse "+p);
+ const run=b.run,jobs=b.jobs;need(run.id===K.actual.run_id&&run.run_number===1&&run.run_attempt===1&&run.head_sha===K.actual.head&&run.head_branch===K.branch&&run.repository?.full_name===K.repository&&run.path===K.workflow&&run.event==="push"&&run.status==="completed","Exact actual terminal workflow metadata");
+ need(Array.isArray(jobs.jobs)&&jobs.total_count===jobs.jobs.length&&integer(jobs.total_count,1,100),"Whole terminal jobs list");const selected=jobs.jobs.filter(j=>j.id===K.actual.job_id);need(selected.length===1,"One exact current job");const job=selected[0];
+ need(job.run_id===K.actual.run_id&&job.run_attempt===1&&job.head_sha===K.actual.head&&job.head_branch===K.branch&&job.name===K.job&&job.status==="completed"&&utc(job.started_at)>=begin&&utc(job.started_at)<end&&utc(job.completed_at)>=utc(job.started_at),"Exact current completed job within Root interval");
+ const c=b.custody;exact(c,["schema","status","run_id","job_id","head","log","original_LOG_requests","archive_requests","retries"],"Exact one-request custody projection");
+ need(c.schema==="p196.current-origin53.terminal-log-custody.v1"&&c.status==="CLOSED"&&c.run_id===K.actual.run_id&&c.job_id===K.actual.job_id&&c.head===K.actual.head&&same(c.log,s.roles.log)&&c.original_LOG_requests===1&&c.archive_requests===0&&c.retries===0,"Exact new closed LOG custody");
+ return{s,b,R,I,protectedFiles,run,job,begin,end,commitRaw:gitRawCommit(cp)};
+}

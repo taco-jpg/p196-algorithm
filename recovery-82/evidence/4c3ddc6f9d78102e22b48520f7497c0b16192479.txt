@@ -1,0 +1,50 @@
+return function stockReferences(H,routes,extra,current,K,bodies,externalCommits,fileScan,sparseRaw,gitScan){
+ const byIndex=new Map(routes.map(r=>[r.content_index,r])),km=new Map(K.records.map(r=>[r.sha,r])),typed=new Map(),checks=[];
+ function ck(v,m){if(!v)throw Error("stock-reference: "+m);checks.push(m)}
+ for(const [path,leaf]of Object.entries(current)){if(!typed.has(leaf.git_blob))typed.set(leaf.git_blob,[]);typed.get(leaf.git_blob).push({path,leaf})}
+ const preferred={"8a865176625283648a8a20dd2411ed77670eb0a2":"research/foundations/digit-sums/source-history/stock-four-bridge-custody/LychrelDigitSums.lean"};
+ function target(sha){
+  const r=routes.find(x=>x.leaf.git_blob===sha);if(r)return{kind:"SELECTED_ORIGINAL",path:r.path,leaf:r.leaf,content_index:r.content_index};
+  const e=extra.find(x=>x.leaf.git_blob===sha);if(e)return{kind:"SEPARATELY_CITED_ORIGINAL",path:e.path,leaf:e.leaf,original_path_and_authorship_known:false};
+  const aliases=typed.get(sha);
+  if(aliases&&aliases.length){const p=preferred[sha]?aliases.find(x=>x.path===preferred[sha]):aliases[0];ck(!!p,"preferred exact current alias");return{kind:"EXACT_CURRENT_TYPED_ALIAS",...p,all_exact_current_paths:aliases.map(x=>x.path)}}
+  if(km.has(sha))return{kind:"FROZEN663_COMMIT",commit_record:km.get(sha)};
+  const raw=externalCommits[sha];if(raw){const p=JSON.parse(raw);ck(p.sha===sha,"whole external cited commit");return{kind:"EXTERNAL_CITED_COMMIT",commit:sha,provider:H.pin(raw),complete_provider_utf8:raw,qualification:"Exact cited commit metadata only; no new ancestor/version or mathematical-status inference."}}
+  throw Error("unresolved SHA "+sha);
+ }
+ const gitrefs=[];
+ for(const s of gitScan)for(const m of s.matches.filter(m=>m.kind==="GIT_LITERAL")){
+  const r=byIndex.get(s.index),raw=bodies[r.leaf.git_blob];ck(raw.slice(m.offset_utf16,m.offset_utf16+40)===m.literal,"exact original Git literal offset");
+  gitrefs.push({source_content_index:s.index,source_current_path:r.path,source_whole:r.whole_source,literal:m.literal,utf16_offset:m.offset_utf16,utf8_offset:H.utf8(raw.slice(0,m.offset_utf16)).length,target:target(m.literal),original_bytes_modified:false});
+ }
+ const aliasByLiteral={"affine-run-existence-20261231/README.md":"66ad84aefb47ecf4e51fba825def85b58aa57e96","Foundations/LychrelDigitSums.lean":"8a865176625283648a8a20dd2411ed77670eb0a2","lean/P196/Foundations/LychrelDigitSums.lean":"8a865176625283648a8a20dd2411ed77670eb0a2","double-growth-zero-stock-20270101/README.md":"34e481bf4a8b08edae8ef339cf3db62515fb96bd"};
+ const filerefs=[];
+ for(const f of fileScan){
+  const r=byIndex.get(f.source),sv=r.original_versions[0],edge=sv.lifetimes[0][0],oldDir=r.original_paths[0].slice(0,r.original_paths[0].lastIndexOf("/")+1),raw=bodies[r.leaf.git_blob];
+  ck(raw.slice(f.utf16_offset,f.utf16_offset+f.literal.length)===f.literal,"exact original filename offset");
+  let candidates;
+  if(aliasByLiteral[f.literal]){
+   const at=([3059,6189].includes(f.source)&&f.literal.includes("LychrelDigitSums"))||(f.source===6189&&f.literal.startsWith("double-growth"));
+   candidates=[{...target(aliasByLiteral[f.literal]),exact_contemporaneous_target:at,temporal_qualification:"Exact cited/current byte identity; contemporaneous membership is asserted only for an explicit citing-snapshot lookup."}];
+  }else{
+   const wanted=f.literal.includes("/")?"research/checkpoints/"+f.literal:oldDir+f.literal,rr=routes.filter(x=>x.original_paths.includes(wanted));ck(rr.length>0,"known exact original filename "+wanted);
+   candidates=rr.map(x=>{
+    const vv=x.original_versions.filter(v=>v.path===wanted),at=vv.some(v=>v.lifetimes.some(([a,b])=>a<=edge&&edge<=b)),overlap=[];
+    for(const v of vv)for(const[a,b]of v.lifetimes)for(const[c,d]of sv.lifetimes)if(Math.max(a,c)<=Math.min(b,d))overlap.push([Math.max(a,c),Math.min(b,d)]);
+    return{kind:"SELECTED_ORIGINAL_VERSION",content_index:x.content_index,path:x.path,leaf:x.leaf,original_path:wanted,original_versions:vv,exact_contemporaneous_target:at,source_lifetime_overlaps:overlap,temporal_qualification:at?"Exact target at the citing source's introduction.":"Current navigation only at source introduction; version-overlap intervals are recorded separately."};
+   });
+  }
+  filerefs.push({source_content_index:f.source,source_current_path:r.path,source_whole:r.whole_source,source_version:sv.index,source_introduction_edge:edge,source_introduction_commit:K.records[edge].sha,literal:f.literal,utf16_offset:f.utf16_offset,utf8_offset:f.utf8_offset,targets:candidates,original_bytes_modified:false});
+ }
+ const source=byIndex.get(6305),raw=bodies[source.leaf.git_blob],literal="research/checkpoints/sparse-contact-latent-stock-birth-20270101",offset=raw.indexOf(literal),lookup=JSON.parse(sparseRaw);
+ ck(offset>=0&&lookup.length===2,"exact sparse-contact original directory");
+ const expected=[["README.md","f6a1c4f28aa6ed4966677b9e57496ed19a16da3c",9933],["replay.py","48b81f174bae719994b6802c8720c7ce6d613d0a",5859]];
+ for(let i=0;i<2;i++)ck(lookup[i].name===expected[i][0]&&lookup[i].sha===expected[i][1]&&lookup[i].size===expected[i][2],"complete original sparse-contact member");
+ const folderref={source_content_index:6305,source_current_path:source.path,literal,utf16_offset:offset,utf8_offset:H.utf8(raw.slice(0,offset)).length,lookup_commit:"3f5d47026dbbec6f22c8c6d083a374f5f12f5b27",whole_directory_provider:H.pin(sparseRaw),complete_provider_utf8:sparseRaw,target_members:expected.map(([,sha])=>target(sha)),qualification:"Complete two-file original directory listing at the citing paper's exact introduction. Both whole identities already have current canonical paths.",original_bytes_modified:false};
+ const before=bodies["374dcc33f746a6b10dbac3bc1fb033fcfc21a211"],after=bodies["9cd0807d3f8a884fbe6e19f18758674dbaefa546"],old="let h=r.slice().reverse();",neu="let h=r.map(([x,v])=>[x,v.slice()]).reverse();",off=before.indexOf(old);
+ ck(off>=0&&before.indexOf(old,off+1)<0&&before.slice(0,off)+neu+before.slice(off+old.length)===after,"one exact historical independent-reserve correction");
+ ck(after.slice(0,off)+old+after.slice(off+neu.length)===before,"complete historical correction inverse");
+ const pair={kind:"PRESERVED_ORIGINAL_HISTORY_NOT_A_NEW_SOURCE_EDIT",path:"research/checkpoints/asynchronous-nested-stock-contact-20270101/independent.js",before,after,before_identity:H.pin(before),after_identity:H.pin(after),before_content_index:1744,after_content_index:5096,spans:[{offset:off,before:old,after:neu}],complete_inverse:true,offset_unit:"UTF16",versions:[byIndex.get(1744).original_versions,byIndex.get(5096).original_versions],qualification:"Both original bodies remain literal at distinct canonical paths. The earlier discrepancy-bearing report is not replaced or credited with the later corrected computation."};
+ ck(gitrefs.length===70&&filerefs.length===42,"complete finite literal domains");
+ return{git_literal_occurrences:gitrefs,file_literal_occurrences:filerefs,directory_literal_occurrences:[folderref],historical_source_pairs:[pair],whole_original_bytes_unchanged:true,conditions:checks.length,checks};
+};

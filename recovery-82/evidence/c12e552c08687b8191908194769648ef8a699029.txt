@@ -1,0 +1,49 @@
+return function(H,T,verifierRaw,framingRaw,inputRaw,B){
+ const memo=new Map(),M={...H,pin(raw){if(!memo.has(raw))memo.set(raw,H.pin(raw));return memo.get(raw);}};
+ const V=new Function(verifierRaw)()(M,framingRaw),copy=x=>JSON.parse(JSON.stringify(x)),rows=[];
+ function check(name,fn,refusal=false){let value=null,error=null;try{value=fn();}catch(e){error=e.message;}if(refusal?!error:!!error)throw Error("Test "+name+": "+error);rows.push({name,status:"PASS",refusal:error});return value;}
+ const input=JSON.parse(inputRaw),base=check("01_actual_complete_current152_evidence",()=>V.review(T,inputRaw,H.pin(inputRaw),B));
+ if(base.receipt.case_executions!==152||base.receipt.complete_selected_files!==22||base.receipt.native_acceptance!==false||base.receipt.production_encoding_selection!==null)throw Error("Exact actual source-only result");
+ function invoke(b){const s=copy(input);s.roles=Object.fromEntries(Object.entries(b).map(([k,v])=>[k,M.pin(v)]));const r=JSON.stringify(s,null,2)+"\n";return V.review(T,r,M.pin(r),b);}
+ function role(name,role,fn){check(name,()=>{const b={...B};b[role]=JSON.stringify(fn(JSON.parse(b[role])),null,2)+"\n";return invoke(b);},true);}
+ role("02_changed_genuine_Root","Root",x=>({...x,format_grant:{fake:true}}));
+ role("03_changed_Source_INPUT","SourceINPUT",x=>({...x,complete_log_delivery_byte_limit:33554432}));
+ check("04_changed_protected_driver",()=>invoke({...B,driver:B.driver+"\n"}),true);
+ check("05_changed_complete_STAGES",()=>invoke({...B,STAGES:B.STAGES+" "}),true);
+ check("06_changed_current_workflow",()=>invoke({...B,workflow:B.workflow+"\n"}),true);
+ role("07_wrong_run_head","run",x=>({...x,head_sha:"0".repeat(40)}));
+ role("08_wrong_run_attempt","run",x=>({...x,run_attempt:2}));
+ role("09_wrong_run_counter","run",x=>({...x,run_number:2}));
+ role("10_skipped_current_job","jobs",x=>{x.jobs[0].conclusion="skipped";return x;});
+ role("11_truncated_current_jobs","jobs",x=>({...x,total_count:x.total_count+1}));
+ role("12_changed_native_provider","CI_root",x=>({...x,truncated:true}));
+ role("13_reopened_LOG_counter","custody",x=>({...x,original_LOG_requests:2}));
+ role("14_unselected_archive_request","custody",x=>({...x,archive_requests:1}));
+ const ctx=V.helpers.setup(T,inputRaw,M.pin(inputRaw),B);ctx.inputPin=M.pin(inputRaw);
+ function model(name,fn){check(name,()=>{const ex=copy(base.extraction);const state=JSON.parse(ex.files["RESULT.json"].utf8);
+ function set(path,value){const raw=typeof value==="string"?value:JSON.stringify(value,null,2)+"\n";ex.files[path]={identity:M.pin(raw),utf8:raw};if(path!=="RESULT.json"&&Object.hasOwn(state.reports,path))state.reports[path]=M.pin(raw);}
+ fn(ex,state,set);set("RESULT.json",state);return V.helpers.evidence(ex,ctx);},true);}
+ model("15_one_unexecuted_current52_case",(e,s,set)=>{const r=JSON.parse(e.files["current52.json"].utf8);r.passed.pop();set("current52.json",r);});
+ model("16_wrong_original48_method",(e,s,set)=>{const r=JSON.parse(e.files["original48.json"].utf8);r.expected[0]="missing_method";set("original48.json",r);});
+ model("17_one_skipped_native32_case",(e,s,set)=>{const r=JSON.parse(e.files["native32.json"].utf8);r.skipped=[["test","reason"]];set("native32.json",r);});
+ model("18_changed_report_source_after",(e,s,set)=>{const r=JSON.parse(e.files["measurement20.json"].utf8);delete r.source_after[Object.keys(r.source_after)[0]];set("measurement20.json",r);});
+ model("19_changed_fixture_manifest",(e,s,set)=>{const r=JSON.parse(e.files["current52.json"].utf8);r.fixture_manifest.sha256="0".repeat(64);set("current52.json",r);});
+ model("20_native_main_execution_credit",(e,s,set)=>{const r=JSON.parse(e.files["native32.json"].utf8);r.literal_native_test_main_executed=true;set("native32.json",r);});
+ model("21_changed_final_protected_source",(e,s)=>{delete s.source_after[Object.keys(s.source_after)[0]];});
+ model("22_changed_stage_after",(e,s)=>{delete s.stage_after.current[Object.keys(s.stage_after.current)[0]];});
+ model("23_raised_process_cpu",(e,s,set)=>{const p=JSON.parse(e.files["phases/001-native32.result.json"].utf8);p.limits.cpu_seconds=1201;s.phases[0]=p;set("phases/001-native32.result.json",p);});
+ model("24_incomplete_process_cleanup",(e,s,set)=>{const p=JSON.parse(e.files["phases/002-original48.result.json"].utf8);p.cleanup.complete=false;s.phases[1]=p;set("phases/002-original48.result.json",p);});
+ model("25_changed_original_stream",(e,s,set)=>set("phases/004-measurement20.stderr",e.files["phases/004-measurement20.stderr"].utf8+"extra"));
+ model("26_missing_complete_intent",(e)=>{delete e.files["phases/003-current52.started.json"];});
+ model("27_unissued_format_selection",(e,s)=>{s.format_grant={selected:true};});
+ model("28_boolean_case_count",(e,s)=>{s.case_executions=true;});
+ model("29_old454_rerun_credit",(e,s)=>{s.earlier454_rerun=true;});
+ model("30_changed_runtime_commit_identity",(e,s)=>{s.commit_provider.sha256="0".repeat(64);});
+ model("31_current_source_not_fixture_only",(e,s)=>{s.current_source={commit:"0".repeat(40)};});
+ model("32_wrong_phase_child_argument",(e,s,set)=>{const p=JSON.parse(e.files["phases/004-measurement20.result.json"].utf8);p.argv[2]="-O";s.phases[3]=p;set("phases/004-measurement20.result.json",p);});
+ model("33_duplicate_key_in_complete_report",(e,s,set)=>{const raw=e.files["measurement20.json"].utf8;set("measurement20.json",raw.replace('"status": "PASS"','"status": "PASS", "status": "PASS"'));});
+ model("34_added_unselected_delivery",(e,s,set)=>set("extra.json",{}));
+ model("35_boolean_elapsed_time",(e,s)=>{s.elapsed_seconds=true;});
+ model("36_whole_phase_result_omitted",(e)=>{delete e.files["phases/001-native32.result.json"];});
+ return{schema:"p196.current-origin53.terminal-consumer-tests.v1",status:"PASS_ACTUAL_READ_ONLY_REVIEW_AND_QUALIFIED_REFUSALS",cases:rows.length,rows,actual_result:base.receipt,model_scope:"Mutations are qualified JavaScript source/protocol projections over the complete observed evidence. No new Python/native execution or production authority.",hash_memoization:"Only exact immutable string-to-H.pin results are cached; changed strings are measured normally.",Root_native_acceptance:null};
+};

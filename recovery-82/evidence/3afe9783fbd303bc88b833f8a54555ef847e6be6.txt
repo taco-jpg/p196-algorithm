@@ -1,0 +1,52 @@
+return function make(H) {
+ const LIMIT=16777216,MAX_FILES=256;
+ function need(ok,why){if(!ok)throw Error(why);}
+ function equal(a,b){return canonical(a)===canonical(b);}
+ function canonical(v){return v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";}
+ function strictJSON(raw){
+   let i=0;const n=raw.length,white=()=>{while(i<n&&/[\t\n\r ]/.test(raw[i]))i++;};
+   function string(){need(raw[i]==='"',"JSON string");const start=i++;for(;i<n;i++){
+     const c=raw[i];need(c.charCodeAt(0)>=32,"JSON string control character");
+     if(c==="\\"){i++;need(i<n&&/["\\/bfnrtu]/.test(raw[i]),"JSON string escape");if(raw[i]==="u"){need(/^[0-9a-fA-F]{4}$/.test(raw.slice(i+1,i+5)),"JSON Unicode escape");i+=4;}}
+     else if(c==='"'){i++;return JSON.parse(raw.slice(start,i));}
+   }throw Error("Incomplete JSON string");}
+   function value(depth){
+     need(depth<256,"Bounded JSON nesting");white();const c=raw[i];
+     if(c==='"')return string();
+     if(c==="{"){i++;const out={},seen=new Set();white();if(raw[i]==="}"){i++;return out;}for(;;){
+       white();const key=string();need(!seen.has(key),"Duplicate JSON key");seen.add(key);white();need(raw[i++]===":","JSON object colon");
+       Object.defineProperty(out,key,{value:value(depth+1),enumerable:true,configurable:true,writable:true});
+       white();const end=raw[i++];if(end==="}")return out;need(end===",","JSON object delimiter");
+     }}
+     if(c==="["){i++;const out=[];white();if(raw[i]==="]"){i++;return out;}for(;;){out.push(value(depth+1));white();const end=raw[i++];if(end==="]")return out;need(end===",","JSON array delimiter");}}
+     for(const [text,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+text.length)===text){i+=text.length;return v;}
+     const match=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;match.lastIndex=i;const m=match.exec(raw);need(m,"JSON finite value");i=match.lastIndex;const v=Number(m[0]);need(Number.isFinite(v)&&(!Number.isInteger(v)||Number.isSafeInteger(v)),"JSON exact finite numeric range");return v;
+   }
+   const out=value(0);white();need(i===n,"No trailing JSON data");return out;
+ }
+ function utf8(bytes){
+   let result="";for(let i=0;i<bytes.length;){const a=bytes[i++];let point;
+     if(a<128){result+=String.fromCharCode(a);continue;}
+     const take=()=>{need(i<bytes.length&&(bytes[i]&192)===128,"Complete strict UTF8 continuation");return bytes[i++]&63;};
+     if(a>=194&&a<=223){point=((a&31)<<6)|take();}
+     else if(a>=224&&a<=239){const b=take(),c=take();point=((a&15)<<12)|(b<<6)|c;need(point>=2048&&(point<55296||point>57343),"Canonical UTF8 scalar");}
+     else if(a>=240&&a<=244){const b=take(),c=take(),d=take();point=((a&7)<<18)|(b<<12)|(c<<6)|d;need(point>=65536&&point<=1114111,"Canonical UTF8 scalar");}
+     else throw Error("Invalid UTF8 leading byte");
+     result+=String.fromCodePoint(point);
+   }return result;
+ }
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ function base64(bytes){let out="";for(let i=0;i<bytes.length;i+=3){const a=bytes[i],b=i+1<bytes.length?bytes[i+1]:0,c=i+2<bytes.length?bytes[i+2]:0,n=(a<<16)|(b<<8)|c;out+=alphabet[n>>>18]+alphabet[(n>>>12)&63]+(i+1<bytes.length?alphabet[(n>>>6)&63]:"=")+(i+2<bytes.length?alphabet[n&63]:"=");}return out;}
+ function decode64(text,expected){
+   need(typeof text==="string"&&Number.isSafeInteger(expected)&&expected>=0&&expected<=LIMIT,"Declared bounded base64 record");
+   need(text.length===Math.ceil(expected/3)*4&&!/[^A-Za-z0-9+/=]/.test(text),"Complete bounded base64 alphabet");
+   const padding=expected%3===0?0:3-expected%3,bodyEnd=text.length-padding;
+   need(!text.slice(0,bodyEnd).includes("=")&&text.slice(bodyEnd)==="=".repeat(padding),"Exact final base64 padding");
+   const out=new Uint8Array(expected);let p=0;
+   for(let i=0;i<text.length;i+=4){const a=alphabet.indexOf(text[i]),b=alphabet.indexOf(text[i+1]),c=text[i+2]==="="?0:alphabet.indexOf(text[i+2]),d=text[i+3]==="="?0:alphabet.indexOf(text[i+3]),n=(a<<18)|(b<<12)|(c<<6)|d;
+     if(p<expected)out[p++]=(n>>>16)&255;if(p<expected)out[p++]=(n>>>8)&255;if(p<expected)out[p++]=n&255;
+   }
+   need(p===expected&&base64(out)===text,"Exact base64 byte inverse");return out;
+ }
+ return{canonical,equal,strictJSON,utf8,base64,decode64};
+};

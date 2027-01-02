@@ -1,0 +1,25 @@
+return function(H,raw,utilityRaw){
+ const marker="return{extract,verify,review,verifyCustody,contract:K,helpers:",replacement="return{archiveIndex,extract,verify,review,verifyCustody,contract:K,helpers:";
+ if(raw.split(marker).length!==2)throw Error("Exact observer-only private-function exposure");
+ const V=new Function(raw.replace(marker,replacement))()(H,utilityRaw),rows=[];
+ const clone=x=>JSON.parse(JSON.stringify(x)),enc=x=>JSON.stringify(x,null,2)+"\n";
+ function model(role,sizes,total){const a={artifact_id:role==="evidence"?18462798291:18462454222,name:"p196-width-one-"+role+"-53292281181-1",archive:H.pin("synthetic bounded ZIP"),member_index:null},files={};
+  for(const [path,size]of Object.entries(sizes))files[path]={...H.pin(""),bytes:size};
+  const ix={schema:"p196.width-one.complete-artifact-members.v1",archive:a.archive,files,directories:[],file_count:Object.keys(files).length,total_bytes:total},ir=enc(ix);
+  a.member_index=H.pin(ir);const meta={id:a.artifact_id,name:a.name,size_in_bytes:a.archive.bytes,digest:"sha256:"+a.archive.sha256,expired:false,workflow_run:{id:53292281181,head_sha:V.contract.actual.head,head_branch:V.contract.branch}};
+  const custody={schema:"p196.width-one.new-artifact-custody.v1",status:"CLOSED",artifact_id:a.artifact_id,run_id:53292281181,job_id:165039221279,head_sha:V.contract.actual.head,archive:a.archive,member_index:a.member_index,original_requests:1,signed_materializations:1,retries:0,all_members_crc_checked:true,all_members_regular_or_directories:true,trailing_bytes:0,duplicate_members:0,symlinks:0,encrypted_members:0};
+  const bodies={[role+"_metadata"]:enc(meta),[role+"_custody"]:enc(custody),[role+"_members"]:ir};
+  const s={artifacts:{[role]:a},roles:Object.fromEntries(Object.entries(bodies).map(([k,b])=>[k,H.pin(b)])),run_id:53292281181,job_id:165039221279,head_sha:V.contract.actual.head};
+  let touched=0;const members={};for(const p of Object.keys(files))Object.defineProperty(members,p,{enumerable:true,get(){touched++;throw Error("OBSERVER_MEMBER_ACCESS");}});
+  return{run:()=>V.archiveIndex(s,role,bodies,members),touched:()=>touched};}
+ function check(name,role,sizes,total,expected){const m=model(role,sizes,total);let failure=null;try{m.run();}catch(e){failure=e.message;}if(!failure||failure.includes("OBSERVER_MEMBER_ACCESS")!==expected||m.touched()!==(expected?1:0))throw Error(name+": "+failure);rows.push({name,status:"PASS",member_accesses:m.touched(),refusal:failure});}
+ check("evidence_declared_aggregate_refused_before_member_access","evidence",{"p196-width-one-evidence/a":1},1090519041,false);
+ check("evidence_sum_refused_even_when_declared_total_small","evidence",{"p196-width-one-evidence/a":1073741824,"p196-width-one-evidence/b":1},1,false);
+ check("census_over16MiB_refused_before_member_access","evidence",{"p196-width-one-runtime/diagnostic-census.json":16777217},16777217,false);
+ check("evidence_one_file_over1GiB_refused_before_member_access","evidence",{"p196-width-one-evidence/a":1073741825},1073741825,false);
+ check("evidence_exact_combined_bound_reaches_byte_check","evidence",{"p196-width-one-evidence/a":1073741824,"p196-width-one-runtime/diagnostic-census.json":16777216},1090519040,true);
+ check("objects_over64GiB_refused_before_member_access","objects",{"payload/a":1},68719476737,false);
+ check("objects_2GiB_member_bound_retained","objects",{"payload/a":2147483648},2147483648,true);
+ check("objects_over2GiB_refused_before_member_access","objects",{"payload/a":2147483649},2147483649,false);
+ return{schema:"p196.width-one.evidence-preflight-correction-tests.v1",status:"PASS_QUALIFIED_PRIVATE_FUNCTION_PROJECTIONS",cases:rows.length,rows,actual_archives:null,actual_native_acceptance:null,original_endpoint_requests:0};
+};
