@@ -386,7 +386,7 @@ theorem two_same_j_fiftyfive_sources
       have hh := congrArg (fun Z : List Nat => Z.headD 0) hmap
       have hab : a=b := by
         simpa only [hcase,List.cons_append,List.headD_cons] using hh
-      exact ⟨B,by simpa only [hab]⟩
+      exact ⟨B,by simp only [hab]⟩
   have hB : bounded B := by
     intro x hx
     apply h55 x
