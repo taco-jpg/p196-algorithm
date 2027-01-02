@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Measure all whitespace-only headroom without emitting or editing a candidate map."""
+import ast
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+
+D = Path(__file__).resolve().parent
+W = D.parents[1]
+E = W / "runtime-native-artifacts/inspection5/extracted/execution/inspection"
+CONTROL = W / "current-inspection/render-root/files/.github/public-p196-format-inspection"
+CAP = 100663296
+checks = 0
+
+
+def need(value, label):
+    global checks
+    checks += 1
+    if not value:
+        raise ValueError(label)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def compact_tokens(raw):
+    result = bytearray()
+    quoted = escaped = False
+    for byte in raw:
+        if quoted:
+            result.append(byte)
+            if escaped:
+                escaped = False
+            elif byte == 92:
+                escaped = True
+            elif byte == 34:
+                quoted = False
+        elif byte == 34:
+            result.append(byte)
+            quoted = True
+        elif byte not in b" \t\r\n":
+            result.append(byte)
+    need(not quoted and not escaped, "Complete unchanged JSON strings")
+    return bytes(result)
+
+
+def regex_tokens(raw):
+    return re.sub(rb'("(?:[^"\\]|\\.)*")|[ \t\r\n]+', lambda m: m[1] if m[1] is not None else b"", raw)
+
+
+def module(path, name, expected):
+    raw = path.read_bytes()
+    need(pin(raw)["git_blob"] == expected, "Exact existing whole source")
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m, raw
+
+
+def main():
+    B, braw = module(CONTROL / "maintenance_preservation_map.py", "whitespace_original_reader",
+                     "057a7f2af7706d6976e18b1e8ed83caa102fb576")
+    L, lraw = module(CONTROL / "maintenance_preservation_edits.py", "whitespace_original_writer",
+                     "8e70af9ab584a690c4db7f83d793d59d25fde22c")
+    C, craw = module(W / "postproposal-relocation5/current/public_manifest_rebind_core.py", "whitespace_original_core",
+                     "3ebb10d54a4dd1d2b2095de2ce69b14e5cc801e1")
+    raw = (E / "before-map.json").read_bytes()
+    iraw = (E / "row-format-inspection.json").read_bytes()
+    ins = (E / "inputs/historical-origins/insertion.bytes").read_bytes()
+    inspection = json.loads(iraw)
+    need(pin(raw) == inspection["source_map"] and pin(ins) == inspection["scope"]["historical_origins"]["inserted"],
+         "Actual original map and selected historical insertion")
+    need(inspection["selection_status"] == "UNSELECTED" and inspection["status"] == "MEASURED_UPSTREAM_DERIVATION_ONLY"
+         and inspection["maximum_manifest_bytes"] == CAP and inspection["map_written"] is False,
+         "Actual unchanged inspection scope")
+    need(inspection["skipped_rows"] == {"semantic_replacement": 853, "already_compact": 0,
+                                        "unrecognized_legacy_preimage": 0, "no_saving": 0},
+         "Every original row is selected or semantically replaced")
+    need(inspection["unformatted_result_bytes"] == 114557377 and inspection["eligible_total_saving"] == 7894966
+         and inspection["eligible_count"] == 26396, "Exact previously reviewed measured quantities")
+    scopes = []
+    for n in ast.parse(craw).body:
+        if isinstance(n, ast.FunctionDef) and n.name in ("render_compact_row", "inspect_row_formatting", "splice_records"):
+            scopes.append(n.name)
+    need(scopes == ["render_compact_row", "inspect_row_formatting", "splice_records"], "Exact selected serialization functions")
+    need(b'result = b"    {\\n      " + bytes(compact) + b"\\n    }"' in craw
+         and b'projected += 2 + len(body)' in craw
+         and b'projected += len(insertion_splice["after"])' in craw,
+         "Literal sixteen-byte row frame and two-byte append separator")
+    tests = [b'{"a":"space here"}', b'{ "a" : "quote\\\" here" }',
+             b'{"a":"backslash\\\\ here","n":1}', b'{ "a" : [true, false, null, 1e2] }',
+             '{ "a": "北京" }'.encode(), b'{"a":"\\u0041 \\n"}',
+             b'{"a":{"b":[{"c":"\\\\\\\" "}]}}', b' {"x":-0.0,"y":" a ","z":[]}\n']
+    for case in tests:
+        compact = compact_tokens(case)
+        need(compact == regex_tokens(case) and json.loads(case) == json.loads(compact),
+             "Independent lexical preservation including escaped strings")
+    compact = compact_tokens(raw)
+    need(compact == regex_tokens(raw), "Two complete original-map lexical measurements agree")
+    original_whitespace = len(raw) - len(compact)
+    del compact
+    historical_compact = compact_tokens(ins)
+    need(historical_compact == regex_tokens(ins), "Two complete insertion lexical measurements agree")
+    historical_whitespace = len(ins) - len(historical_compact)
+    del historical_compact
+    counts, row_whitespace = {}, 0
+    for event in B.events(raw):
+        if event[0] != "row":
+            continue
+        _, collection, _, row, start, stop = event
+        counts[collection] = counts.get(collection, 0) + 1
+        prior = raw[start:stop]
+        row_whitespace += len(prior) - len(compact_tokens(prior))
+        rendered = C.render_compact_row(row, L)
+        need(len(rendered) - len(compact_tokens(rendered)) == 16,
+             "Every observed row uses the literal sixteen-whitespace frame")
+    need(counts == inspection["original_row_counts"] and sum(counts.values()) == 27249,
+         "All original row counts exact")
+    outside = original_whitespace - row_whitespace
+    appended = sum(inspection["appended_rows"].values())
+    rows = sum(counts.values()) + appended
+    need(appended == 128291 and rows == 155540, "Complete final row and append counts")
+    # Each old row is either compacted by the all-eligible proposal or emitted
+    # through the same compact writer as one of the 853 semantic replacements.
+    # Every append is emitted by that writer. Its quoted-string bytes are copied
+    # exactly, and its only non-string whitespace is the literal 16-byte frame.
+    # An append adds comma+newline, so it contributes one additional whitespace
+    # byte. Existing bytes outside the original row slices remain literal.
+    projected = inspection["unformatted_result_bytes"] - inspection["eligible_total_saving"]
+    row_frames = 16 * rows
+    removable = outside + row_frames + appended + historical_whitespace
+    minimum = projected - removable
+    need(projected == 106662411 and removable == 4341740 and minimum == 102320671,
+         "Complete whitespace-only projection arithmetic")
+    need(minimum > CAP and minimum - CAP == 1657375, "Strict whitespace-only impossibility under unchanged96MiB")
+    result = {"schema": "p196.catalog.lossless-whitespace.complete-measurement.v1",
+              "status": "WHITESPACE_ONLY_CANNOT_FIT_CURRENT_COMPLETE_MAP",
+              "inputs": {"original_map": pin(raw), "actual_inspection": pin(iraw), "historical_insertion": pin(ins),
+                         "core": pin(craw), "reader": pin(braw), "writer": pin(lraw)},
+              "original_rows": counts, "semantic_replacements": 853, "eligible_old_rows": 26396,
+              "appended_rows": inspection["appended_rows"], "final_rows": rows,
+              "unformatted_bytes": 114557377, "existing_proposal_saving": 7894966, "existing_projection_bytes": projected,
+              "whitespace_components": {"unchanged_original_nonrow_bytes": outside, "all_final_row_frames": row_frames,
+                                        "new_append_newlines": appended, "complete_historical_insertion": historical_whitespace},
+              "all_removable_whitespace": removable, "non_whitespace_token_bytes": minimum,
+              "unchanged_manifest_cap": CAP, "remaining_excess_after_deleting_every_whitespace_byte": minimum - CAP,
+              "conditions": checks, "lexical_fixture_cases": len(tests),
+              "scope": "Exact lower bound for deleting JSON whitespace outside strings from the same complete derived token stream. This is not a claim about alternative equivalent JSON string/number spellings, encoded containers, or changed schemas.",
+              "compatibility": "The existing streaming reader itself requires row and top-level framing. Even the stronger hypothetical removal of all that framing cannot meet the unchanged cap.",
+              "source_artifacts_literal": True, "candidate_map_emitted": False, "generator_executed": False,
+              "Root_format_grant": None, "full39_acceptance": None, "native_acceptance": None,
+              "original_endpoint_requests": 0, "ref_writes": 0}
+    data = (json.dumps(result, indent=2, ensure_ascii=False) + "\n").encode()
+    (D / "RESULT.json").write_bytes(data)
+    print(json.dumps({"status": result["status"], "result": pin(data), "conditions": checks, "minimum_bytes": minimum}))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Second, standalone whole-tree and source-link replay for the finite family plan."""
+import hashlib, json, pathlib, posixpath, re
+R = pathlib.Path('/workspace/scratch/91be28dd2ee2')
+D = R/'latest-catchup-c561/native/actual-review'
+P = D/'repunit-family'
+counts = {}
+def ck(v, area):
+    if not v: raise ValueError(area)
+    counts[area] = counts.get(area, 0)+1
+def read(p): return json.loads(p.read_bytes())
+def pin(b):
+    return {'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+def tree(rows):
+    ds={'':{}}
+    for path, leaf in rows.items():
+        ck(not path.startswith('/') and all(x not in ('','.','..') for x in path.split('/')), 'safe_typed_paths')
+        ck(leaf['type']=='blob' and leaf['mode'] in ('100644','100755','120000') and type(leaf['bytes']) is int and leaf['bytes']>=0 and re.fullmatch('[0-9a-f]{40}',leaf['git_blob']), 'whole_typed_rows')
+        parent,_,name=path.rpartition('/')
+        ds.setdefault(parent,{})[name]=(leaf['mode'],'blob',leaf['git_blob'],leaf['bytes'])
+        while parent:
+            parent=parent.rpartition('/')[0];ds.setdefault(parent,{})
+    ids={};providers={}
+    for path in sorted(ds,key=lambda p:(-p.count('/'),-len(p),p)):
+        es=ds[path];names=sorted(es,key=lambda n:n.encode()+(b'/' if es[n][1]=='tree' else b'\0'))
+        body=b''.join(es[n][0].lstrip('0').encode()+b' '+n.encode()+b'\0'+bytes.fromhex(es[n][2]) for n in names)
+        sha=hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest();ids[path]=sha
+        entries=[]
+        for n in names:
+            mode,kind,s,size=es[n];e={'path':n,'mode':mode,'type':kind,'sha':s}
+            if kind=='blob':e['size']=size
+            entries.append(e)
+        providers[path]={'sha':sha,'tree':entries,'truncated':False}
+        if path:
+            par,_,name=path.rpartition('/')
+            ck(name not in ds[par], 'no_directory_leaf_collisions')
+            ds[par][name]=('040000','tree',sha,None)
+    return ids,providers
+
+plan=read(P/'PLAN.json');inp=read(P/'INPUT.json');before=read(D/'CURRENT108_INVENTORY.json')
+ck(pin((D/'CURRENT108_INVENTORY.json').read_bytes())==inp['complete_current_inventory'], 'exact_inputs')
+ck(pin((D/'CURRENT108_COMPARISON.json').read_bytes())==inp['complete_comparison'], 'exact_inputs')
+ck(pin((D/'VERSIONS.json').read_bytes())==inp['versions'], 'exact_inputs')
+ck(pin((D/'COMMITS.json').read_bytes())==inp['commits'], 'exact_inputs')
+ck(pin((P/'INPUT.json').read_bytes())==plan['inputs'], 'exact_inputs')
+ck(len(before)==146993 and len(plan['operations'])==232, 'finite_counts')
+oldids,oldproviders=tree(before)
+ck(oldids['']==plan['base']['tree']=='e2d09b702b2b5f2796fb3c09534d653ca1a59332', 'complete_before_root')
+typed_domain={tuple(v[k] for k in ('mode','type','git_blob','bytes')) for v in before.values()}
+source={r['content_index']:r for r in inp['selection']};comparison={r['index']:r for r in read(D/'CURRENT108_COMPARISON.json')['rows']}
+ck(len(source)==230, 'finite_counts')
+after=dict(before);payload=[];support=[]
+for o in plan['operations']:
+    ck(o['kind']=='A' and o['before'] is None and o['path'] not in after, 'exact_addition_preimages')
+    after[o['path']]=o['after']
+    if o['payload_source']=='EXISTING_ORIGINAL_GIT_BLOB':
+        r=source[o['content_index']];c=comparison[o['content_index']]
+        ck(o['after']==r['leaf']==c['leaf'] and not c['current_paths'], 'complete_source_tuple_and_absence')
+        ck(tuple(o['after'][k] for k in ('mode','type','git_blob','bytes')) not in typed_domain, 'complete_source_tuple_and_absence')
+        ck(o['path']==r['destination'] and o['original_path']==r['original_paths'][0], 'exact_subject_route')
+        raw=(R/'verified-blobs'/(o['after']['git_blob']+'.txt')).read_bytes()
+        ck(pin(raw)==o['whole_identity']==r['whole_identity'], 'whole_original_body_identity')
+        payload.append(o)
+    else:
+        ck(o['payload_source']=='NEW_MAINTAINED_SUPPORT', 'exact_support_role')
+        raw=(R/o['body_path']).read_bytes();ck(pin(raw)==o['whole_identity'], 'whole_support_identity')
+        ck(o['after']['git_blob']==o['whole_identity']['git_blob'] and o['after']['bytes']==len(raw), 'whole_support_identity')
+        support.append(o)
+ck(len(payload)==229 and len(support)==3 and len(after)==147225, 'finite_counts')
+aliases=[r for r in source.values() if r['disposition']=='EXISTING_EXACT_TYPED_ALIAS']
+ck(len(aliases)==1, 'finite_counts')
+for r in aliases:
+    ck(before[r['destination']]==r['leaf'] and r['current_aliases']==[r['destination']], 'literal_current_alias')
+newids,newproviders=tree(after)
+ck(newids['']==plan['target']['tree'], 'complete_after_root')
+for sub in ('lean','.github','tools'):
+    ck(newids[sub]==oldids[sub], 'protected_subtrees_literal')
+for p,leaf in before.items():ck(after[p]==leaf, 'every_prior_leaf_literal')
+paths=set()
+for r in plan['affected_directories']:
+    ck(r['path'] not in paths, 'distinct_affected_directories');paths.add(r['path'])
+    ck(r['before']==oldproviders.get(r['path']), 'whole_before_provider_correspondence')
+    ck(r['computed_after']==newproviders.get(r['path']) and r['actual_after'] is None, 'whole_after_provider_correspondence')
+changed={p for p in set(oldids)|set(newids) if oldids.get(p)!=newids.get(p)}
+ck(paths==changed and len(paths)==87, 'complete_affected_directory_domain')
+ck(plan['inverse']==[{'kind':'D','path':o['path'],'before':o['after'],'after':None} for o in reversed(plan['operations'])], 'exact_inverse_domain')
+for o in plan['inverse']:
+    ck(after.pop(o['path'])==o['before'], 'inverse_exact_preimage')
+ck(after==before, 'complete_inverse_typed_map')
+guide=next(o for o in support if o['path'].endswith('/README.md'))
+text=(R/guide['body_path']).read_text();valid=set(before)|{o['path'] for o in plan['operations']}
+for link in re.findall(r'\]\(([^)]+)\)',text):
+    ck(posixpath.normpath(posixpath.join(posixpath.dirname(guide['path']),link)) in valid, 'every_live_guide_link')
+provenance=read(P/'PROVENANCE.json');refs=read(P/'REFERENCES.json');routes=read(P/'ROUTES.json')['rows']
+ck(provenance['routes']==routes==inp['selection'], 'source_metadata_correspondence')
+allversions={v['index']:v for v in read(D/'VERSIONS.json')['versions']}
+ck(provenance['versions']==[allversions[i] for r in routes for i in r['versions']], 'all_original_version_rows')
+commits={c['sha']:c for c in read(D/'COMMITS.json')['records']}
+for c in provenance['commits']:ck(commits[c['sha']]==c, 'whole_original_author_commit_records')
+for r in refs['rows']:
+    ck(r['source_content_index'] in source and r['source_destination']==source[r['source_content_index']]['destination'], 'reference_source_scope')
+    if r['kind']=='lean-import':ck(r['source_original_path'].endswith('.lean'), 'lean_only_import_reader')
+    for cand in r.get('typed_candidates',[]):
+        if cand['canonical_destination']:
+            rr=next(x for x in routes if x['destination']==cand['canonical_destination'])
+            ck(rr['leaf']==cand['leaf'], 'exact_reference_destination_tuple')
+ck(len(refs['rows'])==219 and sum(r['disposition']=='EXACT_ORIGINAL_PATH_TYPED_BINDING' for r in refs['rows'])==216, 'finite_reference_domain')
+ck(sum(r['disposition']=='TOOLCHAIN_OR_UNRESOLVED_IMPORT_LITERAL' for r in refs['rows'])==3, 'unresolved_imports_remain_explicit')
+ck('7e75249224fc' in text and 'withdraw' in text and 'borrow' in text, 'withdrawal_visible_in_live_guide')
+ck(plan['original_Actions_requests']==plan['source_programs_executed']==plan['ref_writes']==0 and plan['native_acceptance'] is None and plan['owner_profile_change'] is None, 'scope_limits')
+out={'schema':'p196.latest663.repunit-family-second-replay.v1','status':'PASS','conditions':sum(counts.values()),'by_area':counts,'plan':pin((P/'PLAN.json').read_bytes()),'input':pin((P/'INPUT.json').read_bytes()),'source':pin(pathlib.Path(__file__).read_bytes()),'base':plan['base'],'target':plan['target'],'qualifications':['Second standalone native encoding and typed/source replay authored in the intake lane; this is not an external independent review.','Complete original and support bytes are checked; no mathematical source program or Lean compile was executed.','Actual target commit and new-provider GET readbacks remain Root-owned and pending.']}
+raw=(json.dumps(out,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode();(P/'SECOND_REPLAY.json').write_bytes(raw)
+print(json.dumps({'result':pin(raw),'conditions':out['conditions'],'target':out['target']},indent=2))

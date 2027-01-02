@@ -1,0 +1,63 @@
+from pathlib import Path, PurePosixPath
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+import termios
+import urllib.parse
+import urllib.request
+import zipfile
+
+EXPECTED={18455646730:{'role':'inspection5','bytes':99400740,'sha256':'20cdce47e1b566d213200421554100c97c856a65eba6dd96e88bd736688898be'}}
+BASE=Path('runtime-native-artifacts');BASE.mkdir(exist_ok=True)
+if sys.stdin.isatty():
+    settings=termios.tcgetattr(sys.stdin.fileno());settings[3]&=~termios.ECHO;termios.tcsetattr(sys.stdin.fileno(),termios.TCSANOW,settings)
+print(json.dumps({'ready':True,'expected_artifacts':list(EXPECTED)}),flush=True)
+line=sys.stdin.readline(16385)
+assert len(line)<=16384
+selected=json.loads(line)
+assert isinstance(selected,list) and {r['artifact_id'] for r in selected}==set(EXPECTED) and len(selected)==1
+def pin(data):return {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()}
+for row in selected:
+    aid=row['artifact_id'];expected=EXPECTED[aid];url=row['download_url'];parsed=urllib.parse.urlsplit(url)
+    assert parsed.scheme=='https' and parsed.hostname==row['expected_hostname'] and re.fullmatch(r'sdmntpr[a-z0-9]+\.oaiusercontent\.com',parsed.hostname)
+    out=BASE/expected['role'];out.mkdir(exist_ok=True)
+    partial=out/'artifact.zip.partial';archive=out/'artifact.zip'
+    assert not archive.exists() and not partial.exists()
+    digest=hashlib.sha256();count=0
+    try:
+        with urllib.request.urlopen(url,timeout=45) as response,partial.open('xb') as f:
+            while True:
+                block=response.read(1024*1024)
+                if not block:break
+                count+=len(block);assert count<=expected['bytes'];digest.update(block);f.write(block)
+        assert count==expected['bytes'] and digest.hexdigest()==expected['sha256']
+        partial.rename(archive)
+        target=out/'extracted';target.mkdir()
+        members=[]
+        with zipfile.ZipFile(archive) as z:
+            entries=z.infolist();assert len(entries)<=4096 and len({e.filename for e in entries})==len(entries)
+            assert sum(e.file_size for e in entries)<=2147483648
+            for e in entries:
+                name=PurePosixPath(e.filename)
+                assert name.parts and not name.is_absolute() and all(x not in ('.','..') for x in name.parts) and '\\' not in e.filename and '\0' not in e.filename and ':' not in e.filename
+                mode=(e.external_attr>>16)&0xffff
+                assert stat.S_IFMT(mode) in (0,stat.S_IFREG,stat.S_IFDIR)
+                assert e.file_size<=100663296 and not e.flag_bits&1
+                destination=target.joinpath(*name.parts)
+                if e.is_dir():destination.mkdir(parents=True,exist_ok=True);continue
+                destination.parent.mkdir(parents=True,exist_ok=True)
+                body=z.read(e)
+                assert len(body)==e.file_size
+                destination.write_bytes(body)
+                members.append({'path':e.filename,'identity':pin(body),'zip_crc32':e.CRC})
+        receipt={'schema':'p196.current-origin-runtime.local-artifact-custody.v1','status':'PASS_COMPLETE_ARCHIVE_AND_MEMBER_IDENTITIES','artifact_id':aid,'role':expected['role'],'archive':{'bytes':count,'sha256':digest.hexdigest()},'members':members,'member_count':len(members),'whole_uncompressed_bytes':sum(x['identity']['bytes'] for x in members),'original_GitHub_archive_requests':1,'signed_materialization_requests':1,'automatic_retries':0,'source_mutations':False,'mathematical_acceptance':None}
+        raw=json.dumps(receipt,indent=2)+'\n';(out/'CUSTODY.json').write_text(raw)
+        print(json.dumps({'artifact_id':aid,'status':receipt['status'],'members':len(members),'uncompressed_bytes':receipt['whole_uncompressed_bytes'],'receipt':pin(raw.encode())}),flush=True)
+    except Exception as exc:
+        failure={'artifact_id':aid,'error_type':type(exc).__name__,'http_status':getattr(exc,'code',None),'received_bytes':count,'received_sha256':digest.hexdigest(),'automatic_retries':0,'accepted':False}
+        (out/'FAILURE.json').write_text(json.dumps(failure,indent=2)+'\n')
+        print(json.dumps(failure),flush=True);raise SystemExit(1)
+print(json.dumps({'complete':True}),flush=True)

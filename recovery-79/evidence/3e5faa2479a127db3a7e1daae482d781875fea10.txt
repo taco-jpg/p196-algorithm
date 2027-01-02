@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Finite routing/evidence correspondence; does not execute historical source or assert its truth."""
+import argparse
+import collections
+import copy
+import hashlib
+import json
+import re
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent.parent
+OUT = BASE / 'subject663-review'
+PREFIXES = sorted(['research/checkpoints/2fda-native-symbolic/',
+                   'research/checkpoints/semantic-review/',
+                   'research/checkpoints/ffba-left-tail-verified52/'])
+FAMILIES = sorted(['research/orbit196/first-hit/terminal-carry/',
+                   'research/automata/closed-safe-dfa/arithmetic-guard/motif-certificates/',
+                   'research/boundaries/uniform-caps/left-tail/mod-eleven-counts/',
+                   'research/boundaries/uniform-caps/left-tail/fixed-depth-two-base/',
+                   'research/automata/closed-safe-dfa/vertical-stack-causality/'])
+
+
+def enc(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + '\n').encode()
+
+
+def pin(raw):
+    return {'bytes': len(raw), 'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(),
+            'sha256': hashlib.sha256(raw).hexdigest()}
+
+
+def parse(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            if key in value:
+                raise ValueError('DUPLICATE_JSON_KEY')
+            value[key] = item
+        return value
+    return json.loads(raw, object_pairs_hook=pairs)
+
+
+class Checks:
+    def __init__(self):
+        self.count = collections.Counter()
+
+    def need(self, condition, label):
+        self.count[label] += 1
+        if not condition:
+            raise ValueError(label)
+
+
+def safe_path(value, directory=False):
+    if not isinstance(value, str) or not value or '\\' in value or value.startswith('/'):
+        return False
+    if any(ord(c) < 32 or ord(c) == 127 for c in value):
+        return False
+    if directory != value.endswith('/'):
+        return False
+    return all(c and c not in ('.', '..') for c in value.rstrip('/').split('/'))
+
+
+def identity(value):
+    return (isinstance(value, dict) and set(value) == {'git_blob', 'bytes', 'sha256'}
+            and type(value['bytes']) is int and value['bytes'] >= 0
+            and isinstance(value['git_blob'], str) and re.fullmatch('[0-9a-f]{40}', value['git_blob']) is not None
+            and isinstance(value['sha256'], str) and re.fullmatch('[0-9a-f]{64}', value['sha256']) is not None)
+
+
+def resolve(rules, path):
+    if not safe_path(path):
+        raise ValueError('UNSAFE_SOURCE_PATH')
+    exact = [r for r in rules if r['match_kind'] == 'exact' and r['original'] == path]
+    matched = exact or [r for r in rules if r['match_kind'] == 'prefix' and path.startswith(r['original'])]
+    if not matched:
+        raise ValueError('MISSING_ROUTE_RULE')
+    longest = max(len(r['original']) for r in matched)
+    chosen = [r for r in matched if len(r['original']) == longest]
+    if len(chosen) != 1:
+        raise ValueError('AMBIGUOUS_ROUTE_RULE')
+    r = chosen[0]
+    return r, r['proposed'] + (path[len(r['original']):] if r['match_kind'] == 'prefix' else '')
+
+
+def check_core(selector, table, routes, c):
+    c.need(table['exclusive_prefixes'] == PREFIXES, 'EXCLUSIVE_PREFIX_DOMAIN')
+    c.need(sorted(g['original_prefix'] for g in selector['groups']) == PREFIXES, 'SELECTOR_GROUP_DOMAIN')
+    c.need(table['current_native_acceptance'] is None and table['current_owner_admission'] is None
+           and table['physical_operations'] is None, 'NO_AUTHORITY_OR_MUTATION_GRANT')
+    c.need(routes['selector'] == table['selector'] and routes['table'] == pin(enc(table)), 'OUTPUT_INPUT_PIN_JOIN')
+    keys = set()
+    rule_ids = set()
+    for r in table['rules']:
+        c.need(r['id'] not in rule_ids, 'UNIQUE_RULE_ID')
+        rule_ids.add(r['id'])
+        c.need(r['match_kind'] in ('prefix', 'exact'), 'EXACT_RULE_KIND')
+        key = (r['match_kind'], r['original'])
+        c.need(key not in keys, 'UNIQUE_MATCH_KEY')
+        keys.add(key)
+        c.need(safe_path(r['original'], r['match_kind'] == 'prefix')
+               and any(r['original'].startswith(p) for p in PREFIXES), 'BOUNDED_SOURCE_RULE')
+        c.need(safe_path(r['proposed'], r['match_kind'] == 'prefix')
+               and r['mathematical_family'] in FAMILIES
+               and r['proposed'].startswith(r['mathematical_family']), 'BOUNDED_CANONICAL_SUBJECT')
+        c.need(r['source_bytes'] == 'LITERAL_ORIGINAL_ONLY' and r['current_native_acceptance'] is None
+               and r['automatic_owner_admission'] is None, 'RULE_NO_NATIVE_OR_OWNER_GRANT')
+        c.need(isinstance(r['reason'], str) and bool(r['reason'])
+               and isinstance(r['historical_qualification'], str) and bool(r['historical_qualification']), 'EXPLICIT_REASON_AND_QUALIFICATION')
+        c.need(bool(r['supporting_sources']), 'SOURCE_SUPPORTED_RULE')
+        for e in r['supporting_sources']:
+            sha = e['identity']['git_blob']
+            c.need(sha in table['evidence'] and e['identity'] == table['evidence'][sha]['identity'], 'RULE_WHOLE_EVIDENCE_IDENTITY')
+            c.need(e['paths'] == table['evidence'][sha]['original_paths'], 'RULE_EVIDENCE_PATHS')
+    selected = [r for g in selector['groups'] for r in g['rows']]
+    c.need(len(routes['rows']) == len(selected), 'EXACT_COMPLETE_ROW_COUNT')
+    c.need(collections.Counter((r['path'], r['content']) for r in selected)
+           == collections.Counter((r['original_path'], r['content']) for r in routes['rows']), 'EXACT_PATH_CONTENT_MULTISET')
+    usage = collections.Counter()
+    families = collections.Counter()
+    content_families = collections.defaultdict(set)
+    for row in routes['rows']:
+        c.need(type(row['content']) is int and str(row['content']) in selector['contents'], 'SELECTED_TYPED_CONTENT')
+        source = selector['contents'][str(row['content'])]
+        c.need(row['source'] == source['leaf'], 'LITERAL_MODE_TYPE_BLOB_BYTES')
+        c.need(row['selector_content_pointer'] == '/contents/' + str(row['content']), 'LITERAL_VERSION_ALIAS_POINTER')
+        c.need(isinstance(source['versions'], list) and bool(source['versions'])
+               and all(type(v) is int for v in source['versions'])
+               and isinstance(source['current_exact_aliases'], list), 'RETAINED_VERSION_ALIAS_LISTS')
+        c.need(row['physical_operation'] is None, 'NO_PHYSICAL_OPERATION')
+        r, dst = resolve(table['rules'], row['original_path'])
+        c.need(row['rule_id'] == r['id'] and row['proposed_logical_path'] == dst, 'EXACT_PREFIX_APPLICATION')
+        c.need(safe_path(dst) and dst.startswith(r['mathematical_family']), 'SAFE_LOGICAL_DESTINATION')
+        inverse = r['original'] + dst[len(r['proposed']):] if r['match_kind'] == 'prefix' else r['original']
+        c.need(inverse == row['original_path'], 'WHOLE_PATH_INVERSE')
+        usage[r['id']] += 1
+        families[r['mathematical_family']] += 1
+        content_families[row['content']].add(r['mathematical_family'])
+    for r in table['rules']:
+        c.need(r['covered_rows'] == usage[r['id']], 'RULE_ROW_ACCOUNTING')
+    c.need(table['counts']['path_version_rows'] == len(selected), 'PATH_VERSION_COUNT')
+    c.need(table['counts']['typed_contents'] == len(content_families), 'TYPED_CONTENT_COUNT')
+    c.need(table['counts']['families'] == dict(families), 'FAMILY_ACCOUNTING')
+    c.need(all(len(v) == 1 for v in content_families.values()) and not table['cross_subject_content_conflicts'], 'NO_CROSS_SUBJECT_CONTENT_CONFLICT')
+    return {'path_version_rows': len(selected), 'typed_contents': len(content_families),
+            'families': dict(families), 'prefix_rules': sum(r['match_kind'] == 'prefix' for r in table['rules']),
+            'exact_rules': sum(r['match_kind'] == 'exact' for r in table['rules'])}
+
+
+def pointer(value, path):
+    if path == '':
+        return value
+    for token in path.lstrip('/').split('/'):
+        token = token.replace('~1', '/').replace('~0', '~')
+        value = value[int(token)] if isinstance(value, list) else value[token]
+    return value
+
+
+def projection_check(raw, fields, c):
+    text = raw.decode('utf-8')
+    data = parse(raw) if text.lstrip().startswith(('{', '[')) else None
+    for f in fields:
+        if 'pointer' in f:
+            value = pointer(data, f['pointer'])
+            if 'embedded_identity' in f:
+                c.need(pin(value.encode()) == f['embedded_identity'], 'EMBEDDED_WHOLE_IDENTITY')
+                value = parse(value.encode())
+            if 'selected_keys' in f:
+                value = {k: v for k, v in value.items() if k in f['selected_keys']}
+            c.need(value == f['value'], 'LITERAL_JSON_PROJECTION')
+        elif 'text_range_utf8_characters' in f:
+            start, end = f['text_range_utf8_characters']
+            c.need(type(start) is int and type(end) is int and 0 <= start <= end <= len(text), 'TEXT_RANGE_BOUNDS')
+            c.need(text[start:end] == f['value'], 'LITERAL_SOURCE_OPENING')
+        elif 'lexical_public_declaration_names' in f:
+            c.need(re.findall(r'(?m)^(?:theorem|def|structure)\s+(\S+)', text) == f['lexical_public_declaration_names'], 'LEXICAL_DECLARATION_DISPLAY')
+        else:
+            raise ValueError('UNKNOWN_PROJECTION')
+
+
+def refusal_models():
+    prefix = PREFIXES[0]
+    family = FAMILIES[-1]
+    eid = {'git_blob': '1' * 40, 'bytes': 1, 'sha256': '2' * 64}
+    s = {'groups': [{'original_prefix': p, 'rows': ([{'path': prefix + 'x/a.json', 'content': 1}] if p == prefix else [])} for p in PREFIXES],
+         'contents': {'1': {'leaf': {'mode': '100644', 'type': 'blob', 'git_blob': '3' * 40, 'bytes': 7}, 'versions': [1, 2], 'current_exact_aliases': ['research/exact-existing.json']}}}
+    rule = {'id': 'r001', 'match_kind': 'prefix', 'original': prefix + 'x/', 'proposed': family + 'history/',
+            'mathematical_family': family, 'source_bytes': 'LITERAL_ORIGINAL_ONLY', 'current_native_acceptance': None,
+            'automatic_owner_admission': None, 'reason': 'Qualified finite fixture', 'historical_qualification': 'Unentered original version remains unentered.',
+            'supporting_sources': [{'identity': eid, 'paths': [prefix + 'x/a.json']}], 'covered_rows': 1}
+    t = {'exclusive_prefixes': PREFIXES, 'selector': {'fixture': True}, 'rules': [rule],
+         'current_native_acceptance': None, 'current_owner_admission': None, 'physical_operations': None,
+         'evidence': {eid['git_blob']: {'identity': eid, 'original_paths': [prefix + 'x/a.json']}},
+         'counts': {'path_version_rows': 1, 'typed_contents': 1, 'families': {family: 1}}, 'cross_subject_content_conflicts': []}
+    r = {'selector': t['selector'], 'table': pin(enc(t)), 'rows': [{'original_path': prefix + 'x/a.json', 'content': 1,
+         'selector_content_pointer': '/contents/1', 'source': s['contents']['1']['leaf'], 'rule_id': 'r001',
+         'proposed_logical_path': family + 'history/a.json', 'physical_operation': None}]}
+    check_core(s, t, r, Checks())
+    models = [
+        ('duplicate-rule', lambda S, T, R: T['rules'].append(copy.deepcopy(T['rules'][0]))),
+        ('missing-rule', lambda S, T, R: T.update(rules=[])),
+        ('unsafe-rule-path', lambda S, T, R: T['rules'][0].update(original=prefix + '../x/')),
+        ('foreign-source-scope', lambda S, T, R: T['rules'][0].update(original='research/unselected/')),
+        ('active-Lean-destination', lambda S, T, R: T['rules'][0].update(proposed='lean/P196/Promoted/')),
+        ('rule-native-promotion', lambda S, T, R: T['rules'][0].update(current_native_acceptance=True)),
+        ('table-owner-promotion', lambda S, T, R: T.update(current_owner_admission=True)),
+        ('missing-evidence', lambda S, T, R: T['rules'][0].update(supporting_sources=[])),
+        ('missing-version-row', lambda S, T, R: R.update(rows=[])),
+        ('duplicate-version-row', lambda S, T, R: R['rows'].append(copy.deepcopy(R['rows'][0]))),
+        ('wrong-typed-source', lambda S, T, R: R['rows'][0].update(source={'mode': '100755', 'type': 'blob', 'git_blob': '3' * 40, 'bytes': 7})),
+        ('wrong-version-pointer', lambda S, T, R: R['rows'][0].update(selector_content_pointer='/contents/2')),
+        ('selected-physical-addition', lambda S, T, R: R['rows'][0].update(physical_operation='A')),
+        ('wrong-rule-selection', lambda S, T, R: R['rows'][0].update(rule_id='r002')),
+        ('destination-path-traversal', lambda S, T, R: R['rows'][0].update(proposed_logical_path=family + '../outside.json')),
+        ('wrong-family-accounting', lambda S, T, R: T['counts'].update(families={family: 2})),
+        ('empty-source-versions', lambda S, T, R: S['contents']['1'].update(versions=[])),
+        ('wrong-source-pin', lambda S, T, R: R.update(selector={'unselected': True})),
+    ]
+    results = []
+    for name, mutate in models:
+        S, T, R = copy.deepcopy((s, t, r))
+        mutate(S, T, R)
+        R['table'] = pin(enc(T))
+        try:
+            check_core(S, T, R, Checks())
+        except (ValueError, KeyError, TypeError) as e:
+            results.append({'name': name, 'status': 'REFUSED', 'boundary': str(e)})
+        else:
+            raise AssertionError('Refusal model accepted: ' + name)
+    for name, action in [
+        ('duplicate-json-key', lambda: parse(b'{"same":1,"same":2}')),
+        ('ambiguous-longest-prefix', lambda: resolve([rule, dict(rule, id='r002')], prefix + 'x/a.json')),
+        ('unsafe-original-path', lambda: resolve([rule], prefix + 'x/../a.json'))]:
+        try:
+            action()
+        except ValueError as e:
+            results.append({'name': name, 'status': 'REFUSED', 'boundary': str(e)})
+        else:
+            raise AssertionError('Refusal model accepted: ' + name)
+    return results
+
+
+def main(input_path, output_path):
+    c = Checks()
+    spec = parse(input_path.read_bytes())
+    roles = {}
+    for role, desc in spec['roles'].items():
+        raw = (BASE / desc['local_path']).read_bytes()
+        c.need(pin(raw) == desc['identity'], 'WHOLE_INPUT_IDENTITY')
+        roles[role] = raw
+    s, t, r = (parse(roles[k]) for k in ('selector', 'table', 'routes'))
+    c.need(pin(roles['selector']) == t['selector'] and pin(roles['prior_subject_table']) == t['prior_subject_table'], 'EXACT_SELECTED_PREFIX_AND_PRIOR')
+    counts = check_core(s, t, r, c)
+    c.need(counts['path_version_rows'] == 3751 and counts['typed_contents'] == 3228
+           and counts['prefix_rules'] == 124 and counts['exact_rules'] == 212, 'SEALED_FINITE_DOMAIN')
+    projection = parse(roles['semantic_evidence'])
+    c.need(projection['table'] == pin(roles['table']), 'PROJECTION_TABLE_PIN')
+    c.need(len(projection['witnesses']) == len(t['evidence']) == 153, 'EXACT_WITNESS_DOMAIN')
+    selected_paths = collections.defaultdict(list)
+    for group in s['groups']:
+        for row in group['rows']:
+            selected_paths[row['path']].append(s['contents'][str(row['content'])]['leaf'])
+    witness_data = {}
+    for witness in projection['witnesses']:
+        sha = witness['identity']['git_blob']
+        raw = (BASE / 'verified-blobs' / (sha + '.txt')).read_bytes()
+        c.need(identity(witness['identity']) and pin(raw) == witness['identity'] == t['evidence'][sha]['identity'], 'WHOLE_WITNESS_IDENTITY')
+        c.need(witness['paths'] == t['evidence'][sha]['original_paths'], 'EXACT_WITNESS_PATHS')
+        for path in witness['paths']:
+            c.need(any(leaf['git_blob'] == sha and leaf['bytes'] == len(raw) and leaf['type'] == 'blob'
+                       for leaf in selected_paths[path]), 'WITNESS_SELECTED_PATH_TUPLE')
+        c.need(sha not in witness_data, 'UNIQUE_WHOLE_WITNESS')
+        projection_check(raw, witness['fields'], c)
+        witness_data[sha] = raw
+    c.need(sum(len(b) for b in witness_data.values()) == 4189919, 'EXACT_WITNESS_BYTE_COUNT')
+    requests = parse(roles['evidence_requests'])['records']
+    extra = parse(roles['extra_witnesses'])['rows']
+    read_journal = parse(roles['read_journal'])['records']
+    c.need(len(requests) == len(read_journal) == 146 and len(extra) == 7, 'FINITE_ACQUISITION_ACCOUNTING')
+    c.need({x['identity']['git_blob'] for x in read_journal} == set(requests), 'CLOSED_ORDINARY_READ_DOMAIN')
+    for j in read_journal:
+        c.need(j['status'] == 'WHOLE_READ_AND_LOCAL_IDENTITY_VERIFIED' and j['original_Actions_requests'] == 0
+               and j['identity'] == pin(witness_data[j['identity']['git_blob']]), 'CLOSED_READ_IDENTITY')
+    for e in extra:
+        c.need(e['leaf']['git_blob'] in witness_data
+               and len(witness_data[e['leaf']['git_blob']]) == e['leaf']['bytes'], 'EXTRA_SOURCE_WITNESS')
+    c.need(sum(not x['local_preexists'] for x in extra) == 1, 'ONE_EXTRA_ORDINARY_READ_SIX_LOCAL_REUSES')
+    extra_receipt = parse(roles['extra_read_receipt'])
+    c.need(extra_receipt['identity'] == pin(witness_data['09508d9cef59830f9196bf6f8c7c64751864ef4d'])
+           and extra_receipt['original_Actions_requests'] == 0
+           and extra_receipt['status'] == 'WHOLE_READ_AND_LOCAL_IDENTITY_VERIFIED', 'EXTRA_WHOLE_READ_RECEIPT')
+    ffba = parse(roles['ffba_target_projection'])
+    for item in ffba['targets']:
+        d = parse(witness_data[item['evidence']])
+        candidates = d.get('targets', d.get('source_results', []))
+        if not candidates and isinstance(d.get('source_selection'), dict):
+            candidates = d['source_selection'].get('sources', [])
+        wanted = {key: value for key, value in item.items() if key not in ('evidence', 'path')}
+        c.need(any({key: value for key, value in target.items() if key in wanted} == wanted for target in candidates), 'LITERAL_FFBA_SOURCE_STATUS_PROJECTION')
+    correction = parse(roles['ffba_projection_correction'])
+    before_raw = correction['complete_before_utf8'].encode()
+    after_raw = correction['complete_after_utf8'].encode()
+    c.need(pin(before_raw) == correction['before'] and pin(after_raw) == correction['after']
+           and after_raw == roles['ffba_target_projection'], 'COMPLETE_OBSERVER_PROJECTION_PAIR')
+    draft, corrected = parse(before_raw), parse(after_raw)
+    for op in correction['operations']:
+        tokens = op['pointer'].split('/')
+        index = int(tokens[2])
+        c.need(tokens == ['', 'targets', str(index), 'status'] and draft['targets'][index]['status'] is None
+               and 'status' not in corrected['targets'][index], 'DRAFT_NULL_TO_ORIGINAL_ABSENCE')
+        original = parse(witness_data[op['original_evidence']['git_blob']])
+        c.need('status' not in pointer(original, op['original_json_pointer']), 'ORIGINAL_STATUS_ABSENCE')
+        del draft['targets'][index]['status']
+    draft['scope'] = corrected['scope']
+    c.need(draft == corrected and correction['old_table'] == pin(roles['table'])
+           and correction['old_routes'] == pin(roles['routes']), 'PROJECTION_ONLY_CORRECTION_NO_ROUTE_CHANGE')
+    from build_reference_obligations import build
+    reference = build()
+    c.need(enc(reference) == roles['reference_obligations'], 'EXACT_CURRENT_NAVIGATION_REPLAY')
+    models = refusal_models()
+    result = {'schema': 'p196.latest663.three-subject-review-result.v1',
+              'status': 'PASS_FINITE_PLACEMENT_AND_EVIDENCE_CORRESPONDENCE',
+              'input': pin(input_path.read_bytes()), 'table': pin(roles['table']), 'routes': pin(roles['routes']),
+              'conditions': sum(c.count.values()), 'condition_groups': dict(c.count),
+              'navigation_conditions': reference['conditions'], 'qualified_python_refusal_models': models,
+              'counts': counts, 'whole_witnesses': 153, 'whole_witness_bytes': 4189919,
+              'literal_projection_items': sum(len(x['fields']) for x in projection['witnesses']),
+              'historical_target_projection_rows': len(ffba['targets']),
+              'ordinary_immutable_blob_reads': 147, 'existing_whole_local_source_reuses': 6,
+              'original_Actions_requests': 0, 'source_execution': 0, 'remote_ref_writes': 0,
+              'qualification': 'Checks authenticate finite routing, versions/pointers, literal selected evidence and current six-file navigation. Mathematical assertions and recorded historical native outcomes are preserved as source claims, not re-executed or newly admitted.',
+              'current_native_acceptance': None, 'automatic_owner_admission': None, 'physical_operations': None}
+    output_path.write_bytes(enc(result))
+    print(json.dumps({'result': pin(enc(result)), 'conditions': result['conditions'],
+                      'navigation_conditions': reference['conditions'], 'refusal_models': len(models), 'counts': counts}, indent=2))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--input', type=Path, default=OUT / 'INPUT.json')
+    parser.add_argument('--output', type=Path, default=OUT / 'RESULT.json')
+    args = parser.parse_args()
+    main(args.input, args.output)

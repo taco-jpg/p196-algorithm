@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Lossless local-only partitioned recovery of one closed inspection ZIP/custody pair."""
+from pathlib import Path, PurePosixPath
+import argparse
+import base64
+import hashlib
+import json
+import os
+import stat
+import tarfile
+import tempfile
+import zstandard
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+PART_BYTES=900000
+SPECS=[
+    {
+        "role": "inspection5",
+        "artifact_id": 18455646730,
+        "zip_bytes": 99400740,
+        "zip_sha256": "20cdce47e1b566d213200421554100c97c856a65eba6dd96e88bd736688898be",
+        "custody_blob": "2c3c2f5661119ee21ce91a6357b1e3991d6a0837",
+        "custody_bytes": 734187,
+        "outcome": "COMPLETE_INSPECTION5_ARTIFACT_DATA_ONLY_RUNTIME_REVIEW_SEPARATE"
+    }
+]
+
+def need(ok,label):
+    if not ok:raise ValueError(label)
+
+def encoded(x):
+    return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+"\n").encode()
+
+def strict(raw):
+    def pairs(rows):
+        out={}
+        for k,v in rows:
+            need(k not in out,"Duplicate JSON key");out[k]=v
+        return out
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
+
+def pin(path):
+    path=Path(path);before=path.lstat()
+    need(stat.S_ISREG(before.st_mode) and not path.is_symlink(),"Ordinary immutable file")
+    h=hashlib.sha256();g=hashlib.sha1(b"blob "+str(before.st_size).encode()+b"\0");n=0
+    with path.open("rb") as stream:
+        for block in iter(lambda:stream.read(1048576),b""):h.update(block);g.update(block);n+=len(block)
+    after=path.lstat()
+    need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==
+         (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns) and n==before.st_size,"Whole input unchanged while reading")
+    return {"bytes":n,"git_blob":g.hexdigest(),"sha256":h.hexdigest()}
+
+def write_once(path,body):
+    if path.exists():need(path.read_bytes()==body,"Existing deterministic output differs")
+    else:
+        with path.open("xb") as f:f.write(body);f.flush();os.fsync(f.fileno())
+
+def source_members():
+    rows=[]
+    for spec in SPECS:
+        base=ROOT/"runtime-native-artifacts"/spec["role"]
+        cp=pin(base/"CUSTODY.json")
+        need(cp["git_blob"]==spec["custody_blob"] and cp["bytes"]==spec["custody_bytes"],"Exact Root-held custody bytes")
+        c=strict((base/"CUSTODY.json").read_bytes())
+        need(c["artifact_id"]==spec["artifact_id"] and c["role"]==spec["role"]
+             and c["status"]=="PASS_COMPLETE_ARCHIVE_AND_MEMBER_IDENTITIES"
+             and c["original_GitHub_archive_requests"]==c["signed_materialization_requests"]==1
+             and c["automatic_retries"]==0,"Closed once-acquired original custody")
+        zp=pin(base/"artifact.zip")
+        need(zp["bytes"]==spec["zip_bytes"] and zp["sha256"]==spec["zip_sha256"]
+             and c["archive"]=={k:zp[k] for k in ("bytes","sha256")},"Exact retained original ZIP")
+        for filename,identity in (("artifact.zip",zp),("CUSTODY.json",cp)):
+            rows.append({"path":spec["role"]+"/"+filename,"source_local":str((base/filename).relative_to(ROOT)),
+                         "identity":identity,"archive_mode":"100644","artifact_id":spec["artifact_id"],"outcome":spec["outcome"]})
+    return sorted(rows,key=lambda r:r["path"])
+
+def prepare():
+    need(not (HERE/"PLAN.json").exists(),"Prepared plan already exists; use verify or seal")
+    members=source_members()
+    tar=HERE/"closed-originals.tar"
+    need(not tar.exists(),"Do not overwrite a pending archive")
+    with tarfile.open(tar,"w",format=tarfile.USTAR_FORMAT) as archive:
+        for row in members:
+            p=ROOT/row["source_local"];info=tarfile.TarInfo(row["path"])
+            info.size=row["identity"]["bytes"];info.mode=0o644;info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=""
+            with p.open("rb") as stream:archive.addfile(info,stream)
+            need(pin(p)==row["identity"],"Exact original retained after archival")
+    compressed=HERE/"closed-originals.tar.zst"
+    c=zstandard.ZstdCompressor(level=9,threads=0,write_checksum=True)
+    with tar.open("rb") as source,compressed.open("xb") as target:
+        with c.stream_writer(target,closefd=False) as output:
+            for block in iter(lambda:source.read(1048576),b""):output.write(block)
+    carrier=HERE/"closed-originals.tar.zst.base64"
+    with compressed.open("rb") as source,carrier.open("xb") as target:
+        for block in iter(lambda:source.read(3*524288),b""):target.write(base64.b64encode(block))
+    parts=[]
+    with carrier.open("rb") as source:
+        sequence=0;offset=0
+        while True:
+            block=source.read(PART_BYTES)
+            if not block:break
+            path=HERE/("part-%03d.txt"%sequence);write_once(path,block)
+            parts.append({"sequence":sequence,"byte_offset":offset,"identity":pin(path),"local_path":str(path)})
+            sequence+=1;offset+=len(block)
+    plan={"schema":"p196.closed-inspection5.lossless-partition.v1","purpose":"Exact ZIP bytes plus their exact custody records; no duplicate extracted members",
+          "status":"PREPARED_LOCAL_ONLY","encoding":"raw-base64-of-zstd-tar","whole":pin(carrier),"whole_hosted":False,
+          "tar":pin(tar),"compressed":pin(compressed),"compression":{"level":9,"threads":0,"checksum":True,"module_version":zstandard.__version__},
+          "member_count":2,"member_bytes":sum(r["identity"]["bytes"] for r in members),"members":members,
+          "parts":parts,"part_size":PART_BYTES,"part_count":len(parts),"original_artifact_requests":0,"original_LOG_requests":0,
+          "ref_writes":0,"data_recovery_only":True,"native_acceptance":None,"inspection_acceptance":None,
+          "closed_source_artifacts":[{"artifact_id":s["artifact_id"],"role":s["role"],"outcome":s["outcome"]} for s in SPECS]}
+    write_once(HERE/"PLAN.json",encoded(plan))
+    print(json.dumps({"plan":pin(HERE/"PLAN.json"),"parts":len(parts),"whole":plan["whole"],"members":2,"member_bytes":plan["member_bytes"]}))
+
+def verify():
+    p=strict((HERE/"PLAN.json").read_bytes())
+    need(p["schema"]=="p196.closed-inspection5.lossless-partition.v1" and p["encoding"]=="raw-base64-of-zstd-tar"
+         and p["whole_hosted"] is False and p["members"]==source_members(),"Exact two source tuples and parts-only carrier")
+    need(p["part_count"]==len(p["parts"]) and p["part_size"]==PART_BYTES,"Exact bounded partition")
+    with tempfile.TemporaryDirectory(prefix="roundtrip-",dir=HERE) as temporary:
+        d=Path(temporary);rebuilt=d/"carrier";zst=d/"archive.zst";tar=d/"archive.tar"
+        offset=0
+        with rebuilt.open("xb") as whole,zst.open("xb") as decoded:
+            for sequence,row in enumerate(p["parts"]):
+                need(row["sequence"]==sequence and row["byte_offset"]==offset
+                     and row["identity"]["bytes"]==min(PART_BYTES,p["whole"]["bytes"]-offset),"Complete sequence/offset/size")
+                part=Path(row["local_path"]);need(part==HERE/("part-%03d.txt"%sequence),"Exact owned part path")
+                need(pin(part)==row["identity"],"Whole part identity")
+                b=part.read_bytes();whole.write(b);decoded.write(base64.b64decode(b,validate=True));offset+=len(b)
+        need(pin(rebuilt)==p["whole"] and pin(zst)==p["compressed"] and offset==p["whole"]["bytes"],"Complete lossless carrier concatenation and base64 decode")
+        total=0
+        with zst.open("rb") as source,tar.open("xb") as target:
+            with zstandard.ZstdDecompressor().stream_reader(source) as stream:
+                for block in iter(lambda:stream.read(1048576),b""):
+                    total+=len(block);need(total<=p["tar"]["bytes"],"Strict decompressed tar bound");target.write(block)
+        need(pin(tar)==p["tar"],"Complete zstd roundtrip")
+        byname={r["path"]:r for r in p["members"]};seen=[];measured=[]
+        with tarfile.open(tar,"r|") as archive:
+            for item in archive:
+                need(item.name in byname and item.name not in seen and item.isfile() and not item.issym() and not item.islnk(),"Exactly two ordinary recovery members")
+                path=PurePosixPath(item.name);need(not path.is_absolute() and all(x not in (".","..","") for x in path.parts),"Safe member path")
+                row=byname[item.name]
+                need(item.size==row["identity"]["bytes"] and item.mode==0o644 and item.uid==item.gid==item.mtime==0,"Exact archival metadata")
+                data=archive.extractfile(item);h=hashlib.sha256();g=hashlib.sha1(b"blob "+str(item.size).encode()+b"\0");n=0
+                with (ROOT/row["source_local"]).open("rb") as original:
+                    for block in iter(lambda:data.read(1048576),b""):
+                        need(block==original.read(len(block)),"Byte-for-byte reconstructed original ZIP/custody")
+                        h.update(block);g.update(block);n+=len(block)
+                    need(original.read(1)==b"","Complete source EOF")
+                observed={"bytes":n,"git_blob":g.hexdigest(),"sha256":h.hexdigest()}
+                need(observed==row["identity"],"Whole restored member identity");seen.append(item.name);measured.append({"path":item.name,"identity":observed})
+        need(seen==[r["path"] for r in p["members"]] and len(seen)==2,"Exact complete two-member order")
+    report={"schema":"p196.closed-inspection5.roundtrip.v1","status":"PASS_COMPLETE_PARTS_TO_ORIGINAL_BYTES",
+            "plan":pin(HERE/"PLAN.json"),"parts":p["part_count"],"carrier":p["whole"],"compressed":p["compressed"],"tar":p["tar"],
+            "members":measured,"member_count":2,"member_bytes":p["member_bytes"],"original_artifact_requests":0,"original_LOG_requests":0,
+            "new_extracted_ZIP_members":0,"ref_writes":0,"acceptance_scope":"Lossless data recovery only; Root and Union own the separate actual inspection review."}
+    write_once(HERE/"ROUNDTRIP.json",encoded(report))
+    print(json.dumps({"roundtrip":pin(HERE/"ROUNDTRIP.json"),"parts":p["part_count"],"status":report["status"]}))
+
+def seal():
+    p=strict((HERE/"PLAN.json").read_bytes());v=strict((HERE/"ROUNDTRIP.json").read_bytes());j=strict((HERE/"PUBLICATION.json").read_bytes())
+    need(v["status"]=="PASS_COMPLETE_PARTS_TO_ORIGINAL_BYTES" and v["plan"]==pin(HERE/"PLAN.json"),"Exact complete roundtrip precedes delivery")
+    rows=[]
+    for row in p["parts"]:
+        r=j["records"].get(row["identity"]["git_blob"])
+        need(r and r["status"]=="WHOLE_HOSTED_READ_BACK" and r["identity"]==r["readback_identity"]==row["identity"]
+             and r["acknowledged_sha"]==row["identity"]["git_blob"],"Every exact part acknowledged and whole-read back")
+        rows.append({k:row[k] for k in ("sequence","byte_offset","identity")}|{"delivery":"WHOLE_HOSTED_READ_BACK"})
+    need(len(j["records"])==len(rows),"Only this exact delivery domain")
+    index={"schema":"p196.closed-inspection5.parts-delivery.v1","status":"COMPLETE_PARTS_ONLY_DELIVERY",
+           "encoding":p["encoding"],"whole":p["whole"],"whole_hosted":False,"compressed":p["compressed"],"tar":p["tar"],
+           "members":p["members"],"member_count":2,"member_bytes":p["member_bytes"],"parts":rows,"part_count":len(rows),
+           "plan":pin(HERE/"PLAN.json"),"roundtrip":pin(HERE/"ROUNDTRIP.json"),"journal":pin(HERE/"PUBLICATION.json"),
+           "helper":pin(Path(__file__)),"closed_source_artifacts":p["closed_source_artifacts"],"original_artifact_requests":0,
+           "original_LOG_requests":0,"ref_writes":0,"native_acceptance":None,"inspection_acceptance":None}
+    write_once(HERE/"INDEX.json",encoded(index))
+    handoff={"schema":"p196.closed-inspection5.recovery-handoff.v1","status":index["status"],"index":pin(HERE/"INDEX.json"),
+             "plan":index["plan"],"roundtrip":index["roundtrip"],"helper":index["helper"],"journal":index["journal"],
+             "parts":len(rows),"carrier":p["whole"],"whole_hosted":False,"members":2,"member_bytes":p["member_bytes"],
+             "original_artifact_ids":[s["artifact_id"] for s in SPECS],"local_directory":str(HERE),
+             "recovery":"Fetch only the indexed part blobs in order; join exact raw-base64 carrier, decode, zstd-decompress, and verify all two tar-member identities. Never GET the logical whole as a hosted blob.",
+             "qualification":"Original inspection ZIP and custody bytes are unchanged. Root and Union own actual inspection review; this package grants data recovery only. No original endpoint or ref request."}
+    write_once(HERE/"HANDOFF.json",encoded(handoff))
+    print(json.dumps({"INDEX":pin(HERE/"INDEX.json"),"HANDOFF":pin(HERE/"HANDOFF.json"),"parts":len(rows)}))
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser();parser.add_argument("action",choices=["prepare","verify","seal"])
+    {"prepare":prepare,"verify":verify,"seal":seal}[parser.parse_args().action]()

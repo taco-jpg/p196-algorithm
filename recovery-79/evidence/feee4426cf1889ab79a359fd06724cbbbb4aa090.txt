@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Exact complete current108 typed-content comparison for verified latest663."""
+import collections,hashlib,importlib.util,json,pathlib
+ROOT=pathlib.Path('/workspace/scratch/91be28dd2ee2');OUT=ROOT/'latest-catchup-c561/native/actual-review';checks=[]
+def ck(v,s):
+ if not v:raise ValueError(s)
+ checks.append(s)
+def pin(b):return {'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+def enc(x):return (json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
+def get(path,sha):
+ raw=path.read_bytes();ck(pin(raw)['git_blob']==sha,'Exact whole selected '+str(path.relative_to(ROOT)));return json.loads(raw)
+helper=ROOT/'latest-catchup-c561/native/collect.py';ck(pin(helper.read_bytes())['git_blob']=='e9fa66259a3dc493b1b65e069cee7fb2b1d3c00e','Literal previously reviewed native tree implementation');sp=importlib.util.spec_from_file_location('current108_tree',helper);C=importlib.util.module_from_spec(sp);sp.loader.exec_module(C)
+inv=get(ROOT/'canonical-inventory-review/run2/extracted/payload/current_inventory.json','ee8d39261407f2d558d5fe7b76e65b6ed5356230');t=C.NativeTree(inv);ck(t.ids['']=='bce0789485d22b7207784916ddfc6db099c1bd29','Complete source101 baseline root')
+p=get(ROOT/'latest-catchup-c561/new-lean/original-preservation/PLAN.json','8ee1f3701c59c8ea01649ba62d2e6f6532661b5d');steps=[]
+for s in p['derivation_steps']:
+ ck(t.ids['']==s['before_tree'] and len(t.rows)==s['before_files'],'Exact ordered current before '+s['label']);t.apply(s['operations']);ck(t.ids['']==s['after']['tree'] and len(t.rows)==s['after']['files'],'Whole exact actual after '+s['label']);t.apply(s['operations'],True);ck(t.ids['']==s['before_tree'],'Whole exact inverse '+s['label']);t.apply(s['operations']);steps.append({k:s[k] for k in ['label','before_tree','before_files','after']})
+a=get(ROOT/'physical108/ACTUAL.json','17d0dcafdfc44174c67f5565dd06dfd90f4f900f');ck(t.ids['']==a['base']['tree'] and len(t.rows)==a['base']['files'],'Actual108 exact parent');t.apply(p['operations']);ck(t.ids['']==a['target']['tree'] and len(t.rows)==a['target']['files'],'Actual108 complete typed root');t.apply(p['operations'],True);ck(t.ids['']==a['base']['tree'],'Actual108 whole inverse');t.apply(p['operations'])
+ck(t.ids['lean']=='34d4ced76e7938799f1e94a9c9e3768a7a507a96','Actual108 current active Lean literal')
+current=collections.defaultdict(list)
+for path,r in sorted(t.rows.items()):current[(r['mode'],r['type'],r['git_blob'],r['bytes'])].append(path)
+q=json.loads((OUT/'TYPED_CONTENTS.json').read_text())
+h=get(OUT/'REVIEW.json','bd53986a983a5e42e2af79f9c17ba5eb17d7df84');ck(pin((OUT/'TYPED_CONTENTS.json').read_bytes())==h['history']['outputs']['typed_contents'],'Exact independently reviewed typed content input')
+rows=[];groups=collections.defaultdict(list);roots=collections.Counter();missing=[];aliases=[]
+for x in q['contents']:
+ r=x['leaf'];key=(r['mode'],r['type'],r['git_blob'],r['bytes']);matches=current.get(key,[]);z={**x,'current_paths':matches,'disposition':'EXACT_EXISTING_TYPED_ALIAS' if matches else 'ABSENT_FROM_COMPLETE_CURRENT108'};rows.append(z)
+ (aliases if matches else missing).append(z)
+ for path in x['original_paths']:
+  roots[path.split('/')[0]]+=1
+  cs=path.split('/')
+  if path.startswith('research/checkpoints/') and len(cs)>3:g='/'.join(cs[:3])
+  elif cs[0] in ['reports','calculation','results','reproduction','verification'] and len(cs)>2:g='/'.join(cs[:3])
+  elif path.startswith('.github/workflows/'):g='.github/workflows'
+  else:g='/'.join(cs[:-1]) or '.'
+  groups[g].append(dict(content=x['index'],path=path,leaf=r,disposition=z['disposition']))
+ck(len(rows)==8218,'Complete original typed candidate domain')
+result=dict(schema='p196.latest663.complete-current108-typed-comparison.v1',status='PASS',source_actual108=pin((ROOT/'physical108/ACTUAL.json').read_bytes()),current=a['target'],current_complete_files=len(t.rows),original_review=pin((OUT/'REVIEW.json').read_bytes()),typed_contents=pin((OUT/'TYPED_CONTENTS.json').read_bytes()),counts=dict(original_contents=len(rows),missing_contents=len(missing),existing_alias_contents=len(aliases),alias_paths=sum(len(x['current_paths']) for x in aliases),missing_bytes=sum(x['leaf']['bytes'] for x in missing),original_path_roots=dict(roots),group_count=len(groups)),rows=rows,derivation=steps,conditions=len(checks),checks=checks,qualification='Current typed absence/alias only. No mathematical status, origin owner admission, active-source credit or proposed destination is inferred.')
+(OUT/'CURRENT108_COMPARISON.json').write_bytes(enc(result));(OUT/'CURRENT108_INVENTORY.json').write_bytes(enc(t.rows))
+group_list=[dict(original_group=g,rows=items,paths=len({x['path'] for x in items}),contents=len({x['content'] for x in items}),missing_contents=len({x['content'] for x in items if x['disposition']=='ABSENT_FROM_COMPLETE_CURRENT108'})) for g,items in sorted(groups.items())]
+(OUT/'SOURCE_GROUPS.json').write_bytes(enc(dict(schema='p196.latest663.original-source-groups-for-subject-reading.v1',comparison=pin(enc(result)),groups=group_list,qualification='Original group locator only; canonical family placement remains unselected.')))
+print(json.dumps({'comparison':pin(enc(result)),'counts':result['counts'],'conditions':len(checks)},indent=2))
+print('TOP GROUPS',[(g['original_group'],g['paths'],g['missing_contents']) for g in sorted(group_list,key=lambda x:-x['paths'])[:25]])

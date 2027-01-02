@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Read the complete closed inspection5 archive; never select a format or edit inputs."""
+import hashlib
+import json
+from pathlib import Path
+import stat
+import zipfile
+
+D = Path(__file__).resolve().parent
+W = D.parents[1]
+A = W / "runtime-native-artifacts/inspection5"
+E = A / "extracted"
+C = W / "postproposal-relocation5/current"
+CAP = 100663296
+TOTAL = 2147483648
+checks = 0
+
+
+def need(value, label):
+    global checks
+    checks += 1
+    if not value:
+        raise ValueError(label)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def unique(items):
+    result = {}
+    for k, v in items:
+        need(k not in result, "No duplicate JSON key")
+        result[k] = v
+    return result
+
+
+def parse(raw):
+    return json.loads(raw, object_pairs_hook=unique,
+                      parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+
+
+def read(path, expected=None, maximum=CAP):
+    path = Path(path)
+    st = path.lstat()
+    need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= maximum
+         and not any(p.is_symlink() for p in [path, *path.parents]), "Complete bounded ordinary input")
+    raw = path.read_bytes()
+    need(len(raw) == st.st_size, "Complete stable input size")
+    if expected is not None:
+        need(pin(raw) == expected, "Exact whole input identity")
+    return raw
+
+
+def save(name, value):
+    raw = (json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode()
+    (D / name).write_bytes(raw)
+    return pin(raw)
+
+
+def tokens(raw):
+    out = bytearray()
+    quoted = escaped = False
+    for byte in raw:
+        if quoted:
+            out.append(byte)
+            if escaped:
+                escaped = False
+            elif byte == 92:
+                escaped = True
+            elif byte == 34:
+                quoted = False
+        elif byte == 34:
+            quoted = True
+            out.append(byte)
+        elif byte not in b" \t\r\n":
+            out.append(byte)
+    need(not quoted and not escaped, "Complete original JSON string tokens")
+    return bytes(out)
+
+
+def phase(row, folder, wall=1800):
+    need(row["status"] == "PASS" and type(row["exit_code"]) is int and row["exit_code"] == 0
+         and row["failure"] is None and row["overflow"] is False and row["stream_complete"] is True
+         and row["cleanup"]["complete"] is True and row["cleanup"]["errors"] == []
+         and row["cleanup"]["survivors"] == [] and row["spawn_outcome"] == "PROCESS_RETURNED"
+         and row["native_process_started"] is True, "Actual complete successful process")
+    need(row["limits"] == {"cpu_seconds": 1200, "wall_seconds": wall, "address_space_bytes": 8589934592,
+                           "stack_bytes": 67108864, "affinity_count": 1, "stream_bytes_combined": 67108864},
+         "All literal process limits")
+    total = 0
+    need(set(row["streams"]) == {"stdout", "stderr"}, "Both complete original streams")
+    for name, item in row["streams"].items():
+        stream = folder / (row["label"] + "." + name)
+        need(item["path"].endswith("/" + stream.relative_to(E).as_posix()), "Original complete stream path")
+        total += len(read(stream, item["identity"], 67108864))
+    need(total == row["captured_bytes"] and total <= 67108864, "Combined original stream byte limit")
+
+
+def cases(name, expected, profile=False):
+    raw = read(E / name)
+    x = parse(raw)
+    need(x["status"] == "PASS" and type(x["testsRun"]) is int and x["testsRun"] == expected,
+         "Complete actual case count")
+    keys = ("expected_ids", "started_ids", "passed_ids") if profile else ("case_names", "started", "passed")
+    need(x[keys[0]] == x[keys[1]] == x[keys[2]] and len(x[keys[0]]) == len(set(x[keys[0]])) == expected,
+         "Exact ordered expected started passed cases")
+    for k in ("errors", "failures", "skipped", "expected_failures", "unexpected_successes") if profile else (
+            "errors", "failures", "skipped", "expectedFailures", "unexpectedSuccesses"):
+        need(x[k] == (0 if profile else []), "No tolerated missing case")
+        if profile:
+            need(x["details"][k] == [], "No hidden profile exception")
+    if profile:
+        need(x["inputs_before"] == x["inputs_after"] == x["staged_inputs_before"] == x["staged_inputs_after"]
+             and len(x["inputs_before"]) == x["complete_input_count"] == 18,
+             "Literal original and staged fixture files")
+        need(x["current_origin_selection"] is None and x["native_execution"] is None,
+             "Fixture result gives no owner or Lean grant")
+    return pin(raw)
+
+
+def main():
+    custody_raw = read(A / "CUSTODY.json")
+    need(pin(custody_raw)["git_blob"] == "2c3c2f5661119ee21ce91a6357b1e3991d6a0837", "Parent-supplied closed custody")
+    custody = parse(custody_raw)
+    need(custody["status"] == "PASS_COMPLETE_ARCHIVE_AND_MEMBER_IDENTITIES"
+         and custody["artifact_id"] == 18455646730 and custody["member_count"] == 2365
+         and custody["whole_uncompressed_bytes"] == 587922903
+         and custody["original_GitHub_archive_requests"] == custody["signed_materialization_requests"] == 1
+         and custody["automatic_retries"] == 0, "Retained once-only custody counters")
+    member_map = {r["path"]: r for r in custody["members"]}
+    need(len(member_map) == 2365 and set(member_map) == {p.relative_to(E).as_posix() for p in E.rglob("*") if p.is_file()},
+         "Every extracted member exactly once")
+    total = 0
+    for name, row in member_map.items():
+        need(name and not name.startswith("/") and "\\" not in name and all(p not in ("", ".", "..") for p in name.split("/")),
+             "Safe complete original member")
+        total += len(read(E / name, row["identity"]))
+    need(total == custody["whole_uncompressed_bytes"] < TOTAL, "Complete actual archive envelope")
+    zraw = read(A / "artifact.zip", maximum=TOTAL)
+    need(len(zraw) == custody["archive"]["bytes"] and hashlib.sha256(zraw).hexdigest() == custody["archive"]["sha256"],
+         "Whole already-acquired ZIP identity")
+    del zraw
+    with zipfile.ZipFile(A / "artifact.zip") as z:
+        info = {x.filename: x for x in z.infolist() if not x.is_dir()}
+        need(set(info) == set(member_map) and len(info) == len([x for x in z.infolist() if not x.is_dir()]),
+             "Complete ZIP member domain")
+        for name, row in member_map.items():
+            need(info[name].file_size == row["identity"]["bytes"] and info[name].CRC == row["zip_crc32"],
+                 "ZIP directory agrees with retained whole member")
+
+    role_paths = {"observation.json": "execution/inspection-observation.json", "controller.json": "execution/result.json",
+                  "inspection.json": "execution/inspection/row-format-inspection.json", "inspection-CLI.json": "execution/inspection/result.json",
+                  "selectors.json": "execution/selectors/selectors.json", "selector-result.json": "execution/selectors/selector-result.json",
+                  "proposal.json": "execution/proposal/row-format-proposal.json", "proposal-CLI.json": "execution/proposal/result.json"}
+    raws = {role: read(E / name) for role, name in role_paths.items()}
+    records = {role: parse(raw) for role, raw in raws.items()}
+    pins = {role: pin(raw) for role, raw in raws.items()}
+    pins["Root-custody.json"] = pin(custody_raw)
+    paths = {role: str((E / name).relative_to(W)) for role, name in role_paths.items()}
+    paths["Root-custody.json"] = str((A / "CUSTODY.json").relative_to(W))
+    observation, report = records["observation.json"], records["controller.json"]
+    source = {"commit": "419a37812e510982de971e1de158d37c63638e4e", "tree": "bce0789485d22b7207784916ddfc6db099c1bd29"}
+    cfg = parse(read(C / "configuration.json")) if (C / "configuration.json").exists() else parse(read(C / "inspection-configuration.json"))
+    cfgraw = read(C / ("configuration.json" if (C / "configuration.json").exists() else "inspection-configuration.json"))
+    planraw = read(C / "public_binding_plan.json")
+    plan = parse(planraw)
+    labels = ["selected-head", "selected-tree", "initial-clean", "before-tree-inventory"] + [r["stage"] for r in cfg["commands"]]
+    labels += ["after-private-index", "after-stage-working-copy", "after-write-tree", "after-exact-diff", "after-tree-inventory"]
+    need(len(cfg["commands"]) == 7 and len(labels) == 16, "Literal seven inspection commands")
+    need(report["configuration"] == pin(cfgraw) and report["status"] == "PASS_SELECTED_PUBLIC_COMMANDS"
+         and report["mode"] == "inspect" and report["target"] == source and report["checked_tree"] == source["tree"]
+         and report["failures"] == report["changed_paths"] == report["before_generated"] == report["after_generated"] == []
+         and report["before_inventory"] == report["after_inventory"], "Complete read-only source101 controller")
+    need([p["label"] for p in report["commands"]] == ["%03d-%s" % (i, n) for i, n in enumerate(labels, 1)], "All16 phases ordered")
+    for p in report["commands"]:
+        phase(p, E / "execution/phases")
+    controls_path = str(Path(report["commands"][0]["cwd"]).parent / "ci-controls/.github/public-p196-format-inspection")
+    external = "/home/runner/work/_temp/p196-current-row-format-inspection/execution"
+    for actual, selected in zip(report["commands"][4:11], cfg["commands"]):
+        expected = ["/usr/bin/python3.12" if selected["argv"][0] == "python3" else "/usr/bin/git", *selected["argv"][1:]]
+        expected = [v.replace("<public-controls>", controls_path).replace("<external-evidence>", external) for v in expected]
+        need(actual["argv"] == expected, "All seven actual argv exactly match selected commands")
+    need(report["native_acceptance"] is None and report["main_publication"] is False
+         and all(report[k] == 0 for k in ("private_operations", "remote_writes", "direct_native_commands")), "No unrelated controller authority")
+    before = read(E / "execution/phases/004-before-tree-inventory.stdout", report["before_inventory"])
+    after = read(E / "execution/phases/016-after-tree-inventory.stdout", report["after_inventory"])
+    need(before == after and before.count(b"\0") == 146904, "Complete146904 native leaf stream literal")
+    case_pins = {"capacity": cases("execution/capacity/cases.json", 8),
+                 "formatter": cases("execution/format-cases/cases.json", 158),
+                 "selector": cases("execution/selector-cases/cases.json", 12),
+                 "origin75": cases("execution/origin75-12.json", 12, True),
+                 "origin200": cases("origin200-execution/origin200-12.json", 12, True)}
+    for path, wall in [("execution/capacity/capacity-case-result.json", 300), ("execution/format-cases/row-format-case-result.json", 300)]:
+        result = parse(read(E / path)); phase(result["phase"], (E / path).parent / "phases", wall)
+        need(result["source_files_before"] == result["source_files_after"], "Literal actual case inputs")
+
+    supplement_paths = {"observation.json": "origin200-execution/origin200-observation.json",
+                        "report.json": "origin200-execution/origin200-12.json", "controller.json": "origin200-execution/result.json"}
+    extra = {role: parse(read(E / name)) for role, name in supplement_paths.items()}
+    x = extra["controller.json"]
+    need(x["status"] == "PASS_SELECTED_PUBLIC_COMMANDS" and len(x["commands"]) == 10
+         and x["target"] == source and x["checked_tree"] == source["tree"] and x["failures"] == x["changed_paths"] == []
+         and x["before_inventory"] == x["after_inventory"], "Separate complete ten-phase Exact200 execution")
+    for p in x["commands"]:
+        phase(p, E / "origin200-execution/phases")
+        for stream in ("stdout", "stderr"):
+            supplement_paths[p["label"] + "/" + stream] = "origin200-execution/phases/" + p["label"] + "." + stream
+    extra_pins = {role: pin(read(E / name)) for role, name in supplement_paths.items()}
+    need(len(extra_pins) == 23 and extra["observation.json"]["report"] == extra_pins["report.json"]
+         and extra["observation.json"]["controller"] == extra_pins["controller.json"]
+         and extra["observation.json"]["phase_streams"] == {k: v for k, v in extra_pins.items() if "/" in k}
+         and extra["observation.json"]["caller_Root"]["git_blob"] == "1f188af2c50c4ab2bd6cedd7e17d67f1741cc1d1"
+         and extra["observation.json"]["literal_inspection_cases"] == 190, "Exact200 same caller and all20 complete streams")
+
+    inspection, proposal = records["inspection.json"], records["proposal.json"]
+    need(observation["actual_cases"] == {"capacity": 8, "formatter": 158, "selector": 12, "origin75": 12}
+         and observation["configuration"] == pin(cfgraw) and observation["plan"] == pin(planraw)
+         and observation["controller"] == pins["controller.json"] and observation["inspection"] == pins["inspection.json"]
+         and observation["CLI_result"] == pins["inspection-CLI.json"] and observation["tracked_paths"] == 146904,
+         "Complete observation and operative controls")
+    need(proposal["selection_status"] == "UNSELECTED_EXACT_FORMAT_PROPOSAL" and proposal["Root_review"] is None
+         and proposal["rows"] == inspection["eligible_rows"] and proposal["row_count"] == inspection["eligible_count"]
+         and proposal["inspection_identity"] == pins["inspection.json"], "No actual format selection")
+    for role, subfolder in (("inspection-CLI.json", "inspection"), ("proposal-CLI.json", "proposal")):
+        cli = records[role]
+        need(cli["status"] == "PASS" and cli["target"] == source and cli["plan"] == pin(planraw)
+             and cli["entry_manifest"] == cli["before_manifest"] == cli["after_manifest"] == plan["context"]["map_before"]
+             and cli["map_written"] is False and cli["candidate_map_emitted"] is False
+             and cli["production_derivation_complete"] is False and cli["public_validator"] is None, "Complete source-only CLI boundary")
+        for row in cli["evidence_records"]:
+            read(E / "execution" / subfolder / row["file"], row["identity"])
+    pair_path = E / "execution/proposal/row-format-selected-pairs.json"
+    descriptor = parse(read(pair_path))
+    chunks, offset = [], 0
+    for part in descriptor["parts"]:
+        need(part["offset"] == offset and part["mode"] == "100644", "Ordered complete pair carrier")
+        raw = read(pair_path.parent / part["file"], part["identity"])
+        offset += len(raw); chunks.append(raw)
+    pair_raw = b"".join(chunks); del chunks
+    need(pin(pair_raw) == descriptor["whole"] and len(pair_raw) == 101248497 and len(descriptor["parts"]) == 25,
+         "Complete25-part pair reconstruction")
+    pairs = parse(pair_raw); del pair_raw
+    need(pairs["proposal"] == pins["proposal.json"] and pairs["source_map"] == plan["context"]["map_before"]
+         and len(pairs["pairs"]) == proposal["row_count"] == 26396, "All complete selected pair bodies")
+    source_raw = read(E / "execution/inspection/before-map.json", plan["context"]["map_before"])
+    saving, previous, pieces, inverse = 0, 0, [], []
+    for pair, row in zip(pairs["pairs"], proposal["rows"]):
+        old, new = pair["before"].encode(), pair["after"].encode()
+        offset = pair["offset"]
+        need(pair["collection"] == row["collection"] and pair["index"] == row["index"]
+             and offset == row["offset"] and offset >= previous and source_raw[offset:offset + len(old)] == old
+             and pin(old) == row["before"] and pin(new) == row["after"] and tokens(old) == tokens(new)
+             and parse(old) == parse(new),
+             "Exact legacy row pair and parsed-field equality")
+        pieces.extend((source_raw[previous:offset], new))
+        inverse.append((offset - saving, new, old))
+        previous = offset + len(old)
+        saving += len(old) - len(new)
+    pieces.append(source_raw[previous:])
+    formatted_old = b"".join(pieces)
+    previous, rebuilt = 0, []
+    for offset, new, old in inverse:
+        need(formatted_old[offset:offset + len(new)] == new, "Complete exact inverse preimage")
+        rebuilt.extend((formatted_old[previous:offset], old)); previous = offset + len(new)
+    rebuilt.append(formatted_old[previous:])
+    need(b"".join(rebuilt) == source_raw and len(source_raw) - len(formatted_old) == saving,
+         "Whole original map forward and inverse for all selected legacy rows")
+    need(saving == inspection["eligible_total_saving"] == proposal["saving"] == 7894966, "Every saved byte accounted")
+    projected = inspection["unformatted_result_bytes"] - saving
+    need(projected == observation["projected_result_bytes"] == proposal["projected_result_bytes"] == 106662411
+         and projected - CAP == 5999115 and observation["projected_within_cap"] is False, "Actual unchanged96MiB refusal")
+    need('need(projected>0&&projected<=100663296,"EXACT_SELECTED_PROJECTION_WITHIN_UNCHANGED96MIB")' in
+         (W / "postproposal-current51/transformer.template.js").read_text(), "Literal postproposal refusal retained")
+
+    execution = {"CI_commit": "e1459d5cd89d40d41c9db16831875e894fd6ece5", "CI_tree": "3f634d94447a655e9006451d8d03f636b707017c",
+                 "workflow": parse(read(W / "postproposal-relocation5/ROOT_FIELDS.json"))["external"]["workflow"],
+                 "run_id": "53270675191", "attempt": "1", "job_id": "164970331210", "conclusion": "success"}
+    field_packet = {"schema": "p196.inspection5.actual-postproposal-inputs.v1", "status": "COMPLETE_ACTUAL_INPUTS_FORMAT_SELECTION_BLOCKED_BY_UNCHANGED_CAP",
+                    "target": {**source, "files": 146904}, "execution": execution,
+                    "execution_metadata_provenance": "Exact Root-supplied run/job/CI metadata; no endpoint call in this review.",
+                    "actual_inputs": pins, "actual_paths": paths,
+                    "Root_custody_role": "The supplied complete Root artifact custody record; no new grant is manufactured.",
+                    "origin200_evidence": {"execution": execution, "inputs": extra_pins},
+                    "origin200_paths": {r: str((E / p).relative_to(W)) for r, p in supplement_paths.items()},
+                    "case_counts": observation["actual_cases"], "case_records": observation["case_records"],
+                    "proposal": pins["proposal.json"], "selected_pairs": observation["proposal_records"]["pairs"],
+                    "measured_origin_scope": observation["scope"]["historical_origins"],
+                    "selection_policy": "ALL_MEASURED_ELIGIBLE_UNCHANGED_LEGACY_ROWS_IN_PHYSICAL_ORDER",
+                    "source_plan": pin(planraw), "inspection_configuration": pin(cfgraw),
+                    "core": pin(read(C / "public_manifest_rebind_core.py")),
+                    "not_issued": {"Root_format_review": None, "full39_derivation_selected": None, "publisher_INPUT": None,
+                                   "native_acceptance": None, "ref_writes": 0},
+                    "remaining_Root_fields": "No positive format record for this over-cap proposal. Retain execution/custody and complete values; a separately reviewed lossless-format successor and genuine source/format selection are required.",
+                    "delivery": "Actual archive members are complete local files under closed artifact custody. Their Git pins are content identities, not newly claimed standalone Git deliveries."}
+    fields_pin = save("ACTUAL_INPUTS.json", field_packet)
+    save("ACTUAL_FILE_MAP.json", paths)
+    save("SUPPLEMENTAL_FILE_MAP.json", {"origin200": {r: str((E / p).relative_to(W)) for r, p in supplement_paths.items()}})
+    result = {"schema": "p196.inspection5.independent-runtime-boundary-review.v1",
+              "status": "PASS_COMPLETE_RUNTIME_CUSTODY_AND_190_PLUS12_WITH_EXACT_FORMAT_REFUSAL",
+              "conditions": checks, "custody": pin(custody_raw), "actual_inputs": fields_pin,
+              "archive_members": 2365, "complete_uncompressed_bytes": total, "case_reports": case_pins,
+              "outer_phases": 16, "separate_exact200_phases": 10, "pair_rows": 26396, "pair_carriers": 25,
+              "all_original_JSON_tokens_preserved": True, "whole_legacy_format_inverse": True,
+              "condition_qualification": "Mechanical full-member, JSON-key, stream, tuple and complete row-pair conditions; no new source or mathematical review.",
+              "unformatted_bytes": 114557377, "saved_bytes": saving, "projected_bytes": projected,
+              "unchanged_manifest_cap": CAP, "excess_bytes": projected - CAP,
+              "exact_refusal": "EXACT_SELECTED_PROJECTION_WITHIN_UNCHANGED96MIB",
+              "source101_only": True, "format_grant": None, "full39_acceptance": None, "native_acceptance": None,
+              "original_endpoint_requests_by_reviewer": 0, "source_or_ref_mutations": 0}
+    result_pin = save("RESULT.json", result)
+    print(json.dumps({"status": result["status"], "conditions": checks, "result": result_pin, "actual_inputs": fields_pin}))
+
+
+if __name__ == "__main__":
+    main()

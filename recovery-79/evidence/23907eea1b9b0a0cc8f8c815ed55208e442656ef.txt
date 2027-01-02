@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Copy bounded literal fields from authenticated historical witnesses."""
+import json,re,hashlib
+from pathlib import Path
+BASE=Path('/workspace/scratch/91be28dd2ee2');OUT=BASE/'subject663-review'
+def pin(b):return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def enc(o):return (json.dumps(o,ensure_ascii=False,indent=2,sort_keys=True)+'\n').encode()
+def parse(b):
+ def pairs(v):
+  d={}
+  for k,x in v:
+   if k in d:raise ValueError('duplicate JSON key')
+   d[k]=x
+  return d
+ return json.loads(b,object_pairs_hook=pairs)
+table=parse((OUT/'TABLE.json').read_bytes());result=[]
+keys={'status','source_status','own_status','scope','scopes','scope_boundary','mathematical_scope','mathematical_topics','topics','reading','math','goal','goal_status','mathematical_status','qualification','source_qualification','remaining','remaining_direct_gaps','pending','findings','actual196_resolved','universal_dfa_obstruction_resolved','all_time_obligation','all_time_bridge','current_math','counts','native_admitted','native_acceptance','source_entries','native_entries','source_compiler_invocations','native_invocations','note','diagnosis','exact_delta','candidate_interface','proof_claim','verification_scope','no_P196_resolution','P196','P196_status','p196','p196_status','statement','scope_and_credit','historical_scope_wording'}
+for sha,e in table['evidence'].items():
+ b=(BASE/'verified-blobs'/f'{sha}.txt').read_bytes();assert pin(b)==e['identity'];s=b.decode();x={'identity':e['identity'],'paths':e['original_paths'],'visible_scope':e['read_scope'],'fields':[]}
+ if s.lstrip().startswith(('{','[')):
+  o=parse(b)
+  if isinstance(o,dict):
+   for k,v in o.items():
+    if k in keys:x['fields'].append({'pointer':'/'+k,'value':v})
+   if isinstance(o.get('targets'),list):
+    for i,t in enumerate(o['targets']):
+     x['fields'].append({'pointer':f'/targets/{i}','selected_keys':['module','source','status','verification_status','verification_scope','proof_claim','blocked_by','invocations'],'value':{k:v for k,v in t.items() if k in ('module','source','status','verification_status','verification_scope','proof_claim','blocked_by','invocations')}})
+   if isinstance(o.get('source_selection'),dict):
+    for i,t in enumerate(o['source_selection'].get('sources',[])):
+     x['fields'].append({'pointer':f'/source_selection/sources/{i}','selected_keys':['module','source','imports','proof_claim','verification_scope','entry_kind'],'value':{k:v for k,v in t.items() if k in ('module','source','imports','proof_claim','verification_scope','entry_kind')}})
+   if isinstance(o.get('source_results'),list):
+    for i,t in enumerate(o['source_results']):x['fields'].append({'pointer':f'/source_results/{i}','selected_keys':['module','source','status','proof_claim'],'value':{k:v for k,v in t.items() if k in ('module','source','status','proof_claim')}})
+   # Source registry items: retain subject names and scope/status, not every opaque API capsule.
+   for k,v in o.items():
+    if re.fullmatch('[0-9a-f]{40}',k) and isinstance(v,dict):
+     x['fields'].append({'pointer':'/'+k,'selected_keys':[q for q in v if q in keys or q in ('module','source','audit')],'value':{q:w for q,w in v.items() if q in keys or q in ('module','source','audit')}})
+   if 'checkpoint_bundle' in e['original_paths'][0]:
+    for i,f in enumerate(o.get('files',[])):
+     if f.get('name')=='checkpoint.json':
+      raw=f['full_utf8'].encode();assert pin(raw)==f['identity'];z=parse(raw)
+      x['fields'].append({'pointer':f'/files/{i}/full_utf8','embedded_identity':f['identity'],'selected_keys':[k for k in z if k in keys],'value':{k:v for k,v in z.items() if k in keys}})
+  else:x['fields'].append({'pointer':'','value':o})
+ elif any(p.endswith('.lean') for p in e['original_paths']):
+  end=s.find('namespace ');end=min(end if end>=0 else 1800,2200)
+  x['fields'].append({'text_range_utf8_characters':[0,end],'value':s[:end]})
+  x['fields'].append({'lexical_public_declaration_names':re.findall(r'(?m)^(?:theorem|def|structure)\s+(\S+)',s),'qualification':'Lexical source display, not Lean parsing or elaboration.'})
+ else:x['fields'].append({'text_range_utf8_characters':[0,len(s)],'value':s})
+ result.append(x)
+out=dict(schema='p196.latest663.bounded-semantic-projection.v1',table=pin((OUT/'TABLE.json').read_bytes()),scope='Copied semantic/status fields and source openings only. Whole identities are independently checked, but opaque bodies and theorem proof validity are not reviewed.',witnesses=result)
+(OUT/'SEMANTIC_EVIDENCE.json').write_bytes(enc(out));print(json.dumps({'identity':pin(enc(out)),'witnesses':len(result),'literal_projection_items':sum(len(x['fields']) for x in result)},indent=2))

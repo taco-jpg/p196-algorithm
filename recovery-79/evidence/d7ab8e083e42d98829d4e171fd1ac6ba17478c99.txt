@@ -1,0 +1,411 @@
+#!/usr/bin/env python3
+"""Prepare one finite subject-family preservation batch; no source execution/API/ref."""
+import collections
+import hashlib
+import importlib.util
+import json
+import pathlib
+import posixpath
+import re
+
+ROOT = pathlib.Path('/workspace/scratch/91be28dd2ee2')
+D = ROOT / 'latest-catchup-c561/native/actual-review'
+OUT = D / 'repunit-family'
+OUT.mkdir(exist_ok=True)
+FAMILY = 'research/dynamics/repunit-quotients/'
+CHECKS = []
+
+def ck(value, label):
+    if not value:
+        raise ValueError(label)
+    CHECKS.append(label)
+
+def pin(raw):
+    if isinstance(raw, str):
+        raw = raw.encode()
+    return {'git_blob': hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),
+            'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+
+def enc(value):
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))+'\n').encode()
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+def write(name, value):
+    raw = value if isinstance(value, bytes) else enc(value)
+    dest = OUT/name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(raw)
+    return pin(raw)
+
+def typed(identity):
+    return {k: identity[k] for k in ('mode', 'type', 'git_blob', 'bytes')} if 'mode' in identity else {
+        'mode': '100644', 'type': 'blob', 'git_blob': identity['git_blob'], 'bytes': identity['bytes']}
+
+def key(row):
+    return tuple(row[k] for k in ('mode', 'type', 'git_blob', 'bytes'))
+
+def kebab(stem):
+    stem = re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1-\2', stem)
+    stem = re.sub(r'([a-z0-9])([A-Z])', r'\1-\2', stem)
+    stem = re.sub(r'[^a-z0-9]+', '-', stem.lower()).strip('-')
+    stem = re.sub(r'^original-', '', stem)
+    return {'readme': 'overview', 'work': 'work-notes'}.get(stem, stem) or 'record'
+
+comparison = read_json(D/'CURRENT108_COMPARISON.json')
+ck(pin((D/'CURRENT108_COMPARISON.json').read_bytes())['git_blob'] == '46b1129e7504ebe23b645e7514879847910f4852', 'Exact complete current108 comparison')
+current = read_json(D/'CURRENT108_INVENTORY.json')
+ck(len(current) == 146993, 'Complete actual108 file count')
+all_table = read_json(D/'OWN_SUBJECT_TABLE.json')
+ck(pin((D/'OWN_SUBJECT_TABLE.json').read_bytes())['git_blob'] == 'a544e025ad0d76c5cd3a78c4e7ab241bb05799ef', 'Exact qualified finite subject table')
+groups = [r for r in all_table['rows'] if r['proposed_prefix'].startswith(FAMILY)]
+ck(len(groups) == 23, 'Exactly23 selected mathematical subject groups')
+group_by_prefix = {r['original_prefix']: r for r in groups}
+all_prefixes = {r['original_prefix']: r['proposed_prefix'] for r in all_table['rows']}
+rows = [r for r in comparison['rows'] if any(p.startswith(q) for p in r['original_paths'] for q in group_by_prefix)]
+ck(len(rows) == 230, 'Exactly230 typed family contents')
+ck(sum(not r['current_paths'] for r in rows) == 229, 'Exactly229 absent contents and one existing alias')
+ck(len({key(r['leaf']) for r in rows}) == 230, 'Distinct full typed contents')
+versions_data = read_json(D/'VERSIONS.json')
+all_versions = {v['index']: v for v in versions_data['versions']}
+commits_data = read_json(D/'COMMITS.json')
+commits = {r['sha']: r for r in commits_data['records']}
+versions_by_path = collections.defaultdict(list)
+for v in all_versions.values():
+    versions_by_path[v['path']].append(v)
+
+helper = ROOT/'latest-catchup-c561/native/collect.py'
+ck(pin(helper.read_bytes())['git_blob'] == 'e9fa66259a3dc493b1b65e069cee7fb2b1d3c00e', 'Literal authenticated native-tree helper')
+spec = importlib.util.spec_from_file_location('repunit_native_tree', helper)
+C = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(C)
+tree = C.NativeTree(current)
+ck(tree.ids[''] == 'e2d09b702b2b5f2796fb3c09534d653ca1a59332', 'Complete actual108 native root reconstructed')
+before_root = tree.ids['']
+before_lean = tree.ids['lean']
+before_tools = tree.ids['tools']
+before_ci = tree.ids['.github']
+current_by_tuple = collections.defaultdict(list)
+for path, leaf in current.items():
+    current_by_tuple[key(leaf)].append(path)
+
+route_rows, operations, raw_by_id = [], [], {}
+destinations = set()
+for row in rows:
+    paths = row['original_paths']
+    ck(len(paths) == 1, 'Exact single original path for family content '+str(row['index']))
+    path = paths[0]
+    matches = [r for q, r in group_by_prefix.items() if path.startswith(q)]
+    ck(len(matches) == 1, 'Exact subject-prefix binding '+path)
+    group = matches[0]
+    ck(all(p.startswith(group['original_prefix']) for p in paths), 'No cross-family original path '+path)
+    all_subjects = {v for p in paths for q, v in all_prefixes.items() if p.startswith(q)}
+    ck(all(x.startswith(FAMILY) for x in all_subjects), 'Disjoint family ownership '+path)
+    raw = (ROOT/'verified-blobs'/ (row['leaf']['git_blob']+'.txt')).read_bytes()
+    identity = pin(raw)
+    ck(identity['git_blob'] == row['leaf']['git_blob'] and identity['bytes'] == row['leaf']['bytes'], 'Complete original body '+path)
+    text = raw.decode('utf-8')
+    ck(text.encode() == raw, 'Lossless original UTF8 '+path)
+    raw_by_id[row['index']] = text
+    name = pathlib.PurePosixPath(path).name
+    if name.endswith('.lean'):
+        role, stem, ext = 'source-history', name[:-5], '.lean.txt'
+    elif name.endswith('.md'):
+        role, stem, ext = 'reports', name[:-3], '.md'
+    elif name.endswith(('.py', '.js', '.mjs', '.cjs')):
+        pp = pathlib.PurePosixPath(name)
+        role, stem, ext = 'reproduction', pp.stem, pp.suffix
+    elif name.endswith('.json'):
+        role, stem, ext = 'verification-records', name[:-5], '.json'
+    else:
+        raise ValueError('Explicit first-family role missing '+name)
+    proposed = group['proposed_prefix']+role+'/'+kebab(stem)+'--'+identity['git_blob'][:12]+ext
+    if row['current_paths']:
+        exact = sorted(current_by_tuple[key(row['leaf'])])
+        ck(exact == sorted(row['current_paths']) and len(exact) == 1, 'Complete current alias domain '+path)
+        destination = exact[0]
+        action = 'EXISTING_EXACT_TYPED_ALIAS'
+    else:
+        destination = proposed
+        ck(not current_by_tuple[key(row['leaf'])], 'Complete typed absence '+path)
+        ck(destination not in current and destination not in destinations, 'Exact new destination absence '+destination)
+        action = 'NEW_LITERAL_HISTORICAL_BODY'
+        operations.append({'kind': 'A', 'path': destination, 'before': None, 'after': row['leaf'],
+                           'payload_source': 'EXISTING_ORIGINAL_GIT_BLOB', 'original_path': path,
+                           'content_index': row['index'], 'whole_identity': identity})
+    destinations.add(destination)
+    selected_versions = [all_versions[i] for i in row['versions']]
+    ck(all(v['path'] == path and v['leaf'] == row['leaf'] for v in selected_versions), 'Exact complete version binding '+path)
+    ck(len(selected_versions) == 1, 'One complete original family path-version '+path)
+    for v in selected_versions:
+        for event in v['events']:
+            ck(event['commit'] in commits and 1 <= event['edge'] <= 663, 'Original event/commit membership '+path)
+    route_rows.append({'content_index': row['index'], 'leaf': row['leaf'], 'whole_identity': identity,
+                       'original_paths': paths, 'versions': row['versions'], 'destination': destination,
+                       'disposition': action, 'role': role, 'group_index': group['group_index'],
+                       'mathematical_prefix': group['proposed_prefix'], 'current_aliases': row['current_paths']})
+
+ck(len(operations) == 229 and sum(o['after']['bytes'] for o in operations) == 1151042, 'Exact229 literal additions /1151042B')
+route_by_original = {r['original_paths'][0]: r for r in route_rows}
+route_by_key = {key(r['leaf']): r for r in route_rows}
+original_target = {}
+for part in sorted((ROOT/'runtime-native-artifacts/latest663-partitioned/extracted/payload/target/typed-leaves').glob('*.jsonl')):
+    for line in part.read_text().splitlines():
+        r = json.loads(line)
+        if r['path'] in original_target:
+            raise ValueError('Duplicate original endpoint typed path '+r['path'])
+        original_target[r['path']] = r['leaf']
+ck(len(original_target) == 202409, 'Exact complete original target path domain for references')
+
+reference_rows = []
+extensions = r'(?:md|lean|py|js|mjs|cjs|json|txt|csv|yml|yaml|pdf)'
+quoted = re.compile(r'[`\"\']([^`\"\'\n]{1,400}\.'+extensions+r')[`\"\']')
+repo_literal = re.compile(r'(?<![\w/-])((?:research|lean|docs|calculation|reproduction|reports|results|verification|P196)/[A-Za-z0-9_.@+/-]+\.'+extensions+r')')
+markdown = re.compile(r'!?\[[^\]\n]*\]\(([^\)\n]+)\)')
+for row in route_rows:
+    original = row['original_paths'][0]
+    text = raw_by_id[row['content_index']]
+    tokens = []
+    for kind, regex in [('markdown-link', markdown), ('quoted-file-literal', quoted), ('repository-path-literal', repo_literal)]:
+        tokens.extend((m.start(), kind, m.group(1)) for m in regex.finditer(text))
+    if original.endswith('.lean'):
+        tokens.extend((m.start(), 'lean-import', m.group(1))
+                      for m in re.finditer(r'^\s*import\s+([A-Za-z0-9_.]+)', text, re.M))
+    seen = set()
+    for offset, kind, token in sorted(tokens):
+        identity = (kind, token)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        token = token.strip().split(' "', 1)[0].strip('<>')
+        line = text.count('\n', 0, offset)+1
+        record = {'source_content_index': row['content_index'], 'source_original_path': original,
+                  'source_destination': row['destination'], 'kind': kind, 'literal': token, 'line': line}
+        if token.startswith(('http:', 'https:', 'mailto:', '#')):
+            record['disposition'] = 'EXTERNAL_OR_FRAGMENT_LITERAL_RETAINED'
+            reference_rows.append(record)
+            continue
+        if kind == 'lean-import':
+            module_file = token.replace('.', '/')+'.lean'
+            possible = [posixpath.join(posixpath.dirname(original), module_file), 'lean/'+module_file]
+            observed = [p for p in dict.fromkeys(possible) if p in original_target or p in versions_by_path]
+            if not observed:
+                record['disposition'] = 'TOOLCHAIN_OR_UNRESOLVED_IMPORT_LITERAL'
+                record['tested_original_source_paths'] = possible
+                record['qualification'] = 'Module spelling is literal. No Lean search-path, build or dependency acceptance is inferred.'
+                reference_rows.append(record)
+                continue
+            if len(observed) != 1:
+                record['disposition'] = 'AMBIGUOUS_EXACT_MODULE_FILE_CANDIDATES'
+                record['observed_original_source_paths'] = observed
+                reference_rows.append(record)
+                continue
+            target = observed[0]
+            record['resolution_basis'] = 'Exact original module-file candidate at the original source directory or lean root; no LEAN_PATH or compilation assertion.'
+        else:
+            target = token.split('#', 1)[0]
+        if target.startswith('/') or '\\' in target or re.search(r'[\s${}*?]', target):
+            record['disposition'] = 'NONLITERAL_OR_EXTERNAL_PATH_RETAINED'
+            reference_rows.append(record)
+            continue
+        if target.startswith(('research/', 'lean/', 'docs/', 'calculation/', 'reproduction/', 'reports/', 'results/', 'verification/', 'P196/')):
+            resolved = posixpath.normpath(target)
+        else:
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(original), target))
+            original_group_name = original.split('/')[2]
+            group_relative = 'research/checkpoints/'+target
+            if target.startswith(original_group_name+'/') and (group_relative in original_target or group_relative in versions_by_path):
+                resolved = group_relative
+                record['resolution_basis'] = 'Literal original group-prefixed reference with an exact observed original path.'
+        record['original_resolved_path'] = resolved
+        versions = versions_by_path.get(resolved, [])
+        candidates = {key(v['leaf']): v['leaf'] for v in versions}
+        if resolved in original_target:
+            candidates[key(original_target[resolved])] = original_target[resolved]
+        matches = []
+        for k, leaf in sorted(candidates.items()):
+            vrows = [v for v in versions if key(v['leaf']) == k]
+            source_lifetimes = [span for vi in row['versions'] for span in all_versions[vi]['lifetimes']]
+            overlapping = [v['index'] for v in vrows if any(max(a, x) <= min(b, y) for a, b in source_lifetimes for x, y in v['lifetimes'])]
+            carrier = route_by_key.get(k)
+            current_matches = sorted(current_by_tuple.get(k, []))
+            matches.append({'leaf': leaf, 'version_indices': [v['index'] for v in vrows],
+                            'overlapping_source_lifetime_versions': overlapping,
+                            'original_target_matches': original_target.get(resolved) == leaf,
+                            'canonical_destination': carrier['destination'] if carrier else None,
+                            'current_exact_aliases': current_matches,
+                            'preservation_disposition': 'THIS_FAMILY' if carrier else ('CURRENT_EXACT_ALIAS' if current_matches else 'OTHER_FAMILY_PENDING')})
+        record['typed_candidates'] = matches
+        record['disposition'] = 'EXACT_ORIGINAL_PATH_TYPED_BINDING' if matches else 'UNRESOLVED_LITERAL_NO_GUESSED_COMPANION'
+        reference_rows.append(record)
+
+notes = {
+138: ('Anti-binary transfer from9 to99', 'Finite FGG transfer with the specified anti-binary mask and true-width conditions; no all-time closure.'),
+143: ('Binary-block palindrome contact', 'Finite scalar/block bridges and run births. The original report does not establish a common-future rank cycle.'),
+144: ('Decimal binary-run threshold', 'Exact multiplier55/66 contact, with the run-length restrictions retained; no inductive language follows.'),
+150: ('Central binary-mask factors', 'Finite factor identity and separate safe common-future subgraphs. Their intersection remains unproved in this report.'),
+155: ('Next-rank window after restoration', 'Only the stated natural width window and k>=20 coefficient separation; no arbitrary-horizon exclusion.'),
+156: ('Correlated three-block overlap', 'Eight-clock contact and seam-corrected factor retention, without a repeatable width-component claim.'),
+160: ('Dense signed quotient9 relay', 'Four original safe clocks for the exact palindromic mask and run conditions.'),
+163: ('Erased-palindrome genealogy', 'Earlier disjoint ancestry at smaller coefficient width; no recursive descent of the full original seed rank.'),
+165: ('Factor-modulus reembedding and skip', 'Separate finite rank/contact papers retain their individual hypotheses, including equal-width bounded affine restrictions.'),
+168: ('Fixed-multiplier binary obstruction', 'A restricted fixed-scalar binary-mask obstruction; variable scalars and eventual palindrome questions remain outside its statement.'),
+172: ('Independent minus-factor relays', 'Exact five-clock and three-clock finite bridges with their respective width/gap hypotheses.'),
+173: ('Two-clock homothety chains', 'The homothety paper and its finite receipt are preserved alongside the explicit withdrawal of the separate sparse quadratic18-state argument.'),
+176: ('Long-nine residue selectors', 'Same-folded representative selection and a physical switch predecessor; no all-time or bounded-root theorem is inferred.'),
+180: ('Mixed-pulse palindrome rank repair', 'A coefficient-modified actual source and finite same-next identities, distinct from the prior unmodified trajectory.'),
+236: ('Plus-overlap ledgers', 'Conditional true-width carry ledgers and specified terminal variants, without recurrence admission.'),
+239: ('Palindromic trailing-zero overlap', 'Finite role transfer; the b=5 terminal case remains distinct from the b>=6 safe cases.'),
+249: ('Quotient99 direct palette', 'The original restricted0..4 quotient-palette claim is preserved, with no general Lychrel conclusion.'),
+250: ('Adaptive complementary overlap', 'A particular rank-contact entrance and exact guarded overlap updates; future continuation is not supplied by migration.'),
+256: ('Signed palindrome rank release', 'The stated signed factor/reversal identities retain all width, nonzero-unit and parameter conditions.'),
+259: ('Sparse Pal9 pulse erasure', 'Finite safe common-future edges. Overlapping general and stride proofs are not counted as independent breakthroughs.'),
+260: ('Sparse payload and variable slope', 'Paper-level finite arithmetic/stock constructions with original regression receipts; no Lean existence or kernel credit.'),
+264: ('Variable-memory signed role switch', 'Analytic signed factor/carry identities; the actual normalization carry word is not a freely selectable parameter.'),
+265: ('Variable-shift overlap recurrence', 'Exact guarded overlap/peel statements and scoped obstruction extensions; no decimal Lychrel seed is supplied.')}
+ck(set(notes) == {r['group_index'] for r in groups}, 'Exact23 qualified reader summaries')
+
+selected_versions = [all_versions[i] for r in route_rows for i in r['versions']]
+used_commits = {e['commit'] for v in selected_versions for e in v['events']}
+for v in selected_versions:
+    for a, b in v['lifetimes']:
+        used_commits.add(commits_data['records'][a]['sha'])
+        used_commits.add(commits_data['records'][b]['sha'])
+metadata_path = 'docs/history/latest663-repunit-quotient-provenance.json'
+reference_path = 'docs/history/latest663-repunit-quotient-references.json'
+metadata = {'schema': 'p196.latest663.repunit-family-provenance.v1', 'interval': versions_data['interval'],
+            'current_base': comparison['current'], 'original_review': pin((D/'REVIEW.json').read_bytes()),
+            'complete_comparison': pin((D/'CURRENT108_COMPARISON.json').read_bytes()),
+            'routes': route_rows, 'versions': selected_versions,
+            'commits': [r for r in commits_data['records'] if r['sha'] in used_commits],
+            'subject_groups': groups,
+            'scope': {'new_literal_bodies': 229, 'existing_typed_aliases': 1, 'original_paths': 230,
+                      'original_versions': 230, 'new_active_Lean_modules': 0, 'new_automatic_manifest_candidates': 0},
+            'qualification': 'Original body identities, author/committer headers, messages and exact lifetimes are preserved. The source papers retain their own hypotheses, recorded failures and withdrawals. No new mathematical correctness, native/object replay, original owner authority or origin-profile expansion is granted.'}
+references = {'schema': 'p196.latest663.repunit-family-reference-bindings.v1', 'interval': versions_data['interval'],
+              'source_rows': len(route_rows), 'rows': reference_rows,
+              'coverage': 'Complete bounded lexical scan of all230 whole selected UTF8 bodies: Markdown links, quoted file literals, repository-path literals and Lean import lines. This is not a parser for dynamic path expressions or every prose citation.',
+              'qualification': 'Frozen source interiors remain byte-identical. Exact typed links are exposed here and in the live guide; unresolved literals and out-of-family pending routes remain explicit. Scripts were not run and renamed historical scripts are not asserted to be directly replayable from their new path.'}
+
+def relative(path, source=FAMILY+'README.md'):
+    return posixpath.relpath(path, posixpath.dirname(source))
+
+guide = ['# Repunit quotients, factor contact and rank transfer', '',
+         'This guide connects the preserved source papers, historical Lean text, reproduction code and original receipts in the finite source interval `d044830bb7f2f13ccb4d6e7464d893defe43b9ec` to `c5618937904040b9c93fa60519789bd2e1f90ee3`.', '',
+         'The incoming family contains229 previously absent bodies and one exact existing alias. Every original body is unchanged. Historical `.lean.txt` files remain source evidence outside the active Lean module tree. Mathematical hypotheses and original verification limits remain those of each source.', '',
+         '## Subject guide', '', '| Subject | Primary source | Preserved scope |', '|---|---|---|']
+group_primary = {}
+for group in groups:
+    gr = [r for r in route_rows if r['group_index'] == group['group_index']]
+    reports = [r for r in gr if r['role'] == 'reports']
+    preferred = sorted(reports, key=lambda r: (not r['original_paths'][0].endswith('/README.md'), not r['original_paths'][0].endswith('/proof.md'), r['original_paths'][0]))[0]
+    group_primary[group['group_index']] = preferred
+    title, note = notes[group['group_index']]
+    guide.append('| '+title+' | [Original report]('+relative(preferred['destination'])+') | '+note+' |')
+withdrawn = next(r for r in route_rows if r['leaf']['git_blob'] == '7e75249224fc2354166ca0548649c2fc49125daf')
+guide += ['', '## Status and references', '',
+          'The [sparse quadratic rank-reentry note]('+relative(withdrawn['destination'])+') explicitly withdraws its earlier18-state no-return argument because a borrow term was missing. That withdrawal remains part of this family. The separate homothety-chain paper keeps its own statement and receipt; migration does not combine their status.', '',
+          'The [complete provenance ledger]('+relative(metadata_path)+') records all230 original path/version rows, exact Git identities, interval lifetimes, original author/committer metadata and canonical carriers. The [reference ledger]('+relative(reference_path)+') resolves literal source references where exact original path and typed-content evidence is available, and lists unresolved or later-family references explicitly.', '',
+          'The reproduction files below are preserved original programs and receipts. Their historical relative paths and imports are unchanged. Consult the reference ledger before replaying one; this guide adds navigation and does not claim a new execution result.', '',
+          '## Complete incoming file index', '']
+for group in groups:
+    title, note = notes[group['group_index']]
+    guide += ['### '+title, '', '| Kind | Preserved file | Original filename |', '|---|---|---|']
+    for r in sorted((x for x in route_rows if x['group_index'] == group['group_index']), key=lambda x: (x['role'], x['destination'])):
+        basename = posixpath.basename(r['destination'])
+        original_name = posixpath.basename(r['original_paths'][0])
+        guide.append('| '+r['role']+' | ['+basename+']('+relative(r['destination'])+') | `'+original_name+'` |')
+    guide.append('')
+guide += ['## Wider navigation', '',
+          'The family also contains earlier preserved papers outside this incoming set. The [repository file index]('+relative('docs/FILE_INDEX.md')+') and [history guide]('+relative('docs/history/README.md')+') provide broader navigation. Existing earlier files and their status remain unchanged.', '']
+guide_raw = '\n'.join(guide).encode()
+support = [(FAMILY+'README.md', guide_raw), (metadata_path, enc(metadata)), (reference_path, enc(references))]
+for path, raw in support:
+    ck(path not in current and path not in destinations, 'Exact new maintained support absence '+path)
+    identity = write('payloads/'+path, raw)
+    operations.append({'kind': 'A', 'path': path, 'before': None, 'after': typed(identity),
+                       'payload_source': 'NEW_MAINTAINED_SUPPORT', 'whole_identity': identity,
+                       'body_path': str((OUT/'payloads'/path).relative_to(ROOT))})
+    destinations.add(path)
+ck(len(operations) == 232, 'Exactly229 payload plus3 maintained-support additions')
+ck(not any('manifest' in pathlib.PurePosixPath(o['path']).name.lower() and o['path'].endswith('.json') for o in operations), 'No newly automatic JSON manifest basename in this disjoint family')
+ck(all(not o['path'].startswith(('lean/', '.github/', 'tools/')) for o in operations), 'No active source, CI or maintained validator changes')
+ck(all(o['after']['bytes'] <= 100663296 for o in operations), 'Every new physical file obeys the existing96MiB cap')
+after_paths = set(current) | destinations
+guide_links = re.findall(r'\]\(([^)]+)\)', guide_raw.decode())
+for link in guide_links:
+    resolved = posixpath.normpath(posixpath.join(FAMILY, link))
+    ck(resolved in after_paths, 'Exact maintained guide link '+resolved)
+
+affected = {''}
+for o in operations:
+    path = o['path'].rpartition('/')[0]
+    while True:
+        affected.add(path)
+        if not path:
+            break
+        path = path.rpartition('/')[0]
+
+def provider(path):
+    if path not in tree.ids:
+        return None
+    entries = []
+    for name, (mode, kind, sha) in tree.dirs[path].items():
+        entry = {'path': name, 'mode': mode, 'type': kind, 'sha': sha}
+        if kind == 'blob':
+            entry['size'] = tree.rows[(path+'/' if path else '')+name]['bytes']
+        entries.append(entry)
+    return {'sha': tree.ids[path], 'tree': sorted(entries, key=lambda e: e['path'].encode()+(b'/' if e['type'] == 'tree' else b'\0')), 'truncated': False}
+
+before = {p: provider(p) for p in sorted(affected)}
+old_rows = dict(tree.rows)
+tree.apply(operations)
+after = {p: provider(p) for p in sorted(affected)}
+target = {'tree': tree.ids[''], 'files': len(tree.rows), 'active_Lean': tree.ids['lean'], 'active_Lean_modules': 7780}
+ck(len(tree.rows) == 147225, 'Exact proposed147225 files')
+ck(all(tree.rows[p] == leaf for p, leaf in old_rows.items()), 'Every146993 previous typed leaf literal')
+ck(tree.ids['lean'] == before_lean and tree.ids['tools'] == before_tools and tree.ids['.github'] == before_ci, 'Whole active Lean/tools/CI subtrees literal')
+tree.apply(operations, True)
+ck(tree.ids[''] == before_root and tree.rows == old_rows, 'Complete232-addition inverse to actual108')
+tree.apply(operations)
+ck(tree.ids[''] == target['tree'], 'Complete deterministic forward reapplication')
+payload_counts = dict(collections.Counter(r['role'] for r in route_rows if r['disposition'] == 'NEW_LITERAL_HISTORICAL_BODY'))
+input_record = {'schema': 'p196.latest663.repunit-family-input.v1', 'base': comparison['current'],
+                'actual108': pin((ROOT/'physical108/ACTUAL.json').read_bytes()),
+                'complete_comparison': pin((D/'CURRENT108_COMPARISON.json').read_bytes()),
+                'complete_current_inventory': pin((D/'CURRENT108_INVENTORY.json').read_bytes()),
+                'qualified_subject_table': pin((D/'OWN_SUBJECT_TABLE.json').read_bytes()),
+                'original_review': pin((D/'REVIEW.json').read_bytes()),
+                'versions': pin((D/'VERSIONS.json').read_bytes()), 'commits': pin((D/'COMMITS.json').read_bytes()),
+                'native_helper': pin(helper.read_bytes()), 'original_receipts_supply': pin((D/'REPUNIT_RECEIPT_READ_SUPPLY.json').read_bytes()),
+                'selection': route_rows,
+                'availability': 'Original payloads are existing Git blobs reused by identity. The original review supplies PARTS_ONLY versions. Large locally complete comparison/inventory/table inputs have exact identities here; their whole Git hosting is not asserted.'}
+write('INPUT.json', input_record)
+write('ROUTES.json', {'schema': 'p196.latest663.repunit-family-routes.v1', 'rows': route_rows})
+write('REFERENCES.json', references)
+write('PROVENANCE.json', metadata)
+write('OPERATIONS.json', {'schema': 'p196.latest663.repunit-family-operations.v1', 'operations': operations,
+                           'inverse': [{'kind': 'D', 'path': o['path'], 'before': o['after'], 'after': None} for o in reversed(operations)]})
+plan = {'schema': 'p196.latest663.repunit-family-physical-plan.v1', 'status': 'PREPARED_NOT_INSTALLED',
+        'base': comparison['current'], 'target': target, 'operations': operations,
+        'inverse': [{'kind': 'D', 'path': o['path'], 'before': o['after'], 'after': None} for o in reversed(operations)],
+        'affected_directories': [{'path': p, 'before': before[p], 'computed_after': after[p], 'actual_after': None} for p in sorted(affected)],
+        'before_provider_qualification': 'Complete normalized native entry bodies reconstructed from the authenticated complete actual108 typed inventory and closed actual101..108 transitions. Root equality is exact; these are not new Git GET provider claims.',
+        'actual_before_readbacks': None, 'actual_after_readbacks': None,
+        'counts': {'new_payloads': 229, 'new_support': 3, 'new_files': 232, 'existing_aliases': 1,
+                   'original_paths': 230, 'original_versions': 230, 'subject_groups': 23,
+                   'payload_raw_bytes': 1151042, 'payload_roles': payload_counts,
+                   'reference_records': len(reference_rows), 'guide_links': len(guide_links),
+                   'affected_directories': len(affected), 'original_commits': len(used_commits)},
+        'inputs': pin((OUT/'INPUT.json').read_bytes()), 'conditions': len(CHECKS),
+        'original_Actions_requests': 0, 'source_programs_executed': 0, 'ref_writes': 0,
+        'mathematical_acceptance': None, 'native_acceptance': None, 'owner_profile_change': None,
+        'live_reference_changes': [FAMILY+'README.md'],
+        'frozen_reference_policy': 'Every original interior stays literal. New live guide links are checked against proposed or existing exact paths. Full lexical reference bindings preserve unresolved/other-family cases explicitly.'}
+plan_pin = write('PLAN.json', plan)
+result = {'schema': 'p196.latest663.repunit-family-preparation-result.v1', 'status': 'PASS_SOURCE_AND_COMPUTED_TREE',
+          'plan': plan_pin, 'conditions': len(CHECKS), 'counts': plan['counts'], 'base': plan['base'], 'target': target,
+          'checks': CHECKS, 'qualifications': ['Original source/body and native tree preservation checks only.', 'No mathematical scripts or native Lean were executed.', 'Original receipt values are preserved rather than promoted to fresh execution.', 'Actual new-tree readbacks remain Root-owned and pending.']}
+result_pin = write('RESULT.json', result)
+print(json.dumps({'plan': plan_pin, 'result': result_pin, 'conditions': len(CHECKS), 'counts': plan['counts'], 'target': target}, indent=2))
