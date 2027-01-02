@@ -1,0 +1,30 @@
+function rebuildCoreRepairPacket(oldI,oldA,repair,delta,corePeer,oldWholePeer,stdout,receipt,H){
+ const clone=x=>JSON.parse(JSON.stringify(x)), oldSource=oldI.subject.source, newSource=repair.pin;
+ const replace=x=>{if(H.equal(x,oldSource))return clone(newSource);if(x===oldI.source.full_utf8)return repair.raw;if(Array.isArray(x))return x.map(replace);if(x&&typeof x==="object")return Object.fromEntries(Object.entries(x).map(([k,v])=>[k,replace(v)]));return x;};
+ const I=clone(oldI),subject={...oldI.subject,source:newSource};I.subject=subject;I.source={...I.source,pin:newSource,full_utf8:repair.raw};
+ const oldPacket=JSON.parse(oldI.original_packet.full_utf8),packet=replace(oldPacket);
+ packet.status="MEASURED_NATIVE39_SOURCE_REPAIR_UNCOMPILED";
+ packet.repair_history={source_inverse:delta.pin,prior_packet:oldI.original_packet.pin,prior_source:oldSource,original_stdout:stdout.pin,original_source_receipt:receipt.pin,prior_source_consumed:true,current_source_compiler_invocations:0,statement_and_driver_changes:0};
+ const packetRaw=JSON.stringify(packet,null,2)+"\n";I.original_packet={pin:H.textPin(packetRaw),full_utf8:packetRaw};
+ I.docs=Object.fromEntries(Object.entries(oldI.docs).map(([k,v])=>[k,replace(v)]));
+ const parsed=H.contractDeclarations(repair.raw),priorDs=oldI.docs.DECLARATIONS.declarations;
+ I.docs.DECLARATIONS.full_source_utf8=repair.raw;
+ I.docs.DECLARATIONS.declarations=parsed.map(d=>({...priorDs.find(x=>x.name===d.name),...d,source:newSource,source_start_byte:H.textPin(repair.raw.slice(0,d.source_start_utf16)).bytes,source_end_byte:H.textPin(repair.raw.slice(0,d.source_end_utf16)).bytes,header_identity:H.textPin(d.full_header),declaration_identity:H.textPin(d.full_declaration)}));
+ const oldB=oldI.docs.BODY_REVIEW, narrow=JSON.parse(corePeer.raw);
+ I.docs.BODY_REVIEW={schema:"P196_CORE_PROJECTION_MEASURED_SUCCESSOR_BODY_REVIEW_V1",status:"MEASURED_SUCCESSOR_BODY_REVIEW_CURRENT_API_PENDING",reviewer:"semantic_review",packet_editor:"Root",author:"Root",subject,prior_whole_body_review:oldI.document_pins.BODY_REVIEW,prior_whole_peer:oldWholePeer.pin,complete_prior_body_review:oldB,current_bounded_peer:corePeer.pin,source_inverse:delta.pin,comparisons:narrow.comparisons,checks:narrow.checks,mathematical_topics:oldB.mathematical_topics,findings:narrow.findings,whole_source_read:true,whole_driver_read:true,source_amendments:0,driver_amendments:0,native_invocations:0,source_compiler_invocations:0,original_endpoint_requests:0,scope:"The distinct prior whole review is retained exactly, and the distinct current42-check inverse review binds the one changed proof span. No prior review is relabeled as a current-source native result."};
+ I.docs.ADDITION.before={source:oldSource,source_utf8:oldI.source.full_utf8,driver:oldI.subject.driver,driver_utf8:oldI.driver.full_utf8};
+ I.docs.ADDITION.after={...I.docs.ADDITION.after,source:newSource,source_utf8:repair.raw,driver:oldI.subject.driver,driver_utf8:oldI.driver.full_utf8};
+ I.docs.ADDITION.source_packet=I.original_packet.pin;
+ I.docs.ADDITION.source_amendments=0;I.docs.ADDITION.driver_amendments=0;
+ I.docs.ADDITION.authorship={source_author:"Root",driver_author:"Root",packet_editor:"Root",distinct_source_reviewer:"semantic_review"};
+ I.docs.ADDITION.historical_author_changes=[...oldI.docs.ADDITION.historical_author_changes,{kind:"MEASURED_NATIVE39_REPAIR",source_inverse:delta.pin,original_receipt:receipt.pin,prior_source:oldSource,current_source:newSource,authored_changed_spans:1,driver_changes:0,public_statement_changes:0}];
+ I.docs.ADDITION.scope="Exact rejected source and fresh measured successor are both retained. Source_amendments=0 describes amendments by the distinct reviewer; Root authored the one explicitly recorded proof-span repair.";
+ I.docs.WORK.status="MEASURED_REPAIR_FULL_PACKET_NATIVE_PENDING";
+ I.docs.WORK.ownership={source_author:"Root",driver_author:"Root",packet_editor:"Root",distinct_source_reviewer:"semantic_review"};
+ I.docs.WORK.source_and_driver_literal="Current source is literal to the repair packet; driver is literal to the previous packet.";
+ I.docs.WORK.source_inverse=delta.pin;I.docs.WORK.prior_native_source_receipt=receipt.pin;
+ I.docs.WORK.remaining_obligations=["Fresh a136 source compilation and three complete imported public-type/audit checks remain pending.",...oldI.docs.WORK.remaining_obligations.slice(1)];
+ I.history={kind:"MEASURED_NATIVE39_SOURCE_REPAIR",prior:oldI.history,prior_input_identity:H.textPin(JSON.stringify(oldI,null,2)+"\n"),prior_source:oldSource,prior_source_consumed:true,source_inverse:{pin:delta.pin,full_utf8:delta.raw},bounded_peer:{pin:corePeer.pin,full_utf8:corePeer.raw},original_stdout:{pin:stdout.pin,full_utf8:stdout.raw},original_source_receipt:{pin:receipt.pin,full_utf8:receipt.raw},prior_whole_peer:oldWholePeer.pin,driver_changes:0,public_statement_changes:0};
+ I.document_pins=Object.fromEntries(Object.entries(I.docs).map(([k,v])=>[k,H.textPin(JSON.stringify(v,null,2)+"\n")]));
+ return{input:I,packet,subject};
+}

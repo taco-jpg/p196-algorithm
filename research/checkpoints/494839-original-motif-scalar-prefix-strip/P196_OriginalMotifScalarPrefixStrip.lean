@@ -447,8 +447,11 @@ theorem returned_scalar_prefix_strip
     intro j hj
     have hr := returning_cycle_rigid_left p f e hreturn j hj
     have htarget : (f (j+1)).motif ≠ [] := by
-      rcases hscalar (j+1) (by omega) with h | h <;>
-        simp only [h, List.cons_ne_nil, not_false_eq_true]
+      rcases hscalar (j+1) (by omega) with h6 | h12
+      · rw [h6]
+        exact List.cons_ne_nil 6 []
+      · rw [h12]
+        exact List.cons_ne_nil 12 []
     have hleft := hr.2.2.1 htarget
     have localStep : ∀ q : Nat, (q = 6 ∨ q = 12) →
         (f j).motif = [q] →

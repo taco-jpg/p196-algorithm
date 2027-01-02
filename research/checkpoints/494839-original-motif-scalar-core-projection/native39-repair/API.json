@@ -1,0 +1,857 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_TYPE_API_V1",
+  "status": "COMPLETE_SOURCE_AND_IMPORTED_PUBLIC_TYPE_PACKET_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifScalarCoreProjection",
+    "namespace": "P196.OriginalMotifScalarCoreProjection",
+    "source": {
+      "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+      "bytes": 13022,
+      "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+    },
+    "driver": {
+      "git_blob": "b289cee6ce0db51cd35fabd1a62dc86d3a09aa4f",
+      "bytes": 2404,
+      "sha256": "2b250a15cfce8531bb01c457480f87d0c5a1ca522192a00d219aaf2aef8937b0"
+    },
+    "full_source_utf8": "import P196.OriginalMotifScalarTwoPrefixObstruction\nimport P196.OriginalMotifZeroDefectCommutation\n\n/-!\nFull original scalar-core projection, conditional on a supplied edge or return.\nThe original left path, scalar loop and overflow are retained. The original\nright cap is replaced by an empty cap, and a present center by the phase scalar.\nThis changes the represented rows and gains. It preserves neither actual196\nancestry nor safety. It is not the existing zero-defect right normalization.\n\nThe private scalar/path adapters below are literal from qualified\nOriginalMotifScalarTwoPrefixObstruction bad2754a97802472953df8258a299cea47b12cc3.\nNo private imported declarations or finite table evaluations are used.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifScalarCoreProjection\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue P196.OriginalMotifZeroDefectCommutation\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl\n\nprivate theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port = scalarPort e.overflow q := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  have hl := initial_path_low e.prefixPath\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  exact (scalar_loop_state hp hq hl ho).1\n\n\nprivate def coreCenter (q : Nat) (c : Option Nat) : Option Nat :=\n  c.map (fun _ => q)\n\nprivate def coreGain (h : Nat) (c : Option Nat) : Nat :=\n  if h = 0 then 0 else c.toList.length\n\n/-- Retain the exact original left cap and motif, with empty right cap and\nthe phase scalar at each present center. This is a new family of rows. -/\ndef scalarCore (a : Frame) : Frame :=\n  ⟨a.left, a.motif, [], coreCenter (a.motif.getD 0 0) a.center⟩\n\nprivate theorem scalar_core_terminal_data\n    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (t : State) (ht : t.overflow = h) (c : Option Nat) :\n    Terminal (scalarPort h q) (coreCenter q c) ∧\n    (terminalExtra (scalarPort h q) (coreCenter q c)).toList =\n      motifPower [18-q] (coreGain h c) ∧\n    terminalCenter (scalarPort h q) (coreCenter q c) =\n      coreCenter (18-q) (terminalCenter t c) := by\n  have hc : h = 0 ∨ h = 1 := by omega\n  rcases hc with rfl | rfl <;>\n    rcases hq with rfl | rfl <;>\n    cases c <;>\n    simp [coreCenter, coreGain, scalarPort, Terminal,\n      terminalExtra, terminalCenter, ht, motifPower]\n\n/-- Every supplied scalar edge with rigid left layout has a full original\nscalar-core edge. It retains the original overflow, loop port, prefix output\nand loop output. Its finish is the loop port and its gain is exactly the\nnew terminal contribution. No equality with the original represented rows\nor right gain is asserted. -/\ntheorem scalar_core_edge {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []) :\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0 := by\n  have htarget := edge_scalar_target e q hq hm\n  have hport := edge_scalar_port e q hq hm\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  have hf : e.finish.overflow = e.overflow :=\n    (path_overflow e.suffix).trans ho\n  obtain ⟨ht, hx, hc⟩ :=\n    scalar_core_terminal_data e.overflow q hq e.start_valid\n      e.finish hf a.center\n  have hma : a.motif.getD 0 0 = q := by rw [hm]; rfl\n  have hmb : b.motif.getD 0 0 = 18-q := by rw [htarget]; rfl\n  have hterminal : Terminal e.port (scalarCore a).center := by\n    change Terminal e.port (coreCenter (a.motif.getD 0 0) a.center)\n    rw [hma, hport]\n    exact ht\n  have hout : b.motif = e.outMotif := by\n    have hb := e.bridge_layout\n    simpa only [hbridge, List.append_nil, List.nil_append] using hb\n  have hright :\n      ([] : List Nat) ++ ([] ++\n        (terminalExtra e.port (scalarCore a).center).toList) =\n      motifPower (scalarCore b).motif (coreGain e.overflow a.center) ++\n        (scalarCore b).right := by\n    change ([] : List Nat) ++ ([] ++\n      (terminalExtra e.port (coreCenter (a.motif.getD 0 0) a.center)).toList) =\n      motifPower b.motif (coreGain e.overflow a.center) ++ []\n    rw [hma, hport, htarget]\n    simpa only [List.nil_append, List.append_nil] using hx\n  have hcenter : terminalCenter e.port (scalarCore a).center =\n      (scalarCore b).center := by\n    change terminalCenter e.port\n      (coreCenter (a.motif.getD 0 0) a.center) =\n      coreCenter (b.motif.getD 0 0) b.center\n    rw [hma, hmb, hport, ← e.center_layout]\n    exact hc\n  let v : MotifEdge (scalarCore a) (scalarCore b) := {\n    overflow := e.overflow\n    port := e.port\n    finish := e.port\n    outLeft := e.outLeft\n    outMotif := e.outMotif\n    outRight := []\n    bridge := []\n    added := coreGain e.overflow a.center\n    leftAdded := 0\n    rightAdded := coreGain e.overflow a.center\n    added_split := by simp\n    start_valid := e.start_valid\n    prefixPath := e.prefixPath\n    loop := e.loop\n    suffix := PairPath.nil e.port\n    terminal := hterminal\n    left_layout := by\n      change e.outLeft = (b.left ++ motifPower b.motif 0) ++ []\n      simpa only [motifPower, List.append_nil] using hleft\n    bridge_layout := by\n      change b.motif ++ [] = [] ++ e.outMotif\n      simpa only [List.append_nil, List.nil_append] using hout\n    right_layout := hright\n    center_layout := hcenter }\n  have hz : centralDefect (scalarCore a) = 0 := by\n    apply (motif_edge_zero_defect_iff_commutation v).mpr\n    change a.motif ++\n        fullCoefficients (⟨[], coreCenter (a.motif.getD 0 0) a.center⟩ : Word) =\n      fullCoefficients (⟨[], coreCenter (a.motif.getD 0 0) a.center⟩ : Word) ++\n        a.motif.reverse\n    rw [hm]\n    cases a.center <;> simp [coreCenter, fullCoefficients]\n  exact ⟨v, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hz⟩\n\n/-- A full scalar6/12 return projects to a full zero-defect return with\nexactly the same original left frames, overflow calendar and loop ports.\nThis reduces abstract scalar-return existence to its prefix and center\npresence schedule; it does not transport safety or actual196 entry. -/\ntheorem returned_scalar_core_projection\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0) := by\n  classical\n  have hm : ∀ j, j ≤ p →\n      (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact fun _ => hinitial\n    | succ j ih =>\n      intro hj\n      rcases ih (by omega) with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j (by omega))\n          6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j (by omega))\n          12 (Or.inr rfl) h12)\n  let g : Nat → Frame := fun j => scalarCore (f j)\n  have each : ∀ j (hj : j < p),\n      ∃ u : MotifEdge (g j) (g (j+1)),\n        u.overflow = (e j hj).overflow ∧\n        u.port = (e j hj).port ∧\n        u.finish = (e j hj).port ∧\n        u.outLeft = (e j hj).outLeft ∧\n        u.outMotif = (e j hj).outMotif ∧\n        u.outRight = [] ∧ u.bridge = [] ∧ u.leftAdded = 0 ∧\n        u.rightAdded = u.added ∧\n        u.added = (if (e j hj).overflow = 0 then 0\n          else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0 := by\n    intro j hj\n    have hr := returning_cycle_rigid_left p f e hreturn j hj\n    have hne : (f (j+1)).motif ≠ [] := by\n      rcases hm (j+1) (by omega) with hh | hh\n      · rw [hh]\n        exact List.cons_ne_nil 6 []\n      · rw [hh]\n        exact List.cons_ne_nil 12 []\n    have hg := hr.2.2.1 hne\n    have hleft : (e j hj).outLeft = (f (j+1)).left := by\n      have hh := (e j hj).left_layout\n      simpa only [hg, hr.2.1, motifPower, List.append_nil] using hh\n    rcases hm j (by omega) with h6 | h12\n    · exact scalar_core_edge (e j hj) 6 (Or.inl rfl) h6 hleft hr.2.1\n    · exact scalar_core_edge (e j hj) 12 (Or.inr rfl) h12 hleft hr.2.1\n  let v : ∀ j, j < p → MotifEdge (g j) (g (j+1)) :=\n    fun j hj => Classical.choose (each j hj)\n  refine ⟨g, v, ?_, (fun _ => rfl), ?_⟩\n  · exact congrArg scalarCore hreturn\n  · intro j hj\n    exact Classical.choose_spec (each j hj)\n\n#print axioms P196.OriginalMotifScalarCoreProjection.scalarCore\n#print axioms P196.OriginalMotifScalarCoreProjection.scalar_core_edge\n#print axioms P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection\n\nend P196.OriginalMotifScalarCoreProjection\n",
+    "full_driver_utf8": "import P196.OriginalMotifScalarCoreProjection\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue P196.OriginalMotifZeroDefectCommutation\nopen P196.OriginalMotifScalarCoreProjection\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (a : Frame),\n    Frame := @P196.OriginalMotifScalarCoreProjection.scalarCore\n\nexample : ∀ {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []),\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0 := @P196.OriginalMotifScalarCoreProjection.scalar_core_edge\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0) := @P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection\n\n#print axioms P196.OriginalMotifScalarCoreProjection.scalarCore\n#print axioms P196.OriginalMotifScalarCoreProjection.scalar_core_edge\n#print axioms P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "0067d82cd06a0153852592492bd4084ad2254743",
+      "bytes": 41482,
+      "sha256": "9839c23409b451b8771ead426475f258f8026cf74dc4a4a6295818ecc181e7e8"
+    },
+    "path": "declarations"
+  },
+  "own_declarations": [
+    {
+      "name": "scalarPort",
+      "private": true,
+      "source_start_utf16": 1196,
+      "source_end_utf16": 1346,
+      "full_header": "private def scalarPort (h q : Nat) : State",
+      "full_declaration": "private def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalarPort",
+      "kind": "def",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 1196,
+      "source_end_byte": 1354,
+      "header_identity": {
+        "git_blob": "a8dd99178fd471644f4cf9c7c96bff698b6cd06f",
+        "bytes": 42,
+        "sha256": "ec7a9459a2eaaa1257b626d1724bc31ff5dc51614443b3a059b08ccb951033ac"
+      },
+      "declaration_identity": {
+        "git_blob": "b94de3482cdaa1f35154822289cd40a1c1b66072",
+        "bytes": 158,
+        "sha256": "09abe215f3d5da147e03d2c13348851f9b99b86a955ffd253f096d28412d4e46"
+      }
+    },
+    {
+      "name": "path_overflow",
+      "private": true,
+      "source_start_utf16": 1348,
+      "source_end_utf16": 1671,
+      "full_header": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow",
+      "full_declaration": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.path_overflow",
+      "kind": "theorem",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 1356,
+      "source_end_byte": 1679,
+      "header_identity": {
+        "git_blob": "e97761f38f9b8bf7e5009f4df3c6adc38fa3c3da",
+        "bytes": 122,
+        "sha256": "e9970c2103951b6aa47ef0852d5e9698708c02c23ef2d9ab30f8cb05f7a921ba"
+      },
+      "declaration_identity": {
+        "git_blob": "2fc44a4fb25a8dfc63f4082d5392d31ff7c22e54",
+        "bytes": 323,
+        "sha256": "f9679d66143c98ffaf2015cbfad598db0f5cb9a0b88541ff1965e0ce22a25169"
+      }
+    },
+    {
+      "name": "scalar_loop_state",
+      "private": true,
+      "source_start_utf16": 1673,
+      "source_end_utf16": 3228,
+      "full_header": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q]",
+      "full_declaration": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalar_loop_state",
+      "kind": "theorem",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 1681,
+      "source_end_byte": 3257,
+      "header_identity": {
+        "git_blob": "1b960498b54e38f07a92517974317077347f31cc",
+        "bytes": 229,
+        "sha256": "f9ff3e7629aa778a5cc5b6cbf4b584500eb5b4024065ca37a57e7c4ca84f2c1c"
+      },
+      "declaration_identity": {
+        "git_blob": "d6aa2cbc546e9967d20f0f326d78b4e129531068",
+        "bytes": 1576,
+        "sha256": "ffd5a976d3b5815737161997e3988b55ba77267db85e46c2a4403ca7dc932b8e"
+      }
+    },
+    {
+      "name": "initial_path_low",
+      "private": true,
+      "source_start_utf16": 3230,
+      "source_end_utf16": 3456,
+      "full_header": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1",
+      "full_declaration": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.initial_path_low",
+      "kind": "theorem",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 3259,
+      "source_end_byte": 3491,
+      "header_identity": {
+        "git_blob": "fa39cfc57356f4733fa843b487d746bd3f44ce8a",
+        "bytes": 131,
+        "sha256": "bd529610f337d9b58721c6e5d349946900cc8409eedf205fbbb3da63534b798a"
+      },
+      "declaration_identity": {
+        "git_blob": "789f383cb01213d463f9008679614a3f1106c72f",
+        "bytes": 232,
+        "sha256": "5f167a0081cf18cba1f3d97abe63208107eb25fc3e2473e6345f0ef245bd6cfd"
+      }
+    },
+    {
+      "name": "edge_scalar_target",
+      "private": true,
+      "source_start_utf16": 3458,
+      "source_end_utf16": 4342,
+      "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+      "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.edge_scalar_target",
+      "kind": "theorem",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 3493,
+      "source_end_byte": 4383,
+      "header_identity": {
+        "git_blob": "9ed0e4f6e137233c404842039095f6efcaef8130",
+        "bytes": 152,
+        "sha256": "75f0e9f4e11266a6b5957a1f09a32027935ba08f9ba5254382ca440d39d770ae"
+      },
+      "declaration_identity": {
+        "git_blob": "f538e387ab9bad7e5f3b1687ae0c0b688fd1928d",
+        "bytes": 890,
+        "sha256": "969656f87f7f591b77cf00d514d65e258fa9cf277d2f5be6ac9ee2b3c67f4a9b"
+      }
+    },
+    {
+      "name": "edge_scalar_port",
+      "private": true,
+      "source_start_utf16": 4344,
+      "source_end_utf16": 4770,
+      "full_header": "private theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port = scalarPort e.overflow q",
+      "full_declaration": "private theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port = scalarPort e.overflow q := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  have hl := initial_path_low e.prefixPath\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  exact (scalar_loop_state hp hq hl ho).1",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.edge_scalar_port",
+      "kind": "theorem",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 4385,
+      "source_end_byte": 4813,
+      "header_identity": {
+        "git_blob": "635c1ffb93b8508fef14f01248c66a6428e1dc1a",
+        "bytes": 164,
+        "sha256": "ef6a9769f917aae45a34187b5e8dfbe79863e1818d8f16c50e50d2035a064cae"
+      },
+      "declaration_identity": {
+        "git_blob": "ff6275ad7ec97fc66beefa9d16a8017c6ad0fd1c",
+        "bytes": 428,
+        "sha256": "ce567a08273333a042ba4560aab508389a62e279d704023fda67212dcbdcf5ac"
+      }
+    },
+    {
+      "name": "coreCenter",
+      "private": true,
+      "source_start_utf16": 4773,
+      "source_end_utf16": 4859,
+      "full_header": "private def coreCenter (q : Nat) (c : Option Nat) : Option Nat",
+      "full_declaration": "private def coreCenter (q : Nat) (c : Option Nat) : Option Nat :=\n  c.map (fun _ => q)",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.coreCenter",
+      "kind": "def",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 4816,
+      "source_end_byte": 4902,
+      "header_identity": {
+        "git_blob": "b83b29cbc1007ebfc25ddf563a74e462fe4b0ed5",
+        "bytes": 62,
+        "sha256": "1f23c12bebf475d3189bd3d11fa00851cb18360268c6332319e27d16f00985c7"
+      },
+      "declaration_identity": {
+        "git_blob": "08aae45b7d8c7f4229886ca4fcd94d5aa9d10a87",
+        "bytes": 86,
+        "sha256": "d0d060ed3138382a2bb2a491d1acf2b094cccf64f92f4a582ecf4fec44b6653f"
+      }
+    },
+    {
+      "name": "coreGain",
+      "private": true,
+      "source_start_utf16": 4861,
+      "source_end_utf16": 4956,
+      "full_header": "private def coreGain (h : Nat) (c : Option Nat) : Nat",
+      "full_declaration": "private def coreGain (h : Nat) (c : Option Nat) : Nat :=\n  if h = 0 then 0 else c.toList.length",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.coreGain",
+      "kind": "def",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 4904,
+      "source_end_byte": 4999,
+      "header_identity": {
+        "git_blob": "3e0c298aa1c38c55cf867e7c8186700708d43048",
+        "bytes": 53,
+        "sha256": "66bbc660461736bc0dd20bc96a323a7b31b2f51f37dabe27e4545054c8bff014"
+      },
+      "declaration_identity": {
+        "git_blob": "ffeae3521ac56fe40c4dd75244e931cd5a13d8ea",
+        "bytes": 95,
+        "sha256": "c7db4b3c9f6d7971b227c9937bd4d797641396910e4ded7dacbc96337441b21f"
+      }
+    },
+    {
+      "name": "scalarCore",
+      "private": false,
+      "source_start_utf16": 5107,
+      "source_end_utf16": 5208,
+      "full_header": "def scalarCore (a : Frame) : Frame",
+      "full_declaration": "def scalarCore (a : Frame) : Frame :=\n  ⟨a.left, a.motif, [], coreCenter (a.motif.getD 0 0) a.center⟩",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalarCore",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 5150,
+      "source_end_byte": 5255,
+      "header_identity": {
+        "git_blob": "670402f77ba8ac5b949c6bd2dce63519e8614c5d",
+        "bytes": 34,
+        "sha256": "43b73c3eaff16b0b6fbd8f4844b8412dc2e8ee4a5e007c67d4acf4a7c5f19d20"
+      },
+      "declaration_identity": {
+        "git_blob": "243b0b9d4fcf31fb0b6a9dda0c3f4fc55f07b28d",
+        "bytes": 105,
+        "sha256": "0862072ce145d988455fe4a0f5dad22510c50e244ef7dbc36e6293bb33225377"
+      }
+    },
+    {
+      "name": "scalar_core_terminal_data",
+      "private": true,
+      "source_start_utf16": 5210,
+      "source_end_utf16": 5843,
+      "full_header": "private theorem scalar_core_terminal_data\n    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (t : State) (ht : t.overflow = h) (c : Option Nat) :\n    Terminal (scalarPort h q) (coreCenter q c) ∧\n    (terminalExtra (scalarPort h q) (coreCenter q c)).toList =\n      motifPower [18-q] (coreGain h c) ∧\n    terminalCenter (scalarPort h q) (coreCenter q c) =\n      coreCenter (18-q) (terminalCenter t c)",
+      "full_declaration": "private theorem scalar_core_terminal_data\n    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (t : State) (ht : t.overflow = h) (c : Option Nat) :\n    Terminal (scalarPort h q) (coreCenter q c) ∧\n    (terminalExtra (scalarPort h q) (coreCenter q c)).toList =\n      motifPower [18-q] (coreGain h c) ∧\n    terminalCenter (scalarPort h q) (coreCenter q c) =\n      coreCenter (18-q) (terminalCenter t c) := by\n  have hc : h = 0 ∨ h = 1 := by omega\n  rcases hc with rfl | rfl <;>\n    rcases hq with rfl | rfl <;>\n    cases c <;>\n    simp [coreCenter, coreGain, scalarPort, Terminal,\n      terminalExtra, terminalCenter, ht, motifPower]",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalar_core_terminal_data",
+      "kind": "theorem",
+      "visibility": "private",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 5257,
+      "source_end_byte": 5900,
+      "header_identity": {
+        "git_blob": "593d72f90757821d155f65fca14c6df66d22f6ec",
+        "bytes": 410,
+        "sha256": "b0a9ecb16f9a1f833522af34e2b6a2c886961b18cb1f817f048e57d8ac1d317d"
+      },
+      "declaration_identity": {
+        "git_blob": "85c7b5fa5199a24dfd06509aeaf5daf728b6d191",
+        "bytes": 643,
+        "sha256": "bf24f4d3b5e872d64eb728a3b1532536224ac21f13ed130e342fa07836dc7726"
+      }
+    },
+    {
+      "name": "scalar_core_edge",
+      "private": false,
+      "source_start_utf16": 6173,
+      "source_end_utf16": 9573,
+      "full_header": "theorem scalar_core_edge {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []) :\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0",
+      "full_declaration": "theorem scalar_core_edge {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []) :\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0 := by\n  have htarget := edge_scalar_target e q hq hm\n  have hport := edge_scalar_port e q hq hm\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  have hf : e.finish.overflow = e.overflow :=\n    (path_overflow e.suffix).trans ho\n  obtain ⟨ht, hx, hc⟩ :=\n    scalar_core_terminal_data e.overflow q hq e.start_valid\n      e.finish hf a.center\n  have hma : a.motif.getD 0 0 = q := by rw [hm]; rfl\n  have hmb : b.motif.getD 0 0 = 18-q := by rw [htarget]; rfl\n  have hterminal : Terminal e.port (scalarCore a).center := by\n    change Terminal e.port (coreCenter (a.motif.getD 0 0) a.center)\n    rw [hma, hport]\n    exact ht\n  have hout : b.motif = e.outMotif := by\n    have hb := e.bridge_layout\n    simpa only [hbridge, List.append_nil, List.nil_append] using hb\n  have hright :\n      ([] : List Nat) ++ ([] ++\n        (terminalExtra e.port (scalarCore a).center).toList) =\n      motifPower (scalarCore b).motif (coreGain e.overflow a.center) ++\n        (scalarCore b).right := by\n    change ([] : List Nat) ++ ([] ++\n      (terminalExtra e.port (coreCenter (a.motif.getD 0 0) a.center)).toList) =\n      motifPower b.motif (coreGain e.overflow a.center) ++ []\n    rw [hma, hport, htarget]\n    simpa only [List.nil_append, List.append_nil] using hx\n  have hcenter : terminalCenter e.port (scalarCore a).center =\n      (scalarCore b).center := by\n    change terminalCenter e.port\n      (coreCenter (a.motif.getD 0 0) a.center) =\n      coreCenter (b.motif.getD 0 0) b.center\n    rw [hma, hmb, hport, ← e.center_layout]\n    exact hc\n  let v : MotifEdge (scalarCore a) (scalarCore b) := {\n    overflow := e.overflow\n    port := e.port\n    finish := e.port\n    outLeft := e.outLeft\n    outMotif := e.outMotif\n    outRight := []\n    bridge := []\n    added := coreGain e.overflow a.center\n    leftAdded := 0\n    rightAdded := coreGain e.overflow a.center\n    added_split := by simp\n    start_valid := e.start_valid\n    prefixPath := e.prefixPath\n    loop := e.loop\n    suffix := PairPath.nil e.port\n    terminal := hterminal\n    left_layout := by\n      change e.outLeft = (b.left ++ motifPower b.motif 0) ++ []\n      simpa only [motifPower, List.append_nil] using hleft\n    bridge_layout := by\n      change b.motif ++ [] = [] ++ e.outMotif\n      simpa only [List.append_nil, List.nil_append] using hout\n    right_layout := hright\n    center_layout := hcenter }\n  have hz : centralDefect (scalarCore a) = 0 := by\n    apply (motif_edge_zero_defect_iff_commutation v).mpr\n    change a.motif ++\n        fullCoefficients (⟨[], coreCenter (a.motif.getD 0 0) a.center⟩ : Word) =\n      fullCoefficients (⟨[], coreCenter (a.motif.getD 0 0) a.center⟩ : Word) ++\n        a.motif.reverse\n    rw [hm]\n    cases a.center <;> simp [coreCenter, fullCoefficients]\n  exact ⟨v, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hz⟩",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+      "kind": "theorem",
+      "visibility": "public",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 6230,
+      "source_end_byte": 9672,
+      "header_identity": {
+        "git_blob": "2c61c164df63ba3a2fcfe28c0867a086b28e6c1d",
+        "bytes": 588,
+        "sha256": "1c37d9eac94f8101a4e4d2ad23c985a71a260187a2c73fef80aeb729b6585c7f"
+      },
+      "declaration_identity": {
+        "git_blob": "99b0066c4e41b286abce19ec413679356c69dbe9",
+        "bytes": 3442,
+        "sha256": "15f205722617c545867057e9cf5c0f3070cdca49d5a7fb53391145928395c76b"
+      }
+    },
+    {
+      "name": "returned_scalar_core_projection",
+      "private": false,
+      "source_start_utf16": 9862,
+      "source_end_utf16": 12562,
+      "full_header": "theorem returned_scalar_core_projection\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0)",
+      "full_declaration": "theorem returned_scalar_core_projection\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0) := by\n  classical\n  have hm : ∀ j, j ≤ p →\n      (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact fun _ => hinitial\n    | succ j ih =>\n      intro hj\n      rcases ih (by omega) with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j (by omega))\n          6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j (by omega))\n          12 (Or.inr rfl) h12)\n  let g : Nat → Frame := fun j => scalarCore (f j)\n  have each : ∀ j (hj : j < p),\n      ∃ u : MotifEdge (g j) (g (j+1)),\n        u.overflow = (e j hj).overflow ∧\n        u.port = (e j hj).port ∧\n        u.finish = (e j hj).port ∧\n        u.outLeft = (e j hj).outLeft ∧\n        u.outMotif = (e j hj).outMotif ∧\n        u.outRight = [] ∧ u.bridge = [] ∧ u.leftAdded = 0 ∧\n        u.rightAdded = u.added ∧\n        u.added = (if (e j hj).overflow = 0 then 0\n          else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0 := by\n    intro j hj\n    have hr := returning_cycle_rigid_left p f e hreturn j hj\n    have hne : (f (j+1)).motif ≠ [] := by\n      rcases hm (j+1) (by omega) with hh | hh\n      · rw [hh]\n        exact List.cons_ne_nil 6 []\n      · rw [hh]\n        exact List.cons_ne_nil 12 []\n    have hg := hr.2.2.1 hne\n    have hleft : (e j hj).outLeft = (f (j+1)).left := by\n      have hh := (e j hj).left_layout\n      simpa only [hg, hr.2.1, motifPower, List.append_nil] using hh\n    rcases hm j (by omega) with h6 | h12\n    · exact scalar_core_edge (e j hj) 6 (Or.inl rfl) h6 hleft hr.2.1\n    · exact scalar_core_edge (e j hj) 12 (Or.inr rfl) h12 hleft hr.2.1\n  let v : ∀ j, j < p → MotifEdge (g j) (g (j+1)) :=\n    fun j hj => Classical.choose (each j hj)\n  refine ⟨g, v, ?_, (fun _ => rfl), ?_⟩\n  · exact congrArg scalarCore hreturn\n  · intro j hj\n    exact Classical.choose_spec (each j hj)",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+      "kind": "theorem",
+      "visibility": "public",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 9961,
+      "source_end_byte": 12757,
+      "header_identity": {
+        "git_blob": "d88c673e7794a790b9b3405196ec05c4aa7fff9b",
+        "bytes": 915,
+        "sha256": "6199431f4bbe454f40e827a6aad0ffc4ed7763553aa9e83e1684263024cda262"
+      },
+      "declaration_identity": {
+        "git_blob": "d9cd581a4a0ec6dfc003f1abc835ca7ce1d610dd",
+        "bytes": 2796,
+        "sha256": "7a2b710493cb564bcfcf28b76831cf5ddd61502f27062089fb815e4d56db702a"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "name": "scalarCore",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalarCore",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "complete_source_type": "def scalarCore (a : Frame) : Frame",
+      "complete_imported_type": "∀ (a : Frame),\n    Frame",
+      "complete_imported_example": "example : ∀ (a : Frame),\n    Frame := @P196.OriginalMotifScalarCoreProjection.scalarCore",
+      "driver_start_utf16": 494,
+      "driver_end_utf16": 582,
+      "type_identity": {
+        "git_blob": "321e1f9bc5df3393dfccba0c0c016bd8a0c3164c",
+        "bytes": 26,
+        "sha256": "fb4fc8323ebee8550a7925bb315b4c8e9992284044a597ddc95c5c25ff8d2f87"
+      },
+      "example_identity": {
+        "git_blob": "8787de5181851861e9c35459ff6e29ead871f021",
+        "bytes": 90,
+        "sha256": "a7313909f9351ab0ea1244e0b38eb44c62c9a4a85cdc4ef4f039d0ddf3d47b77"
+      },
+      "axiom_audit": "P196.OriginalMotifScalarCoreProjection.scalarCore",
+      "example_style": "Complete explicit forall type with @-qualified public RHS.",
+      "direct_rhs": "@P196.OriginalMotifScalarCoreProjection.scalarCore"
+    },
+    {
+      "name": "scalar_core_edge",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "complete_source_type": "theorem scalar_core_edge {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []) :\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0",
+      "complete_imported_type": "∀ {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []),\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0",
+      "complete_imported_example": "example : ∀ {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []),\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0 := @P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+      "driver_start_utf16": 584,
+      "driver_end_utf16": 1194,
+      "type_identity": {
+        "git_blob": "0a184b8822e35daa96ca008b2c01d4bd3794fcfd",
+        "bytes": 566,
+        "sha256": "4ab112ea29b4109afde579ff59755495ab301fddc0a236b2c41e693db269d319"
+      },
+      "example_identity": {
+        "git_blob": "36354b59d6750968a49748c788d2e4452ea63322",
+        "bytes": 636,
+        "sha256": "ea3bdc679ad45aed6491b5c7f43ce1a1db0fa1b6333bcbd011ac424b9281e19d"
+      },
+      "axiom_audit": "P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+      "example_style": "Complete explicit forall type with @-qualified public RHS.",
+      "direct_rhs": "@P196.OriginalMotifScalarCoreProjection.scalar_core_edge"
+    },
+    {
+      "name": "returned_scalar_core_projection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "complete_source_type": "theorem returned_scalar_core_projection\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0)",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0)",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0) := @P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+      "driver_start_utf16": 1196,
+      "driver_end_utf16": 2109,
+      "type_identity": {
+        "git_blob": "cf080b7bdc7f5ec2cce32a21e3517afd9bbe67fc",
+        "bytes": 874,
+        "sha256": "2b6b355c5efcfc7ecb60b5c380bbf72073139629c54dce8f41b5d5e3abfb3154"
+      },
+      "example_identity": {
+        "git_blob": "93100b99dae6d91a586c9da47ad0f60680af7614",
+        "bytes": 959,
+        "sha256": "edd6cf831295f2d04876ed393e4ece895ccdc1ad632a865b1487ffe3349fe266"
+      },
+      "axiom_audit": "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+      "example_style": "Complete explicit forall type with @-qualified public RHS.",
+      "direct_rhs": "@P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "c148317e8695e888fac9ae4b78d8ac922d363835",
+    "bytes": 11709,
+    "sha256": "a44451cc4eda017ab15749aae1b96c1c68e5b9596675ca01eb37eed1d0c46834"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "b289cee6ce0db51cd35fabd1a62dc86d3a09aa4f",
+      "bytes": 2404,
+      "sha256": "2b250a15cfce8531bb01c457480f87d0c5a1ca522192a00d219aaf2aef8937b0"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifScalarCoreProjection\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue P196.OriginalMotifZeroDefectCommutation\nopen P196.OriginalMotifScalarCoreProjection\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (a : Frame),\n    Frame := @P196.OriginalMotifScalarCoreProjection.scalarCore\n\nexample : ∀ {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []),\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0 := @P196.OriginalMotifScalarCoreProjection.scalar_core_edge\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0) := @P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection\n\n#print axioms P196.OriginalMotifScalarCoreProjection.scalarCore\n#print axioms P196.OriginalMotifScalarCoreProjection.scalar_core_edge\n#print axioms P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection\n",
+    "types": [
+      {
+        "name": "scalarCore",
+        "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalarCore",
+        "source": {
+          "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+          "bytes": 13022,
+          "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+        },
+        "complete_source_type": "def scalarCore (a : Frame) : Frame",
+        "complete_imported_type": "∀ (a : Frame),\n    Frame",
+        "complete_imported_example": "example : ∀ (a : Frame),\n    Frame := @P196.OriginalMotifScalarCoreProjection.scalarCore",
+        "driver_start_utf16": 494,
+        "driver_end_utf16": 582,
+        "type_identity": {
+          "git_blob": "321e1f9bc5df3393dfccba0c0c016bd8a0c3164c",
+          "bytes": 26,
+          "sha256": "fb4fc8323ebee8550a7925bb315b4c8e9992284044a597ddc95c5c25ff8d2f87"
+        },
+        "example_identity": {
+          "git_blob": "8787de5181851861e9c35459ff6e29ead871f021",
+          "bytes": 90,
+          "sha256": "a7313909f9351ab0ea1244e0b38eb44c62c9a4a85cdc4ef4f039d0ddf3d47b77"
+        },
+        "axiom_audit": "P196.OriginalMotifScalarCoreProjection.scalarCore",
+        "example_style": "Complete explicit forall type with @-qualified public RHS.",
+        "direct_rhs": "@P196.OriginalMotifScalarCoreProjection.scalarCore"
+      },
+      {
+        "name": "scalar_core_edge",
+        "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+        "source": {
+          "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+          "bytes": 13022,
+          "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+        },
+        "complete_source_type": "theorem scalar_core_edge {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []) :\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0",
+        "complete_imported_type": "∀ {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []),\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0",
+        "complete_imported_example": "example : ∀ {a b : Frame}\n    (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hleft : e.outLeft = b.left) (hbridge : e.bridge = []),\n    ∃ v : MotifEdge (scalarCore a) (scalarCore b),\n      v.overflow = e.overflow ∧ v.port = e.port ∧\n      v.finish = e.port ∧ v.outLeft = e.outLeft ∧\n      v.outMotif = e.outMotif ∧ v.outRight = [] ∧\n      v.bridge = [] ∧ v.leftAdded = 0 ∧\n      v.rightAdded = v.added ∧\n      v.added = (if e.overflow = 0 then 0 else a.center.toList.length) ∧\n      centralDefect (scalarCore a) = 0 := @P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+        "driver_start_utf16": 584,
+        "driver_end_utf16": 1194,
+        "type_identity": {
+          "git_blob": "0a184b8822e35daa96ca008b2c01d4bd3794fcfd",
+          "bytes": 566,
+          "sha256": "4ab112ea29b4109afde579ff59755495ab301fddc0a236b2c41e693db269d319"
+        },
+        "example_identity": {
+          "git_blob": "36354b59d6750968a49748c788d2e4452ea63322",
+          "bytes": 636,
+          "sha256": "ea3bdc679ad45aed6491b5c7f43ce1a1db0fa1b6333bcbd011ac424b9281e19d"
+        },
+        "axiom_audit": "P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+        "example_style": "Complete explicit forall type with @-qualified public RHS.",
+        "direct_rhs": "@P196.OriginalMotifScalarCoreProjection.scalar_core_edge"
+      },
+      {
+        "name": "returned_scalar_core_projection",
+        "qualified_name": "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+        "source": {
+          "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+          "bytes": 13022,
+          "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+        },
+        "complete_source_type": "theorem returned_scalar_core_projection\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0)",
+        "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0)",
+        "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0) := @P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+        "driver_start_utf16": 1196,
+        "driver_end_utf16": 2109,
+        "type_identity": {
+          "git_blob": "cf080b7bdc7f5ec2cce32a21e3517afd9bbe67fc",
+          "bytes": 874,
+          "sha256": "2b6b355c5efcfc7ecb60b5c380bbf72073139629c54dce8f41b5d5e3abfb3154"
+        },
+        "example_identity": {
+          "git_blob": "93100b99dae6d91a586c9da47ad0f60680af7614",
+          "bytes": 959,
+          "sha256": "edd6cf831295f2d04876ed393e4ece895ccdc1ad632a865b1487ffe3349fe266"
+        },
+        "axiom_audit": "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+        "example_style": "Complete explicit forall type with @-qualified public RHS.",
+        "direct_rhs": "@P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection"
+      }
+    ],
+    "audits": [
+      "P196.OriginalMotifScalarCoreProjection.scalarCore",
+      "P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+      "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarCoreProjection.scalarCore",
+    "P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+    "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifScalarCoreProjection.scalarCore",
+    "#print axioms P196.OriginalMotifScalarCoreProjection.scalar_core_edge",
+    "#print axioms P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "e89d575099f99ea603713e00363938adec2b3b4a",
+      "bytes": 139450,
+      "sha256": "3dd3b63cdd5967f869bb605673121aeecda248be54a4d0884f3afd10d232ebe0"
+    },
+    "path": "contracts"
+  },
+  "direct_defining_contracts": {
+    "document": {
+      "git_blob": "e89d575099f99ea603713e00363938adec2b3b4a",
+      "bytes": 139450,
+      "sha256": "3dd3b63cdd5967f869bb605673121aeecda248be54a4d0884f3afd10d232ebe0"
+    },
+    "path": "contracts"
+  },
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "2b08cb767bacdbc88ba0203f80269fd7c67e8737",
+      "bytes": 981861,
+      "sha256": "85bb899773c6ac750a8b2c22c57efac15a9db2634850a84b6a1a1163acca0535"
+    },
+    "path": "contracts"
+  },
+  "dependency_closure": {
+    "git_blob": "acffe48d36768ccf1701b132a762f15b45e8dfc0",
+    "bytes": 725803,
+    "sha256": "31fe3b9700c370c77be5cbda408a59e8de878b099abf29bdbb2f5b01d85208e7"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "85805ef99f6c52c04b476dd08aebe3edbec3b36a",
+      "bytes": 969994,
+      "sha256": "52f51e4f46268dac992bdc12f5b0cc8ba65a3792ecb8980b311f7c16ffcb113b"
+    },
+    "current": {
+      "git_blob": "5e01cfc0a9f8335d6414dcf6a089ade442c024dc",
+      "bytes": 61108,
+      "sha256": "4d536fbd23329e5383f4a6f21f8c32c15326d6cf145c7ef2566c9386dcc1518d"
+    },
+    "adoption": {
+      "git_blob": "40beae33185cf5555ee5dd74b31c00fd40a6952f",
+      "bytes": 205090,
+      "sha256": "f0ffbf97163b736dfe9a1099c9679912aa2995e68ce7221f1f1af96d0df87045"
+    },
+    "ratification": {
+      "git_blob": "fc1a66577164b5c8c53653af342ec54fffa8b0a5",
+      "bytes": 44537,
+      "sha256": "2c21a79bda4236b339b7b13c03066bb4fcbffd0a59007966657d8b5bfbe4b6b4"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "e994f374fc13b4a1a62897aa0e55df87c3081d46",
+    "bytes": 269621,
+    "sha256": "e811bba076154edc03d5eb0aa32e12bc075fbc72e9adbe0de252df024fdeaf7a"
+  },
+  "parents": [],
+  "whole_addition": {
+    "git_blob": "dea5cbc7593ddd94f1cfb9498c6eed27ff3e9c33",
+    "bytes": 34998,
+    "sha256": "098cc791de557865ba7f204fae2461ec5415400bfb966838c6c61ac052398834"
+  },
+  "literal_reuse": {
+    "git_blob": "016592ca441d9f66d5263b6e4918a602f82b4f1f",
+    "bytes": 20381,
+    "sha256": "2c0e199497571256f377ed432b1c656ae0667f7b41ff87200f34999246b0f006"
+  },
+  "source_packet": {
+    "git_blob": "0567ca71849462d6b1670f311fa587398914499b",
+    "bytes": 23315,
+    "sha256": "c8440c617faef0e88b15e57669896bba1fa0a81cc02aa2b007495b7a3c2c19ba"
+  },
+  "WORK": {
+    "git_blob": "2a9ccc216666c64d28368d37f09105af4e9ff94c",
+    "bytes": 2892,
+    "sha256": "c66b1490ede572c16af434d9062780e3b09900330bb35061b29b425fd7f94ec7"
+  },
+  "authorship": {
+    "source_author": "Root",
+    "driver_author": "Root",
+    "packet_editor": "Root",
+    "distinct_source_reviewer": "semantic_review",
+    "source_and_driver_amendments_by_distinct_reviewer": 0,
+    "authored_proof_spans_changed": 1,
+    "independent_peer": "Distinct original whole review plus current bounded42-check inverse review retained; separate final current API join pending."
+  },
+  "mathematical_scope": "A pointwise original rigid scalar edge and any supplied full scalar6/12 return project to an original empty-right-cap zero-defect return with the same left, overflow calendar and loop ports. Projected gains and represented words change.",
+  "proof_interfaces": [
+    {
+      "topic": "Literal qualified adapters",
+      "assessment": "All six complete scalar/PairPath adapter headers and bodies are literal to admitted TwoPrefix bad2754."
+    },
+    {
+      "topic": "Pointwise projection",
+      "assessment": "scalarCore retains original left and motif, replaces right with [], and maps present center to the phase scalar. The statement intentionally changes represented words."
+    },
+    {
+      "topic": "Exact terminal cases",
+      "assessment": "The terminal lemma keeps original terminalCenter presence through the supplied overflow equality and provides exactly the projected terminal stock count; ordinary Lean case proofs remain uncompiled."
+    },
+    {
+      "topic": "All original edge fields",
+      "assessment": "The constructed MotifEdge retains original prefix and loop and uses the exact empty suffix. Original bridge and rigid-left hypotheses justify the projected layouts; finish becomes the existing loop port."
+    },
+    {
+      "topic": "Exact projected gain",
+      "assessment": "The gain is zero on flat edges and equals source center.toList.length on growth edges. No identity with the original added or rightAdded is asserted."
+    },
+    {
+      "topic": "Zero defect",
+      "assessment": "The accepted commutation equivalence is applied to the newly constructed complete edge. The projected scalar/empty-center block commutes literally."
+    },
+    {
+      "topic": "Full returned path",
+      "assessment": "Rigid-left is obtained from the same finite supplied full Frame return. Scalar phase transport selects every edge, and congrArg scalarCore closes exactly the final wrap."
+    },
+    {
+      "topic": "Scope boundary",
+      "assessment": "The theorem is conditional on an original scalar return and also permits p=0. It preserves neither safety, actual196 entry, original words, original gains nor nonzero defect; it is not a return-existence claim."
+    }
+  ],
+  "open_obligations": [
+    "Fresh a136 source compilation and three complete imported public-type/audit checks remain pending.",
+    "The projection preserves neither safety, actual196 ancestry, original gains nor nonzero defect.",
+    "No returned-cycle existence or all-length prefix obstruction follows."
+  ],
+  "counts": {
+    "declarations": 12,
+    "private_declarations": 9,
+    "public_declarations": 3,
+    "structures": 0,
+    "structure_fields": 0,
+    "full_public_types": 3,
+    "axiom_audits": 3,
+    "project_contracts": 22,
+    "whole_project_suppliers": 8,
+    "SDK_contracts": 42,
+    "whole_SDK_sources": 11,
+    "generated_SDK_bindings": 14,
+    "literal_private_adapters": 6,
+    "external_literal_private_adapters": 0,
+    "direct_public_uses": 5,
+    "new_private_helpers": 3,
+    "qualified_parents": 40,
+    "pending_parents": 0,
+    "own": 1,
+    "closure_modules": 41,
+    "source_bytes": 13022,
+    "driver_bytes": 2404
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "dd0d6c06cce25ec42b5f532b10410f95ce00c4ac",
+      "bytes": 16665,
+      "sha256": "2a837d5397d2322738f45d8bfa353402548488d2b31e4153b19c0b9dc5c75b22"
+    },
+    "entrypoint": "checkRootScalarCoreProjectionPacket(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "inputs": {
+      "git_blob": "8bb3953ca90dd7642cad94678dee7de638c10fd9",
+      "bytes": 3764140,
+      "sha256": "41963f7f3fb2c15b712a468d5d1ccfdfbd3d3df5274d43469d7cc15c95a41aea"
+    },
+    "checks": {
+      "git_blob": "b23e1b4481595079728f8f616c341695a31fe0ab",
+      "bytes": 154117,
+      "sha256": "ba940607f1058777f320b4ac8929278dbd632b334fd6449d8eb00fd05c7dc4af"
+    },
+    "comparisons": 1613,
+    "findings": []
+  },
+  "whole_body_review": {
+    "git_blob": "8c229a23a2353f5501c9bb09ac832a692a3498b9",
+    "bytes": 13053,
+    "sha256": "675e40479ffd83cf249f8687d31af13604a5162b8d20c8302ab7120d75562eab"
+  },
+  "distinct_peer": {
+    "reviewer": "semantic_review",
+    "status": "MEASURED_BODY_INVERSE_CLEAR_CURRENT_API_FINAL_JOIN_PENDING",
+    "body_review": {
+      "git_blob": "8c229a23a2353f5501c9bb09ac832a692a3498b9",
+      "bytes": 13053,
+      "sha256": "675e40479ffd83cf249f8687d31af13604a5162b8d20c8302ab7120d75562eab"
+    },
+    "current_bounded_peer": {
+      "git_blob": "4bb654f450024bba6f6fdf69767d38b3b227023b",
+      "bytes": 4695,
+      "sha256": "cf20021580162ba6a3fb6c421a68e1daf5f55693e10d50a142001780c0b39d4d"
+    },
+    "prior_whole_peer": {
+      "git_blob": "4634bae16acb7b8d099701bef8c71bf40514cfde",
+      "bytes": 6714,
+      "sha256": "a9513fc94d77391a96006c6a37c3834f2c53faddff9b3bb40da13b1acbc10c73"
+    },
+    "findings": []
+  },
+  "history": {
+    "prior_API": {
+      "git_blob": "4c73174876b60f00abe4d075606d0b1ae9a2d585",
+      "bytes": 73943,
+      "sha256": "b9307714c879da50d926f1d46d7143a670b6344cafdaa4885e76aa1fcb2e327a"
+    },
+    "prior_source": {
+      "git_blob": "1980aab518f6f74286ed62c28317d2109f8e4f23",
+      "bytes": 12979,
+      "sha256": "8af67b9d355c33da345f2a44d0b9061f4aaab6b6220725b5a97b8b47794d5fe3"
+    },
+    "prior_source_consumed": true,
+    "source_inverse": {
+      "git_blob": "ba7ae8cc9b2b2d2250aed114b50d51dd5d97d1b9",
+      "bytes": 28440,
+      "sha256": "1522e861b5e3274c9a187d13ad0285bbaabc5fbc05d30a4037ecd2e0fa8e1d54"
+    },
+    "bounded_peer": {
+      "git_blob": "4bb654f450024bba6f6fdf69767d38b3b227023b",
+      "bytes": 4695,
+      "sha256": "cf20021580162ba6a3fb6c421a68e1daf5f55693e10d50a142001780c0b39d4d"
+    },
+    "original_stdout": {
+      "git_blob": "40d5b7e5d477ef8479ea419264a236d04708a3f0",
+      "bytes": 1984,
+      "sha256": "d9a274a5061ed3722e6c6f642ca95de373271886eeb783891b374850d3cb4440"
+    },
+    "original_source_receipt": {
+      "git_blob": "56617872473deff440b68b8355a9a1d24ccc2426",
+      "bytes": 979,
+      "sha256": "a8107d5da14bd21036f2c7947de0efc12b8e849dd3b01f3e4fb1ed7f81c14c15"
+    },
+    "prior_history": {
+      "source_literal": true,
+      "driver_literal": true,
+      "root_packet": {
+        "git_blob": "6d1c8b8787bc0b3abd34d27fd632cc45b1200296",
+        "bytes": 22110,
+        "sha256": "958ea048f65dadbc5d2eb253d46d3af6b1d076703958a05fa7834581f9096358"
+      },
+      "author_preentry_cleanup": {
+        "git_blob": "aad58d348947db4dd12e698c1528e731c50bf2ae",
+        "status": "UNENTERED_SOURCE_ONLY",
+        "edit": "Removed two unused literal private adapters; no public statement changed."
+      },
+      "complete_author_cleanup_inverse": {
+        "git_blob": "a96b7c5253f678c932dc9fb8cc24bfeb1abe51ec",
+        "bytes": 31524,
+        "sha256": "2a41806bcefa6678800c45303dc5e095e840def6e7cd8c69b4069272e4c2bfa0"
+      },
+      "SDK_assembly_parser_history": {
+        "scope": "SDK assembly only",
+        "error": "Generic complete-source parser encountered unrelated Init.SimpLemmas and_not_self header syntax. No subject source or official source changed.",
+        "resolution": "Use bounded exact declarations in the complete retained official owner sources."
+      },
+      "checker_projection_history": {
+        "finding": "Generic full checker expected inherited_Omega_SDK.full_boundary; copied donor SDK uses a different metadata projection.",
+        "subject_source_unchanged": true,
+        "official_source_unchanged": true,
+        "resolution": "Reuse the identical complete accepted SDK boundary projection already used by current consumer APIs."
+      }
+    },
+    "driver_literal": true,
+    "all_public_statements_literal": true,
+    "current_source_uncompiled": true
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

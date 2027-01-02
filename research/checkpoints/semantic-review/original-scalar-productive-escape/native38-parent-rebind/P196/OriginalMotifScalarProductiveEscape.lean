@@ -76,7 +76,7 @@ theorem returned_scalar_productive_escape
       cases hc : (f j).center with
       | none => exact False.elim (hCenter (Or.inl hc))
       | some c =>
-        refine ⟨c, hc, ?_⟩
+        refine ⟨c, rfl, ?_⟩
         intro hEqual
         exact hCenter (Or.inr (by simpa only [hEqual] using hc))
   · apply Or.inl
