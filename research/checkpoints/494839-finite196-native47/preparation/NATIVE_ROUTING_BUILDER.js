@@ -1,0 +1,12 @@
+function deriveNative47NativeRoutes(input,H){
+ const replaceOne=(s,b,a,label)=>{if(s.split(b).length!==2)throw Error("Nonunique route region "+label);return s.replace(b,a);};
+ const route=s=>s.replace(/Native46(?![0-9])/g,"Native47").replace(/native46(?![0-9])/g,"native47").replace(/NATIVE46(?![0-9])/g,"NATIVE47");
+ let workflow=route(input.prior_workflow.raw);
+ workflow=replaceOne(workflow,JSON.stringify(input.prior_controller.pin),JSON.stringify(input.controller.pin),"native bootstrap controller");
+ workflow=replaceOne(workflow,"Copy225 exact existing objects","Copy229 exact existing objects","native step authority count");
+ const requiredEncodedBound=4*Math.ceil(input.controller.pin.bytes/3)+2*Math.ceil(input.controller.pin.bytes/57)+4096,encodedBound=3145728;
+ if(requiredEncodedBound>encodedBound||!workflow.includes("data=response.read(3145729)")||!workflow.includes("assert len(data)<=3145728"))throw Error("Exact retained three-MiB bootstrap bound");
+ const publisher=route(input.prior_publisher.raw);
+ const rows=[["workflow",input.prior_workflow,workflow],["publisher",input.prior_publisher,publisher]];
+ return {workflow,publisher,inverse:{schema:"P196_NATIVE47_EXACT_NATIVE_ROUTING_INVERSE_V1",status:"UNENTERED_EXACT_ROUTING_AND_PIN_DERIVATIVES",rows:rows.map(([name,before,after])=>({name,before:before.pin,after:H.textPin(after),full_before_utf8:before.raw,full_after_utf8:after})),native_bootstrap:{prior_encoded_bound:3145728,current_encoded_bound:encodedBound,minimum_complete_encoded_envelope_bound:requiredEncodedBound,whole_controller_ast_parse:true,whole_controller_compile_without_execution:true,decoded_identity_pin:input.controller.pin},data_gate:{preparation_owner:"Root",actual_entry_owner:"Root",unchanged_retained_harness:input.retained_data_harness.pin,retained_input:input.retained_data_input.pin,retained_workflow:input.retained_data_workflow.pin,fresh_input:null,fresh_workflow:null,fresh_result:null,required_before_native_activation:true},activation_consumer:{peer_status:"CLOSED_COMPACT_FINITE196_NATIVE47_CONTROL",peer_layout:"subject",peer_subject_fields:["controller","manifest","workflow"],peer_findings:[],release_status:"ROOT_RELEASED_FIXED_FRESH_SOURCE_NATIVE_BATCH",release_layout:"flat",release_fields:["controller","manifest","workflow","peer"],publisher_preflight_before_writes:true},source_or_type_or_native_invocations:0,ref_mutations:0}};
+}
