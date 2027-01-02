@@ -1,0 +1,31 @@
+return async function(H,T,IO,G,W,P,S,progress,get,put,limit){
+const norm=es=>es.map(e=>[e.path,e.mode,e.type,e.sha,e.type==="blob"?e.size:null]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+const start=progress.next,end=Math.min(start+limit,S.length),rows=[];
+for(let at=start;at<end;at+=24){
+ const pick=S.slice(at,Math.min(at+24,end));
+ const rr=await Promise.allSettled(pick.map(async(s)=>{
+  const v=await G.get("tree",s.sha);
+  let expected=null;
+  if(s.role==="affected")expected=W.directories[s.path].after_entries;
+  if(s.role==="extra")expected=P.extra_current_link_directories.find(e=>e.path===s.path).provider.tree;
+  if(expected&&JSON.stringify(norm(expected))!==JSON.stringify(norm(v.parsed.tree)))throw Error("ACTUAL_ENTRIES:"+s.role+":"+s.path);
+  return {role:s.role,path:s.path,tree_sha:s.sha,identity:v.identity,complete_provider_utf8:v.complete_provider_utf8};
+ }));
+ for(let i=0;i<rr.length;i++){if(rr[i].status!=="fulfilled"){put("r51:p121-provider-read-failure",{selector:pick[i],error:String(rr[i].reason)});throw Error("PROVIDER_READ:"+String(rr[i].reason));}rows.push(rr[i].value);}
+}
+let groups=[],current=[],size=3;
+for(const row of rows){const n=H.pin(JSON.stringify(row)).bytes+1;if(n>400000)throw Error("OVERSIZE_PROVIDER");if(current.length&&size+n>400000){groups.push(current);current=[];size=3;}current.push(row);size+=n;}
+if(current.length)groups.push(current);
+let consumed=start;
+for(const group of groups){
+ const body=JSON.stringify(group)+"\n",id=H.pin(body),ordinal=progress.bundles.length;
+ put("r51:p121-provider-bundle-pending",{ordinal,start:consumed,count:group.length,body,identity:id,status:"CREATE_INTENT"});
+ progress.journal.push({ordinal,start:consumed,count:group.length,identity:id,status:"CREATE_INTENT"});put("r51:p121-provider-progress",progress);
+ const hosted=await IO.host(body);
+ const d={ordinal,selector_offset:consumed,rows:group.length,identity:hosted.identity};
+ for(const row of group)put("r51:p121-provider:"+row.role+":"+row.path,row);
+ progress.bundles.push(d);progress.journal[progress.journal.length-1].status="CREATE_ACKNOWLEDGED_AND_WHOLE_READBACK";consumed+=group.length;progress.next=consumed;progress.checked+=group.length;
+ put("r51:p121-provider-progress",progress);put("r51:p121-provider-bundle-pending",null);
+}
+return{start,end:progress.next,total:S.length,bundles:progress.bundles.slice(-groups.length)};
+};

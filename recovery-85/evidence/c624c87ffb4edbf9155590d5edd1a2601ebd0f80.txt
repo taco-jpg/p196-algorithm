@@ -1,0 +1,69 @@
+return function makeWorkflow(root,manifestPin,filePins){
+ const g=x=>"$"+"{{ "+x+" }}";
+ const pkg=".github/public-p196-repunit81",path=".github/workflows/p196-repunit81.yml";
+ const checkout="actions/checkout@11d5960a326750d5838078e36cf38b85af677262";
+ const upload="actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02";
+ const rootPin=filePins["Root-INPUT.json"];
+ if(!rootPin||!manifestPin||Object.keys(filePins).length!==12)throw Error("EXACT_TWELVE_PACKAGE_PINS");
+ function checkoutSteps(source){
+  const lines=[
+   "      - name: Checkout exact current controls","        uses: "+checkout,"        with:",
+   "          ref: "+g("github.sha"),"          path: controls","          fetch-depth: 2",
+   "          persist-credentials: false","          sparse-checkout: |","            "+pkg,"            .github/workflows",
+   "          sparse-checkout-cone-mode: true"];
+  if(source)lines.push("      - name: Checkout exact canonical program sources","        uses: "+checkout,"        with:",
+   "          ref: "+root.source.commit,"          path: canonical","          fetch-depth: 1",
+   "          persist-credentials: false","          sparse-checkout: |","            research/dynamics/repunit-quotients",
+   "          sparse-checkout-cone-mode: true");
+  lines.push("      - name: Authenticate complete selected controls","        shell: bash","        run: |",
+   "          set -euo pipefail","          printf '%s\\n' \\");
+  const entries=Object.entries(filePins).sort(([a],[b])=>a<b?-1:a>b?1:0);
+  entries.forEach(([name,p],i)=>{
+   if(!/^[0-9a-f]{64}$/.test(p.sha256)||!/^[A-Za-z0-9_.-]+$/.test(name))throw Error("SAFE_EXACT_CONTROL_PIN");
+   lines.push("            '"+p.sha256+"  controls/"+pkg+"/"+name+"'"+(i===entries.length-1?" | sha256sum -c -":" \\"));
+  });
+  return lines;
+ }
+ function archive(job,suffix){
+  return ["      - name: Retain complete evidence including failure","        if: always()","        uses: "+upload,
+   "        with:","          name: p196-repunit81-"+g("github.run_id")+"-"+g("github.run_attempt")+"-"+suffix,
+   "          path: "+g("runner.temp")+"/"+job+"/","          if-no-files-found: error",
+   "          include-hidden-files: true","          compression-level: 6","          retention-days: 30"];
+ }
+ let lines=["name: "+root.workflow,"on:","  push:","    branches:","      - "+root.branch,"    paths:",
+  "      - '"+pkg+"/**'","      - '"+path+"'","permissions:","  contents: read","concurrency:",
+  "  group: p196-repunit81-"+g("github.ref"),"  cancel-in-progress: false","env:",
+  "  PYTHONDONTWRITEBYTECODE: '1'","  PYTHONHASHSEED: '0'","jobs:"];
+ for(let batch=0;batch<9;batch++){
+  const id="repunit81-b"+String(batch).padStart(2,"0"),suffix="b"+String(batch).padStart(2,"0");
+  lines.push("  "+id+":");
+  if(batch>=2)lines.push("    needs: [repunit81-b"+String(batch-2).padStart(2,"0")+"]","    if: always()");
+  lines.push("    runs-on: ubuntu-24.04","    timeout-minutes: 220","    outputs:","      summary: "+g("steps.replay.outputs.summary"),"    steps:");
+  lines.push(...checkoutSteps(true));
+  lines.push("      - name: Run exact nine programs after forty cases and interpreter preflight","        id: replay",
+   "        shell: bash","        run: |","          set -euo pipefail",
+   "          timeout --signal=TERM --kill-after=15s 12000s python3 -I -B controls/"+pkg+"/repunit_native.py batch \\",
+   "            --root-sha256 "+rootPin.sha256+" --controls-sha256 "+manifestPin.sha256+" \\",
+   '            --ci-root "$GITHUB_WORKSPACE/controls" --source-root "$GITHUB_WORKSPACE/canonical" \\',
+   '            --batch '+batch+' --output "$RUNNER_TEMP/'+id+'"');
+  lines.push(...archive(id,suffix));
+ }
+ const ids=Array.from({length:9},(_,i)=>"repunit81-b"+String(i).padStart(2,"0"));
+ lines.push("  repunit81-aggregate:","    needs: ["+ids.join(", ")+"]","    if: always()",
+  "    runs-on: ubuntu-24.04","    timeout-minutes: 20","    steps:",...checkoutSteps(false),
+  "      - name: Materialize all complete same-run batch transfers","        shell: bash","        run: |",
+  "          set -euo pipefail",'          mkdir -m 700 "$RUNNER_TEMP/repunit81-transfer"');
+ for(let i=0;i<9;i++){
+  const suffix=String(i).padStart(2,"0");
+  lines.push("          printf '%s' '"+g("needs['repunit81-b"+suffix+"'].outputs.summary")+
+   "' > \"$RUNNER_TEMP/repunit81-transfer/batch-"+suffix+".b64\"");
+ }
+ lines.push("      - name: Require all eighty-one results and nine complete receipt comparisons",
+  "        shell: bash","        run: |","          set -euo pipefail",
+  "          timeout --signal=TERM --kill-after=15s 600s python3 -I -B controls/"+pkg+"/repunit_native.py aggregate \\",
+  "            --root-sha256 "+rootPin.sha256+" --controls-sha256 "+manifestPin.sha256+" \\",
+  '            --ci-root "$GITHUB_WORKSPACE/controls" --batch-inputs "$RUNNER_TEMP/repunit81-transfer" \\',
+  '            --output "$RUNNER_TEMP/repunit81-aggregate"',
+  ...archive("repunit81-aggregate","aggregate"));
+ return lines.join("\n")+"\n";
+};

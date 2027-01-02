@@ -1,0 +1,218 @@
+const INPUT_PIN={"bytes":3853,"sha256":"9f38c689db2b61622cd95a45c371a22333ffc9164a2452b628f075b0c7e9d398","git_blob":"ab7d99d909d270faa0cec5765e3a6f544a446b49"};
+return function make(H,T,U,E){
+ function verify(inputRaw,roles){
+  let conditions=0;const check=(v,m)=>{conditions++;if(!v)throw Error(m);},same=(a,b,m)=>check(U.equal(a,b),m);
+  same(H.pin(inputRaw),INPUT_PIN,"Whole executable gate input");const input=U.strictJSON(inputRaw);
+  check(input.schema==="p196.repunit81.executable-source-gate-input.v1"&&input.issuer==="/root/union_lean_inputs"
+   &&input.mode==="READ_ONLY_SOURCE_AND_QUALIFIED_FIXTURE_MODELS"&&input.actual_Root_grant===null
+   &&input.actual_CI_basis===null&&input.Python_execution===false&&input.original_program_execution===0,"Qualified source-only scope");
+  same(Object.keys(roles).sort(),Object.keys(input.roles).sort(),"All named complete roles");
+  let wholeBytes=0;for(const[k,p]of Object.entries(input.roles)){same(H.pin(roles[k]),p,"Whole role "+k);wholeBytes+=p.bytes;}
+  const fileNames=["public_common.py","bounded_exec.py","repunit_core.py","repunit_native.py","test_repunit.py",
+   "observe_completion.cjs","PLAN.json","PAYLOAD.json","NATIVE_PROVIDERS.json","configuration.json"];
+  const files=Object.fromEntries(fileNames.map(n=>[n,roles[n]]));
+  const R=new Function(roles.renderer)()(H,T,U,E);
+  const state=R.source(roles.source_input,files,roles.manifest,roles.workflow_builder);
+  same(state.input.source,input.source,"Fixed current120 source");
+  const plan=state.plan,payload=state.payload,cfg=state.cfg,native=U.strictJSON(files["NATIVE_PROVIDERS.json"]);
+  same(native.source,cfg.source,"Current source provider tuple");same(native.commit.sha,cfg.source.commit,"Exact source commit");
+  same(native.commit.tree.sha,cfg.source.tree,"Exact commit root");
+  const frame=(p,expected,label)=>{
+   check(p&&p.sha===expected&&p.truncated===false&&Array.isArray(p.tree),"Complete native frame "+label);
+   const rows=p.tree.map(r=>{check(typeof r.path==="string"&&!r.path.includes("/")&&/^[0-9a-f]{40}$/.test(r.sha),"Immediate row "+label);
+    check(r.type==="tree"&&r.mode==="040000"||r.type==="blob"&&["100644","100755","120000"].includes(r.mode),"Native mode "+label);
+    if(r.type==="blob")check(Number.isSafeInteger(r.size)&&r.size>=0,"Sized leaf "+label);return r;});
+   check(new Set(rows.map(r=>r.path)).size===rows.length,"Unique native rows "+label);
+   same(T(H,rows).sha,expected,"Complete native hash "+label);return rows;
+  };
+  const root=frame(native.root,cfg.source.tree,"root"),research=frame(native.research,root.find(r=>r.path==="research").sha,"research");
+  const dynamics=frame(native.dynamics,research.find(r=>r.path==="dynamics").sha,"dynamics");
+  const docs=frame(native.docs,root.find(r=>r.path==="docs").sha,"docs");
+  frame(native.history,docs.find(r=>r.path==="history").sha,"history");
+  const recursive=native.repunit_recursive;
+  check(recursive.truncated===false&&recursive.sha===dynamics.find(r=>r.path==="repunit-quotients").sha,"Complete actual repunit subtree");
+  same(recursive.sha,cfg.source.repunit_subtree,"Exact selected subtree identity");
+  const dirs={"":recursive.sha},children={"":[]},leaves=new Map();
+  for(const row of recursive.tree){
+   check(typeof row.path==="string"&&row.path.split("/").every(p=>p&&p!=="."&&p!==".."),"Complete ordinary recursive path");
+   if(row.type==="tree"){dirs[row.path]=row.sha;children[row.path]=[];}
+   else{check(row.type==="blob"&&Number.isSafeInteger(row.size),"Complete recursive blob");leaves.set(row.path,row);}
+  }
+  for(const row of recursive.tree){const parts=row.path.split("/"),name=parts.pop(),parent=parts.join("/");
+   check(Array.isArray(children[parent]),"Existing recursive parent");children[parent].push({...row,path:name});}
+  for(const[p,sha]of Object.entries(dirs))same(T(H,children[p]).sha,sha,"Complete repunit native inverse "+p);
+  same(Object.keys(dirs).length+5,251,"Exact selected provider count");same(leaves.size,515,"Exact current subtree blob count");
+  const protectedFiles=new Map();for(const row of payload.files){
+   check(!protectedFiles.has(row.path),"Distinct protected path");protectedFiles.set(row.path,row);
+   same(H.pin(row.body),row.identity,"Complete original protected bytes "+row.path);
+   check(row.mode==="100644"&&row.type==="blob","Literal protected source mode");
+   const prefix="research/dynamics/repunit-quotients/";check(row.path.startsWith(prefix),"Exact subject subtree");
+   const actual=leaves.get(row.path.slice(prefix.length));check(!!actual,"Actual protected member");
+   same({mode:actual.mode,type:actual.type,sha:actual.sha,size:actual.size},
+    {mode:"100644",type:"blob",sha:row.identity.git_blob,size:row.identity.bytes},"Current protected identity");
+  }
+  same(protectedFiles.size,90,"Complete81 plus9");
+  let programBytes=0,receiptCount=0,observerCount=0;
+  const receiptPaths=new Set(),languages={py:0,js:0,cjs:0,mjs:0},groups=new Set();
+  for(const[i,row]of plan.programs.entries()){
+   same(row.index,i,"Exact source index");same(row.batch,Math.floor(i/9),"Exact batch assignment");same(row.arguments,[],"No new program arguments");
+   same(row.identity,protectedFiles.get(row.canonical_path).identity,"Exact selected program pin");programBytes+=row.identity.bytes;
+   languages[row.source_extension]++;groups.add(row.group_index);
+   check(row.runtime_arguments_read===false&&row.external_source_imports.length===0&&row.file_reads.length===0
+    &&row.file_writes.length===0&&row.network_access.length===0,"Literal standalone program scope");
+   let expected=row.runtime==="CPython"?["python3","-I","-B",row.canonical_path]:["node","--unhandled-rejections=strict",row.canonical_path];
+   if(row.entrypoint==="WHOLE_LITERAL_SCRIPT_COMPLETION_VALUE"){observerCount++;expected.splice(2,0,"controls/observe_completion.cjs");}
+   else same(row.entrypoint,"DIRECT_LITERAL_FILE","Exact direct entrypoint");
+   same(row.argv,expected,"Literal original command domain");
+   if(row.historical_receipt){receiptCount++;receiptPaths.add(row.historical_receipt.path);
+    same(protectedFiles.get(row.historical_receipt.path).identity,row.historical_receipt.identity,"Complete original receipt pin");
+    U.strictJSON(protectedFiles.get(row.historical_receipt.path).body);
+    same(row.historical_receipt.comparison,"STRICT_COMPLETE_JSON_VALUE_WITH_DUPLICATE_KEY_AND_NONFINITE_REFUSAL","Original comparison contract");}
+  }
+  same(plan.programs.length,81,"All81 programs");same(programBytes,182966,"Literal program byte count");
+  same(languages,{py:14,js:45,cjs:16,mjs:6},"Exact interpreter domains");same(groups.size,23,"Exact mathematical subject groups");
+  same(receiptCount,9,"Nine receipt comparisons");same(receiptPaths.size,9,"Nine distinct receipts");same(observerCount,3,"Three completion observations");
+  const previous=U.strictJSON(roles.prior_source),priorResult=U.strictJSON(roles.prior_result);
+  same(previous.current_source,cfg.source,"Earlier source scope");same(priorResult.conditions,3182,"Prior3182 source record retained");
+  same(priorResult.qualified_JS_refusals.length,17,"Prior17 models retained");same(priorResult.actual_reproduction_executed,0,"No inherited runtime credit");
+  const tests=files["test_repunit.py"],core=files["repunit_core.py"],driver=files["repunit_native.py"],child=files["bounded_exec.py"];
+  const methods=[...tests.matchAll(/^    def (test[0-9]+_[a-z0-9_]+)\(self\):/gm)].map(m=>m[1]);
+  same(methods.length,40,"All40 actual test methods");same(new Set(methods).size,40,"Distinct40 test methods");
+  check(!/unittest\.skip|skipTest|expectedFailure/.test(tests),"Unfiltered complete cases");
+  for(const token of ["test24_real_complete_two_stream_capture","test25_real_nonzero_preserved","test26_real_timeout_refused",
+   "test27_real_output_overrun_refused","test28_real_descendant_cleanup","test29_real_exact_resource_wrapper",
+   "test30_real_no_implicit_process_retry","test31_real_source_after_corruption_refused","test32_real_complete_census_bound"])
+   check(tests.includes("def "+token+"(self):"),"Meaningful real process case "+token);
+  same(JSON.parse(core.match(/^COMMON_PIN = (\{.*\})$/m)[1]),state.input.literal_reuse.public_common,"Literal shared utility import");
+  same(JSON.parse(core.match(/^CONFIG_PIN = (\{.*\})$/m)[1]),state.input.configuration,"Current configuration import");
+  for(const[raw,label]of [[tests,"test"],[driver,"driver"]])
+   same(JSON.parse(raw.match(/^CORE_PIN = (\{.*\})$/m)[1]),H.pin(core),"Whole current core import "+label);
+  check(driver.indexOf('"ALL_FORTY_CASES_BEFORE_PROGRAMS"')<driver.indexOf('for entry in state["plan"]["programs"]'),"Cases before every original program");
+  check(driver.indexOf("interpreter_preflight(repo,env,out)")<driver.indexOf('for entry in state["plan"]["programs"]'),"Actual interpreter preflight before programs");
+  for(const token of ["__debug__","sys.flags.optimize==0","sys.flags.isolated==1","sys.flags.dont_write_bytecode==1",
+   "resource.RLIMIT_AS","resource.RLIMIT_CPU","resource.RLIMIT_STACK","resource.RLIMIT_NOFILE","resource.RLIMIT_FSIZE","resource.RLIMIT_CORE",
+   "--disable-wasm-trap-handler","node:assert/strict","GIB","source-clean-after","FULL_PROGRAM_BUDGET_REMAINS"])
+   check(driver.includes(token),"Complete runtime predicate "+token);
+  for(const token of ["os.execve(str(target),sys.argv[2:],dict(os.environ))","(value,value)","resource.RLIMIT_NOFILE"])
+   check(child.includes(token),"Literal bounded exec mechanism "+token);
+  for(const token of ["COMPLETE_HISTORICAL_JSON_EQUALITY","FINITE_JSON_NUMBER","type(a) is not type(b)","ALL_81_EXACTLY_ONCE",
+   "SAME_ACTUAL_RUN_","ALL_90_BEFORE_AFTER_LITERAL","EXACT_EFFECTIVE_INTERPRETER_PREFIX","NINE_ORIGINAL_RECEIPT_JOINS",
+   "EXACT_OBSERVER_CLASSIFICATION","NO_SYMLINK_SOURCE_COMPONENT","C.run(command,cwd,env,out/name"])
+   check(core.includes(token),"Complete source/receipt predicate "+token);
+  new Function(files["observe_completion.cjs"]);
+  const blob=(path,body)=>({path,mode:"100644",type:"blob",sha:H.pin(body).git_blob,size:H.pin(body).bytes});
+  const provider=rows=>({sha:T(H,rows).sha,truncated:false,tree:rows});
+  const wfProvider=provider([blob("retained.yml","fixture workflow\n")]);
+  const ghProvider=provider([{path:"workflows",mode:"040000",type:"tree",sha:wfProvider.sha},blob("retained.py","fixture control\n")]);
+  const rootProvider=provider([{path:".github",mode:"040000",type:"tree",sha:ghProvider.sha},blob("README.md","fixture readme\n")]);
+  const rootFixture={schema:"p196.repunit81.Root-input.v1",mode:"EXECUTE_81_LITERAL_PROGRAMS",
+   repository:cfg.repository,branch:cfg.branch,workflow:cfg.workflow_name,workflow_path:cfg.workflow,
+   run_number:1,attempt:1,ci_parent:"1111111111111111111111111111111111111111",ci_tree:rootProvider.sha,ci_files:3,
+   source:cfg.source,configuration:state.input.configuration,controls:state.input.controls,programs:81,historical_receipts:9,
+   protected_files:90,process:cfg.process,batch_wall_seconds:11700,maximum_parallel_batches:2,program_edits:0,
+   original_Actions_requests:0,retries:0,withdrawn_18_state_claim:"REMAINS_WITHDRAWN",native_acceptance:false,format_grant:false,main_grant:false};
+  const basisFixture={schema:"p196.repunit81.native-ci-basis.v1",branch:cfg.branch,file_count:3,
+   commit:{sha:rootFixture.ci_parent,tree:{sha:rootProvider.sha},parents:[]},
+   directories:{"":rootProvider,".github":ghProvider,".github/workflows":wfProvider}};
+  const authority=value=>{const raw=E(value);return{raw,identity:H.pin(raw)};};
+  const render=(rootValue=rootFixture,basisValue=basisFixture,sourceFiles=files,manifestRaw=roles.manifest,workflowRaw=roles.workflow_builder)=>
+   R.render(roles.source_input,sourceFiles,manifestRaw,workflowRaw,authority(rootValue),E(basisValue));
+  const positive=render();
+  same(positive.operations.length,13,"Qualified exact13A render");same(positive.parents,[rootFixture.ci_parent,cfg.source.commit],"Exact two-parent contract");
+  same(positive.target.files,16,"Qualified additive total");same(positive.unchanged_prior_leaves,3,"Qualified three untouched fixture leaves");
+  same(positive.native_directory_pairs.length,4,"Four exact native writes");
+  check(positive.complete_native_inverse===true&&positive.activation===null&&positive.program_execution===null
+   &&positive.original_Actions_requests===0&&positive.native_acceptance===false,"No manufactured execution");
+  for(const[path,row]of Object.entries(positive.files)){
+   same(H.pin(row.body),row.identity,"Every whole rendered body "+path);same(row.mode,"100644","Exact rendered mode "+path);
+  }
+  for(const pair of positive.native_directory_pairs){
+   same(T(H,pair.after.entries).sha,pair.after.sha,"Every after native hash "+pair.path);
+   if(pair.before){
+    same(T(H,pair.before.entries).sha,pair.before.sha,"Every before native hash "+pair.path);
+    const restored=new Map(pair.after.entries.map(r=>[r.path,r]));
+    for(const op of pair.operations){if(op.operation==="A"){same(op.before,null,"Exact absent preimage");restored.delete(op.path);}
+     else{same(op.operation,"M","Only explicit pointer M");restored.set(op.path,op.before);}}
+    const sort=rows=>rows.slice().sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+    same(sort([...restored.values()]),sort(pair.before.entries),"Complete caller inverse "+pair.path);
+   }
+  }
+  const workflow=positive.files[cfg.workflow].body;
+  const jobMatches=[...workflow.matchAll(/^  (repunit81-(?:b[0-9]{2}|aggregate)):\n/gm)];
+  same(jobMatches.map(m=>m[1]),[...Array.from({length:9},(_,i)=>"repunit81-b"+String(i).padStart(2,"0")),"repunit81-aggregate"],"Exact ten-job domain");
+  for(let i=0;i<jobMatches.length;i++){
+   const block=workflow.slice(jobMatches[i].index,jobMatches[i+1]?.index??workflow.length);
+   if(i<9){
+    check(block.includes("--batch "+i+' --output "$RUNNER_TEMP/repunit81-b'+String(i).padStart(2,"0")+'"'),"Exact batch argv "+i);
+    if(i>=2)check(block.includes("needs: [repunit81-b"+String(i-2).padStart(2,"0")+"]")&&block.includes("if: always()"),"Two-chain failure-retaining dependency "+i);
+    else check(!block.includes("    needs:"),"Two initial jobs only "+i);
+    check(block.includes("timeout-minutes: 220")&&block.includes("12000s python3 -I -B"),"Bounded batch execution "+i);
+    check(block.includes("ref: "+cfg.source.commit)&&block.includes("research/dynamics/repunit-quotients"),"Exact sparse source checkout "+i);
+   }else{
+    check(block.includes("timeout-minutes: 20")&&block.includes("600s python3 -I -B"),"Bounded complete aggregate");
+    for(let j=0;j<9;j++)check(block.includes("needs['repunit81-b"+String(j).padStart(2,"0")+"'].outputs.summary"),"Complete batch transfer "+j);
+    check(!block.includes("REPUNIT81_BATCH_"),"No oversized transfer environment");
+   }
+   check(block.includes("if: always()")&&block.includes("include-hidden-files: true")&&block.includes("if-no-files-found: error"),"Complete failure evidence "+i);
+   for(const[n,p]of Object.entries(state.input.files))check(block.includes(p.sha256+"  controls/"+cfg.package+"/"+n),"Bootstrap exact file "+i+"/"+n);
+   check(block.includes(state.input.controls.sha256+"  controls/"+cfg.package+"/controls.json"),"Bootstrap manifest "+i);
+   check(block.includes(positive.Root_input.sha256+"  controls/"+cfg.package+"/Root-INPUT.json"),"Bootstrap external Root "+i);
+  }
+  check(!workflow.includes("continue-on-error")&&!workflow.includes("actions/download-artifact")&&!workflow.includes("workflow_dispatch")
+   &&workflow.includes("cancel-in-progress: false"),"No implicit retry or historical artifact route");
+  same((workflow.match(/uses: actions\/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02/g)||[]).length,10,"Ten complete evidence uploads");
+  const refusals=[],clone=x=>JSON.parse(JSON.stringify(x));
+  function reject(name,fn){let message=null;try{fn();}catch(error){message=String(error.message);}
+   check(message!==null,"Required refusal "+name);refusals.push({case:name,error:message});}
+  reject("missing_external_Root",()=>R.render(roles.source_input,files,roles.manifest,roles.workflow_builder,null,E(basisFixture)));
+  reject("wrong_external_Root_pin",()=>{const a=authority(rootFixture);a.identity={...a.identity,sha256:"0".repeat(64)};
+   return R.render(roles.source_input,files,roles.manifest,roles.workflow_builder,a,E(basisFixture));});
+  for(const[name,key,value]of [
+   ["extra_Root_field","unreviewed",true],["old_branch","branch","organization/synthetic-migration-fixtures-01"],
+   ["wrong_workflow","workflow_path",".github/workflows/other.yml"],["zero_counter","run_number",0],
+   ["boolean_counter","run_number",true],["retry_attempt","attempt",2],["wrong_parent","ci_parent","2".repeat(40)],
+   ["wrong_parent_tree","ci_tree","2".repeat(40)],["wrong_parent_count","ci_files",4],["string_parent_count","ci_files","3"],
+   ["program_domain_reduced","programs",80],["receipt_domain_reduced","historical_receipts",8],["protected_domain_reduced","protected_files",89],
+   ["concurrency_raised","maximum_parallel_batches",3],["batch_wall_raised","batch_wall_seconds",11701],["program_edit","program_edits",1],
+   ["original_endpoint_grant","original_Actions_requests",1],["implicit_retry","retries",1],["native_grant","native_acceptance",true],
+   ["format_grant","format_grant",true],["main_grant","main_grant",true],["withdrawn_claim_reinstated","withdrawn_18_state_claim","REINSTATED"]])
+   reject(name,()=>{const valueRoot=clone(rootFixture);valueRoot[key]=value;return render(valueRoot);});
+  for(const[name,key]of [["address_cap_raised","address_space_bytes"],["cpu_cap_raised","cpu_seconds"],["wall_cap_raised","wall_seconds"],["output_cap_raised","combined_stream_bytes"]])
+   reject(name,()=>{const r=clone(rootFixture);r.process[key]++;return render(r);});
+  reject("source_retarget",()=>{const r=clone(rootFixture);r.source.commit="0".repeat(40);return render(r);});
+  reject("missing_control",()=>{const f={...files};delete f["bounded_exec.py"];return render(rootFixture,basisFixture,f);});
+  reject("changed_literal_common",()=>render(rootFixture,basisFixture,{...files,"public_common.py":files["public_common.py"]+"\n"}));
+  reject("changed_original_program_payload",()=>render(rootFixture,basisFixture,{...files,"PAYLOAD.json":files["PAYLOAD.json"]+" "}));
+  reject("changed_control_manifest",()=>render(rootFixture,basisFixture,files,roles.manifest+"\n"));
+  reject("changed_workflow_builder",()=>render(rootFixture,basisFixture,files,roles.manifest,roles.workflow_builder+"\n"));
+  reject("truncated_native_provider",()=>{const b=clone(basisFixture);b.directories[""].truncated=true;return render(rootFixture,b);});
+  reject("duplicate_native_entry",()=>{const b=clone(basisFixture);b.directories[""].tree.push(b.directories[""].tree[0]);return render(rootFixture,b);});
+  reject("unsized_native_leaf",()=>{const b=clone(basisFixture);delete b.directories[""].tree.find(r=>r.type==="blob").size;return render(rootFixture,b);});
+  reject("missing_native_provider",()=>{const b=clone(basisFixture);delete b.directories[".github/workflows"];return render(rootFixture,b);});
+  reject("extra_basis_field",()=>{const b=clone(basisFixture);b.unselected=true;return render(rootFixture,b);});
+  function collision(workflowCollision){
+   const b=clone(basisFixture),r=clone(rootFixture);
+   if(workflowCollision){b.directories[".github/workflows"].tree.push(blob("p196-repunit81.yml","existing\n"));
+    b.directories[".github/workflows"].sha=T(H,b.directories[".github/workflows"].tree).sha;
+    b.directories[".github"].tree.find(x=>x.path==="workflows").sha=b.directories[".github/workflows"].sha;
+   }else b.directories[".github"].tree.push(blob("public-p196-repunit81","existing\n"));
+   b.directories[".github"].sha=T(H,b.directories[".github"].tree).sha;
+   b.directories[""].tree.find(x=>x.path===".github").sha=b.directories[".github"].sha;
+   b.directories[""].sha=T(H,b.directories[""].tree).sha;r.ci_tree=b.directories[""].sha;b.commit.tree.sha=r.ci_tree;
+   return render(r,b);
+  }
+  reject("existing_package_refused",()=>collision(false));reject("existing_workflow_refused",()=>collision(true));
+  reject("noncanonical_Root_body",()=>{const raw=JSON.stringify(rootFixture);return R.render(roles.source_input,files,roles.manifest,
+   roles.workflow_builder,{raw,identity:H.pin(raw)},E(basisFixture));});
+  return{schema:"p196.repunit81.executable-source-gate-result.v1",status:"PASS_SOURCE_AND_QUALIFIED_CALLER_MODELS",
+   conditions,whole_roles:Object.keys(roles).length,whole_role_bytes:wholeBytes,programs:81,program_bytes:182966,
+   protected_bodies:90,historical_receipts:9,native_directory_hashes:251,controlled_files:10,additions:13,
+   new_Python_cases:40,new_Python_execution:0,original_program_execution:0,qualified_inert_refusals:refusals,
+   positive_constructor_fixture:{fixture_only:true,actual_Root_grant:false,operations:13,native_directory_pairs:4,
+    total_files:16,whole_render:H.pin(E(positive)),workflow:H.pin(workflow)},
+   prior_3182_17_scope:"Retained whole source evidence; not re-executed as program or runtime credit.",
+   actual_Root_selection:null,actual_CI:null,original_Actions_requests:0,remote_ref_writes:0,
+   scope:"Full source/pin/native-inverse and inert conditional caller checks. Forty actual runner tests and all81 programs remain CI obligations."};
+ }
+ return{verify,input_pin:INPUT_PIN};
+};

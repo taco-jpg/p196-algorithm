@@ -1,0 +1,21 @@
+return function(H,oldRootRaw,newRootRaw,oldWorkflowRaw,newWorkflowRaw){
+let checks=0;function need(v,m){checks++;if(!v)throw Error(m);}
+const a=JSON.parse(oldRootRaw),b=JSON.parse(newRootRaw);
+need(Object.keys(a).sort().join("|")===Object.keys(b).sort().join("|"),"Root field closure");
+const changed=["ci_parent","ci_tree","ci_files","run_number"];
+for(const k of Object.keys(a))if(!changed.includes(k))need(JSON.stringify(a[k])===JSON.stringify(b[k]),"Unchanged Root field "+k);
+need(a.ci_parent==="96f88b49a2dd69a737e420867545a9ca8b984e4b"&&a.ci_tree==="b5ff633e489e8a7b7e0511b0796dab5ff5632cf9"&&a.ci_files===27966&&a.run_number===1,"Exact predecessor selection");
+need(b.ci_parent==="85e7dd5ed04f6e3a7532f965c50878d3d2c1e680"&&b.ci_tree==="cc57609c22de7fea70895f0431e4cbf39d2fb7cf"&&b.ci_files===28012&&b.run_number===2,"Exact successor selection");
+const oldPin=H.pin(oldRootRaw),newPin=H.pin(newRootRaw);
+const expected=oldWorkflowRaw.split(oldPin.sha256).join(newPin.sha256);
+need((oldWorkflowRaw.split(oldPin.sha256).length-1)===35,"Exactly35 Root checksum occurrences");
+const declaration='          p196_resume_controls="$GITHUB_WORKSPACE/controls/.github/public-p196-resume7768"';
+const original='"$GITHUB_WORKSPACE/controls/.github/public-p196-resume7768/',short='"$p196_resume_controls/';
+let substitutions=0,declarations=0;
+const restored=newWorkflowRaw.split("\n").filter((line,i,all)=>{if(line!==declaration)return true;declarations++;need(all[i-1]==="          set -euo pipefail","Assignment follows strict shell mode");need(all[i+1].startsWith("          printf '%s  %s\\n' "),"Assignment begins checksum block");return false;}).map(line=>{if(!line.includes(short))return line;need(line.startsWith("          printf '%s  %s\\n' ")&&line.endsWith(" | sha256sum --check --strict"),"Only strict checksum paths use local variable");need(line.split(short).length===2,"Single prefix per checksum");substitutions++;return line.replace(short,original);}).join("\n");
+need(declarations===34&&substitutions===1530,"Complete unchanged checksum population");
+need(restored===expected,"Byte-exact inverse with only selected Root checksum change");
+need(H.pin(oldWorkflowRaw).bytes===515086,"Exact oversized predecessor");
+need(H.pin(newWorkflowRaw).bytes===463100&&H.pin(newWorkflowRaw).bytes<490000,"Conservative workflow size bound");
+return{schema:"p196.resume7768.workflow-compaction-check.v1",status:"PASS",conditions:checks,assignments:declarations,strict_checksums:substitutions,old_Root:oldPin,new_Root:newPin,old_workflow:H.pin(oldWorkflowRaw),new_workflow:H.pin(newWorkflowRaw),expanded_workflow:H.pin(expected),original_control_changes:0,native_or_Python_credit:false};
+};

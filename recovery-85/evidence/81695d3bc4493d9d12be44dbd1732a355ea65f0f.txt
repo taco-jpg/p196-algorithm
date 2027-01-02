@@ -1,0 +1,56 @@
+return function(H,T,W,P,L,B,rows,C){
+let conditions=0;function need(v,m){conditions++;if(!v)throw Error(m);}
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const norm=es=>es.map(e=>[e.path,e.mode,e.type,e.sha,e.type==="blob"?e.size:null]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+const leaf=e=>({mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size});
+const eqleaf=(a,b)=>a&&b&&["mode","type","git_blob","bytes"].every(k=>a[k]===b[k]);
+const dirname=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"",basename=p=>p.slice(p.lastIndexOf("/")+1);
+need(W.expected_tree==="8e83afbf1ded22a9cca5b0ab8b2db56a8972f769"&&W.expected_files===153952,"Exact physical121");
+need(W.base.commit==="715574b4fc60ddd4c4eb40a845a3272badf7abaf"&&W.base.files===152425,"Exact base120");
+need(eq(W.counts,{A:1527,M:2,D:0,R:0}),"Exact operation population");
+const domain=new Map();
+for(const [path,d]of Object.entries(W.directories))domain.set("affected:"+path,{path,sha:d.after_sha,entries:d.after_entries});
+for(const d of P.extra_current_link_directories){need(!domain.has("affected:"+d.path),"Disjoint extra provider");domain.set("extra:"+d.path,{path:d.path,sha:d.provider.sha,entries:d.provider.tree});}
+for(const b of B.batches)domain.set("prefix:"+b.ordinal,{path:String(b.ordinal),sha:b.expected_tree,entries:null});
+need(domain.size===633&&rows.length===633,"Complete445+172+16 provider domain");
+const actual=new Map(),seen=new Set();
+for(const row of rows){
+ const key=row.role+":"+row.path,selected=domain.get(key);need(selected&&!seen.has(key),"Exact unique native role");seen.add(key);
+ const pin=H.pin(row.complete_provider_utf8);for(const k of ["bytes","sha256","git_blob"])need(pin[k]===row.identity[k],"Whole provider identity");
+ const p=JSON.parse(row.complete_provider_utf8);need(p.sha===selected.sha&&p.sha===row.tree_sha&&p.truncated===false&&Array.isArray(p.tree),"Whole selected native tree");
+ need(T(H,p.tree).sha===p.sha,"Native Git tree identity");
+ if(selected.entries)need(eq(norm(p.tree),norm(selected.entries)),"Complete sized expected entries");
+ if(row.role!=="prefix"){need(!actual.has(row.path),"Unique current directory");actual.set(row.path,p);}
+}
+need(seen.size===domain.size&&actual.size===617,"No omitted native role");
+let inverses=0,literalSiblings=0,oldDirs=0,newDirs=0;
+for(const [path,d]of Object.entries(W.directories)){
+ const p=actual.get(path),back=new Map(p.tree.map(e=>[e.path,e]));
+ if(d.before_sha!==null){oldDirs++;const prior=JSON.parse(d.provider);need(prior.sha===d.before_sha&&prior.truncated===false&&T(H,prior.tree).sha===d.before_sha,"Whole original native directory");need(eq(norm(prior.tree),norm(d.before_entries)),"Original complete sized rows");}else{newDirs++;need(d.before_entries.length===0&&d.provider===null,"New directory beforeimage");}
+ for(const e of d.before_entries)if(!Object.hasOwn(d.children,e.path)&&!Object.hasOwn(d.leaves,e.path)){need(eq(norm([e]),norm([back.get(e.path)])),"Literal immediate sibling");literalSiblings++;}
+ for(const [name,childpath]of Object.entries(d.children)){
+  const child=W.directories[childpath],now=back.get(name);need(now&&now.type==="tree"&&now.mode==="040000"&&now.sha===child.after_sha,"Changed child ancestry");
+  if(child.before_sha===null)back.delete(name);else back.set(name,{path:name,mode:"040000",type:"tree",sha:child.before_sha});
+ }
+ for(const [name,o]of Object.entries(d.leaves)){
+  need(eqleaf(leaf(back.get(name)),o.after),"Every changed sized leaf");
+  if(o.before===null)back.delete(name);else back.set(name,{path:name,mode:o.before.mode,type:o.before.type,sha:o.before.git_blob,size:o.before.bytes});
+ }
+ need(eq(norm([...back.values()]),norm(d.before_entries)),"Complete native inverse");
+ if(d.before_sha!==null)need(T(H,[...back.values()]).sha===d.before_sha,"Inverse native Git identity");else need(back.size===0,"Empty new-directory inverse");
+ inverses++;
+}
+need(inverses===445&&oldDirs===26&&newDirs===419&&literalSiblings===406,"Exact full inverse accounting");
+for(const [path,p]of actual)if(path){const parent=actual.get(dirname(path));need(parent,"Complete native ancestry");const e=parent.tree.find(x=>x.path===basename(path));need(e&&e.type==="tree"&&e.mode==="040000"&&e.sha===p.sha,"Current root reachability");}
+function currentLeaf(path){const parent=actual.get(dirname(path));need(parent,"Leaf parent exists");const e=parent.tree.find(x=>x.path===basename(path));need(e&&e.type==="blob","Leaf membership");return leaf(e);}
+for(const o of W.operations)need(eqleaf(currentLeaf(o.path),o.after),"Every operation current leaf");
+const endpoints=new Set();for(const l of L){need(eqleaf(currentLeaf(l.from),l.from_leaf)&&eqleaf(currentLeaf(l.to),l.to_leaf),"Both maintained link endpoints");endpoints.add(l.from);endpoints.add(l.to);
+ const base=dirname(l.from).split("/"),href=decodeURIComponent(l.href.split("#")[0]);need(!href.startsWith("/")&&!/^[a-zA-Z]+:/.test(href),"Local maintained link");for(const part of href.split("/")){if(part==="."||part==="")continue;if(part===".."){need(base.length>0,"No escaping maintained link");base.pop();}else base.push(part);}need(base.join("/")===l.to,"Exact relative reference resolution");}
+need(L.length===1875&&endpoints.size===1694,"Complete maintained link population");
+const root=actual.get("");need(root.sha===W.expected_tree,"Current root");
+for(const [path,sha]of Object.entries(P.protected_subtrees)){const parent=actual.get(dirname(path));if(parent){const e=parent.tree.find(x=>x.path===basename(path));need(e&&e.type==="tree"&&e.sha===sha,"Protected mathematical subtree");}else{need(path==="lean/P196"&&root.tree.some(e=>e.path==="lean"&&e.sha===P.protected_subtrees.lean),"Opaque protected nested subtree");}}
+const cp=H.pin(C.complete_provider_utf8);for(const k of ["bytes","sha256","git_blob"])need(cp[k]===C.identity[k],"Whole commit provider");
+const c=JSON.parse(C.complete_provider_utf8);need(c.sha==="8c0192925c5b7d7a89540be016fa72994ba6a412"&&c.tree.sha===W.expected_tree&&c.parents.length===1&&c.parents[0].sha===W.base.commit,"Actual sole-parent commit");
+need(B.batches.length===16&&B.final_tree===W.expected_tree&&B.final_files===W.expected_files,"Exact16 prefix roots");
+return{schema:"p196.physical121.recovered-native-proof.v1",status:"PASS",conditions,commit:c.sha,tree:root.sha,files:W.expected_files,affected_directories:445,old_directories:oldDirs,new_directories:newDirs,extra_directories:172,prefix_root_readbacks:16,complete_provider_bodies:633,full_inverses:inverses,literal_immediate_siblings:literalSiblings,other_old_leaves_literal:W.base.files-W.counts.M,maintained_links:L.length,endpoint_occurrences:L.length*2,unique_endpoints:endpoints.size,new_mathematical_or_program_execution:0};
+};
