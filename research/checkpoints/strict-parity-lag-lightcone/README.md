@@ -1,0 +1,19 @@
+# Light-cone obstruction for finite-window strict parity/category lag codes
+
+This is a local coding obstruction, not an exclusion of all strict carry orbits. It assumes freely variable binary parity input, a fixed finite-window initial numerical encoding, an arbitrarily long strict interior through the time considered, and a common calendar for the two payloads being compared. It does not apply to correlated subshifts without the indicated single-bit variations, nonlocal encodings, or mixed q=9 carries.
+
+For an ordinary folded interior pair let q_i be its sum, p_i=q_i mod2, and e_i=[q_i>=10]. Strict means q_i !=9. The actual interior carry outputs satisfy l_(i+1)=h_i=e_i, since q_i<=8 stops either incoming bit and q_i>=10 propagates a carry regardless of incoming bit. The ordinary folded updates for genuine F (same-width) and G (growth) away from endpoints are exactly
+  F: q'_i=2q_i-20e_i+e_(i-1)+e_(i+1)
+  G: q'_i=q_i+q_(i-1)-9(e_i+e_(i-1)).
+In G the new ordinary pair uses old low output i and high output i-1; G adds the new outer pair separately. Therefore any t-clock numerical interior dependence extends at most t positions to the left and at most the number of F clocks to the right, as long as the relevant spacetime region is strict. True endpoints are not used in the argument.
+
+Suppose an invariant requires e_i=p_(i-k) for a fixed nonzero integer lag k at every phase. Then the induced parity equations over F_2 (xor arithmetic) are
+  F: p'_i = p_(i-k-1) + p_(i-k+1)
+  G: p'_i = p_i + p_(i-1) + p_(i-k) + p_(i-k-1).
+For k=1 the two middle G terms cancel, but its extreme lag2 term remains. For any k>=1, both maps have unique farthest-left coefficient1 at offset -(k+1). Their composition for any t-clock word has unique coefficient1 at offset -(k+1)t: choosing the farthest-left term in every factor is the only way to reach that offset, so there is no cancellation. For k<=-1, put j=-k>=1. The unique farthest-right offset is j+1 in F and j in G (for j=1 the cancellation in G still leaves that farthest-right term). For a word with f F clocks and g G clocks, the farthest-right coefficient1 occurs at (j+1)f+jg; the numerical dependence only extends f positions right.
+
+Assume initial q_i is a function of the parity bits in a uniformly bounded window [i-K,i+K], possibly nonlinear and position/phase dependent, and that the parity inputs may be varied independently throughout an arbitrary long interior. For k>=1 and kt>K choose one input bit at i-(k+1)t as the sole differing bit between two inputs. Then every initial q coordinate in the numerical t-clock dependency cone agrees, because that differing bit lies at least one position outside their enlarged window [i-t-K,...]. With common clock word and strictness in both cones, their q_t at i agree. But the demanded parity update differs by1 due to the unique extreme coefficient, contradiction. For k<=-1 the same argument uses the farthest-right bit once jt>K.
+
+A predetermined calendar is enough for this obstruction. It also applies to an endogenous calendar whenever the remote-bit perturbation cannot affect the head clocks to time t. For example, the head and its needed strict inner guard may be held identical outside the perturbation's actual local dependence cone; a strict column blocks a distant carry. The statement does not assume every possible variable-calendar setup has this property.
+
+Consequently no fixed-window lift of freely variable binary parity tape can maintain the stated nonzero-lag equality for arbitrarily many actual strict clocks with the common-calendar hypothesis. A finite witness trajectory, correlated tape, varying nonlocal code, nonstrict transition, or different invariant is not excluded. No Lean verification or Lychrel proof is claimed.
