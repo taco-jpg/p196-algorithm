@@ -1,0 +1,30 @@
+import P196.OriginalCountObserver.FirstHit89DepthFourQueries4
+
+namespace P196.OriginalCountObserver.FirstHit89FibreCertificate.FirstHit89DepthFourQueries4Audit
+
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalCountObserver.StageThirtyThreeCompactMachine
+open P196.OriginalCountObserver.StageThirtyThreeCompactExecution
+open P196.OriginalCountObserver.StageThirtyThreeInverseCertificate
+open P196.OriginalCountObserver.FixedDepthTwoImageProjection
+open P196.OriginalCountObserver.FiniteFibreDecisionCertificate
+open P196.OriginalCountObserver.FirstHit89
+open P196.OriginalCountObserver.FirstHit89PrefixFamily
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 64000000
+
+
+theorem checked_complete10 : Complete nextFast compactInitial 4 query10 answers10 :=
+  @P196.OriginalCountObserver.FirstHit89FibreCertificate.complete10
+
+theorem checked_complete2 : Complete nextFast compactInitial 4 query2 answers2 :=
+  @P196.OriginalCountObserver.FirstHit89FibreCertificate.complete2
+
+#print axioms P196.OriginalCountObserver.FirstHit89FibreCertificate.FirstHit89DepthFourQueries4Audit.checked_complete10
+#print axioms P196.OriginalCountObserver.FirstHit89FibreCertificate.FirstHit89DepthFourQueries4Audit.checked_complete2
+
+end P196.OriginalCountObserver.FirstHit89FibreCertificate.FirstHit89DepthFourQueries4Audit

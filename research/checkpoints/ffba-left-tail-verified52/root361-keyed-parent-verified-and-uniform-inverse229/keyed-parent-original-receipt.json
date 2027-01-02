@@ -1,0 +1,1505 @@
+{
+  "schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+  "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+  "source": {
+    "bytes": 9215,
+    "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+    "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.HistoryTenBadSingleton\n\n/-!\nA keyed predecessor transfer for the exact original map.\nThe decoded outer layer preserves a matching parent's pair count and\ninner observation. It does not preserve that parent's carry factor,\nfull raw depth-two observation, or fixed-depth history membership.\n\nA singleton transfer therefore raises the observer level. The two final\ntheorems consume the explicitly exported base singleton of badTarget;\nthey do not assert uniform H10 singleton propagation.\n-/\nnamespace P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.CorrelatedPredecessorEquality\nopen P196.OriginalCountObserver.RawPrefixProjection\nopen P196.OriginalCountObserver.FixedDepthTwoBase\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.HistoryTenBadSingleton\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nprivate theorem endTag_key_transfer {B P : Nat} {K : Type}\n    (key : Fin P → K) (s t : Node B P)\n    (d : Nat) (a : Fin P) (ci oc : Option Nat)\n    (he : nodeKey key s = nodeKey key t)\n    (hs : endTag d a ci oc s) :\n    ∃ b : Fin P, key b = key a ∧ endTag d b ci oc t := by\n  cases s with\n  | echo x =>\n      exact False.elim hs\n  | live x z =>\n      rcases hs with ⟨hd, hxa, ht, hx, hc⟩\n      subst x\n      cases t with\n      | echo y => cases he\n      | live b z' =>\n          change (KeyNode.live (key a) z : KeyNode B K) =\n            (KeyNode.live (key b) z' : KeyNode B K) at he\n          injection he with hk hz\n          subst z'\n          exact ⟨b, hk.symm, hd, rfl, ht, hx, hc⟩\n      | done b c => cases he\n  | done x c =>\n      rcases hs with ⟨hd, hxa, hci, hoc⟩\n      subst x\n      cases t with\n      | echo y => cases he\n      | live b z => cases he\n      | done b c' =>\n          change (KeyNode.done (key a) c : KeyNode B K) =\n            (KeyNode.done (key b) c' : KeyNode B K) at he\n          injection he with hk hc\n          subst c'\n          exact ⟨b, hk.symm, hd, rfl, hci, hoc⟩\n\n/-- The matched predecessor retains the same growth count, live physical\nstate or true done center. Its label is compared through the supplied key. -/\ntheorem keyed_same_count_predecessor {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K)\n    (v w p : Word)\n    (hc : v.pairs.length = w.pairs.length)\n    (he : keyedPrefixObservation A M key v =\n      keyedPrefixObservation A M key w)\n    (hp : Ready p) (hv : v = stepWord p) :\n    ∃ q : Word, Ready q ∧ w = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      key (M.run M.start q.pairs) = key (M.run M.start p.pairs) ∧\n      q.center = p.center := by\n  let d := v.pairs.length - p.pairs.length\n  have hbound := original_pair_count p hp\n  rw [← hv] at hbound\n  have hd : p.pairs.length + d = v.pairs.length := by\n    unfold d\n    omega\n  have hread : readsPredecessor A M v d\n      (M.run M.start p.pairs) p.center :=\n    (readsPredecessor_iff A M v d\n      (M.run M.start p.pairs) p.center).mpr\n      ⟨p, hp, hv, hd, rfl, rfl⟩\n  obtain ⟨s, hrs, htag⟩ := hread\n  have hset :\n      (keyedPrefixObservation A M key v).1 =\n        (keyedPrefixObservation A M key w).1 :=\n    congrArg (fun z : (KeyNode B K → Prop) × Option Nat => z.1) he\n  have hcenter : v.center = w.center :=\n    congrArg (fun z : (KeyNode B K → Prop) × Option Nat => z.2) he\n  have hmember : (keyedPrefixObservation A M key v).1 (nodeKey key s) :=\n    ⟨s, hrs, rfl⟩\n  have hmember' : (keyedPrefixObservation A M key w).1 (nodeKey key s) :=\n    Eq.mp (congrArg (fun f : KeyNode B K → Prop => f (nodeKey key s)) hset)\n      hmember\n  obtain ⟨t, hrt, hkey⟩ := hmember'\n  have htag' : endTag d (M.run M.start p.pairs) p.center w.center s := by\n    simpa only [hcenter] using htag\n  obtain ⟨b, hb, htb⟩ :=\n    endTag_key_transfer key s t d (M.run M.start p.pairs)\n      p.center w.center hkey.symm htag'\n  obtain ⟨q, hq, hw, hcount, hrun, hqc⟩ :=\n    (readsPredecessor_iff A M w d b p.center).mp ⟨t, hrt, htb⟩\n  refine ⟨q, hq, hw, ?_, ?_, hqc⟩\n  · omega\n  · exact (congrArg key hrun).trans hb\n\n/-- Full raw depth-two equality gives a parent with the same count and\ninner observer observation. No parent H10 or carry equality is asserted. -/\ntheorem full_raw_parent_observation (p v : Word) (hp : Ready p)\n    (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    ∃ q : Word, Ready q ∧ v = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      observation inner q = observation inner p := by\n  have hc : (stepWord p).pairs.length = v.pairs.length :=\n    (congrArg Prod.fst he).symm\n  have hk :\n      keyedPrefixObservation fullBase inner (decodedLayer fullBase fullBase)\n          (stepWord p) =\n        keyedPrefixObservation fullBase inner (decodedLayer fullBase fullBase) v :=\n    (congrArg (fun z : Nat × Fin 8 × FullPrefix => z.2.2) he).symm\n  obtain ⟨q, hq, hv, hcount, hdecoded, hcenter⟩ :=\n    keyed_same_count_predecessor fullBase inner (decodedLayer fullBase fullBase)\n      (stepWord p) v p hc hk hp rfl\n  have hr :\n      (fun s : Node BaseSize BaseSize => reached fullBase fullBase q s) =\n        (fun s : Node BaseSize BaseSize => reached fullBase fullBase p s) :=\n    hdecoded\n  have hpref : prefixObservation fullBase fullBase q =\n      prefixObservation fullBase fullBase p := by\n    refine Prod.ext ?_ hcenter\n    funext s\n    apply propext\n    constructor\n    · intro h\n      have hq' := (reached_iff_path fullBase fullBase q s).mpr h\n      have hp' : reached fullBase fullBase p s :=\n        Eq.mp (congrArg (fun f : Node BaseSize BaseSize → Prop => f s) hr) hq'\n      exact (reached_iff_path fullBase fullBase p s).mp hp'\n    · intro h\n      have hp' := (reached_iff_path fullBase fullBase p s).mpr h\n      have hq' : reached fullBase fullBase q s :=\n        Eq.mpr (congrArg (fun f : Node BaseSize BaseSize → Prop => f s) hr) hp'\n      exact (reached_iff_path fullBase fullBase q s).mp hq'\n  refine ⟨q, hq, hv, hcount, ?_⟩\n  exact counted_prefix_observation_eq fullBase fullBase q p hcount hpref\n\n/-- Count, true center, and one observer state determine a Ready word. -/\ndef CountedReadySingleton {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  ∀ v : Word, Ready v → v.pairs.length = w.pairs.length →\n    observation M v = observation M w → v = w\n\n/-- The observer in the conclusion is one level stronger than the one\nin the premise. This is not a fixed-observer closure theorem. -/\ntheorem counted_singleton_step {B P : Nat}\n    (A : DFA B) (M : DFA P) (p : Word)\n    (hp : Ready p) (hs : CountedReadySingleton M p) :\n    CountedReadySingleton (observer A M) (stepWord p) := by\n  intro v hv hc he\n  obtain ⟨q, hq, hstep, hcount, hobs⟩ :=\n    observer_matches_same_count_predecessor A M (stepWord p) v p\n      he.symm hc.symm hp rfl\n  have hqp : q = p := hs q hq hcount hobs\n  simpa only [hqp] using hstep\n\nprivate theorem bad_target_base_singleton :\n    CountedReadySingleton fullBase badTarget := by\n  intro v hv hc he\n  exact bad_target_base_fibre_singleton v hv hc he\n\n/-- Direct reuse of the exported count-plus-base singleton proof. -/\ntheorem bad_first_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v = fullRawSignature (stepWord badTarget)) :\n    v = stepWord badTarget := by\n  have hs := counted_singleton_step fullBase fullBase badTarget\n    bad_target_ready bad_target_base_singleton\n  have hp := counted_carry_depth_one_projection v (stepWord badTarget) he\n  have hc : v.pairs.length = (stepWord badTarget).pairs.length :=\n    congrArg Prod.fst hp\n  have hprefix : prefixObservation fullBase fullBase v =\n      prefixObservation fullBase fullBase (stepWord badTarget) :=\n    congrArg (fun z => z.2.2) hp\n  exact hs v hv hc\n    (counted_prefix_observation_eq fullBase fullBase v (stepWord badTarget)\n      hc hprefix)\n\n/-- A second exact transfer is possible because the starting singleton\nuses the base observation. The full raw depth-two level is now consumed. -/\ntheorem bad_second_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v =\n      fullRawSignature (stepWord (stepWord badTarget))) :\n    v = stepWord (stepWord badTarget) := by\n  have hr : Ready (stepWord badTarget) :=\n    P196.OriginalArithmeticGuard.ready_foldPrefix\n      (NormalizationBridge.admissible_next _ _\n        (ready_admissible bad_target_ready))\n  obtain ⟨q, hq, hstep, hcount, hobs⟩ :=\n    full_raw_parent_observation (stepWord badTarget) v hr he\n  have hs := counted_singleton_step fullBase fullBase badTarget\n    bad_target_ready bad_target_base_singleton\n  have hqeq : q = stepWord badTarget := hs q hq hcount hobs\n  simpa only [hqeq] using hstep\n\n#print axioms keyed_same_count_predecessor\n#print axioms full_raw_parent_observation\n#print axioms counted_singleton_step\n#print axioms bad_first_full_fibre_singleton\n#print axioms bad_second_full_fibre_singleton\n\nend P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+  "proof_claim": "The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.",
+  "expected_public_theorem_audits": 5,
+  "expected_imported_axiom_reports": 5,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 49108,
+    "sha256": "468ac1ea6d759c0e249ebe29dcd2019831a7b3a58c9824f70f0cc58398809a80",
+    "git_blob": "7faf646748d6b7562dc778d1a35b17ab7dcbba0d"
+  },
+  "source_catalog_index": 0,
+  "input_manifest": {
+    "bytes": 164260,
+    "sha256": "df34fed434ded7f0508776fb2aabc424a0587559e256b94e78acb616b0b16883",
+    "git_blob": "a3b95e6a4a4a8a0eb72fc62162dc30024497440b"
+  },
+  "source_commit": "e8fc950797ff1513f97ec8e1db9994855116e100",
+  "original_catalog_sequence": 4,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target001.json",
+  "imports": [
+    "P196.OriginalCountObserver.HistoryTenBadSingleton"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target001-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/context/P196/OriginalCountObserver/SingletonPropagationDepthBoundary.olean",
+        "P196/OriginalCountObserver/SingletonPropagationDepthBoundary.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/context",
+      "pid": 3039,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.7735328779999691,
+      "stdout": "P196/OriginalCountObserver/SingletonPropagationDepthBoundary.lean:192:52: warning: unused variable `hv`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 948,
+        "sha256": "9f41e5d7b330ea94f7c241f2ed7140b995c7922b4c0ce93c5e88a7b65bcd887e",
+        "git_blob": "61e52c49487bb242a48d28aab2754d963abb5299"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target001-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/context",
+      "pid": 3056,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.4741643849999946,
+      "stdout": "replaying P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 71,
+        "sha256": "15c44fb07103b794bf6e2e3565be979f00046fd887bc1d9586b162922c03bd28",
+        "git_blob": "bbc986141823296e21d54378a1f68a644699ba0f"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target001-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/Audit1.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/context",
+      "pid": 3064,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.5729835639999692,
+      "stdout": "'P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.keyed_same_count_predecessor' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.full_raw_parent_observation' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.counted_singleton_step' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_first_full_fibre_singleton' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_second_full_fibre_singleton' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 788,
+        "sha256": "c9b70cd579d56eba77c9b10fa340b433531cdb2d79d493f3fb9c4e17fd3fb002",
+        "git_blob": "be8da1d7ea63a13d4147721f0e972f9bdd526f32"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "entry_kind": "ORIGINAL_UNCHANGED_ZERO_ENTRY_CONTINUATION",
+  "root_original_binding_exists": true,
+  "root_current_binding_exists": true,
+  "intended_continuation_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+  "original_zero_entry_adoption": {
+    "bytes": 18462,
+    "sha256": "424c99af6a401cbd929f5d86fd1c50b1a3bb2f9e6346afe7856100fa9678ba5e",
+    "git_blob": "f76a6d38d8b55514fe9e2788aade70dcf40ee5ad"
+  },
+  "original_run_id": "53283685511",
+  "original_run_source_native_entries": 0,
+  "maximum_total_selected_source_native_entries": 1,
+  "recursive_continuation": false,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+  "original_entry": {
+    "commit": "8eab9214dc70464b77a78c620e5a68666ad7842c",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+    "binding_identity": {
+      "bytes": 15907,
+      "sha256": "748eab76826375eaaf9856d91923e14086bdcb64a239f846eb0f8d537a1722d4",
+      "git_blob": "aeaf1e7df075e857a017a6dcf6b988e1958d30c9"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_ACTUAL17_ZERO_ENTRY_CONTINUATION_FILE_V1",
+      "status": "ROOT_CREATE_ONLY_ZERO_ENTRY_CONTINUATION_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53306845172",
+      "run_attempt": 1,
+      "head": "e8fc950797ff1513f97ec8e1db9994855116e100",
+      "workflow_id": 477860192,
+      "workflow_path": ".github/workflows/original196-keyed-parent-transfer-two-source-current24-artifact-only.yml",
+      "job_id": 165084925155,
+      "job_name": "Original196 keyed parent transfer two current24 artifact-only",
+      "owner_anchor": 8302706624,
+      "claim_marker": "ORIGINAL196_KEYED_PARENT_TRANSFER_TWO_CURRENT24_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 164260,
+        "sha256": "df34fed434ded7f0508776fb2aabc424a0587559e256b94e78acb616b0b16883",
+        "git_blob": "a3b95e6a4a4a8a0eb72fc62162dc30024497440b"
+      },
+      "controller": {
+        "bytes": 723900,
+        "sha256": "4b5d37cacc923cfb9a2474d1d52468ef836045fcd715ff3a105bbfcd97bde868",
+        "git_blob": "aecc44040845b4caf9913595ef6893e4e4d0188f"
+      },
+      "source_catalog": {
+        "bytes": 49108,
+        "sha256": "468ac1ea6d759c0e249ebe29dcd2019831a7b3a58c9824f70f0cc58398809a80",
+        "git_blob": "7faf646748d6b7562dc778d1a35b17ab7dcbba0d"
+      },
+      "provider_catalog": {
+        "bytes": 1345688,
+        "sha256": "f43e4dac1815794fc083ff4e26e0c7eb81c08b51e11575a253b757313708bfa1",
+        "git_blob": "45b67c59c8caeb75905b1a506e44857bdbbe889a"
+      },
+      "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+      "source": {
+        "bytes": 9215,
+        "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+        "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+      },
+      "ordered_audits": [
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18469241744,
+      "initial_context_artifact": 18468099222,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.HistoryTenBadSingleton",
+          "source": {
+            "bytes": 57447,
+            "sha256": "b62275674b41d0de9649d748e560e5d1c1f19d6f9d4ff3437fd3a1edc4b3ce88",
+            "git_blob": "f66276ad5134aef8292251d85c426f079b8e161d"
+          },
+          "object": {
+            "bytes": 6054992,
+            "sha256": "458ee9ded1248828ac1edca557cdf00dd667bedf301d0fc16e1585e9295c2a0e",
+            "git_blob": "2a990cf7bbf51419ebcf38387a65357113cc663b"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "358afe43829f10bb0a64179c2eb3875e44a39f61",
+        "d27f9d79fb4526557efda01c6de45736e71461f2",
+        "4574ec3d8d3a86efc5210b19c3714c761f57d780",
+        "52a20d0ab91c4eaf509007603a416f1876ab014e",
+        "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4",
+        "595341b060a99fa758a1d9ccd1f08f0e79ccc003",
+        "8610cc84df29e818dbf7169ff52bf5093696adf1",
+        "bb74ce90df3360b483ac3db167bcdabd4175ba3e",
+        "ca2bc2ba5d45e0abe14dbc5e2faecd9f9dfc78df",
+        "f3a427d6ce67df47a97ba017262a57f2b4ae0703",
+        "11f662e83c3c16df27b27e6f4b54f593f7ec8532",
+        "e8a024aa48c4b31741c0ecfbd69d05a3580af427",
+        "2d9ffa9ee27f4d9b3e86cbec3471f25ca21f672a",
+        "8caeee1750a4a215143583713f785010618b5e02",
+        "8cc71805ad7009bd698a8f78d9960bd8eceff325",
+        "ee5198cc2dae7b14bb2b6075bf717bf83cae8238",
+        "08a08efcb18dd68cc75d03d783bac603433e2f53",
+        "f66276ad5134aef8292251d85c426f079b8e161d",
+        "b832173d2245d747840f2706c2589c1295170d18"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+      "maximum_total_selected_source_native_entries": 1,
+      "original_run_authority": {
+        "run_id": "53283685511",
+        "run_attempt": 1,
+        "head": "55fa76a2556c709dba96e6b2e8afb466269c87b0",
+        "job_id": 165011984683,
+        "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+        "binding_identity": {
+          "bytes": 11562,
+          "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+          "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+        },
+        "binding_commit": "b46886037a18de50c59b8bca044ba853804eba5f",
+        "binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "summary_record": {
+          "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+          "source": {
+            "bytes": 9215,
+            "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+            "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+          },
+          "status": "UNENTERED_BLOCKED",
+          "verification_status": null,
+          "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+          "proof_claim": "The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.",
+          "expected_public_theorem_audits": 5,
+          "expected_imported_axiom_reports": 5,
+          "expected_existing_api_type_checks": [],
+          "invocations": 0,
+          "record_path": "targets/target004.json",
+          "blocked_by": [
+            "P196.OriginalCountObserver.HistoryTenBadSingleton"
+          ],
+          "original_entry": null
+        },
+        "evidence": {
+          "original_controller": {
+            "bytes": 779267,
+            "sha256": "ec3aa5a49b3c5eb4d4fd80d9e017e34531ab2c143ce2e2663ba74e8514138978",
+            "git_blob": "3e8118e5b37c2290fb42271e4304190e88d0c705"
+          },
+          "original_manifest": {
+            "bytes": 201550,
+            "sha256": "7e7b39dde02792107956d7590c14084b6b5d1c0c939be499b8012d4cecc9ee41",
+            "git_blob": "f681578f90e2e1b48755e7b54d62159eca9db1b0"
+          },
+          "original_source_catalog": {
+            "bytes": 142039,
+            "sha256": "fb15147a42383f97c8333c56bbfa262c09af213305cba7aa91e3faf73de602ab",
+            "git_blob": "73732765c2f26df1d3c19362dc1c4c5b4eb345df"
+          },
+          "original_provider_catalog": {
+            "bytes": 1336017,
+            "sha256": "0b343e587e9ecf0d1e01d9e02ebb055eaeaeafbca1c16495f4a76fdbd7287cf9",
+            "git_blob": "1396745ad15e58cefc98de2f6c03781c8828291d"
+          },
+          "terminal_summary": {
+            "bytes": 52165,
+            "sha256": "5306d89c7724752170f6c925ce6aea5c6d9f703957f7b1b0e17dc5ea181097d3",
+            "git_blob": "714c970bde10e5e72c34b575abbf93e482e8ed9e"
+          },
+          "terminal_metadata": {
+            "bytes": 74258,
+            "sha256": "b47c4d09609e3296958f4bef6838a2e2353f34f4c7df6f9f46e4e21d2a3e2ca7",
+            "git_blob": "66f16d8428c5dd26b100ee5e5a377ab8cb3fd322"
+          },
+          "original_actual_authority": {
+            "bytes": 3987825,
+            "sha256": "b2cee6bdbe6e36d7fbcddb25d75357da2a058f57c3e5211ad74b6b471688e46e",
+            "git_blob": "41121a322b4f6529b11cbf9115ddffe400c093d6"
+          },
+          "adoption": {
+            "bytes": 18462,
+            "sha256": "424c99af6a401cbd929f5d86fd1c50b1a3bb2f9e6346afe7856100fa9678ba5e",
+            "git_blob": "f76a6d38d8b55514fe9e2788aade70dcf40ee5ad"
+          },
+          "original_parent_receipt": {
+            "bytes": 99401,
+            "sha256": "e62521761a9b5c2c01d5ad50822de1d6466f0babf0a0462efb902ae10ee2300d",
+            "git_blob": "c6cf8203e96d6f2c70cdccdd25bb90aa5c28f020"
+          },
+          "metadata_peer": {
+            "bytes": 14496,
+            "sha256": "56c57970e9fa12de519777a3fded8ea11ed267420c429c71735c2672e6003f29",
+            "git_blob": "3f4a9ef7f8378a074cc49ff61f4a48452cd587a5"
+          },
+          "original_creation_custody_4": {
+            "bytes": 56889,
+            "sha256": "12e50b296dfee183b3bc96dd53a0fddea10835b2f2c0a2b0bb98619539a41f2c",
+            "git_blob": "867da1c93ec7a43f3e0e22c95cf1faf3d1d4118d"
+          },
+          "original_binding_4": {
+            "bytes": 11562,
+            "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+            "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+          },
+          "original_raw_admission": {
+            "bytes": 3979,
+            "sha256": "4088e84894c7a62487e36b86e19e4313634a591b1040d67672a2f22a3ed267d4",
+            "git_blob": "adcfa29121b0fb77b83805973bb7c7dbf477870b"
+          },
+          "original_admission_parsed": {
+            "bytes": 3841,
+            "sha256": "24fedaa974144eb5b22a0556ed1583fd58149e3e91facd4bc2f359b6d389a3d7",
+            "git_blob": "08a98299ab2ca1ac4c7ec9fa42d626e4b6f4b3b7"
+          }
+        },
+        "original_native_entries": 0,
+        "status": "UNENTERED_BLOCKED"
+      },
+      "recursive_continuation": false,
+      "original_global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+      "continuation_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+          "content_identity": {
+            "bytes": 15907,
+            "sha256": "748eab76826375eaaf9856d91923e14086bdcb64a239f846eb0f8d537a1722d4",
+            "git_blob": "aeaf1e7df075e857a017a6dcf6b988e1958d30c9"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "8eab9214dc70464b77a78c620e5a68666ad7842c"
+        }
+      },
+      "commit": "8eab9214dc70464b77a78c620e5a68666ad7842c",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "schema": "FFBA_ROOT_CREATE_FILE_ACTUAL17_CONTINUATION_READBACK_V1",
+    "original_run_authority": {
+      "schema": "FFBA_PRESERVED_INFRASTRUCTURE_ZERO_ENTRY_AUTHORITY_V1",
+      "source": {
+        "bytes": 9215,
+        "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+        "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+      },
+      "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+      "ordered_audits": [
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton"
+      ],
+      "original_run_id": "53283685511",
+      "original_job_id": 165011984683,
+      "original_head": "55fa76a2556c709dba96e6b2e8afb466269c87b0",
+      "original_binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+      "original_binding_identity": {
+        "bytes": 11562,
+        "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+        "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+      },
+      "original_binding_commit": "b46886037a18de50c59b8bca044ba853804eba5f",
+      "original_binding": {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": "taco-jpg/p196-algorithm",
+        "branch": "main",
+        "run_id": "53283685511",
+        "run_attempt": 1,
+        "head": "55fa76a2556c709dba96e6b2e8afb466269c87b0",
+        "workflow_id": 477678408,
+        "workflow_path": ".github/workflows/original196-gap-bad-repair-attachment-continuation-current24-artifact-only.yml",
+        "job_id": 165011984683,
+        "job_name": "Original196 repaired Gap Bad held attachment current24 artifact-only",
+        "owner_anchor": 8302706624,
+        "claim_marker": "ORIGINAL196_GAP_BAD_REPAIR_ATTACHMENT_CONTINUATION_CURRENT24_HOSTED_RESERVED",
+        "manifest": {
+          "bytes": 201550,
+          "sha256": "7e7b39dde02792107956d7590c14084b6b5d1c0c939be499b8012d4cecc9ee41",
+          "git_blob": "f681578f90e2e1b48755e7b54d62159eca9db1b0"
+        },
+        "controller": {
+          "bytes": 779267,
+          "sha256": "ec3aa5a49b3c5eb4d4fd80d9e017e34531ab2c143ce2e2663ba74e8514138978",
+          "git_blob": "3e8118e5b37c2290fb42271e4304190e88d0c705"
+        },
+        "source_catalog": {
+          "bytes": 142039,
+          "sha256": "fb15147a42383f97c8333c56bbfa262c09af213305cba7aa91e3faf73de602ab",
+          "git_blob": "73732765c2f26df1d3c19362dc1c4c5b4eb345df"
+        },
+        "provider_catalog": {
+          "bytes": 1336017,
+          "sha256": "0b343e587e9ecf0d1e01d9e02ebb055eaeaeafbca1c16495f4a76fdbd7287cf9",
+          "git_blob": "1396745ad15e58cefc98de2f6c03781c8828291d"
+        },
+        "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+        "source": {
+          "bytes": 9215,
+          "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+          "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+        },
+        "ordered_audits": [
+          "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+          "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+          "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+          "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+          "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton"
+        ],
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+        "proof_claim": "The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.",
+        "max_original_compiler_entries": 1,
+        "probe_artifact": 18459931479,
+        "initial_context_artifact": 18459747238,
+        "direct_project_dependency_plan": [
+          {
+            "kind": "PLANNED_EARLIER_FRESH_TARGET",
+            "module": "P196.OriginalCountObserver.HistoryTenBadSingleton",
+            "source": {
+              "bytes": 57447,
+              "sha256": "b62275674b41d0de9649d748e560e5d1c1f19d6f9d4ff3437fd3a1edc4b3ce88",
+              "git_blob": "f66276ad5134aef8292251d85c426f079b8e161d"
+            },
+            "target_index": 2,
+            "ordered_audits": [
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_ready",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_width",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_mod_nine",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_bad",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_full_fibre_singleton",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_history",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_coordinates",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_canonical_realization",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.h10_bad_singleton_width_seventeen",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.not_h10_singleton_safety_at_width_seventeen",
+              "P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_base_fibre_singleton"
+            ],
+            "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+            "required_status": "REQUIRE_FULL_PASS",
+            "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+          }
+        ],
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": [
+          "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+          "fa94213c3d10530f50330b157349c529443bee13",
+          "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+          "6ab2122ed38cae13d168bf7dceae145031444ab2",
+          "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+          "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+          "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+          "332ee5edce5b6a054738fc04c453872647254d3a",
+          "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+          "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+          "7698d0102016762e108876bf461522e678d01196",
+          "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+          "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+          "9670e96b77b167c676142e515e626a68fd6b5786",
+          "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+          "bcdf157c85229fc2f93a9371c5d486a067c04837",
+          "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+          "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+          "737a86354873ae494fc0e5ee69defa255f7d1359",
+          "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+          "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+          "b6801715aaa302bda2ee833019933f91a83f0810",
+          "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+          "aaac7deb63d005a9235316c82f2adcf680439c60",
+          "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+          "c16149178a2a264ba17b444c96318e295481724e",
+          "6e00d0a1bd535bd72147559d2204b67092647eba",
+          "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+          "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+          "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+          "eca14304955da1a39155a9e24ccc9684818708a3",
+          "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+          "edcce14e0af076c2d5d8c876a9251729c6516537",
+          "d94580f2fe56d20132962fc08a72745f004ffe13",
+          "6fed135d1314f574562b7ccf6e09a63568a85221",
+          "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+          "3a45701c54ebb8201a4501f3983a273109fb53cd",
+          "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+          "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+          "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+          "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+          "6893e564a826aae08160435adfd2130a7749592d",
+          "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+          "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+          "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+          "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+          "4443e48af386eb948f5a6e3596f19b62d08392ff",
+          "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+          "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+          "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+          "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+          "6fec82011646e3f36fb2736223d71f4885a35d3a",
+          "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+          "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+          "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+          "12d241d49009082da68ddba379f77fc3619f8815",
+          "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+          "a335a1750fbddf2290e806f30ce25993c86c6fba",
+          "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+          "976e2a254bce51bed7458ce1b19d361be5be35d3",
+          "eda288f1cf28904757933e589eddf70b394b3e1c",
+          "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+          "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+          "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+          "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+          "798722ed5828721f3a38bc7a512e04758ad6189e",
+          "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+          "a374e33c8388147f47f32129a546e54163b4c873",
+          "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+          "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+          "2e86b5f3502cae346edf047b015b4e2142486c10",
+          "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+          "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+          "a19644906bf08a267956e5a8df2dbac809db615c",
+          "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+          "0abe849e07db2c64a6d00143376e28ca54f1e756",
+          "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+          "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+          "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+          "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+          "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+          "782e258924b989674cfe9332626598c2c1c4a127",
+          "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+          "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+          "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+          "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+          "f428557eb582dfdbc6925dd60b281e16791852d4",
+          "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+          "db9991b7f5898cd3869e6697e744ae22635cd38c",
+          "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+          "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+          "eb39640d04a0918135fbc1d82389f1fba92dd109",
+          "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+          "89e95cff67fb524738997c174733d2666ea25b79",
+          "0eb4271719492802d0a05c5959af91a69dd622fb",
+          "98144c761168f883ca7e32da6e266153fd18fa22",
+          "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+          "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+          "39bb799a00da6c113ebffb1054a754d23b058c5d",
+          "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+          "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+          "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+          "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+          "d789dc2bdbbac5519006679c2927121971c64155",
+          "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+          "967a4bef1173586b5349f590443d64dd1c1464d3",
+          "2005d037b228ef846acfcfee73f7d4f341829b48",
+          "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+          "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+          "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+          "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+          "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+          "108f198d498187e01db13d67bf91decf2c48dd23",
+          "bae048b057b3655f308d70a3a2714025bee2b5f5",
+          "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+          "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+          "32a001ea3bd0359a9048f374b4a99787d29f9026",
+          "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+          "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+          "e73756bf350397a471c4c2c1646daddc21aa0edb",
+          "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+          "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+          "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+          "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+          "9a24550d2de2a7721d012966a395d3d244a88d6b",
+          "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+          "da9eff3b22736311c3ce335633a875bfdb211e65",
+          "1da8e621ef4539a14761c2170cda665835745d38",
+          "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+          "358afe43829f10bb0a64179c2eb3875e44a39f61",
+          "d27f9d79fb4526557efda01c6de45736e71461f2",
+          "4574ec3d8d3a86efc5210b19c3714c761f57d780",
+          "52a20d0ab91c4eaf509007603a416f1876ab014e",
+          "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4",
+          "595341b060a99fa758a1d9ccd1f08f0e79ccc003",
+          "8610cc84df29e818dbf7169ff52bf5093696adf1",
+          "bb74ce90df3360b483ac3db167bcdabd4175ba3e",
+          "ca2bc2ba5d45e0abe14dbc5e2faecd9f9dfc78df",
+          "f3a427d6ce67df47a97ba017262a57f2b4ae0703",
+          "11f662e83c3c16df27b27e6f4b54f593f7ec8532",
+          "e8a024aa48c4b31741c0ecfbd69d05a3580af427",
+          "2d9ffa9ee27f4d9b3e86cbec3471f25ca21f672a",
+          "8caeee1750a4a215143583713f785010618b5e02",
+          "8cc71805ad7009bd698a8f78d9960bd8eceff325",
+          "ee5198cc2dae7b14bb2b6075bf717bf83cae8238"
+        ],
+        "prior_http403_not_resolved_or_retried": true,
+        "root_create_only_file_required": true,
+        "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json"
+      },
+      "original_create_file_arguments": {
+        "repository_full_name": "taco-jpg/p196-algorithm",
+        "branch": "main",
+        "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+        "message": "research: bind sole original Lean source 4 to run 53283685511",
+        "content": "{\n  \"schema\": \"FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2\",\n  \"status\": \"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"main\",\n  \"run_id\": \"53283685511\",\n  \"run_attempt\": 1,\n  \"head\": \"55fa76a2556c709dba96e6b2e8afb466269c87b0\",\n  \"workflow_id\": 477678408,\n  \"workflow_path\": \".github/workflows/original196-gap-bad-repair-attachment-continuation-current24-artifact-only.yml\",\n  \"job_id\": 165011984683,\n  \"job_name\": \"Original196 repaired Gap Bad held attachment current24 artifact-only\",\n  \"owner_anchor\": 8302706624,\n  \"claim_marker\": \"ORIGINAL196_GAP_BAD_REPAIR_ATTACHMENT_CONTINUATION_CURRENT24_HOSTED_RESERVED\",\n  \"manifest\": {\n    \"bytes\": 201550,\n    \"sha256\": \"7e7b39dde02792107956d7590c14084b6b5d1c0c939be499b8012d4cecc9ee41\",\n    \"git_blob\": \"f681578f90e2e1b48755e7b54d62159eca9db1b0\"\n  },\n  \"controller\": {\n    \"bytes\": 779267,\n    \"sha256\": \"ec3aa5a49b3c5eb4d4fd80d9e017e34531ab2c143ce2e2663ba74e8514138978\",\n    \"git_blob\": \"3e8118e5b37c2290fb42271e4304190e88d0c705\"\n  },\n  \"source_catalog\": {\n    \"bytes\": 142039,\n    \"sha256\": \"fb15147a42383f97c8333c56bbfa262c09af213305cba7aa91e3faf73de602ab\",\n    \"git_blob\": \"73732765c2f26df1d3c19362dc1c4c5b4eb345df\"\n  },\n  \"provider_catalog\": {\n    \"bytes\": 1336017,\n    \"sha256\": \"0b343e587e9ecf0d1e01d9e02ebb055eaeaeafbca1c16495f4a76fdbd7287cf9\",\n    \"git_blob\": \"1396745ad15e58cefc98de2f6c03781c8828291d\"\n  },\n  \"module\": \"P196.OriginalCountObserver.SingletonPropagationDepthBoundary\",\n  \"source\": {\n    \"bytes\": 9215,\n    \"sha256\": \"d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800\",\n    \"git_blob\": \"b87bf2295d6699bb25c02b38ec8797bf7e65a0c7\"\n  },\n  \"ordered_audits\": [\n    \"P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor\",\n    \"P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation\",\n    \"P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step\",\n    \"P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton\",\n    \"P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton\"\n  ],\n  \"verification_scope\": \"FRESH_REVIEWED_ORIGINAL196_MATHEMATICS\",\n  \"proof_claim\": \"The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.\",\n  \"max_original_compiler_entries\": 1,\n  \"probe_artifact\": 18459931479,\n  \"initial_context_artifact\": 18459747238,\n  \"direct_project_dependency_plan\": [\n    {\n      \"kind\": \"PLANNED_EARLIER_FRESH_TARGET\",\n      \"module\": \"P196.OriginalCountObserver.HistoryTenBadSingleton\",\n      \"source\": {\n        \"bytes\": 57447,\n        \"sha256\": \"b62275674b41d0de9649d748e560e5d1c1f19d6f9d4ff3437fd3a1edc4b3ce88\",\n        \"git_blob\": \"f66276ad5134aef8292251d85c426f079b8e161d\"\n      },\n      \"target_index\": 2,\n      \"ordered_audits\": [\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_ready\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_width\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_mod_nine\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_bad\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_full_fibre_singleton\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_history\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_coordinates\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_canonical_realization\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.h10_bad_singleton_width_seventeen\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.not_h10_singleton_safety_at_width_seventeen\",\n        \"P196.OriginalCountObserver.HistoryTenBadSingleton.bad_target_base_fibre_singleton\"\n      ],\n      \"verification_scope\": \"FRESH_REVIEWED_ORIGINAL196_MATHEMATICS\",\n      \"required_status\": \"REQUIRE_FULL_PASS\",\n      \"object_resolution\": \"CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY\"\n    }\n  ],\n  \"fresh_dependency_policy\": \"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN\",\n  \"excluded_prior_sources\": [\n    \"ff757ba480beff4a76ad03a2d6b368e235f6de9e\",\n    \"fa94213c3d10530f50330b157349c529443bee13\",\n    \"47b6f6b82d4592663ee8cc3f77b71cac7a3880d3\",\n    \"6ab2122ed38cae13d168bf7dceae145031444ab2\",\n    \"8fb982b7b529e596c9efcbb042e1ebdc06c38f2a\",\n    \"fe56594243e8da4d78bed368abf4e62a2c21c65b\",\n    \"819d42ea27ccca785917dab9d58b7ce9973a7a41\",\n    \"332ee5edce5b6a054738fc04c453872647254d3a\",\n    \"dbe843ed77be6b1cf5a6aa39140c39296903728d\",\n    \"14f2f968569289ecee9c3d7423af3b1202bdf4fe\",\n    \"7698d0102016762e108876bf461522e678d01196\",\n    \"b4308dea1e8d7f2cb9670c5a7fd265fa1108179b\",\n    \"73569257c839bbec34b0392efc60f2dc3aa2ffc9\",\n    \"9670e96b77b167c676142e515e626a68fd6b5786\",\n    \"eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a\",\n    \"bcdf157c85229fc2f93a9371c5d486a067c04837\",\n    \"4244ed58705cab7c03e24a925dfb15fed7eb4abb\",\n    \"e2e5036fcf38e72a14695630be909e2f9d610c3c\",\n    \"737a86354873ae494fc0e5ee69defa255f7d1359\",\n    \"d9a5d7fac25cf2d4aebade2faa835c77773fa02a\",\n    \"304395ef5adab529319ebdc8ffaa0dccfe9497ea\",\n    \"b6801715aaa302bda2ee833019933f91a83f0810\",\n    \"6d2f8ab57a4ade820b9c3834fbdb592385b6d021\",\n    \"aaac7deb63d005a9235316c82f2adcf680439c60\",\n    \"dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3\",\n    \"c16149178a2a264ba17b444c96318e295481724e\",\n    \"6e00d0a1bd535bd72147559d2204b67092647eba\",\n    \"eb4d972dfdb2f22741bf7ad45c9206db0a9c860b\",\n    \"47a59a2b37cc479eb0ec30cf37f416baad8759e7\",\n    \"dfd49c523e2e5d0107f48fcbcd4050a67768ba7f\",\n    \"eca14304955da1a39155a9e24ccc9684818708a3\",\n    \"4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c\",\n    \"edcce14e0af076c2d5d8c876a9251729c6516537\",\n    \"d94580f2fe56d20132962fc08a72745f004ffe13\",\n    \"6fed135d1314f574562b7ccf6e09a63568a85221\",\n    \"5110fb8ccc79ad18f9d7c4007be689e5e12021e2\",\n    \"3a45701c54ebb8201a4501f3983a273109fb53cd\",\n    \"b4e956ef58b3f8b66156ba3dfb539782f4efdc1a\",\n    \"5e2690f4d5ac765f84b5578a0d911d3c63446b63\",\n    \"e33c5eae38a767f07dbd76def9d70eb6f9bba27a\",\n    \"9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25\",\n    \"6893e564a826aae08160435adfd2130a7749592d\",\n    \"2cffb794c905141f3e024d8eb01f609cd78bfebb\",\n    \"9eefec72cefb59ca0534f13de3f5c9e8bef6f370\",\n    \"147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d\",\n    \"655218248ad33ec242e6a6f0cc72a6d23299c80c\",\n    \"4443e48af386eb948f5a6e3596f19b62d08392ff\",\n    \"7da21f9d993fc67bafc394900485cd9b4d4ad5a8\",\n    \"125d21dbedb34c9d374cc6467b3356550a6fbfa9\",\n    \"afdf35ebdf45c94d29092524c9004a8cb8564aa6\",\n    \"ac572f0702bf1c8f493ee6e390a96b5261d9134b\",\n    \"6fec82011646e3f36fb2736223d71f4885a35d3a\",\n    \"c34f4431e20b6fd8317e84627e6cb54fd2835b16\",\n    \"e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0\",\n    \"6215c4ecd3827f5098d7760004873120e2dc1b5f\",\n    \"12d241d49009082da68ddba379f77fc3619f8815\",\n    \"d8e103ea84dc14469ed4da6e7e3c9b411d525930\",\n    \"a335a1750fbddf2290e806f30ce25993c86c6fba\",\n    \"fc758e0917bd09ebc663a9e4c98ffd59c744b717\",\n    \"976e2a254bce51bed7458ce1b19d361be5be35d3\",\n    \"eda288f1cf28904757933e589eddf70b394b3e1c\",\n    \"b91d4bd5bd5048472b83c27d15ff5de813f6dd21\",\n    \"b4a587b62b82d7d9be2a5722b186f88a88a0a709\",\n    \"887c3fdae0863a22aeff4f4e41b19fc2b456e048\",\n    \"7ae489486ab705da3a8ddc2c6649c19d976b81bb\",\n    \"798722ed5828721f3a38bc7a512e04758ad6189e\",\n    \"a86b89a9be75d3c620624b26d973d9fb963d2d40\",\n    \"a374e33c8388147f47f32129a546e54163b4c873\",\n    \"3dbe89ab07367ea3c55847ff4ea8734701437a5d\",\n    \"80fbbf89fed554fe03c393066c3ccd897e66b9bf\",\n    \"2e86b5f3502cae346edf047b015b4e2142486c10\",\n    \"6e8571eaacb2bfce33a9d62ea94c3b50c970e591\",\n    \"ca8e01f13bafeb6153f5aa2045a540ed6bb4c977\",\n    \"a19644906bf08a267956e5a8df2dbac809db615c\",\n    \"611f364930a4b8b319cbba1a44d47bf9cc68a246\",\n    \"0abe849e07db2c64a6d00143376e28ca54f1e756\",\n    \"18213be9fe89f5fa504f82cda65dc20b7deefa74\",\n    \"76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d\",\n    \"f493f640ff10c43a87e3fde5edd769f46df2f35c\",\n    \"896b0be0900cd9a17aa0764c73b23d8c14a330e0\",\n    \"b242d60be936dd26116f250e40fdfb49a1bcb58b\",\n    \"782e258924b989674cfe9332626598c2c1c4a127\",\n    \"a3197e4a9a57fd55daa0bdf69f124b1f0edea88b\",\n    \"29cc2b34c1ddad556d3caef3fb08fd9c606c43d6\",\n    \"cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874\",\n    \"983a109f248b29c2a413f43c7f82ce6d494dc65c\",\n    \"f428557eb582dfdbc6925dd60b281e16791852d4\",\n    \"f4da57dd3f157386d559979369b7f1ec22c5ba13\",\n    \"db9991b7f5898cd3869e6697e744ae22635cd38c\",\n    \"b7fa539eaaad1e67d0dfd500c713b48029038e6a\",\n    \"3667aec4de29253410bc98892ee6e2a26e7dd7e7\",\n    \"eb39640d04a0918135fbc1d82389f1fba92dd109\",\n    \"f6f0e25e69a4c00faef20b25cbc2997270bf0a37\",\n    \"89e95cff67fb524738997c174733d2666ea25b79\",\n    \"0eb4271719492802d0a05c5959af91a69dd622fb\",\n    \"98144c761168f883ca7e32da6e266153fd18fa22\",\n    \"ec1fe3f57f184ee91e675a67507b5f4646e52309\",\n    \"62732d4dc2747c7e706d85d4aedfa82963fabb49\",\n    \"39bb799a00da6c113ebffb1054a754d23b058c5d\",\n    \"e26605e4a6c4a81b7fbfea31b56ca80252861ad8\",\n    \"d507f7a1e13c9d7fb59714e99ba0b05ea2999c70\",\n    \"82ec308d5a8e45e74486e22dfa674fcbba7b15e9\",\n    \"4dee19e50d833bfd96ce5d23646a37465c659c4e\",\n    \"d789dc2bdbbac5519006679c2927121971c64155\",\n    \"5e2514f514845c401c01a59118ed5ff14c3d8d89\",\n    \"967a4bef1173586b5349f590443d64dd1c1464d3\",\n    \"2005d037b228ef846acfcfee73f7d4f341829b48\",\n    \"f8c9f4a6f6dc608a5df609099ae41438cf03322a\",\n    \"9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a\",\n    \"63c62139734f4a57aaf8603ff912e3fc17e3ec13\",\n    \"fef79df9be0408a4ab27ca94cd7c70deb785cfd8\",\n    \"bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7\",\n    \"108f198d498187e01db13d67bf91decf2c48dd23\",\n    \"bae048b057b3655f308d70a3a2714025bee2b5f5\",\n    \"5672a02bac9dea8ea9fe4846911528f4b3a2b061\",\n    \"0c4b6526071993436dc4ce8a02ecd40369d16b7a\",\n    \"32a001ea3bd0359a9048f374b4a99787d29f9026\",\n    \"f59fc1765be6c0044d8ab6d819de33277d1dd780\",\n    \"e4e5c850e31995ac2998284429e5b4d3ce8bd53a\",\n    \"e73756bf350397a471c4c2c1646daddc21aa0edb\",\n    \"b3f4f43713dab0b9855c15be8c1a9e39f71d5881\",\n    \"55015bb61c0e4da67908e27eaa22d0f9727e49b1\",\n    \"a4931074a18c17680e1f7e5f7ffc569292c3e70c\",\n    \"b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f\",\n    \"9a24550d2de2a7721d012966a395d3d244a88d6b\",\n    \"f45d1b6ca5cabe9b817a59caeab27f319796bee2\",\n    \"da9eff3b22736311c3ce335633a875bfdb211e65\",\n    \"1da8e621ef4539a14761c2170cda665835745d38\",\n    \"eda26e97646a6d1f77c2c2c3af0a0022a7d1461b\",\n    \"358afe43829f10bb0a64179c2eb3875e44a39f61\",\n    \"d27f9d79fb4526557efda01c6de45736e71461f2\",\n    \"4574ec3d8d3a86efc5210b19c3714c761f57d780\",\n    \"52a20d0ab91c4eaf509007603a416f1876ab014e\",\n    \"19bfc1854a431c69ebbdcf9b2ad136c38cacedc4\",\n    \"595341b060a99fa758a1d9ccd1f08f0e79ccc003\",\n    \"8610cc84df29e818dbf7169ff52bf5093696adf1\",\n    \"bb74ce90df3360b483ac3db167bcdabd4175ba3e\",\n    \"ca2bc2ba5d45e0abe14dbc5e2faecd9f9dfc78df\",\n    \"f3a427d6ce67df47a97ba017262a57f2b4ae0703\",\n    \"11f662e83c3c16df27b27e6f4b54f593f7ec8532\",\n    \"e8a024aa48c4b31741c0ecfbd69d05a3580af427\",\n    \"2d9ffa9ee27f4d9b3e86cbec3471f25ca21f672a\",\n    \"8caeee1750a4a215143583713f785010618b5e02\",\n    \"8cc71805ad7009bd698a8f78d9960bd8eceff325\",\n    \"ee5198cc2dae7b14bb2b6075bf717bf83cae8238\"\n  ],\n  \"prior_http403_not_resolved_or_retried\": true,\n  \"root_create_only_file_required\": true,\n  \"global_entry_path\": \"research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json\"\n}\n"
+      },
+      "original_create_file_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "commit_sha": "b46886037a18de50c59b8bca044ba853804eba5f"
+        },
+        "isError": false
+      },
+      "original_single_added_file_commit": {
+        "sha": "b46886037a18de50c59b8bca044ba853804eba5f",
+        "parents": [
+          "ba43845a516c3c7a4a863da5c74b05edeff8998a"
+        ],
+        "file": {
+          "filename": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+          "status": "added",
+          "sha": "f24e365307993a6953eab7f9947370f19e8de3c9"
+        }
+      },
+      "original_commit_verification_provenance": {
+        "kind": "ORIGINAL_COMPLETE_CREATE_FILE_COMMIT_CAPTURE",
+        "container": {
+          "bytes": 56889,
+          "sha256": "12e50b296dfee183b3bc96dd53a0fddea10835b2f2c0a2b0bb98619539a41f2c",
+          "git_blob": "867da1c93ec7a43f3e0e22c95cf1faf3d1d4118d"
+        },
+        "original_create_file_success_container": {
+          "bytes": 56889,
+          "sha256": "12e50b296dfee183b3bc96dd53a0fddea10835b2f2c0a2b0bb98619539a41f2c",
+          "git_blob": "867da1c93ec7a43f3e0e22c95cf1faf3d1d4118d"
+        }
+      },
+      "original_owner_admission": {
+        "status": "ACCEPTED_ORIGINAL_FOUR_SOURCE_ADMISSION",
+        "parsed_raw_block": {
+          "schema": "FFBA_ROOT_GAP_BAD_REPAIR_ATTACHMENT_CURRENT24_ADMISSIONS_V1",
+          "repository": "taco-jpg/p196-algorithm",
+          "run_id": "53283685511",
+          "run_attempt": 1,
+          "head": "55fa76a2556c709dba96e6b2e8afb466269c87b0",
+          "manifest": {
+            "bytes": 201550,
+            "sha256": "7e7b39dde02792107956d7590c14084b6b5d1c0c939be499b8012d4cecc9ee41",
+            "git_blob": "f681578f90e2e1b48755e7b54d62159eca9db1b0"
+          },
+          "zero_entry_adoption": {
+            "bytes": 11805,
+            "sha256": "7ecf9a2ec7e2d48984eb740df6bfde4da9c2e5aa5493cda392e0e199032ccae2",
+            "git_blob": "69c80399793194087257039d8ea6f1391e42446d"
+          },
+          "entries": [
+            {
+              "source_git_blob": "08a08efcb18dd68cc75d03d783bac603433e2f53",
+              "tool": "mcp__codex_apps__github_create_file",
+              "request": {
+                "repository_full_name": "taco-jpg/p196-algorithm",
+                "branch": "main",
+                "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/08a08efcb18dd68cc75d03d783bac603433e2f53.json",
+                "content_identity": {
+                  "bytes": 10089,
+                  "sha256": "53453f0896d7ec9aa3966029e7ab3f4cfc4506ed92e68ba7a73785be0c6baecf",
+                  "git_blob": "dd377e5f9711592225763ac0273747bc4315cc9b"
+                },
+                "sha_argument_supplied": false
+              },
+              "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+              "response": {
+                "commit_sha": "11cd7c89c9ae15d30f24973fb7154da172074c1c"
+              }
+            },
+            {
+              "source_git_blob": "f66276ad5134aef8292251d85c426f079b8e161d",
+              "tool": "mcp__codex_apps__github_create_file",
+              "request": {
+                "repository_full_name": "taco-jpg/p196-algorithm",
+                "branch": "main",
+                "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/f66276ad5134aef8292251d85c426f079b8e161d.json",
+                "content_identity": {
+                  "bytes": 11473,
+                  "sha256": "188f8b9c8aba7fa6e7794fa6558ada4ad42b96f8927f96895a97bd2af8688872",
+                  "git_blob": "cd398d263eab26c43856101c6582921bbd541550"
+                },
+                "sha_argument_supplied": false
+              },
+              "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+              "response": {
+                "commit_sha": "78eb06103e83bebb222624636c8e0251450e2f75"
+              }
+            },
+            {
+              "source_git_blob": "b832173d2245d747840f2706c2589c1295170d18",
+              "tool": "mcp__codex_apps__github_create_file",
+              "request": {
+                "repository_full_name": "taco-jpg/p196-algorithm",
+                "branch": "main",
+                "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b832173d2245d747840f2706c2589c1295170d18.json",
+                "content_identity": {
+                  "bytes": 18075,
+                  "sha256": "a9f10b70ae2bd77b4a69fcd874faa1cc1e9fcd41f21fe014c75c5771337163a8",
+                  "git_blob": "f82c6cee50607d982a5f79e053f7ff88cc4b1155"
+                },
+                "sha_argument_supplied": false
+              },
+              "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+              "response": {
+                "commit_sha": "ba43845a516c3c7a4a863da5c74b05edeff8998a"
+              }
+            },
+            {
+              "source_git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7",
+              "tool": "mcp__codex_apps__github_create_file",
+              "request": {
+                "repository_full_name": "taco-jpg/p196-algorithm",
+                "branch": "main",
+                "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+                "content_identity": {
+                  "bytes": 11562,
+                  "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+                  "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+                },
+                "sha_argument_supplied": false
+              },
+              "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+              "response": {
+                "commit_sha": "b46886037a18de50c59b8bca044ba853804eba5f"
+              }
+            }
+          ]
+        },
+        "original_actual_authority": {
+          "bytes": 3987825,
+          "sha256": "b2cee6bdbe6e36d7fbcddb25d75357da2a058f57c3e5211ad74b6b471688e46e",
+          "git_blob": "41121a322b4f6529b11cbf9115ddffe400c093d6"
+        }
+      },
+      "original_summary_record": {
+        "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+        "source": {
+          "bytes": 9215,
+          "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+          "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+        },
+        "status": "UNENTERED_BLOCKED",
+        "verification_status": null,
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+        "proof_claim": "The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.",
+        "expected_public_theorem_audits": 5,
+        "expected_imported_axiom_reports": 5,
+        "expected_existing_api_type_checks": [],
+        "invocations": 0,
+        "record_path": "targets/target004.json",
+        "blocked_by": [
+          "P196.OriginalCountObserver.HistoryTenBadSingleton"
+        ],
+        "original_entry": null
+      },
+      "original_summary_row": {
+        "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+        "source": {
+          "bytes": 9215,
+          "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+          "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+        },
+        "status": "UNENTERED_BLOCKED",
+        "verification_status": null,
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+        "proof_claim": "The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.",
+        "expected_public_theorem_audits": 5,
+        "expected_imported_axiom_reports": 5,
+        "expected_existing_api_type_checks": [],
+        "invocations": 0,
+        "record_path": "targets/target004.json",
+        "blocked_by": [
+          "P196.OriginalCountObserver.HistoryTenBadSingleton"
+        ],
+        "original_entry": null
+      },
+      "original_native_entries": 0,
+      "zero_entry_evidence": {
+        "original_controller": {
+          "bytes": 779267,
+          "sha256": "ec3aa5a49b3c5eb4d4fd80d9e017e34531ab2c143ce2e2663ba74e8514138978",
+          "git_blob": "3e8118e5b37c2290fb42271e4304190e88d0c705"
+        },
+        "original_manifest": {
+          "bytes": 201550,
+          "sha256": "7e7b39dde02792107956d7590c14084b6b5d1c0c939be499b8012d4cecc9ee41",
+          "git_blob": "f681578f90e2e1b48755e7b54d62159eca9db1b0"
+        },
+        "original_source_catalog": {
+          "bytes": 142039,
+          "sha256": "fb15147a42383f97c8333c56bbfa262c09af213305cba7aa91e3faf73de602ab",
+          "git_blob": "73732765c2f26df1d3c19362dc1c4c5b4eb345df"
+        },
+        "original_provider_catalog": {
+          "bytes": 1336017,
+          "sha256": "0b343e587e9ecf0d1e01d9e02ebb055eaeaeafbca1c16495f4a76fdbd7287cf9",
+          "git_blob": "1396745ad15e58cefc98de2f6c03781c8828291d"
+        },
+        "terminal_summary": {
+          "bytes": 52165,
+          "sha256": "5306d89c7724752170f6c925ce6aea5c6d9f703957f7b1b0e17dc5ea181097d3",
+          "git_blob": "714c970bde10e5e72c34b575abbf93e482e8ed9e"
+        },
+        "terminal_metadata": {
+          "bytes": 74258,
+          "sha256": "b47c4d09609e3296958f4bef6838a2e2353f34f4c7df6f9f46e4e21d2a3e2ca7",
+          "git_blob": "66f16d8428c5dd26b100ee5e5a377ab8cb3fd322"
+        },
+        "original_actual_authority": {
+          "bytes": 3987825,
+          "sha256": "b2cee6bdbe6e36d7fbcddb25d75357da2a058f57c3e5211ad74b6b471688e46e",
+          "git_blob": "41121a322b4f6529b11cbf9115ddffe400c093d6"
+        },
+        "adoption": {
+          "bytes": 18462,
+          "sha256": "424c99af6a401cbd929f5d86fd1c50b1a3bb2f9e6346afe7856100fa9678ba5e",
+          "git_blob": "f76a6d38d8b55514fe9e2788aade70dcf40ee5ad"
+        },
+        "original_parent_receipt": {
+          "bytes": 99401,
+          "sha256": "e62521761a9b5c2c01d5ad50822de1d6466f0babf0a0462efb902ae10ee2300d",
+          "git_blob": "c6cf8203e96d6f2c70cdccdd25bb90aa5c28f020"
+        },
+        "metadata_peer": {
+          "bytes": 14496,
+          "sha256": "56c57970e9fa12de519777a3fded8ea11ed267420c429c71735c2672e6003f29",
+          "git_blob": "3f4a9ef7f8378a074cc49ff61f4a48452cd587a5"
+        },
+        "original_creation_custody_4": {
+          "bytes": 56889,
+          "sha256": "12e50b296dfee183b3bc96dd53a0fddea10835b2f2c0a2b0bb98619539a41f2c",
+          "git_blob": "867da1c93ec7a43f3e0e22c95cf1faf3d1d4118d"
+        },
+        "original_binding_4": {
+          "bytes": 11562,
+          "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+          "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+        },
+        "original_raw_admission": {
+          "bytes": 3979,
+          "sha256": "4088e84894c7a62487e36b86e19e4313634a591b1040d67672a2f22a3ed267d4",
+          "git_blob": "adcfa29121b0fb77b83805973bb7c7dbf477870b"
+        },
+        "original_admission_parsed": {
+          "bytes": 3841,
+          "sha256": "24fedaa974144eb5b22a0556ed1583fd58149e3e91facd4bc2f359b6d389a3d7",
+          "git_blob": "08a98299ab2ca1ac4c7ec9fa42d626e4b6f4b3b7"
+        }
+      },
+      "zero_entry_control_flow": "EXACT_ORIGINAL_BLOCKED_ROW_PRECEDES_CHECK_TARGET_RESERVATION_AND_POPEN",
+      "original_binding_run_id_preserved_as_string": true,
+      "original_failure_status_preserved": true,
+      "current_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.HistoryTenBadSingleton",
+          "source": {
+            "bytes": 57447,
+            "sha256": "b62275674b41d0de9649d748e560e5d1c1f19d6f9d4ff3437fd3a1edc4b3ce88",
+            "git_blob": "f66276ad5134aef8292251d85c426f079b8e161d"
+          },
+          "object": {
+            "bytes": 6054992,
+            "sha256": "458ee9ded1248828ac1edca557cdf00dd667bedf301d0fc16e1585e9295c2a0e",
+            "git_blob": "2a990cf7bbf51419ebcf38387a65357113cc663b"
+          }
+        }
+      ],
+      "recursive_continuation": false
+    },
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalCountObserver.HistoryTenBadSingleton",
+        "source": {
+          "bytes": 57447,
+          "sha256": "b62275674b41d0de9649d748e560e5d1c1f19d6f9d4ff3437fd3a1edc4b3ce88",
+          "git_blob": "f66276ad5134aef8292251d85c426f079b8e161d"
+        },
+        "object": {
+          "bytes": 6054992,
+          "sha256": "458ee9ded1248828ac1edca557cdf00dd667bedf301d0fc16e1585e9295c2a0e",
+          "git_blob": "2a990cf7bbf51419ebcf38387a65357113cc663b"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true,
+    "readback_schema": "FFBA_ACTUAL17_ZERO_ENTRY_CONTINUATION_READBACK_V1",
+    "original_run_source_invocations": 0,
+    "maximum_total_selected_source_native_entries": 1,
+    "recursive_continuation": false
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_CONTINUATION_CREATE_FILE_RESPONSE_PRESERVING_ORIGINAL_ZERO_ENTRY_AUTHORITY",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "continuation_authority_revalidations": {
+    "compile": {
+      "source": {
+        "bytes": 9215,
+        "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+        "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+      },
+      "original_binding": {
+        "bytes": 11562,
+        "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+        "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+      },
+      "original_binding_commit": "b46886037a18de50c59b8bca044ba853804eba5f",
+      "zero_entry_adoption": {
+        "bytes": 18462,
+        "sha256": "424c99af6a401cbd929f5d86fd1c50b1a3bb2f9e6346afe7856100fa9678ba5e",
+        "git_blob": "f76a6d38d8b55514fe9e2788aade70dcf40ee5ad"
+      },
+      "continuation_binding": {
+        "bytes": 15907,
+        "sha256": "748eab76826375eaaf9856d91923e14086bdcb64a239f846eb0f8d537a1722d4",
+        "git_blob": "aeaf1e7df075e857a017a6dcf6b988e1958d30c9"
+      },
+      "continuation_commit": "8eab9214dc70464b77a78c620e5a68666ad7842c",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53306845172",
+      "current_head": "e8fc950797ff1513f97ec8e1db9994855116e100",
+      "native_stage_label": "target001-compile",
+      "process_not_created_before_this_guard": true
+    },
+    "official_checker": {
+      "source": {
+        "bytes": 9215,
+        "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+        "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+      },
+      "original_binding": {
+        "bytes": 11562,
+        "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+        "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+      },
+      "original_binding_commit": "b46886037a18de50c59b8bca044ba853804eba5f",
+      "zero_entry_adoption": {
+        "bytes": 18462,
+        "sha256": "424c99af6a401cbd929f5d86fd1c50b1a3bb2f9e6346afe7856100fa9678ba5e",
+        "git_blob": "f76a6d38d8b55514fe9e2788aade70dcf40ee5ad"
+      },
+      "continuation_binding": {
+        "bytes": 15907,
+        "sha256": "748eab76826375eaaf9856d91923e14086bdcb64a239f846eb0f8d537a1722d4",
+        "git_blob": "aeaf1e7df075e857a017a6dcf6b988e1958d30c9"
+      },
+      "continuation_commit": "8eab9214dc70464b77a78c620e5a68666ad7842c",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53306845172",
+      "current_head": "e8fc950797ff1513f97ec8e1db9994855116e100",
+      "native_stage_label": "target001-official-checker",
+      "process_not_created_before_this_guard": true
+    },
+    "imported_audit": {
+      "source": {
+        "bytes": 9215,
+        "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+        "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+      },
+      "original_binding": {
+        "bytes": 11562,
+        "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+        "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+      },
+      "original_binding_commit": "b46886037a18de50c59b8bca044ba853804eba5f",
+      "zero_entry_adoption": {
+        "bytes": 18462,
+        "sha256": "424c99af6a401cbd929f5d86fd1c50b1a3bb2f9e6346afe7856100fa9678ba5e",
+        "git_blob": "f76a6d38d8b55514fe9e2788aade70dcf40ee5ad"
+      },
+      "continuation_binding": {
+        "bytes": 15907,
+        "sha256": "748eab76826375eaaf9856d91923e14086bdcb64a239f846eb0f8d537a1722d4",
+        "git_blob": "aeaf1e7df075e857a017a6dcf6b988e1958d30c9"
+      },
+      "continuation_commit": "8eab9214dc70464b77a78c620e5a68666ad7842c",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53306845172",
+      "current_head": "e8fc950797ff1513f97ec8e1db9994855116e100",
+      "native_stage_label": "target001-imported-audit",
+      "process_not_created_before_this_guard": true
+    }
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton"
+    ]
+  },
+  "source_after": {
+    "bytes": 9215,
+    "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+    "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 247672,
+        "sha256": "abf6a9e68829fc9fdc7d1aa1bfb6024d162d4d5010599a835e7ddddc1299ad4d",
+        "git_blob": "b624950c4cddd932dca0ed9f56a4177f5dfbca0c"
+      },
+      "path": "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/quarantine/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 247672,
+    "sha256": "abf6a9e68829fc9fdc7d1aa1bfb6024d162d4d5010599a835e7ddddc1299ad4d",
+    "git_blob": "b624950c4cddd932dca0ed9f56a4177f5dfbca0c"
+  },
+  "compile_carrier": {
+    "artifact_id": 18468344891,
+    "artifact_name": "original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172-target001-compile",
+    "run": "53306845172",
+    "head": "e8fc950797ff1513f97ec8e1db9994855116e100",
+    "outer_archive": {
+      "bytes": 104279,
+      "sha256": "300bc1275a6aa2a88ec2235952e464322dc6caa368c111b9430d0b8d01d45f59"
+    },
+    "package": {
+      "bytes": 104117,
+      "sha256": "bcd0561e0a1bda92cb438cf2b5d5e413ed2c2de1afc026ddc85f0ded4dcb9b76",
+      "git_blob": "06afb02ecf6e231c02497f25408f3fefe3ebc313"
+    },
+    "package_member": "target001-compile.tar.gz",
+    "transport": {
+      "label": "target001-compile",
+      "artifact_name": "original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172-target001-compile",
+      "package": {
+        "bytes": 104117,
+        "sha256": "bcd0561e0a1bda92cb438cf2b5d5e413ed2c2de1afc026ddc85f0ded4dcb9b76",
+        "git_blob": "06afb02ecf6e231c02497f25408f3fefe3ebc313"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.56941112100003,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3982,
+            "sha256": "3d3239116b377f73e1edb93b64138bc46fb72603feb0168e23ba451d3f1397f7",
+            "git_blob": "153f0addab4be7a498720b7e842ffa2c94b840c9"
+          },
+          "published_identity": {
+            "bytes": 3446,
+            "sha256": "c56d89da4b50b0b0b30fb0b66164ee32407eb7fd44768b0cde9c4126ad0c82ec",
+            "git_blob": "d89c37e522f4225761f90e97be7326291ac2825e"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "0c54a9193d40cb6ead86456282307212b8a8b62115735424d68bcdcd1a88670d",
+            "git_blob": "b003381e325973c6dcd0a4ea866972edeaa24f7c"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "0c54a9193d40cb6ead86456282307212b8a8b62115735424d68bcdcd1a88670d",
+            "git_blob": "b003381e325973c6dcd0a4ea866972edeaa24f7c"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172/Audit1.lean",
+  "imported_audit_source_utf8": "import P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n\nnamespace P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.CorrelatedPredecessorEquality\nopen P196.OriginalCountObserver.RawPrefixProjection\nopen P196.OriginalCountObserver.FixedDepthTwoBase\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.HistoryTenBadSingleton\nopen P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n\nexample : ∀ {N : Nat}, DFA N → Word → Prop :=\n  @P196.OriginalCountObserver.SingletonPropagationDepthBoundary.CountedReadySingleton\n\ntheorem keyed_same_count_predecessor {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K)\n    (v w p : Word)\n    (hc : v.pairs.length = w.pairs.length)\n    (he : keyedPrefixObservation A M key v =\n      keyedPrefixObservation A M key w)\n    (hp : Ready p) (hv : v = stepWord p) :\n    ∃ q : Word, Ready q ∧ w = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      key (M.run M.start q.pairs) = key (M.run M.start p.pairs) ∧\n      q.center = p.center := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor A M key v w p hc he hp hv\n\ntheorem full_raw_parent_observation (p v : Word) (hp : Ready p)\n    (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    ∃ q : Word, Ready q ∧ v = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      observation inner q = observation inner p := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation p v hp he\n\ntheorem counted_singleton_step {B P : Nat}\n    (A : DFA B) (M : DFA P) (p : Word)\n    (hp : Ready p) (hs : CountedReadySingleton M p) :\n    CountedReadySingleton (observer A M) (stepWord p) := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step A M p hp hs\n\ntheorem bad_first_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v = fullRawSignature (stepWord badTarget)) :\n    v = stepWord badTarget := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton v hv he\n\ntheorem bad_second_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v =\n      fullRawSignature (stepWord (stepWord badTarget))) :\n    v = stepWord (stepWord badTarget) := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton v hv he\n\n#print axioms keyed_same_count_predecessor\n#print axioms full_raw_parent_observation\n#print axioms counted_singleton_step\n#print axioms bad_first_full_fibre_singleton\n#print axioms bad_second_full_fibre_singleton\n\nend P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.keyed_same_count_predecessor",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.full_raw_parent_observation",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.counted_singleton_step",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_first_full_fibre_singleton",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_second_full_fibre_singleton",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.keyed_same_count_predecessor",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.full_raw_parent_observation",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.counted_singleton_step",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_first_full_fibre_singleton",
+      "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_second_full_fibre_singleton"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 2953,
+      "sha256": "778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76",
+      "git_blob": "e3e9283942e563722c0d1d174e8d87324a315e2c"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "final_carrier": {
+    "artifact_id": 18469197734,
+    "artifact_name": "original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172-target001-result",
+    "run": "53306845172",
+    "head": "e8fc950797ff1513f97ec8e1db9994855116e100",
+    "outer_archive": {
+      "bytes": 20775,
+      "sha256": "3d1131939e1d379dc7ea1f7f21e7a1ec5f7f5a9494caadea7ec05f91c2e4dfb5"
+    },
+    "package": {
+      "bytes": 20615,
+      "sha256": "3b204902bf2da73e2659e7954575dbfcb8209688627aaa3857ef413d9ae6a1b4",
+      "git_blob": "02d1dce11453aed9362ef4b38f3f8bdec5676dc5"
+    },
+    "package_member": "target001-result.tar.gz",
+    "transport": {
+      "label": "target001-result",
+      "artifact_name": "original196-keyed-parent-transfer-two-source-current24-artifact-only-53306845172-target001-result",
+      "package": {
+        "bytes": 20615,
+        "sha256": "3b204902bf2da73e2659e7954575dbfcb8209688627aaa3857ef413d9ae6a1b4",
+        "git_blob": "02d1dce11453aed9362ef4b38f3f8bdec5676dc5"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.3689442120000876,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3966,
+            "sha256": "09c6b7e2f83d962c13cacb316caeadfb158acb09036dad94a9213d88ce287c63",
+            "git_blob": "175fcfae4e1d99257bc82a77d28683a932b30fe6"
+          },
+          "published_identity": {
+            "bytes": 3434,
+            "sha256": "0924924a701ae8324dcb45d9e6f17eb051b77447a2ffbeecfcb3466d9d7ee6bf",
+            "git_blob": "0e69c20771c0d4dd90bf088779401f96bb757e38"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "83d705722fa4e1baea3d5b923120754e6f2ff71941f8fecf21e11ead1a41e58e",
+            "git_blob": "9c11a6940cb153ab3f15e4caff68dfca3a1ceb4a"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "83d705722fa4e1baea3d5b923120754e6f2ff71941f8fecf21e11ead1a41e58e",
+            "git_blob": "9c11a6940cb153ab3f15e4caff68dfca3a1ceb4a"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}

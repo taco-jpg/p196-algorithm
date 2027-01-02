@@ -1,0 +1,26 @@
+import P196.OriginalCountObserver.FirstHit89SupportFive
+
+namespace P196.OriginalCountObserver.FirstHit89FibreCertificate.FirstHit89SupportFiveAudit
+
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalCountObserver.StageThirtyThreeCompactMachine
+open P196.OriginalCountObserver.StageThirtyThreeCompactExecution
+open P196.OriginalCountObserver.StageThirtyThreeInverseCertificate
+open P196.OriginalCountObserver.FixedDepthTwoImageProjection
+open P196.OriginalCountObserver.FiniteFibreDecisionCertificate
+open P196.OriginalCountObserver.FirstHit89
+open P196.OriginalCountObserver.FirstHit89PrefixFamily
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 64000000
+
+
+theorem checked_supported5 : Supported nextFast compactInitial 5 (carrierValues reach5) :=
+  @P196.OriginalCountObserver.FirstHit89FibreCertificate.supported5
+
+#print axioms P196.OriginalCountObserver.FirstHit89FibreCertificate.FirstHit89SupportFiveAudit.checked_supported5
+
+end P196.OriginalCountObserver.FirstHit89FibreCertificate.FirstHit89SupportFiveAudit
