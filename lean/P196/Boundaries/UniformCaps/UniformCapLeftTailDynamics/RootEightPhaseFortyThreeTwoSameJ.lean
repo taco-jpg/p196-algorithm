@@ -139,7 +139,7 @@ theorem phase49_nine_same_j_complete
       exact False.elim (by omega)
     | cons t R =>
       have ht : t=9 := hT9
-      exact ⟨R,by simpa only [ht]⟩
+      exact ⟨R,by simp only [ht]⟩
   have hR : bounded R := by
     intro x hx
     apply hT x
@@ -199,7 +199,7 @@ theorem phase49_nine_same_j_complete
     | nil => exact False.elim (hJ0ne rfl)
     | cons j J =>
       have hj : j=15 := hJ15
-      exact ⟨J,by simpa only [hj]⟩
+      exact ⟨J,by simp only [hj]⟩
   have hJ : bounded J := by
     intro x hx
     apply hJ0 x
@@ -218,7 +218,7 @@ theorem phase49_nine_same_j_complete
     | nil => exact False.elim (hS0ne rfl)
     | cons s S =>
       have hs : s=7+p := hShead
-      exact ⟨S,by simpa only [hs]⟩
+      exact ⟨S,by simp only [hs]⟩
   have hS : bounded S := by
     intro x hx
     apply hS0 x
