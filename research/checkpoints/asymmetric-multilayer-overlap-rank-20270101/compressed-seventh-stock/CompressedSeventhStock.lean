@@ -73,7 +73,7 @@ theorem aggregate_lift (Q Z L A B Z0 L0 A0 B0 z l a b : Int)
     T Z L A B=T Z0 L0 A0 B0+Q*(-910*z-1010100*l-11*a+1000*b) ∧
     A-1100*B=A0-1100*B0+Q*(a-1100*b) := by
   simp only [T,hZ,hL,hA,hB,Int.mul_add,Int.mul_sub,Int.mul_neg]
-  simp only [Int.mul_assoc,Int.mul_left_comm,Int.mul_comm]
+  simp only [Int.neg_mul,Int.mul_neg,Int.mul_assoc,Int.mul_left_comm,Int.mul_comm]
   omega
 
 /-- A baseline digit contribution over all m residue classes, with a
@@ -92,7 +92,7 @@ theorem padding_decomposition (p : Nat) (hp : p≠1) :
 
 def pad (m r : Nat) : Nat := if r=1 then r+m else r
 
-theorem pad_bounds (m r : Nat) (hm:3≤m) (hr:r<m) :
+theorem pad_bounds (m r : Nat) (_hm:3≤m) (hr:r<m) :
     pad m r≤m+1 ∧ (pad m r=0 ∨ 2≤pad m r) := by
   unfold pad
   split <;> omega
@@ -125,7 +125,8 @@ theorem width_bound (m cap L : Nat) (hc:cap≤17927) (hL:L≤m+69) :
   calc
     2*repeats m cap*L≤(2*(17928*m))*(m+69) :=
       Nat.mul_le_mul (Nat.mul_le_mul_left 2 hn) hL
-    _=35856*m*(m+69) := by ac_rfl
+    _=(2*17928)*m*(m+69) := by rw [Nat.mul_assoc 2 17928 m]
+    _=35856*m*(m+69) := by rfl
 
 #print axioms symmetric_step
 #print axioms antisymmetric_step

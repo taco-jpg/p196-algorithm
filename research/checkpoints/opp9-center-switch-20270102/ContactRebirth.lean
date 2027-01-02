@@ -41,7 +41,10 @@ theorem growthContactZero (x y l r : Int)
     (x=10 ∧ y=9 ∧ r=0) ∨
     (x=9 ∧ y=9 ∧ l=1 ∧ r=1) := by
   unfold bit at hl hr
-  omega
+  have hl' : l=0 ∨ l=1 := by omega
+  have hr' : r=0 ∨ r=1 := by omega
+  rcases hl' with rfl | rfl <;> rcases hr' with rfl | rfl <;>
+    by_cases hx' : x < 10 <;> by_cases hy' : y < 10 <;> omega
 
 /-- Two adjacent old positions emitting zero on both streams force
 a homogeneous zero-00 or nine-11 pair. For F these are adjacent
@@ -57,7 +60,15 @@ theorem pairedZeroInverse (x y l L LL h H HH : Int)
     (x=9 ∧ y=9 ∧ l=1 ∧ L=1 ∧ LL=1 ∧ h=1 ∧ H=1 ∧ HH=1) := by
   unfold raw at hx hy
   unfold bit at hl hL hLL hh hH hHH
-  omega
+  have hl' : l=0 ∨ l=1 := by omega
+  have hL' : L=0 ∨ L=1 := by omega
+  have hLL' : LL=0 ∨ LL=1 := by omega
+  have hh' : h=0 ∨ h=1 := by omega
+  have hH' : H=0 ∨ H=1 := by omega
+  have hHH' : HH=0 ∨ HH=1 := by omega
+  rcases hl' with rfl | rfl <;> rcases hL' with rfl | rfl <;>
+    rcases hLL' with rfl | rfl <;> rcases hh' with rfl | rfl <;>
+    rcases hH' with rfl | rfl <;> rcases hHH' with rfl | rfl <;> omega
 
 theorem selectedFlatBirth : (13+1)%10+(13+1)%10=8 ∧
     (9+1)%10+(9+1)%10=0 := by decide
