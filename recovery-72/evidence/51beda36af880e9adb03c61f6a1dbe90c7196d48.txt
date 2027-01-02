@@ -1,0 +1,52 @@
+return function(H,routesRaw,tableRaw,sourcePacks,current,versionsRaw,prior350Raw){
+"use strict";
+function slug(s){
+ return s.replace(/^research[-_]494839[-_]?/,"").replace(/^(?:Root|Agent|Recovery)\d+[-_]?/,"").replace(/^2fda[-_]?/,"").replace(/^494839[-_]?/,"")
+ .replace(/^Recovery\d+/,"").replace(/^Root(?!(?:Eight|Sixteen|Seventeen|Eighteen|Two|Three|Four|Five|Nine|One|Six|Seven|Ten|Twelve|Twenty))/,"")
+ .replace(/^Native\d+/,"Original").replace(/^native\d+_/,"original_").replace(/guard\d+/gi,"original-guard").replace(/original\d+/gi,"original").replace(/checkpoint\d+/gi,"checkpoint")
+ .replace(/([a-z0-9])([A-Z])/g,"$1-$2").replace(/([A-Z]+)([A-Z][a-z])/g,"$1-$2")
+ .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/(?:^|-)(?:root|agent|recovery)\d+(?=-|$)/g,"").replace(/--+/g,"-").replace(/^-+|-+$/g,"").slice(0,108).replace(/-+$/,"");
+}
+
+const endpointRoutes=JSON.parse(routesRaw),versions=JSON.parse(versionsRaw),byPath=new Map(endpointRoutes.map(r=>[r.original_path,r])),routes=versions.versions.filter(v=>v.path.startsWith("research/")).map(v=>{const r=byPath.get(v.path);if(!r)throw Error("MISSING_RESEARCH_SUBJECT");const [mode,type,git_blob,bytes]=v.tuple;return{...r,before:null,after:{mode,type,git_blob,bytes},original_operation:"PRESERVED_PATH_VERSION",original_version_index:v.index,version_occurrences:v.occurrences};}),table=JSON.parse(tableRaw),rows=new Map(table.rows.map(x=>[x.group_index,x])),overrides=new Map(table.overrides.map(x=>[x.original,x])),bodies=new Map();
+for(const pack of sourcePacks)for(const r of JSON.parse(pack).records){if(H.pin(r.complete_source_utf8).git_blob!==r.pin.git_blob)throw Error("PACK_PIN");bodies.set(r.pin.git_blob,r.complete_source_utf8);}
+const names=new Set(["verification-history","coordination-history","source-history","source-review","recovery-history","verification-records","control-records","custody-records","reports","reproduction","audit-source","process-records","original-streams"]);
+function describe(r,pin){
+ const row=rows.get(r.group_index);if(!row)throw Error("GROUP");const over=overrides.get(r.selected_prefix);
+ let proposed=over?over.proposed:row.proposed_prefix;if(over&&over.match_kind==="exact")proposed=proposed.slice(0,proposed.lastIndexOf("/")+1);
+ const seg=proposed.replace(/\/$/,"").split("/"),cut=seg.findIndex((x,i)=>i>0&&names.has(x)),subject=(cut<0?seg:seg.slice(0,cut)).join("/");
+ if(!subject.startsWith("research/"))throw Error("SUBJECT_ROOT");
+ const path=r.original_path,base=path.split("/").at(-1),logicalBase=r.logical_subject_path.split("/").at(-1),stemBase=over?.match_kind==="exact"?logicalBase:base;
+ const ext=(stemBase.match(/(?:\.lean\.txt|\.stdout\.txt|\.stderr\.txt|\.[a-zA-Z0-9]+)$/)||[""])[0].toLowerCase();
+ let stem=stemBase.slice(0,stemBase.length-ext.length),purpose;
+ if(/\.lean(?:\.txt)?$/i.test(base)){
+   purpose=/\/(?:audit|drivers)(?:\/|$)|Audit|ImportedPublicTypes/.test(path)?"audit-source":"source-history";
+   if(/^(?:source|audit)$/i.test(stem)){const body=bodies.get(pin.git_blob)||"",n=[...body.matchAll(/^namespace\s+([A-Za-z0-9_.]+)/gm)].map(x=>x[1]).filter(x=>!["P196","UniformCapLeftTailDynamics"].includes(x));stem=n.at(-1)?.split(".").at(-1)||subject.split("/").at(-1)+"-original-source";if(purpose==="audit-source")stem+="-imported-audit";}
+ }else if(ext===".olean")purpose="original-native-objects";
+ else if(ext===".md"){purpose=/PROTOCOL|OWNER|ADMISSION|ROOT_BINDING/.test(base)?"verification-history":"reports";if(/^readme$/i.test(stem))stem=subject.split("/").at(-1)+"-research-notes";}
+ else if(/\.(?:py|js|mjs|sh|cpp|c|hpp)$/i.test(base))purpose=/driver|control|recover|export|checker|observe/i.test(base)?"verification-controls":"reproduction";
+ else if(/\/transport\/|\.txtpart$|PARTS|ARCHIVE|CUSTODY|FRAME_INDEX/i.test(path))purpose="custody-records";
+ else if(/\.(?:stdout|stderr)\.txt$|(?:stdout|stderr|log)\.txt$/i.test(path))purpose="original-streams";
+ else if(/\/records\/record-\d+\.json$/.test(path))purpose="evidence-records";
+ else if(/\/(?:source|target)[-_]?\d+|\/evidence\/|\/frames\//.test(path))purpose="process-records";
+ else if(/MANIFEST|SELECTION|CONFIG|CONTROL|ACTIVATE|PREPARE|BINDING|CONTEXT|INPUT|AUTHORITY/i.test(base))purpose="control-records";
+ else purpose="verification-records";
+ if(stem==="ROOT_BINDING_PROTOCOL")stem="fresh-source-binding-protocol";
+ if(stem==="ROOT_PROTOCOL")stem="original-source-protocol";
+ if(stem==="ORIGINAL_OWNER_BODY")stem="original-owner-status-history";
+ if(/^[0-9a-f]{40}$/i.test(stem))stem=ext.startsWith(".lean")?"preserved-lean-source":/\/peers\//.test(path)?"original-peer-review":"original-record";
+ stem=stem.replace(/[-_]20\d{6}$/,"");
+ const candidate=subject+"/"+purpose+"/"+(slug(stem)||"original-record")+"--"+pin.git_blob.slice(0,12)+ext;
+ if(/(?:^|[/_.-])(?:agent|root|recovery)\d+(?:[/_.-]|$)/i.test(candidate))throw Error("ACTOR_PATH");
+ return{subject,purpose,candidate,status:row.status_and_open_obligations};
+}
+const tuples=new Map(),occurrences=[];
+for(const r of routes){for(const side of ["before","after"]){const p=r[side];if(!p)continue;if(p.type!=="blob"||!["100644","100755"].includes(p.mode)||!Number.isSafeInteger(p.bytes))throw Error("TUPLE");const key=JSON.stringify([p.mode,p.type,p.git_blob,p.bytes]),d=describe(r,p);if(!tuples.has(key))tuples.set(key,{tuple:p,candidates:[],occurrences:[]});const q=tuples.get(key),i=occurrences.length;q.candidates.push(d);q.occurrences.push(i);occurrences.push({original_path:r.original_path,representation:"complete_original_path_version",original_version_index:r.original_version_index,chronology:r.version_occurrences,original_operation:r.original_operation,group_index:r.group_index,tuple:p,logical_subject_path:r.logical_subject_path});}}
+const contents=[],used=new Map();
+for(const q of tuples.values()){const candidates=q.candidates.slice().sort((a,b)=>a.candidate.length-b.candidate.length||a.candidate.localeCompare(b.candidate)),d=candidates[0],index=contents.length,previous=used.get(d.candidate);if(previous!==undefined)throw Error("DESTINATION_COLLISION");used.set(d.candidate,index);contents.push({index,tuple:q.tuple,proposed_path:d.candidate,subject:d.subject,purpose:d.purpose,occurrence_indexes:q.occurrences,qualification:d.status});for(const i of q.occurrences){occurrences[i].content_index=index;occurrences[i].proposed_path=d.candidate;}}
+if(occurrences.length!==3430||contents.length!==3120||contents.some(x=>x.occurrence_indexes.length===0))throw Error("COMPLETE_HISTORY_VERSION_COVERAGE");
+const prior350=JSON.parse(prior350Raw),known=new Map(prior350.contents.map(c=>[JSON.stringify([c.tuple.mode,c.tuple.type,c.tuple.git_blob,c.tuple.bytes]),c])),aliases=[];
+for(const c of contents){const old=known.get(JSON.stringify([c.tuple.mode,c.tuple.type,c.tuple.git_blob,c.tuple.bytes]));if(old){c.preferred_subject_path=c.proposed_path;c.proposed_path=old.proposed_path;c.reused_exact_prior350_content_index=old.index;aliases.push({content_index:c.index,prior350_content_index:old.index,path:c.proposed_path});for(const i of c.occurrence_indexes)occurrences[i].proposed_path=c.proposed_path;}}
+if(new Set(contents.map(c=>c.proposed_path)).size!==contents.length)throw Error("CROSS_INTERVAL_DESTINATION_COLLISION");
+return{schema:"p196.frozen273.complete-version-physical-route-proposal.v1",current,semantic_table:H.pin(tableRaw),logical_routes:H.pin(routesRaw),version_ledger:H.pin(versionsRaw),prior350_physical_routes:H.pin(prior350Raw),cross_interval_exact_content_aliases:aliases,counts:{endpoint_paths:endpointRoutes.length,path_versions:occurrences.length,typed_contents:contents.length,beforeimage_versions:routes.filter(r=>r.version_occurrences.some(o=>o.side==="before")).length,chronological_occurrences:routes.reduce((n,r)=>n+r.version_occurrences.length,0),within_interval_duplicate_occurrences:occurrences.length-contents.length,cross_interval_exact_content_aliases:aliases.length},contents,occurrences,qualification:"Every sealed frozen273 research path version is retained, including intermediate images and chronology. Original bytes remain literal. Canonical historical source status is not current Lean acceptance. Existing newer350 typed-identical payloads are explicitly reused by their proven canonical path, without claiming mathematical equivalence or discarding per-occurrence status. Current destination membership and actual physical installation remain separate.",global_minimality_claim:false,active_Lean_registry_workflow_changes:false};
+};

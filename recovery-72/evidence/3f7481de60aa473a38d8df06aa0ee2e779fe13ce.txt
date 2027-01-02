@@ -1,0 +1,108 @@
+"use strict";
+const BIND={"builder":{"bytes":45480,"sha256":"76811504e72a0539ee353a76c16c41a70538178cfa3000d69d36d711755fc635","git_blob":"28fff4c470f8d93a551705f9e291e4c7e67dd952"},"INPUT":{"bytes":7992,"sha256":"544a143c6130d99c3364bbafcdd08d9b72a65ce04479957c3e48d0a8f1dbc5b1","git_blob":"ec106400ade1949290e66c4edb9df00808230086"},"pairs":{"bytes":1921412,"sha256":"25645aa782aa5ed3900a1005dd888d4e1e3681fd99b0003499df911823019a63","git_blob":"9952223e9ef881512da39016a4805342319317e8"}};
+return function check(H,T,INPUTraw,r,builderRaw,pairsRaw){
+
+const checks=[],models=[],J=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+function need(v,label){if(!v)throw Error("FRESH11_CHECK:"+label);checks.push(label);}
+function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&Object.keys(a).length===a.length&&Object.keys(b).length===b.length&&a.every((x,i)=>same(x,b[i]));if(typeof a!=="object")return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));}
+need(same(H.pin(INPUTraw),BIND.INPUT)&&same(H.pin(builderRaw),BIND.builder)&&same(H.pin(pairsRaw),BIND.pairs),"Whole exact builder/INPUT/five-pair selector");
+const input=JSON.parse(INPUTraw),b=new Function(builderRaw)()(H,T,INPUTraw,r),packet=JSON.parse(pairsRaw),s=JSON.parse(b.files["selection.json"]),old=JSON.parse(r.old_selection),sourcePairs=JSON.parse(r.source_pairs).pairs,files=b.files;
+need(packet.schema==="p196.fresh356-run11.five-static-control-pairs.v1"&&same(packet.pairs,b.pairs)&&same(packet.actual_source,s.actual_source)&&packet.Python_executed===false&&packet.native_acceptance===null&&packet.Root_grant===null,"Whole five pairs equal the actual pure producer output");
+need(b.status==="SOURCE_ONLY_FINAL_CI_BINDING_PENDING"&&b.CI_binding===null&&b.Root_grant===null&&b.Python_executed===false&&b.native_acceptance===null,"No invented CI/grant/runtime result");
+const names=["canonical_delta_contract.py","selection.json","test_canonical_delta.py","canonical_delta_verify.py","workflow-template.yml"];
+need(same(packet.pairs.map(x=>x.name),names)&&same(Object.keys(files).sort(),["public_common.py","public_products.py","public_native_call.py",...names].sort()),"Exact five changed and three literal output files");
+let spans=0;
+function append(out,values){for(const v of values)out.push(v);}
+for(const pair of packet.pairs){
+ const rawBefore=pair.before.utf8,rawAfter=pair.after.utf8;
+ need(same(H.pin(rawBefore),pair.before.identity)&&same(H.pin(rawAfter),pair.after.identity)&&files[pair.name]===rawAfter,"Complete exact pair images "+pair.name);
+ const bb=H.utf8(rawBefore),ab=H.utf8(rawAfter);let previous=0,afterPrevious=0,shift=0,forward=[],inverse=[];
+ for(const p of pair.spans){
+  const pb=H.utf8(p.before),pa=H.utf8(p.after);
+  need(Number.isSafeInteger(p.offset)&&p.offset>=previous&&p.offset+pb.length<=bb.length&&same(Array.from(bb.slice(p.offset,p.offset+pb.length)),Array.from(pb)),"Exact nonoverlapping byte preimage "+pair.name+"/"+spans);
+  append(forward,bb.slice(previous,p.offset));append(forward,pa);previous=p.offset+pb.length;
+  const q=p.offset+shift;need(q>=afterPrevious&&same(Array.from(ab.slice(q,q+pa.length)),Array.from(pa)),"Exact inverse byte preimage "+pair.name+"/"+spans);
+  append(inverse,ab.slice(afterPrevious,q));append(inverse,pb);afterPrevious=q+pa.length;shift+=pa.length-pb.length;spans++;
+ }
+ append(forward,bb.slice(previous));append(inverse,ab.slice(afterPrevious));
+ need(same(forward,Array.from(ab))&&same(inverse,Array.from(bb)),"Complete byte forward/inverse "+pair.name);
+}
+need(spans===20&&b.pairs.find(x=>x.name==="selection.json").spans.length===13,"Exact 20 static spans including 13 selected field/row spans");
+const unchanged=["public_common.py","public_products.py","public_native_call.py"],oldKeys=["old_common","old_products","old_native_call"];
+for(let i=0;i<3;i++)need(files[unchanged[i]]===r[oldKeys[i]],"Literal operative predecessor "+unchanged[i]);
+function line(raw,key){const m=raw.match(new RegExp("^"+key+"=(.*)$","m"));need(m&&raw.match(new RegExp("^"+key+"=.*$","mg")).length===1,"One exact static constant "+key);return JSON.parse(m[1]);}
+function erase(raw,keys){let out=raw;for(const k of keys){const re=new RegExp("^"+k+"=.*$","m");need(out.match(re)&&out.match(new RegExp("^"+k+"=.*$","mg")).length===1,"One removable constant "+k);out=out.replace(re,k+"=<PIN>");}return out;}
+const contract=files["canonical_delta_contract.py"],test=files["test_canonical_delta.py"],driver=files["canonical_delta_verify.py"],workflow=files["workflow-template.yml"];
+need(same(line(contract,"BASELINE"),s.baseline)&&same(line(contract,"TARGET"),s.actual_source)&&same(line(contract,"PROJECTION"),s.target_projection)&&same(line(contract,"PHYSICAL_ACTUAL"),s.physical_actual)&&same(line(contract,"SOURCE_ADOPTION"),s.Root_source_adoption),"All five current contract source/constants join selection");
+const erasedBefore=erase(r.old_contract,["PROJECTION","TARGET","PHYSICAL_ACTUAL","SOURCE_ADOPTION"]).replace(JSON.stringify(old.target_lean_tree),"<SELECTED_LEAN>"),erasedAfter=erase(contract,["PROJECTION","TARGET","PHYSICAL_ACTUAL","SOURCE_ADOPTION"]).replace(JSON.stringify(s.target_lean_tree),"<SELECTED_LEAN>");
+need(erasedBefore===erasedAfter,"Complete contract predicates literal except exact four constants and selected Lean equality");
+need(erase(test,["CONTRACT_PIN","SELECTION_PIN"])===erase(r.old_tests,["CONTRACT_PIN","SELECTION_PIN"])&&same(line(test,"CONTRACT_PIN"),H.pin(contract))&&same(line(test,"SELECTION_PIN"),H.pin(files["selection.json"])),"Whole 36-case module/main literal except two current pins");
+const methodNames=[...test.matchAll(/^    def (test\d\d_[^(]+)\(/gm)].map(m=>m[1]);
+need(methodNames.length===36&&new Set(methodNames).size===36&&same(methodNames,JSON.parse(r.cases).methods.map(x=>x.split(".").pop())),"Exact same ordered 36 actual method domain");
+need(erase(driver,["PINS"])===erase(r.old_driver,["PINS"]),"Complete driver and all 24 indented function bodies literal");
+const runtimeNames=[...driver.matchAll(/^    def ([^(]+)\(/gm)].map(m=>m[1]);
+need(runtimeNames.length===24,"All24 runtime method bodies remain present");
+const dp=line(driver,"PINS"),oldDP=line(r.old_driver,"PINS");
+need(same(Object.keys(dp).sort(),Object.keys(oldDP).sort()),"Driver import pin domain literal");
+for(const name of Object.keys(dp))need(same(dp[name],Object.hasOwn(files,name)?H.pin(files[name]):oldDP[name]),"Complete exact driver dependent import pin "+name);
+const reversedWorkflow=workflow.split(s.actual_source.commit).join(old.actual_source.commit).replace(H.pin(driver).sha256,H.pin(r.old_driver).sha256);
+need(workflow.split(s.actual_source.commit).length===3&&workflow.split(H.pin(driver).sha256).length===2&&reversedWorkflow===r.old_workflow_template,"Exactly two source selectors and one actual driver checksum replacement");
+need(workflow.includes("sha256sum --check --strict")||workflow.includes("sha256sum -c -"),"Existing strict driver checksum command retained");
+need(!workflow.includes(H.pin(r.old_driver).sha256)&&workflow.includes(H.pin(driver).sha256),"No stale predecessor driver checksum remains");
+const mutable=new Set(["new_sources","operations","target_projection","target_lean_tree","actual_source","physical_actual","Root_source_adoption","qualification"]);
+for(const key of Object.keys(old))if(!mutable.has(key))need(same(s[key],old[key]),"Literal predecessor selection field "+key);
+need(same(Object.keys(s),[...Object.keys(old),"tenth_retry_source_history"]),"Only the exact new failure/source lineage field is appended");
+let changed=0;
+for(let i=0;i<232;i++){const before=old.new_sources[i],after=s.new_sources[i],p=sourcePairs.find(x=>x.path===before.path);need(same({...after,source:before.source},before),"Literal source row except identity "+before.module);if(p){changed++;need(same(before.source,p.before.identity)&&same(after.source,p.after.identity),"Exact selected changed source pair "+before.module);}else need(same(before,after),"Literal229 source row "+before.module);}
+need(changed===3&&same(s.current_dependencies,old.current_dependencies)&&same(s.topological_order,old.topological_order)&&same(s.counts,old.counts)&&same(s.registry,old.registry),"Literal all124 suppliers/356 order/949 registry endpoints/counts");
+for(let i=0;i<233;i++){const a=old.operations[i],z=s.operations[i],p=sourcePairs.find(x=>x.path===a.path);need(p?same({...z,after:a.after},a)&&z.after.git_blob===p.after.identity.git_blob&&z.after.bytes===p.after.identity.bytes:same(a,z),"Exact233 additive operation domain "+i);}
+const history=s.tenth_retry_source_history;
+need(history.expected_run_number===11&&history.expected_attempt===1&&history.current_native_acceptance===null&&history.failed_scope_native_acceptance===null&&history.failed_run===53221595395&&history.failed_job===164813310744,"Run11-only proposed lineage; failedrun10 never accepted");
+need(same(history.complete_closed_log,JSON.parse(r.failure).complete_log)&&same(history.complete_closed_log_receipt,H.pin(r.failure))&&history.complete_closed_log.git_blob!==history.complete_closed_log_receipt.git_blob,"Whole original LOG and once-only closure remain explicitly distinct");
+need(same(history.prior_historical_label_qualification,old.ninth_retry_source_history.prior_historical_label_qualification),"Previous label qualification retained without rewriting original history");
+for(const token of ["Same replay object retained after full run","Every356 object and trace remains literal; no manufactured dependency replay ledger","len(type_records)==232","==949","Fresh public checkout has no build or replay ledger","old7526_evidence_join=None,inherited_native_or_replay_credit=0"])need(driver.includes(token),"Literal native acceptance obligation "+token);
+for(const key of ["RESOURCE_POLICY","OBJECT_BOUNDS","COUNTS","FIXED_INPUTS","BASELINE"])need(same(line(contract,key),line(r.old_contract,key)),"Unchanged exact "+key);
+function pin(v){return v!==null&&!Array.isArray(v)&&typeof v==="object"&&same(Object.keys(v).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&v.bytes<=2147483648&&typeof v.sha256==="string"&&/^[0-9a-f]{64}$/.test(v.sha256)&&typeof v.git_blob==="string"&&/^[0-9a-f]{40}$/.test(v.git_blob);}
+function endpoint(v){return v!==null&&!Array.isArray(v)&&typeof v==="object"&&same(Object.keys(v).sort(),["commit","files","lean_tree","tree"])&&["commit","tree","lean_tree"].every(k=>typeof v[k]==="string"&&/^[0-9a-f]{40}$/.test(v[k]))&&Number.isSafeInteger(v.files)&&v.files>0;}
+const fields=["schema","selection_status","repository","selection","baseline","target","Root_source_adoption","physical_actual","source_review","issuer","expected_ci_parents","expected_source_parents","expected_run_number","expected_attempt","workflow_name","private_restore","remote_ref_writes","original_Actions_endpoint_requests","whole_repository_native_acceptance"].sort();
+function binding(v){
+ if(v===null||Array.isArray(v)||typeof v!=="object"||!same(Object.keys(v).sort(),fields))return false;
+ if(v.schema!=="p196.public-uniform-cap-delta.binding.v1"||v.selection_status!=="ROOT_SELECTED_PUBLIC_UNIFORM_CAP_DELTA"||v.issuer!=="Root"||v.repository!=="taco-jpg/p196-algorithm"||!["selection","Root_source_adoption","physical_actual","source_review"].every(k=>pin(v[k])))return false;
+ if(!endpoint(v.baseline)||!endpoint(v.target)||!same(v.baseline,s.baseline)||!same(v.target,s.actual_source)||!same(v.physical_actual,s.physical_actual)||!same(v.Root_source_adoption,s.Root_source_adoption)||v.target.files!==v.baseline.files+233||v.target.commit===v.baseline.commit)return false;
+ for(const key of ["expected_ci_parents","expected_source_parents"]){const a=v[key];if(!Array.isArray(a)||Object.keys(a).length!==a.length||a.length<1||a.length>2||new Set(a).size!==a.length||!a.every(p=>typeof p==="string"&&/^[0-9a-f]{40}$/.test(p)))return false;}
+ return same(v.expected_source_parents,[s.baseline.commit])&&(v.expected_ci_parents.length===1||v.expected_ci_parents[1]===v.target.commit)&&Number.isSafeInteger(v.expected_run_number)&&v.expected_run_number>0&&Number.isSafeInteger(v.expected_attempt)&&v.expected_attempt===1&&v.workflow_name==="Fresh uniform-cap canonical additions"&&v.private_restore===false&&v.remote_ref_writes===false&&Number.isSafeInteger(v.original_Actions_endpoint_requests)&&v.original_Actions_endpoint_requests===0&&v.whole_repository_native_acceptance===null;
+}
+const fixture={...clone(JSON.parse(r.old_Root)),selection:H.pin(files["selection.json"]),target:clone(s.actual_source),physical_actual:clone(s.physical_actual),Root_source_adoption:clone(s.Root_source_adoption),source_review:H.pin("synthetic-only-not-a-Root-grant\n"),expected_run_number:11,expected_attempt:1,expected_ci_parents:["1".repeat(40)]};
+function model(label,edit,expected){const x=clone(fixture);edit(x);const got=binding(x);need(got===expected,"Qualified JS binding model "+label);models.push({label,expected,observed:got,qualification:"Source-predicate translation only; no Python or actual Root authority."});}
+model("typed current synthetic fixture",()=>{},true);
+model("typed two-parent synthetic fixture",x=>x.expected_ci_parents.push(x.target.commit),true);
+model("old failed target",x=>x.target=clone(old.actual_source),false);
+model("boolean file count",x=>x.target.files=true,false);
+model("string file count",x=>x.target.files=String(x.target.files),false);
+model("singleton-array commit",x=>x.target.commit=[x.target.commit],false);
+model("wrong current tree",x=>x.target.tree="0".repeat(40),false);
+model("wrong current Lean",x=>x.target.lean_tree="0".repeat(40),false);
+model("changed baseline",x=>x.baseline.commit="0".repeat(40),false);
+model("future path allowance",x=>x.target.files++,false);
+model("duplicate parents",x=>x.expected_ci_parents=[x.target.commit,x.target.commit],false);
+model("wrong second parent",x=>x.expected_ci_parents.push(x.baseline.commit),false);
+model("old failed source parent",x=>x.expected_source_parents=[old.actual_source.commit],false);
+model("missing field",x=>delete x.source_review,false);
+model("extra field",x=>x.unselected=true,false);
+model("boolean run",x=>x.expected_run_number=true,false);
+model("zero run",x=>x.expected_run_number=0,false);
+model("attempt two",x=>x.expected_attempt=2,false);
+model("boolean attempt",x=>x.expected_attempt=true,false);
+model("non-Root issuer",x=>x.issuer="draft",false);
+model("private restore",x=>x.private_restore=true,false);
+model("ref write",x=>x.remote_ref_writes=true,false);
+model("original request",x=>x.original_Actions_endpoint_requests=1,false);
+model("boolean original counter",x=>x.original_Actions_endpoint_requests=false,false);
+model("invented native acceptance",x=>x.whole_repository_native_acceptance=true,false);
+model("invalid review pin",x=>x.source_review.bytes=true,false);
+model("wrong physical adoption",x=>x.physical_actual=clone(old.physical_actual),false);
+model("wrong source adoption",x=>x.Root_source_adoption=clone(old.Root_source_adoption),false);
+need(binding(JSON.parse(r.old_Root))===false,"Actual old Root binding is refused at the new source boundary");
+need(models.length===28,"Exact finite qualified JS model domain");
+return J({schema:"p196.fresh356-run11.static-checker-result.v1",status:"PASS_SOURCE_ONLY",INPUT:BIND.INPUT,builder:BIND.builder,pairs:BIND.pairs,source_conditions:b.checks.length,checker_conditions:checks.length,qualified_JS_models:models.length,source_checks:b.checks,checks,models,outputs:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,H.pin(v)])),source:b.facts,whole_spans:spans,case_methods:methodNames,literal_runtime_methods:runtimeNames,Python_executed:false,Root_grant:null,actual_CI:null,native_acceptance:null,original_Actions_requests:0,ref_writes:0});
+};
