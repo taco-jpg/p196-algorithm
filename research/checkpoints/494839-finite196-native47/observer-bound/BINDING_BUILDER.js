@@ -1,0 +1,64 @@
+/* Pure binding procedure. No observer, native, endpoint or adopter invocation. */
+function bindFinite196Native47Observer(I,H){
+ const d=I.documents,eq=H.equal,copy=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n";
+ const need=(v,n)=>{if(!v)throw Error("Native47 binding: "+n);};
+ for(const [n,w]of Object.entries(d))need(w&&typeof w.raw==="string"&&eq(H.textPin(w.raw),w.pin),"whole input "+n);
+ const get=n=>JSON.parse(d[n].raw),u=get("unbound_plan"),p=copy(u),input=get("input"),m=get("manifest");
+ need(u.status==="UNBOUND_PENDING_ACTUAL_NATIVE_ORIGIN_AND_ORIGINAL_CUSTODY","genuine unbound preparation");
+ need(input.schema==="P196_FINITE196_NATIVE47_OBSERVER_INPUT_V1"&&eq(Object.keys(input.documents).sort(),["activation","custody","inventory","jobs","result","run"]),"six complete roles");
+ const v={},refs={};for(const [n,w]of Object.entries(input.documents)){need(eq(H.textPin(w.raw),w.pin),"whole original "+n);v[n]=JSON.parse(w.raw);refs[n]=w.pin;}
+ const {run,jobs,result,inventory,activation,custody}=v,job=jobs.jobs?.[0];
+ const origin={run_id:53331806852,job_id:165163851540,head:"4b7c22667c7dcebeae7ba4d5bce5a8f3cb7c9b3f",stage:"4f30af129fac4bcf12a2f780c34703094fab2df1",attempt:1,run_number:1};
+ need(jobs.jobs?.length===1&&run.status==="completed"&&job.status==="completed","sole terminal job");
+ need(eq([run.id,job.id,job.run_id,run.head_sha,run.run_attempt,run.run_number],[origin.run_id,origin.job_id,origin.run_id,origin.head,1,1]),"actual Root origin");
+ need(eq([run.path,run.repository?.full_name,run.head_branch,run.event],[m.workflow_path,m.repository,"main","push"]),"frozen original route");
+ need(eq(refs.activation,d.activation.pin)&&eq(activation,get("activation"))&&activation.stage_commit===origin.stage,"actual published activation");
+ for(const k of ["controller","manifest","workflow"])need(eq(activation[k],p.frozen[k]),"frozen control "+k);
+ const peer=get("control_peer"),release=get("release"),pe=get("publisher_entry"),pub=get("publisher_result"),sr=get("stage_readback");
+ need(eq(activation.peer,d.control_peer.pin)&&eq(activation.release,d.release.pin),"peer/release pins");
+ need(peer.status==="CLOSED_COMPACT_FINITE196_NATIVE47_CONTROL"&&eq(peer.findings,[]),"executable peer token");
+ for(const k of ["controller","manifest","workflow"])need(eq(peer.subject[k],p.frozen[k])&&eq(release[k],p.frozen[k])&&eq(pe[k],p.frozen[k]),"whole consumer subject "+k);
+ need(release.status==="ROOT_RELEASED_FIXED_FRESH_SOURCE_NATIVE_BATCH"&&eq(release.peer,d.control_peer.pin)&&eq(pe.peer,d.control_peer.pin)&&eq(pe.release,d.release.pin),"flat release");
+ need(pub.commit===origin.head&&pub.parent===origin.stage&&eq(pub.activation,refs.activation)&&pub.checks===6&&pub.ref.success===true,"actual publication");
+ need(eq(pe.prepared_stage_readback,d.stage_readback.pin)&&pe.prepared_stage===sr.commit&&sr.status==="ALL_PATHS_MATCH"&&sr.mismatches===0,"distinct prepared checkpoint");
+ const prepared={commit:sr.commit,tree:sr.tree,parent:sr.parent,paths:sr.paths};
+ need(custody.schema==="P196_ROOT_NATIVE47_ORIGINAL_CUSTODY_V1"&&custody.status==="COMPLETE_MIXED_PARTITION_ORIGINAL_CUSTODY_CLOSED_OBSERVER_PENDING"&&eq(custody.origin,origin)&&eq(custody.findings,[]),"direct actual custody");
+ for(const k of ["run","jobs","result","inventory"])need(eq(custody[k],refs[k]),"custody "+k);
+ need(eq(custody.activation_published,refs.activation)&&custody.activation_values_equal===true,"published/saved activation equality");
+ need(eq(custody.member_readback,d.member_readback.pin)&&eq(custody.physical_readback,d.physical_readback.pin),"whole-body physical custody");
+ need(custody.current_members===inventory.files.length&&custody.current_bytes===inventory.total_bytes&&custody.original_log_requests===1,"actual member/log counts");
+ need(result.run_id===origin.run_id&&result.head===origin.head&&eq(result.inventory,refs.inventory)&&result.raw_tree===inventory.raw_tree,"exact result origin");
+ const gate=get("gate_result"),gr=get("gate_receipt"),ge=get("gate_envelope"),g=gate.cases?.[0];
+ need(gate.status==="PASS_COMPLETE_PINNED_VALIDATION"&&eq(gate.findings,[])&&gate.cases.length===1,"actual data gate");
+ need(g.name==="fresh_native47_full_validation"&&eq(g.controller,p.frozen.controller)&&eq(g.manifest,p.frozen.manifest)&&g.actual_outcome==="RETURNED"&&g.matches_expected===true,"same executed validation inputs");
+ need(g.require_evaluations===10145&&g.validate_inputs_distinct_require_sites===3571&&eq(g.validate_inputs_unvisited_require_sites,[])&&eq(g.require_failures,[])&&eq(g.api_adapter_attempts,[])&&eq(g.inputs_verified,p.expected_inputs_verified),"whole current predicate coverage");
+ need(gr.schema==="P196_ROOT_NATIVE47_ACTUAL_DATA_VALIDATION_RECEIPT_V1"&&gr.status==="CLOSED_ACTUAL_COMPLETE_DATA_VALIDATION"&&eq(gr.result,d.gate_result.pin)&&eq(gr.envelope,d.gate_envelope.pin)&&eq(gr.findings,[])&&gr.comparisons===24&&gr.checks.length===24&&gr.checks.every(r=>r.pass===true),"actual gate receipt");
+ const gle=get("gate_log_entry");
+ need(eq(gr.log_entry,d.gate_log_entry.pin)&&gle.original_log_requests===1&&gle.automatic_retry_allowed===false&&eq([gle.run,gle.job,gle.head,gle.run_attempt],[gr.origin.run,gr.origin.job,gr.origin.head,1]),"closed sole data log acquisition");
+ need(eq([gate.documents_whole_read,gate.document_bytes,gr.documents,gr.document_bytes,gr.require_evaluations,gr.distinct_require_sites,gr.unvisited_require_sites],[777,124685257,777,124685257,10145,3571,0]),"actual data whole document and coverage totals");
+ need(eq(gr.controller,p.frozen.controller)&&eq(gr.manifest,p.frozen.manifest)&&eq(gr.checker,u.complete_validation_preflight.checker)&&eq(gr.input,d.gate_input.pin)&&eq(gr.workflow,d.gate_workflow.pin),"current gate complete subject pins");
+ const gi=get("gate_input"),gif=get("gate_interface");
+ need(gi.document_count===777&&gi.document_bytes===124685257&&eq(gif.input,d.gate_input.pin)&&eq(gif.controller,p.frozen.controller)&&eq(gif.manifest,p.frozen.manifest),"whole current gate metadata");
+ const zeroRoles=["whole_controller_module_execution","controller_main_invocations","runtime_installs","provider_restores","source_compiler_invocations","imported_type_compiler_invocations","original_endpoint_requests","observer_invocations","adopter_invocations","publisher_invocations"];
+ need(gr.execution.data_only_checker_invocations===1&&gr.execution.extracted_validate_inputs_invocations===1&&zeroRoles.every(k=>gr.execution[k]===0)&&eq(gate.execution,gr.execution),"data-only exact execution scope");
+ need(eq(ge.result,d.gate_result.pin)&&ge.exit_code===0&&eq(ge.checker,gr.checker)&&eq(ge.input,gr.input),"actual gate envelope");
+ need(eq(release.actual_data_validation,{receipt:d.gate_receipt.pin,result:d.gate_result.pin,envelope:d.gate_envelope.pin,run:gr.origin.run,job:gr.origin.job,head:gr.origin.head})&&eq(pe.actual_data_receipt,d.gate_receipt.pin),"release data chain");
+ const up=get("unbound_peer");need(up.status==="CLOSED_UNBOUND_OBSERVER_PREPARATION_REVIEW"&&eq(up.findings,[])&&eq(up.subject.source,d.unbound_source.pin)&&eq(up.subject.plan,d.unbound_plan.pin),"closed literal unbound observer preparation");
+ p.status="BOUND_ORIGINAL_CURRENT_EVIDENCE_PENDING_ROOT_OBSERVER_ENTRY";
+ p.frozen={...p.frozen,control_peer:d.control_peer.pin,release:d.release.pin,activation:refs.activation};p.original_activation=copy(activation);
+ p.expected_run={id:origin.run_id,head:origin.head,stage:origin.stage,attempt:1,run_number:1,job_name:u.expected_run.job_name,source_step:u.expected_run.source_step,job_id:origin.job_id};
+ p.unbound_fields=[];p.root_stage_readback=d.stage_readback.pin;
+ p.current_publication_history={schema:"P196_NATIVE47_ACTUAL_PUBLICATION_HISTORY_V1",status:"ACTUAL_SINGLE_PUBLICATION_COMPLETE",publisher:d.publisher.pin,entry:d.publisher_entry.pin,result:d.publisher_result.pin,separate_publisher_receipt:null,separate_receipt_qualification:"Exact Root entry/result retained; no additional receipt inferred.",stage:origin.stage,stage_readback:d.stage_readback.pin,prepared_checkpoint:copy(prepared),actual_parent_equals_prepared_checkpoint:origin.stage===prepared.commit,actual_parent_qualification:"The retained publisher checked all five exact files and current peer/release predicates at its actual parent before CAS. The earlier physical checkpoint is a distinct prepared record.",head:origin.head,activation:refs.activation,publisher_invocations:1,native_activations:1,automatic_retry:false};
+ p.complete_validation_preflight={status:"ACTUAL_COMPLETE_NATIVE47_DATA_VALIDATION_PASS",checker:gr.checker,input:gr.input,workflow:gr.workflow,interface:d.gate_interface.pin,result:d.gate_result.pin,receipt:d.gate_receipt.pin,envelope:d.gate_envelope.pin,origin:copy(gr.origin),actual_invocations:1,documents:777,bytes:124685257,require_evaluations:10145,predicate_sites:3571,failed:0,unvisited:0,cache_misses:0,ast_controls:{positive:4,negative:12},complete_controller_AST_parse:true,selected_function_compile_without_module_execution:true,complete_controller_compile_by_this_data_gate:false,controller_main_invocations:0,Lean_invocations:0,not_the_current_native_origin:true,original_log_requests:1};
+ p.syntax_only_preflight={...p.syntax_only_preflight,current_native_execution_not_yet_observed:false,original_job:refs.jobs,original_result:refs.result,qualification:"The exact workflow requires full-controller AST/compile before entry. Terminal original records are joined without another syntax/proof invocation."};
+ p.current_original_evidence={custody:refs.custody,custody_record:copy(custody),whole_member_readback:d.member_readback.pin,physical_checkpoint:copy(custody.physical_checkpoint),physical_readback:d.physical_readback.pin,activation_saved:custody.activation_saved,run:refs.run,jobs:refs.jobs,result:refs.result,inventory:refs.inventory,activation_published:refs.activation,original_log:custody.original_log,original_log_requests:1,log_entry:custody.log_entry,current_member_count:inventory.files.length,current_bytes:inventory.total_bytes};
+ p.current_origin_binding={origin,documents:copy(refs),input:d.input.pin,actual_root_custody:refs.custody,whole_member_readback:d.member_readback.pin,original_endpoint_requests_by_preparer:0,actual_observer_invocations_by_preparer:0};
+ p.activation_consumer_preflight={...p.activation_consumer_preflight,status:"EXACT_CONSUMER_REUSE_WITH_ACTUAL_SINGLE_PUBLICATION",retained_consumer_reuse:u.activation_consumer_preflight.retained_native46,peer:d.control_peer.pin,release:d.release.pin,actual_publisher_entry:d.publisher_entry.pin,actual_publisher_result:d.publisher_result.pin,new_actual_consumer_jobs:0};
+ p.prepared_control_review={...p.prepared_control_review,peer:d.control_peer.pin,release:d.release.pin,actual_native_origin:origin};
+ p.historical_native47_unbound_observer_preparation={source:d.unbound_source.pin,plan:d.unbound_plan.pin,interface:d.unbound_interface.pin,distinct_peer:d.unbound_peer.pin,status:u.status,execution:copy(u.execution),actual_evidence_unbound:true};
+ p.qualification="Exact actual Native47 evidence bound for Root's sole observer entry. Frozen229 authority, ten complete source/type targets and every object/axiom/runtime/partial gate remain literal; this binding does not infer an admission or successful outcome.";
+ const planRaw=json(p),planPin=H.textPin(planRaw),before=d.unbound_source.raw,oldLiteral="const EXPECTED_PLAN="+JSON.stringify(d.unbound_plan.pin)+";",newLiteral="const EXPECTED_PLAN="+JSON.stringify(planPin)+";";
+ need(before.split(oldLiteral).length===2,"one expected-plan literal");const offset=before.indexOf(oldLiteral),source=before.slice(0,offset)+newLiteral+before.slice(offset+oldLiteral.length);
+ const fields=[];for(const key of [...new Set([...Object.keys(u),...Object.keys(p)])]){const bp=Object.hasOwn(u,key),ap=Object.hasOwn(p,key);if(bp!==ap||!eq(u[key],p[key]))fields.push({key,before_present:bp,before:bp?u[key]:null,after_present:ap,after:ap?p[key]:null});}
+ return{plan:p,plan_raw:planRaw,source,source_inverse:{schema:"P196_NATIVE47_BOUND_OBSERVER_SOURCE_INVERSE_V1",before:d.unbound_source.pin,after:H.textPin(source),offset_utf16:offset,before_text:oldLiteral,after_text:newLiteral,only_expected_plan_changed:true},plan_inverse:{schema:"P196_NATIVE47_BOUND_OBSERVER_PLAN_INVERSE_V1",before:d.unbound_plan.pin,after:planPin,before_key_order:Object.keys(u),after_key_order:Object.keys(p),fields},actual_observer_invocations:0};
+}
