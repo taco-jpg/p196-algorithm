@@ -1,0 +1,11 @@
+module.exports.inspectHeld=function(diagnostic){
+ const rows=new Map(diagnostic.rows.map(r=>[r.word.join(","),r])),complete=[...rows].filter(([k,r])=>r.status==="COMPLETE_NEW_ROW"),adj=new Map(complete.map(([k,r])=>[k,r.predecessors.map(w=>w.join(",")).filter(w=>rows.get(w)?.status==="COMPLETE_NEW_ROW")]));
+ let index=0,stack=[],on=new Set(),indices=new Map(),low=new Map(),components=[];
+ function visit(v){indices.set(v,index);low.set(v,index++);stack.push(v);on.add(v);for(const w of adj.get(v)||[]){if(!indices.has(w)){visit(w);low.set(v,Math.min(low.get(v),low.get(w)));}else if(on.has(w))low.set(v,Math.min(low.get(v),indices.get(w)));}if(low.get(v)===indices.get(v)){let c=[],w;do{w=stack.pop();on.delete(w);c.push(w);}while(w!==v);components.push(c);}}
+ for(const [v] of complete)if(!indices.has(v))visit(v);
+ const root=diagnostic.root.join(","),closed=components.find(c=>c.includes(root));if(!closed)throw Error("missing root");const set=new Set(closed);
+ const words=closed.map(k=>({word:rows.get(k).word,inside:rows.get(k).predecessors.filter(w=>set.has(w.join(",")))}));if(words.some(x=>!x.inside.length))throw Error("not existentially closed");
+ const queue=[[root]],seen=new Set([root]);let cycle=null;
+ while(queue.length&&!cycle){const path=queue.shift(),r=rows.get(path.at(-1));if(r?.status!=="COMPLETE_NEW_ROW")continue;for(const w of r.predecessors){const k=w.join(",");if(k===root){cycle=path.concat(k);break;}if(rows.get(k)?.status==="COMPLETE_NEW_ROW"&&!seen.has(k)){seen.add(k);queue.push(path.concat(k));}}}
+ return{new_inverse_calls:0,complete_nodes:complete.length,components:components.length,closed_words:words,root_cycle:cycle.map(k=>k.split(",").map(Number)),period:cycle.length-1};
+};
