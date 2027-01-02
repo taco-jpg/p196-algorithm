@@ -1,0 +1,118 @@
+/- SOURCE ONLY: strict Lean 4.19.0 build and kernel replay pending.
+Original canonical arithmetic import must resolve against the pinned module;
+physical exterior construction is not asserted. -/
+import P196.Foundations.LychrelDigitSums
+
+set_option autoImplicit false
+namespace Fusion196.PeriodFourExteriorResidue
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+
+/-- Exact original two clocks modulo 99, conditional only on the actual
+canonical widths toggling at the first growth edge. -/
+theorem actual_gf_mod99 (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hn : Canonical n d L) (hs : Canonical (step n) e (L+1)) :
+    step (step n) % 99 = (22*n) % 99 := by
+  have h1 := AstraModular.step_mod99 n d L hn
+  have h2 := AstraModular.step_mod99 (step n) e (L+1) hs
+  by_cases hp : L%2=0
+  · have hne : (L+1)%2≠0 := by omega
+    simp only [if_pos hp, if_neg hne] at h1 h2
+    omega
+  · have he : (L+1)%2=0 := by omega
+    simp only [if_neg hp, if_pos he] at h1 h2
+    omega
+
+def epochResidue (r : Fin 99) : Fin 99 :=
+  ⟨(22*r.val)%99, Nat.mod_lt _ (by decide)⟩
+
+def iter (k : Nat) (r : Fin 99) : Fin 99 :=
+  match k with
+  | 0 => r
+  | k+1 => epochResidue (iter k r)
+
+/-- This is an exact finite arithmetic identity on the full residue set,
+not a finite search of exterior collars. No divisibility-by-11 premise
+is needed: an eight-epoch return by itself implies it. -/
+theorem fixed_eight (r : Fin 99) (h : iter 8 r=r) :
+    r.val=0 ∨ r.val=33 ∨ r.val=66 := by
+  have hall : ∀ x : Fin 99, iter 8 x=x →
+      x.val=0 ∨ x.val=33 ∨ x.val=66 := by decide
+  exact hall r h
+
+theorem fixed_each_epoch (r : Fin 99)
+    (h : r.val=0 ∨ r.val=33 ∨ r.val=66) : epochResidue r=r := by
+  apply Fin.ext
+  change (22*r.val)%99=r.val
+  rcases h with h|h|h <;> rw [h] <;> decide
+
+/-- Applies the finite arithmetic identity to a true GF sequence when the
+physical full raw word return supplies equality modulo 99. -/
+theorem gf_eight_return (w : Nat → Nat)
+    (hgf : ∀ k, k<8 → w (k+1)%99=(22*w k)%99)
+    (hreturn : w 8%99=w 0%99) :
+    w 0%99=0 ∨ w 0%99=33 ∨ w 0%99=66 := by
+  let r : Fin 99 := ⟨w 0%99, Nat.mod_lt _ (by decide)⟩
+  have hi : ∀ k, k≤8 → (iter k r).val=w k%99 := by
+    intro k
+    induction k with
+    | zero => intro; rfl
+    | succ k ih =>
+      intro hk
+      have hh := ih (by omega)
+      change (22*(iter k r).val)%99=w (k+1)%99
+      rw [hh,hgf k (by omega)]
+      omega
+  have h : iter 8 r=r := by
+    apply Fin.ext
+    exact (hi 8 (by decide)).trans hreturn
+  exact fixed_eight r h
+
+/-- At odd width 2h+1, the two mirror exponents have identical parity,
+so the raw pair contributes its coefficient at the low positional weight
+modulo 99, independent of the actual digit split. -/
+theorem odd_pair_mod99 (x y i h : Nat) (hi : i<h) :
+    (x*10^i+y*10^(2*h-i))%99=((x+y)*10^i)%99 := by
+  have hp : (2*h-i)%2=i%2 := by omega
+  have ha := AstraModular.ten_pow_mod99 i
+  have hb := AstraModular.ten_pow_mod99 (2*h-i)
+  rw [hp] at hb
+  have he : 10^(2*h-i)%99=10^i%99 := hb.trans ha.symm
+  simp only [Nat.add_mod, Nat.mul_mod, he, Nat.mod_mod]
+  by_cases h0 : i%2=0
+  · simp only [h0, if_true] at ha
+    rw [ha]
+    omega
+  · simp only [if_neg h0] at ha
+    rw [ha]
+    omega
+
+/-- B/E complete periods and center-restored partial residues. -/
+theorem center_residues :
+    (0+10*9+18+10*9)%99=0 ∧
+    (9+10*6+9+10*12)%99=0 ∧
+    (0+10*9+9)%99=0 ∧
+    (9+10*3)%99=39 ∧
+    (9+10*6+9+10*6)%99=39 := by decide
+
+/-- Normalize a signed finite cap defect modulo99 to [0,98]. The B
+baseline is0; the E baseline is39. -/
+theorem E_defect (r c : Nat) (hc : c<99)
+    (hr : r=0 ∨ r=33 ∨ r=66) (h : (c+39)%99=r) :
+    c=60 ∨ c=93 ∨ c=27 := by
+  rcases hr with hr|hr|hr <;> omega
+
+/-- Full original two-step mass identity once the existing exact
+one-clock mass balances have provided their physical carry counts. -/
+theorem two_clock_mass (m mid next kg kf : Nat)
+    (hg : mid+9*kg=2*m) (hf : next+9*kf=2*mid) :
+    next+9*(2*kg+kf)=4*m := by omega
+
+#print axioms actual_gf_mod99
+#print axioms gf_eight_return
+#print axioms odd_pair_mod99
+#print axioms center_residues
+#print axioms E_defect
+#print axioms two_clock_mass
+
+end Fusion196.PeriodFourExteriorResidue
