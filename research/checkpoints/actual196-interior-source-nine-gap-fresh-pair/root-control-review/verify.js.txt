@@ -1,0 +1,32 @@
+function(F,H){
+const c=[],ck=(n,v)=>c.push({name:n,passed:!!v}),J=p=>JSON.parse(F[p]),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const R=F["HOSTED_RUNNER.py"],O=F["references/OriginalFreshRunner.py.txt"],D=J("CONTROL_DELTA.json");let x=O;
+for(const f of D.runner_frames){ck("frame:"+f.label,x.slice(f.index_before,f.index_before+f.before.length)===f.before);x=x.slice(0,f.index_before)+f.after+x.slice(f.index_before+f.before.length);}
+ck("twenty-complete-forward",D.runner_frames.length===20&&x===R);
+for(const f of [...D.runner_frames].reverse())x=x.slice(0,f.index_before)+f.before+x.slice(f.index_before+f.after.length);
+ck("complete-d32-inverse",x===O&&H(O).git_blob==="d32d36e4339e60651b08d1f669dd66852932aa93");
+const b=new Function(F["verification/PythonFunctionBody.js.txt"]+";return body;")();
+for(const f of D.unchanged_function_bodies){const i=["parse_queries","emit_leaf_failure_excerpt","emit_public_admitted_evidence"].includes(f.name)?"":"    ";ck("unchanged:"+f.name,b(R,f.name,i)!==null&&b(R,f.name,i)===b(O,f.name,i));}
+let w=F["references/OriginalFreshWorkflow.yml.txt"];for(const f of D.workflow_frames){ck("workflow:"+f.label,w.split(f.before).length-1===f.count);w=w.split(f.before).join(f.after);}ck("complete-four-workflow",D.workflow_frames.length===4&&w===F["workflow/PROPOSED_WORKFLOW.yml.txt"]);
+for(const f of J("DATA_PROJECTION.json").literal_files)ck("original-data:"+f.path,H(F[f.path]).git_blob===f.git_blob);
+const C=J("CLOSED_ACCEPTED_OBJECT_MANIFEST.json"),OC=J("references/OriginalManifest.json"),T=J("TARGETS.json"),G=J("DEPENDENCY_GRAPH.json"),A=J("PRIOR_ATTEMPT_ACCOUNTING.json");
+ck("whole201-original-records",C.objects.length===201&&eq(C.objects,OC.objects));
+ck("two-exact-sources",eq(T.map(t=>t.source_git_sha1),["c10f1ade5b4c651f381dea9232349e7b5ffc9e35","60c8d5a376f0d72824e22ddd1c492de51e4371a8"]));
+ck("two-exact-audits",eq(T.map(t=>t.audit_git_sha1),["3bf7cd56062ee39756fc6a3224881656347e0ae6","dd5718172bf37d31b58d9f2b54159addbcd3a0db"]));
+ck("separate-source-peers",eq(T.map(t=>t.source_review_passed),[163,190]));
+ck("all-three-gates",T.every(t=>eq(t.required_leaf_stage_order,["compile","default_replay","full_literal_audit"])));
+ck("complete-query-counts",eq(T.map(t=>[t.source_queries.length,t.audit_queries.length,t.literal_declarations]),[[3,154,115],[1,156,116]]));
+ck("graph203-339-7",G.nodes.length===203&&G.project_edges.length===339&&G.runtime_edges.length===7&&G.holes.length===0);
+ck("single-original-runtime",G.runtime_edges.filter(e=>e[1]==="Lean.PrivateName").length===1&&F["STANDARD_LIBRARY_PINS.json"].includes("01331d62033f1a153ccfce0e26b19eec216989653b9170e09690f3f30017cd9e"));
+const map=new Map(G.nodes.map(n=>[n,[]]));for(const[a,b]of G.project_edges)map.get(a).push(b);const seen=new Set,stack=new Set;let acyclic=true;function go(n){if(stack.has(n)){acyclic=false;return;}if(seen.has(n))return;stack.add(n);for(const d of map.get(n)||[])go(d);stack.delete(n);seen.add(n);}T.forEach(t=>go(t.module));ck("all203-reachable-acyclic",acyclic&&seen.size===203);
+const r0=J("references/Original532127Receipt.json"),r1=J("references/Original532192Receipt.public.json");
+ck("two-whole-charges",r0.current_runner_charge_ns===113860630803&&r1.current_runner_charge_ns===126628945516&&A.prior_total_charge_ns===240489576319);
+ck("same-cap-exact-remaining",A.cumulative_cap_ns===750000000000&&A.remaining_before_new_bootstrap_ns===509510423681&&A.refund===false);
+ck("C2-excluded-not-reused",!A.c2_selected&&!A.unrun_continuation_reused&&!T.some(t=>t.module.endsWith("SecondHighModel")));
+const guard=F["control/validate_prior_attempt_accounting.py.txt"];ck("whole-guard-literal",R.includes(guard.trimEnd()));ck("original-history-checked",guard.includes('history[0]["sha"] == record["creation_head"]')&&guard.includes('len(history) == 1'));ck("receipt-cumulative-checked",guard.includes('receipts[1]["continuation_cumulative_charge_ns"] == CARRIED_PRIOR_CHARGE_NS'));
+ck("original-budget-debited",R.includes("return self.start_ns + RUNNER_BUDGET_NS - CARRIED_PRIOR_CHARGE_NS - time.monotonic_ns()")&&R.includes("(self.start_ns + RUNNER_BUDGET_NS - CARRIED_PRIOR_CHARGE_NS - FINAL_RESERVE_NS) / 10**9)"));
+ck("no-old-authorization-prose",!R.includes("Fresh authenticated owner authorization under standing user instruction to repair and continue; original closed claim and charges remain immutable."));
+const act=J("templates/ACTIVATION_TEMPLATE.json");ck("inactive-template",act.enabled===false&&act.current_control_review_pin===null&&act.approved_preparation_commit===null);ck("limits-literal",eq(act.limits,J("references/Original532127Activation.json").limits));
+const L=J("CURRENT_ROOT_LEDGER.json");ck("global-single-charge-unknown-retained",L.unique_native_reconciliations.filter(a=>a.run===53219270295).length===1&&L.all_column50_known_lower_bound_seconds==="19658.31600411499273839986"&&L.unknown_historical_remainder==="UNQUANTIFIED");
+return{schema:"root95-fresh-interior-gap-independent-control-v1",passed:c.filter(x=>x.passed).length,failed:c.filter(x=>!x.passed).length,checks:c,python_execution:"NOT_RUN",native_execution:0,provider_execution:0};
+}
