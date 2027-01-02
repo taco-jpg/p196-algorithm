@@ -166,3 +166,7 @@ The guides preserve exact paper assumptions, five prepared standalone program pa
 ## Signed-cap contact and asymmetric palindromic payloads
 
 The [signed-cap and payload guide](digit-carry/scalar-rays/signed-pulses/asymmetric-cap-payloads/README.md) connects the exact original signed-channel overview, finite contact arguments, sparse binary-payload construction and unequal-time GF ancestors. It retains their separate physical guards and fixed-rank limitations, with four prepared standalone Node.js commands and exact original companion links. These source arguments and finite programs carry no new all-time recurrence or current Lean/kernel acceptance.
+
+## Stock birth, contact, ancestry, and relay languages
+
+The [stock/contact guide](digit-carry/stock-birth/README.md) connects fifteen related families: finite stock birth, centered and nonuniform contact, literal/extreme ancestry, independent-reserve chambers, and fixed-catalog relay languages. It preserves 41 original interval bodies plus five separately cited packets, with exact version metadata and current reference links. Nineteen prepared standalone commands retain the earlier discrepancy-bearing checker separately from its corrected version; two historical Lean environments remain unselected. These original reports and finite constructions carry no new recurrence or current kernel acceptance.
