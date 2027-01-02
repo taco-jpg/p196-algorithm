@@ -1,0 +1,19 @@
+function assembleCellAPI(I,F) {
+ const A=JSON.parse(I.declarations.raw),T=JSON.parse(I.types.raw),C=JSON.parse(I.contracts.raw),L=JSON.parse(I.closure.raw),Q=JSON.parse(I.qualification.raw),R=JSON.parse(I.reuse.raw),K=JSON.parse(I.SDK.raw),checks=JSON.parse(F.checks.raw);
+ const parents=I.parent?[{module:I.parent.module,source:I.parent.source.pin,driver:I.parent.driver.pin,API:I.parent.API.pin,closure:I.parent.closure.pin,body_peer:I.parent.body_peer.pin,status:"PENDING_NATIVE"}]:[];
+ return {schema:"P196_COMPLETE_SOURCE_TYPE_API_V1",status:"SOURCE_ONLY_COMPLETE_API_PENDING_DISTINCT_API_REVIEW_AND_NATIVE",subject:{module:I.module,namespace:I.module,source:I.source.pin,driver:I.driver.pin},module:I.module,namespace:I.module,source:I.source.pin,driver:I.driver.pin,full_source_utf8:I.source.raw,complete_declarations:I.declarations.pin,own_declarations:A.declarations,public_types:T.types,full_type_packet:I.types.pin,complete_public_type_driver:{pin:I.driver.pin,full_source_utf8:I.driver.raw,types:T.types,source_axiom_commands:T.source_axiom_commands,driver_axiom_commands:T.driver_axiom_commands},ordered_axiom_audits:T.ordered_axiom_audits,source_axiom_commands:T.source_axiom_commands,driver_axiom_commands:T.driver_axiom_commands,used_defining_contracts:{pin:I.contracts.pin,complete_contracts:C.contracts},direct_defining_contracts:C.contracts,standard_library_contracts:{pin:I.SDK.pin,...K},dependency_closure:{pin:I.closure.pin,...L},current_authority:I.authority,current_qualification:{pin:I.qualification.pin,...Q},parents,direct_parents:parents,literal_reuse:{pin:I.reuse.pin,...R},source_packet:I.WORK.pin,WORK:I.WORK.pin,authorship:{Lean_source:"/root",API_packager:"/root/semantic_review",distinct_body_reviewer:"/root/frontier_audit",body_peer:I.body_peer.pin},mathematical_scope:I.scope,open_obligations:["Native Lean source and complete imported-driver verification remain pending.",...(I.parent?["The exact InverseCells parent has only source/type body review and a complete static API at this snapshot."]:[])],counts:{declarations:A.declarations.length,private_declarations:A.counts.private,public_types:T.types.length,ordered_axiom_audits:T.ordered_axiom_audits.length,project_contracts:C.contracts.length,SDK_contracts:K.counts.contracts,official_owners:K.counts.official_owners,generated_bindings:K.counts.generated_bindings,qualified_project_imports:0,pending_project_imports:I.parent?1:0},static_checks:{checker:F.checker.pin,entry:"checkCellPacket(I,H)",builder:F.builder.pin,helper:F.helper,input:F.input.pin,input_map:F.input_map.pin,checks:F.checks.pin,comparisons:checks.comparisons,findings:checks.findings},distinct_peer:{body:I.body_peer.pin,full_API:null},history:[],native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,grid_evaluations:0,original_endpoint_requests:0,ref_mutations:0,findings:[]};
+}
+
+function checkCellAPI(I,A,F,H) {
+ const checks=[],findings=[],eq=(name,a,b)=>{const r={name,pass:H.equal(a,b)};checks.push(r);if(!r.pass)findings.push(r);};
+ eq("API.whole",H.textPin(A.raw),A.pin);
+ const expected=assembleCellAPI(I,F),actual=JSON.parse(A.raw);
+ eq("API.exact_key_set",Object.keys(actual),Object.keys(expected));
+ for(const k of Object.keys(expected))eq("API.complete."+k,actual[k],expected[k]);
+ for(const t of actual.public_types){eq("API.type_source."+t.name,t.source,I.source.pin);eq("API.type_driver_constant."+t.name,t.driver_example.constant,t.qualified_name);}
+ eq("API.SDK_whole_packet",actual.standard_library_contracts.pin,I.SDK.pin);
+ eq("API.import_closure",actual.dependency_closure.pin,I.closure.pin);
+ eq("API.retained_body_peer",actual.distinct_peer.body,I.body_peer.pin);
+ return {schema:"P196_CELL_COMPLETE_API_JOIN_V1",status:findings.length?"FINDINGS":"PASS_STATIC_ONLY",subject:{module:I.module,source:I.source.pin,driver:I.driver.pin,API:A.pin},comparisons:checks.length,checks,findings,native_invocations:0,source_changes:0,driver_changes:0};
+}
+

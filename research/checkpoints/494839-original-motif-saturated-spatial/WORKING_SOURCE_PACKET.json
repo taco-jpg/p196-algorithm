@@ -1,0 +1,59 @@
+{
+  "schema": "P196_ROOT_SATURATED_SPATIAL_COMPOSITION_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifSaturatedSpatial",
+  "source": {
+    "git_blob": "9163ef234d6d86f987712295e5c7d7442c48983c",
+    "bytes": 4879,
+    "sha256": "fa7edf373836871ed1e9592be24749039eef2e422e42f0e93567e271621e371a"
+  },
+  "driver": {
+    "git_blob": "67851743d57a8a6969944dccf01931075f1bb9cb",
+    "bytes": 1597,
+    "sha256": "184959429bf9546593fed95a1212c67aa689cd81267abb69facf75bce799a6b9"
+  },
+  "full_source_utf8": "import P196.OriginalMotifSaturatedInverseCells\n\n/-! Source-only finite spatial composition of the inverse-cell theorem.\nThe original packed-digit adapter must supply these exact column equations.\nNo temporal period, inverse uniqueness, or additional graph table is used. -/\nnamespace P196.OriginalMotifSaturatedSpatial\nopen P196.OriginalMotifSaturatedInverseCells\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\n/-- Exact flat/growth equations at each spatial cell. The growth-phase\nhigh output is the next inner cut's actual high digit at the next time. -/\ndef FlatGrowthColumns (N : Nat) (a b l h : Nat → Nat → Nat) : Prop :=\n  ∀ i, i < N → ∀ r,\n    a i (2*r+1)+10*l (i+1) (2*r) =\n      a i (2*r)+b i (2*r)+l i (2*r) ∧\n    b i (2*r+1)+10*h i (2*r) =\n      a i (2*r)+b i (2*r)+h (i+1) (2*r) ∧\n    a i (2*r+2)+10*l (i+1) (2*r+1) =\n      a i (2*r+1)+b i (2*r+1)+l i (2*r+1) ∧\n    b (i+1) (2*r+2)+10*h i (2*r+1) =\n      a i (2*r+1)+b i (2*r+1)+h (i+1) (2*r+1)\n\n/-- The same inverse family at cut i after discarding q flat/growth pairs.\nThe stored high digit is always the digit after the corresponding growth. -/\ndef ShiftedFamily (k i q : Nat) (l h b : Nat → Nat → Nat) : Prop :=\n  InverseFamily k (fun t => l i (t+2*q)) (fun t => h i (t+2*q))\n    (fun r => b i (2*r+2*q+2))\n\nprivate theorem one_cut\n    (N k i q : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1) (hi : i < N)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k (i+1) q l h b) :\n    ShiftedFamily k i (q+1) l h b := by\n  have ht := inverse_family_tail k\n    (fun t => a i (t+2*q)) (fun t => b i (t+2*q))\n    (fun t => l i (t+2*q)) (fun t => h i (t+2*q))\n    (fun t => l (i+1) (t+2*q)) (fun t => h (i+1) (t+2*q))\n    (fun r => b (i+1) (2*r+2*q+2))\n    hk (fun t => ha i hi _) (fun t => hb i hi _)\n    (fun t => hl i (by omega) _) (fun t => hl (i+1) (by omega) _)\n    hf\n    (fun r => by\n      simpa only [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]\n        using (he i hi (r+q)).1)\n    (fun r => by\n      simpa only [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]\n        using (he i hi (r+q)).2.1)\n    (fun r => by\n      simpa only [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]\n        using (he i hi (r+q)).2.2.1)\n    (fun r => by\n      simpa only [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]\n        using (he i hi (r+q)).2.2.2)\n  simpa only [ShiftedFamily, Nat.mul_add, Nat.mul_one,\n    Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using ht\n\n/-- Transport from the homogeneous inner cut to every outer cut, losing\nexactly one flat/growth pair per spatial step. No history is recreated. -/\ntheorem inverse_family_across_columns\n    (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b) :\n    ∀ q, q ≤ N → ShiftedFamily k (N-q) q l h b := by\n  intro q\n  induction q with\n  | zero =>\n    intro _\n    simpa only [Nat.sub_zero] using hf\n  | succ q ih =>\n    intro hq\n    have hpre := ih (by omega)\n    let i := N-(q+1)\n    have hi : i < N := by\n      dsimp only [i]\n      omega\n    have hindex : i+1 = N-q := by\n      dsimp only [i]\n      omega\n    have hinner : ShiftedFamily k (i+1) q l h b := by\n      rw [hindex]\n      exact hpre\n    exact one_cut N k i q a b l h hk hi ha hb hl he hinner\n\n/-- The actual outer boundary has zero incoming low carry and a leading\none after every growth. It cannot be reached from either homogeneous\ninverse family through any finite number of exact decimal columns. -/\ntheorem inverse_family_columns_impossible\n    (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b)\n    (hl0 : ∀ t, l 0 t = 0)\n    (hb0 : ∀ r, b 0 (2*r+2) = 1) :\n    False := by\n  have hout := inverse_family_across_columns N k a b l h\n    hk ha hb hl he hf N (Nat.le_refl N)\n  simp only [Nat.sub_self, ShiftedFamily] at hout\n  exact inverse_family_outer_contradiction k\n    (fun t => l 0 (t+2*N)) (fun t => h 0 (t+2*N))\n    (fun r => b 0 (2*r+2*N+2)) hout\n    (fun t => hl0 _)\n    (fun r => by\n      simpa only [Nat.mul_add, Nat.add_assoc] using hb0 (r+N))\n\n#print axioms FlatGrowthColumns\n#print axioms ShiftedFamily\n#print axioms inverse_family_across_columns\n#print axioms inverse_family_columns_impossible\nend P196.OriginalMotifSaturatedSpatial\n",
+  "full_driver_utf8": "import P196.OriginalMotifSaturatedSpatial\n\nopen P196.OriginalMotifSaturatedInverseCells P196.OriginalMotifSaturatedSpatial\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (N : Nat) (a b l h : Nat → Nat → Nat),\n    Prop :=\n  @P196.OriginalMotifSaturatedSpatial.FlatGrowthColumns\n\n#print axioms P196.OriginalMotifSaturatedSpatial.FlatGrowthColumns\n\nexample : ∀ (k i q : Nat) (l h b : Nat → Nat → Nat),\n    Prop :=\n  @P196.OriginalMotifSaturatedSpatial.ShiftedFamily\n\n#print axioms P196.OriginalMotifSaturatedSpatial.ShiftedFamily\n\nexample : ∀ (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b),\n    ∀ q, q ≤ N → ShiftedFamily k (N-q) q l h b :=\n  @P196.OriginalMotifSaturatedSpatial.inverse_family_across_columns\n\n#print axioms P196.OriginalMotifSaturatedSpatial.inverse_family_across_columns\n\nexample : ∀ (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b)\n    (hl0 : ∀ t, l 0 t = 0)\n    (hb0 : ∀ r, b 0 (2*r+2) = 1),\n    False :=\n  @P196.OriginalMotifSaturatedSpatial.inverse_family_columns_impossible\n\n#print axioms P196.OriginalMotifSaturatedSpatial.inverse_family_columns_impossible\n\n",
+  "public_types": [
+    {
+      "name": "FlatGrowthColumns",
+      "complete_header": "def FlatGrowthColumns (N : Nat) (a b l h : Nat → Nat → Nat) : Prop",
+      "complete_type": "∀ (N : Nat) (a b l h : Nat → Nat → Nat),\n    Prop"
+    },
+    {
+      "name": "ShiftedFamily",
+      "complete_header": "def ShiftedFamily (k i q : Nat) (l h b : Nat → Nat → Nat) : Prop",
+      "complete_type": "∀ (k i q : Nat) (l h b : Nat → Nat → Nat),\n    Prop"
+    },
+    {
+      "name": "inverse_family_across_columns",
+      "complete_header": "theorem inverse_family_across_columns\n    (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b) :\n    ∀ q, q ≤ N → ShiftedFamily k (N-q) q l h b",
+      "complete_type": "∀ (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b),\n    ∀ q, q ≤ N → ShiftedFamily k (N-q) q l h b"
+    },
+    {
+      "name": "inverse_family_columns_impossible",
+      "complete_header": "theorem inverse_family_columns_impossible\n    (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b)\n    (hl0 : ∀ t, l 0 t = 0)\n    (hb0 : ∀ r, b 0 (2*r+2) = 1) :\n    False",
+      "complete_type": "∀ (N k : Nat) (a b l h : Nat → Nat → Nat)\n    (hk : k ≤ 1)\n    (ha : ∀ j, j < N → ∀ t, a j t ≤ 9)\n    (hb : ∀ j, j < N → ∀ t, b j t ≤ 9)\n    (hl : ∀ j, j ≤ N → ∀ t, l j t ≤ 1)\n    (he : FlatGrowthColumns N a b l h)\n    (hf : ShiftedFamily k N 0 l h b)\n    (hl0 : ∀ t, l 0 t = 0)\n    (hb0 : ∀ r, b 0 (2*r+2) = 1),\n    False"
+    }
+  ],
+  "declarations": 5,
+  "public_type_count": 4,
+  "axiom_audit_count": 4,
+  "imports": [
+    "P196.OriginalMotifSaturatedInverseCells"
+  ],
+  "pending_source_dependencies": [
+    {
+      "git_blob": "cfaa1d566f89f442ae72ee8ff754bc6b5a10e421",
+      "bytes": 4579,
+      "sha256": "8e5b397c9d4892f77fb8d2881a04539dd10ed71610d56e35bae02da4d5853863"
+    }
+  ],
+  "claim": "For any finite number N of exact decimal flat/growth columns, transport the same inverse family from cut N at time0 to cut N-q at time2q. At q=N, actual zero outer low carry and leading digit one after growth contradict the transported family. The high output of a growth column is explicitly b(i+1)(2r+2); no temporal seam is assumed.",
+  "physical_scope": "Abstract exact column arrays only. Semantic owns original packed-digit/carry witnesses, homogeneous middle family, and temporal phase normalization. No cap-cycle impossibility or actual196 ancestry is yet established.",
+  "body_review": "PENDING",
+  "full_api_review": "PENDING",
+  "source_compile_count": 0,
+  "driver_compile_count": 0,
+  "mathematical_direction": "All-period saturated scalar cap exclusion, outside fixed Native48 nine."
+}
