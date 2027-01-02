@@ -155,7 +155,9 @@ function audit(input, rawByBlob, H) {
   eq("SDK index "+r.qualified_name,r.index,i);eq("SDK owner source "+r.qualified_name,r.source,o.source);eq("SDK official source path "+r.qualified_name,(r.official_url||o.official_url).replace(/^https:\/\/(?:github\.com\/leanprover\/lean4\/blob|raw\.githubusercontent\.com\/leanprover\/lean4)\//,""),o.official_url.replace(/^https:\/\/(?:github\.com\/leanprover\/lean4\/blob|raw\.githubusercontent\.com\/leanprover\/lean4)\//,""));row("SDK "+r.qualified_name,r,o.full_source_utf8);
  }
  eq("inherited Omega pinned document",S.inherited_Omega_SDK.document,input.documents.SDK_OMEGA);
- eq("inherited thirty SDK rows",S.contracts.slice(0,30),d.PARENT_SDK.contracts);
+ eq("inherited thirty SDK rows",S.contracts.slice(0,30),d.PARENT_SDK.contracts.slice(0,30));
+ eq("current Cap SDK exact owner",d.CAP_API.standard_library_contracts.document,input.documents.PARENT_SDK);
+ eq("current Cap SDK complete count",d.PARENT_SDK.contracts.length,38);
  for(const x of S.generated_constructor_bindings){yes("generated constructor defining inductive "+x.name,S.contracts.some(r=>r.name===x.defining_inductive||r.qualified_name===x.defining_inductive));}
  eq("addition empty before",d.ADDITION.full_before_utf8,"");eq("addition before hash",d.ADDITION.before,H.textPin(""));
  eq("addition complete source",d.ADDITION.full_after_utf8,src);eq("addition source pin",d.ADDITION.after,pin);eq("addition complete driver",d.ADDITION.full_driver_utf8,driver);eq("addition driver pin",d.ADDITION.driver,driverPin);
@@ -173,6 +175,13 @@ function audit(input, rawByBlob, H) {
  yes("explicit terminal reduction before append",src.includes("change b.right = y :: (Z ++ []) at hTargetRight"));
  yes("complete private source literal reuse",R.private_adapters.every(r=>r.usage.includes("not an imported private call")));
  eq("no historical table evaluation",input.historical_graph_execution,false);
+ const OA=d.OLD_API,OG=d.OLD_CLOSURE,OC=d.OLD_CONTRACTS;
+ eq("held successor source literal",src,OA.subject.full_source_utf8);eq("held successor driver literal",driver,OA.subject.full_driver_utf8);
+ eq("all seven own declarations literal",D.declarations,OA.own_declarations);eq("complete imported type record literal",T.types,OA.public_types);eq("all own SDK rows literal",S,d.OLD_SDK);
+ eq("retained full peer source",d.OLD_PEER.subject.source,OA.subject.source);eq("retained full peer driver",d.OLD_PEER.subject.driver,OA.subject.driver);eq("retained full peer API",d.OLD_PEER.subject.API,input.documents.OLD_API);eq("retained full peer findings",d.OLD_PEER.findings,[]);
+ eq("project graph edges literal",G.edges,OG.edges);eq("standard graph edges literal",G.standard_edges,OG.standard_edges);eq("topological order literal",G.topological_order,OG.topological_order);eq("qualified parent rows literal",Q.qualified_parent_rows,d.OLD_QUALIFICATION.qualified_parent_rows);
+ for(const n of G.nodes)if(!n.pending_owner)eq("unchanged complete qualified or own node "+n.module,n,OG.nodes.find(x=>x.module===n.module));
+ for(const x of C.contracts){const o=OC.contracts.find(y=>y.qualified_name===x.qualified_name);eq("literal imported header "+x.qualified_name,x.full_header,o.full_header);eq("literal imported defining body "+x.qualified_name,x.full_declaration,o.full_declaration);if(x.module==="P196.OriginalMotifNineCapWindow"){const y=d.CAP_API.own_declarations.find(y=>y.qualified_name===x.qualified_name);for(const k of ["source","source_start_utf16","source_end_utf16","source_start_byte","source_end_byte","header_identity","declaration_identity"])eq("current Cap complete extent "+x.qualified_name+" "+k,x[k],y[k]);}}
  return {schema:"P196.complete-source-static-checks.v1",status:findings.length?"STATIC_FINDINGS":"STATIC_EXACT_NO_FINDINGS",subject,comparisons:checks.length,mathematical_topics:[
   "Literal two-nine prefix fixes exact right gain2",
   "Complete original CoreBirth forces flat overflow",
