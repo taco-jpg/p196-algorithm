@@ -1,0 +1,99 @@
+name: P196 original rank-three pass exact hex evidence DATA continuation
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/actual196-rank-nine-memory-repair-native-pass/original532876-data-recovery/hex-object-carriers-successor/ACTIVATE.json
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: p196-original-artifact-18461992072-pass-hex-v1
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check fixed DATA program and offline tests, then recover the original native artifact
+        timeout-minutes: 4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,runpy,sys,urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def need(ok):
+              if not ok:
+                  raise RuntimeError("RECOVERY_BOOTSTRAP_REJECTED")
+          phase="CONTEXT"
+          try:
+              need(os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm")
+              need(os.environ["GITHUB_REF_NAME"]=="main" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+              need(os.environ["GITHUB_EVENT_NAME"]=="push")
+              need(re.fullmatch("[0-9a-f]{40}",os.environ["GITHUB_SHA"]) is not None)
+              root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-original532876-pass-evidence-recovery-program"
+              root.mkdir(exist_ok=False)
+              specs=[["recover_original_artifact.py",{"bytes":93565,"sha256":"67722499f8f7328bebf59c34c97718706e32a88e7867e3041375d5a35b6220bd","git_blob":"6487cf07573042b5887034c3d721cc2e8d03c25d"}],["test_recovery.py",{"bytes":50622,"sha256":"0a8ef156c0cf8058c0d68237253d3ea706e686e78c3b80839b7103ce2b011704","git_blob":"f10d69e011c246c7fe8ddfaf81334c65e5cea463"}]]
+              opener=urllib.request.build_opener(NoRedirect)
+              for name,pin in specs:
+                  phase="FETCH_PROGRAM" if name=="recover_original_artifact.py" else "FETCH_TESTS"
+                  request=urllib.request.Request(
+                      "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+pin["git_blob"],
+                      headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                               "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},
+                      method="GET")
+                  with opener.open(request,timeout=30) as response:
+                      body=response.read(160001)
+                  phase="VALIDATE_PROGRAM" if name=="recover_original_artifact.py" else "VALIDATE_TESTS"
+                  need(len(body)<=160000)
+                  envelope=json.loads(body)
+                  need(envelope["sha"]==pin["git_blob"] and envelope["size"]==pin["bytes"] and
+                       envelope["encoding"]=="base64")
+                  data=base64.b64decode("".join(envelope["content"].split()),validate=True)
+                  need(len(data)==pin["bytes"] and hashlib.sha256(data).hexdigest()==pin["sha256"])
+                  need(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==pin["git_blob"])
+                  phase="WRITE_PROGRAM" if name=="recover_original_artifact.py" else "WRITE_TESTS"
+                  with (root/name).open("xb") as output:
+                      output.write(data)
+              program=root/"recover_original_artifact.py"
+              test=root/"test_recovery.py"
+              sys.argv=[str(test),str(program)]
+              phase="OFFLINE_TESTS"
+              try:
+                  runpy.run_path(str(test),run_name="__main__")
+              except SystemExit as result:
+                  need(result.code==0)
+              phase="READER_EXEC_HANDOFF"
+              os.execv(sys.executable,[sys.executable,"-u",str(program)])
+          except BaseException as error:
+              allowed_phases=("CONTEXT","FETCH_PROGRAM","FETCH_TESTS","VALIDATE_PROGRAM","VALIDATE_TESTS",
+                              "WRITE_PROGRAM","WRITE_TESTS","OFFLINE_TESTS","READER_EXEC_HANDOFF")
+              allowed_classes=("AssertionError","SystemExit","HTTPError","URLError","TimeoutError",
+                               "ConnectionError","OSError","FileExistsError","FileNotFoundError",
+                               "PermissionError","ValueError","KeyError","TypeError","SyntaxError",
+                               "ImportError","ModuleNotFoundError","UnicodeDecodeError","JSONDecodeError",
+                               "RuntimeError","Rejected","MemoryError")
+              class_name=type(error).__name__
+              diagnostic={"phase":phase if phase in allowed_phases else "UNKNOWN",
+                          "exception_class":class_name if class_name in allowed_classes else "OtherException",
+                          "native_invocations":0,"reader_exec_succeeded":False}
+              print("P196_ORIGINAL532876_BOOTSTRAP_DIAGNOSTIC "+
+                    json.dumps(diagnostic,separators=(",",":")),flush=True)
+              print("P196_ORIGINAL532876_BOOTSTRAP_FAILED_NO_NATIVE",flush=True)
+              raise SystemExit(1) from None
+          PY
+      - name: Preserve complete original text, inert hex carriers and member inventory
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-original532876-pass-hex-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original532876-pass-evidence-public
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
