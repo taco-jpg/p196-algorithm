@@ -1,0 +1,228 @@
+{
+  "schema": "p196.complete-own-declarations.v1",
+  "module": "P196.OriginalMotifScalarRightPeelObstruction",
+  "source": {
+    "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+    "bytes": 5326,
+    "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarSignDebtCountersegments\n\n/-!\nExact obstruction to inverting uniform right padding from positive endpoint\nstock alone. Reuse the two original complete countersegment growth edges.\nAfter removing the first matched source right-cap coefficient, the exposed\n15/3 cannot be read at any original scalar-six/twelve loop port.\nThus the peeled input has no complete outgoing edge to ANY target.\nThis is a local obstruction, not a complete returned-cycle counterexample.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifScalarRightPeelObstruction\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifScalarSignDebtCountersegments\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl\n\nprivate theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩\n\nprivate theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega\n\nprivate theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩\n\nprivate theorem alias_head_no_edge\n    {a b : Frame} (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (R : List Nat)\n    (hr : a.right = (if q = 6 then 15 else 3) :: R) : False := by\n  have hc := (edge_scalar_carries e q hq hm).2\n  have hp : PairPath e.port ((if q = 6 then 15 else 3) :: R)\n      e.outRight e.finish := by\n    simpa only [hr] using e.suffix\n  rcases hq with rfl | rfl\n  · change PairPath e.port (15 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 0 at hc\n    omega\n  · change PairPath e.port (3 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 1 at hc\n    omega\n\ntheorem positive_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[10,5,15,6], [6], [6,15,1], some 4⟩ : Frame) ∧\n      b = (⟨[1,6,11,12], [12], [12,7,5], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 6))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 12))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    positive_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [6] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (6 : Nat) = 6 then 15 else 3) :: [1] := by\n      rw [ha] <;> rfl\n    exact alias_head_no_edge he 6 (Or.inl rfl) hm [1] hr\n\ntheorem negative_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[13,10,3,12], [12], [12,3,17], some 6⟩ : Frame) ∧\n      b = (⟨[4,5,4,6], [6], [6,11,14], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 12))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 6))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    negative_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [12] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (12 : Nat) = 6 then 15 else 3) :: [17] := by\n      rw [ha] <;> rfl\n    exact alias_head_no_edge he 12 (Or.inr rfl) hm [17] hr\n\n#print axioms P196.OriginalMotifScalarRightPeelObstruction.positive_right_stock_does_not_allow_peeling\n#print axioms P196.OriginalMotifScalarRightPeelObstruction.negative_right_stock_does_not_allow_peeling\n\nend P196.OriginalMotifScalarRightPeelObstruction\n",
+  "declarations": [
+    {
+      "name": "initial_path_low",
+      "private": true,
+      "source_start_utf16": 907,
+      "source_end_utf16": 1133,
+      "full_header": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1",
+      "full_declaration": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl",
+      "index": 0,
+      "module": "P196.OriginalMotifScalarRightPeelObstruction",
+      "qualified_name": "P196.OriginalMotifScalarRightPeelObstruction.initial_path_low",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+        "bytes": 5326,
+        "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+      },
+      "source_start_byte": 907,
+      "source_end_byte": 1139,
+      "header_identity": {
+        "git_blob": "fa39cfc57356f4733fa843b487d746bd3f44ce8a",
+        "bytes": 131,
+        "sha256": "bd529610f337d9b58721c6e5d349946900cc8409eedf205fbbb3da63534b798a"
+      },
+      "declaration_identity": {
+        "git_blob": "789f383cb01213d463f9008679614a3f1106c72f",
+        "bytes": 232,
+        "sha256": "5f167a0081cf18cba1f3d97abe63208107eb25fc3e2473e6345f0ef245bd6cfd"
+      }
+    },
+    {
+      "name": "singleton_loop_data",
+      "private": true,
+      "source_start_utf16": 1135,
+      "source_end_utf16": 1368,
+      "full_header": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high]",
+      "full_declaration": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩",
+      "index": 1,
+      "module": "P196.OriginalMotifScalarRightPeelObstruction",
+      "qualified_name": "P196.OriginalMotifScalarRightPeelObstruction.singleton_loop_data",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+        "bytes": 5326,
+        "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+      },
+      "source_start_byte": 1141,
+      "source_end_byte": 1380,
+      "header_identity": {
+        "git_blob": "bb9cc72544452e3813dc4af531b987c6482a816b",
+        "bytes": 154,
+        "sha256": "4e70686b7070bfd7f340bf6e8a3b7f78fdaa05aa4363073dc47aa8d6b1a86dbe"
+      },
+      "declaration_identity": {
+        "git_blob": "f00d80eb89eec5da2ef0be8947346e191e052d3e",
+        "bytes": 239,
+        "sha256": "32e555e3c98fabc5b2a02a31f3d3a49f98d80d35c7da0150db9e153aa9118c25"
+      }
+    },
+    {
+      "name": "edge_scalar_carries",
+      "private": true,
+      "source_start_utf16": 1370,
+      "source_end_utf16": 1924,
+      "full_header": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10",
+      "full_declaration": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega",
+      "index": 2,
+      "module": "P196.OriginalMotifScalarRightPeelObstruction",
+      "qualified_name": "P196.OriginalMotifScalarRightPeelObstruction.edge_scalar_carries",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+        "bytes": 5326,
+        "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+      },
+      "source_start_byte": 1382,
+      "source_end_byte": 1944,
+      "header_identity": {
+        "git_blob": "ead85af7f9dd2bd2be2b6a49ec74b32d98fb063b",
+        "bytes": 179,
+        "sha256": "97cbceb07ddc5c166d491c85b8ff93dffc8af1cef4f52999c593e644686f58bb"
+      },
+      "declaration_identity": {
+        "git_blob": "206903af207913d580e78ecf45a7e8d7367d1a4e",
+        "bytes": 562,
+        "sha256": "e27626548344163e9a9ac6f310b2da69d88593a0431dffd535729d1338bb3626"
+      }
+    },
+    {
+      "name": "head_transition",
+      "private": true,
+      "source_start_utf16": 1926,
+      "source_end_utf16": 2131,
+      "full_header": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u",
+      "full_declaration": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩",
+      "index": 3,
+      "module": "P196.OriginalMotifScalarRightPeelObstruction",
+      "qualified_name": "P196.OriginalMotifScalarRightPeelObstruction.head_transition",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+        "bytes": 5326,
+        "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+      },
+      "source_start_byte": 1946,
+      "source_end_byte": 2157,
+      "header_identity": {
+        "git_blob": "5bcc9e4622b95ba5ab44a31acb8f055f703da750",
+        "bytes": 153,
+        "sha256": "5a80540fe3a50262aedf6a017ceb430a0bf146d9f70f986a2017cb5b51f7d6da"
+      },
+      "declaration_identity": {
+        "git_blob": "3d63cfd19a57e036572192b853a1fd64ef87df18",
+        "bytes": 211,
+        "sha256": "63cdd97fd36e728d08a45df730637e7c0a355fe20065b53dd323c6dfbbbf80c1"
+      }
+    },
+    {
+      "name": "alias_head_no_edge",
+      "private": true,
+      "source_start_utf16": 2133,
+      "source_end_utf16": 2942,
+      "full_header": "private theorem alias_head_no_edge\n    {a b : Frame} (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (R : List Nat)\n    (hr : a.right = (if q = 6 then 15 else 3) :: R) : False",
+      "full_declaration": "private theorem alias_head_no_edge\n    {a b : Frame} (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (R : List Nat)\n    (hr : a.right = (if q = 6 then 15 else 3) :: R) : False := by\n  have hc := (edge_scalar_carries e q hq hm).2\n  have hp : PairPath e.port ((if q = 6 then 15 else 3) :: R)\n      e.outRight e.finish := by\n    simpa only [hr] using e.suffix\n  rcases hq with rfl | rfl\n  · change PairPath e.port (15 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 0 at hc\n    omega\n  · change PairPath e.port (3 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 1 at hc\n    omega",
+      "index": 4,
+      "module": "P196.OriginalMotifScalarRightPeelObstruction",
+      "qualified_name": "P196.OriginalMotifScalarRightPeelObstruction.alias_head_no_edge",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+        "bytes": 5326,
+        "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+      },
+      "source_start_byte": 2159,
+      "source_end_byte": 2980,
+      "header_identity": {
+        "git_blob": "6eb18e25f479184656656d47ada9ccdaba173a3f",
+        "bytes": 210,
+        "sha256": "24f1487c88474ea3b1d35ec50c7569074768753ed0420d1376bcdf41b43bdf35"
+      },
+      "declaration_identity": {
+        "git_blob": "b059d547ee837a270df5cff34c88676e94cc0f98",
+        "bytes": 821,
+        "sha256": "091b6a8a7f88f8de405d8ae69832473e434f1f8e71a75e5363e11edab156d3f3"
+      }
+    },
+    {
+      "name": "positive_right_stock_does_not_allow_peeling",
+      "private": false,
+      "source_start_utf16": 2944,
+      "source_end_utf16": 3938,
+      "full_header": "theorem positive_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[10,5,15,6], [6], [6,15,1], some 4⟩ : Frame) ∧\n      b = (⟨[1,6,11,12], [12], [12,7,5], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 6))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 12))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False",
+      "full_declaration": "theorem positive_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[10,5,15,6], [6], [6,15,1], some 4⟩ : Frame) ∧\n      b = (⟨[1,6,11,12], [12], [12,7,5], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 6))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 12))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    positive_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [6] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (6 : Nat) = 6 then 15 else 3) :: [1] := by\n      rw [ha] <;> rfl\n    exact alias_head_no_edge he 6 (Or.inl rfl) hm [1] hr",
+      "index": 5,
+      "module": "P196.OriginalMotifScalarRightPeelObstruction",
+      "qualified_name": "P196.OriginalMotifScalarRightPeelObstruction.positive_right_stock_does_not_allow_peeling",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+        "bytes": 5326,
+        "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+      },
+      "source_start_byte": 2982,
+      "source_end_byte": 4021,
+      "header_identity": {
+        "git_blob": "8619d8f6110becdfe1e866c011b10fc36684bc8f",
+        "bytes": 475,
+        "sha256": "ded31337d6ef434a55d922c6b3ffc5e3ed2baa673dc6e30f43949b138f995a53"
+      },
+      "declaration_identity": {
+        "git_blob": "8e491a5f75a30d3ff13921fee61ee0ba39aa6789",
+        "bytes": 1039,
+        "sha256": "fbbbf2caced39067787ee6fc942b3b9dac9f73780578a72d692fd30e859e0bfb"
+      }
+    },
+    {
+      "name": "negative_right_stock_does_not_allow_peeling",
+      "private": false,
+      "source_start_utf16": 3940,
+      "source_end_utf16": 4940,
+      "full_header": "theorem negative_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[13,10,3,12], [12], [12,3,17], some 6⟩ : Frame) ∧\n      b = (⟨[4,5,4,6], [6], [6,11,14], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 12))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 6))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False",
+      "full_declaration": "theorem negative_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[13,10,3,12], [12], [12,3,17], some 6⟩ : Frame) ∧\n      b = (⟨[4,5,4,6], [6], [6,11,14], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 12))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 6))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    negative_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [12] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (12 : Nat) = 6 then 15 else 3) :: [17] := by\n      rw [ha] <;> rfl\n    exact alias_head_no_edge he 12 (Or.inr rfl) hm [17] hr",
+      "index": 6,
+      "module": "P196.OriginalMotifScalarRightPeelObstruction",
+      "qualified_name": "P196.OriginalMotifScalarRightPeelObstruction.negative_right_stock_does_not_allow_peeling",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "507f5a179143870b850e60f6ed736411a47694e4",
+        "bytes": 5326,
+        "sha256": "83a58fa3495c1b06f58517e8532da30c2c75f9a5d005d9b06bab38972308385c"
+      },
+      "source_start_byte": 4023,
+      "source_end_byte": 5068,
+      "header_identity": {
+        "git_blob": "91576064ab7aafefbe5fe3a59a59b04e1fe14e4d",
+        "bytes": 476,
+        "sha256": "062d2fd2d2477f3f2d0e542bfd79582acec66aee33cc712889f45eaf5ff6515c"
+      },
+      "declaration_identity": {
+        "git_blob": "9a3cd4dc57021edf14e47971d93040b29633fc99",
+        "bytes": 1045,
+        "sha256": "52746f08521d00e428d8c13eacff6d9d73c3800b27eceb6a1fcfbd5d31c9f084"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 7,
+    "private_declarations": 5,
+    "public_declarations": 2,
+    "structures": 0
+  }
+}
