@@ -150,3 +150,15 @@ The frozen original interval `d044830bb7f2f13ccb4d6e7464d893defe43b9ec` through 
 - [Vertical-stack literal transitions and prebadge causality](automata/closed-safe-dfa/vertical-stack-causality/README.md)
 
 The guides distinguish supplied-return conditions, particular signature obstructions, source-only candidates, original verification outcomes, and shared custody controls. Their exact provenance retains original author and version identities. The placement adds no active Lean module, current original-owner grant, or new mathematical acceptance.
+
+## Nonlocal carry, finite return, and stationary sign tapes
+
+The frozen nonlocal-carry source group is separated into its mathematical subjects:
+
+- [Nonlocal carry invariants and restricted endpoint alphabets](digit-carry/nonlocal-carry-invariants/README.md)
+- [Two-step trailing-zero rank restoration](dynamics/finite-return/trailing-zero-rank-restoration/README.md)
+- [Period-four interior after sixteen steps](dynamics/finite-return/period-four-sixteen-step/README.md)
+- [Stationary sign tapes under adaptive growth calendars](digit-carry/growth-calendars/stationary-sign-tapes/README.md)
+- [Strict palindrome-quotient cellular-automaton preimages](dynamics/common-futures/palindrome-quotients/strict-ca-preimages/README.md)
+
+The guides preserve exact paper assumptions, five prepared standalone program paths, and the two separately cited immutable quotient papers. Finite checks, capped UNKNOWN outcomes, and paper arguments remain distinct from current formal verification.
