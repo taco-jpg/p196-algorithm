@@ -1,0 +1,35 @@
+# Moving anti-reflection suffix: exact nonlinear seam criterion
+
+2027-01-02 Pacific. Paper theorem and executed direct decimal audit, not Lean acceptance or an existence proof. Read the requested opp9-stack-head-budget-20261231 README and recovery.py, the seven-defect basin checkpoint, recent commits including d55cb34742edf01f9262c4beb5d91d61253444f0, and the related but distinct fixed-period-four anti suffix work 6e9d46683673cd1b2518aa0e781a34230a0a4aa4 and ba5e43efb3a4743deaba24556896a08a21875e67. The following is an arbitrary nonperiodic payload theorem with a moving cut, not another local Opp9 stack graph or periodic cap enumeration.
+
+## 1. Exact seam theorem (arbitrary finite payload)
+
+Use the original folded transducer in lean/P196/FoldedCarryTransducer/Definitions.lean. Write q=P U, where U has w>=2 ordinary coefficients, is not identically nine, and U_i+U_(w-1-i)=18. This is anti-reflection of the entire finite suffix, not a cyclic tile. Let l be the actual ascending carry into U, h the descending carry into U from the TRUE center, e=h-(1-l), z the number of terminal nines of U, and p the actual high emitted digit of the last exterior column (or 1 if P is empty on G). When the source has an odd center, let D=(c+L_end) mod 10 be its emitted digit, where c is twice the actual center digit. F/G are the physical flags.
+
+Track the suffix cut k=|P| by k'=k+1 for even-to-odd G and k'=k otherwise. Thus w'=w-1 on even-to-odd G, w'=w+1 on odd-to-even G, and w'=w on F. The output suffix is exactly anti-reflected if and only if:
+
+* F: e=0.
+* Even-to-odd G: e=0 or z=0.
+* Odd-to-even G: (e=0 or z=0) and p+D+e=9.
+
+The nonconstant condition must be checked separately for the next row. None of these tests assumes independent control of the actual head or ports.
+
+Proof. Normalize U in the ascending direction with inlet l, giving digits A. Normalize it in the descending direction with the hypothetical inlet h*=1-l, giving digits B*. The identity divmod(18-x+1-b,10)=(1-u,9-d) when divmod(x+b,10)=(u,d), together with anti-reflection, gives B*_i=9-A_(w-1-i). This is true for every payload and every inlet l; it does not require a periodic carry loop. Changing the descending inlet from h* to h modifies the emitted digit at the last nonnine by e, at each of its z following nines by -9e, and nowhere else, because every nonnine resets the carry. On F the ideal output A_i+B*_i is anti-reflected, and its actual total differs from the required 9w by e(1-9z). This is zero iff e=0. For G, the internal output on indices i=1,...,w-1 is A_i+B*_(i-1) in the ideal case. Reflection i->w-i preserves its anti relation. The actual internal difference omits the last digit correction. If z=0 it is identically zero; if z>=1 its sum is e(1-9(z-1)), nonzero whenever e!=0. This proves exactly the stated interior condition. In even-to-odd growth that interior is the whole new suffix, because the moving cut advances by one and the actual center is 2B_last. In odd-to-even growth there are two additional endpoints, A_0+p and D+B_last. Under the interior condition B_last=9-A_0+e (if e!=0 then z=0). Their sum is 9+p+D+e, giving the necessary and sufficient endpoint equation. The latter uses the actual emitted center digit and the actual adjacent exterior digit, not arbitrary virtual ports. QED.
+
+For an initially even source, the moving cut satisfies k_t=k_0+ceil(G_t/2), and w_t=w_0-(G_t mod 2) at all times. Thus the protected payload does not asymptotically lose stock: every pair of physical growth clocks restores its exact width, while the exterior increases by one. These are conditional width identities for a maintained seam, not a claim that the seam persists.
+
+## 2. All-clock safety from a nonconstant anti suffix
+
+Every nonconstant anti-reflected U contains an ordinary coefficient >=10 and its complementary partner. A flat palindromic OUTPUT would require every ordinary source coefficient <=9: equality of the reflected output digits implies equality of the incoming carries at each pair, since they differ by at most one; starting with zero outer ascending and descending carries, the recurrence propagates zero carries through all ordinary pairs. Thus F is safe.
+
+A growth palindromic OUTPUT requires every ordinary source coefficient to belong to {0,11}. Indeed its first and last digits must be 1, so the leading raw pair is 11 (1 cannot produce growth). Induct: if the previous pair is 0 or 11, its ascending output carry b equals its units digit. The previous descending digit is b+H_i where H_i is the descending carry leaving the current pair. Equality of the current ascending digit and that previous descending digit implies q_i mod 10=H_i. The actual high carry equation excludes q_i=1 when H_i=1 and q_i=10 when H_i=0, leaving only 0 or 11. No pair in {0,11} has its 18-complement in {0,11}. Thus G is safe as well.
+
+Consequently any actual finite orbit that sustains the seam tests and a nonconstant suffix indefinitely is nonpalindromic at every positive clock, without prescribing its head calendar. One cannot promote this conditional theorem to existence without an autonomous renewal of the seam.
+
+## 3. Genuine finite regression and blocker
+
+Start q=(17,5,0) ++ (0,10,0,3,4,14,15,18,8,18), even center, k=3. Split q into upper digits min(q_i,9) and lower digits q_i-min(q_i,9), in the original folded order. The positive integer is 95009034999899096500010008. Direct original reverse-add sustains the nonconstant exact anti suffix for 22 consecutive clocks, all with genuine strict GF. The suffix alternates between ten and nine pairs and the exterior grows from three to nine pairs. At source t=22 the actual suffix is (7,17,8,3,9,15,10,1,11), center raw 8, l=1, h=0, e=0, p=2, D=9. The next genuine G fails p+D+e=9 (it is 11); the ordinary interior remains anti-reflected but the two new endpoints have sum 20. This identifies the exact nonlinear defect that must be compensated; the seed is NOT certified all-time.
+
+audit.py was executed locally with original decimal arithmetic: 49,798 arbitrary one-clock nonconstant anti payloads across both true center parities and flags; 131,804 further literal transitions in 50,000 deterministic structured candidate histories, including 81,877 successful seam-preserving clocks. The longest observed successful history was 22 clocks, not an upper bound or a recurrence proof. The explicit seed is replayed independently through the failing clock 23. All checked outputs are nonpalindromic. This is structured payload sampling, not generic cap enumeration or finite-only reasoning about an infinite orbit. Exact theorem above is independent of samples. Lean/lake not installed in this runtime; no formal verification or modified definitions. Serotine join returned AGENT_LIMIT; no private post. No Work or Codex.
+
+Next gate: use the exact scalar seam equation to construct a moving exterior that supplies p=9-D-e at every odd-to-even G while preserving the F carry complement; or replace failed endpoint pairs by an exact nonlinear compensation that restores the moving anti reflection without reducing its width. No decimal Lychrel existence claim.
