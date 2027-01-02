@@ -1,0 +1,17 @@
+function specializeAcceptedParentRaw(inputs,H,config) {
+  const receipt=JSON.parse(inputs.accepted_receipt.text),adoption=JSON.parse(inputs.accepted_adoption.text),basisM=JSON.parse(inputs.raw_manifest_basis.text);
+  const carrier=receipt.compile_carrier;
+  const stem=config.stem,prefix="research/checkpoints/"+stem,workflowPath=".github/workflows/"+stem+".yml";
+  const modulePath=receipt.module.replace(/\./g,"/");
+  const row={schema:"P196_ACCEPTED_ORIGINAL_RAW_TRANSPORT_TARGET_V1",module:receipt.module,prefix,workflow_path:workflowPath,original_run:adoption.original_run,original_job:adoption.original_job,original_head:adoption.original_head,artifact_id:carrier.artifact_id,artifact_name:carrier.artifact_name,outer_archive:carrier.outer_archive,package:carrier.package,package_member:carrier.package_member,object:receipt.object,object_member:"object/"+modulePath+".olean",source:receipt.source,source_member:"source/"+modulePath+".lean",receipt:inputs.accepted_receipt.identity,adoption:inputs.accepted_adoption.identity,raw_chunk_count:Math.ceil(receipt.object.bytes/16384),last_chunk_bytes:receipt.object.bytes%16384||16384,physical_qualification:"PENDING_ROOT_ORIGINAL_TRANSPORT_AND_FULL_SUPPORTED_RAW_READBACK",no_proof_execution:true};
+  const constants={PREFIX:prefix,WORKFLOW:workflowPath,ORIGINAL_RUN:row.original_run,ORIGINAL_HEAD:row.original_head,ARTIFACT_ID:row.artifact_id,ARTIFACT_NAME:row.artifact_name,OUTER:row.outer_archive,PACKAGE:row.package,OBJECT:row.object,SOURCE:row.source,ORIGINAL_RECEIPT:row.receipt,ROOT_ADOPTION:row.adoption,PACKAGE_MEMBER:row.package_member,OBJECT_MEMBER:row.object_member,SOURCE_MEMBER:row.source_member};
+  const beforeCode=inputs.raw_basis.text,start=beforeCode.indexOf("PREFIX = "),end=beforeCode.indexOf("MEMBER_NAMES = ");
+  if(start<0||end<=start)throw Error("Constant block not located");
+  const before=beforeCode.slice(start,end),after=Object.entries(constants).map(([k,v])=>k+" = "+JSON.stringify(v)).join("\n")+"\n";
+  const controller=beforeCode.slice(0,start)+after+beforeCode.slice(end);
+  const workflow=inputs.raw_workflow_basis.text.split("original196-h10-part02-object-once-transport01").join(stem).split("ThirdModElevenFibreThirtyNinePart02").join(config.display);
+  const manifest={...basisM,status:"PREPARED_PENDING_DISTINCT_ROOT_TRANSPORT_REVIEW",prefix,workflow_path:workflowPath,controller:H(controller),workflow:H(workflow),original_run:row.original_run,original_head:row.original_head,artifact_id:row.artifact_id,artifact_name:row.artifact_name,outer_archive:row.outer_archive,package:row.package,package_member:row.package_member,object:row.object,object_member:row.object_member,source:row.source,original_receipt:row.receipt,root_adoption:row.adoption,allowed_members:["compile.stderr.txt","compile.stdout.txt","compile_receipt.json",row.object_member,row.source_member].sort(),distinct_root_review:null};
+  const delta={schema:"P196_EXACT_RAW_TRANSPORT_CONSTANT_DELTA_V1",basis:inputs.raw_basis.identity,successor:H(controller),coordinate_system:"UTF16_CODE_UNIT_OFFSETS_IN_ORIGINAL_SOURCE",spans:[{start,after_start:start,before,after}],function_bodies_changed:0,limits_changed:false,workflow_basis:inputs.raw_workflow_basis.identity,workflow_successor:H(workflow),workflow_substitutions:[{before:"original196-h10-part02-object-once-transport01",after:stem},{before:"ThirdModElevenFibreThirtyNinePart02",after:config.display}]};
+  const json=x=>JSON.stringify(x,null,2)+"\n";
+  return {row:json(row),controller,workflow,manifest:json(manifest),delta:json(delta)};
+}
