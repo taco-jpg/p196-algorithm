@@ -63,7 +63,7 @@ theorem no_complete_period (q : Nat → Nat) (s : Nat)
   rcases hcases with h | h | h | h | h | h | h
   all_goals simp [ScalarClock.phase, ScalarClock.phaseValue, Nat.add_mod, h] at h0 h1 h2 h3 h4
   all_goals simp [ScalarClock.overflow, ScalarClock.overflowValue, Nat.add_mod, h] at e0 e1 e2
-  all_goals first
+  all_goals solve
     | omega
     | have hv := outer_after_width_one q 1 0 ha w0
       simp [ScalarClock.step, h0, h1] at hv
