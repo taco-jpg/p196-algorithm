@@ -167,9 +167,10 @@ theorem e4_rank_obstruction (r m s1 s2 s3 : Nat)
 
 theorem cap_coefficient_bound (u c : Nat) (hu : 2≤u)
     (h : c*u ≤ 9*u+1) : c≤9 := by
-  by_contra hc
-  have hh := Nat.mul_le_mul_right u (show 10≤c by omega)
-  omega
+  by_cases hc : c≤9
+  · exact hc
+  · have hh := Nat.mul_le_mul_right u (show 10≤c by omega)
+    omega
 
 def revBlock : Nat → Nat → Nat
   | 0, _ => 0
