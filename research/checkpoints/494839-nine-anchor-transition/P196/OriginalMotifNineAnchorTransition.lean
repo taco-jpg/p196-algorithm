@@ -192,8 +192,7 @@ theorem nine_zero_gain_growth_anchor {a b : Frame} (e : MotifEdge a b)
   have hr := zero_gain_right_layout e hbridge hgain
   have hb : b.right = emit e.port q u.high ::
       (Z ++ (terminalExtra e.finish a.center).toList) := by
-    rw [← hr, hout]
-    rfl
+    rw [← hr, hout] <;> rfl
   refine ⟨emit e.port q u.high,
     Z ++ (terminalExtra e.finish a.center).toList, hb, ?_, ?_⟩
   · simp only [emit, if_neg hpn, hd]
@@ -237,8 +236,7 @@ theorem nine_zero_gain_flat_anchor {a b : Frame} (e : MotifEdge a b)
   have hr := zero_gain_right_layout e hbridge hgain
   have hb : b.right = emit e.port q u.high ::
       (Z ++ (terminalExtra e.finish a.center).toList) := by
-    rw [← hr, hout]
-    rfl
+    rw [← hr, hout] <;> rfl
   refine ⟨emit e.port q u.high, u.high,
     Z ++ (terminalExtra e.finish a.center).toList, hu, hb, ?_⟩
   simp only [emit, if_pos hpzero]
