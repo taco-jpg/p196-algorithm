@@ -170,3 +170,7 @@ The [signed-cap and payload guide](digit-carry/scalar-rays/signed-pulses/asymmet
 ## Stock birth, contact, ancestry, and relay languages
 
 The [stock/contact guide](digit-carry/stock-birth/README.md) connects fifteen related families: finite stock birth, centered and nonuniform contact, literal/extreme ancestry, independent-reserve chambers, and fixed-catalog relay languages. It preserves 41 original interval bodies plus five separately cited packets, with exact version metadata and current reference links. Nineteen prepared standalone commands retain the earlier discrepancy-bearing checker separately from its corrected version; two historical Lean environments remain unselected. These original reports and finite constructions carry no new recurrence or current kernel acceptance.
+
+## Signed quotient corridors and finite relays
+
+The [signed-quotient corridor guide](digit-carry/signed-quotient-corridors/README.md) connects signed three-lump reversal, normalized middle dynamics, finite ten- and twenty-one-clock physical relays, cap-product exclusions, and stationary-suffix obstructions. It preserves twelve original bodies with exact chronology, three existing antecedent links, and four prepared program paths including the projection-to-stdin dependency. All-time cap closure remains absent, reported finite bounds stay explicit, and the Mathlib arithmetic draft remains inactive and uncompiled.
