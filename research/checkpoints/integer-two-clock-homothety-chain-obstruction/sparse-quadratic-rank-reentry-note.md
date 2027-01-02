@@ -34,3 +34,15 @@ For the single remaining d0=2,A=11 branch, an exhaustive necessary graph include
 (85,-52)->(170,-4);
 (85,-62)->(169,-4),(169,-14).
 18 states,17 edges, max depth4, and ZERO c=0 endpoints even at any leading value. Thus no intermediate trailingzero restart or target1100, and no choice of actual middle affine field B can produce one. The finite projection is complete under the stated structural assumptions; no coefficient/period/digit-width expansion.
+
+
+## Corrected direct literal checks (independent)
+Nineteen integer triples (p,a,b,c):
+(5,11,-33,-99), (6,11,33,-99), (7,11,0,-99), (5,11,-33,99), (6,11,33,99), (7,11,0,99), (5,11,-33,0), (6,11,33,0), (7,11,0,0), (5,100,-10,-1), (6,100,0,-1), (7,100,10,-1), (5,6,-1234,-98), (6,6,1234,-98), (7,6,-1234,98), (5,19,45,1234), (6,19,-45,1234), (7,19,45,-1234), (5,19,-45,-1234).
+For each, form X=10^p, literal n=aX²+bX+c and rev(n). Verify equality to the corrected padded-block reverse
+rev_p(c+chi X)·10^d X + rev_p(b−chi+epsilon X)·10^d + rev(H).
+Also evaluate the corrected signed coefficient expansion; all19 passed exact BigInt equality. Direct falsifier to old sign rule: (a,b,c)=(11,−33,−99), p=5, has c'=-198 (not -98); (11,−33,99) gives c'=0. All four sign categories, actual zeros and a=100 top width boundary included.
+
+The outer-cap formula extends to a fixed terminating decimal a=alpha/10^u (actual full leading cap H=alpha−epsilon, digit width d+u where d=digits(H)−u). The corrected c' = c+rev(H)−epsilon·10^(d+u), because reversing the full leading digit cap includes its fractional digits. The leading increment remains 10^d K_c. Tested eight independent (alpha,u,b_n,v,c) cases with b=b_n/10^v:
+(113,1,-33,0,-99), (113,1,33,0,-99), (1011,2,-7,1,99), (1011,2,7,1,-99), (1100,2,-33,1,99), (551,1,-1234,2,0), (100,1,-7,1,9), (100,1,7,1,-9).
+At p=12,13, literal original additions satisfy both predicted outer coefficients with one common middle coefficient, by exact cross-multiplication; all8 PASS. The corrected necessary cancellation reset is compatible with this scaled leading cap, but the previous negative-only graph remains withdrawn. No corrected all-time rank-reentry obstruction or solution is claimed.
