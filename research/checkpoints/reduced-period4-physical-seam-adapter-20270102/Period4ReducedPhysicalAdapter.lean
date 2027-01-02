@@ -8,7 +8,7 @@ namespace Period4ReducedPhysicalAdapter
 set_option autoImplicit false
 set_option maxHeartbeats 5000000
 
-theorem returnedOrientation (h : Int) (hb : 0≤h ∧ h≤1)
+theorem returnedOrientation (h : Int) (_hb : 0≤h ∧ h≤1)
     (hr : 16+h=17) :
     8+h=9 := by omega
 
