@@ -1,0 +1,22 @@
+module.exports=function(log,helpers){
+ const {H,U}=helpers,files={},pins={},active=new Map(),events=[];
+ for(const line of log.split("\n")){
+  const marker="P196_ORIGINAL533072_V1 ",at=line.indexOf(marker);if(at<0)continue;
+  const tail=line.slice(at+marker.length).trim();if(!tail.startsWith("{"))continue;
+  const e=JSON.parse(tail);events.push({event:e.event,path:e.path});
+  if(e.event==="FILE_BEGIN"){
+   if(active.has(e.path)||Object.hasOwn(files,e.path))throw Error("Duplicate file begin "+e.path);
+   active.set(e.path,{pin:e.pin,chunks:e.chunks,parts:[],size:0});
+  }else if(e.event==="CHUNK"){
+   const a=active.get(e.path);if(!a||e.file_sha256!==a.pin.sha256||e.chunks!==a.chunks||e.index!==a.parts.length||e.offset!==a.size)throw Error("Chunk binding "+e.path);
+   const bytes=U.b64decode(e.base64);a.parts.push(bytes);a.size+=bytes.length;
+  }else if(e.event==="FILE_END"){
+   const a=active.get(e.path);if(!a||a.parts.length!==a.chunks||e.chunks!==a.chunks||JSON.stringify(a.pin)!==JSON.stringify(e.pin)||a.size!==a.pin.bytes)throw Error("File closure "+e.path);
+   const all=new Uint8Array(a.size);let offset=0;for(const b of a.parts){all.set(b,offset);offset+=b.length;}
+   const text=U.utf8decode(all),pin=H(text);if(JSON.stringify(pin)!==JSON.stringify(a.pin))throw Error("Whole public file pin "+e.path);
+   files[e.path]=text;pins[e.path]=pin;active.delete(e.path);
+  }else throw Error("Unknown event");
+ }
+ if(active.size)throw Error("Incomplete public files: "+Array.from(active.keys()).join(","));
+ return{files,pins,events,event_count:events.length,file_count:Object.keys(files).length};
+};

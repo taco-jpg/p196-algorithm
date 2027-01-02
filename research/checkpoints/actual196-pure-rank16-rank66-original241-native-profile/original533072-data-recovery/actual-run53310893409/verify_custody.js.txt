@@ -1,0 +1,40 @@
+module.exports=function(F,H,U){
+ const C=[],add=(name,pass)=>C.push({name,pass:!!pass});
+ const stable=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(stable):Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])]))):x;
+ const eq=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+ const pin=b=>({bytes:b.length,sha256:U.sha256(b),git_blob:U.gitBlob(b)});
+ const R=JSON.parse(F["RECOVERY_RESULT.json"]),I=JSON.parse(F["native533072/ORIGINAL_MEMBER_INDEX.json"]),B=JSON.parse(F["native533072/ORIGINAL_BINARY_CARRIERS.json"]),T=JSON.parse(F["native533072/REDACTION_BINDING.json"]);
+ add("75public-73result-67original",Object.keys(F).length===75&&R.public_files.length===73&&I.files.length===67&&I.file_count===67);
+ for(const {path,...h} of R.public_files)add("public:"+path,typeof F[path]==="string"&&eq(H(F[path]),h));
+ let total=0;
+ for(const row of I.files){
+  const s=F["native533072/files/"+row.path],bin=B.objects.find(x=>x.original_path===row.path);let bytes;
+  if(s!==undefined)bytes=U.utf8encode(s);
+  else if(bin){const h=F[bin.carrier_path];add("hex-carrier",/^(?:[0-9a-f]{2})*\n$/.test(h)&&eq(H(h),bin.carrier_pin));bytes=Uint8Array.from(h.slice(0,-1).match(/../g)||[],x=>parseInt(x,16));add("binary",eq(pin(bytes),bin.pin));}
+  add("present:"+row.path,bytes!==undefined);if(!bytes)continue;const h=pin(bytes);
+  add("original:"+row.path,h.bytes===row.bytes&&h.sha256===row.sha256&&h.git_blob===row.git_blob&&(U.crc32(bytes)>>>0).toString(16).padStart(8,"0")===row.crc32);total+=bytes.length;
+ }
+ add("exact-original-total",total===2168399&&R.originals[0].archive.uncompressed_bytes===total);
+ add("no-original-redactions",T.transformations.every(x=>!x.redactions.length&&!x.exact_prose_exceptions.length&&eq(x.original,x.public)));
+ add("one-archive",R.archive_api_requests===1&&R.prior_original_archive_acquisitions===0&&R.cumulative_original_archive_acquisitions===1&&R.signed_delivery_requests<=1&&R.automatic_retries===0);
+ const A=R.originals[0].archive;add("archive-original-triple",A.bytes===2183251&&A.sha256==="6b9df5f0a760e709a614294dde025c4618ad1410b293d6719c1adbe76ae7253b"&&A.observed_git_blob==="0b7242393d98723bce06f2cc183c33693259b609");
+ add("data-only",["native_invocations","provider_invocations","original_job_log_requests","source_claim_mutations","repository_mutations"].every(k=>R[k]===0));
+ const S=JSON.parse(F["native533072/files/p196-root95-evidence/STATE.json"]),base="native533072/files/p196-root95-evidence/targets/NonfullBThirteenFiveNineTenthRankBound/";
+ add("first-failed-second-unrun",S.targets.length===2&&S.targets[0].status==="FAILED"&&S.targets[0].accepted===false&&S.targets[1].status==="NOT_RUN"&&S.targets[1].accepted===false);
+ add("no-second-target-execution",!Object.keys(F).some(k=>k.includes("/targets/NonfullBThirteenOneTenthRankBound/")));
+ add("original-stage-statuses",S.targets[0].stages.map(x=>x.kind+":"+x.status+":"+x.returncode).join(",")==="compile:PASS:0,replay:PASS:0,audit:FAILED:0");
+ for(const kind of ["compile","replay","audit"]){
+  const a=JSON.parse(F[base+kind+".json"]),b=JSON.parse(F[base+kind+".process.json"]);
+  add("stage:"+kind,eq(a,S.targets[0].stages.find(x=>x.kind===kind)));
+  add("process:"+kind,Object.entries(b).every(([k,v])=>eq(v,a[k])));
+  add("streams:"+kind,eq(H(F[base+kind+".stdout.log"]),a.stdout)&&eq(H(F[base+kind+".stderr.log"]),a.stderr));
+  add("process-success:"+kind,a.returncode===0&&!a.timed_out&&a.providers_unchanged&&a.inputs_unchanged);
+ }
+ const audit=JSON.parse(F[base+"audit.json"]),q=JSON.parse(F[base+"audit.queries.json"]);
+ add("original-query-rejection",q.status==="REJECTED_ORDERED_QUERY_OUTPUT"&&eq(q,audit.ordered_query_result));
+ add("same-original-object",B.objects.length===1&&eq(audit.object_before,audit.object_after)&&eq(audit.object_after,B.objects[0].pin)&&audit.object_after.git_blob==="989fb5f8b27b8989ed957eb9698dcbe657b9699a");
+ add("only-permitted-axioms",audit.only_permitted_axioms&&Object.values(audit.observed_axioms).every(xs=>xs.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+ add("exact-private-names-visible",Object.keys(audit.observed_axioms).filter(x=>x.startsWith("_private.AuditNonfullBThirteenFiveNineTenthRankBound.0.NonfullBThirteenFiveNineTenthRankBoundAudit.")).length===2&&q.error.includes("_private.AuditNonfullBThirteenFiveNineTenthRankBound.0."));
+ const a=R.selection.accounting;add("budget-no-reset",a.measured_cumulative_charge_ns===444530165504&&a.arithmetic_remaining_ns===305469834496&&a.sampled_remaining_ns===305469804721&&a.fresh_scope_cap_ns===750000000000&&!a.refund&&!a.reset);
+ const failed=C.filter(x=>!x.pass);return{schema:"root95-original533072-full-custody-observer-v1",status:failed.length?"FAIL":"PASS",passed:C.length-failed.length,failed:failed.length,checks:C,native_acceptance:false,original_native_status:"FAILED_NATIVE_ATTEMPT",original196:"OPEN"};
+};
