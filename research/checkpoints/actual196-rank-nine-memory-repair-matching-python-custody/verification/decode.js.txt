@@ -1,0 +1,19 @@
+function decode(log,H,U){
+ const prefix="P196_PUBLIC_DATA_EVENT ";const records=[];
+ for(const line of log.split(/\r?\n/)){const m=line.match(/^\uFEFF?\d{4}-\d\d-\d\dT[0-9:.]+Z P196_PUBLIC_DATA_EVENT (\{.*\})$/)||line.match(/^\d{4}-\d\d-\d\dT[0-9:.]+Z P196_PUBLIC_DATA_EVENT (\{.*\})$/);if(m)records.push({raw:prefix+m[1]+"\n",event:JSON.parse(m[1])});}
+ const require=(ok,msg)=>{if(!ok)throw Error(msg);};require(records.length>=2,"no complete public events");
+ const manifest=records[0].event,trailer=records[records.length-1].event;
+ require(manifest.schema==="p196-isolated-data-public-manifest-v1"&&manifest.redactions===0&&manifest.all_present_files_validated_before_emission===true,"manifest");
+ require(trailer.schema==="p196-isolated-data-public-complete-v1","complete trailer");
+ const stream=records.slice(0,-1).map(x=>x.raw).join("");require(H(stream).bytes===trailer.stream_bytes_before_trailer&&H(stream).sha256===trailer.stream_sha256_before_trailer&&trailer.events_before_trailer===records.length-1,"whole event stream");
+ require(String(manifest.run)==="53287222595"&&manifest.head==="70c42e6b4cc1ac40556e0007fe20dcbda27b473d"&&String(manifest.attempt)==="1","actual run identity");
+ const files={};let total=0;
+ for(const row of manifest.files){const chunks=records.slice(1,-1).map(x=>x.event).filter(x=>x.path===row.path);require(chunks.length===row.chunks,"chunk count");const raw=new Uint8Array(row.pin.bytes);let offset=0;for(let i=0;i<chunks.length;i++){const c=chunks[i],b=U.b64decode(c.base64);require(c.schema==="p196-isolated-data-public-chunk-v1"&&c.index===i&&c.offset===offset&&c.bytes===b.length&&U.sha256(b)===c.sha256,"chunk identity");raw.set(b,offset);offset+=b.length;}require(offset===row.pin.bytes,"complete member");const text=U.utf8decode(raw);require(H(text).bytes===row.pin.bytes&&H(text).sha256===row.pin.sha256&&H(text).git_blob===row.pin.git_blob,"whole member triple");files[row.path]=text;total+=raw.length;}
+ require(total===manifest.total_raw_bytes&&total===trailer.total_raw_bytes&&trailer.files===Object.keys(files).length,"whole member set");
+ require(records.slice(1,-1).every(x=>Object.hasOwn(files,x.event.path)),"no unknown member");
+ const result=JSON.parse(files["RESULT.json"]),tests=JSON.parse(files["test.stdout.log"]);require(files["test.stderr.log"]==="","stderr nonempty");
+ require(result.status==="PASS_DATA_ONLY_ISOLATED_CONTROL_TESTS_NOT_NATIVE_AUTHORIZATION"&&result.python_test_returncode===0&&result.fixture_blob_gets===41,"actual successful Python result");
+ require(tests.status==="PASS_OFFLINE_CONTROL_TESTS_NOT_AUTHORIZATION"&&tests.failed===0&&tests.passed===tests.checks.length&&tests.real_network_or_process_attempts.length===0,"complete tests");
+ require(result.head===manifest.head&&String(result.run)===String(manifest.run)&&JSON.stringify(result.test_result)===JSON.stringify(tests),"original result test equality");
+ return{manifest,trailer,files,result,tests,summary:{schema:"Root95ExactMatchingPythonDataCustody_v1",status:"PASS_ACTUAL_MATCHING_PYTHON_DATA_ONLY",run:53287222595,job:165023317367,head:manifest.head,python_passed:tests.passed,python_failed:tests.failed,transport_plan_passed:tests.transport_plan_tests.passed,events:records.length,whole_public_files:Object.keys(files).length,whole_raw_bytes:total,redactions:0,native:0,provider_execution:0,claims_created:0,log_requests:1,artifact_acquisitions:0,data_elapsed_ns:result.data_elapsed_ns}};
+}module.exports={decode};
