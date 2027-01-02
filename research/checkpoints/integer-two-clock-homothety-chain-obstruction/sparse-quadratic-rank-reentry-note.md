@@ -1,3 +1,18 @@
+# CORRECTION — the 18-state no-return claim below is withdrawn
+
+The previous top/constant recurrence omitted a genuine constant from reversing a borrowed middle block (epsilon=1). It is not a sound obstruction. Keep the prior record only as an explicitly invalid audit; do not use its 18-state count as a proof.
+
+For separated **integer** coefficients n=a X²+b X+c, let chi=[c<0], epsilon=[b−chi<0], H=a−epsilon, d=digits(H)>0. Normalized literal blocks are H | (b−chi+epsilon X) | (c+chi X). Reverse each at its actual padded width. For c≠0 define K_c=R_e(c)/10^e if c>0, or 1−R_e(−c−1)/10^e if c<0, where e is the relevant finite digit width (and zero has scaled reverse0). Similarly K_m for b−chi with its sign. Then exact leading and constant update is
+
+a'=a+10^d K_c,
+b'=b+10^d(K_m−chi),
+c'=c+R_d(H)−epsilon·10^d.
+
+The missing last term occurs because a borrowed middle block X−1−(chi−b−1) reverses to X−1 minus the reversal of the padded small subtrahend. This term invalidates the previously assumed monotonicity of c (both signs may change), the finite negative-only search, and any general positive-tail monotonic argument. For a final cancellation c'=0 with c≠0 and integer separated cap, the sign constraints still imply a'=11·10^(d−1): if c<0 then epsilon=0 and -c=R_d(H); if c>0 then epsilon=1 and c=10^d−R_d(H). In either case use the no-borrow adjacent reversal identity. This is a necessary leading reset only, NOT a no-return theorem. A complete corrected graph with concrete affine b/width guards has not been performed.
+
+--- 
+
+## Withdrawn original note (historical record only)
 # Scoped sparse quadratic literal rank reentry obstruction
 
 This concerns exact separated fixed-coefficient macro N=A X²−B X, X=10^p, to the literal next rank N'=100A X²−10B X, for all sufficiently large p. A is a fixed positive integer and B a fixed positive terminating decimal; intermediate coefficients are fixed separated constants. This is NOT a folded alias obstruction, variable coefficient theorem, or general Lychrel result.
