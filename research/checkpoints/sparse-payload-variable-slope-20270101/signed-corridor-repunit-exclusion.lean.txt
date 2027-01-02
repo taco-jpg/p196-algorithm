@@ -1,0 +1,237 @@
+import Lean
+
+/-! Arithmetic slice for the signed-corridor repunit exclusion.
+The mass bound from cyclic normalization is an explicit input to the final
+theorem: the paper proves that input for these polynomials, but this source
+does not formalize the numeral-to-cyclic-carry connection. Uncompiled. -/
+namespace SignedCorridorRankAudit
+
+inductive Phase where
+  | y | z | h | j
+
+def poly (a b c d x : Int) : Int :=
+  a*x^3 + b*x^2 + c*x + d
+
+def eval : Phase → Int → Int
+  | .y, x => poly 20 80 8 (-9) x
+  | .z, x => poly 40 50 16 (-7) x
+  | .h, x => poly 80 1 21 (-3) x
+  | .j, x => poly 160 (-97) 31 5 x
+
+def repunit (f : Nat) : Int := (10 : Int)^f - 1
+
+private theorem mul_congr {m a b c d : Int}
+    (h₁ : a % m = b % m) (h₂ : c % m = d % m) :
+    (a*c)%m = (b*d)%m := by
+  rw [Int.mul_emod a c m, Int.mul_emod b d m, h₁, h₂]
+
+private theorem add_congr {m a b c d : Int}
+    (h₁ : a % m = b % m) (h₂ : c % m = d % m) :
+    (a+c)%m = (b+d)%m := by
+  rw [Int.add_emod a c m, Int.add_emod b d m, h₁, h₂]
+
+private theorem pow_congr {m a b : Int}
+    (h : a%m = b%m) (n : Nat) : a^n%m = b^n%m := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Int.pow_succ, Int.pow_succ]
+    exact mul_congr ih h
+
+private theorem poly_congr (a b c d : Int) {m x y : Int}
+    (h : x%m = y%m) : poly a b c d x % m = poly a b c d y % m := by
+  unfold poly
+  exact add_congr
+    (add_congr
+      (add_congr (mul_congr rfl (pow_congr h 3))
+        (mul_congr rfl (pow_congr h 2)))
+      (mul_congr rfl h)) rfl
+
+theorem eval_congr (p : Phase) {m x y : Int}
+    (h : x%m = y%m) : eval p x % m = eval p y % m := by
+  cases p <;> apply poly_congr <;> exact h
+
+private theorem pow_add' (a : Int) (m n : Nat) :
+    a^(m+n) = a^m*a^n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [Nat.add_succ, Int.pow_succ, ih, Int.mul_assoc]
+
+private theorem pow_mul' (a : Int) (m n : Nat) :
+    a^(m*n) = (a^m)^n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Nat.mul_succ, pow_add', ih, Int.pow_succ]
+
+private theorem ten_pow_ge_one (n : Nat) : (1 : Int) ≤ (10 : Int)^n := by
+  induction n with
+  | zero => decide
+  | succ n ih => rw [Int.pow_succ]; omega
+
+private theorem ten_pow_mono {a b : Nat} (hab : a ≤ b) :
+    (10 : Int)^a ≤ (10 : Int)^b := by
+  have he : a+(b-a)=b := by omega
+  have h := Int.mul_le_mul_of_nonneg_left (ten_pow_ge_one (b-a))
+    (show 0 ≤ (10 : Int)^a by have := ten_pow_ge_one a; omega)
+  calc
+    (10 : Int)^a ≤ (10 : Int)^a * (10 : Int)^(b-a) := by
+      simpa only [Int.mul_one] using h
+    _ = (10 : Int)^b := by rw [← pow_add', he]
+
+theorem exponent_reduction (e f : Nat) :
+    (10 : Int)^e % repunit f = (10 : Int)^(e%f) % repunit f := by
+  let m := repunit f
+  have hf : (10 : Int)^f = m + 1 := by dsimp [m, repunit]; omega
+  have hbase : (10 : Int)^f % m = 1 % m := by
+    rw [hf, Int.add_emod]
+    simp
+  have hpow : ((10 : Int)^f)^(e/f) % m = 1%m := by
+    simpa using pow_congr hbase (e/f)
+  have hs : e%f+f*(e/f)=e := Nat.mod_add_div e f
+  have hsplit : (10 : Int)^e =
+      (10 : Int)^(e%f)*((10 : Int)^f)^(e/f) := by
+    calc
+      (10 : Int)^e = (10 : Int)^(e%f+f*(e/f)) :=
+        congrArg (fun j : Nat => (10 : Int)^j) hs.symm
+      _ = _ := by rw [pow_add', pow_mul']
+  change (10 : Int)^e % m = (10 : Int)^(e%f) % m
+  rw [hsplit]
+  simpa only [Int.mul_one] using
+    (mul_congr (a := (10 : Int)^(e%f)) (b := (10 : Int)^(e%f))
+      rfl hpow)
+
+private theorem scale_poly (a b c d t q : Int) :
+    t^3 * poly a b c d q =
+      poly a (t*b) (t^2*c) (t^3*d) (t*q) := by
+  simp only [poly, Int.pow_succ, Int.pow_zero, Int.one_mul, Int.mul_add]
+  ac_rfl
+
+def scaleEval : Phase → Int → Int → Int
+  | .y,t,x => poly 20 (t*80) (t^2*8) (t^3*(-9)) x
+  | .z,t,x => poly 40 (t*50) (t^2*16) (t^3*(-7)) x
+  | .h,t,x => poly 80 t (t^2*21) (t^3*(-3)) x
+  | .j,t,x => poly 160 (t*(-97)) (t^2*31) (t^3*5) x
+
+private theorem scale_eval (p : Phase) (t q : Int) :
+    t^3 * eval p q = scaleEval p t (t*q) := by
+  cases p <;> simp only [eval, scaleEval]
+  · exact scale_poly 20 80 8 (-9) t q
+  · exact scale_poly 40 50 16 (-7) t q
+  · simpa only [Int.mul_one] using scale_poly 80 1 21 (-3) t q
+  · exact scale_poly 160 (-97) 31 5 t q
+
+private theorem scale_eval_congr (p : Phase) (t : Int) {m x y : Int}
+    (h : x%m=y%m) : scaleEval p t x % m = scaleEval p t y % m := by
+  cases p <;> apply poly_congr <;> exact h
+
+def residue : Phase → Int
+  | .y => -7380
+  | .z => -4860
+  | .h => -810
+  | .j => 7290
+
+theorem scaled_residue (p : Phase) (r : Nat) :
+    ((10 : Int)^3 * eval p ((10 : Int)^r)) % repunit (r+1) =
+      residue p % repunit (r+1) := by
+  let m := repunit (r+1)
+  have hrev : 10 * (10 : Int)^r = m+1 := by
+    dsimp [m, repunit]
+    rw [Int.pow_succ, Int.mul_comm (10 : Int) ((10 : Int)^r)]
+    omega
+  have hmod : (10 * (10 : Int)^r) % m = 1%m := by
+    rw [hrev, Int.add_emod]
+    simp
+  have hr : scaleEval p 10 1 = residue p := by cases p <;> decide
+  change ((10 : Int)^3 * eval p ((10 : Int)^r)) % m = residue p % m
+  rw [scale_eval, ← hr]
+  exact scale_eval_congr p 10 hmod
+
+private theorem residue_nonzero_large (p : Phase) (f : Nat) (hf : 4≤f) :
+    residue p % repunit f ≠ 0 := by
+  have hp := ten_pow_mono hf
+  have ht : (10 : Int)^4 = 10000 := by decide
+  have hm : 9999 ≤ repunit f := by unfold repunit; omega
+  let m := repunit f
+  change residue p % m ≠ 0
+  intro hz
+  have hmself : m % m = 0 := by simp
+  have hlo : -7380 ≤ residue p := by cases p <;> decide
+  have hhi : residue p ≤ 7290 := by cases p <;> decide
+  have hnz : residue p ≠ 0 := by cases p <;> decide
+  have hm' : 9999 ≤ m := hm
+  by_cases hpos : 0 ≤ residue p
+  · have hh : residue p < m := by omega
+    rw [Int.emod_eq_of_lt hpos hh] at hz
+    exact hnz hz
+  · have hs : (residue p + m) % m = 0 := by
+      rw [Int.add_emod, hz, hmself]
+      simp
+    have hn : 0 ≤ residue p + m := by omega
+    have hl : residue p + m < m := by omega
+    rw [Int.emod_eq_of_lt hn hl] at hs
+    omega
+
+theorem residue_nonzero (p : Phase) (f : Nat) (hf : 3≤f) :
+    residue p % repunit f ≠ 0 := by
+  by_cases h : f=3
+  · subst f; cases p <;> decide
+  · exact residue_nonzero_large p f (by omega)
+
+theorem no_rank_ge_three_of_reduced_mass_cap (p : Phase) (e f : Nat)
+    (hf : 3 ≤ f)
+    (hcap : f ≤ max 2 (e%f+1))
+    (hdiv : eval p ((10 : Int)^e) % repunit f = 0) : False := by
+  let r := e%f
+  have hrlt : r < f := Nat.mod_lt e (by omega)
+  have hcap' : f ≤ max 2 (r+1) := hcap
+  have hre : f=r+1 := by
+    by_cases h : 2 ≤ r+1
+    · rw [Nat.max_eq_right h] at hcap'
+      omega
+    · have hh : r+1 ≤ 2 := by omega
+      rw [Nat.max_eq_left hh] at hcap'
+      omega
+  have hred : eval p ((10 : Int)^r) % repunit f = 0 := by
+    have h := eval_congr p (exponent_reduction e f)
+    exact h.symm.trans hdiv
+  have hz : ((10 : Int)^3 * eval p ((10 : Int)^r)) % repunit f = 0 := by
+    rw [Int.mul_emod, hred]
+    simp
+  have h := scaled_residue p r
+  rw [← hre] at h
+  exact residue_nonzero p f hf (h.symm.trans hz)
+
+/-- Elementary mass bound once the positive cyclic carries themselves have
+been supplied. The physical divisor-to-carries bridge is still separate. -/
+theorem positive_list_length_le_sum (cs : List Nat)
+    (hp : ∀ x ∈ cs, 1 ≤ x) : cs.length ≤ cs.sum := by
+  induction cs with
+  | nil => simp
+  | cons x xs ih =>
+    have hx : 1 ≤ x := hp x (by simp)
+    have hx' : ∀ y ∈ xs, 1 ≤ y := by
+      intro y hy
+      exact hp y (by simp [hy])
+    have hs := ih hx'
+    simp only [List.length_cons, List.sum_cons]
+    omega
+
+theorem no_rank_ge_three_of_positive_cyclic_carries
+    (p : Phase) (e f : Nat) (hf : 3≤f)
+    (hdiv : eval p ((10 : Int)^e) % repunit f = 0)
+    (cs : List Nat)
+    (hlen : cs.length=f) (hpos : ∀ x ∈ cs, 1≤x)
+    (hmass : cs.sum≤max 2 (e%f+1)) : False := by
+  have h := positive_list_length_le_sum cs hpos
+  exact no_rank_ge_three_of_reduced_mass_cap p e f hf
+    (by omega) hdiv
+
+#print axioms exponent_reduction
+#print axioms scaled_residue
+#print axioms residue_nonzero
+#print axioms no_rank_ge_three_of_reduced_mass_cap
+#print axioms positive_list_length_le_sum
+#print axioms no_rank_ge_three_of_positive_cyclic_carries
+
+end SignedCorridorRankAudit

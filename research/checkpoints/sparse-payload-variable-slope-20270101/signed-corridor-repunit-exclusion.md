@@ -1,0 +1,36 @@
+# Signed corridor: exact exclusion of every higher repunit divisor
+Independent audit of commits 337420f09cd7c22404578a3c56c5571907ae601f and 9bcc3e932e4685307a7d39a57587d011e576031d. This result concerns only the specific scalar corridor, not all possible trajectories. P196 remains open. The independent paper proof is complete for this arithmetic obstruction; the separate Lean source is uncompiled and formalizes the modular obstruction conditional on the cyclic-carry mass cap.
+
+## Literal initial physical step
+Write e=2m≥4, Q=10^e, R=Q−1, D=R/99, K=10D+1. The base-Q normalized blocks of N=K(10Q+1)R are [1 | D+8 | 9D−9 | 89D], widths 1,e,e,e. Indeed 10K−1=Q+D+8, Q−9K−1=9D−9, Q−K=89D. The e-digit packed reversals are rev_e(D+8)=10D+80(Q/100), rev_e(9D−9)=90(D−Q/100), rev_e(89D)=98D. These follow directly from D's base-100 blocks 01 repeated m times, with D+8 ending 09, 9D−9 ending 00, and 89D blocks 89. Hence rev(N)=980 D Q²+900 D Q−9Q²+100D+8Q+1 and N+rev(N)=R(120Q²+101Q+10)/11=T.
+T's blocks and reversals in the cited derivation check exactly. T is [1 | W−1 | 9 | Q−1−B | Q−1−W], W=R/11,B=9(W+1), lengths 1,e,1,e,e; reversing gives Y by the stated formulas. The next Y,Z,H blocks are [20|80|7|Q−9], [40|50|15|Q−7], [80|1|20|Q−3], widths 2,e,e,e. Their reversals are respectively 20Q³−30Q²+8Q+2, 40Q³−49Q²+5Q+4, 80Q³−98Q²+10Q+8. Adding produces the cited Z,H,J. J's normalized blocks are [159|Q−97|31|5], widths 3,e,e,e. All widths and leading/trailing digit pairs in the cited paper are correct. The four actual later integers are the cubic polynomials P_y(x)=20x³+80x²+8x−9, P_z(x)=40x³+50x²+16x−7, P_h(x)=80x³+x²+21x−3, P_j(x)=160x³−97x²+31x+5 at x=10^e.
+
+## General cyclic-carry digit mass bound
+For any positive integer n divisible by R_f=10^f−1, f≥1, take its LSD-first digits d_i and fold modulo f to nonnegative t_j=∑_{i≡j (mod f)}d_i. Every cyclic rotation A_j=∑_{k=0}^{f−1} t_{j−k}10^{f−1−k}, indices modulo f, is congruent to n times an invertible power of 10 modulo R_f. Thus R_f|A_j. Each A_j>0 since n>0 and its folded digit tape is nonzero. Setting c_j=A_j/R_f gives positive integers and t_j=10c_j−c_{j−1}, by subtracting 10A_j−A_{j−1}=R_f t_j. Summing over j yields digitSum(n)=∑t_j=9∑c_j≥9f. No bounded-coefficient assumption on the folded t_j is needed.
+
+## Strong exact obstruction
+For ANY integer e≥0 and f≥3, reduce x=10^e modulo R_f: x≡q=10^r where r=e mod f<f. The polynomial P_i(x) is congruent to P_i(q).
+For r≥2 all four P_i(q) are positive and have the four normalized block representations above. Their respective digit sums:
+Y: 2+8+7+(9r−8)=9(r+1);
+Z: 4+5+6+(9r−6)=9(r+1);
+H: 8+1+2+(9r−2)=9(r+1);
+J: 15+(9r−15)+4+5=9(r+1).
+Here digitSum(10^r−b)=9r−digitSum(b−1) by digitwise complement of b−1 in r padded digits, and the small coefficients 20,80,7,40,50,15,1,20,97,31,5 all fit the specified block normalization when r≥2. The leading 159 is a separate 3-digit block, allowed even for r=2.
+For r=0 all P_i(1)=99. For r=1 direct exact values are 28071,45153,80307,150615, all digit sum 18. Thus if R_f|P_i(q), the mass bound gives f≤max(2,r+1). As f≥3 and r<f, necessarily f=r+1.
+Now 10q≡1 modulo R_f. Multiplying the four polynomials by 1000 and substituting 10q≡1 gives residues
+Y:20+80·10+8·100−9·1000=−7380;
+Z:40+50·10+16·100−7·1000=−4860;
+H:80+10+21·100−3·1000=−810;
+J:160−97·10+31·100+5·1000=7290.
+All nonzero. When f=3, R_f=999, none is divisible by 999 (remainders 612,135,189,297 respectively). For f≥4, R_f≥9999 exceeds their absolute values, impossible. This contradiction proves NO R_f with f≥3 can divide any of Y,Z,H,J, for every even e≥4 (indeed all e≥0 in the polynomial statement). R_1=9 and R_2=99 do divide these values for even e≥4, since Q≡1 modulo 99 and P_i(1)=99. This is much stronger than merely losing R_e or dropping by 25%: no positive actual rank ≥3 is available at any of these four stages, regardless of modulus selection. It makes a recurrence that demands true repunit divisibility at these stages impossible. It does not rule out repunit divisibility returning after J or other physical families.
+
+## Alias completeness audit and arbitrary-rank exact criterion
+Z has length w=3e+2 and leading digit 4, so every positive preimage must have width w, since a width-increasing reverse-add output starts 1. At a mirrored pair i,j=w−1−i, with already-known outer carries c_i,c_{j+1}, the symmetric raw tape identity gives 10c_{i+1}+c_j=z_j−z_i+c_i+10c_{j+1}. Carries are 0 or 1, so there is at most one choice at each pair. Starting c_0=c_w=0, actual Y supplies existence and hence exactly the unique raw tape q=(3,9^(e−1),15,0^e,15,9^(e−1),3). All source splittings of this symmetric tape with positive leading digit are preimages. Mass∑q=18(e+1).
+For any rank f≥1, group tape positions by j modulo f. Denote Q_j=∑ q_i over that class and j*=w−1−j (mod f). Then the following is necessary and sufficient for existence of a rank-f divisible preimage:
+1. Positive cyclic integer carries c_j with ∑c_j=e+1, and t_j=10c_j−c_{j−1}.
+2. t_j+t_{j*}=Q_j for all j. In every distinct pair of residue classes, choose one representative j. Positionwise feasible integer intervals are ℓ_i=max(0,q_i−9), u_i=min(9,q_i), with lower bound at i=w−1 raised to 1 and upper bound at i=0 lowered to q_0−1. Require ∑ℓ_i≤t_j≤∑u_i over its positions. Then independent interval choices with the required sum exist and reflection fills the opposite class exactly. In fixed mirror residue classes, t_j=Q_j/2 is forced and every positionwise mirrored pair can be chosen independently; the leading pair is feasible because q_0=3. There is no physical central fixed position because w is even.
+Sufficiency of congruence follows by telescoping ∑t_j10^j=R_f c_{f−1}; necessity follows from cyclic carries and reflected split. This criterion does not assert arbitrary rank can occur on the actual orbit.
+For f=e, folded Q_0=Q_1=27, all other Q_j=18. The sum of positive carries e+1 has exactly one 2 at k; then t_k=19,t_(k+1)=8, all others 9. Q_k≤27 forces mirror k*=k+1. Since k*=1−k mod e, 2k=0 mod e, and Q_k=27 restricts k to0,1; e≥4 gives k=0. The explicit choices of (a,b,0,c) with a+b+c=19 at positions 0,e,2e,3e are exactly (1,9,9),(2,8,9),(2,9,8); other residue pairs j,e+1−j independently split (9,0,9) in 10 ways. All 3·10^(e/2−1) representatives positive and nonpalindromic. For f=e+1, all carries 1, every Q_j would be 18, contradicted by Q_0=12. f>e+1 is impossible by mass. The cited alias fiber count and no higher-rank alias are complete. This does NOT permit substituting alternatives in the actual orbit: all free payloads cease on their common successor Z.
+
+## Verification status
+Independent literal BigInt regression over all even e=4..200 (99 ranks), checking physical reverse-add steps, all four exact digit sums, and every possible divisor rank from1 to 3e+3: 792 divisor hits exactly (all rank1 or2) and 30,393 tested higher-rank values. This regression supplements, not replaces, the paper proof. No native Lean available on the selected environment; separate Lean source only formalizes the modular exclusion conditional on reduced mass cap and an explicit positive-carry length bound. Never promote it to compiled/full Lean equivalence until the remaining bridge and native gate are verified.
