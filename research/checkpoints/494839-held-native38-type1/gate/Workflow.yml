@@ -1,0 +1,60 @@
+name: P196 Root494839 held Native38 type-only validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/494839-held-native38-type1-validation/ACTIVATE.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-root494839-held-native38-type1-validation-once
+  cancel-in-progress: false
+jobs:
+  validate-exact-inputs-only:
+    if: github.run_attempt == 1 && github.run_number == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Read two pinned validation documents
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, urllib.request
+          assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_EVENT_NAME"]=="push"
+          assert os.environ["GITHUB_REF"]=="refs/heads/main"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert os.environ["GITHUB_RUN_NUMBER"]=="1"
+          pins={"ValidateHeldTypeInputs.py":{"git_blob":"65051014b619680561bcc6abfdcd21a413098abc","bytes":11155,"sha256":"e0bc50f9ebd6274f390f682072453d1ed517529d16a05baf2e73f41958380e21"},"ValidateHeldTypeInput.json":{"git_blob":"2f04a9fae89f1d07cf1fdeca25c9e254a75ee01b","bytes":22109,"sha256":"5e2ec9222a1a9c5e027e55e6d4d50a7b27aa00f27326775e57e25ce0f75c522c"}}
+          for name,pin in pins.items():
+              req=urllib.request.Request(
+                  "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+pin["git_blob"],
+                  headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                           "Accept":"application/vnd.github+json",
+                           "User-Agent":"p196-held-native38-type1-validation-bootstrap"})
+              with urllib.request.urlopen(req,timeout=120) as response:
+                  data=response.read(1048577)
+              assert len(data)<=1048576
+              doc=json.loads(data)
+              assert doc["sha"]==pin["git_blob"] and doc["encoding"]=="base64"
+              raw=base64.b64decode("".join(doc["content"].split()),validate=True)
+              actual={"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                      "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+              assert actual==pin
+              (pathlib.Path(os.environ["RUNNER_TEMP"])/name).write_bytes(raw)
+          PY
+      - name: Parse complete controller and evaluate exact validation only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          P196_VALIDATION_INPUT: ${{ runner.temp }}/ValidateHeldTypeInput.json
+        run: python3 "$RUNNER_TEMP/ValidateHeldTypeInputs.py"
+      - name: Preserve original validation result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-held-native38-type1-validation-${{ github.run_id }}
+          path: ${{ runner.temp }}/P196_HELD38_TYPE_VALIDATION_RESULT.json
+          if-no-files-found: warn
+          retention-days: 30
