@@ -174,3 +174,7 @@ The [stock/contact guide](digit-carry/stock-birth/README.md) connects fifteen re
 ## Signed quotient corridors and finite relays
 
 The [signed-quotient corridor guide](digit-carry/signed-quotient-corridors/README.md) connects signed three-lump reversal, normalized middle dynamics, finite ten- and twenty-one-clock physical relays, cap-product exclusions, and stationary-suffix obstructions. It preserves twelve original bodies with exact chronology, three existing antecedent links, and four prepared program paths including the projection-to-stdin dependency. All-time cap closure remains absent, reported finite bounds stay explicit, and the Mathlib arithmetic draft remains inactive and uncompiled.
+
+## Conditional periodic exteriors and inverse-split renewal
+
+The [forced F/G exterior guide](digit-carry/periodic-exteriors/forced-fg-period-eight/README.md) preserves the conditional eight-clock exterior argument, original periodic-stock results, and an exact detached-snapshot replay for its Python/import/generated-data pipeline. The [inverse-split renewal guide](digit-carry/periodic-stock/free-calendar/inverse-split-renewal/README.md) separates the corrected growth-alias and inverse-split searches from their superseded source/result versions. Fifteen original contents retain their exact chronology; capped cases and absent all-time witnesses stay explicit. Current commands are prepared but unexecuted, and no active Lean or registry scope changes.
