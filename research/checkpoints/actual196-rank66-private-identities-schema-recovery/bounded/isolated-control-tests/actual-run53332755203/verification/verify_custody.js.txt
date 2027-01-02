@@ -1,0 +1,26 @@
+module.exports.verify=function(log,H,U){
+ const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);},prefix="P196_PUBLIC_DATA_EVENT ";
+ const lines=log.split("\n").map(l=>{const i=l.indexOf(prefix);return i<0?null:l.slice(i);}).filter(l=>l&&l.slice(prefix.length).startsWith("{"));
+ const es=lines.map(l=>JSON.parse(l.slice(prefix.length))),m=es[0],z=es.at(-1),parts=es.slice(1,-1),files={};
+ ck("actual-identity",m.head==="e967629cdd50f252b6c41b6f1e2b5d8ef8534beb"&&m.run==="53332755203"&&m.attempt==="1");
+ ck("complete21-events19-chunks",es.length===21&&parts.length===19&&z.events_before_trailer===20&&m.files.length===3&&z.files===3);
+ ck("no-redactions",m.absent.length===0&&m.redactions===0&&m.all_present_files_validated_before_emission===true&&m.native_authorization===false);
+ const sp=H(lines.slice(0,-1).join("\n")+"\n");ck("stream-digest",sp.bytes===z.stream_bytes_before_trailer&&sp.sha256===z.stream_sha256_before_trailer);
+ for(const f of m.files){const cs=parts.filter(e=>e.path===f.path),raw=new Uint8Array(f.pin.bytes);let off=0;
+ ck("ordered:"+f.path,cs.length===f.chunks&&cs.every((c,i)=>c.index===i&&c.offset===i*12288));
+ for(const c of cs){const d=U.b64decode(c.base64);ck("chunk:"+f.path+":"+c.index,d.length===c.bytes&&U.sha256(d)===c.sha256);raw.set(d,off);off+=d.length;}
+ ck("length:"+f.path,off===f.pin.bytes);const t=U.utf8decode(raw),h=H(t);ck("whole:"+f.path,h.bytes===f.pin.bytes&&h.sha256===f.pin.sha256&&h.git_blob===f.pin.git_blob);files[f.path]=t;}
+ const r=JSON.parse(files["RESULT.json"]),t=JSON.parse(files["test.stdout.log"]),entry=t.literal_engine_entry_tests,tp=t.transport_plan_tests;
+ ck("exact-pass",r.status==="PASS_DATA_ONLY_ISOLATED_CONTROL_TESTS_NOT_NATIVE_AUTHORIZATION"&&r.python_test_returncode===0&&files["test.stderr.log"]==="");
+ ck("same-whole-tests",JSON.stringify(r.test_result)===JSON.stringify(t));
+ ck("actual408",t.passed===408&&t.failed===0&&t.checks.length===408&&t.checks.every(c=>c.status==="PASS"));
+ ck("exact-current-pins",r.runner_pin.git_blob==="67c54b649ec0a8a505c25611e24e4bb853d582f6"&&r.engine_pin.git_blob==="d29150c165db367a4a0f905b125ca6905e2d2357"&&r.selection_pin.git_blob==="d6583c983be2b9fa4e654d36acff74bf7ad43d85");
+ ck("all71-fixtures",r.fixture_blob_gets===71&&r.downloads.length===71&&r.downloads.reduce((n,d)=>n+d.identity.bytes,0)===1345827);
+ ck("actual15-entry-cases",entry.checks===15&&entry.failures===0&&entry.cases.length===15&&entry.native===0&&entry.providers===0);
+ ck("entry-positive-and-negative",entry.cases.some(c=>c.case==="actual-corrected-full-manifest"&&c.status==="PASS_LITERAL_ENTRY_BEFORE_ANY_ENGINE_EVIDENCE")&&entry.cases.some(c=>c.case==="original-incompatible-manifest"&&c.status==="REJECTED_LITERAL_ENTRY"));
+ ck("entry-no-native-effects",entry.cases.every(c=>c.calls.put===(c.case==="actual-corrected-full-manifest"?1:0)&&c.calls.runtime===0&&c.calls.restore_providers===0&&c.calls.run_target===0&&c.calls.save_state===0));
+ ck("retained34-plan-tests",tp.passed===34&&tp.failed===0&&tp.engine_entry_invocations===0&&tp.real_network_or_process_attempts.length===0);
+ ck("no-native-no-claims",r.native===0&&r.provider_execution===0&&r.runtime_execution===0&&r.source_claim_creation===0&&r.live_ref_mutation===0&&r.native_envelope_reset===false&&t.real_network_or_process_attempts.length===0);
+ ck("observed-data-time",r.data_elapsed_ns===21271208794&&r.data_elapsed_ns<150000000000);
+ return{result:{schema:"Root95ActualSchemaRecoveryDataCustodyReview_v1",passed:checks.length,failed:0,checks,log:H(log),files:m.files,actual_python_checks:408,literal_entry_checks:15,transport_checks:34,data_elapsed_ns:r.data_elapsed_ns,native:0,provider_execution:0,source_claim_creation:0},files};
+};

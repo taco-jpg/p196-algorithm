@@ -1,0 +1,329 @@
+name: P196 isolated exact533229 schema recovery controls
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/actual196-rank66-private-identities-schema-recovery/bounded/isolated-control-tests/activations/rank66-identities-schema-recovery-control-tests-once.json
+permissions:
+  contents: read
+concurrency:
+  group: p196-rank66-identities-schema-recovery-tests
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      P196_TEST_PACKET: research/checkpoints/actual196-rank66-private-identities-schema-recovery/bounded/isolated-control-tests
+    steps:
+      - name: Run pinned offline Python controls only
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,signal,sys,time,traceback,urllib.request
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-rank66-identities-schema-recovery-tests"
+          root.mkdir(exist_ok=False)
+          started=time.monotonic_ns()
+          result={"schema":"p196-original533229-schema-recovery-isolated-data-bootstrap-v1",
+                  "status":"DATA_BOOTSTRAP_STARTED","started_monotonic_ns":started,
+                  "head":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],
+                  "attempt":os.environ["GITHUB_RUN_ATTEMPT"],"downloads":[],
+                  "http_get_attempts":0,"http_read_bytes":0,
+                  "native":0,"provider_execution":0,"source_claim_creation":0}
+          API="https://api.github.com/repos/taco-jpg/p196-algorithm/"
+          HTTP_READ_CAP=891337
+          token=None
+          def save():
+              (root/"BOOTSTRAP.json").write_text(json.dumps(result,indent=2)+"\n")
+          def expired(_sig,_frame):
+              raise TimeoutError("isolated DATA bootstrap deadline")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*_args,**_kwargs):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          def unique_json(raw):
+              def pairs(rows):
+                  out={}
+                  for key,value in rows:
+                      assert key not in out,"duplicate bootstrap JSON key"
+                      out[key]=value
+                  return out
+              return json.loads(raw,object_pairs_hook=pairs)
+          def valid_pin(value,cap):
+              assert isinstance(value,dict) and set(value)=={"bytes","sha256","git_blob"}
+              assert type(value["bytes"]) is int and 0<value["bytes"]<=cap
+              assert isinstance(value["sha256"],str) and re.fullmatch("[0-9a-f]{64}",value["sha256"])
+              assert isinstance(value["git_blob"],str) and re.fullmatch("[0-9a-f]{40}",value["git_blob"])
+          def envelope(role,url,decoded_cap):
+              assert url.startswith(API) and token
+              remaining=(started+145000000000-time.monotonic_ns())/10**9
+              if remaining<=0:
+                  raise TimeoutError("isolated DATA bootstrap deadline")
+              result["pending_input"]=role
+              result["http_get_attempts"]+=1
+              assert result["http_get_attempts"]<=5
+              save()
+              request=urllib.request.Request(url,headers={
+                  "Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
+                  "X-GitHub-Api-Version":"2022-11-28","User-Agent":"p196-isolated-data-bootstrap"},method="GET")
+              cap=2*decoded_cap+4096
+              with opener.open(request,timeout=min(15,remaining)) as response:
+                  assert response.status==200
+                  body=response.read(cap+1)
+              result["http_read_bytes"]+=len(body)
+              assert len(body)<=cap and result["http_read_bytes"]<=HTTP_READ_CAP
+              value=unique_json(body)
+              assert isinstance(value,dict) and value.get("encoding")=="base64"
+              assert type(value.get("size")) is int and 0<value["size"]<=decoded_cap
+              assert isinstance(value.get("sha"),str) and re.fullmatch("[0-9a-f]{40}",value["sha"])
+              assert isinstance(value.get("content"),str)
+              raw=base64.b64decode("".join(value["content"].split()),validate=True)
+              identity=pin(raw)
+              assert identity["bytes"]==value["size"] and identity["git_blob"]==value["sha"]
+              return value,raw,identity
+          def fetch_blob(role,expected):
+              valid_pin(expected,2097152)
+              value,raw,identity=envelope(role,API+"git/blobs/"+expected["git_blob"],expected["bytes"])
+              assert value["sha"]==expected["git_blob"] and identity==expected
+              result["downloads"].append({"role":role,"kind":"git_blob","pin":identity})
+              save()
+              return raw
+          def fetch_contents(role,ref,path,cap,expected=None):
+              assert re.fullmatch("[0-9a-f]{40}",ref)
+              assert isinstance(path,str) and re.fullmatch("[A-Za-z0-9_./-]+",path)
+              assert not path.startswith("/") and all(part not in ("",".","..") for part in path.split("/"))
+              if expected is not None:
+                  valid_pin(expected,cap)
+              value,raw,identity=envelope(role,API+"contents/"+path+"?ref="+ref,cap)
+              assert value.get("type")=="file" and value.get("path")==path
+              if expected is not None:
+                  assert identity==expected
+              result["downloads"].append({"role":role,"kind":"contents","path":path,"commit":ref,"pin":identity})
+              save()
+              return raw
+          save()
+          try:
+              assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+              assert os.environ["GITHUB_REF_NAME"]=="main" and os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              assert os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_ACTOR"]=="sodium-qed"
+              signal.signal(signal.SIGALRM,expired)
+              signal.setitimer(signal.ITIMER_REAL,145)
+              token=os.environ.get("GITHUB_TOKEN","")
+              assert isinstance(token,str) and bool(token)
+              fixed_ref="7e8cf99077f44d62c44a81a31dca8ea57b8d1cf2"
+              packet=os.environ["P196_TEST_PACKET"]
+              assert packet=="research/checkpoints/actual196-rank66-private-identities-schema-recovery/bounded/isolated-control-tests"
+              program_pin=json.loads(r'''{"bytes":18497,"sha256":"ff71e2ad505077a03682b9cd144790e123c3dc1e3d01eca2115910dc739e082e","git_blob":"d735367c16d12e1c492f9c6505813978b200be25"}''')
+              selection_pin=json.loads(r'''{"bytes":23713,"sha256":"73227bfa77a5e064559ecbfe7e09991f3d33bdc273facade575f8c0121e75dfe","git_blob":"d6583c983be2b9fa4e654d36acff74bf7ad43d85"}''')
+              program=fetch_blob("program",program_pin)
+              selection=fetch_blob("selection",selection_pin)
+              head=os.environ["GITHUB_SHA"]
+              activation=fetch_contents("activation",head,
+                  packet+"/activations/rank66-identities-schema-recovery-control-tests-once.json",65536)
+              active=unique_json(activation)
+              assert isinstance(active,dict) and active["schema"]=="p196-original533229-schema-recovery-isolated-tests-activation-v1"
+              assert active["enabled"] is True and active["native_authorization"] is False
+              assert active["activation_key"]=="rank66-identities-schema-recovery-control-tests-once"
+              assert active["profile_commit"]=="99c3a1cb2baa5f1bc8b4eb6867a92ea6bfe46e82"
+              assert active["program_pin"]==program_pin and active["selection_pin"]==selection_pin
+              review=fetch_contents("review",head,packet+"/CURRENT_TEST_REVIEW.json",262144,active["review_pin"])
+              workflow=fetch_contents("workflow",head,".github/workflows/p196-rank66-identities-schema-recovery-tests.yml",65536,active["workflow_pin"])
+              assert result["http_get_attempts"]==5 and len(result["downloads"])==5
+              for name,raw in [("RUN_TESTS.py",program),("SELECTION.json",selection),
+                               ("ACTIVATION.json",activation),("CURRENT_TEST_REVIEW.json",review),("WORKFLOW.yml",workflow)]:
+                  (root/name).write_bytes(raw)
+                  (root/name).chmod(0o444)
+              result["status"]="DATA_BOOTSTRAP_READY"
+              result["fixed_source_commit"]=fixed_ref
+              result["bootstrap_elapsed_ns"]=time.monotonic_ns()-started
+              save()
+              signal.setitimer(signal.ITIMER_REAL,0)
+              os.execv(sys.executable,[sys.executable,"-u",str(root/"RUN_TESTS.py"),str(root)])
+          except BaseException as error:
+              signal.setitimer(signal.ITIMER_REAL,0)
+              result["status"]="FAILED_DATA_BOOTSTRAP_NO_NATIVE"
+              result["error_type"]=type(error).__name__
+              result["error"]=str(error)
+              result["traceback"]=traceback.format_exc()
+              result["data_elapsed_ns"]=time.monotonic_ns()-started
+              save()
+              (root/"RESULT.json").write_bytes((root/"BOOTSTRAP.json").read_bytes())
+              raise
+          PY
+      - name: Emit bounded public DATA result and synthetic logs
+        if: always()
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,signal,sys,time
+          
+          PREFIX="P196_PUBLIC_DATA_EVENT "
+          DIRECTORY="p196-rank66-identities-schema-recovery-tests"
+          CAPS={"RESULT.json":4194304,"test.stdout.log":2097152,"test.stderr.log":2097152}
+          TOTAL_RAW_CAP=8388608
+          TOTAL_OUTPUT_CAP=12582912
+          CHUNK_BYTES=12288
+          MAX_EVENTS=705
+          
+          def require(ok,message):
+              if not ok:
+                  raise ValueError(message)
+          
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          
+          def unique_json(raw):
+              def pairs(rows):
+                  out={}
+                  for key,value in rows:
+                      require(key not in out,"duplicate public JSON key")
+                      out[key]=value
+                  return out
+              return json.loads(raw,object_pairs_hook=pairs)
+          
+          def inspect_text(text,secrets):
+              for secret in secrets:
+                  require(secret not in text,"credential value rejected")
+              require(not re.search(r"(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})",text),
+                      "credential pattern rejected")
+              require(not re.search(r"(?i)(?:authorization\s*[:=]\s*[\"']?(?:bearer|token)\s+[A-Za-z0-9._-]{8,}|[?&](?:access_token|sig|signature|x-amz-signature|x-goog-signature)=[^&\s\"'<>]{8,})",text),
+                      "credential header or query rejected")
+          
+          def inspect_value(value,secrets):
+              todo=[value]
+              visited=0
+              while todo:
+                  value=todo.pop()
+                  visited+=1
+                  require(visited<=500000,"public JSON node bound")
+                  if isinstance(value,str):
+                      inspect_text(value,secrets)
+                  elif isinstance(value,dict):
+                      for key,child in value.items():
+                          inspect_text(key,secrets)
+                          todo.append(child)
+                  elif isinstance(value,list):
+                      todo.extend(value)
+          
+          def expired(_signal,_frame):
+              raise TimeoutError("public DATA output deadline")
+          
+          def main():
+              root=pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()/DIRECTORY
+              require(root.is_dir() and not root.is_symlink() and root.resolve()==root,"public DATA root")
+              boot_path=root/"BOOTSTRAP.json"
+              require(boot_path.is_file() and not boot_path.is_symlink() and boot_path.stat().st_size<=262144,
+                      "bounded original DATA bootstrap record")
+              boot=unique_json(boot_path.read_bytes())
+              started=boot["started_monotonic_ns"]
+              require(type(started) is int and 0<started<=time.monotonic_ns(),"public DATA original clock")
+              remaining=(started+150000000000-time.monotonic_ns())/10**9
+              require(remaining>0,"original DATA wall bound exhausted")
+              signal.signal(signal.SIGALRM,expired)
+              signal.setitimer(signal.ITIMER_REAL,min(15,remaining))
+              require(bool(os.environ.get("GITHUB_TOKEN")),"public credential filter unavailable")
+              secrets=[value for key,value in os.environ.items()
+                       if (key.endswith("TOKEN") or key.endswith("SECRET") or key.endswith("PASSWORD"))
+                       and isinstance(value,str) and len(value)>=8]
+              retained=[]
+              absent=[]
+              total=0
+              result=None
+              for name,cap in CAPS.items():
+                  path=root/name
+                  if not path.exists():
+                      absent.append(name)
+                      continue
+                  require(path.is_file() and not path.is_symlink() and path.parent.resolve()==root,
+                          "public DATA regular file only")
+                  require(path.stat().st_size<=cap,"public DATA member byte bound")
+                  with path.open("rb") as stream:
+                      raw=stream.read(cap+1)
+                  require(len(raw)<=cap,"public DATA bounded whole read")
+                  total+=len(raw)
+                  require(total<=TOTAL_RAW_CAP,"public DATA aggregate bound")
+                  text=raw.decode("utf-8","strict")
+                  inspect_text(text,secrets)
+                  try:
+                      value=unique_json(raw)
+                  except (ValueError,TypeError):
+                      value=None
+                  if value is not None:
+                      inspect_value(value,secrets)
+                  if name=="RESULT.json":
+                      require(isinstance(value,dict),"complete public DATA result JSON")
+                      require(value.get("native")==0 and value.get("provider_execution")==0 and
+                              value.get("source_claim_creation")==0,"public result no-native scope")
+                      require(str(value.get("head"))==os.environ["GITHUB_SHA"] and
+                              str(value.get("run"))==os.environ["GITHUB_RUN_ID"] and
+                              str(value.get("attempt"))==os.environ["GITHUB_RUN_ATTEMPT"],
+                              "public result actual job identity")
+                      result=value
+                  retained.append((name,raw,pin(raw)))
+              require(result is not None,"public result missing")
+              for name,raw,identity in retained:
+                  field={"test.stdout.log":"stdout_pin","test.stderr.log":"stderr_pin"}.get(name)
+                  if field in result:
+                      require(result[field]==identity,"original output pin differs")
+              events=[{"schema":"p196-isolated-data-public-manifest-v1","native_authorization":False,
+                       "head":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],
+                       "attempt":os.environ["GITHUB_RUN_ATTEMPT"],"redactions":0,
+                       "all_present_files_validated_before_emission":True,
+                       "files":[{"path":name,"pin":identity,
+                                 "chunks":(len(raw)+CHUNK_BYTES-1)//CHUNK_BYTES}
+                                for name,raw,identity in retained],"absent":absent,
+                       "total_raw_bytes":total}]
+              for name,raw,identity in retained:
+                  for index,offset in enumerate(range(0,len(raw),CHUNK_BYTES)):
+                      chunk=raw[offset:offset+CHUNK_BYTES]
+                      events.append({"schema":"p196-isolated-data-public-chunk-v1","path":name,
+                                     "index":index,"offset":offset,"bytes":len(chunk),
+                                     "sha256":hashlib.sha256(chunk).hexdigest(),
+                                     "base64":base64.b64encode(chunk).decode("ascii")})
+              require(len(events)+1<=MAX_EVENTS,"public DATA event bound")
+              lines=[PREFIX+json.dumps(event,sort_keys=True,separators=(",",":"))+"\n" for event in events]
+              stream=b"".join(line.encode("utf-8") for line in lines)
+              trailer={"schema":"p196-isolated-data-public-complete-v1",
+                       "events_before_trailer":len(events),"stream_bytes_before_trailer":len(stream),
+                       "stream_sha256_before_trailer":hashlib.sha256(stream).hexdigest(),
+                       "files":len(retained),"total_raw_bytes":total,
+                       "native":0,"provider_execution":0,"source_claim_creation":0}
+              lines.append(PREFIX+json.dumps(trailer,sort_keys=True,separators=(",",":"))+"\n")
+              require(sum(len(line.encode("utf-8")) for line in lines)<=TOTAL_OUTPUT_CAP,
+                      "public DATA encoded output bound")
+              for line in lines:
+                  sys.stdout.write(line)
+              sys.stdout.flush()
+              signal.setitimer(signal.ITIMER_REAL,0)
+          
+          try:
+              main()
+          except BaseException as error:
+              signal.setitimer(signal.ITIMER_REAL,0)
+              print(PREFIX+json.dumps({"schema":"p196-isolated-data-public-output-rejected-v1",
+                                      "error_type":type(error).__name__,"native":0,
+                                      "provider_execution":0,"source_claim_creation":0}))
+              raise SystemExit(1)
+          PY
+      - name: Preserve original DATA logs and exact fixtures
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-rank66-identities-schema-recovery-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-rank66-identities-schema-recovery-tests
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
