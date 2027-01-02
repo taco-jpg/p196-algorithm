@@ -1,0 +1,24 @@
+function verifyFull(F,H,A,V){
+const J=p=>JSON.parse(F[p]),b=J("DEPENDENCY_BINDINGS.json"),api=J("FULL_API.json"),g=J("RETURN_DEPENDENCY_CLOSURE.json"),base=J("BASE_DEPENDENCY_CLOSURE.json"),old=J("references/OriginalReturnGraph.json"),oldBase=J("references/OriginalBaseGraph.json");
+const sources=api.targets.map(t=>F["P196/Actual196NongrowthAdjacency/"+t.module.split(".").at(-1)+".lean"]),audits=api.targets.map(t=>F["Audits/"+t.module.split(".").at(-1)+".lean"]);
+const w=V(sources,audits,A,H,J("DIAGNOSTIC.json")),checks=[...w.checks],ck=(name,passed)=>checks.push({name,passed:!!passed}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const imports=s=>[...A.mask(s).matchAll(/^import[ \t]+([^\n]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+for(let i=0;i<2;i++){const t=api.targets[i];ck("targetsource"+i,eq(H(sources[i]),t.source));ck("targetaudit"+i,eq(H(audits[i]),t.audit));ck("targetdeclarations"+i,eq(A.declarations(sources[i]).map(d=>({...d,declared_callers:A.binders(d.raw_type)})),t.declarations));}
+ck("19suppliers",b.suppliers.length===19);ck("8contracts",b.complete_used_contracts.length===8);ck("10definitions",b.inherited_definitions.length===10);
+for(const s of b.suppliers){ck("whole:"+s.module,eq(H(s.whole_source),s.source));ck("imports:"+s.module,eq(imports(s.whole_source),s.imports));}
+for(const c of [...b.complete_used_contracts,...b.inherited_definitions]){const s=b.suppliers.find(x=>x.module===c.module),d=s&&A.declarations(s.whole_source).find(x=>x.owner===c.full_name);ck("contract:"+c.full_name,!!d&&d.raw_type===c.raw_type&&d.whole_declaration===c.whole_declaration);ck("contractpin:"+c.full_name,!!s&&eq(s.source,c.source));}
+ck("APIcontracts",eq(api.complete_used_contracts,b.complete_used_contracts));ck("APIdefinitions",eq(api.inherited_definitions,b.inherited_definitions));
+for(const k of ["accepted_original_provider_records","pending_sources","qualified_original_boundaries"])ck("frozengraph:"+k,eq(g[k],old[k]));
+ck("old6b9literal",eq(g.linked_new_pending_sources[0],old.linked_new_pending_sources[0]));
+ck("newlinkedpins",g.linked_new_pending_sources.length===3&&g.linked_new_pending_sources[1].source.git_blob==="3aa619023466204751af650268656b2707881a43"&&g.linked_new_pending_sources[2].source.git_blob==="4137f586e7ff3b7f3df0affb035fb8bbfd3dcf34");
+ck("oldedgesliteral",eq(g.project_edges.slice(0,old.project_edges.length),old.project_edges)&&eq(g.runtime_edges.slice(0,old.runtime_edges.length),old.runtime_edges));
+ck("graph270nodes",g.reachable_modules.length===270&&new Set(g.reachable_modules).size===270&&g.project_edges.length===431&&g.runtime_edges.length===12);
+ck("edgeendpoints",g.project_edges.every(e=>g.reachable_modules.includes(e.from)&&g.reachable_modules.includes(e.to)));
+ck("baseliteral3",eq(base.accepted_original_provider_records,oldBase.accepted_original_provider_records)&&base.counts.accepted===3&&base.counts.pending===0&&base.counts.qualified===0&&base.reachable_modules.includes(api.targets[0].module));
+ck("newnotnative",g.complete_native_admission===false&&base.complete_native_admission===false&&g.native==="NOT_RUN"&&base.native==="NOT_RUN"&&api.native==="NOT_RUN");
+const accepted=J("references/InteriorAcceptedComponent.json");ck("exactInterior",accepted.source.git_blob===g.current_native_delta.source&&accepted.native.run===53235475044&&accepted.status==="ACCEPTED_COMPILE_DEFAULT_REPLAY_FULL_LITERAL_AUDIT"&&eq(H(F["references/InteriorAcceptedComponent.json"]),g.current_native_delta.record));
+ck("oneeffectivepromotion",eq(g.effective_counts_after_exact_interior_delta,{accepted:255,pending:12,qualified:2,target:1,nodes:270}));
+const delta=J("AUDIT_ALIAS_DELTA.json");ck("workingaliaspreserved",eq(H(F["references/WorkingAudit.lean.txt"]),delta.before)&&eq(H(audits[1]),delta.after)&&eq(H(sources[1]),delta.source_unchanged));
+ck("querynamedalias",audits[1].includes("#print axioms SourceNineSeventeenFiveSixthRestrictionAudit.literal_private_sixth_join")&&!audits[1].includes("#print axioms auditSeventeenFiveOwn["));
+return{schema:"p196-root95-seventeen-five-full-author-v1",passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length,checks,native:"NOT_RUN",qualification:"Complete source/API/graph checks. Existing Interior native acceptance is reused separately; new source targets and other qualified boundaries are not promoted."};
+}
