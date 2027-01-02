@@ -86,6 +86,7 @@ theorem actual_one_window (b : Nat) (P : List Nat) (hsym : P.reverse = P)
 theorem even_new_midpoint (b : Nat) (P : List Nat) (he : P.length % 2 = 0)
     (hg : overflow b P = 1) (hh : 0 < halfLength P) :
     nextCoeffField b P (halfLength P) = 2 * outputDigit b P (halfLength P) := by
+  have _ := hh
   have hn := half_even P he
   have hbound : (norm b P 0).2 ≤ 1 := by change overflow b P ≤ 1; omega
   have hlen := normalizedDigits_length b P hbound
