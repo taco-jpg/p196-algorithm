@@ -1,0 +1,39 @@
+async function(label,files,message,parent){
+const P="root95:r173:",D=eval(load(P+"Decode"));
+const hm={exports:{}};new Function("module",load(P+"HashHelper"))(hm);const H=hm.exports.H;
+const repo="taco-jpg/p196-algorithm", key=P+"PublishState:"+label;
+let s=load(key)||{parent,files:files.map(f=>({path:f.path,pin:H(f.content)})),blobs:{}};
+if(s.parent!==parent)throw new Error("Publication parent changed");
+store(key,s);
+if(!s.baseTree){
+ const raw=await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/commits/"+parent});
+ store(key+":ParentRaw",raw);const d=D(raw);const c=typeof d.content==="string"?JSON.parse(d.content):d;
+ if(c.sha!==parent)throw new Error("Parent identity differs");s.baseTree=c.tree.sha;store(key,s);
+}
+for(const f of files){
+ const expected=H(f.content);
+ if(!s.blobs[f.path]){
+  const raw=await tools.mcp__codex_apps__github_create_blob({repository_full_name:repo,encoding:"utf-8",content:f.content});
+  store(key+":BlobRaw:"+f.path,raw);const d=D(raw);
+  if(d.sha!==expected.git_blob)throw new Error("Created blob differs: "+f.path);
+  s.blobs[f.path]=d.sha;store(key,s);
+ }
+}
+if(!s.tree){
+ const raw=await tools.mcp__codex_apps__github_create_tree({repository_full_name:repo,base_tree_sha:s.baseTree,tree_elements:files.map(f=>({path:f.path,mode:"100644",type:"blob",sha:s.blobs[f.path]}))});
+ store(key+":TreeRaw",raw);s.tree=D(raw).sha;store(key,s);
+}
+if(!s.commit){
+ const raw=await tools.mcp__codex_apps__github_create_commit({repository_full_name:repo,parent_sha:parent,tree_sha:s.tree,message});
+ store(key+":CommitRaw",raw);s.commit=D(raw).sha;store(key,s);
+}
+s.readback=s.readback||{};
+for(let o=0;o<files.length;o+=6){
+ const batch=files.slice(o,o+6).filter(f=>!s.readback[f.path]);
+ const raw=await Promise.allSettled(batch.map(f=>tools.mcp__codex_apps__github_fetch_file({repository_full_name:repo,ref:s.commit,path:f.path})));
+ store(key+":ReadRaw:"+o,raw);
+ raw.forEach((r,i)=>{if(r.status!=="fulfilled")throw new Error("Readback failed: "+batch[i].path);const d=D(r.value),f=batch[i];if(d.content!==f.content)throw new Error("Whole readback differs: "+f.path);s.readback[f.path]=H(d.content);store(P+"Returned:"+label+":"+f.path,d.content);});
+ store(key,s);
+}
+return s;
+}
