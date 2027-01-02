@@ -23,6 +23,7 @@ for H in range(10,100):
         A,B=step(a),step(b)
         assert len(str(B))==len(str(A))+1
         assert A<B and step(A)<step(B)
+        assert step(step(A))!=step(step(B))
         controls+=1
 # Independent literal contact controls; not the unbounded proof.
 cs=contacts(180)
@@ -32,10 +33,10 @@ for i,(s,t,n) in enumerate(cs):
         S,T,N=cs[i-1]
         assert t>=T and len(str(n))>len(str(N))
         assert t-T<=5
-for k in range(3):
+for k in range(4):
     vals=[]
     for s,t,n in cs:
         for _ in range(k):n=step(n)
         vals.append(n)
     assert len(vals)==len(set(vals))
-print('paired center controls',controls,'literal contacts',len(cs),'collision-free offsets',3)
+print('paired center controls',controls,'literal contacts',len(cs),'collision-free offsets',4)
