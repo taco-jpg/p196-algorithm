@@ -1,0 +1,153 @@
+"""Independent complete archive, native-stream and Git-root verification."""
+import hashlib,json,re,stat,zipfile
+from pathlib import Path
+P=Path(__file__).resolve().parent;ROOT=P.parent.parent;checks=0
+def need(ok,label):
+    global checks
+    if not ok:raise ValueError(label)
+    checks+=1
+def pin(raw):
+    return {'bytes':len(raw),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),'sha256':hashlib.sha256(raw).hexdigest()}
+def file_pin(path):
+    size=path.stat().st_size;sha=hashlib.sha256();git=hashlib.sha1(b'blob '+str(size).encode()+b'\0')
+    with path.open('rb') as stream:
+        while part:=stream.read(1024*1024):sha.update(part);git.update(part)
+    return {'bytes':size,'git_blob':git.hexdigest(),'sha256':sha.hexdigest()}
+def parsed(raw):
+    def unique(pairs):
+        out={}
+        for key,value in pairs:need(key not in out,'Duplicate JSON field');out[key]=value
+        return out
+    def finite(value):raise ValueError('Nonfinite JSON value')
+    return json.loads(raw.decode('utf-8'),object_pairs_hook=unique,parse_constant=finite)
+def safe(path):
+    need(type(path) is str and path and not path.startswith('/') and '\\' not in path,'Safe relative UTF8 path')
+    need(all(part not in ('','.','..','.git') for part in path.split('/')),'Safe path components')
+    need(all(ord(c)>=32 and ord(c)!=127 for c in path),'No control path characters')
+
+binding=parsed((P/'ROOT.json').read_bytes())
+need(file_pin(P/'ROOT.json')['git_blob']=='348e16e7000066544306b6eb59ece5d46dee1ebe','Exact Root binding')
+need(file_pin(P/'collect.py')==binding['collector'],'Exact collector')
+need(file_pin(P/'workflow.yml')['git_blob']=='a93bac940af337b1bb50780545b7a495a912724e','Exact workflow')
+intent=parsed((P/'ARTIFACT_INTENT.json').read_bytes())
+run=parsed((P/'run.json').read_bytes());jobs=parsed((P/'jobs.json').read_bytes())
+need(run['id']==53255267689 and run['name']=='Materialize complete canonical inventory','Exact new run')
+need(run['head_sha']=='240d3e154e085aadeb15a38d18e2baa902e9fc71' and run['head_branch']=='organization/synthetic-migration-fixtures-01','Exact head and branch')
+need(run['run_number']==2 and run['run_attempt']==1 and run['status']=='completed' and run['conclusion']=='success','Successful corrected second run')
+need(jobs['total_count']==len(jobs['jobs'])==1,'Complete job page');job=jobs['jobs'][0]
+need(job['id']==164921580711 and job['name']=='inventory' and job['conclusion']=='success' and job['status']=='completed','Exact successful job')
+need(job['head_sha']==run['head_sha'] and job['run_attempt']==1 and job['run_id']==run['id'],'Job identity')
+artifact=intent['artifact']
+need(artifact['name']=='p196-canonical-inventory-53255267689-1' and artifact['expired'] is False,'Exact new artifact')
+need(artifact['workflow_run']['id']==run['id'] and artifact['workflow_run']['head_sha']==run['head_sha'],'Artifact producer')
+archive=file_pin(P/'artifact.zip')
+need(archive['bytes']==artifact['size_in_bytes'] and 'sha256:'+archive['sha256']==artifact['digest'],'Whole archive identity')
+expected={'payload/current_inventory.json','payload/tracked_tree_records.bin','payload/sized_tree_records.bin','payload/receipt.json','run.stdout','run.stderr'}
+out=P/'extracted';need(not out.exists(),'Fresh extraction');out.mkdir();members=[]
+with zipfile.ZipFile(P/'artifact.zip') as bundle:
+    infos=bundle.infolist()
+    need(len(infos)==len({x.filename for x in infos}),'No duplicate ZIP members')
+    need({x.filename for x in infos if not x.is_dir()}==expected,'Exact six outputs')
+    need(sum(x.file_size for x in infos)<=268435456,'Bounded expansion')
+    for item in infos:
+        name=item.filename[:-1] if item.is_dir() else item.filename;safe(name)
+        need(not(item.flag_bits&1),'No encryption')
+        need(stat.S_IFMT((item.external_attr>>16)&65535) in (0,stat.S_IFREG,stat.S_IFDIR),'No links or special members')
+        dest=out/name
+        if item.is_dir():dest.mkdir(parents=True,exist_ok=True);continue
+        need(item.file_size<=100663296,'Existing body bound');dest.parent.mkdir(parents=True,exist_ok=True)
+        with bundle.open(item) as source,dest.open('xb') as target:
+            count=0
+            while chunk:=source.read(1024*1024):
+                count+=len(chunk);need(count<=item.file_size,'Bounded decompression');target.write(chunk)
+        need(count==item.file_size,'Whole decompressed body')
+        members.append({'path':item.filename,'identity':file_pin(dest),'zip_crc32':item.CRC})
+receipt=parsed((out/'payload/receipt.json').read_bytes())
+need(receipt['schema']=='p196.canonical-inventory.complete-receipt.v1' and receipt['status']=='PASS_COMPLETE_NATIVE_INVENTORY','Complete native receipt')
+need(receipt['Root_binding']==file_pin(P/'ROOT.json') and receipt['collector']==binding['collector'],'Native caller pins')
+need(receipt['run_id']==run['id'] and receipt['run_number']==2 and receipt['attempt']==1 and receipt['job']=='inventory','Native run identity')
+need(receipt['source_before']==receipt['source_after'] and receipt['ci_before']==receipt['ci_after'],'Both native checkouts unchanged')
+need({k:receipt['source_before'][k] for k in ('commit','tree')}=={k:binding['source'][k] for k in ('commit','tree')},'Exact source101')
+need(receipt['ci_before']['commit']==run['head_sha'] and receipt['ci_before']['tree']=='8dfc7cfe3b1c59c196ed031b1c3b887df697abd3','Exact CI tree')
+need(receipt['source_mutations'] is False and receipt['manifest_adoption'] is False and receipt['native_Lean_acceptance'] is None,'No acceptance expansion')
+need((out/'run.stderr').read_bytes()==b'','No collector stderr')
+need(parsed((out/'run.stdout').read_bytes())==receipt,'Whole stdout receipt')
+for filename,identity in receipt['outputs'].items():need(file_pin(out/'payload'/filename)==identity,'Native output '+filename)
+def parse_stream(raw,sized):
+    need(raw.endswith(b'\0'),'Complete NUL terminal');result={}
+    for record in raw[:-1].split(b'\0'):
+        header,name=record.split(b'\t',1);parts=header.split();path=name.decode('utf-8');safe(path)
+        need(len(parts)==(4 if sized else 3),'Exact native record width')
+        mode,kind,blob=parts[:3]
+        need(mode in (b'100644',b'100755') and kind==b'blob' and re.fullmatch(b'[0-9a-f]{40}',blob),'Native ordinary tuple')
+        need(path not in result,'Unique native path')
+        value={'mode':mode.decode(),'type':'blob','git_blob':blob.decode()}
+        if sized:
+            need(re.fullmatch(b'0|[1-9][0-9]*',parts[3]) is not None,'Exact native byte count');value['bytes']=int(parts[3])
+        result[path]=value
+    return result
+plain=(out/'payload/tracked_tree_records.bin').read_bytes()
+need(pin(plain)==binding['previous_native_observation'],'Literal previously measured1987 stream')
+a=parse_stream(plain,False);del plain
+sized=(out/'payload/sized_tree_records.bin').read_bytes();b=parse_stream(sized,True);del sized
+need(len(a)==len(b)==binding['source']['files']==receipt['files']==146904,'Exactly146904 complete leaves')
+for path,row in b.items():need(a.get(path)=={k:row[k] for k in ('mode','type','git_blob')},'All sized tuples agree')
+del a
+inventory_raw=(out/'payload/current_inventory.json').read_bytes();inventory=parsed(inventory_raw)
+need(inventory==b,'Complete canonical inventory equals native sized stream')
+need((json.dumps(inventory,ensure_ascii=False,separators=(',',':'),sort_keys=True)+'\n').encode()==inventory_raw,'Exact canonical inventory serialization')
+inventory_pin=pin(inventory_raw);del inventory_raw,b
+trie={}
+for path,row in inventory.items():
+    cursor=trie;components=path.split('/')
+    for component in components[:-1]:
+        if component not in cursor:cursor[component]={}
+        need(type(cursor[component]) is dict,'No file-directory collision');cursor=cursor[component]
+    need(components[-1] not in cursor,'Unique complete tree leaf')
+    cursor[components[-1]]=(row['mode'],row['git_blob'])
+directory_count=0
+def tree_hash(node):
+    global directory_count
+    directory_count+=1;records=[]
+    for name,value in node.items():
+        if type(value) is dict:mode='40000';digest=tree_hash(value);sort_key=name.encode()+b'/'
+        else:mode,digest=value;sort_key=name.encode()+b'\0'
+        records.append((sort_key,mode.encode()+b' '+name.encode()+b'\0'+bytes.fromhex(digest)))
+    raw=b''.join(body for _,body in sorted(records,key=lambda item:item[0]))
+    return hashlib.sha1(b'tree '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+tree=tree_hash(trie)
+need(tree==binding['source']['tree']==receipt['reconstructed_tree'],'Independent complete native root')
+need(directory_count==receipt['directories'],'Complete reconstructed directory count')
+need(receipt['outputs']['current_inventory.json']==inventory_pin,'Exact full inventory output')
+actual_path=ROOT/'verified-blobs/f76ac94e2e286a0ff079fae8629339c60b1eb78e.txt'
+need(file_pin(actual_path)['git_blob']=='f76ac94e2e286a0ff079fae8629339c60b1eb78e','Exact actual CI record')
+actual=parsed(actual_path.read_bytes());cp=actual['whole_commit_provider']
+need(type(cp) is str,'Complete actual commit provider')
+commit=parsed(cp.encode())
+need(commit['sha']==run['head_sha'] and commit['tree']['sha']==receipt['ci_before']['tree'],'Actual commit and CI receipt')
+need([row['sha'] for row in commit['parents']]==binding['expected_ci_parents'],'Exact ordered CI parents')
+providers={}
+for path,envelope in actual['after_providers'].items():
+    need(pin(envelope['complete_provider_utf8'].encode())==envelope['identity'],'Whole actual directory provider')
+    provider=parsed(envelope['complete_provider_utf8'].encode());need(provider['truncated'] is False,'Complete actual native directory')
+    rows=provider['tree'];need(len(rows)==len({r['path'] for r in rows}),'Unique native child entries')
+    body=b''
+    for row in sorted(rows,key=lambda r:r['path'].encode()+(b'/' if r['type']=='tree' else b'\0')):
+        body+=row['mode'].lstrip('0').encode()+b' '+row['path'].encode()+b'\0'+bytes.fromhex(row['sha'])
+    need(hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()==provider['sha'],'Native actual directory SHA')
+    providers[path]=provider
+need(providers['']['sha']==receipt['ci_before']['tree'],'Actual root provider')
+for path,provider in providers.items():
+    if not path:continue
+    parent,_,name=path.rpartition('/')
+    need(any(r['path']==name and r['type']=='tree' and r['sha']==provider['sha'] for r in providers[parent]['tree']),'Native directory linkage')
+leaves={'.github/public-p196-canonical-inventory/collect.py':file_pin(P/'collect.py'),'.github/public-p196-canonical-inventory/ROOT.json':file_pin(P/'ROOT.json'),'.github/workflows/p196-canonical-inventory.yml':file_pin(P/'workflow.yml')}
+for path,identity in leaves.items():
+    parent,_,name=path.rpartition('/');matches=[r for r in providers[parent]['tree'] if r['path']==name]
+    need(len(matches)==1 and matches[0]['type']=='blob' and matches[0]['mode']=='100644' and matches[0]['sha']==identity['git_blob'] and matches[0]['size']==identity['bytes'],'Exact actual collector leaf')
+workflow=(P/'workflow.yml').read_text()
+need(binding['collector']['sha256'] in workflow and file_pin(P/'ROOT.json')['sha256'] in workflow,'Whole embedded checksum closure')
+need(workflow.count('persist-credentials: false')==2 and 'contents: read' in workflow,'Read-only checkout boundary')
+summary={'schema':'p196.canonical-inventory.independent-complete-review.v1','status':'PASS_COMPLETE_ACTUAL_INVENTORY','conditions':checks,'collector':binding['collector'],'Root_binding':file_pin(P/'ROOT.json'),'workflow':file_pin(P/'workflow.yml'),'actual_CI':file_pin(actual_path),'run_id':run['id'],'job_id':job['id'],'artifact_id':artifact['id'],'archive':archive,'members':members,'source':binding['source'],'files':len(inventory),'directories':directory_count,'reconstructed_tree':tree,'outputs':receipt['outputs'],'native_receipt':file_pin(out/'payload/receipt.json'),'complete_inventory_local_path':str(out/'payload/current_inventory.json'),'original_GitHub_archive_requests':1,'signed_materialization_requests':1,'original_LOG_requests':0,'automatic_retries':0,'prior_archives_reopened':0,'source_mutations':False,'remote_ref_writes':0,'manifest_adoption':False,'format_acceptance':False,'full39_acceptance':False,'native_Lean_acceptance':False}
+(P/'CUSTODY_REVIEW.json').write_text(json.dumps(summary,indent=2)+'\n')
+print(json.dumps({'result':file_pin(P/'CUSTODY_REVIEW.json'),'conditions':checks,'files':len(inventory),'directories':directory_count,'tree':tree,'inventory':inventory_pin,'path':summary['complete_inventory_local_path']}))

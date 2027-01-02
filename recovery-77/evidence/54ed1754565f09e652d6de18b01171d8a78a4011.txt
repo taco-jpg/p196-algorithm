@@ -1,0 +1,22 @@
+return function(H,versionsRaw,stageIndexRaw,recordsRaw){
+"use strict";
+const J=JSON.stringify,E=x=>J(x,null,2)+"\n",V=JSON.parse(versionsRaw),I=JSON.parse(stageIndexRaw),R=JSON.parse(recordsRaw),checks=[];
+function need(v,n){checks.push({name:n,pass:!!v});if(!v)throw Error("LATER350_REGISTRY_PROJECTION:"+n);}
+const same=(a,b)=>J(a)===J(b),inside=(p,r)=>p===r||p.startsWith(r+"/"),lexical=p=>p.split("/").some(x=>/(^|[-_.])registr(?:y|ies)(?:[-_.]|$)/i.test(x));
+const domains={canonical_Lean_registry:["lean/registry.json","lean/registry.d"],external_root_registry:["registry.json","registry.d","registry","registries"]};
+need(V.before==="534005cb99baf7d837df84f73d9c6eb4458262dd"&&V.after==="4f7344d0b8a11825287814853dc0651163a47c64"&&V.parent_edge_count===350&&I.stages.length===350&&R.length===350,"exact-complete-350-domain");
+const events=[],totals={A:0,M:0,D:0},pathSet=new Set(),allChanges=[];
+for(let n=0;n<350;n++){
+ const s=I.stages[n],r=R[n];need(s.label===String(n+1).padStart(3,"0")&&r.label===s.label&&same(r.delta,s.delta.identity)&&same(r.before,s.before)&&same(r.after,s.after),"whole-stage-selector:"+s.label);
+ const counts={A:0,M:0,D:0},paths=new Set();
+ for(const c of r.changes){need(typeof c.path==="string"&&!paths.has(c.path)&&["A","M","D"].includes(c.kind),"unique-stage-event:"+s.label+":"+c.path);paths.add(c.path);pathSet.add(c.path);counts[c.kind]++;totals[c.kind]++;const row={stage:s.label,parent_commit:s.before.commit,child_commit:s.after.commit,...c};allChanges.push(row);if(lexical(c.path)||Object.values(domains).flat().some(p=>inside(c.path,p)))events.push(row);}
+ need(same(counts,s.counts),"all-path-event-count:"+s.label);
+}
+need(same(totals,V.counts.events)&&pathSet.size===V.counts.unique_paths,"complete-event-and-path-domain");
+const byVersion=new Map(V.versions.map(v=>[J([v.path,v.tuple]),v]));
+for(const e of allChanges)for(const side of ["before","after"]){const t=e[side];if(t===null)continue;const v=byVersion.get(J([e.path,t]));need(!!v&&v.occurrences.some(o=>o.stage===e.stage&&o.side===side&&o.kind===e.kind&&o.parent_commit===e.parent_commit&&o.child_commit===e.child_commit),"exact-version-occurrence:"+e.stage+":"+side+":"+e.path);}
+const selectedVersions=V.versions.filter(v=>lexical(v.path)||Object.values(domains).flat().some(p=>inside(v.path,p)));
+const domainRows=Object.entries(domains).map(([name,roots])=>({name,roots,events:events.filter(e=>roots.some(p=>inside(e.path,p))),version_indexes:selectedVersions.filter(v=>roots.some(p=>inside(v.path,p))).map(v=>v.index)}));
+const result={schema:"p196.later350.separate-registry-event-coverage.v1",before:V.before,after:V.after,inputs:{versions:H.pin(versionsRaw),stage_index:H.pin(stageIndexRaw),complete_all_path_events:H.pin(recordsRaw)},counts:{parent_edges:350,all_path_events:allChanges.length,all_observed_paths:pathSet.size,registry_lexical_events:events.length,registry_lexical_versions:selectedVersions.length,registry_lexical_contents:new Set(selectedVersions.map(v=>J(v.tuple))).size},domain_definition:{selected_named_roots:domains,additional_lexical_component_pattern:"(^|[-_.])registr(?:y|ies)(?:[-_.]|$), case-insensitive"},selected_domains:domainRows,all_registry_lexical_events:events,all_registry_lexical_versions:selectedVersions,qualification:"This separate projection examines every path event and every retained before/after occurrence in all350 complete original parent-edge deltas. Zero events under a listed root means no change under that exact root across the interval, not that the root or an unknown registry path is absent. The additional lexical domain is fully enumerated, including paths outside lean/. Filename matches do not confer active-registry, original-owner, schema, mathematical or current-native authority. Complete native pairwise proofs are reused at their immutable stage/result identities; this projection does not reread registry payload semantics.",original_Actions_requests:0,ref_writes:0};
+return {result:E(result),proof:E({schema:"p196.later350.separate-registry-event-coverage-proof.v1",status:"PASS",conditions:checks.length,inputs:result.inputs,output:H.pin(E(result)),checks})};
+};

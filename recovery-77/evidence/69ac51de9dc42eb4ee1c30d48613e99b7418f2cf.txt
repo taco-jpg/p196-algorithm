@@ -1,0 +1,68 @@
+"""Seal the bounded caller/preimage and current descriptor corrections together."""
+from pathlib import Path
+import difflib,hashlib,json,runpy
+D=Path(__file__).resolve().parent;C=D/'caller';B=D.parent/'verified-blobs'
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def p(path):return pin(Path(path).read_bytes())
+def enc(v):return (json.dumps(v,indent=2,ensure_ascii=False,allow_nan=False)+'\n').encode()
+def pair(role,a,b):
+ aa=a.splitlines(keepends=True);bb=b.splitlines(keepends=True);ao=bo=0;spans=[]
+ for tag,i,j,k,l in difflib.SequenceMatcher(None,aa,bb,autojunk=False).get_opcodes():
+  av=''.join(aa[i:j]);bv=''.join(bb[k:l])
+  if tag!='equal':spans.append({'before_offset':ao,'after_offset':bo,'before':av,'after':bv})
+  ao+=len(av);bo+=len(bv)
+ value=a
+ for s in reversed(spans):
+  assert value[s['before_offset']:s['before_offset']+len(s['before'])]==s['before']
+  value=value[:s['before_offset']]+s['after']+value[s['before_offset']+len(s['before']):]
+ assert value==b
+ value=b
+ for s in reversed(spans):
+  assert value[s['after_offset']:s['after_offset']+len(s['after'])]==s['after']
+  value=value[:s['after_offset']]+s['before']+value[s['after_offset']+len(s['after']):]
+ assert value==a
+ return {'role':role,'before':{'identity':pin(a.encode()),'utf8':a},'after':{'identity':pin(b.encode()),'utf8':b},'spans':spans,'offset_units':'Unicode code points','whole_inverse':True}
+prior=D/'before-descriptor';prior.mkdir(exist_ok=True)
+prior_expected={'SOURCE.json':'f569374ffb1b3a7ec16e7740fc19dbc287e32e32','INDEX.json':'764216dd8bdd59e435bddd698805c86a3e3e2dc7','HANDOFF.json':'8c528fec11a5773bc1768c8b942aa91e9c116f36'}
+for name,h in prior_expected.items():
+ if not (prior/name).exists():
+  assert p(D/name)['git_blob']==h
+  (prior/name).write_bytes((D/name).read_bytes())
+ assert p(prior/name)['git_blob']==h
+literal=json.loads((D/'CORRECTION.json').read_bytes())
+assert p(D/'CORRECTION.json')['git_blob']=='18eb85b5c33f615420fcc01b7d75ade46bc2b8a3'
+after_paths={'combined-renderer':C/'combined-renderer.js','INPUT':C/'INPUT.json','checker':C/'checker.js','INTERFACE':C/'INTERFACE.json'}
+caller_pairs=[]
+for row in literal['pairs']:
+ a=row['after']['utf8'];assert pin(a.encode())==row['after']['identity']
+ caller_pairs.append(pair(row['role'],a,after_paths[row['role']].read_text()))
+descriptor_result=json.loads((D/'fresh13/descriptor-result.json').read_bytes())
+caller_result=json.loads((C/'result.json').read_bytes())
+assert descriptor_result['conditions']==72 and caller_result['conditions']==181 and caller_result['qualified_JS_models']==58
+correction={'schema':'p196.combined7768.current-descriptor-and-caller-correction.v1','status':'PASS_SOURCE_ONLY_POSITIVE_RENDER_HELD','current_Root_descriptor':p(B/'89aaba1d80a1694a2aefee131ec8a7ef2f01c799.txt'),'genuine_Root_correction':p(B/'b798d92adc9975b6cd07a29e75cd6d44344fc7fb.txt'),'retained_historical_descriptor':p(B/'c9b909ba6e26a67d1c76740e706fe7f0c69562f9.txt'),'prior_literal_preimage_correction':p(D/'CORRECTION.json'),'Fresh13_amender':p(D/'fresh13/amend_descriptor.py'),'Fresh13_whole5metadata_pairs':p(D/'fresh13/descriptor-pairs.json'),'Fresh13_metadata_result':p(D/'fresh13/descriptor-result.json'),'Fresh13_metadata_conditions':72,'current_complete_Fresh12_to13_five_pairs':p(D/'fresh13/output/pairs.json'),'current_caller_pairs':caller_pairs,'current_caller_INPUT':p(C/'INPUT.json'),'current_caller_checker':p(C/'checker.js'),'current_caller_result':p(C/'result.json'),'current_caller_conditions':181,'current_qualified_JS_refusals':58,'primary629_result':p(D/'fresh13/output/result.json'),'primary629_qualification':'Retained primary source/tree/control proof precedes the descriptor amendment. Current five files additionally require the whole72-condition metadata correspondence and46-role caller replay; no claim that the primary builder directly emits the amended files.','no_source_or_native_function_changes':True,'all36_Fresh13_methods_literal':True,'actual40_current_cases_preserved':p(D.parent/'coherent-case-runs/final40.json'),'three_literal_shared_leaf_preimages':'Exact selected previous pins and whole bytes only; changed leaves cannot obtain a literal beforeimage.','corrected_authority':'Fresh13 Root_source_adoption and its contract/selection/driver/test/checksum/renderer pins now require89aaba. The oldc9 pin remains explicitly historical, with the genuine Root correction attached.','supersedes_source':p(prior/'SOURCE.json'),'supersedes_INDEX':p(prior/'INDEX.json'),'supersedes_HANDOFF':p(prior/'HANDOFF.json'),'positive_Root_render':False,'native_acceptance':None,'original_endpoint_requests':0,'ref_actions':[]}
+(D/'METADATA_CORRECTION.json').write_bytes(enc(correction))
+runpy.run_path(str(D/'seal_packet.py'))
+observations=json.loads((D/'author-observations.json').read_bytes())
+observations['observations'].append({'scope':'metadata-correction INPUT assembly','error':'An initial local assertion compared a whole pin to the roles.json envelope instead of its identity member.','correction':'The assembler now checks entry.identity against the actual whole raw body before writing the46-role INPUT. The failed attempt dispatched no checker, render, or external action.','production_source_changed':False})
+observations['submitted_narrow_corrections']={'literal_shared_preimages':p(D/'CORRECTION.json'),'genuine_current_descriptor':p(D/'METADATA_CORRECTION.json')}
+(D/'author-observations.json').write_bytes(enc(observations))
+filemap=json.loads((D/'review-file-map.json').read_bytes());files=filemap['files']
+extra=['CORRECTION.json','METADATA_CORRECTION.json','finish_packet.py','seal_packet.py','seal_interface.py','build_callers.py','fresh13/amend_descriptor.py','fresh13/descriptor-pairs.json','fresh13/descriptor-result.json','caller/rebuild_input.py','caller/descriptor-checks.js','caller/caller-checker-body.js','caller/combined-body.js','caller/constants.json','caller/fresh13-constants.json','caller/roles.json','caller/run-checker.mjs','caller/source-replay.mjs']
+extra+=['fresh13/before-descriptor/'+n for n in ['selection.json','canonical_delta_contract.py','test_canonical_delta.py','canonical_delta_verify.py','workflow-template.yml','pairs.json']]
+extra+=['before-descriptor/'+n for n in prior_expected]
+for n in extra:files['union7768/'+n]=p(D/n)
+files['union7768/author-observations.json']=p(D/'author-observations.json')
+for h in ['89aaba1d80a1694a2aefee131ec8a7ef2f01c799','c9b909ba6e26a67d1c76740e706fe7f0c69562f9','b798d92adc9975b6cd07a29e75cd6d44344fc7fb']:files['verified-blobs/'+h+'.txt']=p(B/(h+'.txt'))
+(D/'review-file-map.json').write_bytes(enc(filemap))
+source=json.loads((D/'SOURCE.json').read_bytes());proof=source['whole_source_and_caller_proofs']
+proof.update({'Fresh13_primary5pairs':p(D/'fresh13/before-descriptor/pairs.json'),'Fresh13_current_descriptor_amender':p(D/'fresh13/amend_descriptor.py'),'Fresh13_current_descriptor_whole5pairs':p(D/'fresh13/descriptor-pairs.json'),'Fresh13_current_descriptor_result':p(D/'fresh13/descriptor-result.json'),'Fresh13_current_descriptor_conditions':72,'caller_conditions':caller_result['conditions'],'caller_qualified_JS_refusals':caller_result['qualified_JS_models'],'caller_whole_roles':46})
+source['current_Root_source_descriptor']=correction['current_Root_descriptor'];source['genuine_Root_descriptor_correction']=correction['genuine_Root_correction'];source['historical_source_descriptor']=correction['retained_historical_descriptor']
+source['literal_beforeimage_correction']=p(D/'CORRECTION.json');source['metadata_and_caller_correction']=p(D/'METADATA_CORRECTION.json');source['supersedes']=p(prior/'SOURCE.json');source['review_file_map']=p(D/'review-file-map.json');source['author_observations']=p(D/'author-observations.json')
+source['valid_antecedent_reuse']['Fresh13_primary629']=correction['primary629_qualification']
+source['reproduction']['Fresh13_current_descriptor']='Materialize the listed exact primary before-descriptor files and Root descriptor bodies, then run python3 union7768/fresh13/amend_descriptor.py. It reproduces the amended five files, complete source pairs and72-condition result. The primary629 builder remains an earlier source-only antecedent.'
+source['reproduction']['caller_INPUT_builder']='python3 union7768/caller/rebuild_input.py after materializing the listed35 current raw role bodies; run node union7768/caller/run-checker.mjs for the exact181-condition/58-refusal result. No genuine grant is constructed.'
+(D/'SOURCE.json').write_bytes(enc(source))
+index=json.loads((D/'INDEX.json').read_bytes());index['SOURCE']=p(D/'SOURCE.json');index['interface']=p(C/'INTERFACE.json');index['all_objects']=sorted([{'path':name,'identity':identity,'delivery':'WHOLE_GIT_UTF8_BLOB'} for name,identity in files.items()],key=lambda r:r['path']);index['literal_beforeimage_correction']=p(D/'CORRECTION.json');index['metadata_correction']=p(D/'METADATA_CORRECTION.json');index['supersedes']=p(prior/'INDEX.json');(D/'INDEX.json').write_bytes(enc(index))
+handoff=json.loads((D/'HANDOFF.json').read_bytes());handoff['SOURCE']=p(D/'SOURCE.json');handoff['INDEX']=p(D/'INDEX.json');handoff['INTERFACE']=p(C/'INTERFACE.json');handoff['verification'].update({'Fresh13_metadata':72,'caller_conditions':181,'executable_JS_refusals':58,'caller_whole_roles':46});handoff['literal_beforeimage_correction']=p(D/'CORRECTION.json');handoff['current_descriptor_correction']=p(D/'METADATA_CORRECTION.json');handoff['current_Root_source_descriptor']=correction['current_Root_descriptor'];handoff['supersedes']=p(prior/'HANDOFF.json');handoff['Root_next'][0]='Read and reproduce the46-role caller checker (181 conditions,58 executable refusals), the168-condition source checker and the72-condition metadata amendment; reuse the primary8617/629 source proofs only within their explicit scopes. Obtain the independent bounded current mechanism review.'
+(D/'HANDOFF.json').write_bytes(enc(handoff))
+print(json.dumps({n:p(D/n) for n in ['METADATA_CORRECTION.json','review-file-map.json','SOURCE.json','INDEX.json','HANDOFF.json']},indent=2))

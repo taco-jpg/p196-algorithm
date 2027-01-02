@@ -1,0 +1,71 @@
+from pathlib import Path
+import json,hashlib,copy
+
+D=Path(__file__).resolve().parent
+R=D.parent
+B=R/'verified-blobs'
+D.mkdir(exist_ok=True)
+def pin(b):
+    return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def enc(v):return (json.dumps(v,indent=2,ensure_ascii=False)+'\n').encode()
+def write(name,value):
+    raw=enc(value);(D/name).write_bytes(raw);return pin(raw)
+def read(sha):
+    b=(B/(sha+'.txt')).read_bytes();assert pin(b)['git_blob']==sha
+    return b.decode()
+def u16(text):return len(text.encode('utf-16-le'))//2
+def pair(label,before,replacements):
+    current=before;spans=[]
+    for name,a,b in replacements:
+        assert current.count(a)==1,(label,name,current.count(a))
+        at=current.index(a)
+        spans.append({'label':name,'at_utf16':u16(current[:at]),'before':a,'after':b})
+        current=current[:at]+b+current[at+len(a):]
+    after=current
+    for s in reversed(spans):
+        at=len(current.encode('utf-16-le')[:s['at_utf16']*2].decode('utf-16-le'))
+        assert current[at:at+len(s['after'])]==s['after']
+        current=current[:at]+s['before']+current[at+len(s['after']):]
+    assert current==before
+    return {'label':label,'before':pin(before.encode()),'after':pin(after.encode()),'before_utf8':before,'after_utf8':after,'spans':spans,'inverse_order':'reverse sequential spans'},after
+
+old=read('41c1221a689c85b54921592e06c2a685233be80c')
+old_interface=read('39ba9d5061e75edb1de63ec89728aa4d538067a5')
+oldmap_raw=read('208a33f1527868cdb53cd9c2dc7ca25aee1a5506')
+newmap_raw=read('ed73d65557e6b3677e4a12326d165e2d54144df6')
+oldmap=json.loads(oldmap_raw);newmap=json.loads(newmap_raw)
+oldpin=pin(oldmap_raw.encode());newpin=pin(newmap_raw.encode())
+compact=lambda v:json.dumps(v,separators=(',',':'),ensure_ascii=False)
+replacements=[
+ ('whole current source map role and pin','"source_map48":'+compact(oldpin),'"source_map51":'+compact(newpin)),
+ ('current map role parser','sourceMap=parse("source_map48")','sourceMap=parse("source_map51")'),
+ ('exact current source count','sourceMap.source_pin_count===48','sourceMap.source_pin_count===51'),
+ ('exact complete current source domain','Object.keys(sourceMap.source_pins).length===48','Object.keys(sourceMap.source_pins).length===51'),
+ ('current count diagnostic','Exact forty-eight maintained source pins','Exact fifty-one maintained source pins'),
+ ('current configuration diagnostic','Exact48 maintained sources remain literal','Exact51 maintained sources remain literal')
+]
+p1,amender=pair('inert Exact200 amender current51 selection',old,replacements)
+(D/'amender.js').write_text(amender)
+oldblock='    "source_map48": '+json.dumps(oldpin,indent=2).replace('\n','\n    ')
+newblock='    "source_map51": '+json.dumps(newpin,indent=2).replace('\n','\n    ')
+p2,interface=pair('Exact200 interface current51 role',old_interface,[('exact static current source map role and identity',oldblock,newblock)])
+(D/'INTERFACE.json').write_text(interface)
+iv=json.loads(interface)
+assert iv['static_roles']['source_map51']==newpin and 'source_map48' not in iv['static_roles']
+write('PAIRS.json',{'schema':'p196.exact200.current51-source-successor.pairs.v1','pairs':[p1,p2],'pair_count':2,'span_count':7,'source_only':True,'positive_Root_render':None})
+before=oldmap['source_pins'];after=newmap['source_pins']
+assert len(before)==48 and len(after)==51 and set(before)<=set(after)
+ops=[]
+for path in sorted(after):
+    if path not in before:ops.append({'operation':'A','path':path,'before':None,'after':after[path]})
+    elif before[path]!=after[path]:ops.append({'operation':'M','path':path,'before':before[path],'after':after[path]})
+unchanged=sorted(p for p in before if before[p]==after[p])
+assert len(unchanged)==45 and sum(o['operation']=='A' for o in ops)==3 and sum(o['operation']=='M' for o in ops)==3
+inverse=copy.deepcopy(after)
+for o in reversed(ops):
+    assert inverse[o['path']]==o['after']
+    if o['before'] is None:del inverse[o['path']]
+    else:inverse[o['path']]=o['before']
+assert inverse==before
+write('MAP_CORRESPONDENCE.json',{'schema':'p196.exact200.current51-map-correspondence.v1','before_map':oldpin,'after_map':newpin,'before_count':48,'after_count':51,'operations':ops,'unchanged45_paths':unchanged,'whole_pin_map_inverse':True,'source101_factory':'710f99da0e7a0f3aceed354bf1a3a99c1b2f5e16','qualified_actual_binding_receipt':'788da2aec7429ca02914cf11ca876630978db8a1','qualification':'The three modified current maintenance sources are selected by the reviewed current factory and Root count/source binding. They are not edits authored by this amendment. The source admission and current physical source proof remain separate from the Exact200 source-profile grant.','positive_Root_render':None,'current_owner_admission':None,'native_credit':False})
+print(json.dumps({n:pin((D/n).read_bytes()) for n in ['amender.js','INTERFACE.json','PAIRS.json','MAP_CORRESPONDENCE.json']}))

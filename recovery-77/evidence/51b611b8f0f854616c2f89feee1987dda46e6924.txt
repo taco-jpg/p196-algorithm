@@ -1,0 +1,86 @@
+"use strict";
+const INPUT_PIN={"bytes":16818,"sha256":"9e3ebb5e7cb36750d442c2e4ad2b14129aacda11998641d7942ef421dd42562e","git_blob":"1b430b031372af7fe98cc9c34b483ccdaa9bde9b"};
+return function(H,inputRaw,rawByRole){
+const checks=[],models=[];const need=(v,s)=>{if(!v)throw Error(s);checks.push(s);};
+const same=(a,b)=>{if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return a===b;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));};
+const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n",parse=r=>JSON.parse(rawByRole[r]),input=JSON.parse(inputRaw);
+need(same(H.pin(inputRaw),INPUT_PIN),"EXACT_WHOLE_INPUT");need(same(input.roles.map(x=>x.role).sort(),Object.keys(rawByRole).sort()),"EXACT_WHOLE_ROLE_DOMAIN");
+for(const row of input.roles)need(same(H.pin(rawByRole[row.role]),row.identity),"WHOLE_ROLE_"+row.role);
+const old=rawByRole["before-amender"],current=rawByRole.amender,oldI=parse("before-interface"),iface=parse("interface"),pairs=parse("pairs");
+need(pairs.pair_count===2&&pairs.span_count===7&&pairs.pairs.length===2,"EXACT_TWO_PAIRS_SEVEN_SPANS");
+for(const [i,p]of pairs.pairs.entries()){
+ need(same(H.pin(p.before_utf8),p.before)&&same(H.pin(p.after_utf8),p.after),"WHOLE_PAIR_"+i);
+ let body=p.before_utf8;for(const [j,s]of p.spans.entries()){need(body.slice(s.at_utf16,s.at_utf16+s.before.length)===s.before,"FORWARD_SPAN_"+i+"_"+j);body=body.slice(0,s.at_utf16)+s.after+body.slice(s.at_utf16+s.before.length);}
+ need(body===p.after_utf8,"WHOLE_FORWARD_"+i);
+ for(const [j,s]of [...p.spans].reverse().entries()){need(body.slice(s.at_utf16,s.at_utf16+s.after.length)===s.after,"INVERSE_SPAN_"+i+"_"+j);body=body.slice(0,s.at_utf16)+s.before+body.slice(s.at_utf16+s.after.length);}
+ need(body===p.before_utf8,"WHOLE_INVERSE_"+i);
+}
+need(pairs.pairs[0].before_utf8===old&&pairs.pairs[0].after_utf8===current&&pairs.pairs[1].before_utf8===rawByRole["before-interface"]&&pairs.pairs[1].after_utf8===rawByRole.interface,"EXACT_SELECTED_SOURCE_AND_INTERFACE_IMAGES");
+const consts=raw=>JSON.parse(raw.split("\n").find(x=>x.startsWith("const K=")).slice(8,-1)),oldK=consts(old),K=consts(current);
+const Kinv=clone(K);delete Kinv.roles.source_map51;Kinv.roles.source_map48=clone(oldK.roles.source_map48);need(same(Kinv,oldK),"ONLY_CURRENT_SOURCE_MAP_STATIC_ROLE_CHANGES");
+const Iinv=clone(iface);delete Iinv.static_roles.source_map51;Iinv.static_roles.source_map48=clone(oldI.static_roles.source_map48);need(same(Iinv,oldI),"WHOLE_INTERFACE_VALUE_INVERSE");
+need(same(K.roles,iface.static_roles)&&same(K.root_fields,oldK.root_fields)&&same(K.before_file_names,oldK.before_file_names),"EXACT_STATIC_ROOT_AND_BEFORE_FILE_DOMAINS");
+const expectedReplacements=[
+ ['"source_map48":'+JSON.stringify(oldK.roles.source_map48),'"source_map51":'+JSON.stringify(K.roles.source_map51)],
+ ['sourceMap=parse("source_map48")','sourceMap=parse("source_map51")'],
+ ['sourceMap.source_pin_count===48','sourceMap.source_pin_count===51'],
+ ['Object.keys(sourceMap.source_pins).length===48','Object.keys(sourceMap.source_pins).length===51'],
+ ['Exact forty-eight maintained source pins','Exact fifty-one maintained source pins'],
+ ['Exact48 maintained sources remain literal','Exact51 maintained sources remain literal']
+];
+let reproduced=old;for(const [i,[a,b]]of expectedReplacements.entries()){need(reproduced.split(a).length===2,"ONE_SELECTED_SOURCE_CHANGE_"+i);reproduced=reproduced.replace(a,b);}need(reproduced===current,"COMPLETE_SOURCE_REPRODUCTION_WITH_NO_OTHER_EDIT");
+const aStart=old.indexOf("function amend("),cStart=current.indexOf("function amend(");need(old.slice(aStart).replace("Exact48 maintained sources remain literal","Exact51 maintained sources remain literal")===current.slice(cStart),"ENTIRE_AMENDMENT_BODY_AND_AUTHORITY_GATES_LITERAL_EXCEPT_DIAGNOSTIC");
+need(!K.before_file_names.includes("public_manifest_binding_cli.py")&&!K.before_file_names.includes("publish_public_outputs.py"),"CLI_AND_PUBLISHER_OUTSIDE_UNCHANGED_AMENDMENT_DOMAIN");
+const statics=Object.fromEntries(Object.keys(K.roles).map(r=>[r,rawByRole["static/"+r]]));for(const [role,p]of Object.entries(K.roles))need(same(H.pin(statics[role]),p),"EXACT_STATIC_BODY_"+role);
+const api=new Function(current)()(H,statics),described=api.describe();need(same(described.static_roles,K.roles)&&described.Root_selection===null&&described.actual_cases===null&&described.separate_cases===12&&described.old75_and_seven39_literal===true,"INERT_INITIALIZATION_WITH_EXACT51_ONLY");
+const map51=JSON.parse(statics.source_map51),map48=parse("old-source-map"),relation=parse("map-correspondence");
+need(map48.source_pin_count===48&&map51.source_pin_count===51&&Object.keys(map48.source_pins).length===48&&Object.keys(map51.source_pins).length===51,"EXACT_48_TO51_SOURCE_DOMAINS");
+need(same(H.pin(statics.source_map51),K.roles.source_map51)&&same(H.pin(rawByRole["old-source-map"]),oldK.roles.source_map48),"EXACT_OLD_AND_CURRENT_MAP_IDENTITIES");
+const ops=[];for(const path of Object.keys(map51.source_pins).sort()){if(!Object.hasOwn(map48.source_pins,path))ops.push({operation:"A",path,before:null,after:map51.source_pins[path]});else if(!same(map48.source_pins[path],map51.source_pins[path]))ops.push({operation:"M",path,before:map48.source_pins[path],after:map51.source_pins[path]});}
+need(same(ops,relation.operations)&&ops.filter(x=>x.operation==="A").length===3&&ops.filter(x=>x.operation==="M").length===3,"EXACT_THREE_ADDED_THREE_CURRENT_CHANGED_SOURCE_PINS");
+const unchanged=Object.keys(map48.source_pins).filter(p=>same(map48.source_pins[p],map51.source_pins[p])).sort();need(unchanged.length===45&&same(unchanged,relation.unchanged45_paths),"EXACT_45_UNCHANGED_SOURCE_PINS");
+let inverse=clone(map51.source_pins);for(const op of [...ops].reverse()){need(same(inverse[op.path],op.after),"CURRENT_MAP_INVERSE_AFTER_"+op.path);if(op.before===null)delete inverse[op.path];else inverse[op.path]=op.before;}need(same(inverse,map48.source_pins),"COMPLETE_MAP_PIN_INVERSE");
+const requests=JSON.parse(statics.requests200),old75=JSON.parse(statics.old75_requests),profile=JSON.parse(statics.profile200),fixture=JSON.parse(statics.map200);
+need(requests.length===200&&old75.length===75&&same(requests.slice(0,75),old75)&&same(profile.request_identity,K.roles.requests200),"LITERAL_EXACT200_AND_OLD75_REQUEST_DOMAIN");
+const methods=[...statics.test200.matchAll(/^    def (test\w+)\(/gm)].map(x=>x[1]);need(methods.length===12&&same(methods,fixture.exact_case_methods)&&fixture.expected_cases===12&&fixture.file_count===18,"LITERAL_SEPARATE12_METHOD_DOMAIN_AND_INPUT18");
+need(same(fixture.old75_test_scope_unchanged,{test:K.roles.old75_test,map:K.roles.old75_map,runner:K.roles.old75_runner}),"LITERAL_OLD75_TEST_MAP_RUNNER_PINS");
+const index=parse("bundle-index");need(index.parts_only===true&&index.whole_hosted===false&&index.parts.length===25,"CURRENT_FACTORY_BUNDLE_PARTS_ONLY");
+let bundleRaw="",offset=0;for(const [i,p]of index.parts.entries()){const body=rawByRole["bundle-part-"+String(i+1).padStart(3,"0")];need(p.sequence===i+1&&p.byte_offset===offset&&p.utf16_start===bundleRaw.length&&p.utf16_end===bundleRaw.length+body.length&&same(H.pin(body),p.identity)&&p.identity.bytes<=500000,"EXACT_BUNDLE_PART_"+(i+1));bundleRaw+=body;offset+=p.identity.bytes;}
+need(same(H.pin(bundleRaw),index.whole)&&same(index.whole,input.logical_bundle),"LOSSLESS_COMPLETE_CURRENT_FACTORY_BUNDLE");
+const bundle=JSON.parse(bundleRaw),binding=parse("factory-binding"),factoryReview=parse("factory-review");need(same(binding.bundle,index.whole)&&same(factoryReview.factory,binding.factory)&&factoryReview.status==="PASS_BOUNDED_SOURCE_AND_SELECTED_DATA_ONLY","EXACT_CORRECTED_FACTORY_REVIEW_BINDING");
+need(bundle.target.commit==="419a37812e510982de971e1de158d37c63638e4e"&&bundle.target.tree==="bce0789485d22b7207784916ddfc6db099c1bd29"&&bundle.tracked_paths===146904&&same(bundle.current_source_pins,map51.source_pins),"EXACT_CURRENT101_TARGET_AND51_SOURCE_PINS");
+const beforeFiles={};for(const name of K.before_file_names){if(name==="public_manifest_rebind_core.py")beforeFiles[name]=bundle.templates["core.py"];else if(name==="operative-file-map.json")beforeFiles[name]=bundle.templates["operative-map.json"];else if(name==="run_all_eligible_format_cases.py")beforeFiles[name]=rawByRole["original-selector"];else beforeFiles[name]=bundle.files[name];need(typeof beforeFiles[name]==="string"&&H.pin(beforeFiles[name]).bytes<=100663296,"COMPLETE_BOUNDED_BEFORE_FILE_"+name);}
+need(Object.keys(beforeFiles).length===10&&same(H.pin(beforeFiles["public_manifest_rebind_core.py"]),K.roles.before_core),"TEN_CURRENT_BEFORE_FILES_AND_EXACT_CORE2952");
+const indexed=new Map(JSON.parse(beforeFiles["operative-file-map.json"]).files.map(x=>[x.path,x]));for(const [name,body]of Object.entries(beforeFiles))if(name!=="operative-file-map.json")need(indexed.has(name)&&same(indexed.get(name).identity,H.pin(body)),"CURRENT_FACTORY_FILE_MAP_WHOLE_PIN_"+name);
+const selectedPreflight=current.slice(current.indexOf(' const p=strict(beforeFiles["public_binding_plan.json"])'),current.indexOf(' const files={"public_manifest_rebind_core.py"'));
+need(selectedPreflight.length===2905&&selectedPreflight.includes('"Exact51 maintained sources remain literal"')&&!selectedPreflight.includes('genuineRootRaw'),"BOUNDED_LITERAL_BEFORE_FILE_COMPATIBILITY_SLICE");
+const createPreflight=new Function("env",'const {H,K,strict,same,statics,sourceMap,old75,target,tracked_paths}=env;const need=(v,m)=>{if(!v)throw Error(m);},raw=r=>statics[r],parse=r=>strict(raw(r));function assigned(body,name){const a=body.split("\\n").filter(x=>x.startsWith(name+" = "));need(a.length===1,"One literal "+name+" assignment");return strict(a[0].slice(name.length+3));}return function(beforeFiles){const r={target,tracked_paths};\n'+selectedPreflight+'\nreturn {target:p.target,tracked_paths:p.limits.tracked_paths,source_count:Object.keys(p.source_pins).length,commands39:f.commands.length,commands7:c.commands.length,old75:p.context.post_baseline_origins.length};};');
+const preflight=createPreflight({H,K,strict:api.strict,same:api.same,statics,sourceMap:map51,old75,target:bundle.target,tracked_paths:bundle.tracked_paths});
+const compatibility=preflight(beforeFiles);need(same(compatibility,{target:bundle.target,tracked_paths:146904,source_count:51,commands39:39,commands7:7,old75:75}),"ACTUAL_CURRENT_BEFORE_FILE_COMPATIBILITY_WITHOUT_ROOT_RENDER");
+function refused(name,fn,message){let error=null;try{fn();}catch(e){error=String(e.message);}need(error===message,"QUALIFIED_REFUSAL_"+name);models.push({name,error,qualification:"Inert constructor/Root refusal or literal before-file predicate only; no genuine or synthetic positive Root grant, no amendment output, no Python/runtime acceptance."});}
+refused("old48_role_domain",()=>{const m={...statics,source_map48:rawByRole["old-source-map"]};delete m.source_map51;new Function(current)()(H,m);},"Exact200 whole static role domain");
+refused("missing_current_map",()=>{const m={...statics};delete m.source_map51;new Function(current)()(H,m);},"Exact200 whole static role domain");
+refused("surplus_old_map_role",()=>new Function(current)()(H,{...statics,source_map48:rawByRole["old-source-map"]}),"Exact200 whole static role domain");
+refused("old_map_under_current_role",()=>new Function(current)()(H,{...statics,source_map51:rawByRole["old-source-map"]}),"Exact200 whole static role source_map51");
+refused("tampered_current_count",()=>{const m=clone(map51);m.source_pin_count=48;new Function(current)()(H,{...statics,source_map51:json(m)});},"Exact200 whole static role source_map51");
+refused("tampered_current_pin",()=>{const m=clone(map51);m.source_pins[Object.keys(m.source_pins)[0]].sha256="0".repeat(64);new Function(current)()(H,{...statics,source_map51:json(m)});},"Exact200 whole static role source_map51");
+function beforeMutation(change){const m={...beforeFiles};change(m);return preflight(m);}
+refused("before_plan_old48_map",()=>beforeMutation(m=>{const p=JSON.parse(m["public_binding_plan.json"]);p.source_pins=clone(map48.source_pins);m["public_binding_plan.json"]=json(p);}),"Exact51 maintained sources remain literal");
+refused("before_config_missing_source",()=>beforeMutation(m=>{const p=JSON.parse(m["configuration.json"]);delete p.source_pins[Object.keys(p.source_pins)[0]];m["configuration.json"]=json(p);}),"Exact51 maintained sources remain literal");
+refused("before_full39_changed_source_SHA",()=>beforeMutation(m=>{const p=JSON.parse(m["final39-configuration.json"]);p.source_pins[Object.keys(p.source_pins)[0]].sha256="0".repeat(64);m["final39-configuration.json"]=json(p);}),"Exact51 maintained sources remain literal");
+refused("before_target_mismatch",()=>beforeMutation(m=>{const p=JSON.parse(m["configuration.json"]);p.target.commit="0".repeat(40);m["configuration.json"]=json(p);}),"One exact current target");
+refused("before_path_count_mismatch",()=>beforeMutation(m=>{const p=JSON.parse(m["public_binding_plan.json"]);p.limits.tracked_paths++;m["public_binding_plan.json"]=json(p);}),"Unchanged path and byte resource bindings");
+refused("before_command_removed",()=>beforeMutation(m=>{const p=JSON.parse(m["configuration.json"]);p.commands.pop();m["configuration.json"]=json(p);}),"Exact39 and seven current commands");
+refused("before_200_already_selected",()=>beforeMutation(m=>{const p=JSON.parse(m["configuration.json"]);p.origin200_source_selection={};m["configuration.json"]=json(p);}),"No repeated or inherited200 selection");
+refused("before_changed_old75_context",()=>beforeMutation(m=>{const p=JSON.parse(m["public_binding_plan.json"]);p.context.post_baseline_origins.pop();m["public_binding_plan.json"]=json(p);}),"Literal old75 context before unselected formatting");
+refused("unselected_empty_Root",()=>api.amend("{}",H.pin("{}"),beforeFiles),"Exact Root200 decision and field domain");
+refused("external_Root_identity_mismatch",()=>api.amend("{}",H.pin("[]"),beforeFiles),"Whole separately selected Root200 INPUT");
+refused("missing_external_Root_pin",()=>api.amend("{}",null,beforeFiles),"Externally selected genuine Root pin");
+refused("duplicate_Root_key",()=>{const r='{"x":1,"x":2}';api.amend(r,H.pin(r),beforeFiles);},"No duplicate JSON key");
+refused("noninteger_Root_value",()=>{const r='{"x":1.5}';api.amend(r,H.pin(r),beforeFiles);},"Finite exact JSON integer");
+refused("trailing_Root_suffix",()=>{const r='{} trailing';api.amend(r,H.pin(r),beforeFiles);},"Whole JSON input without suffix");
+const names=Object.keys(beforeFiles).sort(),beforePins=Object.fromEntries(names.map(n=>[n,H.pin(beforeFiles[n])]));
+need(same(iface.resource_limits_unchanged,{physical_file_bytes:100663296,evidence_bytes:2147483648,case_input_bytes:1048576,case_report_bytes:4194304}),"ALL_EXISTING_RESOURCE_LIMITS_LITERAL");
+need(same(K.roles.after_core,oldK.roles.after_core)&&same(K.roles.requests200,oldK.roles.requests200)&&same(K.roles.test200,oldK.roles.test200)&&same(K.roles.old75_test,oldK.roles.old75_test),"CORE_REQUEST_FIXTURE_TEST_BODIES_LITERAL");
+return {schema:"p196.exact200.current51-source-check.result.v1",status:"PASS_SOURCE_AND_CURRENT_BEFORE_FILE_COMPATIBILITY_ONLY",conditions:checks.length,qualified_JS_refusals:models.length,checks,models,amender:H.pin(current),interface:H.pin(rawByRole.interface),pairs:H.pin(rawByRole.pairs),whole_input_roles:input.roles.length,current_source_map:K.roles.source_map51,current_factory_bundle:index.whole,bundle_delivery:"PARTS_ONLY",source_relation:{unchanged:45,changed:3,added:3,full_inverse:true},compatibility,before_files:beforePins,unchanged_domains:{requests200:200,old75_requests:75,separate_exact200_cases:12,old75_cases:12,format_cases:158,inspection_case_receipt:190,inspection_commands:7,maintenance_commands:39,publisher_cases:44},factory_review:H.pin(rawByRole["factory-review"]),qualified_reuse:"The prior Exact200 core,13 non-map static roles, all old75/200 fixtures and amendment functions are byte-literal. The current factory count/admission proof is reused from its separately sealed review. This checker does not repeat those Python cases or issue a positive Root200 selection.",positive_Root_render:null,actual_cases:null,current_owner_admission:null,format_selection:null,native_acceptance:null,original_endpoint_requests:0,ref_actions:[]};
+};

@@ -1,0 +1,170 @@
+from pathlib import Path
+import argparse, ast, copy, hashlib, importlib.util, json, re, subprocess, sys, tempfile
+
+def pin(raw):
+    return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+
+def run(input_record, raw):
+    checks=[]
+    def need(value,label):
+        if not value: raise ValueError(label)
+        checks.append(label)
+    need(set(raw)==set(input_record['roles']),'Complete bounded role domain')
+    for role,identity in input_record['roles'].items(): need(pin(raw[role])==identity,'Whole immutable role '+role)
+    args=json.loads(raw['author_input']); pairs=json.loads(raw['control_pairs'])['pairs']
+    expected_paths=['selection.json','canonical_delta_contract.py','test_canonical_delta.py','canonical_delta_verify.py','workflow-template.yml']
+    need([p['path'] for p in pairs]==expected_paths,'Exact five changed controls')
+    before={};after={}
+    for pair in pairs:
+        name=pair['path']
+        for side,store in [('before',before),('after',after)]:
+            body=pair[side]['utf8'].encode();need(pin(body)==pair[side]['identity'],'Whole '+side+' control '+name);store[name]=body
+        need(raw['after/'+name]==after[name],'Separate current body '+name)
+    old=json.loads(before['selection.json']);current=json.loads(after['selection.json']);source_pair=json.loads(raw['source_pair'])
+    source_review=json.loads(raw['source_review']);source_result=json.loads(raw['source_result'])
+    need(pin(before['selection.json'])==args['prior_selection'],'Exact reviewed predecessor selection')
+    need(pin(raw['source_pair'])==args['pair'],'Exact source-pair input')
+    need(source_review['status'].startswith('PASS') and source_result['status'].startswith('PASS'),'Reuse complete independent source102 review with explicit scope')
+    need(source_pair['before']['identity']==args['before_source'] and source_pair['after']['identity']==args['after_source'],'Whole single-token pair joins')
+    need(pin(source_pair['before']['utf8'].encode())==args['before_source'] and pin(source_pair['after']['utf8'].encode())==args['after_source'],'Complete pair bodies authenticated')
+    changed=source_pair['path'];index=next(i for i,r in enumerate(old['new_sources']) if r['path']==changed)
+    need(index==122 and len(current['new_sources'])==232 and len(current['current_dependencies'])==124,'Exact changed new owner and complete source domains')
+    for i,(a,b) in enumerate(zip(old['new_sources'],current['new_sources'])):
+        if i==index:
+            v=copy.deepcopy(a);need(v['source']==args['before_source'],'Previous selected source version');v['source']=args['after_source'];need(v==b,'Only repaired source pin changes for selected module')
+        else: need(a==b,'Literal other new owner '+a['module'])
+    for a,b in zip(old['current_dependencies'],current['current_dependencies']):need(a==b,'Literal current supplier '+a['module'])
+    operations=copy.deepcopy(old['operations']);selected=[r for r in operations if r['path']==changed]
+    need(len(selected)==1 and selected[0]['operation']=='A' and selected[0]['before'] is None,'Original exact additive operation')
+    need(selected[0]['after']=={'mode':'100644','type':'blob','git_blob':args['before_source']['git_blob'],'bytes':args['before_source']['bytes']},'Old ordinary source leaf tuple')
+    selected[0]['after']={'mode':'100644','type':'blob','git_blob':args['after_source']['git_blob'],'bytes':args['after_source']['bytes']}
+    need(operations==current['operations'],'Complete233-operation successor and inverse')
+    changed_keys={'new_sources','operations','actual_source','target_projection','target_lean_tree','physical_actual','Root_source_adoption','qualification'}
+    need(set(current)-set(old)=={'thirteenth_retry_source_history'} and not(set(old)-set(current)),'Only one additional history field')
+    for key in old:
+        if key not in changed_keys:need(current[key]==old[key],'Literal antecedent selection field '+key)
+    need(current['actual_source']==args['target'] and current['target_projection']=={k:args['target'][k] for k in ('tree','lean_tree','files')} and current['target_lean_tree']==args['target']['lean_tree'],'Exact source and projection descriptors')
+    need(current['physical_actual']==args['physical_actual'] and current['Root_source_adoption']==args['extension'],'Physical source authority is separately pinned')
+    history=current['thirteenth_retry_source_history'];failure=json.loads(raw['failure'])
+    need(history['prior_selection']==args['prior_selection'] and history['prior_source']==old['actual_source'],'Complete predecessor lineage')
+    for field,role in [('whole_source_pair','pair'),('physical_actual','physical_actual'),('linear_actual','linear_actual'),('selected_actual','selected_actual'),('physical_adoption','extension'),('complete_failed_artifact','failure')]:need(history[field]==args[role],'Exact new history selector '+field)
+    need(history['expected_run_number']==14 and history['expected_attempt']==1 and history['source_acceptance'] is None and history['proof_spans']==1 and history['net_bytes']==-1,'Exact prospective run14 source-only status')
+    need(history['original_archive_state']=='CLOSED1_DO_NOT_REOPEN' and failure['status']=='CLOSED1_DO_NOT_REOPEN' and failure['artifact_id']==18448316459 and failure['original_archive_requests']==1 and failure['original_LOG_requests']==0 and failure['native_acceptance'] is None,'Retained original custody and failed status; no reacquisition or native credit')
+    def text(name,side): return side[name].decode()
+    def assign_replace(body,key,value):
+        pattern=re.compile(r'^'+re.escape(key)+r'=.*$',re.M);hits=list(pattern.finditer(body));need(len(hits)==1,'Unique selected constant '+key)
+        m=hits[0];return body[:m.start()]+key+'='+json.dumps(value,ensure_ascii=False,separators=(',',':'))+body[m.end():]
+    contract=text('canonical_delta_contract.py',before)
+    for key,value in [('PROJECTION',current['target_projection']),('TARGET',args['target']),('PHYSICAL_ACTUAL',args['physical_actual']),('SOURCE_ADOPTION',args['extension'])]: contract=assign_replace(contract,key,value)
+    oldguard='and selection["target_lean_tree"]=='+json.dumps(old['target_lean_tree']);newguard='and selection["target_lean_tree"]=='+json.dumps(current['target_lean_tree'])
+    need(contract.count(oldguard)==1,'Exactly one whole-Lean guard rebinding');contract=contract.replace(oldguard,newguard)
+    need(contract.encode()==after['canonical_delta_contract.py'],'Whole contract differs only four constants and exact source equality value')
+    inverse=contract.replace(newguard,oldguard)
+    for key in ['PROJECTION','TARGET','PHYSICAL_ACTUAL','SOURCE_ADOPTION']:
+        prior=json.loads(re.search(r'^'+key+r'=(.*)$',text('canonical_delta_contract.py',before),re.M)[1]);inverse=assign_replace(inverse,key,prior)
+    need(inverse.encode()==before['canonical_delta_contract.py'],'Complete contract byte inverse')
+    tests=text('test_canonical_delta.py',before)
+    for key,name in [('CONTRACT_PIN','canonical_delta_contract.py'),('SELECTION_PIN','selection.json')]:tests=assign_replace(tests,key,pin(after[name]))
+    need(tests.encode()==after['test_canonical_delta.py'],'Whole cases module pin-only successor')
+    driver=text('canonical_delta_verify.py',before);pins=json.loads(re.search(r'^PINS=(.*)$',driver,re.M)[1]);oldpins=copy.deepcopy(pins)
+    for name in ['selection.json','canonical_delta_contract.py','test_canonical_delta.py']:pins[name]=pin(after[name])
+    need(assign_replace(driver,'PINS',pins).encode()==after['canonical_delta_verify.py'],'Whole driver pin-only successor')
+    for name,identity in pins.items():
+        if name in after:need(pin(after[name])==identity,'Current transitive driver pin '+name)
+        elif 'helper/'+name in raw:need(pin(raw['helper/'+name])==identity,'Literal transitive helper pin '+name)
+        else:need(identity==oldpins[name],'Literal other driver import pin '+name)
+    def function_bodies(body):
+        src=body.decode();return {n.name:ast.get_source_segment(src,n) for n in ast.parse(src).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+    need(function_bodies(before['canonical_delta_verify.py'])==function_bodies(after['canonical_delta_verify.py']),'Complete Runtime and main bodies literal')
+    need(function_bodies(before['test_canonical_delta.py'])==function_bodies(after['test_canonical_delta.py']),'Complete test class and all helper bodies literal')
+    methods=[n.name for n in ast.walk(ast.parse(tests)) if isinstance(n,ast.FunctionDef) and n.name.startswith('test')]
+    need(len(methods)==len(set(methods))==36,'Exactly36 retained test methods')
+    prior_workflow=text('workflow-template.yml',before);workflow=text('workflow-template.yml',after)
+    need(prior_workflow.count(old['actual_source']['commit'])==2,'Source occurs once in checkout and once in concurrency group')
+    need(prior_workflow.count(pin(before['canonical_delta_verify.py'])['sha256'])==1,'Unique prior driver checksum')
+    expected=prior_workflow.replace(old['actual_source']['commit'],args['target']['commit']).replace(pin(before['canonical_delta_verify.py'])['sha256'],pin(after['canonical_delta_verify.py'])['sha256'])
+    need(expected==workflow,'Whole workflow has exactly two source replacements and one checksum replacement')
+    need(workflow.replace(args['target']['commit'],old['actual_source']['commit']).replace(pin(after['canonical_delta_verify.py'])['sha256'],pin(before['canonical_delta_verify.py'])['sha256'])==prior_workflow,'Complete workflow inverse')
+    need('sha256sum --check --strict' in workflow and "'"+pin(after['canonical_delta_verify.py'])['sha256']+"'" in workflow,'Actual current driver hash at strict workflow gate')
+    need(workflow.count('__UNIFORM_ROOT_SHA256__')==1 and workflow.count('__UNIFORM_MANIFEST_SHA256__')==1,'Root and manifest placeholders remain inert')
+    need('cancel-in-progress: false' in workflow and 'timeout-minutes: 360' in workflow and 'timeout-minutes: 350' in workflow,'Literal cancellation and native time bounds')
+    actual=json.loads(raw['linear_actual']);work=json.loads(raw['linear_work']);projection=json.loads(raw['selected_actual']);physical=json.loads(raw['physical_actual']);extension=json.loads(raw['extension'])
+    need(actual['source']['commit']==old['actual_source']['commit'] and actual['source']['tree']==old['actual_source']['tree'],'Linear actual predecessor is exact reviewed Fresh13 source')
+    need(actual['work']==pin(raw['linear_work']) and actual['whole_source_pair']==pin(raw['source_pair']),'Linear actual complete work and source-pair joins')
+    need(actual['operations']==work['operations'] and len(work['operations'])==1 and work['counts']==actual['counts']=={'A':0,'M':1,'D':0,'R':0},'Linear one-M actual operation domain')
+    expected_dirs=['','lean','lean/P196','lean/P196/Boundaries','lean/P196/Boundaries/UniformCaps','lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics']
+    need(set(work['directories'])==set(actual['complete_after_directory_providers'])==set(expected_dirs),'Six complete linear native directory domains')
+    def native(record,label):
+        need(pin(record['complete_provider_utf8'].encode())==record['identity'],'Whole provider '+label);value=json.loads(record['complete_provider_utf8']);need(value==record['parsed'],'Parsed provider '+label);return value
+    def treehash(rows):
+        need(len({r['path'] for r in rows})==len(rows),'Distinct native child names')
+        data=b''
+        for r in sorted(rows,key=lambda r:(r['path']+('/' if r['type']=='tree' else '')).encode()):
+            mode='40000' if r['type']=='tree' else r['mode'];data+=mode.encode()+b' '+r['path'].encode()+b'\0'+bytes.fromhex(r['sha'])
+        return hashlib.sha1(b'tree '+str(len(data)).encode()+b'\0'+data).hexdigest()
+    def row(r):
+        q={k:r[k] for k in ['path','mode','type','sha']}
+        if r['type']=='blob':need(type(r['size']) is int and r['size']>=0,'Complete sized leaf '+r['path']);q['size']=r['size']
+        return q
+    for path in expected_dirs:
+        d=work['directories'][path];bp=json.loads(d['provider']);ap=native(actual['complete_after_directory_providers'][path],path)
+        need(bp['truncated'] is False and ap['truncated'] is False,'Nontruncated before/after native directory '+path)
+        b={r['path']:row(r) for r in bp['tree']};a={r['path']:row(r) for r in ap['tree']}
+        need(b=={r['path']:row(r) for r in d['before_entries']} and a=={r['path']:row(r) for r in d['after_entries']},'Complete sized tuples '+path)
+        need(treehash(bp['tree'])==d['before_sha']==bp['sha'] and treehash(ap['tree'])==d['after_sha']==ap['sha'],'Binary before/after Git tree identities '+path)
+        need(b.keys()==a.keys(),'Exact unchanged native child domain '+path);modified=set(d['children'])|set(d['leaves']);need(len(modified)==1,'Exactly one changed branch or source '+path)
+        for name,value in b.items():
+            if name not in modified:need(a[name]==value,'Literal actual sibling '+path+'/'+name)
+        for name,child in d['children'].items():need(b[name]['sha']==work['directories'][child]['before_sha'] and a[name]['sha']==work['directories'][child]['after_sha'],'Exact native child linkage '+child)
+        for name,op in d['leaves'].items():need(op==work['operations'][0] and op['path']==changed and b[name]=={'path':name,'mode':'100644','type':'blob','sha':args['before_source']['git_blob'],'size':args['before_source']['bytes']} and a[name]=={'path':name,'mode':'100644','type':'blob','sha':args['after_source']['git_blob'],'size':args['after_source']['bytes']},'Only exact source leaf changes')
+        restored=copy.deepcopy(a)
+        for name in modified:restored[name]=b[name]
+        need(restored==b and treehash(restored.values())==d['before_sha'],'Complete native inverse '+path)
+    commit=native(actual['complete_commit_provider'],'linear commit');sc=native(projection['complete_commit_provider'],'selected commit');sr=native(projection['complete_root_provider'],'selected root')
+    need(commit['sha']==actual['target']['commit'] and commit['tree']['sha']==work['expected_tree']==actual['target']['tree'] and [p['sha'] for p in commit['parents']]==[old['actual_source']['commit']],'Exact linear actual commit and sole parent')
+    need(sc['sha']==args['target']['commit'] and sc['tree']['sha']==sr['sha']==args['target']['tree']==actual['target']['tree'] and treehash(sr['tree'])==sr['sha'],'Selected actual commit and same complete root')
+    need([p['sha'] for p in sc['parents']]==[old['baseline']['commit']],'Exact unchanged233-addition baseline parent')
+    need(projection['linear_target']==actual['target'] and projection['canonical_current']==physical['target'] and projection['linear_actual']==pin(raw['linear_actual']) and projection['canonical_actual']==pin(raw['physical_actual']),'Selected projection binds both actual source lineages')
+    need(actual['target']['active_Lean']==work['directories']['lean']['after_sha']==args['target']['lean_tree'] and actual['target']['active_P196']==work['directories']['lean/P196']['after_sha'] and args['target']['lean_tree']!=actual['target']['active_P196'],'Whole Lean and child P196 identities remain distinct')
+    need(extension['physical_adoption']==pin(raw['physical_actual']) and current['Root_source_adoption']==pin(raw['extension']),'Exact Root physical adoption metadata')
+    observed=json.loads(raw['actual_cases'])
+    need(observed['status']=='PASSED' and observed['expected']==observed['ran']==36 and observed['errors']==observed['failures']==observed['skipped']==0 and [x['name'] for x in observed['cases']]==methods and all(x['status']=='PASS' for x in observed['cases']),'Observed Root local36 result matches literal method domain')
+    need(observed['native_execution'] is False and observed['production_authority'] is False and observed['original_endpoint_requests']==0,'Local cases supply no native or endpoint authority')
+    author=json.loads(raw['author_result']);need(author['pairs']==pin(raw['control_pairs']) and author['conditions']==125 and author['native_acceptance'] is None,'Exact author125 source-only result')
+    for name,identity in author['files'].items():
+        body=after[name] if name in after else raw['helper/'+name];need(pin(body)==identity,'Author complete output '+name)
+    with tempfile.TemporaryDirectory(prefix='fresh14-independent-') as t:
+        root=Path(t);f=root/'fresh14';prior=root/'union7768/fresh13/output';(f/'inputs').mkdir(parents=True);prior.mkdir(parents=True)
+        (f/'INPUT.json').write_bytes(raw['author_input']);(f/'build.py').write_bytes(raw['author_builder'])
+        for name,body in before.items():(prior/name).write_bytes(body)
+        for name in ['public_common.py','public_products.py','public_native_call.py']:(prior/name).write_bytes(raw['helper/'+name])
+        for field in ['pair','before_source','after_source','physical_actual','linear_actual','selected_actual','physical_work','linear_work','extension','failure']:
+            role={'pair':'source_pair'}.get(field,field);body=raw[role];need(pin(body)==args[field],'Author selected-input body '+field);(f/'inputs'/(args[field]['git_blob']+'.txt')).write_bytes(body)
+        proc=subprocess.run([sys.executable,'-I','-B',str(f/'build.py')],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+        need(proc.returncode==0,'Isolated actual author-builder replay succeeds')
+        for name in list(author['files'])+['PAIRS.json','RESULT.json']:
+            wanted=raw['control_pairs'] if name=='PAIRS.json' else raw['author_result'] if name=='RESULT.json' else after[name] if name in after else raw['helper/'+name]
+            need((f/'output'/name).read_bytes()==wanted,'Byte-identical isolated author output '+name)
+        spec=importlib.util.spec_from_file_location('fresh14_independent_contract',f/'output/canonical_delta_contract.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        need(len(module.validate_selection(copy.deepcopy(current)))==356,'Actual selected source passes unchanged contract')
+        mutations=[]
+        def refuse(label,edit):
+            candidate=copy.deepcopy(current);edit(candidate)
+            try:module.validate_selection(candidate)
+            except (ValueError,KeyError,TypeError,AssertionError) as exc:mutations.append({'case':label,'status':'REFUSED','error_type':type(exc).__name__,'message':str(exc)})
+            else:raise ValueError('Mutated source unexpectedly admitted: '+label)
+        refuse('prior_source',lambda x:x.__setitem__('actual_source',old['actual_source']))
+        refuse('prior_whole_Lean',lambda x:x.__setitem__('target_lean_tree',old['target_lean_tree']))
+        refuse('wrong_adoption',lambda x:x.__setitem__('Root_source_adoption',old['Root_source_adoption']))
+        refuse('boolean_count',lambda x:x['counts'].__setitem__('new_modules',True))
+        refuse('weakened_memory',lambda x:x['resource_policy'].__setitem__('address_space_bytes',2**34))
+        refuse('missing_supplier',lambda x:x['current_dependencies'].pop())
+        refuse('duplicate_source',lambda x:x['new_sources'].__setitem__(0,x['new_sources'][1]))
+        refuse('reverse_topology',lambda x:x['topological_order'].reverse())
+        refuse('private_restore',lambda x:x.__setitem__('private_restore',True))
+        refuse('missing_endpoint',lambda x:x['registry'][0]['contract']['endpoints'].pop())
+    return {'schema':'p196.fresh356.run14.independent-source-review.v1','status':'PASS_BOUNDED_SOURCE_ONLY','input':pin((json.dumps(input_record,ensure_ascii=False,indent=2)+'\n').encode()),'conditions':len(checks),'checks':checks,'actual_python_refusal_models':mutations,'source_pair_review_reused':pin(raw['source_review']),'actual_root_local36_report_observed':pin(raw['actual_cases']),'author125_complete_replay':'BYTE_IDENTICAL','target':args['target'],'selected_CI_render_reviewed':False,'native_acceptance':None,'original_endpoint_requests':0,'ref_writes':0,'qualifications':['The two source selector replacements are one concurrency-group literal and one source checkout, not two source checkouts.','The prior physical source102 review is reused; the separate six-directory linear projection is independently checked here.','Ten current-contract refusal projections are local source-validation models; neither they nor the observed36 tests execute Lean or grant native acceptance.']}
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--input',required=True);p.add_argument('--files',required=True);p.add_argument('--output',required=True);a=p.parse_args()
+    i=json.loads(Path(a.input).read_text());files=json.loads(Path(a.files).read_text());result=run(i,{r:Path(path).read_bytes() for r,path in files.items()});Path(a.output).write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'status':result['status'],'conditions':result['conditions'],'actual_python_refusal_models':len(result['actual_python_refusal_models']),'result':pin(Path(a.output).read_bytes())}))

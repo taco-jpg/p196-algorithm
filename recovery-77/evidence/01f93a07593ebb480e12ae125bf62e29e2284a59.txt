@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Recover the exact retained source101 inventory and both native Git streams."""
+import argparse,base64,gzip,hashlib,json
+from pathlib import Path
+
+EXPECTED_CARRIER={'bytes':7361413,'git_blob':'69e7bd2d5ec956159b1d2690d7bd8245b9001ad9','sha256':'18e8bf90f4fe1eccb564373940006ebcc5da586cb6c0273cb6707d3a1480951c'}
+EXPECTED={'current_inventory.json':('ee8d39261407f2d558d5fe7b76e65b6ed5356230',33824935),'tracked_tree_records.bin':('1987d6f7c9fc2f7460b4e49bb955990d1c69f8be',26711159),'sized_tree_records.bin':('0220589263feea717b020e2e66bff2a497679f9b',27886439)}
+def pin(raw):return {'bytes':len(raw),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),'sha256':hashlib.sha256(raw).hexdigest()}
+def main():
+    ap=argparse.ArgumentParser();ap.add_argument('--carrier',required=True);ap.add_argument('--output',required=True);args=ap.parse_args()
+    path=Path(args.carrier);out=Path(args.output);assert not out.exists()
+    carrier=path.read_bytes();assert pin(carrier)==EXPECTED_CARRIER;c=json.loads(carrier)
+    compressed=base64.b64decode(c['base64'],validate=True);assert pin(compressed)==c['compressed']
+    raw=gzip.decompress(compressed);assert len(raw)<=c['maximum_decoded_bytes'] and pin(raw)==c['decoded'];rows=json.loads(raw);assert len(rows)==146904
+    trie={}
+    for path,row in rows.items():
+        parts=path.split('/');d=trie
+        for name in parts[:-1]:d=d.setdefault(name,{})
+        assert parts[-1] not in d;d[parts[-1]]=row
+    plain=[];sized=[];directories=0
+    def visit(d,prefix=''):
+        nonlocal directories
+        directories+=1;native=[]
+        for name,v in sorted(d.items(),key=lambda x:x[0].encode()+(b'\0' if 'git_blob' in x[1] else b'/')):
+            path=prefix+name
+            if 'git_blob' in v:
+                plain.append((v['mode']+' blob '+v['git_blob']+'\t'+path+'\0').encode())
+                sized.append((v['mode']+' blob '+v['git_blob']+' '+str(v['bytes']).rjust(7)+'\t'+path+'\0').encode())
+                mode=v['mode'];sha=v['git_blob']
+            else:mode='40000';sha=visit(v,path+'/')
+            native.append(mode.encode()+b' '+name.encode()+b'\0'+bytes.fromhex(sha))
+        body=b''.join(native);return hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()
+    tree=visit(trie);assert tree==c['source']['tree'] and directories==39798
+    values={'current_inventory.json':raw,'tracked_tree_records.bin':b''.join(plain),'sized_tree_records.bin':b''.join(sized)}
+    for name,body in values.items():assert (pin(body)['git_blob'],len(body))==EXPECTED[name]
+    out.mkdir(parents=True)
+    for name,body in values.items():(out/name).write_bytes(body)
+    print(json.dumps({'status':'PASS_EXACT_RECOVERY','files':len(rows),'directories':directories,'tree':tree,'outputs':{n:pin(b) for n,b in values.items()},'original_endpoint_requests':0}))
+if __name__=='__main__':main()

@@ -1,0 +1,50 @@
+name: Materialize complete canonical inventory
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-p196-canonical-inventory/**'
+      - '.github/workflows/p196-canonical-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: p196-canonical-inventory-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Exact collector checkout
+        uses: actions/checkout@v4
+        with:
+          path: controls
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Exact complete canonical source
+        uses: actions/checkout@v4
+        with:
+          path: canonical-source
+          ref: 419a37812e510982de971e1de158d37c63638e4e
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Materialize and reconstruct both complete native inventories
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/p196-canonical-inventory"
+          printf '%s  %s\n' 'd129d4c0405fade4898c33daa8b017b175729f95948f7c5477561ffdccd4490e' 'controls/.github/public-p196-canonical-inventory/collect.py' | sha256sum -c -
+          python3 -B controls/.github/public-p196-canonical-inventory/collect.py --source canonical-source --ci controls --binding controls/.github/public-p196-canonical-inventory/ROOT.json --binding-sha256 86ac02d5d485ffdd7fe866899c7c5234da06cee7b3b4f33d04530c52324ed36d --output "${RUNNER_TEMP}/p196-canonical-inventory/payload" > "${RUNNER_TEMP}/p196-canonical-inventory/run.stdout" 2> "${RUNNER_TEMP}/p196-canonical-inventory/run.stderr"
+      - name: Preserve complete inventories and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-canonical-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-canonical-inventory
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90

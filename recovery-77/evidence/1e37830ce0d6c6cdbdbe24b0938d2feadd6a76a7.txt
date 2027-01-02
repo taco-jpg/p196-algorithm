@@ -1,0 +1,34 @@
+from pathlib import Path
+import json,hashlib,re
+D=Path(__file__).resolve().parent;B=D.parent/'verified-blobs';O=D/'caller';O.mkdir(exist_ok=True)
+def pin(raw):return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+def enc(x):return (json.dumps(x,indent=2,ensure_ascii=False)+'\n').encode()
+def local(name):return (D/name).read_bytes()
+def blob(sha):
+ raw=(B/(sha+'.txt')).read_bytes();assert pin(raw)['git_blob']==sha;return raw
+old=blob('584a2567fe161b24e0c596c4029fcfada51f9a0b').decode();m=re.search(r'^const K=(.*);$',old,re.M);K=json.loads(m[1]);S=json.loads(local('fresh13/output/selection.json'))
+K['previous']=K['pins'].copy();K['pins']={n:pin(local('fresh13/output/'+n)) for n in K['pins']};K['workflow']=pin(local('fresh13/output/workflow-template.yml'));K['selection']=K['pins']['selection.json'];K['target']=S['actual_source'];K['physical_actual']=S['physical_actual'];K['source_adoption']=S['Root_source_adoption'];K['CI']={'commit':'9a1ebd6731e0a8ba29ae36740f64f38edea888f1','tree':'5bb370e67d919fe1c9a5255e31b58065179b8423','files':1026};K['active_ci_lease']='a8a55583198adf27d24660aabb2527c543981eac';K['expected_run_number']=13
+provider_names={'root':'held-root.json','github':'held-.github.json','workflows':'held-workflows.json','controls':'active-public-p196-uniform-cap-delta.json'}
+K['providers']={k:pin((O/v).read_bytes()) for k,v in provider_names.items()}
+ctrl=json.loads((O/provider_names['controls']).read_bytes());wf=json.loads((O/'active-workflows.json').read_bytes())
+for name in ['root_binding.json','control_manifest.json']:
+ row=next(x for x in ctrl['tree'] if x['path']==name);K['previous'][name]=pin(blob(row['sha']))
+row=next(x for x in wf['tree'] if x['path']=='verify-public-p196-uniform-cap-delta.yml');K['previous']['workflow.yml']=pin(blob(row['sha']))
+new=old[:m.start(1)]+json.dumps(K,separators=(',',':'))+old[m.end(1):]
+span='need(Array.isArray(p)&&(p.length===1||p.length===2)&&p.every(x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x))&&new Set(p).size===p.length&&p[0]===K.CI.commit&&(p.length===1||p[1]===K.target.commit),"EXACT_VERIFICATION_PARENTS");'
+assert new.count(span)==1
+new=new.replace(span,'need(same(p,[K.active_ci_lease]),"EXACT_COMMON_ACTIVE_PARENT_NOT_DETACHED_CONTENT_BASIS");')
+(O/'fresh13-renderer.js').write_text(new);(O/'fresh13-constants.json').write_bytes(enc(K))
+roles={}
+def role(name,raw,path=None):
+ roles[name]={'identity':pin(raw),'local_file':str(path) if path else None};(O/(name.replace('/','__')+'.raw')).write_bytes(raw)
+for n in K['pins']:role('fresh13/'+n,local('fresh13/output/'+n),D/'fresh13/output'/n)
+role('fresh13/workflow-template.yml',local('fresh13/output/workflow-template.yml'),D/'fresh13/output/workflow-template.yml')
+for n in ['canonical_delta_contract.py','canonical_delta_verify.py','selection.json','test_canonical_delta.py']:role('fresh13/before/'+n,blob(K['previous'][n]['git_blob']))
+for key,n in [('workflow-before','workflow.yml'),('root-binding-before','root_binding.json'),('manifest-before','control_manifest.json')]:role('fresh13/'+key,blob(K['previous'][n]['git_blob']))
+for n,p in provider_names.items():role('provider/'+n,(O/p).read_bytes(),O/p)
+role('fresh13-renderer',new.encode(),O/'fresh13-renderer.js')
+for n in ['coherent_bootstrap.py','coherent_core.py','coherent_native.py','coherent_delivery.py','test_coherent.py','configuration.json','selection.json','current-inventory.json','old-inventory.json','controls.json','workflow-template.yml']:role('coherent/'+n,local(n),D/n)
+for n,h in [('held-actual','83502a31b85587b038ea6df6680ee1f08ac5218b'),('active-actual','bba6221053d59887fd49712ae07ecc30c08f24db'),('held-render','f49c2627a3937271ee7089e6aa36b5fa91fb89f7'),('held-Root','73e9e1b0c42e98a830c5388ed0552a2c98406047')]:role(n,blob(h),B/(h+'.txt'))
+C={'schema':'p196.combined-native11-coherent7768-fresh13.interface.v1','repository':'taco-jpg/p196-algorithm','branch':'organization/synthetic-migration-fixtures-01','active_CI':{'commit':K['active_ci_lease'],'tree':'af329392cea712aa267db14684cc219a04a92c6f','files':1026},'content_basis':K['CI'],'expected_ci_parents':[K['active_ci_lease']],'current':json.loads(local('configuration.json'))['current'],'Fresh13_source':K['target'],'old_Root_input':pin(local('held-Root.json')),'coherent_controls':pin(local('controls.json')),'configuration':pin(local('configuration.json')),'fresh13_renderer':pin(new.encode()),'roles':{k:v['identity'] for k,v in roles.items()},'counts':{'old_modules':7526,'new_modules':242,'current_modules':7768,'fresh_compilations':242,'fresh_official_replays':7768,'new_public_queries':1031,'literal_audits':5,'jobs_before':33,'jobs_after':35,'new_python_cases':40,'total_CI_files_after':1037},'activation':None,'current_native_acceptance':None,'origin36':'Subsequent isolated6A attachment only; excluded from the present render.'}
+(O/'roles.json').write_bytes(enc(roles));(O/'constants.json').write_bytes(enc(C));print(json.dumps({'fresh13_renderer':pin(new.encode()),'roles':len(roles),'constants':pin(enc(C))}))

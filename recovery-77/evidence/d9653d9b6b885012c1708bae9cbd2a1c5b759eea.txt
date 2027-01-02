@@ -1,0 +1,96 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+
+const [inputFile, outputFile] = process.argv.slice(2);
+const pin = raw => {
+  const b = Buffer.isBuffer(raw) ? raw : Buffer.from(raw, 'utf8');
+  return {bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),
+    git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex')};
+};
+const same = (a,b) => {
+  if (a===null||b===null||typeof a!=='object'||typeof b!=='object') return a===b;
+  if (Array.isArray(a)||Array.isArray(b)) return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));
+  const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));
+};
+const checks=[];
+function need(value,label){if(!value)throw Error(label);checks.push(label);}
+const inputRaw=fs.readFileSync(inputFile,'utf8'),input=JSON.parse(inputRaw);
+const raw={};
+need(new Set(input.roles.map(r=>r.role)).size===input.roles.length,'unique independent whole roles');
+for(const r of input.roles){raw[r.role]=fs.readFileSync(r.local_file,'utf8');need(same(pin(raw[r.role]),r.identity),'whole '+r.role);}
+const H=new Function(raw['hash-helper'])(),T=new Function(raw['tree-helper'])();
+const authorInput=JSON.parse(raw['author-input']);
+const authorRaw={};
+need(same(Object.keys(input.author_role_files).sort(),authorInput.roles.map(r=>r.role).sort()),'complete frozen author role path map');
+for(const r of authorInput.roles){
+  authorRaw[r.role]=fs.readFileSync(input.author_role_files[r.role],'utf8');
+  need(same(pin(authorRaw[r.role]),r.identity),'complete author role '+r.role);
+}
+const authorValue=new Function(raw['author-checker'])()(H,T,raw['author-input'],authorRaw);
+const authorResult=JSON.stringify(authorValue,null,2)+'\n';
+need(authorResult===raw['author-result'],'byte-identical complete author source/refusal replay');
+need(authorValue.positive_Root_render===false&&authorValue.native_acceptance===null,'author source-only qualifications retained');
+const R=new Function(authorRaw['combined-renderer'])(),K=R.constants;
+const finite=Object.fromEntries(Object.keys(K.roles).map(k=>[k,authorRaw[k]]));
+const selected=R.inspectSources(H,T,finite);
+need(same(K.active_CI,{commit:'a8a55583198adf27d24660aabb2527c543981eac',tree:'af329392cea712aa267db14684cc219a04a92c6f',files:1026}),'exact common actual CI basis');
+need(same(K.content_basis,{commit:'9a1ebd6731e0a8ba29ae36740f64f38edea888f1',tree:'5bb370e67d919fe1c9a5255e31b58065179b8423',files:1026}),'held Native11 content basis stays distinct');
+need(same(K.expected_ci_parents,[K.active_CI.commit]),'sole genuine common parent');
+
+function frames(actual,label){
+  const result={};
+  for(const [path,frame] of Object.entries(actual.complete_after_directory_providers)){
+    need(same(pin(frame.complete_provider_utf8),frame.identity),'whole '+label+' directory '+path);
+    const p=JSON.parse(frame.complete_provider_utf8),entries=p.tree.map(x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha}));
+    need(!p.truncated&&T(H,entries).sha===p.sha,'native '+label+' directory '+path);
+    need(new Set(entries.map(x=>x.path)).size===entries.length,'unique '+label+' directory '+path);
+    result[path]={sha:p.sha,entries};
+  }
+  need(result[''].sha===actual.target.tree,label+' root bound to actual commit');
+  for(const [path,row] of Object.entries(result))if(path){
+    const split=path.lastIndexOf('/'),parent=split<0?'':path.slice(0,split),name=path.slice(split+1);
+    need(result[parent]!==undefined,'complete parent '+label+' '+path);
+    const leaves=result[parent].entries.filter(x=>x.path===name);
+    need(leaves.length===1&&leaves[0].mode==='040000'&&leaves[0].type==='tree'&&leaves[0].sha===row.sha,'exact native parent-child '+label+' '+path);
+  }
+  return result;
+}
+const activeFrames=frames(selected.active,'active'),heldFrames=frames(selected.actual,'held');
+need(activeFrames['.github'].entries.length===heldFrames['.github'].entries.length,'basic held installation adds no sibling package');
+for(const row of activeFrames[''].entries){
+  if(row.path!=='.github')need(heldFrames[''].entries.some(x=>same(x,row)),'literal basic root sibling '+row.path);
+}
+for(const row of activeFrames['.github'].entries){
+  if(!['workflows','public-p196-existence-continuation'].includes(row.path))
+    need(heldFrames['.github'].entries.some(x=>same(x,row)),'literal basic github sibling '+row.path);
+}
+const basic=selected.basic;
+need(basic.operations.length===7,'complete basic Native11 seven modifications');
+const owned=new Set(basic.operations.map(x=>x.path));
+for(const op of basic.operations){
+  const split=op.path.lastIndexOf('/'),parent=op.path.slice(0,split),name=op.path.slice(split+1);
+  const after=heldFrames[parent].entries.find(x=>x.path===name);
+  need(op.status==='M'&&after?.mode===op.after.mode&&after?.type==='blob'&&after?.sha===op.after.git_blob,'actual basic native after tuple '+op.path);
+}
+for(const row of activeFrames['.github/workflows'].entries){
+  if(!owned.has('.github/workflows/'+row.path))
+    need(heldFrames['.github/workflows'].entries.some(x=>same(x,row)),'literal basic workflow '+row.path);
+}
+const current=selected.cfg.current;
+need(current.commit==='419a37812e510982de971e1de158d37c63638e4e'&&current.tree==='bce0789485d22b7207784916ddfc6db099c1bd29'&&current.files===146904,'exact current101 source');
+need(selected.cfg.counts.modules===7768&&selected.cfg.counts.old_modules===7526&&selected.cfg.counts.new_modules===242,'exact disjoint current module cover');
+need(selected.cfg.same_run.original_endpoint_requests===0,'added jobs request no original endpoint');
+need(selected.old.expected_run_number===11&&selected.cfg.same_run.run_number===11,'same-run old and coherent run binding');
+
+const renderer=authorRaw['combined-renderer'];
+for(const token of ['EXACT_ACTIVE_LEASE_ELEVEN_A_FOURTEEN_M','ALL_NATIVE11_CONTROL_LEAVES_LITERAL','EXACT_THREE_LITERAL_FRESH_SHARED_PREIMAGES','EXTERNALLY_PINNED_CURRENT_ROOT_INPUT','EXTERNALLY_PINNED_FRESH13_ROOT_INPUT'])
+  need(renderer.includes(token),'strict rendered composition gate '+token);
+const priorRenderer=raw['renderer-before'];
+need(renderer.replace(/^const K=.*;$/m,'const K=SELECTED;')===priorRenderer.replace(/^const K=.*;$/m,'const K=SELECTED;'),'ordering correction changes only selected renderer constants');
+
+const out={schema:'p196.combined7768.independent.caller-review.v1',status:'PASS_BOUNDED_CALLER_AND_COMPLETE_AUTHOR_REPLAY',
+  input:pin(inputRaw),conditions:checks.length,checks,author_result:pin(authorResult),author_conditions:authorValue.conditions,
+  author_qualified_models:authorValue.qualified_JS_models,current_source:current,active_CI:K.active_CI,
+  final_positive_Root_render:false,original_endpoint_requests:0,ref_actions:[],native_acceptance:null};
+const result=JSON.stringify(out,null,2)+'\n';fs.writeFileSync(outputFile,result);
+process.stdout.write(JSON.stringify({status:out.status,conditions:out.conditions,author_conditions:out.author_conditions,author_models:out.author_qualified_models,result:pin(result)})+'\n');

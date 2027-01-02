@@ -1,0 +1,212 @@
+"""Build from exact predecessors and retain complete byte inverses."""
+import ast, difflib, hashlib, json, runpy
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent
+
+def pin(raw):
+    return {"bytes":len(raw),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),"sha256":hashlib.sha256(raw).hexdigest()}
+
+def replace(text, old, new):
+    assert text.count(old)==1,(old[:120],text.count(old))
+    return text.replace(old,new,1)
+
+def edits(text, items):
+    for old,new in items:
+        text=replace(text,old,new)
+    return text
+
+def build():
+    original=(ROOT/'core.before.py').read_bytes()
+    assert pin(original)['git_blob']=='35568108bab385575d4e2598cd9e85f3c1048270'
+    validator=(ROOT/'public_historical_origin_insertion.py').read_bytes()
+    text=original.decode()
+    text=replace(text,'def row_format_scope(context, current, L):',
+        'HISTORICAL_ORIGIN_VALIDATOR_PIN = '+repr(pin(validator))+'\n\n\n'+(ROOT/'core_hook.txt').read_text()+'\n'
+        +'def row_format_scope(context, current, L, *, historical_origins=None):')
+    text=edits(text,CORE_EDITS)
+    after=text.encode();(ROOT/'public_manifest_rebind_core.py').write_bytes(after)
+    before_cli=(ROOT/'cli.before.py').read_bytes()
+    assert pin(before_cli)['git_blob']=='e0023a6bc2106d5782bfdfb4ae5d085d9e11af94'
+    cli=edits(before_cli.decode(),CLI_EDITS)
+    (ROOT/'public_manifest_binding_cli.py').write_text(cli)
+    pairs=[]
+    for label,before,current in (('Core',original,after),('CLI',before_cli,cli.encode())):
+        a,b=before.decode().splitlines(keepends=True),current.decode().splitlines(keepends=True)
+        spans=[]
+        for op,i,j,k,l in difflib.SequenceMatcher(None,a,b,autojunk=False).get_opcodes():
+            if op!='equal':
+                spans.append({'before_offset':len(''.join(a[:i]).encode()),'after_offset':len(''.join(b[:k]).encode()),'before':''.join(a[i:j]),'after':''.join(b[k:l])})
+        for reverse,expected,source in ((False,current,before),(True,before,current)):
+            pieces=[];cursor=0
+            for s in spans:
+                at=s['after_offset' if reverse else 'before_offset'];old=s['after' if reverse else 'before'].encode();new=s['before' if reverse else 'after'].encode()
+                assert source[at:at+len(old)]==old
+                pieces.extend((source[cursor:at],new));cursor=at+len(old)
+            assert b''.join(pieces+[source[cursor:]])==expected
+        pairs.append({'role':label,'before_identity':pin(before),'after_identity':pin(current),'before_utf8':before.decode(),'after_utf8':current.decode(),'spans':spans,'whole_forward_exact':True,'whole_inverse_exact':True})
+    def function(raw,name):
+        lines=raw.decode().splitlines(keepends=True);node=next(n for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef) and n.name==name)
+        return ''.join(lines[node.lineno-1:node.end_lineno]).encode()
+    for name in ('selected_origin_metadata','add_origin_metadata','propose_row_format_selection'):
+        assert function(original,name)==function(after,name),name
+    (ROOT/'whole-pairs.json').write_text(json.dumps({'schema':'p196.measured-origin-core-cli-pairs.v1','pairs':pairs},indent=2)+'\n')
+    print(json.dumps({'validator':pin(validator),'core':pin(after),'cli':pin(cli.encode()),'spans':[len(p['spans']) for p in pairs]},indent=2))
+
+CORE_EDITS=[
+('    commits["current_inventory"] = L.ident(L.canonical(current))\n    return commits',
+'''    commits["current_inventory"] = L.ident(L.canonical(current))
+    if historical_origins is not None:
+        selected = historical_origins["scope"]["source"]
+        need(selected["commit"] == context["target_commit"] and selected["files"] == len(current),
+             "Insertion and formatting share the same current source")
+        commits["historical_origins"] = copy.deepcopy(historical_origins["scope"])
+    return commits'''),
+('def inspect_row_formatting(raw, replacements, appends, B, L, scope):',
+ 'def inspect_row_formatting(raw, replacements, appends, B, L, scope, *, historical_origins=None):'),
+('''    need(type(scope) is dict and set(scope) == {
+        "inspected_commit", "target_commit", "current_inventory"},
+        "Exact row-format derivation scope")''',
+'''    insertion_splice = checked_historical_insertion(raw, historical_origins, B, L)
+    scope_keys = {"inspected_commit", "target_commit", "current_inventory"}
+    if historical_origins is not None:
+        scope_keys.add("historical_origins")
+        need(type(scope) is dict and scope.get("historical_origins") == historical_origins["scope"],
+             "Exact insertion-aware formatting scope")
+    need(type(scope) is dict and set(scope) == scope_keys,
+         "Exact row-format derivation scope")'''),
+('    projection = L.canonical(semantic)\n',
+'''    if historical_origins is not None:
+        projected += len(insertion_splice["after"])
+        semantic["historical_origins"] = copy.deepcopy(historical_origins["scope"])
+    projection = L.canonical(semantic)
+'''),
+('''    need(len(L.enc(result)) <= MAX_MANIFEST_BYTES,
+         "Bounded complete row-format inspection")''',
+'''    if historical_origins is not None:
+        result["historical_origin_insertion"] = {"bytes": len(insertion_splice["after"]),
+            "scope": copy.deepcopy(historical_origins["scope"]),
+            "validation": copy.deepcopy(historical_origins["validation"])}
+    need(len(L.enc(result)) <= MAX_MANIFEST_BYTES,
+         "Bounded complete row-format inspection")'''),
+('def selected_row_format_splices(raw, replacements, appends, B, L, scope, selection):',
+ 'def selected_row_format_splices(raw, replacements, appends, B, L, scope, selection, *, historical_origins=None):'),
+('    inspection = inspect_row_formatting(raw, replacements, appends, B, L, scope)',
+'''    inspection = inspect_row_formatting(raw, replacements, appends, B, L, scope,
+                                        historical_origins=historical_origins)'''),
+('def splice_records(raw, replacements, appends, B, L, *, formatting=None, format_scope=None):',
+ 'def splice_records(raw, replacements, appends, B, L, *, formatting=None, format_scope=None, historical_origins=None):'),
+('    splices, ends, observed = [], {}, set()',
+'''    splices, ends, observed = [], {}, set()
+    insertion_splice = checked_historical_insertion(raw, historical_origins, B, L)'''),
+('            raw, replacements, appends, B, L, format_scope, formatting)',
+'''            raw, replacements, appends, B, L, format_scope, formatting,
+            historical_origins=historical_origins)'''),
+('    splices.sort(key=lambda x: (x["offset"], 0 if x["operation"] == "replace" else 1))',
+'''    if insertion_splice is not None:
+        splices.append(insertion_splice)
+    splices.sort(key=lambda x: (x["offset"], 0 if x["operation"] == "replace" else 1))'''),
+('''            else:
+                yield B.decoded(event)
+
+    sentinel, compared = object(), 0''',
+'''            else:
+                yield B.decoded(event)
+        if historical_origins is not None:
+            yield ("value", "historical_origins", historical_origins["rows"])
+
+    sentinel, compared = object(), 0'''),
+('        "decoded_events_compared": compared,\n',
+'''        "decoded_events_compared": compared,
+        **({"historical_origin_insertion": {"scope": copy.deepcopy(historical_origins["scope"]),
+              "validation": copy.deepcopy(historical_origins["validation"]),
+              "inserted_bytes": len(insertion_splice["after"])}}
+           if historical_origins is not None else {}),
+'''),
+]
+CORE_EDITS.extend([
+('           B, L, migration, A, emit, *, inspect_formatting=False):',
+ '           B, L, migration, A, emit, *, inspect_formatting=False, historical_origin_inputs=None):'),
+('    typed_tree(baseline)\n    verify_extensions(inspected, current, extension_stages)',
+'''    typed_tree(baseline)
+    verify_extensions(inspected, current, extension_stages)
+    historical_origins = None
+    origin_selection = context.get("historical_origin_selection")
+    if origin_selection is None:
+        need(historical_origin_inputs is None, "No unselected historical insertion inputs")
+    else:
+        need(type(historical_origin_inputs) is dict and set(historical_origin_inputs) == {"validator", "reader", "bodies"},
+             "Complete source-bound native origin inputs")
+        I = historical_origin_inputs["validator"]
+        need(I.SCHEMA == "p196.public-map.measured-historical-origin-selection.v1", "Exact insertion validator interface")
+        historical_origins = I.prepare(raw, current, context, origin_selection, historical_origin_inputs["bodies"],
+                                       B, L, historical_origin_inputs["reader"])
+        checked_historical_insertion(raw, historical_origins, B, L)'''),
+('        scope = row_format_scope(context, current, L)',
+ '        scope = row_format_scope(context, current, L, historical_origins=historical_origins)'),
+('            return inspect_row_formatting(raw, replacements, appends, B, L, scope)',
+'''            return inspect_row_formatting(raw, replacements, appends, B, L, scope,
+                                          historical_origins=historical_origins)'''),
+('            formatting=formatting, format_scope=scope)',
+ '            formatting=formatting, format_scope=scope, historical_origins=historical_origins)'),
+('        after, inverse = splice_records(raw, replacements, appends, B, L)',
+ '        after, inverse = splice_records(raw, replacements, appends, B, L, historical_origins=historical_origins)'),
+('        "public_validator_result": None, "map_written": False,\n',
+'''        "public_validator_result": None, "map_written": False,
+        **({"historical_origin_insertion": copy.deepcopy(inverse["historical_origin_insertion"])}
+           if historical_origins is not None else {}),
+'''),
+])
+
+CLI_EDITS=[
+('    G = module(controls / "public_generated_manifest_binding.py", "public_generated_manifest_binding")',
+'''    G = module(controls / "public_generated_manifest_binding.py", "public_generated_manifest_binding")
+    if plan["context"].get("historical_origin_selection") is not None:
+        need(plan["control_pins"].get("public_historical_origin_insertion.py") == C.HISTORICAL_ORIGIN_VALIDATOR_PIN,
+             "Source-bound measured-origin validator")
+        need(plan["source_pins"].get("tools/historical_origins.py") == '''
+ + repr(runpy.run_path(str(ROOT/'public_historical_origin_insertion.py'))['HELPER_PIN']) + ''',
+             "Literal adopted origin reader required")'''),
+('    options = {"inspect_formatting": True} if inspect_formatting else {}\n    result = C.derive(',
+'''    options = {"inspect_formatting": True} if inspect_formatting else {}
+    if context.get("historical_origin_selection") is not None:
+        selection = context["historical_origin_selection"]
+        need(type(selection) is dict and type(selection.get("inputs")) is dict, "Exact selected native input map")
+        I = module(controls / "public_historical_origin_insertion.py", "public_historical_origin_insertion")
+        O = module(repo / "tools/historical_origins.py", "_public_measured_historical_origins")
+        bodies = {}
+        for role, descriptor in selection["inputs"].items():
+            need(type(role) is str and (role in I.BASE_ROLES or re.fullmatch(r"fetch-[0-9]{3}\\.(stdout|stderr)\\.log", role)),
+                 "Exact selected native diagnostic role")
+            body = bind_input(controls, descriptor)
+            evidence.write("inputs/historical-origins/" + role + ".bytes", body)
+            bodies[role] = body
+        options["historical_origin_inputs"] = {"validator": I, "reader": O, "bodies": bodies}
+    result = C.derive('''),
+]
+
+CLI_EDITS.extend([
+('def do_derive(repo, controls, plan, evidence, libraries, *, inspect_formatting=False):',
+ (ROOT/'cli_hook.txt').read_text()+'\n'+'def do_derive(repo, controls, plan, evidence, libraries, *, inspect_formatting=False):'),
+(CLI_EDITS[1][1],
+'''    options = {"inspect_formatting": True} if inspect_formatting else {}
+    origin_inputs = optional_historical_origin_inputs(repo, controls, context, evidence)
+    if origin_inputs is not None:
+        options["historical_origin_inputs"] = origin_inputs
+    result = C.derive('''),
+('''    need(inspection.get("source_map") == identity(raw)
+         and inspection.get("scope") == C.row_format_scope(context, current, L),
+         "Exact current map and derivation-scope proposal")''',
+'''    origin_inputs = optional_historical_origin_inputs(repo, controls, context, evidence)
+    historical_origins = None
+    if origin_inputs is not None:
+        historical_origins = origin_inputs["validator"].prepare(
+            raw, current, context, context["historical_origin_selection"], origin_inputs["bodies"],
+            B, L, origin_inputs["reader"])
+        C.checked_historical_insertion(raw, historical_origins, B, L)
+    need(inspection.get("source_map") == identity(raw)
+         and inspection.get("scope") == C.row_format_scope(context, current, L, historical_origins=historical_origins),
+         "Exact current map and derivation-scope proposal")'''),
+])
+
+if __name__=='__main__':
+    build()

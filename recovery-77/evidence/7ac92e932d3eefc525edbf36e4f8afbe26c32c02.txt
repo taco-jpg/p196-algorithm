@@ -1,0 +1,122 @@
+from pathlib import Path
+import json,hashlib,re,zipfile,io
+D=Path(__file__).resolve().parent;R=D.parent
+
+def pin(b):
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+
+def run(input_record,raw):
+ checks=[]
+ def need(v,label):
+  if not v:raise ValueError(label)
+  checks.append(label)
+ need(set(raw)==set(input_record['roles']),'Complete bounded review input domain')
+ for role,identity in input_record['roles'].items():need(pin(raw[role])==identity,'Whole immutable input '+role)
+ p,w,a,old=(json.loads(raw[n]) for n in ['pair','work','actual','predecessor'])
+ need(p['schema']=='p196.proof-local-linter-correction.v1' and p['status']=='SOURCE_ONLY_PENDING_STRICT_NATIVE_VERIFICATION','Exact prospective source-pair scope')
+ before=p['before']['utf8'].encode();after=p['after']['utf8'].encode()
+ need(pin(before)==p['before']['identity'] and pin(after)==p['after']['identity'],'Both complete source body pins')
+ need(len(p['spans'])==1,'One complete local span')
+ s=p['spans'][0];bb=s['before_utf8'].encode();aa=s['after_utf8'].encode();at=s['utf8_offset']
+ need(type(at) is int and at==17933 and before[at:at+len(bb)]==bb,'Exact corrected UTF8 source offset')
+ need(s['line']==389 and before[:at].count(b'\n')==388,'Original diagnostic line389')
+ need(bb==b'      exact \xe2\x9f\xa8B,by simpa only [hab]\xe2\x9f\xa9' and aa==bb.replace(b'simpa',b'simp'),'Only compiler-suggested simpa to simp token')
+ need(before[:at]+aa+before[at+len(bb):]==after,'Complete one-span forward')
+ need(after[:at]+bb+after[at+len(aa):]==before,'Complete one-span inverse')
+ need(len(after)==len(before)-1 and len(before)==21724,'Exact one-byte reduction')
+ need(old['before']==p['before'] and old['after']==p['after'],'Metadata predecessor preserves complete source bodies')
+ need(old['spans'][0]['before_utf8']==s['before_utf8'] and old['spans'][0]['after_utf8']==s['after_utf8'] and old['spans'][0]['line']==389,'Metadata predecessor preserves exact code span')
+ need(p['metadata_correction']['predecessor']==pin(raw['predecessor']),'Explicit whole superseded-offset record')
+ normalized=json.loads(json.dumps(p));del normalized['metadata_correction'];normalized['spans'][0]['utf8_offset']=old['spans'][0]['utf8_offset'];need(normalized==old,'Only offset correction and explicit history metadata')
+ btext=before.decode();atext=after.decode()
+ decl=re.compile(r'(?m)^(?:(?:private|protected|noncomputable|unsafe)\s+)*(?:def|abbrev|theorem|lemma|instance|structure|inductive|class)\b')
+ def headers(text):
+  starts=list(decl.finditer(text));out=[]
+  for i,m in enumerate(starts):
+   end=starts[i+1].start() if i+1<len(starts) else len(text)
+   span=text[m.start():end];mark=span.find(':=')
+   need(mark>=0,'Written declaration has complete assignment delimiter '+str(i))
+   out.append(span[:mark+2])
+  return out
+ bh,ah=headers(btext),headers(atext);need(len(bh)==13 and bh==ah,'All13 complete written declaration headers literal')
+ def lines(pattern,text):return re.findall(pattern,text,re.M)
+ for label,pattern in [('imports',r'^import .*'),('options',r'^set_option .*'),('namespace',r'^(?:namespace|end|open).*'),('queries',r'^#print axioms .*')]:
+  need(lines(pattern,btext)==lines(pattern,atext),'Every '+label+' line literal')
+ need(len(lines(r'^#print axioms .*',btext))==7,'All7 exact axiom queries retained')
+ theorem=btext.index('theorem two_same_j_fiftyfive_sources')
+ proof=btext.index(':= by',theorem);nextdecl=btext.index('theorem returning_phase43_two_fiftyfive',proof)
+ char_at=len(before[:at].decode());need(proof<char_at<nextdecl,'Only existing theorem proof-local tactic body changed')
+ need(p['verification_predicates_changed'] is False and p['mathematical_acceptance'] is None,'No verification weakening or native grant')
+ custody=json.loads(raw['custody']);need(custody['artifact_id']==18448316459,'Exact retained Fresh13 diagnostic artifact')
+ memberbase='p196-uniform-cap-delta-evidence/calls/call-00325/'
+ members=custody['members']
+ if isinstance(members,dict):members=list(members.values())
+ # Root's existing archive is read locally; no endpoint action occurs.
+ archive=raw['archive'];need(pin(archive)['bytes']==3822717,'Complete retained archive byte count')
+ ap=custody['archive'];need(set(ap)=={'bytes','sha256'} and {k:pin(archive)[k] for k in ap}==ap,'Whole retained archive size and SHA256')
+ with zipfile.ZipFile(io.BytesIO(archive)) as z:
+  for role,name in [('stdout','stdout.log'),('stderr','stderr.log'),('call_receipt','receipt.json')]:
+   b=z.read(memberbase+name);need(b==raw[role],'Whole retained diagnostic member '+name)
+   matches=[row for row in members if row['path']==memberbase+name];need(len(matches)==1 and matches[0]['identity']==pin(b) and matches[0]['zip_crc32']==z.getinfo(memberbase+name).CRC,'Exact selected Root custody member and CRC '+name)
+ receipt=json.loads(raw['call_receipt'])
+ for stream in ['stdout','stderr']:
+  wanted=receipt['streams'][stream];need({k:wanted[k] for k in ['bytes','sha256','git_blob']}==pin(raw[stream]),'Complete compiler '+stream+' identity')
+ need(receipt['status']=='FAILED' and receipt['returncode']==1 and receipt['complete_streams'] is True and receipt['overflow'] is False,'Actual failed complete compiler call; no timeout inference')
+ need(receipt['metadata']['compilation_source_before']==p['before']['identity']==receipt['metadata']['compilation_source_after'],'Exact failed source version')
+ errors=[json.loads(line) for line in raw['stdout'].decode().splitlines() if line.strip()]
+ errors=[x for x in errors if x['severity']=='error']
+ need(len(errors)==1 and errors[0]['kind']=='linter.unnecessarySimpa' and errors[0]['pos']['line']==389 and errors[0]['pos']['column']==18,'Sole compiler linter diagnostic in selected call')
+ need(errors[0]['fileName'].endswith(p['path'][5:]) and errors[0]['data'].startswith("try 'simp' instead of 'simpa'"),'Exact module and compiler suggestion join')
+ need(w['base']==a['source']=={'commit':'419a37812e510982de971e1de158d37c63638e4e','tree':'bce0789485d22b7207784916ddfc6db099c1bd29','files':146904},'Actual source101 parent')
+ need(a['work']==pin(raw['work']) and a['whole_source_pair']==pin(raw['pair']),'Actual complete work and pair joins')
+ need(w['counts']==a['counts']=={'A':0,'M':1,'D':0,'R':0} and a['operations']==w['operations'] and len(w['operations'])==1,'Exact1M operation domain')
+ op=w['operations'][0]
+ need(op['status']=='M' and op['path']==p['path'],'Exact existing active Lean path')
+ for side in ['before','after']:
+  q=op[side];need(q=={'mode':'100644','type':'blob','git_blob':p[side]['identity']['git_blob'],'bytes':p[side]['identity']['bytes']},'Exact ordinary leaf '+side)
+ expected_paths=['','lean','lean/P196','lean/P196/Boundaries','lean/P196/Boundaries/UniformCaps','lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics']
+ need(set(w['directories'])==set(a['complete_after_directory_providers'])==set(expected_paths),'Exact six affected complete native directories')
+ def tuple_row(row):
+  value={k:row[k] for k in ['path','mode','type','sha']}
+  if row['type']=='blob':
+   need(type(row.get('size')) is int and row['size']>=0,'Whole sized native leaf '+row['path']);value['size']=row['size']
+  return value
+ def tree_sha(rows):
+  need(len({r['path'] for r in rows})==len(rows),'Unique native directory child names')
+  ordered=sorted(rows,key=lambda r:r['path'].encode()+ (b'/' if r['type']=='tree' else b''))
+  body=b''
+  for row in ordered:
+   need('/' not in row['path'] and '\0' not in row['path'] and row['path'] not in ['','.','..'],'Literal immediate native child path')
+   mode='40000' if row['mode']=='040000' else row['mode'];body+=mode.encode()+b' '+row['path'].encode()+b'\0'+bytes.fromhex(row['sha'])
+  return hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()
+ sized=0;siblings=0
+ for directory in sorted(expected_paths,key=lambda s:(-s.count('/'),s)):
+  d=w['directories'][directory];old_provider=json.loads(d['provider']);new_record=a['complete_after_directory_providers'][directory]
+  need(pin(new_record['complete_provider_utf8'].encode())==new_record['identity'],'Whole actual native provider '+directory)
+  new_provider=json.loads(new_record['complete_provider_utf8']);need(new_provider==new_record['parsed'],'Whole parsed actual native provider '+directory)
+  need(old_provider.get('truncated') is False and new_provider.get('truncated') is False,'Complete nontruncated native providers '+directory)
+  oldrows=[tuple_row(r) for r in old_provider['tree']];newrows=[tuple_row(r) for r in new_provider['tree']]
+  need(oldrows==[tuple_row(r) for r in d['before_entries']] and newrows==[tuple_row(r) for r in d['after_entries']],'Whole sized before/after tuple correspondence '+directory)
+  need(tree_sha(oldrows)==d['before_sha']==old_provider['sha'],'Binary Git before tree '+directory)
+  need(tree_sha(newrows)==d['after_sha']==new_provider['sha'],'Binary Git actual after tree '+directory)
+  oldmap={r['path']:r for r in oldrows};newmap={r['path']:r for r in newrows};need(oldmap.keys()==newmap.keys(),'No child addition or removal '+directory)
+  changed=set(d['children'])|set(d['leaves']);need(len(changed)==1,'One affected branch or leaf '+directory)
+  for name,row in oldmap.items():
+   if name not in changed:need(row==newmap[name],'Literal sibling '+directory+'/'+name);siblings+=1
+  for name,child in d['children'].items():
+   need(oldmap[name]['sha']==w['directories'][child]['before_sha'] and newmap[name]['sha']==w['directories'][child]['after_sha'],'Exact child-tree transition '+child)
+   restored=dict(newmap[name]);restored['sha']=oldmap[name]['sha'];need(restored==oldmap[name],'Only child object identity changes '+child)
+  for name,leaf in d['leaves'].items():
+   need(leaf==op and oldmap[name]=={'path':name,'mode':'100644','type':'blob','sha':op['before']['git_blob'],'size':op['before']['bytes']} and newmap[name]=={'path':name,'mode':'100644','type':'blob','sha':op['after']['git_blob'],'size':op['after']['bytes']},'Exact sole sized source leaf')
+  inverse=[oldmap[r['path']] if r['path'] in changed else r for r in newrows];need(inverse==oldrows and tree_sha(inverse)==d['before_sha'],'Complete sized directory inverse '+directory)
+  sized+=len(oldrows)
+ cp=a['complete_commit_provider'];need(pin(cp['complete_provider_utf8'].encode())==cp['identity'],'Complete actual commit provider identity');c=json.loads(cp['complete_provider_utf8']);need(c==cp['parsed'],'Actual complete parsed commit provider')
+ need(c['sha']==a['target']['commit']=='7c75b74cbd0d21dd91661772c7f05282b09d97d3' and c['tree']['sha']==w['expected_tree']==a['target']['tree']==w['directories']['']['after_sha']=='838f8ad08984a1210fe76d3b1f29c867d63b0756','Exact actual102 commit/root')
+ need([x['sha'] for x in c['parents']]==[w['base']['commit']],'Sole actual source101 parent')
+ need(a['target']['files']==w['expected_files']==146904 and a['all_other_files_literal']==146903,'Exact net-zero file count and unaffected path domain')
+ need(a['target']['active_Lean']==w['directories']['lean']['after_sha'] and a['target']['active_P196']==w['directories']['lean/P196']['after_sha'],'Distinct whole Lean and P196 child descriptors')
+ need(a['target']['active_modules']==7768 and a['maintenance_source_selection_changed'] is False and a['strict_compilation'] is None and a['official_kernel_replay'] is None and a['main_published'] is False,'Prospective native change; source101 maintenance remains selected')
+ return {'schema':'p196.source102.independent-result.v1','status':'PASS_SOURCE_AND_ACTUAL_TREE_ONLY','conditions':len(checks),'checks':checks,'source_path':p['path'],'before':p['before']['identity'],'after':p['after']['identity'],'span_count':1,'byte_delta':-1,'written_headers':13,'queries':7,'complete_directories':6,'sized_rows':sized,'literal_siblings':siblings,'source':w['base'],'target':a['target'],'diagnostic_custody':'Read three complete members from the already retained Root archive; no endpoint acquisition. Root custody is reused without a new acquisition claim.','new_original_requests':0,'mathematical_acceptance':None,'strict_Lean_execution':None,'maintenance_retargeted':False,'ref_writes':0}
+
+if __name__=='__main__':
+ I=json.loads((D/'INPUT.json').read_bytes());files=json.loads((D/'files.json').read_bytes());raw={r:(R/p).read_bytes() for r,p in files.items()};result=run(I,raw);body=json.dumps(result,indent=2)+'\n';(D/'RESULT.json').write_text(body);print(json.dumps({'status':result['status'],'conditions':result['conditions'],'headers':result['written_headers'],'directories':result['complete_directories'],'rows':result['sized_rows'],'result':pin(body.encode())}))

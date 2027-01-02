@@ -1,0 +1,30 @@
+import fs from 'node:fs';
+import {DIR,pin,same,read,save} from './util.mjs';
+const E=x=>JSON.stringify(x,null,2)+'\n',H=new Function(read('f1cc61934b36d3b67e21cd6e1249a0eafdfd756d'))()();
+const controls=JSON.parse(read('fe7e18defa7198c9f6e6c46d4eb5cec8eb6915da')).expected;
+controls.H=pin(read('f1cc61934b36d3b67e21cd6e1249a0eafdfd756d'));
+const namedRaw=n=>fs.readFileSync(DIR+'/'+n,'utf8'),output=(n,raw)=>({file:'final-'+n,identity:save('final-'+n,raw)});
+const emit=x=>process.stdout.write(JSON.stringify(x)+'\n');
+try{
+ for(const n of ['assembler','versions','query','projection'])if(!same(pin(read(controls[n].git_blob)),controls[n]))throw Error('Literal control '+n);
+ const sourceRoles={},outputs={};for(const n of ['endpoint-adapter.js','registry-projection.js','intermediate-scope.js','compute-final.mjs'])sourceRoles[n]=pin(namedRaw(n));
+ const rootState=read('b56a2be4aac36a1bf88f7c16e1b8908ae976fab4'),rootReview=read('da5fad53f34aa90fd7b5afd5bce825a4680d2b66'),forward=read('59b9e7f8750d98ed9c07e83f66f2a03a26b05cd1'),inverse=read('2828043670951f264570a1f1f21091fe013b0613');
+ const ep=new Function(namedRaw('endpoint-adapter.js'))()(H,rootState,rootReview,forward,inverse);outputs.endpoint=output('endpoint.json',ep.result);outputs.endpoint_proof=output('endpoint-proof.json',ep.proof);
+ const graph=read('b8a1c949973df8067ef1c1e4dd5461f13652db8b'),repair=read('865326c88866cf7e683c73c00bd61df3c16d8b46'),selection=JSON.parse(namedRaw('final-state-selection.json')),states={};
+ for(const s of selection.states){const raw=namedRaw('final-state-'+s.name+'.json');if(!same(pin(raw),s.identity))throw Error('Selected final state '+s.name);states[s.name]=raw;}
+ const input={schema:'p196.later350.complete-assembly-input.v1',graph:pin(graph),endpoint:pin(ep.result),cache_rebinding:pin(repair),states:selection.states},inputRaw=E(input);outputs.input=output('INPUT.json',inputRaw);
+ const assembly=new Function(read(controls.assembler.git_blob))()(H,graph,ep.result,inputRaw,repair,states);
+ for(const[n,raw]of Object.entries(assembly))outputs[n]=output(n+'.json',raw);
+ emit({type:'assembly_complete',conditions:JSON.parse(assembly.proof).conditions,counts:JSON.parse(assembly.proof).counts});
+ const allPathRecords=[],tuple=x=>x===null?null:[x.mode,x.type,x.sha,x.size];
+ async function get(role,p){const raw=read(p.git_blob);if(!same(pin(raw),p))throw Error('Whole local stage '+role);const d=JSON.parse(raw);allPathRecords.push({label:d.label,delta:p,before:d.before,after:d.after,changes:d.changes.map(c=>({path:c.path,kind:c.kind,before:tuple(c.before),after:tuple(c.after)}))});if(allPathRecords.length%50===0)emit({type:'version_progress',whole_stages:allPathRecords.length});return raw;}
+ const v=await new Function(read(controls.versions.git_blob))()(H,assembly.core,assembly.stage_index,ep.result,get);
+ outputs.versions=output('VERSIONS.json',E(v.result));outputs.version_proof=output('VERSION_PROOF.json',E(v.proof));
+ const versionsRaw=read(outputs.versions.identity.git_blob),queryRaw=new Function(read(controls.query.git_blob))()(H,versionsRaw);outputs.query=output('QUERY.json',queryRaw);
+ const pr=new Function(read(controls.projection.git_blob))()(H,versionsRaw,queryRaw);outputs.projection=output('PROJECTION.json',E(pr.result));outputs.projection_proof=output('PROJECTION_PROOF.json',E(pr.proof));
+ const recordsRaw=E(allPathRecords);outputs.all_path_events=output('ALL_PATH_EVENTS.json',recordsRaw);
+ const reg=new Function(namedRaw('registry-projection.js'))()(H,versionsRaw,assembly.stage_index,recordsRaw);outputs.registry=output('REGISTRY_COVERAGE.json',reg.result);outputs.registry_proof=output('REGISTRY_PROOF.json',reg.proof);
+ const scope=new Function(namedRaw('intermediate-scope.js'))()(H,versionsRaw,queryRaw,ep.result);outputs.intermediate_scope=output('INTERMEDIATE_SCOPE.json',scope.result);outputs.intermediate_scope_proof=output('INTERMEDIATE_SCOPE_PROOF.json',scope.proof);
+ const manifest={schema:'p196.later350.final-local-computation.v1',status:'COMPLETE_SOURCE_DATA_JOIN_LOCAL_OUTPUTS_PENDING_PUBLICATION',source_roles:sourceRoles,retained_literal_controls:controls,inputs:{Root_endpoint:pin(rootState),Root_review:pin(rootReview),Root_forward:pin(forward),Root_inverse:pin(inverse),DAG:pin(graph),cache_rebinding:pin(repair),final_state_selection:pin(namedRaw('final-state-selection.json'))},outputs,conditions:{endpoint_schema_projection:JSON.parse(ep.proof).conditions,assembly:JSON.parse(assembly.proof).conditions,versions:v.proof.conditions,projection:pr.proof.conditions,separate_registry:JSON.parse(reg.proof).conditions,intermediate_scope:JSON.parse(scope.proof).conditions},counts:v.result.counts,native_events:pr.result.native_events,registry_counts:JSON.parse(reg.result).counts,intermediate_scope_counts:JSON.parse(scope.result).counts,materialized_stage_count:allPathRecords.length,original_Actions_requests:0,ref_writes:0};
+ output('COMPUTATION.json',E(manifest));emit({type:'complete',manifest:pin(E(manifest)),conditions:manifest.conditions,counts:manifest.counts,native_events:manifest.native_events,registry_counts:manifest.registry_counts});
+}catch(error){const r={schema:'p196.later350.final-computation-failure.v1',error:String(error),stack:error?.stack||null,original_Actions_requests:0,ref_writes:0};save('final-computation-failure-'+Date.now()+'.json',E(r));emit({type:'fatal',...r});process.exitCode=1;}

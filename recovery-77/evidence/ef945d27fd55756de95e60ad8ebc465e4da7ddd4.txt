@@ -1,0 +1,96 @@
+"use strict";
+const INPUT_PIN={"bytes":14195,"sha256":"3b564f89391fb2ed3ca3d157c1fa343aca1c4c6caf2551b917e587517edb0155","git_blob":"1810a7bfca890d85464ee2ce8ae80b5e2745b449"};
+return function(H,inputRaw,rawByRole){
+const checks=[],models=[];const need=(v,s)=>{if(!v)throw Error(s);checks.push(s);};
+const same=(a,b)=>{if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return a===b;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));};
+const parse=x=>JSON.parse(rawByRole[x]),clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n",input=JSON.parse(inputRaw);
+need(same(H.pin(inputRaw),INPUT_PIN),"WHOLE_REVIEW_INPUT");need(same(input.roles.map(x=>x.role).sort(),Object.keys(rawByRole).sort()),"EXACT_COMPLETE_ROLE_DOMAIN");
+for(const row of input.roles)need(same(H.pin(rawByRole[row.role]),row.identity),"WHOLE_ROLE_"+row.role);
+const source=rawByRole.factory,primary=parse("primary-pair"),guard=parse("guard-pair");
+for(const [name,pair] of [["primary",primary],["guards",guard]]){
+ need(same(H.pin(pair.before_utf8),pair.before)&&same(H.pin(pair.after_utf8),pair.after),"WHOLE_PAIR_"+name);
+ let value=pair.before_utf8;
+ for(const s of pair.spans){need(value.slice(s.at_utf16,s.at_utf16+s.before.length)===s.before,"FORWARD_SPAN_"+name+"_"+s.label);value=value.slice(0,s.at_utf16)+s.after+value.slice(s.at_utf16+s.before.length);}
+ need(value===pair.after_utf8,"WHOLE_FORWARD_"+name);
+ for(const s of [...pair.spans].reverse()){need(value.slice(s.at_utf16,s.at_utf16+s.after.length)===s.after,"INVERSE_SPAN_"+name+"_"+s.label);value=value.slice(0,s.at_utf16)+s.before+value.slice(s.at_utf16+s.after.length);}
+ need(value===pair.before_utf8,"WHOLE_INVERSE_"+name);
+}
+need(primary.spans.length===12&&guard.spans.length===3&&primary.after_utf8===guard.before_utf8&&guard.after_utf8===source,"EXACT_TWELVE_THEN_THREE_ADDITIVE_SOURCE_SPANS");
+for(const text of ['futureBytes+=row.before.bytes;','requireWhole(changedSourceBodies[op.path],admission.after,"Whole admitted after-version remains the selected current source");','source_admissions','Exact selected existing-source M transition','Every existing-source admission has its exact selected native transition'])need(source.includes(text),"REQUIRED_ADMISSION_GUARD_"+text);
+function section(raw,start,end){const a=raw.indexOf(start),b=raw.indexOf(end,a);need(a>=0&&b>a,"EXACT_SECTION_"+start);return raw.slice(a,b);}
+need(section(source,'function preflight(', 'function postProposalSource(')===section(primary.before_utf8,'function preflight(', 'function postProposalSource('),"KNOWN_E632_PREFLIGHT_REMAINS_LITERAL");
+need(section(source,'function postProposalSource(', 'return {describe:')===section(primary.before_utf8,'function postProposalSource(', 'return {describe:'),"POSTPROPOSAL_SOURCE_GATES_REMAIN_LITERAL");
+const index=parse("bundle-index");need(index.parts_only===true&&index.whole_hosted===false&&index.parts.length===25,"EXPLICIT_PARTS_ONLY_CURRENT_BUNDLE");
+let whole="",bytes=0;
+for(let i=0;i<index.parts.length;i++){const p=index.parts[i],raw=rawByRole["bundle-part-"+String(i+1).padStart(3,"0")];need(p.sequence===i+1&&p.byte_offset===bytes&&p.utf16_start===whole.length&&p.utf16_end===whole.length+raw.length&&same(H.pin(raw),p.identity)&&p.identity.bytes<=500000,"ORDERED_WHOLE_BUNDLE_PART_"+(i+1));whole+=raw;bytes+=p.identity.bytes;}
+need(same(H.pin(whole),index.whole)&&same(index.whole,input.logical_bundle),"COMPLETE_LOGICAL_BUNDLE_REASSEMBLED_WITHOUT_WHOLE_GET");
+const bundle=JSON.parse(whole),map=parse("source-map"),root=parse("Root-source"),receipt=parse("Root-binding-receipt"),iface=parse("interface"),oldInput=parse("original-INPUT");
+need(same(H.pin(source),receipt.factory)&&same(H.pin(rawByRole["Root-source"]),receipt.source_Root)&&same(H.pin(rawByRole["Root-capacity"]),receipt.capacity_Root)&&same(index.whole,receipt.bundle),"GENUINE_ROOT_SOURCE_BINDING_AND_CORRECTED_FACTORY_RECEIPT");
+need(bundle.target.commit==="419a37812e510982de971e1de158d37c63638e4e"&&bundle.target.tree==="bce0789485d22b7207784916ddfc6db099c1bd29"&&bundle.tracked_paths===146904&&same(bundle.target,root.target),"EXACT_CURRENT101_TARGET_AND_COUNT");
+need(map.source_pin_count===51&&Object.keys(map.source_pins).length===51&&same(map.source_pins,bundle.current_source_pins)&&same(map.source_pins,root.source_pins),"EXACT_ALL51_CURRENT_MAINTENANCE_IDENTITIES");
+need(map.additional_source_paths.length===11&&map.source_admissions.length===1&&same(map.source_admissions,bundle.source_admissions)&&same(map.source_admissions,root.source_admissions),"EXACT_ELEVEN_ADDITIONS_AND_ONE_EXISTING_ADMISSION");
+const admission=map.source_admissions[0];need(admission.path==="tools/checkpoint_migration.py"&&same(H.pin(rawByRole["admission-before"]),admission.before)&&same(H.pin(rawByRole["admission-after"]),admission.after)&&same(admission.after,map.source_pins[admission.path]),"ACTUAL_ADMITTED_BEFORE_AFTER_SHA_AND_CURRENT_VERSION");
+need(admission.source.commit==="aa97c29761c0fca68784e790828179a0f30eca73"&&admission.source.tree==="29db326b54b63367ead9d9150a68b3e716e9d33a"&&admission.before_mode==="100644"&&admission.after_mode==="100644","EXACT_EXISTING_SOURCE_TRANSITION_AND_REGULAR_MODES");
+const roles={"plan.json":"antecedent/plan","full39.json":"antecedent/full39","inspection-configuration.json":"antecedent/inspection","receipt-contract.json":"antecedent/receipt","core.py":"template/core","CLI.py":"capacity/cli","publisher.py":"capacity/publisher","operative-map.json":"antecedent/file-map"};
+const before={};
+for(const [name,role]of Object.entries(roles)){
+ const pair=bundle.pairs.find(x=>x.role===name);need(!!pair&&same(H.pin(pair.before_utf8),oldInput.roles[role].identity)&&same(pair.before,H.pin(pair.before_utf8)),"EXACT_ORIGINAL_TEMPLATE_"+name);
+ need(pair.after_utf8===bundle.templates[name]&&same(pair.after,H.pin(bundle.templates[name]))&&same(pair.after,bundle.template_pins[name]),"EXACT_CURRENT_TEMPLATE_"+name);before[name]=pair.before_utf8;
+}
+for(const name of ["full39.json","inspection-configuration.json"]){const a=JSON.parse(before[name]),b=JSON.parse(bundle.templates[name]);need(same(a.commands,b.commands)&&b.commands.length===(name==="full39.json"?39:7),"LITERAL_COMMANDS_"+name);need(same(b.source_pins,map.source_pins),"CURRENT51_TEMPLATE_MAP_"+name);need(same(a.origin75_source_selection,b.origin75_source_selection),"LITERAL_ORIGIN75_SELECTOR_"+name);}
+const oldPlan=JSON.parse(before["plan.json"]),plan=JSON.parse(bundle.templates["plan.json"]),oldReceipt=JSON.parse(before["receipt-contract.json"]),currentReceipt=JSON.parse(bundle.templates["receipt-contract.json"]);
+need(same({...plan.limits,tracked_paths:oldPlan.limits.tracked_paths},oldPlan.limits)&&plan.limits.tracked_paths===146904&&plan.limits.manifest_bytes===100663296&&plan.limits.evidence_bytes===2147483648,"ONLY_EXACT_TRACKED_COUNT_ADVANCES_ALL_BYTE_LIMITS_LITERAL");
+need(same({...plan.context,target_commit:oldPlan.context.target_commit},oldPlan.context)&&plan.context.post_baseline_origins.length===75,"WHOLE_ORIGIN75_AND_ORIGINAL_MAP_CONTEXT_LITERAL");
+need(same(plan.extensions.slice(0,35),oldPlan.extensions)&&plan.extensions.length===101,"OLD35_LITERAL_AND_EXACT101_SELECTED_EXTENSIONS");
+for(const name of ["origin75","selector_input_files","expected_outer_labels"])need(same(currentReceipt[name],oldReceipt[name]),"LITERAL_RECEIPT_DOMAIN_"+name);
+need(same(iface.original_case_domains,{capacity:8,formatter:158,selector:12,origin75:12,publisher:44}),"EXACT190_AND_PUBLISHER44_DOMAINS");
+let outputBytes=0;for(const [name,raw]of [...Object.entries(bundle.files),...Object.entries(bundle.templates)]){const n=H.utf8(raw).length;need(n<=100663296,"BOUNDED_WHOLE_OUTPUT_"+name);outputBytes+=n;}need(outputBytes<=2147483648,"COMPLETE_OUTPUT_ENVELOPE_UNCHANGED");
+for(const name of ["actual190","actual48","actual40","current_map_fit","format_selection","CI_activation","full39_acceptance","publisher_INPUT","native_acceptance"])need(bundle[name]===null,"NO_INFERRED_AUTHORITY_"+name);
+need(parse("Root-SHA-refusal").error==="Error: Whole admitted after-version remains the selected current source","ROOT_COMPLETE_ACTUAL_INPUT_SHA_REFUSAL_RETAINED");
+const schemas=parse("schema14");need(schemas.case_count===14&&schemas.cases.every(x=>x.passed===true)&&same(schemas.factory,H.pin(source)),"AUTHOR14_SCHEMA_RECEIPT_QUALIFIED_REUSE");
+const pure=source.slice(source.indexOf("function strict("),source.indexOf("const INPUT_PIN="));
+const nativeHelpers=source.slice(source.indexOf("const tuple="),source.indexOf("const trees="));
+const bindCode=source.slice(source.indexOf("function exactKeys("),source.indexOf("function replaceOne("));
+const makeModelBinder=new Function("env",'const {H,cap,proofSteps,P,selectedExtensions,I,raw,sourcePins,previous}=env;const need=(v,m)=>{if(!v)throw Error(m);};const json=x=>JSON.stringify(x,null,2)+"\\n",clone=x=>JSON.parse(JSON.stringify(x));\n'+pure+nativeHelpers+bindCode+'return bindSources;');
+function model(name,change,want){
+ const path="tools/admission_fixture.py",beforeBody="before fixture\n",afterBody="after fixture\n",previous={commit:"1".repeat(40),tree:"2".repeat(40)},target={commit:"3".repeat(40),tree:"4".repeat(40)};
+ const tuple=(p)=>({mode:"100644",type:"blob",git_blob:p.git_blob,bytes:p.bytes}),beforePin=H.pin(beforeBody),afterPin=H.pin(afterBody);
+ const wrapper={schema:"p196.public-manifest-binding-cli.v1.extension",selection_status:"ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION",source:previous,target,physical_adoption:{fixture:true},operations:[{operation:"M",path,before:tuple(beforePin),after:tuple(afterPin)}]};
+ const sourcePins={"tools/retained_fixture.py":H.pin("retained\n")},proofSteps=Array.from({length:11},(_,i)=>({fixture_prefix:i+1}));
+ const r={target,tracked_paths:1,source_admissions:[{path,source:previous,before:beforePin,after:afterPin,before_mode:"100644",after_mode:"100644"}],additional_source_paths:[],source_pins:{...sourcePins,[path]:afterPin},future_extensions:[]};
+ const f={path,r,wrapper,sourcePins,before:{[path]:beforeBody},changed:{[path]:afterBody},seedMode:null};change(f);
+ const wraw=json(wrapper);r.future_extensions=[{file:"extensions/fixture.json",identity:H.pin(wraw)}];
+ const counts={A:wrapper.operations.filter(x=>x.operation==="A").length,M:wrapper.operations.filter(x=>x.operation==="M").length,D:wrapper.operations.filter(x=>x.operation==="D").length};
+ const proof={steps:[...proofSteps,{source:wrapper.source,target:wrapper.target,physical_adoption:wrapper.physical_adoption,counts}],trees:{fixture:true}},proofRaw=json(proof);r.count_proof=H.pin(proofRaw);
+ let virtualBytes=0;
+ if(f.seedMode==="before-overflow")virtualBytes=2147483648-r.count_proof.bytes;
+ if(f.seedMode==="exact-fit"||f.seedMode==="after-overflow")virtualBytes=2147483648-r.count_proof.bytes-beforePin.bytes-H.pin(wraw).bytes-afterPin.bytes+(f.seedMode==="after-overflow"?1:0);
+ const evidence={fixture:"bounded-virtual-evidence"},MH={...H,utf8:s=>s==="bounded-virtual-evidence"?{length:virtualBytes}:H.utf8(s)};
+ const cap={inspectProof:(text,p,e)=>({target:r.target,tracked_paths:r.tracked_paths}),nativeDifference:(a,b,t)=>({operations:wrapper.operations.map(op=>({operation:op.operation,path:op.path,before:op.before===null?null:{mode:op.before.mode,type:op.before.type,git_blob:op.before.git_blob},after:op.after===null?null:{mode:op.after.mode,type:op.after.type,git_blob:op.after.git_blob}})),counts})};
+ const bind=makeModelBinder({H:MH,cap,proofSteps,P:{extensions:[]},selectedExtensions:[],I:{stages:[]},raw:()=>{throw Error("No undeclared original role");},sourcePins,previous});
+ let error=null,result=null;try{result=bind(r,proofRaw,evidence,{"extensions/fixture.json":wraw},f.changed,f.before);}catch(e){error=String(e.message);}
+ need(want===null?error===null&&same(result.source_pins,r.source_pins):error===want,"QUALIFIED_LITERAL_ADMISSION_MODEL_"+name);
+ models.push({name,error,accepted:want===null,qualification:"The exact selected bindSources/native-operation helper bodies execute on synthetic finite proof/tree projections. Virtual evidence length tests the literal integer budget without allocating2GiB. These models provide no Root/count/native grant."});
+}
+model("complete_measured_M_and_current_whole_pin",()=>{},null);
+model("different_after_SHA",f=>{f.r.source_admissions[0].after={...f.r.source_admissions[0].after,sha256:"0".repeat(64)};},"Whole admitted after-version remains the selected current source");
+model("different_before_SHA",f=>{f.r.source_admissions[0].before={...f.r.source_admissions[0].before,sha256:"0".repeat(64)};},"Whole original admitted maintenance source");
+model("missing_before_body",f=>{delete f.before[f.path];},"Exact whole admission before-body domain");
+model("surplus_before_body",f=>{f.before.extra="extra";},"Exact whole admission before-body domain");
+model("changed_before_bytes",f=>{f.before[f.path]+="changed";},"Whole original admitted maintenance source");
+model("existing_source_alias",f=>{f.sourcePins[f.path]=f.r.source_admissions[0].before;},"Existing admission is not a previously selected source or new-file alias");
+model("new_path_overlap",f=>{f.r.additional_source_paths=[f.path];},"Existing admission is not a previously selected source or new-file alias");
+model("different_before_mode",f=>{f.r.source_admissions[0].before_mode="100755";},"Exact measured existing-source before tuple");
+model("different_after_mode",f=>{f.r.source_admissions[0].after_mode="100755";},"Exact measured existing-source after tuple");
+model("different_source_anchor",f=>{f.r.source_admissions[0].source=f.wrapper.target;},"Exact selected existing-source M transition");
+model("A_cannot_replace_existing_M",f=>{f.wrapper.operations[0].operation="A";f.wrapper.operations[0].before=null;},"Exact selected existing-source M transition");
+model("unmatched_admission",f=>{f.wrapper.operations=[];},"Every existing-source admission has its exact selected native transition");
+model("different_current_after_bytes",f=>{f.changed[f.path]+="different";},"Whole admitted after-version remains the selected current source");
+model("surplus_current_after_body",f=>{f.changed.extra="extra";},"Exact complete changed/new source bodies");
+model("unselected_later_version",f=>{const raw="later version\n",p=H.pin(raw);f.wrapper.operations[0].after={...f.wrapper.operations[0].after,...{bytes:p.bytes,git_blob:p.git_blob}};f.changed[f.path]=raw;f.r.source_pins[f.path]=p;},"Exact measured existing-source after tuple");
+model("wrong_final_map_SHA",f=>{f.r.source_pins[f.path]={...f.r.source_pins[f.path],sha256:"0".repeat(64)};},"Exact Root-selected current maintenance source domain");
+model("before_bytes_cross_2GiB",f=>{f.seedMode="before-overflow";},"Unchanged complete source envelope includes admitted original bytes");
+model("exact_2GiB_total_fits",f=>{f.seedMode="exact-fit";},null);
+model("one_excess_total_byte_refused",f=>{f.seedMode="after-overflow";},"Unchanged current source evidence envelope");
+return {schema:"p196.current51.independent-source-review.result.v1",status:"PASS_BOUNDED_SOURCE_AND_SELECTED_DATA_ONLY",conditions:checks.length,qualified_JS_models:models.length,checks,models,closed_findings:["before bytes aggregate envelope","complete admitted current after SHA"],factory:H.pin(source),source_map:H.pin(rawByRole["source-map"]),bundle:index.whole,bundle_delivery:"PARTS_ONLY",reused:{original73_role_prefix:"Authenticated unchanged source outside the exact15 spans; no duplicate broad prefix execution.",full_count: H.pin(rawByRole["count-receipt"]),actual_complete_binding:H.pin(rawByRole["Root-binding-receipt"])},reviewer_authorship:"This lane authored predecessor factory/framework code. Root authored the12 admission spans and3 guard corrections independently read here; the inherited code is scoped reuse.",positive_Root_render:false,original_endpoint_requests:0,ref_actions:[],current_origin_grant:null,native_acceptance:null};
+};

@@ -1,0 +1,32 @@
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path('/workspace/scratch/91be28dd2ee2/current-factory/render101-corrected')
+def pin(data):
+    return {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),
+            'git_blob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()}
+data=(ROOT/'BUNDLE.json').read_bytes()
+assert pin(data)['git_blob']=='2ed0185de5256d9da6f3bf928cea89e99b7f17b8'
+partdir=ROOT/'parts';partdir.mkdir(exist_ok=True)
+parts=[];offset=0;utf16=0;pieces=[]
+while offset<len(data):
+    end=min(offset+500000,len(data))
+    while True:
+        try: text=data[offset:end].decode('utf8');break
+        except UnicodeDecodeError as error:
+            assert error.start>len(data[offset:end])-4
+            end=offset+error.start
+    raw=text.encode('utf8');sequence=len(parts)+1
+    name=f'part-{sequence:03}.txt';(partdir/name).write_bytes(raw)
+    width=len(text.encode('utf-16-le'))//2
+    parts.append({'sequence':sequence,'byte_offset':offset,'utf16_start':utf16,'utf16_end':utf16+width,
+                  'identity':pin(raw),'local_path':str(partdir/name),'role':f'current-factory/render101-corrected/bundle-part-{sequence:03}'})
+    pieces.append(raw);offset=end;utf16+=width
+assert b''.join(pieces)==data
+plan={'schema':'p196.whole-UTF8-parts-delivery.plan.v1','role':'current-factory/render101-corrected/bundle',
+      'whole':pin(data),'whole_hosted':False,'encoding':'UTF-8 exact ordered concatenation',
+      'maximum_part_bytes':500000,'parts':parts,'complete_partition_inverse':True,
+      'parts_only':True,'source_render_receipt':pin((ROOT/'RECEIPT.json').read_bytes())}
+(ROOT/'PARTS_PLAN.json').write_text(json.dumps(plan,indent=2)+'\n')
+print(json.dumps({'whole':pin(data),'parts':len(parts),'bytes':sum(x['identity']['bytes'] for x in parts)}))

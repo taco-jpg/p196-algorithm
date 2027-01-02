@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Actual Python ordering projections with synthetic records, not native admission."""
+from pathlib import Path
+from types import SimpleNamespace
+import argparse
+import ast
+import copy
+import hashlib
+import importlib.util
+import json
+import tempfile
+
+
+def pin(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+
+def encoded(value):
+    return (json.dumps(value,sort_keys=True,ensure_ascii=True,indent=2)+"\n").encode()
+
+
+def projection(driver_raw):
+    tree=ast.parse(driver_raw.decode())
+    cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="Runtime")
+    method=copy.deepcopy(next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=="verify"))
+    end=None
+    for i,node in enumerate(method.body):
+        if any(isinstance(n,ast.Call) and ast.unparse(n.func)=="K.restore_product" for n in ast.walk(node)):
+            end=i+1;break
+    if end is None:raise ValueError("Exact restore call not found")
+    method.body=method.body[:end]+[ast.Return(value=ast.Constant(value=True))]
+    module=ast.fix_missing_locations(ast.Module(body=[method],type_ignores=[]))
+    return compile(module,"<exact consumer prefix through first restore>","exec"),ast.unparse(module)
+
+
+def run(core,driver_raw,mutate=None):
+    C=core.C
+    code,text=projection(driver_raw)
+    with tempfile.TemporaryDirectory(prefix="coherent-review-order-") as td:
+        root=Path(td);products=root/"product";products.mkdir()
+        evidence=root/"compile/p196-public-evidence";journal=evidence/"original-prefix-journal";journal.mkdir(parents=True)
+        package=root/"package";package.mkdir();(package/"controls.json").write_bytes(b"{}\n")
+        authority=C.pin(b"synthetic review only, not a Root grant")
+        barrier={"synthetic_complete_original_journal":True,"requests":2,"responses":2}
+        records={"completed-custody.json":{"Root_input":authority},
+                 "diagnostic-first.json":{"synthetic_first":True},
+                 "original-journal.json":{"synthetic_counter_rows":["request1","response1","request2","response2"]},
+                 "execution.json":{"synthetic_execution":True}}
+        for name,value in records.items():(journal/name).write_bytes(C.encoded(value))
+        manifest={"old_admission":{"complete_runtime_journal_barrier":barrier}}
+        (products/"manifest.json").write_bytes(C.encoded(manifest))
+        cfg={"execution_pins":{"prefix":C.pin(C.encoded(records["execution.json"]))}}
+        events=[];force_counter_mismatch=False
+        class Delegate:
+            @staticmethod
+            def journal_closure(custody,first,raw,old,execution,configuration,held):
+                events.append("literal_journal_delegate")
+                if [custody,first,old,execution]!=[records[n] for n in ("completed-custody.json","diagnostic-first.json","original-journal.json","execution.json")]:
+                    raise ValueError("Synthetic complete original journal body mismatch")
+                if raw!=C.encoded(old) or configuration!=cfg or held!="synthetic-held":
+                    raise ValueError("Synthetic exact journal configuration mismatch")
+                return {**barrier,"responses":1} if force_counter_mismatch else barrier
+        def compile_proof(*args):
+            events.append("compile_proof_projection")
+            return {"synthetic_producer":True},{"synthetic_types":True}
+        destination=root/"consumer/lean/.lake/build"
+        def restore(*args):
+            events.append("instrumented_restore_call")
+            if Path(args[1])!=destination:raise ValueError("Unexpected destination")
+            destination.mkdir(parents=True)
+            (destination/"instrumented-marker").write_bytes(b"not an object")
+            return manifest,{},{}
+        if mutate=="missing-original-journal":(journal/"original-journal.json").unlink()
+        elif mutate=="changed-old-authority":
+            (journal/"completed-custody.json").write_bytes(C.encoded({"Root_input":C.pin(b"other synthetic owner")}))
+        elif mutate=="changed-execution":(journal/"execution.json").write_bytes(C.encoded({"different":True}))
+        elif mutate=="changed-journal-body":(journal/"original-journal.json").write_bytes(C.encoded({"truncated":True}))
+        elif mutate=="incomplete-request-response-counter":force_counter_mismatch=True
+        K=SimpleNamespace(bounded_json=core.bounded_json,same=core.same,
+                          validate_compile_evidence=compile_proof,
+                          validate_journal_copy=core.validate_journal_copy,restore_product=restore)
+        scope={"Path":Path,"K":K,"C":C,"PACKAGE":package,"R":Delegate}
+        exec(code,scope)
+        subject=SimpleNamespace(args=SimpleNamespace(products=products,compile_evidence=root/"compile"),
+            repo=root/"consumer",selection={},runtime_key={},provider={},coherent_Root_pin=authority,
+            old_configuration=cfg,held="synthetic-held",old_Root_pin=authority,evidence=root/"consumer-evidence",
+            prepare=lambda mode:events.append("prepare_projection"),delivery=lambda:events.append("delivery_projection"),
+            source_key=lambda:{"synthetic_source":True})
+        error=None
+        try:scope["verify"](subject)
+        except Exception as e:error={"type":type(e).__name__,"message":str(e)}
+        observed={"case":mutate or "complete-synthetic-journal","error":error,"events":events,
+                  "destination_exists":destination.exists(),"instrumented_restore_calls":events.count("instrumented_restore_call")}
+        return observed,pin(text.encode())
+
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument("input");parser.add_argument("output")
+    args=parser.parse_args();input_raw=Path(args.input).read_bytes();spec=json.loads(input_raw)
+    by={r["role"]:r for r in spec["roles"]}
+    driver=Path(by["driver"]["local_file"]).read_bytes()
+    previous=Path(by["driver-before"]["local_file"]).read_bytes()
+    core_path=Path(by["core"]["local_file"])
+    if len(by)!=len(spec["roles"]):raise ValueError("Unique whole input roles")
+    for name,row in by.items():
+        if pin(Path(row["local_file"]).read_bytes())!=row["identity"]:
+            raise ValueError("Whole exact source "+name)
+    # The exact core's shared-control sibling convention is preserved at its declared local path.
+    module_spec=importlib.util.spec_from_file_location("independent_coherent_order_core",core_path)
+    core=importlib.util.module_from_spec(module_spec);module_spec.loader.exec_module(core)
+    cases=[];prefix=None
+    for mutation in ("missing-original-journal","changed-old-authority","changed-execution","changed-journal-body","incomplete-request-response-counter"):
+        row,prefix=run(core,driver,mutation)
+        if row["error"] is None or row["destination_exists"] or row["instrumented_restore_calls"]!=0:
+            raise ValueError("Must refuse before restoration: "+mutation)
+        cases.append(row)
+    positive,prefix=run(core,driver)
+    if positive["error"] is not None or positive["instrumented_restore_calls"]!=1 or not positive["destination_exists"]:
+        raise ValueError("Complete synthetic journal must reach the instrumented restore boundary")
+    cases.append(positive)
+    baseline,prior_prefix=run(core,previous,"missing-original-journal")
+    if baseline["error"] is not None or not baseline["destination_exists"] or baseline["instrumented_restore_calls"]!=1:
+        raise ValueError("The exact antecedent must reproduce the prior ordering gap")
+    result={"schema":"p196.coherent7768.independent.ordering-projections.v1",
+        "status":"PASS_5_ACTUAL_PYTHON_REFUSAL_PROJECTIONS_AND_1_BOUNDARY_CONTROL",
+        "input":pin(input_raw),"consumer_prefix":prefix,"prior_prefix":prior_prefix,"cases":cases,
+        "prior_gap_reproduced":baseline,"qualification":"Actual Python execution of the exact consumer source prefix with real journal files and literal journal validator; compiler/producer proof/restore functions are explicitly instrumented synthetic projections. No actual product restoration, Lean, native credit, endpoint request or Root grant.",
+        "original_endpoint_requests":0,"native_execution":False,"positive_Root_render":False}
+    raw=encoded(result);Path(args.output).write_bytes(raw)
+    print(json.dumps({"status":result["status"],"result":pin(raw)}))
+
+
+if __name__=="__main__":main()

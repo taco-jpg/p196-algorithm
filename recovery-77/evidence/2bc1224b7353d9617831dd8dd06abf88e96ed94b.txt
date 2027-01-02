@@ -1,0 +1,121 @@
+from pathlib import Path
+import ast,copy,hashlib,importlib.util,json,zipfile,zlib
+R=Path(__file__).resolve().parent.parent;D=Path(__file__).resolve().parent
+checks=[]; refusals=[]
+def need(v,label):
+ if not v:raise AssertionError(label)
+ checks.append(label)
+def pin(b):return {'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+def load(path,name):
+ s=importlib.util.spec_from_file_location(name,R/path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
+def raw(path):return (R/path).read_bytes()
+def parsed(path):return json.loads(raw(path))
+def samepin(a,b):return all(a[k]==b[k] for k in ('bytes','git_blob','sha256'))
+I=load('origin-insertion/public_historical_origin_insertion.py','review_insertion')
+O=load('source100-tools/tools/historical_origins.py','review_origin_reader')
+B=load('source100-tools/tools/maintenance_preservation_map.py','review_map_reader')
+interface=parsed('origin-insertion/INTERFACE.json');pairs=parsed('origin-insertion/whole-pairs.json')['pairs']
+for path,identity in interface['operative_sources'].items():need(pin(raw('origin-insertion/'+path))==identity,'operative whole '+path)
+for row in pairs:
+ before,after=row['before_utf8'].encode(),row['after_utf8'].encode();need(pin(before)==row['before_identity'] and pin(after)==row['after_identity'],'whole pair '+row['role'])
+ out=bytearray();at=0
+ for n,s in enumerate(row['spans']):
+  a,b=s['before'].encode(),s['after'].encode();p=s['before_offset'];need(p>=at and before[p:p+len(a)]==a,'ordered before span '+row['role']+'/'+str(n));out.extend(before[at:p]);out.extend(b);at=p+len(a)
+ out.extend(before[at:]);need(bytes(out)==after,'whole forward '+row['role'])
+ out=bytearray();at=0
+ for n,s in enumerate(row['spans']):
+  a,b=s['after'].encode(),s['before'].encode();p=s['after_offset'];need(p>=at and after[p:p+len(a)]==a,'ordered after span '+row['role']+'/'+str(n));out.extend(after[at:p]);out.extend(b);at=p+len(a)
+ out.extend(after[at:]);need(bytes(out)==before,'whole inverse '+row['role'])
+ old,new=ast.parse(before),ast.parse(after)
+ def funcs(tree,body):return {n.name:ast.get_source_segment(body.decode(),n) for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+ x,y=funcs(old,before),funcs(new,after)
+ allowed={'core':{'row_format_scope','inspect_row_formatting','selected_row_format_splices','splice_records','derive'},'cli':{'controls_and_modules','do_derive','do_propose_format'}}
+ role='core' if 'core' in row['role'].lower() else 'cli'
+ for name,body in x.items():
+  if name not in allowed[role]:need(y.get(name)==body,'literal function '+role+'/'+name)
+ need(set(x)<=set(y),'no removed functions '+role)
+core=raw('origin-insertion/public_manifest_rebind_core.py').decode();cli=raw('origin-insertion/public_manifest_binding_cli.py').decode()
+need('MAX_MANIFEST_BYTES = 100663296' in core,'unchanged 96MiB core bound')
+need(cli.count('optional_historical_origin_inputs(repo, controls, context, evidence)')==3,'single optional binder both consumers')
+proposal=next(n for n in ast.parse(cli).body if isinstance(n,ast.FunctionDef) and n.name=='do_propose_format');ps=ast.get_source_segment(cli,proposal)
+need(ps.index('origin_inputs["validator"].prepare(')<ps.index('C.row_format_scope('),'proposal validates native insertion before scope')
+need('historical_origins=historical_origins' in ps and 'Proposal cannot supply Root formatting authority' in ps,'same selected scope and unselected proposal')
+need('pieces.extend((raw[cursor:at], after))' in core and 'Independent complete decoded map comparison' in core and 'Whole-map inverse suffix' in core,'complete composed bytes and independent inverse')
+report=parsed('origin-insertion/local-evidence/report.json');need(report['status']=='PASS' and report['count']==48 and report['returncode']==0,'actual 48 local cases')
+need(report['source_before']==report['source_after'] and report['all_selected_sources_unchanged'] is True and len(report['source_before'])==23,'all 23 measured source inputs literal')
+for path,v in report['source_before'].items():
+ # The actual runner records its selected path and identity; compare the retained full files.
+ candidate=Path(path);candidate=candidate if candidate.is_absolute() else R/candidate
+ need(candidate.exists() and pin(candidate.read_bytes())==v,'actual unchanged source '+path)
+need(len(report['cases'])==48 and all(c['status']=='ok' for c in report['cases']) and len({c['name'] for c in report['cases']})==48,'all48 actual cases individually successful')
+need(pin(raw('origin-insertion/local-evidence/stdout.log'))==report['stdout'] and pin(raw('origin-insertion/local-evidence/stderr.log'))==report['stderr'],'complete actual local streams')
+root=R/'runtime-origin-artifacts/origin-derivation';custody=json.loads((root/'CUSTODY.json').read_bytes());arc=(root/'artifact.zip').read_bytes()
+need({'bytes':len(arc),'sha256':hashlib.sha256(arc).hexdigest()}==custody['archive']=={'bytes':80008286,'sha256':'b4a52d51e7f828d38ad0a176dc2d8f46d21ed7d7205579ae1cd9fb64ac6a19b6'},'retained original archive whole SHA and size')
+need(custody['original_GitHub_archive_requests']==custody['signed_materialization_requests']==1 and custody['automatic_retries']==0,'Root once-only counters retained without new request')
+records={r['path']:r for r in custody['members']};need(len(records)==custody['member_count']==53,'complete 53 member domain')
+with zipfile.ZipFile(root/'artifact.zip') as z:
+ infos=z.infolist();need(len(infos)==len(records),'no archive hidden or duplicate entries')
+ for info in infos:
+  need(info.orig_filename==info.filename and info.filename in records and not info.is_dir(),'exact ordinary archive member '+info.filename)
+  b=z.read(info);need(pin(b)==records[info.filename]['identity'] and zlib.crc32(b)==info.CRC==records[info.filename]['zip_crc32'],'whole archive CRC and pin '+info.filename)
+  need(b==(root/'extracted'/info.filename).read_bytes(),'literal retained extracted member '+info.filename)
+need(sum(r['identity']['bytes'] for r in records.values())==custody['whole_uncompressed_bytes']==79999128,'complete uncompressed byte total')
+d=root/'extracted/p196-origin-derived';plan=json.loads((d/'plan.json').read_bytes());receipt=json.loads((d/'derivation_receipt.json').read_bytes());journal=json.loads((d/'fetch_journal.json').read_bytes());table=(d/'historical_origins.json').read_bytes();rows=json.loads(table);inverse=json.loads((d/'manifest_inverse.json').read_bytes());inserted=(d/'historical_origins.insertion.bin').read_bytes();candidate=(d/'physical_migration.candidate.json').read_bytes()
+contract=parsed('origin-derivation/contract.json');binding=parsed('verified-blobs/b81aac1f60807f6ab53206fb912fa942fca0c37c.txt')
+need(pin(raw('origin-derivation/contract.json'))==plan['contract']==receipt['contract'],'complete native contract join')
+need(pin(raw('verified-blobs/b81aac1f60807f6ab53206fb912fa942fca0c37c.txt'))==plan['root_binding']==receipt['root_binding'],'genuine producer binding body')
+need(binding['driver']==I.DRIVER_PIN and binding['tests']==I.TESTS_PIN and contract['limits']==I.LIMITS and contract['acquisition']==I.ACQUISITION and contract['offline_measurement']==I.OFFLINE,'original producer source and strict resource boundary')
+need(plan['source']==receipt['source_before']==receipt['source_after'] and plan['ci']==receipt['ci_before']==receipt['ci_after'] and plan['inputs']==receipt['inputs_before']==receipt['inputs_after'],'full actual source/CI/input invariance')
+need({k:plan['source'][k] for k in ('commit','tree','files')}==contract['canonical_source']==binding['canonical_source']=={'commit':'419a37812e510982de971e1de158d37c63638e4e','tree':'bce0789485d22b7207784916ddfc6db099c1bd29','files':146904},'actual source101 domain')
+need(plan['ci']['commit'].startswith('8137a6ce'),'Root-supplied producer CI prefix; full observed identity retained')
+manifest=raw('verified-blobs/4d6ef631240fa14c08d230d0050d172d1078f41c.txt');request_raw=raw('verified-blobs/fd6633a50b338fea4788578c11007a6ac7404c3a.txt');request=json.loads(request_raw)
+need(pin(manifest)=={k:contract['manifest_before'][k] for k in ('bytes','git_blob','sha256')} and pin(request_raw)=={k:contract['request'][k] for k in ('bytes','git_blob','sha256')},'complete original map and request')
+legacy=[e[3] for e in B.events(manifest) if e[:2]==('row','new_files')]
+domain,old=I.complete_domain(request,legacy,O);need(domain==plan['domain'],'independently recomputed exact requested and frozen singular domains')
+bodies={'contract':raw('origin-derivation/contract.json'),'root_binding':raw('verified-blobs/b81aac1f60807f6ab53206fb912fa942fca0c37c.txt'),'plan':(d/'plan.json').read_bytes(),'journal':(d/'fetch_journal.json').read_bytes(),'events':(d/'fetch_events.jsonl').read_bytes(),'receipt':(d/'derivation_receipt.json').read_bytes(),'table':table,'insertion':inserted,'inverse':(d/'manifest_inverse.json').read_bytes(),'request':request_raw}
+for f in d.glob('fetch-*.log'):bodies[f.name]=f.read_bytes()
+obs=I.validate_journal(journal,plan,pin(bodies['plan']),bodies);need(obs==receipt['local_commit_observations'],'complete finite acquisition journal/events/diagnostics')
+need(len(domain['commits'])==274 and len(journal['records'])==18 and len(bodies)==46,'274 commits18 batches46 complete inputs')
+for name,mutation in [('incomplete-journal',lambda j:j.update(complete=False)),('missing-record',lambda j:j['records'].pop()),('wrong-order',lambda j:j['commits'].reverse())]:
+ j=copy.deepcopy(journal);mutation(j)
+ try:I.validate_journal(j,plan,pin(bodies['plan']),bodies)
+ except (ValueError,KeyError) as e:refusals.append({'name':name,'refused':True,'error':str(e)})
+ else:raise AssertionError(name)
+need(O.HistoricalOrigins({'historical_origins':rows}).rows()==rows and I.encoded(rows)==table,'complete normalized measured table bytes')
+need(len(rows)==7992 and sum(len(r['origins']) for r in rows)==9043,'complete 7992 paths9043 origins')
+measured=[{'path':r['path'],'git_blob':r['blob'],'mode':r['mode'],'bytes':r['bytes']} for r in rows];need(measured==domain['canonical_expected_tuples'],'every measured canonical tuple exact')
+qualified=sorted([{'source_commit':o['source_commit'],'source_path':o['source_path'],'canonical_path':r['path'],'git_blob':o['source_blob'],'mode':o['source_mode'],'bytes':o['bytes']} for r in rows for o in r['origins']],key=lambda r:(r['source_commit'],r['source_path']))
+need(pin(I.encoded(qualified))==domain['qualified_tuple_index']==receipt['projection']['qualified_tuple_index'],'every qualified original tuple exact')
+by_path={r['path']:r for r in rows}
+for r in old:need(all(by_path[r['path']][k]==v for k,v in r.items() if k!='origins') and all(o in by_path[r['path']]['origins'] for o in r['origins']),'literal frozen singular '+r['path'])
+need(inserted==b',\n  "historical_origins": '+table.rstrip(b'\n'),'literal one-field insertion')
+offset=inverse['offset'];need(manifest[:offset]+inserted+manifest[offset:]==candidate and candidate[:offset]+candidate[offset+len(inserted):]==manifest,'whole actual candidate forward and inverse')
+need(pin(candidate)==inverse['after']==receipt['outputs']['physical_migration.candidate.json'] and pin(manifest)==inverse['before'] and pin(inserted)==inverse['inserted'],'whole before/candidate/inserted identities')
+for path,b in [('historical_origins.json',table),('historical_origins.insertion.bin',inserted),('manifest_inverse.json',bodies['inverse'])]:need(pin(b)==receipt['outputs'][path],'whole native output '+path)
+need(receipt['status']=='MEASURED_TABLE_AND_SEPARATE_CANDIDATE' and all(receipt[k] is False for k in ['source_mutations','manifest_adoption','final39_acceptance','native_Lean_acceptance','semantic_origin_acceptance']),'actual native qualification remains unadopted')
+need(receipt['offline']['interfaces']==['lo'] and receipt['offline']['network_namespace']!=plan['acquisition_environment']['network_namespace'] and receipt['resources']['address_space_limit']==[8589934592]*2 and receipt['resources']['stack_limit']==[67108864]*2 and len(receipt['resources']['affinity'])==1,'actual recorded offline and resource boundary')
+# Reuse the exact Root-count source proof, walk only these selected 8000 paths; no history or endpoint census.
+count_receipt=parsed('count101/FULL_CAPACITY_RECEIPT.json');need(pin(raw('count101/FULL_CAPACITY_RECEIPT.json'))['git_blob']=='a308c3169f1ac236742a0cd7838734b161f6c95d','exact Root complete count101 receipt');need(pin(raw('count101/PROOF.json'))==count_receipt['proof'],'exact retained full count101 proof bytes');proof=parsed('count101/PROOF.json');trees=proof['trees'];seen=set();missing=[];joined=0
+need(proof['target']=={k:plan['source'][k] for k in ('commit','tree')},'retained genuine count101 target')
+def tree_bytes(es):
+ ordered=sorted(es,key=lambda e:(e['path']+('/' if e['type']=='tree' else '')).encode())
+ return b''.join((('40000' if e['type']=='tree' else e['mode'])+' '+e['path']).encode()+b'\0'+bytes.fromhex(e['sha']) for e in ordered)
+def lookup(path):
+ sha=proof['target']['tree'];parts=path.split('/')
+ for i,name in enumerate(parts):
+  if sha not in trees:return None
+  es=trees[sha]
+  if sha not in seen:
+   b=tree_bytes(es);need(hashlib.sha1(b'tree '+str(len(b)).encode()+b'\0'+b).hexdigest()==sha,'native directory provider '+sha);seen.add(sha)
+  matches=[r for r in es if r['path']==name];need(len(matches)==1,'selected native path '+path+'/'+str(i));e=matches[0]
+  if i==len(parts)-1:return e
+  need(e['type']=='tree','selected native parent '+path+'/'+str(i));sha=e['sha']
+for row in measured:
+ e=lookup(row['path'])
+ if e is None:missing.append(row['path']);continue
+ need(e['type']=='blob' and e['mode']==row['mode'] and e['sha']==row['git_blob'],'actual current native selected tuple '+row['path']);joined+=1
+need(set(missing)=={r['path'] for r in old},'missing cached native providers are exactly the114 frozen singular paths')
+native_cases=json.loads((root/'extracted/p196-origin-case-evidence/report.json').read_bytes())
+need(native_cases.get('schema')=='p196.native-origin-deriver-local-cases.v1' and native_cases.get('accepted') is True and native_cases.get('tests_run')==32 and len(native_cases['results'])==32 and [r['id'] for r in native_cases['results']]==native_cases['expected_ids'] and all(r['status']=='PASS' for r in native_cases['results']),'actual native32 fixture report')
+summary={'schema':'p196.measured-origin-insertion.independent-review.v1','status':'PASS_SOURCE_AND_RETAINED_NATIVE_OUTPUT_CORRESPONDENCE','source_checks':len(checks),'qualified_journal_refusals':refusals,'computed_check_sequence':{'identity':pin(I.encoded(checks)),'delivery':'COMPUTED_ONLY_NOT_A_SEPARATE_EVIDENCE_ARTIFACT'},'source_pairs':2,'source_spans':26,'actual_local_case_count':48,'archive_members':53,'archive':custody['archive'],'actual_domain':domain['counts'],'actual_candidate':pin(candidate),'actual_table':pin(table),'current_native_subset':{'joined':joined,'missing_provider_paths':missing,'provider_count':len(seen),'path_bytes_and_digests_measured_by_original_native_producer_not_reacquired':True},'complete_input_pins':{r:pin(b) for r,b in bodies.items()},'producer_Root_binding':pin(bodies['root_binding']),'observed_producer_CI':plan['ci'],'actual_native_cases':pin((root/'extracted/p196-origin-case-evidence/report.json').read_bytes()),'native_adoption_Root_selection':None,'new_original_endpoint_requests':0,'source_mutations':False,'format_selection':None,'final39_acceptance':None,'native_Lean_acceptance':False,'qualifications':['Original once-only acquisition counters are retained from Root custody; this review opens only retained local bytes.','The native receipt measures payload SHA values; this lane checks their complete table/tuple correspondence without repeating payload acquisition.','The pending optional Root adoption selection was not synthesized, and the production prepare() positive selection path was not executed.','Native run/job status and initial artifact selection remain Root-supplied. The independent check uses the retained complete archive, source and receipt identities, not a fresh API query.']}
+(D/'RESULT.json').write_text(json.dumps(summary,indent=2)+'\n');print(json.dumps({'status':summary['status'],'conditions':len(checks),'journal_refusals':len(refusals),'native_joined':joined,'qualified_legacy_boundary':len(missing),'providers':len(seen)}));print('RESULT',pin((D/'RESULT.json').read_bytes()))

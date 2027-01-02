@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Independent, finite source/caller correspondence; never executes Lean or CI."""
+from pathlib import Path
+import argparse
+import ast
+import hashlib
+import json
+import re
+import yaml
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def encoded(value):
+    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode()
+
+
+def functions(raw, scope=None):
+    text = raw.decode()
+    nodes = ast.parse(text).body
+    if scope:
+        nodes = next(n for n in nodes if isinstance(n, ast.ClassDef) and n.name == scope).body
+    return {n.name: ast.get_source_segment(text, n)
+            for n in nodes if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+def assignment(raw, name):
+    for node in ast.parse(raw.decode()).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    raise ValueError("Missing exact assignment: " + name)
+
+
+def call_names(text):
+    tree = ast.parse(text)
+    return [(n.lineno, ast.unparse(n.func)) for n in ast.walk(tree) if isinstance(n, ast.Call)]
+
+
+def check(input_raw, raws):
+    wanted = json.loads(input_raw)
+    checks = []
+
+    def need(value, label):
+        if not value:
+            raise ValueError(label)
+        checks.append(label)
+
+    rows = wanted["roles"]
+    need(len({r["role"] for r in rows}) == len(rows), "unique exact input roles")
+    need(set(raws) == {r["role"] for r in rows}, "whole finite role domain")
+    for row in rows:
+        need(pin(raws[row["role"]]) == row["identity"], "whole role " + row["role"])
+
+    core = raws["core"]
+    driver = raws["driver"]
+    delivery = raws["delivery"]
+    boot = raws["bootstrap"]
+    tests = raws["tests"]
+    cfg = json.loads(raws["configuration"])
+    manifest = json.loads(raws["controls"])
+    selected = json.loads(raws["selection"])
+    current = json.loads(raws["current-inventory"])
+    old = json.loads(raws["old-inventory"])
+    need(len(old) == 8230 and len(current) == 8477, "exact old/current input cardinalities")
+    for path, row in old.items():
+        need(current.get(path) == row, "literal old current input " + path)
+    need(len(selected["old_modules"]) == 7526, "old module count")
+    need(len(set(selected["old_modules"])) == 7526, "old module uniqueness")
+    need(len(selected["mandatory_fresh_modules"]) == 242, "new module count")
+    need(len(set(selected["mandatory_fresh_modules"])) == 242, "new module uniqueness")
+    need(not set(selected["old_modules"]) & set(selected["mandatory_fresh_modules"]), "old/new module separation")
+    need(len(selected["new_sources"]) == 242, "242 exact new source rows")
+    queries = []
+    for row in selected["new_sources"]:
+        need(row["module"] in selected["mandatory_fresh_modules"], "new source module " + row["module"])
+        need(current[row["path"]]["identity"] == row["source"], "new source whole tuple " + row["module"])
+        queries.extend(row["public_declarations"])
+    need(len(queries) == len(set(queries)) == 1031, "all1031 unique public queries")
+    need(len(selected["dependency_memberships"]) == 159, "159 scope membership rows")
+    need(len({r["module"] for r in selected["dependency_memberships"]}) == 137, "137 distinct overlap suppliers")
+    need(set(current) - set(old) == {r["path"] for r in selected["new_sources"]} | {r["path"] for r in selected["registry"]}, "exact242source plus5registry additions")
+
+    names = {"coherent_bootstrap.py": "bootstrap", "coherent_core.py": "core",
+             "coherent_native.py": "driver", "coherent_delivery.py": "delivery",
+             "test_coherent.py": "tests", "configuration.json": "configuration",
+             "selection.json": "selection", "current-inventory.json": "current-inventory",
+             "old-inventory.json": "old-inventory"}
+    need(set(manifest["files"]) == set(names), "exact nine static manifest roles")
+    for name, role in names.items():
+        need(manifest["files"][name] == pin(raws[role]), "manifest whole pin " + name)
+    need(assignment(driver, "BOOTSTRAP_PIN") == pin(boot), "driver bootstrap import pin")
+    need(assignment(driver, "CORE_PIN") == pin(core), "driver core import pin")
+    for role in ("bootstrap", "core", "driver", "configuration"):
+        need(repr(pin(raws[role])) in delivery.decode(), "delivery local import pin " + role)
+    prior_manifest = json.loads(raws["old-controls"])
+    need(assignment(boot, "MANIFEST_PIN") == pin(raws["old-controls"]), "literal native11 manifest pin")
+    need(assignment(boot, "NATIVE_PIN") == prior_manifest["files"]["existence_native.py"], "literal native11 driver pin")
+    need(assignment(boot, "DELIVERY_PIN") == prior_manifest["files"]["existence_delivery.py"], "literal native11 delivery pin")
+    need(pin(raws["old-driver"]) == assignment(boot, "NATIVE_PIN"), "whole native11 driver source")
+    need(pin(raws["old-delivery"]) == assignment(boot, "DELIVERY_PIN"), "whole native11 delivery source")
+
+    previous_prepare = functions(raws["original-runtime"], "Runtime")["prepare"]
+    current_methods = functions(driver, "Runtime")
+    span = json.loads(raws["driver-derivation"])["single_prepare_span"]
+    need(previous_prepare.count(span["before"]) == 1, "one literal prepare preimage")
+    need(previous_prepare.replace(span["before"], span["after"]) == current_methods["prepare"], "whole prepare exact domain-only replacement")
+    old_verify = functions(raws["old-driver"], "Runtime")["verify"]
+    first = old_verify.index('        ledger=self.repo/')
+    last = old_verify.index('        self.record.update(status=', first)
+    tail = old_verify[first:last].encode()
+    need(pin(tail) == {"bytes":3675,"sha256":"d5cc1ebac0d363d72ccab420adf2d3d7be708f8debe50850c7fb96778a09af48","git_blob":"447b8028fc6d8913b28c7aec0d46ea3334886ec9"}, "whole3675 predecessor verifier tail")
+    need(current_methods["verify"].encode().count(tail) == 1, "literal full verifier/replay/five audit tail")
+    need(functions(delivery)["make"] == functions(raws["old-delivery"])["make"], "literal original same-run delivery predicate")
+    need(assignment(core, "COUNTS") == cfg["counts"], "exact source count policy")
+    need(assignment(core, "RESOURCE") == cfg["resource_policy"], "literal native resource policy")
+    need(assignment(core, "CAPS") == cfg["object_bounds"], "literal whole object bounds")
+
+    compile_method = current_methods["compile"]
+    need(compile_method.index("K.retain_journal_copy(") < compile_method.index("R.restore_current(") < compile_method.index("K.validate_journal_copy(") < compile_method.index('"fresh-current242-build"'), "compile journal/literal restore before dependent build")
+    verify = current_methods["verify"]
+    need(verify.index("K.validate_journal_copy(") < verify.index("K.restore_product("), "consumer complete journal before any object restoration")
+    need(verify.index("K.validate_compile_evidence(") < verify.index("K.restore_product("), "consumer complete compile proof before restoration")
+    need(verify.index("K.validate_journal_copy(") < verify.index('"literal-full-verifier"'), "consumer complete journal before fresh full replay")
+    for token in ("V.accept(", "V.literals(", "self.current_compilation_calls()==[]", "K.object_rows("):
+        need(token in verify, "final strict boundary " + token)
+    need('"kernel_replay"' in verify and '"accepted_module_keys"' in verify, "full replay ledger/report equality retained")
+
+    core_functions = functions(core)
+    old_core_functions = functions(raws["core-before"])
+    for name in wanted["unchanged_core_functions"]:
+        need(core_functions[name] == old_core_functions[name], "literal core mechanism " + name)
+    for name in ("validate_old_success", "validate_journal_copy", "emit_product", "restore_product"):
+        need(name in core_functions, "complete reviewed core mechanism " + name)
+    for name in ("same_provider", "delivery_check", "read_call_evidence", "validate_types"):
+        need(name in core_functions, "complete strict source/provider/type function " + name)
+
+    methods = {k:v for k,v in functions(tests,"Cases").items() if k.startswith("test")}
+    old_methods = {k:v for k,v in functions(raws["tests-before"],"Cases").items() if k.startswith("test")}
+    need(list(methods) == list(old_methods) and len(methods) == 40, "exact original40 case ID/order domain")
+    changed = [name for name in methods if methods[name] != old_methods[name]]
+    need(changed == wanted["changed_cases"], "only declared journal-order regression cases changed")
+    for name in methods:
+        if name not in changed:
+            need(methods[name] == old_methods[name], "literal unaffected case " + name)
+    need(functions(tests,"OwnedResult") == functions(raws["tests-before"],"OwnedResult"), "whole actual case result machinery literal")
+    after_main = tests.decode()[tests.decode().index("EXPECTED="):]
+    before_main = raws["tests-before"].decode()[raws["tests-before"].decode().index("EXPECTED="):]
+    need(after_main == before_main, "whole40-case runner/report main literal")
+
+    workflow = yaml.load(raws["workflow"], Loader=yaml.BaseLoader)
+    old_workflow = yaml.load(raws["old-workflow"], Loader=yaml.BaseLoader)
+    need(len(workflow["jobs"]) == 35 and len(old_workflow["jobs"]) == 33, "35job/33antecedent workflow domain")
+    need(sum(len(j.get("needs", [])) if isinstance(j.get("needs", []), list) else 1 for j in workflow["jobs"].values()) == 525, "525 dependency edges")
+    for job, row in old_workflow["jobs"].items():
+        if job not in ("early", "verify"):
+            need(workflow["jobs"][job] == row, "literal old producer job " + job)
+        else:
+            for step in row["steps"]:
+                if "run" in step and ('"$driver"' in step["run"] or '"$delivery"' in step["run"]):
+                    need(step in workflow["jobs"][job]["steps"], "literal old native command " + job + ":" + step["name"])
+    need(workflow["jobs"]["coherent_compile"]["needs"] == ["verify", *old_workflow["jobs"]["verify"]["needs"]], "all31 producers plus successful old verify")
+    need(workflow["jobs"]["coherent_verify"]["needs"] == ["verify", "coherent_compile"], "consumer needs whole successful current family and old verifier")
+    for job in ("coherent_compile", "coherent_verify"):
+        row = workflow["jobs"][job]
+        need(row["timeout-minutes"] == "360", "unchanged job bound " + job)
+        run = "\n".join(s.get("run", "") for s in row["steps"])
+        need(pin(driver)["sha256"] in run, "exact embedded driver checksum " + job)
+        need(pin(delivery)["sha256"] in run, "exact embedded delivery checksum " + job)
+        need(pin(raws["controls"])["sha256"] in run, "exact embedded current manifest " + job)
+        for step in row["steps"]:
+            if step.get("uses", "").startswith("actions/checkout"):
+                need(step["with"]["persist-credentials"] == "false", "no persisted checkout credential " + job + ":" + step["name"])
+            if step.get("uses", "").startswith("actions/download-artifact"):
+                need("github-token" not in step["with"] and "run-id" not in step["with"], "ordinary same-run download only " + job + ":" + step["name"])
+    need(workflow["concurrency"]["cancel-in-progress"] == "false", "no shared run cancellation")
+    need(raws["workflow"].count(b"__COHERENT_ROOT_SHA256__") == 1, "one genuine external current Root placeholder")
+    need(workflow["env"]["P196_CONTINUATION_ROOT_SHA256"] == cfg["old_Root_input"]["sha256"], "literal original Root authority")
+
+    return {"schema":"p196.combined7768.independent.source-review.v1", "status":"PASS_BOUNDED_SOURCE_CORRESPONDENCE",
+            "input":pin(input_raw), "conditions":len(checks), "checks":checks,
+            "prior_ordering_finding":pin(raws["ordering-finding"]),
+            "whole_case_methods":40,"new_fresh_compiles_required":242,"public_queries_required":1031,
+            "fresh_replays_required":7768,"literal_audits_required":5,
+            "original_endpoint_requests":0,"native_execution":False,"positive_Root_render":False,
+            "current_native_acceptance":None,"ref_actions":[]}
+
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument("input");parser.add_argument("output")
+    args=parser.parse_args();raw=Path(args.input).read_bytes();spec=json.loads(raw)
+    by={r["role"]:Path(r["local_file"]).read_bytes() for r in spec["roles"]}
+    result=check(raw,by);Path(args.output).write_bytes(encoded(result))
+    print(json.dumps({"status":result["status"],"conditions":result["conditions"],"result":pin(encoded(result))}))
+
+
+if __name__=="__main__":main()

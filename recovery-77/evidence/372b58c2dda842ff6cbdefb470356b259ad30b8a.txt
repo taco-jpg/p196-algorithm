@@ -1,0 +1,61 @@
+"""Execute the exact 48 local fixtures and retain complete qualified evidence."""
+import ast, hashlib, json, os, resource, signal, subprocess, sys, time
+from pathlib import Path
+
+HERE=Path(__file__).resolve().parent
+PROJECT=HERE.parent
+def pin(raw):
+    return {'bytes':len(raw),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),'sha256':hashlib.sha256(raw).hexdigest()}
+def enc(value):
+    return (json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False)+'\n').encode()
+paths=[HERE/name for name in ('public_historical_origin_insertion.py','public_manifest_rebind_core.py','public_manifest_binding_cli.py','test_historical_origin_insertion.py','core.before.py','cli.before.py','build_successor.py','core_hook.txt','cli_hook.txt','run_cases.py')]
+paths.extend(PROJECT/'source100-tools/tools'/name for name in ('historical_origins.py','test_historical_origins.py','physical_migration.py','checkpoint_history.py','checkpoint_migration.py','reference_audit_support.py','maintenance_preservation_map.py','maintenance_preservation_edits.py'))
+paths.extend(PROJECT/'origin-derivation'/name for name in ('derive_native.py','test_derive_native.py','contract.json'))
+paths.extend(PROJECT/'verified-blobs'/(sha+'.txt') for sha in ('bef6b6293ce222e399d88d7d8e143adaa8be6134','852ca2d8f3f070dc4db4aba1e504aa09afa8c405'))
+def snapshot():
+    return {str(path.relative_to(PROJECT)):pin(path.read_bytes()) for path in paths}
+before=snapshot()
+tree=ast.parse((HERE/'test_historical_origin_insertion.py').read_bytes())
+cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='InsertionTests')
+expected=sorted(n.name for n in cls.body if isinstance(n,ast.FunctionDef) and n.name.startswith('test_'))
+assert len(expected)==48
+command=[sys.executable,'-B',str(HERE/'test_historical_origin_insertion.py'),'-v']
+environment={k:v for k,v in os.environ.items() if not k.startswith('GIT_') and k not in ('GITHUB_TOKEN','GH_TOKEN','P196_ORIGIN_GIT_READ_TOKEN')}
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))
+    resource.setrlimit(resource.RLIMIT_STACK,(67108864,67108864))
+    resource.setrlimit(resource.RLIMIT_CPU,(180,210))
+    os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})
+started=time.monotonic()
+process=subprocess.Popen(command,cwd=PROJECT,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,preexec_fn=limits)
+try:
+    stdout,stderr=process.communicate(timeout=180)
+except BaseException:
+    os.killpg(process.pid,signal.SIGKILL)
+    stdout,stderr=process.communicate(timeout=30)
+    raise
+after=snapshot()
+observed=[]
+for line in stderr.decode().splitlines():
+    if line.startswith('test_') and ' (__main__.InsertionTests.' in line:
+        name=line.split(' ',1)[0];status=line.rsplit(' ... ',1)[-1]
+        observed.append({'name':name,'status':status})
+passed=(process.returncode==0 and [r['name'] for r in observed]==expected
+        and all(r['status']=='ok' for r in observed) and before==after
+        and b'Ran 48 tests in ' in stderr and stderr.endswith(b'\nOK\n'))
+out=HERE/'local-evidence';out.mkdir(exist_ok=True)
+(out/'stdout.log').write_bytes(stdout);(out/'stderr.log').write_bytes(stderr)
+report={'schema':'p196.measured-origin-insertion.local48.v1','status':'PASS' if passed else 'FAIL',
+        'count':len(observed),'cases':observed,'source_before':before,'source_after':after,'all_selected_sources_unchanged':before==after,
+        'returncode':process.returncode,'stdout':pin(stdout),'stderr':pin(stderr),
+        'qualification':'Actual local Python/Git/file execution. Native acquisition, offline-namespace and Root-selection records inside fixtures are explicitly synthetic refusal/positive models, not production observations. No native table, production origin selection, full39, CI, Lean or publication acceptance.'}
+(out/'report.json').write_bytes(enc(report))
+receipt={'schema':'p196.measured-origin-insertion.local48-execution.v1','command':command,'cwd':str(PROJECT),
+         'interpreter':{'executable':sys.executable,'resolved':str(Path(sys.executable).resolve()),'version':sys.version,'binary':pin(Path(sys.executable).resolve().read_bytes())},
+         'elapsed_seconds':time.monotonic()-started,'returncode':process.returncode,
+         'limits':{'address_space_bytes':8589934592,'stack_bytes':67108864,'cpu_cores':1,'wall_seconds':180},
+         'report':pin(enc(report)),'stdout':pin(stdout),'stderr':pin(stderr),'sources':before,
+         'original_Actions_requests':0,'remote_ref_writes':0,'production_native_measurement':False}
+(out/'execution.json').write_bytes(enc(receipt))
+print(json.dumps({'status':report['status'],'count':len(observed),'report':pin(enc(report)),'execution':pin(enc(receipt))},indent=2))
+sys.exit(0 if passed else 1)

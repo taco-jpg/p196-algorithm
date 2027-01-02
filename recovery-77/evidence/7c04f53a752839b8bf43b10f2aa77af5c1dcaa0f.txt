@@ -1,0 +1,163 @@
+from pathlib import Path
+import hashlib,json,re
+ROOT=Path(__file__).resolve().parent
+def pin(raw):return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def encoded(value):return (json.dumps(value,sort_keys=True,ensure_ascii=True,indent=2,allow_nan=False)+"\n").encode()
+names=['coherent_bootstrap.py','coherent_core.py','coherent_native.py','coherent_delivery.py','test_coherent.py','configuration.json','selection.json','current-inventory.json','old-inventory.json']
+manifest={"schema":"p196.coherent7768.controls.v1","files":{n:pin((ROOT/n).read_bytes()) for n in sorted(names)}}
+(ROOT/'controls.json').write_bytes(encoded(manifest));mp=pin(encoded(manifest))
+cfg=json.loads((ROOT/'configuration.json').read_bytes());old=(ROOT/'held-native11.yml').read_text();old_root=cfg['old_Root_input']['sha256']
+package='.github/public-p196-coherent7768'
+verify=old[old.index('  verify:\n'):]
+checkout=verify[verify.index('      - name: Check out immutable public controls\n'):verify.index('      - name: Check out the exact repaired public source\n')]
+checkout=checkout.replace('            /.github/public-p196-existence-continuation/\n','            /.github/public-p196-existence-continuation/\n            /'+package+'/\n')
+source=verify[verify.index('      - name: Check out the exact repaired public source\n'):verify.index('      - name: Bind exact completed same-run prerequisite artifacts\n')]
+source=source.replace('a5bf2ec97983fbeb7c24d8056ab69b04e5cb8bee',cfg['current']['commit'])
+source=source.replace('Check out the exact repaired public source','Check out the exact complete current7768 source')
+guard=''.join("          printf '%s  %s\\n' '"+p['sha256']+"' \"$GITHUB_WORKSPACE/controls/"+package+"/"+n+"\" | sha256sum --check --strict\n" for n,p in manifest['files'].items())
+guard+="          printf '%s  %s\\n' '"+mp['sha256']+"' \"$GITHUB_WORKSPACE/controls/"+package+"/controls.json\" | sha256sum --check --strict\n"
+case='''      - name: Run the separate exact40 current object and refusal cases
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+'''+guard+'''          python3 -I -B "$GITHUB_WORKSPACE/controls/'''+package+'''/test_coherent.py" --evidence "$RUNNER_TEMP/coherent-owned-cases.json"
+          python3 -I -B - "$RUNNER_TEMP/coherent-owned-cases.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1],encoding='utf-8'))
+          assert r['schema']=='p196.coherent7768.owned-cases.v1' and r['status']=='PASSED_EXACT_40_PYTHON_CASES'
+          assert r['expected_ids']==r['started_ids']==r['passed_ids'] and len(r['expected_ids'])==r['tests_run']==40
+          assert all(r[k]==[] for k in ('failures','errors','skips','expected_failures','unexpected_successes'))
+          assert r['source_before']==r['source_after'] and r['original_endpoint_requests']==0 and r['native_acceptance'] is False
+          PY
+'''
+early_end=old.index('  prefix:\n');early=old[:early_end]
+early=early.replace('            /.github/public-p196-existence-continuation/\n','            /.github/public-p196-existence-continuation/\n            /'+package+'/\n')
+anchor='      - name: Strictly compile the independent current source without acceptance credit\n'
+assert early.count(anchor)==1;early=early.replace(anchor,case+anchor)
+early=early.replace('            ${{ runner.temp }}/public-resumed-delivery.json\n','            ${{ runner.temp }}/public-resumed-delivery.json\n            ${{ runner.temp }}/coherent-owned-cases.json\n')
+out=early+old[early_end:]
+out=out.replace('      - .github/public-p196-existence-continuation/**\n','      - .github/public-p196-existence-continuation/**\n      - '+package+'/**\n',1)
+out=out.replace('  P196_CONTINUATION_ROOT_SHA256: '+old_root+'\n','  P196_CONTINUATION_ROOT_SHA256: '+old_root+'\n  P196_COHERENT_ROOT_SHA256: __COHERENT_ROOT_SHA256__\n',1)
+start=out.index('  verify:\n');v=out[start:]
+v=v.replace('    timeout-minutes: 360\n    steps:\n','    timeout-minutes: 360\n    outputs:\n      coherent_evidence_id: ${{ steps.coherent_evidence.outputs.artifact-id }}\n      coherent_evidence_digest: ${{ steps.coherent_evidence.outputs.artifact-digest }}\n    steps:\n',1)
+v=v.replace('            /.github/public-p196-existence-continuation/\n','            /.github/public-p196-existence-continuation/\n            /'+package+'/\n')
+export='''      - name: Retain the complete successful old replay ledger without current credit
+        if: success()
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          delivery="$GITHUB_WORKSPACE/controls/'''+package+'''/coherent_delivery.py"
+          printf '%s  %s\\n' '''+"'"+manifest['files']['coherent_delivery.py']['sha256']+"'"+''' "$delivery" | sha256sum --check --strict
+          python3 -I -B "$delivery" --mode export-old --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --out "$RUNNER_TEMP/coherent-old-ledger.json" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+'''
+anchor='      - name: Preserve complete public diagnostics on every outcome\n';assert v.count(anchor)==1
+v=v.replace(anchor,export+anchor+'        id: coherent_evidence\n')
+v=v.replace('            ${{ runner.temp }}/public-resumed-delivery.json\n','            ${{ runner.temp }}/public-resumed-delivery.json\n            ${{ runner.temp }}/coherent-old-ledger.json\n')
+out=out[:start]+v
+def delivery(mode):
+    return '''      - name: Select exact same-run whole artifact roles
+        id: delivery
+        timeout-minutes: 2
+        env:
+          COHERENT_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          delivery="$GITHUB_WORKSPACE/controls/'''+package+'''/coherent_delivery.py"
+          printf '%s  %s\\n' '''+"'"+manifest['files']['coherent_delivery.py']['sha256']+"'"+''' "$delivery" | sha256sum --check --strict
+          python3 -I -B "$delivery" --mode '''+mode+''' --out "$RUNNER_TEMP/coherent-delivery.json" --manifest-sha256 '''+mp['sha256']+''' --root-sha256 "$P196_COHERENT_ROOT_SHA256" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+'''
+def download(label,ids,path,merge):
+    return '''      - name: '''+label+'''
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '''+ids+'''
+          path: '''+path+'''
+          merge-multiple: '''+('true' if merge else 'false')+'''\n'''
+def native(mode,products,extra=''):
+    return '''      - name: '''+('Compile all242 current dependents against the validated old object family' if mode=='compile' else 'Replay all7768 current objects and run every literal audit')+'''
+        id: native
+        timeout-minutes: 350
+        run: |
+          set -euo pipefail
+          driver="$GITHUB_WORKSPACE/controls/'''+package+'''/coherent_native.py"
+          printf '%s  %s\\n' '''+"'"+manifest['files']['coherent_native.py']['sha256']+"'"+''' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode '''+mode+''' --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 '''+mp['sha256']+''' --root-sha256 "$P196_COHERENT_ROOT_SHA256" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "'''+products+'''" --artifact-map "$RUNNER_TEMP/coherent-delivery.json" --old-evidence "$RUNNER_TEMP/old-verifier/${{ steps.delivery.outputs.old_evidence_name }}"'''+extra+'''\n'''
+def upload_evidence(mode):
+    return '''      - name: Preserve every complete current diagnostic on every outcome
+        id: evidence
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-coherent-evidence-${{ github.run_id }}-${{ github.run_attempt }}-'''+mode+'''
+          path: |
+            ${{ runner.temp }}/p196-public-evidence
+            ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json
+            ${{ runner.temp }}/coherent-delivery.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+'''
+old_needs=re.search(r'^    needs: \[(.*)\]$',verify,re.M)[1]
+compile='''  coherent_compile:
+    needs: [verify, '''+old_needs+''']
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      artifact_id: ${{ steps.objects.outputs.artifact-id }}
+      artifact_digest: ${{ steps.objects.outputs.artifact-digest }}
+      evidence_id: ${{ steps.evidence.outputs.artifact-id }}
+      evidence_digest: ${{ steps.evidence.outputs.artifact-digest }}
+    steps:
+'''+checkout+source+delivery('compile')
+compile+=download('Download the complete same-run old object producers','${{ steps.delivery.outputs.artifact_ids }}','${{ runner.temp }}/public-products',False)
+compile+=download('Download the complete successful old verifier evidence','${{ steps.delivery.outputs.old_evidence_id }}','${{ runner.temp }}/old-verifier/${{ steps.delivery.outputs.old_evidence_name }}',True)
+compile+=native('compile','$RUNNER_TEMP/public-products')
+compile+='''      - name: Preserve the one complete current7768 object family
+        id: objects
+        if: success()
+        timeout-minutes: 6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-coherent7768-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-coherent-products
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+'''+upload_evidence('compile')
+final='''  coherent_verify:
+    needs: [verify, coherent_compile]
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+'''+checkout+source+delivery('verify')
+final+=download('Download the complete same-run current object family','${{ steps.delivery.outputs.artifact_ids }}','${{ runner.temp }}/current-products/${{ steps.delivery.outputs.product_name }}',True)
+final+=download('Download every current compilation proof stream','${{ steps.delivery.outputs.compile_evidence_id }}','${{ runner.temp }}/current-evidence/${{ steps.delivery.outputs.compile_evidence_name }}',True)
+final+=download('Download the original successful old verifier evidence','${{ steps.delivery.outputs.old_evidence_id }}','${{ runner.temp }}/old-verifier/${{ steps.delivery.outputs.old_evidence_name }}',True)
+final+=native('verify','$RUNNER_TEMP/current-products/${{ steps.delivery.outputs.product_name }}',' --compile-evidence "$RUNNER_TEMP/current-evidence/${{ steps.delivery.outputs.compile_evidence_name }}"')+upload_evidence('verify')
+out+=compile+final
+assert out.count('__COHERENT_ROOT_SHA256__')==1
+assert len(re.findall(r'^  [a-z][a-z0-9_]*:$',old.split('jobs:\n',1)[1],re.M))==33
+assert len(re.findall(r'^  [a-z][a-z0-9_]*:$',out.split('jobs:\n',1)[1],re.M))==35
+old_commands=re.findall(r'^          python3 -I -B "\$(?:driver|delivery)".*$',old,re.M)
+for command in old_commands:assert out.count(command)==old.count(command)
+assert out.count('cancel-in-progress: false')==1
+(ROOT/'workflow-template.yml').write_text(out)
+receipt={'schema':'p196.coherent7768.same-run-workflow-derivation.v1','before':pin(old.encode()),'after':pin(out.encode()),
+ 'old_jobs':33,'new_jobs':2,'current_jobs':35,'all_original_native_commands_literal':len(old_commands),
+ 'new_job_needs':{'coherent_compile':['verify',*old_needs.split(', ')],'coherent_verify':['verify','coherent_compile']},
+ 'case_scope':{'old314_and20_literal':True,'new40_separate':True},'old_Root_input':cfg['old_Root_input'],
+ 'current_Root_input':None,'original_endpoint_requests_by_added_jobs':0,'activation_parent':['a8a55583198adf27d24660aabb2527c543981eac'],
+ 'source100_origin36_attachment':'Subsequent6A only; its isolated paths do not match this workflow.'}
+(ROOT/'workflow-derivation.json').write_bytes(encoded(receipt));print(json.dumps({'manifest':mp,'workflow':pin(out.encode()),'jobs':35}))

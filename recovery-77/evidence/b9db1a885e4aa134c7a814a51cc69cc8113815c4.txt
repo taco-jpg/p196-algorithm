@@ -1,0 +1,161 @@
+return function(H, INPUTraw, rawByRole) {
+  const input=JSON.parse(INPUTraw), checks=[];
+  function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+  function stable(value){if(Array.isArray(value))return value.map(stable);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])]));return value;}
+  function equal(a,b){return JSON.stringify(stable(a))===JSON.stringify(stable(b));}
+  function same(a,b,label){need(equal(a,b),label);}
+  function exactPin(p){return p&&Object.keys(p).sort().join(',')==='bytes,git_blob,sha256'&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256);}
+  need(input.schema==='p196.measured-origin-insertion.source-input.v1','Input schema');
+  need(Array.isArray(input.roles)&&input.roles.length>20,'Complete finite source roles');
+  same(Object.keys(rawByRole).sort(),input.roles.map(r=>r.role).sort(),'Exact whole role domain');
+  const seen=new Set();
+  for(const row of input.roles){
+    need(typeof row.role==='string'&&!seen.has(row.role),'Unique role '+row.role);seen.add(row.role);
+    need(exactPin(row.identity),'Typed selected identity '+row.role);
+    need(typeof rawByRole[row.role]==='string','Whole UTF8 '+row.role);
+    same(H.pin(rawByRole[row.role]),row.identity,'Whole identity '+row.role);
+  }
+  const raw=r=>rawByRole[r], data=r=>JSON.parse(raw(r));
+  const pairs=data('whole-pairs').pairs;
+  need(Array.isArray(pairs)&&pairs.length===2,'Two complete predecessor pairs');
+  const spans=[];
+  function bytesEqual(a,b,label){need(a.length===b.length&&a.every((v,i)=>v===b[i]),label);}
+  for(const p of pairs){
+    const key=p.role==='Core'?'core':'cli';
+    need(['Core','CLI'].includes(p.role),'Exact pair role');
+    same(H.pin(p.before_utf8),p.before_identity,'Whole pair before '+key);
+    same(H.pin(p.after_utf8),p.after_identity,'Whole pair after '+key);
+    same(p.before_utf8,raw(key+'-before'),'Bound literal predecessor '+key);
+    same(p.after_utf8,raw(key),'Bound operative successor '+key);
+    const before=H.utf8(p.before_utf8),after=H.utf8(p.after_utf8);let bc=0,ac=0;
+    for(const [n,s] of p.spans.entries()){
+      const b=H.utf8(s.before),a=H.utf8(s.after);
+      need(Number.isSafeInteger(s.before_offset)&&s.before_offset>=bc&&Number.isSafeInteger(s.after_offset)&&s.after_offset>=ac,'Ordered spans '+key+n);
+      bytesEqual(before.slice(bc,s.before_offset),after.slice(ac,s.after_offset),'All intermediate bytes literal '+key+n);
+      bytesEqual(before.slice(s.before_offset,s.before_offset+b.length),b,'Exact before span '+key+n);
+      bytesEqual(after.slice(s.after_offset,s.after_offset+a.length),a,'Exact after span '+key+n);
+      bc=s.before_offset+b.length;ac=s.after_offset+a.length;
+    }
+    bytesEqual(before.slice(bc),after.slice(ac),'Whole suffix and inverse '+key);
+    need(p.whole_forward_exact===true&&p.whole_inverse_exact===true,'Whole pair accounting '+key);
+    spans.push(p.spans.length);
+  }
+  same(spans,[21,5],'Exact 26-span domain');
+  need(H.pin(raw('core-before')).git_blob==='35568108bab385575d4e2598cd9e85f3c1048270','Literal Core355 ancestor');
+  need(H.pin(raw('cli-before')).git_blob==='e0023a6bc2106d5782bfdfb4ae5d085d9e11af94','Literal current51 CLI ancestor');
+  function pyFunctions(text){
+    const lines=text.split('\n'),found={};
+    for(let i=0;i<lines.length;i++){
+      const m=/^def ([A-Za-z_]\w*)\(/.exec(lines[i]);if(!m)continue;
+      let end=i+1;while(end<lines.length&&(!lines[end].trim()||/^\s/.test(lines[end])))end++;
+      while(end>i+1&&!lines[end-1].trim())end--;
+      found[m[1]]=lines.slice(i,end).join('\n');
+    }
+    return found;
+  }
+  const oldCore=pyFunctions(raw('core-before')),core=pyFunctions(raw('core'));
+  const changedCore=['row_format_scope','inspect_row_formatting','selected_row_format_splices','splice_records','derive'];
+  for(const name of Object.keys(oldCore)){
+    need(name in core,'Preserved Core function '+name);
+    if(!changedCore.includes(name))same(core[name],oldCore[name],'Literal prior Core function '+name);
+  }
+  same(Object.keys(core).filter(n=>!(n in oldCore)),['checked_historical_insertion'],'One additive Core checker');
+  const oldCli=pyFunctions(raw('cli-before')),cli=pyFunctions(raw('cli'));
+  for(const name of Object.keys(oldCli)){
+    need(name in cli,'Preserved CLI function '+name);
+    if(!['controls_and_modules','do_derive','do_propose_format'].includes(name))same(cli[name],oldCli[name],'Literal CLI function '+name);
+  }
+  same(Object.keys(cli).filter(n=>!(n in oldCli)),['optional_historical_origin_inputs'],'One shared optional CLI binder');
+  for(const text of [raw('core-before'),raw('core')])need(text.includes('MAX_MANIFEST_BYTES = 100663296'),'Unchanged 96 MiB Core cap');
+  for(const text of [raw('cli-before'),raw('cli')]){
+    need(text.includes('MAX_BLOB = 100663296'),'Unchanged CLI blob cap');
+    need(text.includes('MAX_EVIDENCE = 2147483648'),'Unchanged CLI evidence cap');
+    need(text.includes('MAX_PATHS = 146904'),'Same selected complete source count');
+  }
+  const quoted=raw('core').match(/^HISTORICAL_ORIGIN_VALIDATOR_PIN = (.+)$/m);
+  need(!!quoted,'Exact validator pin declaration');
+  const declared=JSON.parse(quoted[1].replaceAll("'",'"'));
+  same(declared,H.pin(raw('validator')),'Source-bound validator whole identity');
+  for(const name of ['inspect_row_formatting','splice_records'])need(core[name].includes('checked_historical_insertion(raw, historical_origins, B, L)'),'Insertion checked in '+name);
+  need(core.inspect_row_formatting.includes('projected += len(insertion_splice["after"])'),'Insertion byte projection');
+  need(core.inspect_row_formatting.includes('semantic["historical_origins"] = copy.deepcopy(historical_origins["scope"])'),'Insertion semantic projection');
+  need(core.splice_records.includes('splices.append(insertion_splice)'),'Single forward/inverse composition');
+  need(core.splice_records.includes('yield ("value", "historical_origins", historical_origins["rows"])'),'Complete decoded new value');
+  need(core.derive.includes('I.prepare(raw, current, context, origin_selection'),'Core actual native validator call');
+  need(core.derive.indexOf('I.prepare(')<core.derive.indexOf('formatting = context.get'),'Native validation before format inspection');
+  for(const name of ['do_derive','do_propose_format'])need(cli[name].includes('optional_historical_origin_inputs(repo, controls, context, evidence)'),'Shared native boundary '+name);
+  need(cli.do_propose_format.indexOf('["validator"].prepare(')<cli.do_propose_format.indexOf('C.row_format_scope('),'Accepted proposal-boundary finding closed');
+  need(cli.do_propose_format.includes('historical_origins=historical_origins'),'Proposal uses same insertion scope');
+  need(cli.controls_and_modules.includes('C.HISTORICAL_ORIGIN_VALIDATOR_PIN'),'CLI source-pins the validator');
+  need(cli.optional_historical_origin_inputs.includes('bind_input(controls, descriptor)'),'Every role whole-bound before validation');
+  const interfaceData=data('interface'), template=data('selection-template');
+  need(interfaceData.schema==='p196.public-map.measured-origin-insertion-interface.v1','Interface schema');
+  for(const [file,role] of Object.entries({'public_historical_origin_insertion.py':'validator','public_manifest_rebind_core.py':'core','public_manifest_binding_cli.py':'cli','test_historical_origin_insertion.py':'tests'}))same(interfaceData.operative_sources[file],H.pin(raw(role)),'Interface operative '+file);
+  same(interfaceData.predecessors.core,H.pin(raw('core-before')),'Interface Core ancestor');
+  same(interfaceData.predecessors.cli,H.pin(raw('cli-before')),'Interface CLI ancestor');
+  same(interfaceData.whole_pairs,H.pin(raw('whole-pairs')),'Interface complete inverse');
+  same(interfaceData.span_counts,spans,'Interface span accounting');
+  same(interfaceData.root_selection_template,H.pin(raw('selection-template')),'Interface null template');
+  need(interfaceData.context_field==='historical_origin_selection','Separate optional context field');
+  need(interfaceData.status==='SOURCE_CANDIDATE_REQUIRING_NATIVE_MEASUREMENT_AND_GENUINE_ROOT_SELECTION','Qualified source candidate');
+  for(const field of ['source_mutations','production_map_emitted','native_acceptance','full39_acceptance'])need(interfaceData[field]===false,'No unsupported grant '+field);
+  need(interfaceData.positive_Root_selection===null&&interfaceData.native_producer.measured_table===null&&interfaceData.native_producer.outputs_observed_in_this_lane===false,'Native inputs and Root selection remain pending');
+  need(interfaceData.remote_ref_writes===0&&interfaceData.original_Actions_requests===0,'No remote or original endpoint work');
+  need(template.selection_status===null&&template.Root_review===null&&template.inputs===null,'Inert template cannot grant selection');
+  const validator=raw('validator');
+  const imports=[...validator.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+  same(imports,['copy','hashlib','json','re'],'Pure validator import domain');
+  need(!/^from /m.test(validator)&&!/^import (?:os|sys|subprocess|socket|pathlib)(?:\b|$)/m.test(validator),'No native acquisition in validator');
+  function sourcePin(name){const match=validator.match(new RegExp('^'+name+' = (.+)$','m'));need(!!match,'Producer pin declaration '+name);return JSON.parse(match[1].replaceAll("'",'"'));}
+  for(const [field,role,name] of [['driver','native-driver','DRIVER_PIN'],['tests','native-tests','TESTS_PIN']]){
+    same(interfaceData.native_producer[field],H.pin(raw(role)),'Interface native '+field);
+    same(sourcePin(name),H.pin(raw(role)),'Operative producer '+field);
+    same(template['producer_'+field],H.pin(raw(role)),'Template native '+field);
+  }
+  same(sourcePin('HELPER_PIN'),H.pin(raw('origin-helper')),'Literal adopted e620 helper');
+  same(template.helper,H.pin(raw('origin-helper')),'Template helper');
+  same(interfaceData.native_producer.contract,H.pin(raw('native-contract')),'Native contract whole identity');
+  const nativeContract=data('native-contract');
+  same(template.source,nativeContract.canonical_source,'Source101 native boundary');
+  same(template.map_before,Object.fromEntries(['bytes','git_blob','sha256'].map(k=>[k,nativeContract.manifest_before[k]])),'Literal old map boundary');
+  need(template.map_before.git_blob==='4d6ef631240fa14c08d230d0050d172d1078f41c'&&template.map_before.bytes===55123794,'Original map is not retagged');
+  const report=data('local-report'),execution=data('local-execution');
+  need(report.schema==='p196.measured-origin-insertion.local48.v1'&&report.status==='PASS'&&report.count===48&&report.returncode===0,'Actual local48 completed');
+  need(execution.schema==='p196.measured-origin-insertion.local48-execution.v1'&&execution.returncode===0,'Actual child returned zero');
+  same(execution.report,H.pin(raw('local-report')),'Execution whole report');
+  same(execution.stdout,H.pin(raw('local-stdout')),'Execution whole stdout');
+  same(execution.stderr,H.pin(raw('local-stderr')),'Execution whole stderr');
+  same(report.stdout,execution.stdout,'Report stdout');same(report.stderr,execution.stderr,'Report stderr');
+  const methodNames=[...raw('tests').matchAll(/^    def (test_\d\d_[A-Za-z0-9_]+)\(/gm)].map(m=>m[1]);
+  need(methodNames.length===48&&new Set(methodNames).size===48,'Exact48 methods with no filter');
+  same(report.cases.map(row=>row.name),methodNames,'Every selected method executed in order');
+  for(const row of report.cases)need(row.status==='ok','Actual case '+row.name);
+  need(raw('local-stderr').includes('Ran 48 tests')&&raw('local-stderr').trimEnd().endsWith('OK'),'Complete unittest completion');
+  same(execution.command.slice(1),['-B','/workspace/scratch/91be28dd2ee2/origin-insertion/test_historical_origin_insertion.py','-v'],'Unfiltered actual command');
+  need(typeof execution.interpreter.executable==='string'&&execution.interpreter.executable===execution.command[0]&&exactPin(execution.interpreter.binary),'Measured actual interpreter');
+  same(execution.limits,{address_space_bytes:8589934592,stack_bytes:67108864,cpu_cores:1,wall_seconds:180},'Unchanged bounded local execution');
+  need(execution.elapsed_seconds>0&&execution.elapsed_seconds<180,'Actual child within wall limit');
+  need(execution.production_native_measurement===false&&execution.original_Actions_requests===0&&execution.remote_ref_writes===0,'Actual test evidence qualification');
+  same(report.source_before,report.source_after,'All selected actual source bytes unchanged');
+  same(report.source_before,execution.sources,'Actual execution source domain');
+  need(report.all_selected_sources_unchanged===true&&Object.keys(execution.sources).length===23,'Complete23 measured sources');
+  const measured=input.roles.filter(row=>typeof row.measured_path==='string');
+  same(measured.map(row=>row.measured_path).sort(),Object.keys(execution.sources).sort(),'All actual measured sources selected whole');
+  for(const row of measured)same(row.identity,execution.sources[row.measured_path],'Actual before/after source '+row.measured_path);
+  need(report.qualification.includes('explicitly synthetic')&&report.qualification.includes('No native table'),'Synthetic native fixtures cannot grant authority');
+  same(interfaceData.new_actual_local_cases.report,H.pin(raw('local-report')),'Interface actual48 report');
+  same(interfaceData.new_actual_local_cases.execution,H.pin(raw('local-execution')),'Interface actual48 invocation');
+  need(interfaceData.new_actual_local_cases.count===48,'Interface actual48 count');
+  const finding=data('proposal-finding');
+  same(finding.before,H.pin(raw('proposal-draft')),'Retained blocked draft whole identity');
+  same(finding.after,H.pin(raw('cli')),'Retained final proposal boundary');
+  need(finding.status==='ACCEPTED_PRESEAL_SOURCE_FINDING'&&finding.source_selected===false&&finding.runtime_executed===false&&finding.finding_closed_locally===true,'Preseal source finding remains qualified');
+  need(methodNames[40]==='test_41_real_git_cli_proposal_uses_same_native_scope','Real proposal path regression');
+  need(methodNames[41]==='test_42_absent_cli_proposal_byte_identical','Absent proposal regression');
+  const transcription=data('producer-pin-observation');
+  need(transcription.status==='CORRECTED_BEFORE_SELECTION'&&transcription.actual===H.pin(raw('native-tests')).git_blob&&transcription.native_or_production_execution===false,'Producer test pin correction retained');
+  for(const role of ['old190-fixtures','old200-fixtures'])need(execution.sources[input.roles.find(row=>row.role===role).measured_path].git_blob===H.pin(raw(role)).git_blob,'Literal predecessor fixture file '+role);
+  need(interfaceData.compatibility.old39_argv_changed===false&&interfaceData.compatibility.seven_inspection_argv_changed===false&&interfaceData.compatibility.cli_main_literal===true,'All command domains preserved');
+  const result={schema:'p196.measured-origin-insertion.source-result.v1',status:'PASS_SOURCE_AND_QUALIFIED_LOCAL48',conditions:checks.length,input:H.pin(INPUTraw),roles:input.roles.length,whole_bytes:input.roles.reduce((n,r)=>n+r.identity.bytes,0),predecessors:interfaceData.predecessors,operative_sources:interfaceData.operative_sources,whole_pairs:H.pin(raw('whole-pairs')),span_counts:spans,actual_local_cases:48,measured_sources:23,local_report:H.pin(raw('local-report')),local_execution:H.pin(raw('local-execution')),source_findings:{proposal_boundary:'CLOSED_BEFORE_SELECTION',producer_test_pin:'CORRECTED_BEFORE_SELECTION'},authority:{native_table_observed:false,genuine_Root_optional_selection:null,production_map_emitted:false,full39:false,native_Lean:false,remote_ref_writes:0,original_Actions_requests:0},checks};
+  return JSON.stringify(result,null,2)+'\n';
+};

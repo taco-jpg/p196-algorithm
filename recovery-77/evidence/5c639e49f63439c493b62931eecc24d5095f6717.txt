@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Bind selected preservation requests and maintenance inputs to source101."""
+from pathlib import Path
+import hashlib
+import json
+import re
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = Path(__file__).resolve().parent
+TARGET = {"commit": "419a37812e510982de971e1de158d37c63638e4e", "tree": "bce0789485d22b7207784916ddfc6db099c1bd29"}
+PINS = {
+    "count": {"bytes": 18775918, "git_blob": "1500c96a87e2f838fb06b0cdc2e7afe71d8bb31c", "sha256": "bb32102ea9da4a79dfd2c71ee209b31fb3923fe2ac3b94ddc1b5cf8fa26b1105"},
+    "requests": {"bytes": 121049, "git_blob": "9560a970f7f4c688812a2c8288072c4256e4e10f", "sha256": "758f22381b0fac3e19e57b697216fdc54685294cbf20ce919d564bc18336ce98"},
+    "source_map": {"bytes": 13196, "git_blob": "ed73d65557e6b3677e4a12326d165e2d54144df6", "sha256": "3c15f1bfd17b1173f3d55501a1e2737064220662031427fe233d06c618476f04"},
+}
+checks = 0
+
+def require(value, label):
+    global checks
+    checks += 1
+    if not value:
+        raise ValueError(label)
+
+def identity(data):
+    return {"bytes": len(data), "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest(), "sha256": hashlib.sha256(data).hexdigest()}
+
+def read(pin):
+    raw = (ROOT / "verified-blobs" / (pin["git_blob"] + ".txt")).read_bytes()
+    require(identity(raw) == pin, "Whole selected input " + pin["git_blob"])
+    return raw
+
+def write(name, value):
+    raw = (json.dumps(value, indent=2, ensure_ascii=True) + "\n").encode()
+    (OUT / name).write_bytes(raw)
+    return identity(raw)
+
+proof = json.loads(read(PINS["count"]))
+requests = json.loads(read(PINS["requests"]))
+source_map = json.loads(read(PINS["source_map"]))
+require(proof["target"] == TARGET and proof["tracked_paths"] == 146904, "Exact current capacity target")
+require(isinstance(requests, list) and len(requests) == 200, "Exact200 requests")
+require(len({r["path"] for r in requests}) == 200, "Distinct request paths")
+require(source_map["source_pin_count"] == 51 and len(source_map["source_pins"]) == 51, "Exact51 maintenance inputs")
+trees = proof["trees"]
+used = {}
+
+def native_tree(sha):
+    if sha in used:
+        return used[sha]
+    rows = trees[sha]
+    require(isinstance(rows, list), "Complete directory rows")
+    require(len({e["path"] for e in rows}) == len(rows), "Unique immediate paths")
+    for e in rows:
+        require(e["path"] and "/" not in e["path"] and "\0" not in e["path"] and re.fullmatch(r"[0-9a-f]{40}", e["sha"]), "Safe native tuple")
+        require((e["type"], e["mode"]) in {("tree", "040000"), ("blob", "100644"), ("blob", "100755")}, "Ordinary native tuple")
+    ordered = sorted(rows, key=lambda e: e["path"].encode() + (b"/" if e["type"] == "tree" else b"\0"))
+    payload = b"".join(e["mode"].lstrip("0").encode() + b" " + e["path"].encode() + b"\0" + bytes.fromhex(e["sha"]) for e in ordered)
+    calculated = hashlib.sha1(b"tree " + str(len(payload)).encode() + b"\0" + payload).hexdigest()
+    require(calculated == sha, "Complete native tree identity")
+    used[sha] = rows
+    return rows
+
+def member(path, expected_blob, expected_mode=None):
+    segments = path.split("/")
+    require(all(s and s not in (".", "..") for s in segments), "Safe selected path")
+    sha = TARGET["tree"]
+    route = []
+    for index, name in enumerate(segments):
+        rows = native_tree(sha)
+        choices = [e for e in rows if e["path"] == name]
+        require(len(choices) == 1, "Exactly one current member " + path)
+        entry = choices[0]
+        route.append({"tree": sha, "name": name})
+        if index + 1 == len(segments):
+            require(entry["type"] == "blob" and entry["sha"] == expected_blob, "Current blob identity " + path)
+            require(expected_mode is None or entry["mode"] == expected_mode, "Current file mode " + path)
+            return {"path": path, "mode": entry["mode"], "type": "blob", "git_blob": entry["sha"], "native_route": route}
+        require(entry["type"] == "tree" and entry["mode"] == "040000", "Current directory edge " + path)
+        sha = entry["sha"]
+    raise ValueError("Empty selected path")
+
+request_rows = []
+for row in requests:
+    selected = member(row["path"], row["identity"]["git_blob"], row["mode"])
+    selected["request_identity"] = row["identity"]
+    selected["post_baseline_origin"] = row["post_baseline_origin"]
+    request_rows.append(selected)
+
+source_rows = []
+for path, pin in sorted(source_map["source_pins"].items()):
+    selected = member(path, pin["git_blob"])
+    measured = identity(read(pin))
+    selected["measured_whole_identity"] = measured
+    source_rows.append(selected)
+
+tree_pin = write("NATIVE_TREES.json", {"schema": "p196.current-selected-native-directory-proof.v1", "target": TARGET, "prior_complete_count_proof": PINS["count"], "prior_proof_remote_delivery": "PARTS_ONLY; locally reconstructed and whole-verified", "trees": dict(sorted(used.items()))})
+membership = write("MEMBERSHIP.json", {"schema": "p196.Root.source101-exact200-membership.v1", "status": "PASS_CURRENT_TYPED_PATH_MEMBERSHIP", "target": TARGET, "requests": PINS["requests"], "native_tree_proof": tree_pin, "rows": request_rows, "request_count": 200, "qualification": "Current path/mode/Git-blob membership is rederived from complete native tree identities. Request byte counts and SHA256 remain inherited from the exact reviewed request body; this record does not remeasure those200 research payloads or admit map ownership.", "current_owner_admission": None, "original_execution_credit": False, "native_Lean_acceptance": None})
+adapter = write("MAINTENANCE_INPUTS.json", {"schema": "p196.Root.source101-maintenance-inputs.v1", "status": "PASS_CURRENT_NATIVE_MEMBERSHIP_AND_ALL51_WHOLE_SOURCE_IDENTITIES", "target": TARGET, "source_map": PINS["source_map"], "native_tree_proof": tree_pin, "rows": source_rows, "source_count": 51, "qualification": "All51 whole maintenance/document bodies were measured locally against their selected byte/SHA256/Git identities and joined to the exact current native tree. No maintenance command, current origin ownership, format selection or native Lean acceptance is claimed.", "current_owner_admission": None, "format_selection": None, "full39_acceptance": None, "native_Lean_acceptance": None})
+receipt = {"schema": "p196.Root.source101-selected-membership-receipt.v1", "status": "PASS", "inputs": PINS, "target": TARGET, "requests": 200, "whole_maintenance_inputs": 51, "complete_native_directories": len(used), "conditions": checks, "native_trees": tree_pin, "membership": membership, "maintenance_inputs": adapter, "script": identity(Path(__file__).read_bytes()), "reused_count_scope": "The previously completed full capacity inspection remains separate; this execution independently recomputes every complete directory used by these251 selected paths.", "observations": ["An earlier read-only shape inspection assumed the request root was an object. The actual selected request root is a200-element list; the observer was corrected before this execution. No input or source changed."]}
+write("RECEIPT.json", receipt)
+print(json.dumps(receipt))

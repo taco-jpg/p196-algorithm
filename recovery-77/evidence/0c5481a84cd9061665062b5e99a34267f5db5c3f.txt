@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Whole byte-pair correspondence for the bounded journal-order correction."""
+from pathlib import Path
+import ast,difflib,hashlib,json
+D=Path(__file__).resolve().parent;O=D/'before-journal'
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def enc(v):return (json.dumps(v,indent=2,ensure_ascii=False)+'\n').encode()
+def pair(name):
+ a=(O/name).read_text();b=(D/name).read_text();a.encode('ascii');b.encode('ascii')
+ aa=a.splitlines(keepends=True);bb=b.splitlines(keepends=True);ao=bo=0;spans=[]
+ for tag,i,j,k,l in difflib.SequenceMatcher(None,aa,bb,autojunk=False).get_opcodes():
+  av=''.join(aa[i:j]);bv=''.join(bb[k:l])
+  if tag!='equal':spans.append({'before_offset':ao,'after_offset':bo,'before':av,'after':bv})
+  ao+=len(av);bo+=len(bv)
+ current=a
+ for s in reversed(spans):
+  assert current[s['before_offset']:s['before_offset']+len(s['before'])]==s['before']
+  current=current[:s['before_offset']]+s['after']+current[s['before_offset']+len(s['before']):]
+ assert current==b
+ for s in reversed(spans):
+  assert current[s['after_offset']:s['after_offset']+len(s['after'])]==s['after']
+  current=current[:s['after_offset']]+s['before']+current[s['after_offset']+len(s['after']):]
+ assert current==a
+ return {'role':name,'before':{'identity':pin(a.encode()),'utf8':a},'after':{'identity':pin(b.encode()),'utf8':b},'spans':spans,'offset_units':'ASCII characters and UTF8 bytes','whole_inverse':True}
+def methods(raw,scope):
+ cls=next(n for n in ast.parse(raw).body if isinstance(n,ast.ClassDef) and n.name==scope)
+ return {n.name:ast.get_source_segment(raw,n) for n in cls.body if isinstance(n,ast.FunctionDef)}
+if __name__=='__main__':
+ pairs=[pair(name) for name in ['coherent_native.py','test_coherent.py']]
+ a,b=[methods(x['utf8'],'Runtime') for x in (pairs[0]['before'],pairs[0]['after'])]
+ assert set(a)==set(b) and [n for n in a if a[n]!=b[n]]==['verify']
+ x,y=[methods(v['utf8'],'Cases') for v in (pairs[1]['before'],pairs[1]['after'])]
+ assert set(x)==set(y) and [n for n in x if x[n]!=y[n]]==['test39_journal_delegation_uses_complete_original_bytes_and_old_authority']
+ value={'schema':'p196.coherent7768.journal-preflight-source-pairs.v1','pairs':pairs,
+   'source_correction':'Complete canonical bounded manifest, complete producer/query proof and four original journal records are validated before any restore_product call. The original old-success object recheck and all post-restoration checks remain mandatory.',
+   'unchanged_Runtime_methods':len(a)-1,'unchanged_case_methods':len([n for n in x if n.startswith('test')])-1,
+   'unchanged_Cases_helper_methods':len([n for n in x if not n.startswith('test')]),'case_domain':40,
+   'core_unchanged':pin((D/'coherent_core.py').read_bytes()),
+   'fixture_qualification':'The literal selected Runtime.verify body and real K.restore_product run on a full synthetic7768 object family. Producer proof and original journal delegates use explicit synthetic fixtures. No compiler, network, actual historical acquisition or Root grant is executed.',
+   'native_acceptance':None,'positive_Root_render':False,'original_endpoint_requests':0}
+ (D/'journal-primary-pairs.json').write_bytes(enc(value));print(json.dumps({'pairs':pin(enc(value)),'spans':sum(len(p['spans']) for p in pairs)}))

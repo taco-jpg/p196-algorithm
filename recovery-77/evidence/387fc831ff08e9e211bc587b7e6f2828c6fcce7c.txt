@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const sha=(kind,b)=>crypto.createHash(kind).update(b).digest('hex');
+const pin=raw=>{const b=Buffer.from(raw,'utf8');return{bytes:b.length,sha256:sha('sha256',b),git_blob:sha('sha1',Buffer.concat([Buffer.from('blob '+b.length+'\0'),b]))};};
+const H={pin},same=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+function read(file,p){const raw=fs.readFileSync(file,'utf8');if(p&&!same(pin(raw),p))throw Error('Whole selected identity '+file);return raw;}
+const consumer=JSON.parse(read('exact200-current51/CONSUMER.json',{bytes:10848,git_blob:'1278595811928ebc0ba44c90f1c952fb44f5e472',sha256:'b5bfd8b7a42851288ba170353f77d8189fb139f463f6eabd04097dd6996160fa'}));
+const iface=JSON.parse(read('exact200-current51/INTERFACE.json',{bytes:4923,git_blob:'36928098f0ad07a151200a62ea2006370cfe7a1b',sha256:'1ec7bbb180e5b94b94c9f9b3e1f8661adf4a537d09a5ef222ec856d3d4e1f971'}));
+const rootPin=JSON.parse(read('root-exact200/ROOT_SELECTION.pin.json'));
+if(rootPin.git_blob!=='9a9883bc8493791663bd4d7517df06f6b99d3635')throw Error('External genuine Root selector');
+const rootRaw=read('root-exact200/ROOT_SELECTION.json',rootPin);
+const bundleRaw=read('current-factory/render101-corrected/BUNDLE.json',consumer.current_before_selection.bundle),bundle=JSON.parse(bundleRaw);
+const roles={};for(const [role,p]of Object.entries(iface.static_roles))roles[role]=read('verified-blobs/'+p.git_blob+'.txt',p);
+const before={};
+for(const [name,d]of Object.entries(consumer.current_before_selection.before_file_derivation)){
+ if(d.kind==='bundle_template')before[name]=bundle.templates[d.key];
+ else if(d.kind==='bundle_file')before[name]=bundle.files[d.key];
+ else if(d.kind==='whole_immutable_body')before[name]=read('verified-blobs/'+d.identity.git_blob+'.txt',d.identity);
+ else throw Error('Unknown exact before-file derivation');
+ if(!same(pin(before[name]),consumer.current_before_selection.before_file_identities[name]))throw Error('Before-file identity '+name);
+}
+const amender=read('exact200-current51/amender.js',{bytes:23221,git_blob:'345eccb2e8f77adc94ecb0f0ca8e4a8b4d7537be',sha256:'3c3f03d59885df05551374539ef047d6bc8fa235ec4186d7d4783a53110f5943'});
+const result=new Function(amender)()(H,roles).amend(rootRaw,rootPin,before);
+if(result.schema!=='p196.exact200.source-amendment.result.v1'||result.status!=='ROOT_SELECTED_SOURCE_ONLY_RUNTIME_PENDING'||result.separate_case_count!==12||result.pairs.length!==10)throw Error('Exact source-only result');
+const output=JSON.stringify(result,null,2)+'\n';fs.writeFileSync('root-exact200/AMENDMENT.json',output);
+fs.mkdirSync('root-exact200/amended',{recursive:true});
+for(const[name,body]of Object.entries(result.files)){if(name.includes('/')||name.includes('\\')||typeof body!=='string')throw Error('Simple exact output file');fs.writeFileSync('root-exact200/amended/'+name,body);}
+const receipt={schema:'p196.exact200.current51.Root-positive-source-render.v1',status:'PASS_SOURCE_ONLY_AMENDMENT_RENDER',Root_selection:rootPin,bundle:consumer.current_before_selection.bundle,bundle_remote_delivery:'PARTS_ONLY',amender:pin(amender),result:pin(output),before_files:consumer.current_before_selection.before_file_identities,after_files:Object.fromEntries(Object.entries(result.files).map(([n,b])=>[n,pin(b)])),whole_pairs:result.pairs.length,separate_case_count:result.separate_case_count,literal_domains:result.literal_domains,current_owner_admission:null,format_selection:null,actual_Python_cases:null,full39_acceptance:null,native_acceptance:null,ref_actions:[]};
+fs.writeFileSync('root-exact200/RENDER_RECEIPT.json',JSON.stringify(receipt,null,2)+'\n');
+console.log(JSON.stringify({status:receipt.status,amendment:receipt.result,files:Object.keys(result.files).length,pairs:receipt.whole_pairs,literal_domains:receipt.literal_domains}));

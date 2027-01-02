@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Bounded local source/caller correspondence; no Lean or positive authority execution."""
+from pathlib import Path
+import ast,hashlib,json,re,sys
+import yaml
+D=Path(__file__).resolve().parent;B=D.parent/'verified-blobs'
+def pin(raw):return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+def encoded(x):return (json.dumps(x,sort_keys=True,ensure_ascii=True,indent=2)+'\n').encode()
+checks=[]
+def need(v,label):
+ if not v:raise ValueError(label)
+ checks.append(label)
+def read(name):return (D/name).read_text()
+def blob(h):
+ p=(B/(h+'.txt')).read_bytes();need(pin(p)['git_blob']==h,'whole:'+h);return p.decode()
+def assign(text,name):
+ node=next(n for n in ast.parse(text).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets));return ast.literal_eval(node.value)
+def functions(text,scope=None):
+ tree=ast.parse(text);nodes=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==scope).body if scope else tree.body
+ return {n.name:ast.get_source_segment(text,n) for n in nodes if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
+core=read('coherent_core.py');driver=read('coherent_native.py');bootstrap=read('coherent_bootstrap.py');delivery=read('coherent_delivery.py');tests=read('test_coherent.py');cfg=json.loads(read('configuration.json'));manifest=json.loads(read('controls.json'))
+for name,p in manifest['files'].items():need(pin((D/name).read_bytes())==p,'currentmanifest:'+name)
+need(len(manifest['files'])==9 and (D/'controls.json').read_bytes()==encoded(manifest),'wholecanonical9manifest')
+need((D/'configuration.json').read_bytes()==encoded(cfg),'wholecanonicalconfiguration')
+for name,p in assign(core,'SHARED_PINS').items():need(pin(blob(p['git_blob']).encode())==p,'literal_shared:'+name)
+need(assign(driver,'BOOTSTRAP_PIN')==pin(bootstrap.encode()),'driver_bootstrap_import')
+need(assign(driver,'CORE_PIN')==pin(core.encode()),'driver_core_import')
+for raw,label in [(delivery,'delivery'),(tests,'tests')]:need('coherent_core.py' in raw,label+'_core_role')
+need(repr(pin(core.encode())) in delivery,'delivery_core_wholepin')
+need(repr(pin(driver.encode())) in delivery,'delivery_driver_wholepin')
+need(repr(pin(bootstrap.encode())) in delivery,'delivery_bootstrap_wholepin')
+need(repr(pin((D/'configuration.json').read_bytes())) in delivery,'delivery_configuration_wholepin')
+oldmanifest=json.loads(read('native11-controls.json'));need(assign(bootstrap,'MANIFEST_PIN')==pin((D/'native11-controls.json').read_bytes()),'exactNative11manifest')
+for n,p in oldmanifest['files'].items():need(pin(blob(p['git_blob']).encode())==p,'literalNative11body:'+n)
+need(assign(bootstrap,'NATIVE_PIN')==oldmanifest['files']['existence_native.py'],'literalNative11driver')
+need(assign(bootstrap,'DELIVERY_PIN')==oldmanifest['files']['existence_delivery.py'],'literalNative11delivery')
+old_runtime=read('original_runtime.py');before=functions(old_runtime,'Runtime')['prepare'];after=functions(driver,'Runtime')['prepare'];span=json.loads(read('driver-derivation.json'))['single_prepare_span'];need(before.count(span['before'])==1 and before.replace(span['before'],span['after'])==after,'complete_prepare_one_exact_span')
+oldn=read('native11_driver.py');needle='        ledger=self.repo/';start=oldn.index(needle,oldn.index('    def verify(self):'));end=oldn.index('        self.record.update(status=',start);oldtail=oldn[start:end];need(driver.count(oldtail)==1,'whole_literal_final_verifier_accept_ledger_capture_audits_tail');tail=oldtail
+need(pin(tail.encode())==json.loads(read('driver-derivation.json'))['literal_complete_verifier_tail'],'whole_tail_pin')
+need(functions(read('native11_delivery.py'))['make']==functions(delivery)['make'],'literal_original_delivery_make')
+for x in ['R.restore_current(','K.validate_old_success(','K.validate_journal_copy(','K.emit_product(','K.restore_product(','K.validate_compile_evidence(','K.retain_old_unchanged(','K.object_rows(','V.accept(','V.literals(']:need(x in driver,'required_actual_call:'+x)
+compile=functions(driver,'Runtime')['compile'];verify=functions(driver,'Runtime')['verify'];need(compile.index('K.retain_journal_copy')<compile.index('R.restore_current')<compile.index('K.validate_journal_copy')<compile.index('fresh-current242-build'),'journal_retention_literal_restore_barrier_before_new_build')
+need(verify.index('K.validate_journal_copy')<verify.index('literal-full-verifier'),'whole_recovered_journal_before_final_replay')
+need(verify.index('preflight_raw,preflight_manifest=K.bounded_json')<verify.index('preflight_producer,preflight_types=K.validate_compile_evidence')<verify.index('preflight_journal=K.validate_journal_copy')<verify.index('manifest,files,objects=K.restore_product'),'complete_bounded_manifest_producer_and_journal_precede_any_restore')
+need(verify.count('K.validate_compile_evidence(')==2 and verify.count('K.validate_journal_copy(')==2,'both_complete_preflight_and_post_restore_checks_required')
+for text in ['K.same(manifest,preflight_manifest,','K.same((producer,type_scope),(preflight_producer,preflight_types),','K.same(journal,preflight_journal,']:
+ need(text in verify,'immutable_preflight_post_restore_correspondence:'+text)
+need(verify.index('manifest,files,objects=K.restore_product')<verify.index('K.validate_old_success')<verify.index('literal-full-verifier'),'complete_old_object_success_and_final_replays_remain_after_restore')
+need(pin(core.encode())['git_blob']=='3c419fd0822d761a8a3e7c2a2441251a6e54cb88','whole_product_core_and_actual_restoration_predicates_literal')
+before_driver=blob('5076f5ade11b9ba238f927649d4625e0b6730c38');before_tests=blob('fb9341613d7702fbb225d874cedb949386a2b5ea')
+before_methods=functions(before_driver,'Runtime');current_methods=functions(driver,'Runtime')
+need(set(before_methods)==set(current_methods),'all_Runtime_method_names_preserved')
+for name in before_methods:
+ if name!='verify':need(before_methods[name]==current_methods[name],'all_other_Runtime_methods_literal:'+name)
+before_cases=functions(before_tests,'Cases');current_cases=functions(tests,'Cases')
+need(set(before_cases)==set(current_cases),'all40_case_names_preserved')
+for name in before_cases:
+ if name!='test39_journal_delegation_uses_complete_original_bytes_and_old_authority':need(before_cases[name]==current_cases[name],'all_other_Cases_methods_literal:'+name)
+case39=current_cases['test39_journal_delegation_uses_complete_original_bytes_and_old_authority']
+for text in ['ast.parse((PACKAGE/"coherent_native.py").read_bytes())','result=K.restore_product(*args)','self.assertFalse(destination.exists())','self.assertEqual(K.P.census(product/"payload",set(modules),K.CAPS),files)','with self.assertRaises(RestorationReached)','self.assertEqual(len(restored[0][2]),7768)']:
+ need(text in case39,'actual_selected_verify_and_real_filesystem_regression:'+text)
+need('C.replay_object' in functions(core)['object_rows'],'object_rows_use_original_replay_identity')
+shared_object=functions(blob(assign(core,'SHARED_PINS')['public_common.py']['git_blob']))['replay_object']
+for needle in ['"olean"','"trace"','"replay_key"']:need(needle in shared_object,'literal_shared_exact_object_tuple:'+needle)
+need(assign(core,'COUNTS')==cfg['counts'],'exact_all_counts');need(assign(core,'RESOURCE')==cfg['resource_policy'],'all_resource_limits_literal');need(assign(core,'CAPS')==cfg['object_bounds'],'all_binary_limits_literal')
+need(cfg['same_run']=={'attempt':1,'compile_job':'coherent_compile','old_verify_job':'verify','original_endpoint_requests':0,'run_number':11,'verify_job':'coherent_verify','workflow':'Public exact-prefix continued P196 full verification'},'same_run_exact_scope')
+for n,k in [('selection.json','selection'),('current-inventory.json','current_inventory'),('old-inventory.json','old_inventory')]:need(pin((D/n).read_bytes())==cfg[k],'exactconfiguration:'+n)
+report=json.loads((D.parent/'coherent-case-runs/final40.json').read_bytes());methods=list(functions(tests,'Cases'));methods=[x for x in methods if x.startswith('test')];need(len(methods)==40 and methods==report['expected_ids']==report['started_ids']==report['passed_ids'],'actual40ordered_method_execution')
+need(report['status']=='PASSED_EXACT_40_PYTHON_CASES' and report['tests_run']==40,'actual40passed')
+for n,p in report['source_before'].items():need(p==report['source_after'][n]==pin((D/n).read_bytes()),'actual40_source_before_after:'+n)
+need(set(report['source_before'])=={'coherent_core.py','coherent_native.py','test_coherent.py','selection.json','current-inventory.json','old-inventory.json'},'actual40_now_binds_the_selected_verifier_body_as_sixth_whole_source')
+for key in ['failures','errors','skips','expected_failures','unexpected_successes']:need(report[key]==[],'actual40_zero:'+key)
+need(report['native_acceptance'] is False and report['original_endpoint_requests']==0,'actual40_no_native_or_endpoint_credit')
+old=read('held-native11.yml');new=read('workflow-template.yml');a=yaml.load(old,Loader=yaml.BaseLoader);z=yaml.load(new,Loader=yaml.BaseLoader)
+need(len(a['jobs'])==33 and len(z['jobs'])==35,'actualYAML35jobs')
+for job in a['jobs']:
+ if job not in ('early','verify'):need(a['jobs'][job]==z['jobs'][job],'literal_middle_job:'+job)
+for job in ('early','verify'):
+ oldsteps=[x for x in a['jobs'][job]['steps'] if 'run' in x and ('"$driver"' in x['run'] or '"$delivery"' in x['run'])]
+ for step in oldsteps:need(step in z['jobs'][job]['steps'],'literal_native_command_step:'+job+':'+step['name'])
+need(z['jobs']['coherent_compile']['needs']==['verify',*a['jobs']['verify']['needs']],'all31products_and_successfuloldverify_required')
+need(z['jobs']['coherent_verify']['needs']==['verify','coherent_compile'],'complete_current_product_and_proof_required')
+need(sum(len(j.get('needs',[])) if isinstance(j.get('needs',[]),list) else 1 for j in z['jobs'].values())==525,'exact525dependencyedges')
+need(z['concurrency']['cancel-in-progress']=='false','literal_no_cancellation')
+need(new.count('__COHERENT_ROOT_SHA256__')==1,'one_current_root_placeholder')
+need(z['env']['P196_CONTINUATION_ROOT_SHA256']==cfg['old_Root_input']['sha256'],'genuine_old_Root_remains_literal')
+for n,p in manifest['files'].items():need(p['sha256'] in new,'whole_workflow_guard:'+n)
+need(pin((D/'controls.json').read_bytes())['sha256'] in new,'whole_workflow_manifest_guard')
+need(z['on']['push']['paths']==a['on']['push']['paths']+['.github/public-p196-coherent7768/**'] or set(z['on']['push']['paths'])==set(a['on']['push']['paths'])|{'.github/public-p196-coherent7768/**'},'only_current_package_trigger_added')
+for job in ['coherent_compile','coherent_verify']:
+ j=z['jobs'][job];need(j['timeout-minutes']=='360' and j['runs-on']=='ubuntu-24.04','literal_job_limits:'+job)
+ for step in j['steps']:
+  if step.get('uses','').startswith('actions/download-artifact'):
+   need(step['uses']=='actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093','literal_download_action:'+step['name'])
+   if 'old object producers' not in step['name']:need(step['with']['merge-multiple']=='true','explicit_singleartifact_layout:'+step['name'])
+for n in ['coherent_bootstrap.py','coherent_core.py','coherent_native.py','coherent_delivery.py','test_coherent.py']:ast.parse(read(n));need(True,'python_AST:'+n)
+f=json.loads(read('fresh13/output/result.json'));need(len(f['checks'])==629,'retainedFresh13_static629')
+F=json.loads(read('caller/fresh13-constants.json'));need(F['expected_run_number']==13 and F['CI']['commit']=='9a1ebd6731e0a8ba29ae36740f64f38edea888f1' and F['active_ci_lease']=='a8a55583198adf27d24660aabb2527c543981eac','fresh13_content_basis_separate_common_lease')
+for n,p in F['pins'].items():need(pin((D/'fresh13/output'/n).read_bytes())==p,'fresh13whole:'+n)
+need(F['pins']['canonical_delta_verify.py']['sha256'] in read('fresh13/output/workflow-template.yml'),'fresh13_actual_driver_checksum')
+need('exactly 36' in read('fresh13/output/workflow-template.yml') or "==36" in read('fresh13/output/workflow-template.yml') or "== 36" in read('fresh13/output/workflow-template.yml'),'fresh13_exact36gate')
+out={'schema':'p196.combined7768.source-checker-result.v1','status':'PASS_SOURCE_AND_LOCAL_PYTHON_ONLY','conditions':len(checks),'checks':checks,'actual_python_cases':40,'fresh13_static_conditions':629,'source101_conditions_reused':8617,'Native11_review_reused':'f8dae966182017d584082cd6b639817bf75a0fc3','positive_Root_render':False,'Lean_executed':False,'original_endpoint_requests':0,'ref_actions':[],'native_acceptance':None}
+(D/'source-checker-result.json').write_bytes(encoded(out));print(json.dumps({'status':out['status'],'conditions':len(checks),'result':pin(encoded(out))}))

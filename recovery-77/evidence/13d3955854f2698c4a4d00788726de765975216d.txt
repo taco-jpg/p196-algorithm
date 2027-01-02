@@ -1,0 +1,15 @@
+import json,os,pathlib,subprocess,tempfile
+P=pathlib.Path(__file__).resolve().parent
+env={**os.environ,'GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':'/dev/null','GIT_TERMINAL_PROMPT':'0','GIT_NO_REPLACE_OBJECTS':'1','GIT_AUTHOR_NAME':'Fixture','GIT_AUTHOR_EMAIL':'fixture@example.invalid','GIT_COMMITTER_NAME':'Fixture','GIT_COMMITTER_EMAIL':'fixture@example.invalid','GIT_AUTHOR_DATE':'2020-01-01T00:00:00Z','GIT_COMMITTER_DATE':'2020-01-01T00:00:00Z'}
+with tempfile.TemporaryDirectory(prefix='inventory-parent-',dir=P) as tmp:
+ def git(args,body=None):return subprocess.run(['git','-c','protocol.allow=never','-C',tmp,*args],input=body,env=env,capture_output=True,check=True,timeout=30).stdout
+ git(['init','--quiet']);tree=git(['mktree'],b'').decode().strip()
+ a=git(['commit-tree',tree],b'first\n').decode().strip();b=git(['commit-tree',tree],b'second\n').decode().strip()
+ head=git(['commit-tree',tree,'-p',a,'-p',b],b'merge\n').decode().strip();git(['update-ref','HEAD',head])
+ before=git(['rev-list','--parents','-n','1','HEAD']).decode().split();assert before==[head,a,b]
+ pathlib.Path(tmp,'.git','shallow').write_text(head+'\n')
+ after=git(['rev-list','--parents','-n','1','HEAD']).decode().split();assert after==[head]
+ raw=git(['cat-file','-p','HEAD']);parents=[s[7:].decode() for s in raw.split(b'\n\n',1)[0].splitlines() if s.startswith(b'parent ')]
+ assert parents==[a,b];refusals=[[b,a],[a],[a,b,head],[a,a]];assert all(parents!=v for v in refusals)
+ record={'schema':'p196.canonical-inventory.shallow-parent-observation.v1','status':'PASS_REAL_LOCAL_GIT_REPRODUCTION','fixture_only':True,'git_version':git(['--version']).decode().strip(),'before_graph':before,'shallow_graph':after,'literal_commit_utf8':raw.decode(),'literal_parents':parents,'four_refusals':refusals,'source_changed':False,'original_Actions_requests':0,'remote_ref_writes':0}
+ (P/'SHALLOW_REPRODUCTION.json').write_text(json.dumps(record,indent=2)+'\n');print(json.dumps(record))

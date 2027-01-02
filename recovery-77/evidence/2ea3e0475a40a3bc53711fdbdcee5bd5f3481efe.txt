@@ -1,0 +1,27 @@
+from pathlib import Path
+import hashlib
+import json
+
+root = Path(__file__).resolve().parent
+def pin(data):
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+raw = (root / "AMENDMENT.json").read_bytes()
+expected = {"bytes": 3968570, "sha256": "e3bfc24c1286488176b1a668b983f434cd466b3edead0f06b0d61eaf43f351b9", "git_blob": "93a02f5d95f4c1fa480e640e5b8dc371ecbcd3ea"}
+assert pin(raw) == expected
+(root / "parts").mkdir(exist_ok=True)
+rows = []
+start = 0
+while start < len(raw):
+    end = min(start + 500000, len(raw))
+    while end < len(raw) and raw[end] & 0xC0 == 0x80:
+        end -= 1
+    body = raw[start:end]
+    body.decode("utf8")
+    name = f"parts/part-{len(rows)+1:03d}.txt"
+    (root / name).write_bytes(body)
+    rows.append({"ordinal": len(rows)+1, "offset_bytes": start, "local_file": "root-exact200/" + name, "identity": pin(body)})
+    start = end
+assert b"".join((root / r["local_file"].removeprefix("root-exact200/")).read_bytes() for r in rows) == raw
+plan = {"schema": "p196.exact200.current51.amendment-part-plan.v1", "whole": expected, "whole_delivery": "PARTS_ONLY", "parts": rows, "complete_ordered_byte_reconstruction": True, "hosting_status": "PENDING_INDEPENDENT_WHOLE_PART_READBACK"}
+(root / "PARTS_PLAN.json").write_text(json.dumps(plan, indent=2)+"\n")
+print(json.dumps({"whole": expected, "parts": len(rows)}))

@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Bind the exact compiler-suggested one-token correction; retain all native gates."""
+from pathlib import Path
+import ast,copy,hashlib,importlib.util,json,re
+
+BASE=Path(__file__).resolve().parent
+OLD=BASE.parent/'union7768/fresh13/output'
+OUT=BASE/'output'
+def pin(raw):
+    if isinstance(raw,str):raw=raw.encode()
+    return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+def dump(x):return json.dumps(x,ensure_ascii=False,indent=2,allow_nan=False)+'\n'
+def need(v,s):
+    if not v:raise ValueError(s)
+    checks.append(s)
+def selected(p):
+    raw=(BASE/'inputs'/(p['git_blob']+'.txt')).read_bytes();need(pin(raw)==p,'Whole selected '+p['git_blob']);return raw
+def tree_sha(rows):
+    body=b''.join(('40000' if r['type']=='tree' else r['mode']).encode()+b' '+r['path'].encode()+b'\0'+bytes.fromhex(r['sha']) for r in sorted(rows,key=lambda r:(r['path']+('/' if r['type']=='tree' else '')).encode()))
+    return hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()
+def tuples(rows):return sorted([(r['path'],r['mode'],r['type'],r['sha'],r.get('size') if r['type']=='blob' else None) for r in rows])
+def provider(p):
+    need(pin(p['complete_provider_utf8'])==p['identity'],'Whole native provider')
+    o=json.loads(p['complete_provider_utf8']);need(o==p['parsed'],'Parsed provider mirror');return o
+def constant(raw,key,value):
+    matches=list(re.finditer('^'+re.escape(key)+r'=.*$',raw,re.M));need(len(matches)==1,'One constant '+key)
+    m=matches[0];return raw[:m.start()]+key+'='+json.dumps(value,ensure_ascii=False,separators=(',',':'))+raw[m.end():]
+def functions(raw):
+    return {n.name:ast.get_source_segment(raw,n) for n in ast.parse(raw).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}
+checks=[]
+raw_input=(BASE/'INPUT.json').read_bytes();I=json.loads(raw_input)
+oldraw=(OLD/'selection.json').read_bytes();need(pin(oldraw)==I['prior_selection'],'Exact prior Fresh13 selection')
+old=json.loads(oldraw);s=copy.deepcopy(old)
+pair=json.loads(selected(I['pair']));before=selected(I['before_source']);after=selected(I['after_source'])
+need(pair['before']=={'identity':I['before_source'],'utf8':before.decode()} and pair['after']=={'identity':I['after_source'],'utf8':after.decode()},'Whole exact pair bodies')
+span=pair['spans'][0];off=span['utf8_offset'];a=span['before_utf8'].encode();b=span['after_utf8'].encode()
+need(len(pair['spans'])==1 and span['line']==389 and off==17933 and before[off:off+len(a)]==a,'Exact compiler diagnostic span')
+need(a.replace(b'simpa only',b'simp only')==b and before[:off]+b+before[off+len(a):]==after and after[:off]+a+after[off+len(b):]==before,'Single tactic-token forward and inverse')
+need(before.decode().splitlines()[388]==span['before_utf8'] and after.decode().splitlines()[388]==span['after_utf8'],'Diagnostic line and all other lines unchanged')
+P=pair['path'];physical=json.loads(selected(I['physical_actual']));linear=json.loads(selected(I['linear_actual']));sa=json.loads(selected(I['selected_actual']));ext=json.loads(selected(I['extension']));failure=json.loads(selected(I['failure']))
+need(failure['status']=='CLOSED1_DO_NOT_REOPEN' and failure['artifact_id']==18448316459 and failure['original_archive_requests']==1 and failure['original_LOG_requests']==0 and failure['native_acceptance'] is None,'Complete retained failed archive; no acceptance')
+need(ext['selection_status']=='ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION' and ext['physical_adoption']==I['physical_actual'] and ext['metadata']['repair_pair']==I['pair'],'Exact physical source adoption')
+wanted={'status':'M','path':P,'before':{'mode':'100644','type':'blob','git_blob':I['before_source']['git_blob'],'bytes':I['before_source']['bytes']},'after':{'mode':'100644','type':'blob','git_blob':I['after_source']['git_blob'],'bytes':I['after_source']['bytes']}}
+for label,actual,wp in [('physical',physical,I['physical_work']),('linear',linear,I['linear_work'])]:
+    w=json.loads(selected(wp));need(w['operations']==actual['operations']==[wanted] and w['counts']==actual['counts']=={'A':0,'M':1,'D':0,'R':0},'Exact one-file native transition '+label)
+    need(w['base']==actual['source'] and w['expected_files']==actual['target']['files']==w['base']['files'],'Literal tracked count '+label)
+    need(set(w['directories'])==set(actual['complete_after_directory_providers']) and len(w['directories'])==6,'Complete six native directories '+label)
+    for path,d in w['directories'].items():
+        bp=json.loads(d['provider']);ap=provider(actual['complete_after_directory_providers'][path])
+        need(bp['truncated'] is False and ap['truncated'] is False and tree_sha(bp['tree'])==d['before_sha']==bp['sha'] and tuples(bp['tree'])==tuples(d['before_entries']),'Exact before tree '+label+'/'+path)
+        rows={r['path']:r for r in d['before_entries']};inverse=copy.deepcopy(rows)
+        for name,op in d['leaves'].items():
+            need(op==wanted and rows[name]['sha']==I['before_source']['git_blob'] and rows[name]['size']==I['before_source']['bytes'],'Exact existing proof source '+label)
+            rows[name]={'path':name,'mode':'100644','type':'blob','sha':I['after_source']['git_blob'],'size':I['after_source']['bytes']}
+        for name,child in d['children'].items():rows[name]={'path':name,'mode':'040000','type':'tree','sha':w['directories'][child]['after_sha']}
+        need(tuples(rows.values())==tuples(d['after_entries'])==tuples(ap['tree']) and tree_sha(rows.values())==d['after_sha']==ap['sha'],'Actual complete forward '+label+'/'+path)
+        for name in list(d['leaves'])+list(d['children']):rows[name]=inverse[name]
+        need(tuples(rows.values())==tuples(d['before_entries']) and tree_sha(rows.values())==d['before_sha'],'Whole inverse '+label+'/'+path)
+    c=provider(actual['complete_commit_provider']);need(c['tree']['sha']==w['expected_tree']==actual['target']['tree'] and c['sha']==actual['target']['commit'] and [x['sha'] for x in c['parents']]==[w['base']['commit']],'Actual commit and exact sole parent '+label)
+need(linear['source']['commit']==old['actual_source']['commit'] and sa['linear_target']==linear['target'] and sa['canonical_current']==physical['target'],'Separate canonical and additive source lineages')
+sc=provider(sa['complete_commit_provider']);sr=provider(sa['complete_root_provider']);target=I['target']
+need(sc['sha']==target['commit'] and sc['tree']['sha']==sr['sha']==target['tree']==linear['target']['tree'] and [p['sha'] for p in sc['parents']]==[old['baseline']['commit']],'Selected additive source retains exact baseline parent')
+row=next(x for x in s['new_sources'] if x['path']==P);op=next(x for x in s['operations'] if x['path']==P)
+need(row['source']==I['before_source'] and op['after']==wanted['before'] and op['operation']=='A','Prior selected module and additive path')
+row['source']=I['after_source'];op['after']=wanted['after']
+need(sum(x!=y for x,y in zip(s['new_sources'],old['new_sources']))==1 and s['current_dependencies']==old['current_dependencies'],'Other231 new files and124 suppliers literal')
+for key in ['topological_order','registry','counts','fixed_native_inputs','resource_policy','object_bounds','toolchain','lean_commit','lean_native_sha256','checker','installer','baseline','gitattributes','preserved_literal_audit_paths']:
+    need(s[key]==old[key],'Literal verification domain '+key)
+s.update(actual_source=target,target_projection={k:target[k] for k in ['tree','lean_tree','files']},target_lean_tree=target['lean_tree'],physical_actual=I['physical_actual'],Root_source_adoption=I['extension'])
+s['qualification']='Fresh14 retains all prior source and failure histories. One proof-local redundant simpa token becomes simp; every declaration, import, query, other231 new source and124 supplier remains literal. All356 modules require fresh strict compilation and same-current-object official replay. No failed run supplies acceptance.'
+s['thirteenth_retry_source_history']={'schema':'p196.fresh356.run14.one-simp-source-lineage.v1','prior_selection':I['prior_selection'],'prior_source':old['actual_source'],'whole_source_pair':I['pair'],'physical_actual':I['physical_actual'],'linear_actual':I['linear_actual'],'selected_actual':I['selected_actual'],'physical_adoption':I['extension'],'complete_failed_artifact':I['failure'],'original_archive_state':'CLOSED1_DO_NOT_REOPEN','expected_run_number':14,'expected_attempt':1,'proof_spans':1,'net_bytes':-1,'source_acceptance':None}
+files={n:(OLD/n).read_text() for n in ['public_common.py','public_products.py','public_native_call.py']};files['selection.json']=dump(s)
+contract=(OLD/'canonical_delta_contract.py').read_text()
+for k,v in [('PROJECTION',s['target_projection']),('TARGET',target),('PHYSICAL_ACTUAL',I['physical_actual']),('SOURCE_ADOPTION',I['extension'])]:contract=constant(contract,k,v)
+needle='and selection["target_lean_tree"]=='+json.dumps(old['target_lean_tree']);need(contract.count(needle)==1,'Exact selected whole Lean guard');contract=contract.replace(needle,'and selection["target_lean_tree"]=='+json.dumps(target['lean_tree']));files['canonical_delta_contract.py']=contract
+tests=constant(constant((OLD/'test_canonical_delta.py').read_text(),'CONTRACT_PIN',pin(contract)),'SELECTION_PIN',pin(files['selection.json']));files['test_canonical_delta.py']=tests
+driver=(OLD/'canonical_delta_verify.py').read_text();pins=json.loads(re.search(r'^PINS=(.*)$',driver,re.M)[1])
+for n in ['selection.json','canonical_delta_contract.py','test_canonical_delta.py']:pins[n]=pin(files[n])
+files['canonical_delta_verify.py']=constant(driver,'PINS',pins)
+workflow=(OLD/'workflow-template.yml').read_text();need(workflow.count(old['actual_source']['commit'])==2 and workflow.count(pin(driver)['sha256'])==1,'Exact two checkouts and one driver selector')
+files['workflow-template.yml']=workflow.replace(old['actual_source']['commit'],target['commit']).replace(pin(driver)['sha256'],pin(files['canonical_delta_verify.py'])['sha256'])
+need(functions(driver)==functions(files['canonical_delta_verify.py']),'Every operative driver method literal')
+need(functions((OLD/'test_canonical_delta.py').read_text())==functions(tests),'Every original36 test body literal')
+OUT.mkdir(exist_ok=True)
+for n,b in files.items():(OUT/n).write_text(b)
+spec=importlib.util.spec_from_file_location('fresh14_contract',OUT/'canonical_delta_contract.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);need(len(mod.validate_selection(s))==356,'Actual unchanged source selection validator')
+changed=['selection.json','canonical_delta_contract.py','test_canonical_delta.py','canonical_delta_verify.py','workflow-template.yml']
+pairs={'schema':'p196.fresh356.run14.whole-control-pairs.v1','pairs':[{'path':n,'before':{'identity':pin((OLD/n).read_bytes()),'utf8':(OLD/n).read_text()},'after':{'identity':pin(files[n]),'utf8':files[n]}} for n in changed]}
+(OUT/'PAIRS.json').write_text(dump(pairs))
+result={'schema':'p196.fresh356.run14.source-binding.v1','status':'PASS_SOURCE_ONLY_PENDING_FRESH_NATIVE_EXECUTION','input':pin(raw_input),'checks':checks,'conditions':len(checks),'files':{n:pin(b) for n,b in files.items()},'pairs':pin(dump(pairs)),'target':target,'physical':physical['target'],'original36_cases_changed':False,'native_predicates_changed':False,'native_acceptance':None}
+(OUT/'RESULT.json').write_text(dump(result));print(json.dumps({'status':result['status'],'conditions':len(checks),'result':pin(dump(result)),'files':result['files']}))

@@ -1,0 +1,65 @@
+return function advance(H,T,inputRaw,rawByRole){
+"use strict";
+const I=JSON.parse(inputRaw),checks=[],need=(v,s)=>{if(!v)throw Error(s);checks.push(s);};
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const enc=x=>(JSON.stringify(canon(x),null,2)+"\n").replace(/[\u0080-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+need(I.schema==="p196.coherent7768.source101-input.v1","Exact source101 input");
+need(Object.keys(rawByRole).sort().join("\0")===I.roles.map(x=>x.role).sort().join("\0"),"Complete finite whole role domain");
+const get=r=>{const p=I.roles.find(x=>x.role===r);need(p&&same(H.pin(rawByRole[r]),p.identity),"Exact whole role "+r);return JSON.parse(rawByRole[r]);};
+const before=get("selection100"),files=get("inventory100"),old=get("old-inventory"),W=get("work101"),A=get("actual101"),E=get("extension101"),P=get("pair101");
+const FI=get("failure-index"),FC=get("failure-closure");
+const current={commit:"419a37812e510982de971e1de158d37c63638e4e",tree:"bce0789485d22b7207784916ddfc6db099c1bd29",lean_tree:"a5303496f90b28f88f4385599f0b323e85e41973",p196_tree:"e66176d3a39ad5d576e728562fde3498dfb8e845",files:146904};
+need(before.current.commit===W.base.commit&&before.current.tree===W.base.tree&&before.current.lean_tree===W.base.active_Lean&&before.current.p196_tree===W.base.active_P196,"Exact prior100 source continuity");
+need(same(H.pin(rawByRole.inventory100),before.current_inventory)&&Object.keys(files).length===8477&&Object.keys(old).length===8230,"Whole selected prior inventories");
+need(same(A.source,W.base)&&A.target.commit===current.commit&&A.target.tree===current.tree&&A.target.files===current.files&&A.target.active_Lean===current.lean_tree&&A.target.active_P196===current.p196_tree&&A.target.active_modules===7768,"Actual physical101 target");
+need(W.expected_tree===current.tree&&W.expected_files===current.files&&same(W.counts,{A:0,M:1,D:0,R:0})&&W.operations.length===1&&same(A.operations,W.operations),"One exact physical source modification");
+need(E.source.commit===W.base.commit&&E.source.tree===W.base.tree&&E.target.commit===current.commit&&E.target.tree===current.tree,"Genuine selected101 extension");
+const op=W.operations[0],path=op.path;
+need(op.status==="M"&&path===P.path&&P.source_commit===W.base.commit,"One exact source-pair path");
+need(same(H.pin(P.before.utf8),P.before.identity)&&same(H.pin(P.after.utf8),P.after.identity),"Whole exact source images");
+need(op.before.git_blob===P.before.identity.git_blob&&op.before.bytes===P.before.identity.bytes&&op.after.git_blob===P.after.identity.git_blob&&op.after.bytes===P.after.identity.bytes,"Typed whole pair operation");
+need(same(files[path],{mode:"100644",identity:P.before.identity})&&!(path in old),"Only a new232 source body changes");
+const lines=P.before.utf8.split("\n"),afterLines=P.after.utf8.split("\n");
+need(P.line_replacements.length===3&&same(P.line_replacements.map(x=>x.line),[142,202,221]),"Exactly three known diagnostic lines");
+for(const r of P.line_replacements){need(lines[r.line-1]===r.before&&r.after===r.before.replace("simpa","simp")&&r.before.split("simpa").length===2,"Exact compiler-suggested tactic token "+r.line);lines[r.line-1]=r.after;}
+need(lines.join("\n")===P.after.utf8&&P.before.identity.bytes-P.after.identity.bytes===3,"Complete three-token forward and inverse");
+const inverse=P.after.utf8.split("\n");for(const r of P.line_replacements){need(inverse[r.line-1]===r.after,"Inverse after span "+r.line);inverse[r.line-1]=r.before;}
+need(inverse.join("\n")===P.before.utf8,"Whole original byte reconstruction");
+const dirs=Object.keys(W.directories).sort();
+need(dirs.length===6&&same(dirs,Object.keys(A.complete_after_directory_providers).sort()),"Complete six affected native directories");
+const simple=es=>es.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}: {})})).sort((a,b)=>a.path.localeCompare(b.path));
+let siblings=0;
+for(const d of dirs){
+ const n=W.directories[d],p=A.complete_after_directory_providers[d];
+ need(typeof n.provider==="string"&&same(H.pin(p.complete_provider_utf8),p.identity),"Whole native provider bodies "+d);
+ const bp=JSON.parse(n.provider),ap=JSON.parse(p.complete_provider_utf8);
+ need(bp.truncated===false&&ap.truncated===false&&same(ap,p.parsed),"Complete ordinary native providers "+d);
+ need(T(H,bp.tree).sha===n.before_sha&&bp.sha===n.before_sha&&T(H,ap.tree).sha===n.after_sha&&ap.sha===n.after_sha,"Native Git tree hashes "+d);
+ need(same(simple(bp.tree),simple(n.before_entries))&&same(simple(ap.tree),simple(n.after_entries)),"Complete sized native directory correspondence "+d);
+ const restored=JSON.parse(JSON.stringify(n.after_entries));
+ for(const e of restored){
+  const full=d?d+"/"+e.path:e.path;
+  if(full===path){need(e.sha===op.after.git_blob&&e.size===op.after.bytes,"Actual changed leaf");Object.assign(e,{sha:op.before.git_blob,size:op.before.bytes});}
+  else if(full in W.directories){need(e.type==="tree"&&e.sha===W.directories[full].after_sha,"Actual changed child "+full);e.sha=W.directories[full].before_sha;}
+  else{const prior=n.before_entries.find(x=>x.path===e.path);need(prior&&same(simple([e]),simple([prior])),"Literal unaffected native sibling "+full);siblings++;}
+ }
+ need(same(simple(restored),simple(n.before_entries))&&T(H,restored).sha===n.before_sha,"Complete directory inverse "+d);
+}
+need(W.directories[""].after_sha===current.tree&&W.directories.lean.after_sha===current.lean_tree&&W.directories["lean/P196"].after_sha===current.p196_tree,"Whole root to lean to P196 distinction");
+const cp=A.complete_commit_provider;
+need(same(H.pin(cp.complete_provider_utf8),cp.identity)&&same(JSON.parse(cp.complete_provider_utf8),cp.parsed),"Complete actual commit provider");
+need(cp.parsed.sha===current.commit&&cp.parsed.tree.sha===current.tree&&same(cp.parsed.parents.map(x=>x.sha),[W.base.commit]),"Actual sole-parent source101 commit");
+const out=JSON.parse(JSON.stringify(before)),newFiles=JSON.parse(JSON.stringify(files));
+newFiles[path]={mode:"100644",identity:P.after.identity};
+const rows=out.new_sources.filter(x=>x.path===path);need(rows.length===1&&rows[0].scope==="fresh232","Exact unique new source row");
+rows[0].source=P.after.identity;out.current=current;out.current_inventory=H.pin(enc(newFiles));
+out.source_evidence.prior100_selection=H.pin(rawByRole.selection100);
+out.source_evidence.prior100_inventory=H.pin(rawByRole.inventory100);
+for(const r of ["actual101","work101","extension101","pair101","failure-index","failure-closure"])out.source_evidence[r]=H.pin(rawByRole[r]);
+out.source_evidence.current_failure_status="Fresh12 strict compilation FAILED; all earlier successful scope and binary-custody qualifications remain separate.";
+need(same(out.counts,before.counts)&&same(out.old_source,before.old_source)&&same(out.registry,before.registry)&&same(out.dependency_memberships,before.dependency_memberships),"All cardinalities, old source, registry and137 suppliers literal");
+need(Object.keys(newFiles).filter(k=>!same(files[k],newFiles[k])).join("\0")===path,"Exactly one whole current inventory delta");
+for(const p of Object.keys(old))need(same(old[p],newFiles[p]),"Literal old7526 selected input "+p);
+return{schema:"p196.coherent7768.source101-construction.v1",status:"PASS_SOURCE_ONLY",selection:enc(out),inventory:enc(newFiles),conditions:checks.length,checks,changed_source:path,unchanged_native_inputs:8476,unchanged_old_inputs:8230,affected_directories:6,literal_siblings:siblings,Root_grant:null,Python_execution:false,native_acceptance:false};
+};

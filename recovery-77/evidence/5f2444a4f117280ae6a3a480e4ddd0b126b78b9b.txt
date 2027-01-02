@@ -1,0 +1,38 @@
+def checked_historical_insertion(raw, insertion, B, L):
+    """Bind the already source-validated insertion to these exact map bytes."""
+    if insertion is None:
+        return None
+    need(type(insertion) is dict and set(insertion) == {
+        "schema", "map_before", "offset", "table", "inserted", "rows", "scope", "validation"}
+         and insertion["schema"] == "p196.public-map.validated-historical-insertion.v1",
+         "Exact validated historical insertion envelope")
+    need(insertion["map_before"] == L.ident(raw) and type(insertion["offset"]) is int,
+         "Original historical insertion map identity")
+    table, rows, scope = insertion["table"], insertion["rows"], insertion["scope"]
+    need(type(table) is bytes and type(rows) is list and L.enc(rows) == table,
+         "Literal measured historical table")
+    need(type(scope) is dict and set(scope) == {"selection", "Root_review", "source", "table", "inserted",
+        "native_receipt", "native_inverse", "native_plan", "native_journal"}, "Complete measured insertion scope")
+    for key in set(scope) - {"source"}:
+        value = scope[key]
+        need(type(value) is dict and set(value) == {"bytes", "git_blob", "sha256"}
+             and type(value["bytes"]) is int and value["bytes"] > 0
+             and type(value["git_blob"]) is str and len(value["git_blob"]) == 40
+             and type(value["sha256"]) is str and len(value["sha256"]) == 64
+             and all(c in "0123456789abcdef" for c in value["git_blob"] + value["sha256"]),
+             "Exact positive insertion scope identity")
+    need(scope["table"] == L.ident(table), "Selected complete table identity")
+    for event in B.events(raw):
+        need(event[:2] != ("value", "historical_origins"), "No duplicate historical origin insertion")
+    offset = len(raw.rstrip()) - 1
+    need(offset >= 0 and raw[offset:offset + 1] == b"}", "Complete original map outer object")
+    while offset and raw[offset - 1:offset] in (b" ", b"\t", b"\r", b"\n"):
+        offset -= 1
+    added = b',\n  "historical_origins": ' + table.rstrip(b"\n")
+    need(insertion["offset"] == offset and type(insertion["inserted"]) is bytes
+         and insertion["inserted"] == added and L.ident(added) == scope["inserted"],
+         "Exact final top-level insertion bytes and offset")
+    return {"offset": offset, "before": b"", "after": added,
+            "collection": "historical_origins", "operation": "insert-top-level"}
+
+

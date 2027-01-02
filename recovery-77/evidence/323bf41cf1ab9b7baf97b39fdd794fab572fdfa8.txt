@@ -1,0 +1,39 @@
+from pathlib import Path
+import argparse,hashlib,json
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def encoded(x):return (json.dumps(x,sort_keys=True,indent=2)+'\n').encode()
+def check(raw,by):
+ s=json.loads(raw);checks=[]
+ def need(v,n):
+  if not v:raise ValueError(n)
+  checks.append(n)
+ need(len(s['roles'])==len(by),'exact complete role domain')
+ for r in s['roles']:need(pin(by[r['role']])==r['identity'],'whole '+r['role'])
+ a=json.loads(by['author-source']);h=json.loads(by['author-handoff']);idx=json.loads(by['author-index']);p=json.loads(by['pairs']);c=json.loads(by['correction'])
+ need(h['SOURCE']==idx['SOURCE']==pin(by['author-source']),'SOURCE wrapper binding')
+ need(h['INDEX']==pin(by['author-index']),'INDEX wrapper binding')
+ need(a['journal_preflight_correction']==pin(by['correction']),'exact final journal correction')
+ need(c['complete_dependent_pairs']==pin(by['pairs']),'whole final ten pairs')
+ need([x['role'] for x in p['pairs']]==list(s['before']),'exact ten role order')
+ count=0
+ for x in p['pairs']:
+  name=x['role'];b=x['before']['utf8'];z=x['after']['utf8']
+  need(pin(b.encode())==x['before']['identity'] and x['before']['identity']['git_blob']==s['before'][name],'whole antecedent '+name)
+  need(pin(z.encode())==x['after']['identity']==s['after'][name],'whole selected afterimage '+name)
+  need(b.isascii() and z.isascii() and x['offset_units']=='ASCII characters and UTF8 bytes' and x['whole_inverse'] is True,'offset convention '+name)
+  lo=hi=0
+  for n,q in enumerate(x['spans']):
+   u,v=q['before_offset'],q['after_offset'];need(type(u) is int and type(v) is int and u>=lo and v>=hi,'ordered span '+name+':'+str(n));need(b[u:u+len(q['before'])]==q['before'] and z[v:v+len(q['after'])]==q['after'],'exact span '+name+':'+str(n));lo=u+len(q['before']);hi=v+len(q['after']);count+=1
+  forward=b;inverse=z
+  for q in reversed(x['spans']):
+   u,v=q['before_offset'],q['after_offset'];forward=forward[:u]+q['after']+forward[u+len(q['before']):];inverse=inverse[:v]+q['before']+inverse[v+len(q['after']):]
+  need(forward==z and inverse==b,'whole bidirectional inverse '+name)
+ need(len(p['pairs'])==10 and count==44,'ten complete pairs44spans')
+ need(c['current_driver']==s['after']['coherent_native.py'] and c['renderer']==s['after']['caller/combined-renderer.js'],'current driver and renderer joined')
+ for role in ['source-result','caller-result','ordering-result']:
+  value=json.loads(by[role]);need(value['input']==pin(by[role.replace('result','input')]),'result input '+role)
+ need(json.loads(by['caller-result'])['author_result']==h['caller_result'],'byte-identical216/58 author replay joined')
+ need(json.loads(by['source-replay'])['result']==a['whole_source_and_caller_proofs']['python_source_result'],'byte-identical237 author source replay joined')
+ return {'schema':'p196.combined7768.independent.final-binding.v1','status':'PASS_FINAL_SEAL_AND_TEN_INVERSES','input':pin(raw),'conditions':len(checks),'checks':checks,'whole_pairs':10,'whole_spans':44,'native_execution':False,'positive_Root_render':False,'original_endpoint_requests':0,'ref_actions':[]}
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('input');p.add_argument('output');a=p.parse_args();raw=Path(a.input).read_bytes();s=json.loads(raw);out=check(raw,{r['role']:Path(r['local_file']).read_bytes() for r in s['roles']});b=encoded(out);Path(a.output).write_bytes(b);print(json.dumps({'status':out['status'],'conditions':out['conditions'],'result':pin(b)}))

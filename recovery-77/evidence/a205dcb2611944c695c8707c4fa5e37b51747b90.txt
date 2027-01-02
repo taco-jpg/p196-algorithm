@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Exact additive pre-restoration journal correction; no endpoint or native action."""
+from pathlib import Path
+import ast, hashlib, json, shutil
+D=Path(__file__).resolve().parent;O=D/'before-journal';O.mkdir(exist_ok=True)
+def pin(raw):
+ return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+def snapshot(name):
+ source=D/name;target=O/name;target.parent.mkdir(parents=True,exist_ok=True)
+ if not target.exists():target.write_bytes(source.read_bytes())
+ return target.read_bytes()
+names=['coherent_native.py','test_coherent.py','coherent_delivery.py','controls.json','workflow-template.yml','source_checker.py','source-checker-result.json','SOURCE.json','INDEX.json','HANDOFF.json','caller/constants.json','caller/combined-renderer.js','caller/INTERFACE.json','caller/INPUT.json','caller/checker.js','caller/result.json','caller/roles.json','caller/file-pairs.json']
+for name in names:
+ if (D/name).is_file():snapshot(name)
+if not (O/'actual40.json').exists():shutil.copyfile(D.parent/'coherent-case-runs/final40.json',O/'actual40.json')
+before=snapshot('coherent_native.py').decode()
+assert pin(before.encode())['git_blob']=='5076f5ade11b9ba238f927649d4625e0b6730c38'
+spans=[
+('''    def verify(self):
+        self.prepare(True);delivery=self.delivery()
+''','''    def verify(self):
+        self.prepare(True);delivery=self.delivery()
+        preflight_raw,preflight_manifest=K.bounded_json(Path(self.args.products)/"manifest.json")
+        K.same(preflight_raw,C.encoded(preflight_manifest),"Canonical complete manifest before restoration")
+        preflight_producer,preflight_types=K.validate_compile_evidence(
+          self.args.compile_evidence,preflight_manifest,self.selection,self.source_key(),
+          self.provider,self.coherent_Root_pin,C.file_pin(PACKAGE/"controls.json"))
+        preflight_prior=Path(self.args.compile_evidence)/"p196-public-evidence"
+        preflight_barrier=preflight_manifest["old_admission"]["complete_runtime_journal_barrier"]
+        preflight_journal=K.validate_journal_copy(preflight_prior/"original-prefix-journal",
+          self.old_configuration,self.held,R,preflight_barrier,self.old_Root_pin)
+'''),
+('''          self.source_key(),self.runtime_key,self.provider,self.coherent_Root_pin,C.file_pin(PACKAGE/"controls.json"),self.evidence)
+        producer,type_scope=K.validate_compile_evidence''','''          self.source_key(),self.runtime_key,self.provider,self.coherent_Root_pin,C.file_pin(PACKAGE/"controls.json"),self.evidence)
+        K.same(manifest,preflight_manifest,"Restored manifest equals the complete journal-preflight manifest")
+        producer,type_scope=K.validate_compile_evidence'''),
+('''          self.provider,self.coherent_Root_pin,C.file_pin(PACKAGE/"controls.json"))
+        prior=Path(self.args.compile_evidence)/"p196-public-evidence"
+''','''          self.provider,self.coherent_Root_pin,C.file_pin(PACKAGE/"controls.json"))
+        K.same((producer,type_scope),(preflight_producer,preflight_types),"Complete producer and query proof remains exact after restoration")
+        prior=Path(self.args.compile_evidence)/"p196-public-evidence"
+'''),
+('''        journal=K.validate_journal_copy(prior/"original-prefix-journal",self.old_configuration,self.held,R,barrier,self.old_Root_pin)
+        old_admission["complete_runtime_journal_barrier"]=barrier
+''','''        journal=K.validate_journal_copy(prior/"original-prefix-journal",self.old_configuration,self.held,R,barrier,self.old_Root_pin)
+        K.same(journal,preflight_journal,"Complete original journal and counters remain exact after restoration")
+        old_admission["complete_runtime_journal_barrier"]=barrier
+''')]
+after=before
+for old,new in spans:
+ assert after.count(old)==1
+ after=after.replace(old,new)
+ast.parse(after);(D/'coherent_native.py').write_text(after)
+(D/'journal-driver-spans.json').write_text(json.dumps([{'before_utf8':a,'after_utf8':b} for a,b in spans],indent=2)+'\n')
+print(json.dumps({'driver':pin(after.encode()),'spans':len(spans)}))

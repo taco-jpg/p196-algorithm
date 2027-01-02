@@ -1,0 +1,73 @@
+"""Bind complete actual source measurements and the finite source-review packet."""
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = ROOT / "origin-insertion"
+
+
+def pin(raw):
+    return {"bytes": len(raw), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def save(name, value):
+    (BASE / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+
+
+measured_roles = {
+    "origin-insertion/public_historical_origin_insertion.py": "validator",
+    "origin-insertion/public_manifest_rebind_core.py": "core",
+    "origin-insertion/public_manifest_binding_cli.py": "cli",
+    "origin-insertion/test_historical_origin_insertion.py": "tests",
+    "origin-insertion/core.before.py": "core-before",
+    "origin-insertion/cli.before.py": "cli-before",
+    "origin-insertion/build_successor.py": "builder",
+    "origin-insertion/core_hook.txt": "core-hook",
+    "origin-insertion/cli_hook.txt": "cli-hook",
+    "origin-insertion/run_cases.py": "case-runner",
+    "source100-tools/tools/historical_origins.py": "origin-helper",
+    "source100-tools/tools/test_historical_origins.py": "origin-helper-tests",
+    "source100-tools/tools/physical_migration.py": "physical-helper",
+    "source100-tools/tools/checkpoint_history.py": "history-helper",
+    "source100-tools/tools/checkpoint_migration.py": "migration-helper",
+    "source100-tools/tools/reference_audit_support.py": "reference-helper",
+    "source100-tools/tools/maintenance_preservation_map.py": "map-reader",
+    "source100-tools/tools/maintenance_preservation_edits.py": "edits-reader",
+    "origin-derivation/derive_native.py": "native-driver",
+    "origin-derivation/test_derive_native.py": "native-tests",
+    "origin-derivation/contract.json": "native-contract",
+    "verified-blobs/bef6b6293ce222e399d88d7d8e143adaa8be6134.txt": "old190-fixtures",
+    "verified-blobs/852ca2d8f3f070dc4db4aba1e504aa09afa8c405.txt": "old200-fixtures",
+}
+execution = json.loads((BASE / "local-evidence/execution.json").read_text())
+assert set(measured_roles) == set(execution["sources"])
+rows = []
+file_map = {}
+for path, role in measured_roles.items():
+    raw = (ROOT / path).read_bytes()
+    assert raw.decode("utf-8").encode("utf-8") == raw
+    identity = pin(raw)
+    assert identity == execution["sources"][path], path
+    rows.append({"role": role, "identity": identity, "measured_path": path})
+    file_map[role] = path
+extra = {
+    "whole-pairs": "whole-pairs.json",
+    "interface": "INTERFACE.json",
+    "selection-template": "ROOT_SELECTION.template.json",
+    "local-report": "local-evidence/report.json",
+    "local-execution": "local-evidence/execution.json",
+    "local-stdout": "local-evidence/stdout.log",
+    "local-stderr": "local-evidence/stderr.log",
+    "proposal-finding": "author-observations/proposal-boundary.json",
+    "proposal-draft": "author-observations/proposal-boundary.cli.before.py",
+    "producer-pin-observation": "author-observations/producer-test-pin.json",
+}
+for role, relative in extra.items():
+    raw = (BASE / relative).read_bytes()
+    assert raw.decode("utf-8").encode("utf-8") == raw
+    rows.append({"role": role, "identity": pin(raw)})
+    file_map[role] = "origin-insertion/" + relative
+save("INPUT.json", {"schema": "p196.measured-origin-insertion.source-input.v1", "roles": rows})
+save("replay-file-map.json", {"schema": "p196.measured-origin-insertion.local-replay-map.v1", "root": str(ROOT), "files": file_map})
+print(json.dumps({"roles": len(rows), "bytes": sum(row["identity"]["bytes"] for row in rows), "input": pin((BASE / "INPUT.json").read_bytes())}))

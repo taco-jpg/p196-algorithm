@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Exact current physical101 descriptor amendment; no source or executable function change."""
+from pathlib import Path
+import ast,copy,difflib,hashlib,json,re
+D=Path(__file__).resolve().parent;B=D.parents[1]/'verified-blobs'
+def pin(b):
+ if isinstance(b,str):b=b.encode()
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def enc(x):return json.dumps(x,indent=2,ensure_ascii=False,allow_nan=False)+'\n'
+def load(h):
+ b=(B/(h+'.txt')).read_bytes();assert pin(b)['git_blob']==h;return b.decode()
+def const(s,n,v):
+ pat=r'^'+re.escape(n)+r'=(.*)$';m=re.search(pat,s,re.M);assert m;return s[:m.start()]+n+'='+json.dumps(v,separators=(',',':'))+s[m.end():]
+def methods(s):
+ return {(n.name,n.col_offset):ast.get_source_segment(s,n) for n in ast.walk(ast.parse(s)) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
+def pair(n,a,b):
+ aa=a.splitlines(keepends=True);bb=b.splitlines(keepends=True);ao=bo=0;sp=[]
+ for tag,i,j,k,l in difflib.SequenceMatcher(None,aa,bb,autojunk=False).get_opcodes():
+  av=''.join(aa[i:j]);bv=''.join(bb[k:l])
+  if tag!='equal':sp.append({'before_offset':ao,'after_offset':bo,'before':av,'after':bv})
+  ao+=len(av);bo+=len(bv)
+ v=a
+ for x in reversed(sp):assert v[x['before_offset']:x['before_offset']+len(x['before'])]==x['before'];v=v[:x['before_offset']]+x['after']+v[x['before_offset']+len(x['before']):]
+ assert v==b
+ v=b
+ for x in reversed(sp):assert v[x['after_offset']:x['after_offset']+len(x['after'])]==x['after'];v=v[:x['after_offset']]+x['before']+v[x['after_offset']+len(x['after']):]
+ assert v==a
+ return {'name':n,'before':{'identity':pin(a),'utf8':a},'after':{'identity':pin(b),'utf8':b},'spans':sp,'offset_units':'Unicode code points','whole_inverse':True}
+def main():
+ checks=[]
+ def need(v,n):
+  if not v:raise ValueError(n)
+  checks.append(n)
+ names=['selection.json','canonical_delta_contract.py','test_canonical_delta.py','canonical_delta_verify.py','workflow-template.yml']
+ old={n:(D/'before-descriptor'/n).read_text() for n in names}
+ expected={'selection.json':'4408b6090ae16a170f92fef41a7f7ec100529159','canonical_delta_contract.py':'84064de974dea693e489908aea15f4371d0e05bf','test_canonical_delta.py':'d8468a3fac885a58ceb3c713c631e5439ff7f06a','canonical_delta_verify.py':'c6f73a69722b8de7d5a052d4b23b19ef577381aa','workflow-template.yml':'eb63a88aef88c4e5a6b982bc684d0140a5e6c506'}
+ for n,h in expected.items():need(pin(old[n])['git_blob']==h,'whole_before_'+n)
+ before_raw=load('c9b909ba6e26a67d1c76740e706fe7f0c69562f9');after_raw=load('89aaba1d80a1694a2aefee131ec8a7ef2f01c799');receipt_raw=load('b798d92adc9975b6cd07a29e75cd6d44344fc7fb');before,after,receipt=map(json.loads,[before_raw,after_raw,receipt_raw])
+ need(receipt['before']==pin(before_raw) and receipt['after']==pin(after_raw),'genuine_Root_whole_correction_joins')
+ expected=copy.deepcopy(before);expected['operations'][0]['operation']=expected['operations'][0].pop('status');expected['metadata']['descriptor_correction']=after['metadata']['descriptor_correction'];need(expected==after,'only_exact_operation_field_and_explicit_correction_metadata')
+ need(after['metadata']['descriptor_correction']['supersedes']==pin(before_raw),'old_descriptor_retained')
+ for k in ['source','target','physical_adoption']:need(before[k]==after[k]==receipt[k],'literal_native_identity_'+k)
+ need(len(after['operations'])==1 and after['operations'][0]['operation']=='M' and 'status' not in after['operations'][0],'strict_current_operation_grammar')
+ need(receipt['before_operation']==before['operations'][0] and receipt['after_operation']==after['operations'][0],'whole_record_operation_inverse')
+ s=json.loads(old['selection.json']);need(s['Root_source_adoption']==pin(before_raw),'current_before_authority')
+ s['Root_source_adoption']=pin(after_raw);s['twelfth_retry_source_history']['selected_descriptor_correction']={'prior_descriptor':pin(before_raw),'current_descriptor':pin(after_raw),'genuine_Root_correction':pin(receipt_raw),'source_and_Lean_bytes_changed':False}
+ out={'selection.json':enc(s)};out['canonical_delta_contract.py']=const(old['canonical_delta_contract.py'],'SOURCE_ADOPTION',pin(after_raw))
+ out['test_canonical_delta.py']=const(const(old['test_canonical_delta.py'],'CONTRACT_PIN',pin(out['canonical_delta_contract.py'])),'SELECTION_PIN',pin(out['selection.json']))
+ pins=json.loads(re.search(r'^PINS=(.*)$',old['canonical_delta_verify.py'],re.M)[1])
+ for n in ['selection.json','canonical_delta_contract.py','test_canonical_delta.py']:pins[n]=pin(out[n])
+ out['canonical_delta_verify.py']=const(old['canonical_delta_verify.py'],'PINS',pins)
+ oldsha=pin(old['canonical_delta_verify.py'])['sha256'];need(old['workflow-template.yml'].count(oldsha)==1,'exact_one_driver_checksum_occurrence');out['workflow-template.yml']=old['workflow-template.yml'].replace(oldsha,pin(out['canonical_delta_verify.py'])['sha256'])
+ oldsel=json.loads(old['selection.json'])
+ for k in oldsel:
+  if k not in ['Root_source_adoption','twelfth_retry_source_history']:need(s[k]==oldsel[k],'literal_selection_field_'+k)
+ hist=copy.deepcopy(s['twelfth_retry_source_history']);hist.pop('selected_descriptor_correction');need(hist==oldsel['twelfth_retry_source_history'],'all_existing_failure_history_literal')
+ for n in ['canonical_delta_contract.py','canonical_delta_verify.py','test_canonical_delta.py']:
+  need(methods(old[n])==methods(out[n]),'all_function_bodies_literal_'+n)
+ need(len([k for k in methods(out['test_canonical_delta.py']) if k[0].startswith('test')])==36,'all36_methods_literal')
+ for n,r in out.items():(D/'output'/n).write_text(r)
+ ps=[pair(n,old[n],out[n]) for n in names]
+ (D/'descriptor-pairs.json').write_text(enc({'schema':'p196.fresh13.current-descriptor-whole-pairs.v1','pairs':ps}))
+ primary=json.loads((D/'before-descriptor/pairs.json').read_bytes());combined=[pair(p['name'],p['before']['utf8'],out[p['name']]) for p in primary['pairs']];(D/'output/pairs.json').write_text(enc({'schema':'p196.fresh356.run13.complete-static-pairs.v1','pairs':combined}))
+ result={'schema':'p196.fresh13.current-descriptor-correction-result.v1','status':'PASS_METADATA_SOURCE_ONLY','conditions':len(checks),'checks':checks,'Root_correction':pin(receipt_raw),'old_descriptor':pin(before_raw),'current_descriptor':pin(after_raw),'files':{n:pin(r) for n,r in out.items()},'whole5pairs':pin((D/'descriptor-pairs.json').read_bytes()),'current_complete5pairs':pin((D/'output/pairs.json').read_bytes()),'primary629_result_unchanged':pin((D/'output/result.json').read_bytes()),'source_bytes_changed':False,'native_acceptance':None,'positive_Root_render':False}
+ (D/'descriptor-result.json').write_text(enc(result));print(json.dumps({'conditions':len(checks),'result':pin(enc(result)),'files':result['files']}))
+if __name__=='__main__':main()

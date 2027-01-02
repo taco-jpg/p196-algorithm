@@ -1,0 +1,20 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const base = __dirname;
+const map = JSON.parse(fs.readFileSync(path.join(base,'replay-file-map.json'),'utf8'));
+const H = {
+  utf8: value => new Uint8Array(Buffer.from(value,'utf8')),
+  pin: value => {
+    const data=Buffer.from(value,'utf8');
+    return {bytes:data.length,git_blob:crypto.createHash('sha1').update(Buffer.from('blob '+data.length+'\0')).update(data).digest('hex'),sha256:crypto.createHash('sha256').update(data).digest('hex')};
+  }
+};
+const input=fs.readFileSync(path.join(base,'INPUT.json'),'utf8');
+const rawByRole=Object.fromEntries(Object.entries(map.files).map(([role,p])=>[role,fs.readFileSync(path.join(map.root,p),'utf8')]));
+const checker=fs.readFileSync(path.join(base,'check_source.js'),'utf8');
+const output=new Function(checker)()(H,input,rawByRole);
+if(typeof output!=='string')throw Error('Exact serialized result required');
+fs.writeFileSync(path.join(base,'RESULT.json'),output);
+const result=JSON.parse(output);
+process.stdout.write(JSON.stringify({result:H.pin(output),conditions:result.conditions,roles:result.roles,actual_local_cases:result.actual_local_cases})+'\n');

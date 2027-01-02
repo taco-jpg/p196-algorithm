@@ -1,0 +1,22 @@
+return function(H,stateRaw,reviewRaw,forwardRaw,inverseRaw){
+"use strict";
+const J=JSON.stringify,E=x=>J(x,null,2)+"\n",checks=[];
+function need(v,n){checks.push({name:n,pass:!!v});if(!v)throw Error("LATER350_ENDPOINT_ADAPTER:"+n);}
+const same=(a,b)=>J(a)===J(b),keys=x=>Object.keys(x).sort().join(",");
+const S=JSON.parse(stateRaw),R=JSON.parse(reviewRaw),F=JSON.parse(forwardRaw),I=JSON.parse(inverseRaw);
+const expected={state:{bytes:1623195,sha256:"685d0c0f8ef95de003eae3173ad5063e355d2ad41004a5c66bfe09a5253e5b37",git_blob:"b56a2be4aac36a1bf88f7c16e1b8908ae976fab4"},review:{bytes:2568,sha256:"3abb59171c3fedae9132bcd0d33f1d0bd7a3844041f586449de160ba72348cb4",git_blob:"da5fad53f34aa90fd7b5afd5bce825a4680d2b66"}};
+need(same(H.pin(stateRaw),expected.state),"whole-selected-Root-state");need(same(H.pin(reviewRaw),expected.review),"whole-selected-Root-review");
+need(same(H.pin(forwardRaw),R.forward_operations)&&same(H.pin(inverseRaw),R.inverse_operations),"whole-Root-forward-and-inverse");
+need(S.schema==="p196.later350.native-delta-collection.v1"&&R.schema==="p196.later350.independent-endpoint-native-result.v1"&&R.status==="COMPLETE_FORWARD_INVERSE_NATIVE_DELTA_PASS","exact-schema-and-qualified-review");
+need(S.base.commit==="534005cb99baf7d837df84f73d9c6eb4458262dd"&&S.target.commit==="4f7344d0b8a11825287814853dc0651163a47c64"&&same(S.base,R.base)&&same(S.target,R.target),"exact-frozen-boundaries");
+need(Array.isArray(S.queue)&&S.queue.length===0&&S.pending_provider===null,"closed-Root-endpoint-queue");
+need(S.operations.length===3841&&F.length===3841&&I.length===3841&&S.directories.length===513&&Object.keys(S.providers).length===533&&R.exact_sized_operations===3841&&R.directories===513&&R.whole_native_providers===533,"exact-complete-Root-domain");
+function typed(x,sized,label){if(x===null)return null;need(x&&keys(x)===(sized?"bytes,git_blob,mode,type":"git_blob,mode,type"),"exact-tuple-keys:"+label);need(/^(100644|100755|120000)$/.test(x.mode)&&x.type==="blob"&&/^[0-9a-f]{40}$/.test(x.git_blob),"typed-tuple:"+label);if(sized)need(Number.isSafeInteger(x.bytes)&&x.bytes>=0,"sized-tuple:"+label);return sized?[x.mode,x.type,x.git_blob,x.bytes]:[x.mode,x.type,x.git_blob];}
+function rows(a,label,sized){const m=new Map();for(const r of a){need(keys(r)==="after,before,operation,path"&&typeof r.path==="string"&&r.path.length>0&&!r.path.startsWith("/")&&!r.path.includes("\\")&&!r.path.split("/").some(x=>!x||x==="."||x==="..")&&!m.has(r.path),"exact-unique-path:"+label+":"+r.path);const before=typed(r.before,sized,label+":"+r.path+":before"),after=typed(r.after,sized,label+":"+r.path+":after");need(r.operation===(before===null?"A":after===null?"D":"M")&&!same(before,after),"exact-operation:"+label+":"+r.path);m.set(r.path,{kind:r.operation,before,after});}return m;}
+const sm=rows(S.operations,"sized",true),fm=rows(F,"Root-forward",false),im=rows(I,"Root-inverse",false),counts={A:0,M:0,D:0},changes=[];
+const trim=x=>x===null?null:x.slice(0,3),object=x=>x===null?null:{mode:x[0],type:x[1],sha:x[2],size:x[3]};
+for(const [path,s]of sm){const f=fm.get(path),i=im.get(path);need(!!f&&!!i&&f.kind===s.kind&&same(f.before,trim(s.before))&&same(f.after,trim(s.after)),"complete-forward-join:"+path);need(i.kind===(s.kind==="A"?"D":s.kind==="D"?"A":"M")&&same(i.before,trim(s.after))&&same(i.after,trim(s.before)),"complete-inverse-join:"+path);counts[s.kind]++;changes.push({path,kind:s.kind,before:object(s.before),after:object(s.after)});}
+need(same(counts,{A:3837,M:4,D:0})&&same(counts,R.counts),"exact-original-counts");
+const result={schema:"p196.later350.endpoint-state-exact-schema-projection.v1",before:S.base,after:S.target,changes,original_Root_state:H.pin(stateRaw),original_Root_review:H.pin(reviewRaw),original_Root_forward:H.pin(forwardRaw),original_Root_inverse:H.pin(inverseRaw),qualification:"Bijective field-name and sized-tuple projection of the complete independently closed Root endpoint. The original Root state, both operation bodies and native proof scope remain unchanged; no fresh 533-provider replay is asserted."};
+return {result:E(result),proof:E({schema:"p196.later350.endpoint-schema-projection-proof.v1",status:"PASS",conditions:checks.length,inputs:{state:H.pin(stateRaw),review:H.pin(reviewRaw),forward:H.pin(forwardRaw),inverse:H.pin(inverseRaw)},output:H.pin(E(result)),checks})};
+};

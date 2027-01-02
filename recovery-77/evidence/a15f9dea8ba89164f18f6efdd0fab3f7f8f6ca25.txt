@@ -1,0 +1,30 @@
+from pathlib import Path
+import hashlib,json
+C=Path(__file__).resolve().parent;D=C.parent;B=D.parent/'verified-blobs'
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def enc(x):return json.dumps(x,indent=2,ensure_ascii=False)+'\n'
+roles=json.loads((C/'roles.json').read_bytes())
+rows=[]
+for role,entry in roles.items():
+ identity=entry['identity']
+ path=C/(role.replace('/','__')+'.raw');assert pin(path.read_bytes())==identity
+ rows.append({'role':role,'identity':identity,'local_file':str(path.relative_to(D.parent))})
+extras=[('combined-renderer',C/'combined-renderer.js'),('actual40-report',D.parent/'coherent-case-runs/final40.json'),('python-source-result',D/'source-checker-result.json'),('fresh13-static-result',D/'fresh13/output/result.json'),('source101-result',D/'source101-result.json'),('previous-fresh-renderer',B/'584a2567fe161b24e0c596c4029fcfada51f9a0b.txt'),('Root-current-descriptor',B/'89aaba1d80a1694a2aefee131ec8a7ef2f01c799.txt'),('Root-prior-descriptor',B/'c9b909ba6e26a67d1c76740e706fe7f0c69562f9.txt'),('Root-descriptor-correction',B/'b798d92adc9975b6cd07a29e75cd6d44344fc7fb.txt'),('fresh13-descriptor-result',D/'fresh13/descriptor-result.json'),('fresh13-descriptor-pairs',D/'fresh13/descriptor-pairs.json')]
+extras += [('journal-before-driver',D/'before-journal/coherent_native.py'),('journal-before-cases',D/'before-journal/test_coherent.py'),('journal-preflight-pairs',D/'journal-primary-pairs.json')]
+for role,path in extras:rows.append({'role':role,'identity':pin(path.read_bytes()),'local_file':str(path.relative_to(D.parent))})
+assert len(rows)==49 and len({r['role'] for r in rows})==49
+data={'schema':'p196.combined7768.caller-checker-input.v1','roles':rows,'Root_grants':None,'positive_render':False,'native_acceptance':None}
+raw=enc(data);(C/'INPUT.json').write_text(raw)
+body=(C/'caller-checker-body.js').read_text()
+assert body.count(' // BEGIN_CURRENT_DESCRIPTOR_CHECKS')==0
+needle=' const clone=x=>JSON.parse(JSON.stringify(x))'
+assert body.count(needle)==1
+body=body.replace(needle,' // BEGIN_CURRENT_DESCRIPTOR_CHECKS\n'+(C/'descriptor-checks.js').read_text()+' // END_CURRENT_DESCRIPTOR_CHECKS\n'+(C/'journal-checks.js').read_text()+needle)
+needle=' for(const [name,text]of '
+assert body.count(needle)==1
+body=body.replace(needle,' {const x=clone(f);x.Root_source_adoption=priorDescriptorPin;refuses("superseded_physical101_authority",()=>F.validate(x),"EXACT_ACTUAL_SOURCE_AND_SELECTION");}\n'+needle)
+needle='Fresh13_static_conditions_reused:629,'
+assert body.count(needle)==1
+body=body.replace(needle,needle+'Fresh13_descriptor_conditions_reused:72,Fresh13_current_descriptor:currentDescriptorPin,')
+(C/'checker.js').write_text('"use strict";\nconst INPUT_PIN='+json.dumps(pin(raw.encode()),separators=(',',':'))+';\n'+body)
+print(enc({'roles':len(rows),'INPUT':pin(raw.encode()),'checker':pin((C/'checker.js').read_bytes())}))
