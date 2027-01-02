@@ -1,0 +1,123 @@
+{
+  "schema": "P196_GAP_BAD_ATTACHMENT_ZERO_ENTRY_HELPER_INTERFACE_V1",
+  "function_name": "validate_zero_entry_evidence",
+  "arguments": [],
+  "return": "dict keyed by the sole held source, each value retains exactly the established 25-field authority",
+  "only_function_to_author": "validate_zero_entry_evidence",
+  "policy": {
+    "bytes": 91125,
+    "sha256": "d6cd8d642f569bf108280ba748f5ab202d82515e15231b95e7884598c381dfe1",
+    "git_blob": "578963c9f260ad28c4ee9e72454efb728b37a827"
+  },
+  "catalog": {
+    "bytes": 142039,
+    "sha256": "fb15147a42383f97c8333c56bbfa262c09af213305cba7aa91e3faf73de602ab",
+    "git_blob": "73732765c2f26df1d3c19362dc1c4c5b4eb345df"
+  },
+  "providers": {
+    "bytes": 1336017,
+    "sha256": "0b343e587e9ecf0d1e01d9e02ebb055eaeaeafbca1c16495f4a76fdbd7287cf9",
+    "git_blob": "1396745ad15e58cefc98de2f6c03781c8828291d"
+  },
+  "basis": {
+    "bytes": 25010,
+    "sha256": "c88c036374fa0207b16d8675e47cd65a083dc04d2bf770a823cefa0bb2fddbf8",
+    "git_blob": "f761b5fa8df6635de67a5bad5e1804db54226220"
+  },
+  "baseline_controller": {
+    "bytes": 640590,
+    "sha256": "666f7ca9ea027de6323dc80b4e0f5229c1c1e2251530096d0071a66af969e75c",
+    "git_blob": "734938219c1d96ce1403bb09c28edca1ec1dd1a9"
+  },
+  "available_globals": [
+    "ZERO_ENTRY_POLICY",
+    "ZERO_ENTRY_POLICY_PIN",
+    "TARGETS",
+    "TARGET_SPECS",
+    "TARGET_SOURCES",
+    "CONTINUED_SOURCES",
+    "CATALOG",
+    "PROVIDERS",
+    "GLOBAL_ENTRY_PREFIX",
+    "CONTINUATION_PREFIX",
+    "CONTINUATION_ENTRY_PREFIX",
+    "M",
+    "ZERO_ENTRY_AUTHORITIES",
+    "ZERO_ENTRY_CONTROLLER_BYTES",
+    "RECEIPT_CACHE",
+    "PINNED_LIMITS",
+    "SAFE_PROVIDER_SPEC",
+    "SAFE_COPY_VALIDATED",
+    "SAFE_EVIDENCE_PINS"
+  ],
+  "available_helpers": [
+    "pinned_json",
+    "blob",
+    "checked",
+    "ident",
+    "write_json",
+    "direct_dependency_plan"
+  ],
+  "existing_modules": [
+    "json",
+    "re",
+    "base64"
+  ],
+  "fixed_process_helpers": {
+    "current_entry_path": {
+      "identity": {
+        "bytes": 208,
+        "sha256": "f546e1082ba04cfe27893f2e3b5f6368bf9de5798b2972930ae44b8d2b8946c5",
+        "git_blob": "bcc87f16e4da04b420afa6403014a6a7a32bf48f"
+      },
+      "text": "def current_entry_path(target):\n    source = target[\"source\"][\"git_blob\"]\n    prefix = CONTINUATION_PREFIX if source in CONTINUED_SOURCES else GLOBAL_ENTRY_PREFIX\n    return prefix + \"/\" + source + \".json\"\n\n\n"
+    },
+    "read_original_zero_entry_authority": {
+      "identity": {
+        "bytes": 979,
+        "sha256": "a4aa239164b3d56e9706a6231b5b9dd393c0c0943112636b308a8a513bfb2ab2",
+        "git_blob": "5817e311ee4f4a65c282d6825998f89e77ad8d9b"
+      },
+      "text": "def read_original_zero_entry_authority(target):\n    source = target[\"source\"][\"git_blob\"]\n    authority = validate_zero_entry_evidence()[source]\n    path = authority[\"original_binding_path\"]\n    content = api(\"/contents/\" + path + \"?ref=main\", timeout=15)\n    if (content.get(\"type\") != \"file\" or content.get(\"path\") != path\n            or content.get(\"encoding\") != \"base64\"\n            or content.get(\"sha\") != authority[\"original_binding_identity\"][\"git_blob\"]\n            or content.get(\"size\") != authority[\"original_binding_identity\"][\"bytes\"]):\n        raise RuntimeError(\"The preserved original source-binding file is missing or changed\")\n    raw = base64.b64decode(re.sub(r\"\\s+\", \"\", content[\"content\"]), validate=True)\n    checked(raw, authority[\"original_binding_identity\"], \"Live preserved original source binding\")\n    if json.loads(raw) != authority[\"original_binding\"]:\n        raise RuntimeError(\"The original run authority was rewritten\")\n    return authority\n\n\n"
+    },
+    "assert_continuation_paths_absent": {
+      "identity": {
+        "bytes": 634,
+        "sha256": "90d4c6b517565094dbe6eb1f3228f541240f9f51bb0ff6ba3fe9e18434a037b9",
+        "git_blob": "d8b035dce13085051a74c3a97c30129e5ee2dbe6"
+      },
+      "text": "def assert_continuation_paths_absent():\n    for target in TARGETS:\n        path = current_entry_path(target)\n        try:\n            api(\"/contents/\" + path + \"?ref=main\", timeout=15)\n        except urllib.error.HTTPError as exc:\n            if exc.code == 404 and NETWORK_BLOCKED is None:\n                continue\n            raise\n        raise RuntimeError(\"A globally fixed first-entry claim already exists; no overwrite or recursive continuation\")\n    SUMMARY[\"continuation_paths_absent_before_probe\"] = list(CONTINUED_SOURCES)\n    SUMMARY[\"current_claim_paths_absent_before_probe\"] = [current_entry_path(t) for t in TARGETS]\n\n\n"
+    },
+    "revalidate_continuation_before_process": {
+      "identity": {
+        "bytes": 4618,
+        "sha256": "13c57e3a87999ede734808b73993b6ca004df1cbdeea1d8d96d976fcee0516b7",
+        "git_blob": "a4de8dff1b9f03bd6fd7814836de98376401c903"
+      },
+      "text": "def revalidate_continuation_before_process(target, record, label, stage):\n    global HTTP_METADATA_DEADLINE\n    if target[\"source\"][\"git_blob\"] not in CONTINUED_SOURCES:\n        return\n    if stage not in (\"compile\", \"official_checker\", \"imported_audit\"):\n        raise RuntimeError(\"Unplanned target native stage\")\n    if label in CREATED_PROCESSES:\n        raise RuntimeError(\"A target native stage was already created\")\n    if STOP_SIGNAL is not None:\n        raise RuntimeError(\"Stop signal prevents a target process\")\n    network_allowed()\n    prior_deadline = HTTP_METADATA_DEADLINE\n    guard_deadline = time.monotonic() + ZERO_ENTRY_POLICY[\"per_native_guard_metadata_seconds\"]\n    if prior_deadline is not None:\n        guard_deadline = min(guard_deadline, prior_deadline)\n    HTTP_METADATA_DEADLINE = guard_deadline\n    try:\n        live_claim()\n        original = read_original_zero_entry_authority(target)\n        current = read_root_binding(target)\n    finally:\n        HTTP_METADATA_DEADLINE = prior_deadline\n    if time.monotonic() >= guard_deadline:\n        raise RuntimeError(\"Finite continuation authority revalidation budget exhausted\")\n    entry = record[\"original_entry\"]\n    source = target[\"source\"][\"git_blob\"]\n    local = EVIDENCE / \"local_source_entries\" / (source + \".json\")\n    if (not local.is_file() or local.is_symlink() or json.loads(local.read_bytes()) != entry\n            or entry[\"schema\"] != ZERO_ENTRY_POLICY[\"continuation_entry_schema\"]\n            or entry[\"readback_schema\"] != current[\"schema\"]\n            or entry[\"original_run_authority\"] != original\n            or entry[\"source_invocations\"] != 0 or entry[\"original_run_source_invocations\"] != 0\n            or entry[\"maximum_total_selected_source_native_entries\"] != 1\n            or entry[\"recursive_continuation\"] is not False):\n        raise RuntimeError(\"Exclusive local continuation intent or original zero-entry authority differs\")\n    for key in (\"commit\", \"binding_path\", \"binding_identity\", \"binding\", \"creation_authority\", \"original_run_authority\"):\n        if entry[key] != current[key]:\n            raise RuntimeError(\"A continuation authority changed immediately before native entry\")\n    check_file(module_path(target[\"module\"], \".lean\"), target[\"source\"], \"Exact continued source\")\n    assert_provider_integrity()\n    runtime = assert_runtime_integrity()\n    direct = direct_dependency_plan(target)\n    resolved = resolve_direct_dependencies(target)\n    if (direct != current[\"binding\"][\"direct_project_dependency_plan\"]\n            or direct != original[\"current_dependency_plan\"]\n            or resolved != entry[\"resolved_project_providers_before_entry\"]):\n        raise RuntimeError(\"Current selected-parent plan, original authority or resolved objects differ\")\n    if stage == \"compile\":\n        if record[\"invocations\"] != 0 or record[\"stages\"]:\n            raise RuntimeError(\"The adopted first compiler entry was already used\")\n        require_entry_budget()\n    else:\n        compiled = record[\"stages\"].get(\"compile\", {})\n        if (record[\"invocations\"] != 1 or compiled.get(\"exit_code\") != 0 or compiled.get(\"wall_timeout\")\n                or not record.get(\"inline_axiom_audit\", {}).get(\"passed\")\n                or not record.get(\"compile_preserved_before_checker\")):\n            raise RuntimeError(\"Later native gate requires the same original compiler PASS and durable carrier\")\n        check_file(module_path(target[\"module\"], \".olean\"), record[\"object\"], \"Same original emitted object\")\n        if stage == \"imported_audit\":\n            checked_stage = record[\"stages\"].get(\"official_checker\", {})\n            if (checked_stage.get(\"exit_code\") != 0 or checked_stage.get(\"wall_timeout\")\n                    or (\"replaying \" + target[\"module\"]) not in checked_stage.get(\"stdout\", \"\")):\n                raise RuntimeError(\"Imported audit requires the same object's official checker PASS\")\n    record.setdefault(\"continuation_authority_revalidations\", {})[stage] = {\n        \"source\": target[\"source\"], \"original_binding\": original[\"original_binding_identity\"],\n        \"original_binding_commit\": original[\"original_binding_commit\"],\n        \"zero_entry_adoption\": ZERO_ENTRY_POLICY[\"pins\"][\"adoption\"],\n        \"continuation_binding\": current[\"binding_identity\"], \"continuation_commit\": current[\"commit\"],\n        \"runtime\": runtime, \"providers_unchanged\": True, \"local_exclusive_intent_unchanged\": True,\n        \"current_run_id\": RUN, \"current_head\": HEAD, \"native_stage_label\": label,\n        \"process_not_created_before_this_guard\": True}\n    write_json(record[\"record_path\"], record)\n\n\n"
+    }
+  },
+  "original_mapping": [
+    {
+      "old": 4,
+      "current": 3
+    }
+  ],
+  "current_entries": [
+    "FRESH_ORIGINAL_FIRST_COMPILATION",
+    "FRESH_ORIGINAL_FIRST_COMPILATION",
+    "ORIGINAL_UNCHANGED_ZERO_ENTRY_CONTINUATION",
+    "FRESH_ORIGINAL_FIRST_COMPILATION"
+  ],
+  "current_admission_fields": 8,
+  "source_binding_fields": [
+    31,
+    31,
+    36,
+    31
+  ],
+  "copy_boundary": "Require SAFE_COPY_VALIDATED is True and exact current24 catalogue, with first23 rows literal to original provider catalogue and only Safe appended. No provider install or transport/native authority is granted by this helper.",
+  "record_boundary": "Original complete authority contains render_input plus original_successes and rendered. Root_adoption_outcome is held_target, while original_summary_record is the distinct13-field summary row. Do not compare unlike wrappers. Parse full_commit_response.structuredContent.content when comparing complete creation commit wrappers.",
+  "source_boundary": "Bad gains one public base theorem/audit; preserve first ten original audit names/types, and exact new driver. Do not claim driver unchanged. Copied Safe is an original selected parent now physically copied; Bad is repaired SAME-RUN parent. Gap is independent. Keyed transfer is explicitly fresh target4, exact source b87bf2295d6699bb25c02b38ec8797bf7e65a0c7 / Root peer ce7f796fb13de62c9f087ab9a0e136556bc16e39; it has five audits and six complete types, and depends only on current Bad target2. This adds no held-source claim or copied provider.",
+  "activation": "No endpoint/native/ref/claim action. No prepared runtime wrapper is executable until Root separately reviews/freeze/operates."
+}
