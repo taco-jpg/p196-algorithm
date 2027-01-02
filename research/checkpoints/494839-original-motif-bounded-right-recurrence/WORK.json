@@ -1,0 +1,99 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_BOUNDED_RIGHT_RECURRENCE_WORKING_V1",
+  "subject": "P196.OriginalMotifBoundedRightRecurrence",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source": {
+    "git_blob": "0199ef64a91f31aff3ed5af2082307a3ce703a2f",
+    "bytes": 10259,
+    "sha256": "945c464c1a94f710922d9477c253dbddf19e518ea6fd5a0fe29e2a27088c821d"
+  },
+  "driver": {
+    "git_blob": "96ad73e28e9a2e4bacb6380b4f734d0c38602554",
+    "bytes": 1124,
+    "sha256": "82d15b6ec1a3e6aea8e9e2d66dfadb545ec5c41f09bca19368b5354e56235d88"
+  },
+  "full_source_utf8": "import P196.OriginalMotifCycleBudget\nimport P196.OriginalMotifCarryBudget\n\n/-!\nFinite recurrence for an infinite path of unchanged original MotifEdges.\n\nOnly the original right-cap lengths are assumed uniformly bounded.\nThe existing edge_left_budget bounds every original left length by its\ninitial value, and edge_motif_length fixes the motif length. Every source\ncoefficient is at most 18 by its actual Transition; each present true center\nis at most 18 by the actual Terminal. A finite catalogue therefore contains\nthe complete original Frames, including their caps and true centers.\n\nThe pigeonhole step invokes the qualified fin_injective_le theorem.\nIts finite-slot argument adapts the private finite_catalogue_repeat in\nqualified CarrySwitchOriginalFiniteRenewal, without invoking or reproving\nprofile renewal. The scalar-target adapter is literal from qualified\nOriginalMotifScalarCoreProjection a13683877d76d078765c370739905086a4bf05af.\n\nThe selected positive return uses the original edges themselves. No\ndeterministic continuation, scalar-core projection, safety, actual196\nattachment, bounded-cap conclusion, or growth-budget proof is asserted.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifBoundedRightRecurrence\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nuniverse u\n\nprivate theorem path_input_bound {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ q : Nat, q ∈ xs → q ≤ 18 := by\n  induction hp with\n  | nil s =>\n      intro q hq\n      cases hq\n  | @cons s t u r xs ys he ht ih =>\n      intro q hq\n      rcases List.mem_cons.mp hq with hqr | hqr\n      · subst q\n        exact he.1\n      · exact ih q hqr\n\nprivate theorem edge_center_bound {a b : Frame} (e : MotifEdge a b)\n    (c : Nat) (hc : a.center = some c) : c ≤ 18 := by\n  have ht := e.terminal.2\n  rw [hc] at ht\n  exact ht.1\n\n/-- A finite overapproximating catalogue, never evaluated by this proof. -/\nprivate def boundedWords : Nat → List (List Nat)\n  | 0 => [[]]\n  | n+1 => [] :: (List.range 19).flatMap\n      (fun q => (boundedWords n).map (fun xs => q :: xs))\n\nprivate theorem mem_boundedWords (n : Nat) (xs : List Nat)\n    (hlen : xs.length ≤ n)\n    (hbound : ∀ q : Nat, q ∈ xs → q ≤ 18) :\n    xs ∈ boundedWords n := by\n  induction n generalizing xs with\n  | zero =>\n      have hz : xs.length = 0 := by omega\n      have hx : xs = [] := List.length_eq_zero.mp hz\n      rw [hx]\n      exact List.mem_cons_self\n  | succ n ih =>\n      cases xs with\n      | nil => exact List.mem_cons_self\n      | cons q xs =>\n          change q :: xs ∈ [] :: (List.range 19).flatMap\n            (fun r => (boundedWords n).map (fun ys => r :: ys))\n          refine List.mem_cons_of_mem _\n            (List.mem_flatMap.mpr ⟨q, ?_, ?_⟩)\n          · apply List.mem_range.mpr\n            have hq := hbound q List.mem_cons_self\n            omega\n          · refine List.mem_map.mpr ⟨xs, ?_, rfl⟩\n            apply ih xs\n            · simp only [List.length_cons] at hlen\n              omega\n            · intro r hr\n              exact hbound r (List.mem_cons_of_mem q hr)\n\nprivate def centers : List (Option Nat) :=\n  none :: (List.range 19).map some\n\nprivate theorem mem_centers (c : Option Nat)\n    (hbound : ∀ q : Nat, c = some q → q ≤ 18) :\n    c ∈ centers := by\n  change c ∈ none :: (List.range 19).map some\n  cases c with\n  | none => exact List.mem_cons_self\n  | some c =>\n      refine List.mem_cons_of_mem _ (List.mem_map.mpr ⟨c, ?_, rfl⟩)\n      apply List.mem_range.mpr\n      have hc := hbound c rfl\n      omega\n\nprivate def frameCatalogue (L M R : Nat) : List Frame :=\n  (boundedWords L).flatMap (fun left =>\n    (boundedWords M).flatMap (fun motif =>\n      (boundedWords R).flatMap (fun right =>\n        centers.map (fun center => (⟨left, motif, right, center⟩ : Frame)))))\n\nprivate theorem mem_frameCatalogue (a : Frame) (L M R : Nat)\n    (hleft : a.left.length ≤ L)\n    (hmotif : a.motif.length ≤ M)\n    (hright : a.right.length ≤ R)\n    (hleftBound : ∀ q : Nat, q ∈ a.left → q ≤ 18)\n    (hmotifBound : ∀ q : Nat, q ∈ a.motif → q ≤ 18)\n    (hrightBound : ∀ q : Nat, q ∈ a.right → q ≤ 18)\n    (hcenterBound : ∀ q : Nat, a.center = some q → q ≤ 18) :\n    a ∈ frameCatalogue L M R := by\n  unfold frameCatalogue\n  refine List.mem_flatMap.mpr\n    ⟨a.left, mem_boundedWords L a.left hleft hleftBound, ?_⟩\n  refine List.mem_flatMap.mpr\n    ⟨a.motif, mem_boundedWords M a.motif hmotif hmotifBound, ?_⟩\n  refine List.mem_flatMap.mpr\n    ⟨a.right, mem_boundedWords R a.right hright hrightBound, ?_⟩\n  refine List.mem_map.mpr ⟨a.center, mem_centers a.center hcenterBound, ?_⟩\n  cases a\n  rfl\n\n/-- The accepted finite-injection bound is the only pigeonhole supplier.\nUnlike profile renewal, the sequence need not be an iterate of a function. -/\nprivate theorem finite_sequence_repeat {α : Type u}\n    (f : Nat → α) (xs : List α) (hMem : ∀ j : Nat, f j ∈ xs) :\n    ∃ a b : Nat, a < b ∧ f a = f b := by\n  classical\n  have hIndex (j : Fin (xs.length+1)) :\n      ∃ i : Fin xs.length, xs.get i = f j.val :=\n    List.mem_iff_get.mp (hMem j.val)\n  let slot : Fin (xs.length+1) → Fin xs.length :=\n    fun j => Classical.choose (hIndex j)\n  have hSlot (j : Fin (xs.length+1)) :\n      xs.get (slot j) = f j.val :=\n    Classical.choose_spec (hIndex j)\n  have hRepeat :\n      ∃ a b : Fin (xs.length+1), a.val < b.val ∧ f a.val = f b.val := by\n    apply Classical.byContradiction\n    intro hNo\n    have hInjective : ∀ a b, slot a = slot b → a = b := by\n      intro a b hab\n      have hEqual : f a.val = f b.val :=\n        (hSlot a).symm.trans ((congrArg (fun i => xs.get i) hab).trans (hSlot b))\n      by_cases hlt : a.val < b.val\n      · exact False.elim (hNo ⟨a,b,hlt,hEqual⟩)\n      · by_cases hgt : b.val < a.val\n        · exact False.elim (hNo ⟨b,a,hgt,hEqual.symm⟩)\n        · apply Fin.ext\n          omega\n    have hBound := fin_injective_le\n      (xs.length+1) xs.length slot hInjective\n    omega\n  obtain ⟨a,b,hab,hEqual⟩ := hRepeat\n  exact ⟨a.val,b.val,hab,hEqual⟩\n\n/-- Every tail of a complete original path with uniformly bounded right caps\ncontains a positive full Frame return. The left cap, motif, right cap and\ntrue center all return literally. No scalar or safety premise is needed. -/\ntheorem bounded_right_path_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (B : Nat) (hRight : ∀ j : Nat, (f j).right.length ≤ B)\n    (T : Nat) :\n    ∃ a p : Nat, T ≤ a ∧ 0 < p ∧ f (a+p) = f a := by\n  have hLeft : ∀ j : Nat, (f j).left.length ≤ (f 0).left.length := by\n    intro j\n    induction j with\n    | zero => exact Nat.le_refl _\n    | succ j ih =>\n        have hb := edge_left_budget (e j)\n        omega\n  have hMotif : ∀ j : Nat, (f j).motif.length = (f 0).motif.length := by\n    intro j\n    induction j with\n    | zero => rfl\n    | succ j ih => exact (edge_motif_length (e j)).trans ih\n  let frames := frameCatalogue (f 0).left.length (f 0).motif.length B\n  have hMem : ∀ j : Nat, f j ∈ frames := by\n    intro j\n    exact mem_frameCatalogue (f j) _ _ _\n      (hLeft j) (Nat.le_of_eq (hMotif j)) (hRight j)\n      (path_input_bound (e j).prefixPath)\n      (path_input_bound (e j).loop)\n      (path_input_bound (e j).suffix)\n      (edge_center_bound (e j))\n  obtain ⟨u,v,huv,heq⟩ :=\n    finite_sequence_repeat (fun j => f (T+j)) frames (fun j => hMem (T+j))\n  refine ⟨T+u,v-u,by omega,by omega,?_⟩\n  have hsum : T+u+(v-u) = T+v := by omega\n  rw [hsum]\n  exact heq.symm\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\n/-- A bounded infinite original scalar6/12 path supplies an actual positive\nreturned segment after any threshold. The finite edge family below is\ndefinitionally the selected original family, retaining all twenty fields. -/\ntheorem infinite_scalar_bounded_right_full_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (B : Nat) (hRight : ∀ j : Nat, (f j).right.length ≤ B)\n    (T : Nat) :\n    ∃ a p : Nat, T ≤ a ∧ 0 < p ∧\n      let g : Nat → Frame := fun j => f (a+j)\n      let v : ∀ j, j < p → MotifEdge (g j) (g (j+1)) :=\n        fun j _ => e (a+j)\n      g p = g 0 ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p), v j hj = e (a+j)) := by\n  have hScalar : ∀ j : Nat, (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact hinitial\n    | succ j ih =>\n        rcases ih with h6 | h12\n        · exact Or.inr (edge_scalar_target (e j) 6 (Or.inl rfl) h6)\n        · exact Or.inl (edge_scalar_target (e j) 12 (Or.inr rfl) h12)\n  obtain ⟨a,p,hT,hp,hReturn⟩ := bounded_right_path_return f e B hRight T\n  refine ⟨a,p,hT,hp,?_⟩\n  dsimp only\n  refine ⟨?_,?_,?_⟩\n  · simpa only [Nat.add_zero] using hReturn\n  · simpa only [Nat.add_zero] using hScalar a\n  · intro j hj\n    rfl\n\n#print axioms bounded_right_path_return\n#print axioms infinite_scalar_bounded_right_full_return\n\nend P196.OriginalMotifBoundedRightRecurrence\n",
+  "full_driver_utf8": "import P196.OriginalMotifBoundedRightRecurrence\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifBoundedRightRecurrence\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (B : Nat) (hRight : ∀ j : Nat, (f j).right.length ≤ B)\n    (T : Nat) :\n    ∃ a p : Nat, T ≤ a ∧ 0 < p ∧ f (a+p) = f a :=\n  bounded_right_path_return f e B hRight T\n\nexample (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (B : Nat) (hRight : ∀ j : Nat, (f j).right.length ≤ B)\n    (T : Nat) :\n    ∃ a p : Nat, T ≤ a ∧ 0 < p ∧\n      let g : Nat → Frame := fun j => f (a+j)\n      let v : ∀ j, j < p → MotifEdge (g j) (g (j+1)) :=\n        fun j _ => e (a+j)\n      g p = g 0 ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p), v j hj = e (a+j)) :=\n  infinite_scalar_bounded_right_full_return f e hinitial B hRight T\n\n#print axioms bounded_right_path_return\n#print axioms infinite_scalar_bounded_right_full_return\n",
+  "public_type_count": 2,
+  "ordered_audit_count": 2,
+  "current_authority": {
+    "providers": "edaa482d5ba39ae82d226cb642a063af894c0633",
+    "current": "99388247734025c8ff469ccea6333b5c40b81fb4",
+    "ratification": "bfe4d3040d0a0d3058006cb046be0bfc92ee8c78",
+    "provider_count": 214,
+    "actual43_observation_is_not_adoption": true
+  },
+  "reused_suppliers": [
+    {
+      "module": "P196.OriginalMotifCycleBudget",
+      "source": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+      "public": [
+        "edge_left_budget",
+        "edge_motif_length"
+      ]
+    },
+    {
+      "module": "P196.OriginalMotifCarryBudget",
+      "source": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+      "public": [
+        "motif_edge_charge_no_nine"
+      ],
+      "scope": "used only by the credited scalar-target adapter"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+      "public": [
+        "fin_injective_le"
+      ]
+    },
+    {
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "source": "a13683877d76d078765c370739905086a4bf05af",
+      "private_literal_adapter": "edge_scalar_target",
+      "not_imported_as_a_private_name": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalFiniteRenewal",
+      "source": "b3bba52e732bcb9e46fc250a45dd9551833ef5f8",
+      "adapted_private_argument": "finite_catalogue_repeat",
+      "difference": "arbitrary sequence instead of deterministic iterate; the public finite-injection theorem remains the sole pigeonhole supplier",
+      "profile_renewal_not_reproved": true
+    }
+  ],
+  "mathematical_scope": [
+    "For every threshold, extract a positive return of all four original Frame fields.",
+    "Only the original right-cap length bound is assumed.",
+    "Left length is derived from edge_left_budget; motif length is derived from edge_motif_length.",
+    "Every input-list coefficient and every present true center is bounded by 18 using the supplied complete edge's Transition and Terminal proofs.",
+    "The scalar corollary returns a finite shifted family definitionally equal to the original edges; all twenty MotifEdge fields are retained.",
+    "No scalarCore projection, deterministic continuation, safety, original196 ancestry, cap-boundedness conclusion, cycle exclusion, or growth-budget proof."
+  ],
+  "ownership": {
+    "root_direction": "Root announced the exact bounded original right-cap recurrence in Issue506 comment8290654792 after the distinct coverage audit.",
+    "reviewed_issue_comments": [
+      8290654792,
+      8290517137,
+      8291317086
+    ],
+    "duplicate_check_sources": [
+      "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+      "b3bba52e732bcb9e46fc250a45dd9551833ef5f8",
+      "e723179bb1002881613e330d726d5f47390189be",
+      "a13683877d76d078765c370739905086a4bf05af"
+    ],
+    "external_all_S_and_p8_scope_untouched": true
+  },
+  "obligations": [
+    "Complete exact project and official SDK contract extraction.",
+    "Distinct whole-source/type/API review.",
+    "Actual Lean compilation and imported full-type/audit checks remain Root-owned and have not occurred."
+  ],
+  "execution": {
+    "source_executed": false,
+    "compiler_invoked": false,
+    "native_invoked": false,
+    "finite_catalogue_evaluated": false,
+    "source_or_driver_claimed_qualified": false
+  }
+}
