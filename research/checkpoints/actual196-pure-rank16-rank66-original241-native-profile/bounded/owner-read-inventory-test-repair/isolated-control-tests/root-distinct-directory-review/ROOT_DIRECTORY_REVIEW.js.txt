@@ -1,0 +1,35 @@
+(function review(F,R,H){
+ const checks=[]; const ck=(name,pass)=>checks.push({name,pass:!!pass});
+ const equalPin=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ for(const f of R.whole_files)ck("whole "+f.path,equalPin(H(F[f.path]),f.pin));
+ const cfg=JSON.parse(F["CONFIG.json"]),sel=JSON.parse(F["SELECTION.json"]);
+ const correction=JSON.parse(F["DIRECTORY_PARITY_CORRECTION.json"]),frame=correction.exact_driver_frame;
+ const old=F["references/UnactivatedFe1050Program.py.txt"],current=F["RUN_TESTS.py"];
+ ck("single additional directory frame",old.split(frame.before).length===2&&old.replace(frame.before,frame.after)===current);
+ ck("test fixture unchanged from repair",H(F["fixtures/verification/test_control.py"]).git_blob==="ac6a11113558a409c8e70730b9075e05b6a88ba2");
+ ck("same selection literal",H(F["SELECTION.json"]).git_blob==="3082e015c637ea636412ae656055c19fc0b1edc5");
+ ck("same native runner",H(F["fixtures/HOSTED_RUNNER.py"]).git_blob==="9d8fdafc28d32689639c438c1d66f7e3b0581f3b");
+ const directory="p196-pure-rank16-rank66-owner-inventory-tests";
+ const tests=[
+  [current,/require\(root==Path\(os.environ\["RUNNER_TEMP"\]\).resolve\(\)\/"([^"]+)","wrong DATA directory"\)/],
+  [F["BOOTSTRAP.py.txt"],/root=pathlib.Path\(os.environ\["RUNNER_TEMP"\]\)\/"([^"]+)"/],
+  [F["PUBLIC_EMITTER.py.txt"],/DIRECTORY\s*=\s*"([^"]+)"/],
+  [F["workflow/PROPOSED_WORKFLOW.yml.txt"],/path: \$\{\{ runner.temp \}\}\/([^\n]+)/]
+ ];
+ for(let k=0;k<tests.length;k++)ck("literal directory role "+k,tests[k][0].match(tests[k][1])?.[1]===directory);
+ ck("literal config directory",cfg.dir===directory);
+ ck("fresh same reviewed key",cfg.key==="pure-rank16-rank66-owner-inventory-control-tests-once");
+ ck("unchanged strict bootstrap cap",cfg.bootstrap_http_cap===875711);
+ ck("unchanged combined cap",cfg.combined_http_cap===2677191);
+ ck("individual sum distinguished",cfg.sum_individual_bootstrap_response_bounds===875727&&cfg.strict_aggregate_bootstrap_cap===875711);
+ ck("fixed scope",cfg.limits.whole_data_wall_seconds===150&&cfg.limits.test_wall_seconds===45&&cfg.limits.test_cpu_seconds===30&&cfg.limits.test_address_space_bytes===805306368&&cfg.limits.test_log_bytes===2097152);
+ ck("read-only workflow",F["workflow/PROPOSED_WORKFLOW.yml.txt"].includes("contents: read")&&!F["workflow/PROPOSED_WORKFLOW.yml.txt"].includes("contents: write"));
+ ck("no native authorization",cfg.native_authorization===false&&JSON.parse(F["templates/ACTIVATION_TEMPLATE.json"]).native_authorization===false);
+ const native=JSON.parse(F["references/NativeProfileReturnedBinding.json"]),pins=new Map(native.whole_files.map(f=>[f.path,f.pin]));
+ let changed=[];for(const f of sel.files){ck("selected fixture "+f.path,equalPin(H(F["fixtures/"+f.path]),f.pin));if(!equalPin(f.pin,pins.get(f.path)))changed.push(f.path);}
+ ck("exact one test overlay",changed.length===1&&changed[0]==="verification/test_control.py");
+ ck("46 fixed fixtures",sel.files.length===46);
+ ck("fixture decoded sum",sel.files.reduce((n,f)=>n+f.pin.bytes,0)===806509);
+ ck("prior attempt failure preserved",correction.original_unactivated.actual_attempts===0&&R.original_failed_data_run===53303683707);
+ return {schema:"root95-owner-inventory-directory-distinct-review-v1",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,Python_execution:"NOT_RUN",native:0,provider_execution:0,source_claim_creation:0};
+})
