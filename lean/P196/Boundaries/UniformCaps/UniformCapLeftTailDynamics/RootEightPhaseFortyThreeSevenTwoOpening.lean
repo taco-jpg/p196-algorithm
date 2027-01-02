@@ -36,6 +36,7 @@ private theorem aligned_low_zero_eighteen_source
     (hzero : (z+u)/10=0)
     (hhead : 18=(z+1)%10+(z+u)%10) :
     z=8 ∧ u=1 := by
+  have _ := hz
   have hzu : z+u<10 := by omega
   have hz9 : z≤9 := by omega
   have hzum : (z+u)%10=z+u := Nat.mod_eq_of_lt hzu
@@ -198,6 +199,7 @@ private theorem phase46_seven_zero_eight_scalar
     (hcarry : (w+u)/10=0) (hnword : n=2*w+u)
     (hhead : 8=(n+1)%10+6+(n+d)/10) :
     w=5 ∧ u=0 ∧ n=10 := by
+  have _ := hcarry
   by_cases hsmall : n<10
   · by_cases hn9 : n=9
     · rw [hn9] at hhead
@@ -507,7 +509,7 @@ theorem returning_phase43_seven_two_opening
   have hQ47fourteen : Q 47=14::Z := by
     simpa only [Nat.reduceMul,Nat.add_zero] using hQ47shape
   have hQ47tail : (Q 47).tail=Z := by
-    simpa only [hQ47fourteen,List.tail_cons]
+    simp only [hQ47fourteen,List.tail_cons]
   have hZr : exitCarry Z.reverse 1=0 := by
     simpa only [hQ47tail] using hZrActual
   have h48zero : SevenPhase48Sources Z (Q 48) (Q 49) 0 0 := by

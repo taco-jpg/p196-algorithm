@@ -226,7 +226,7 @@ theorem phase48_six_seven_complete
   | nil =>
     have hh := congrArg List.length hcons
     have hbad : Y.length+2=1 := by
-      simpa [sixPhase48Residual,digits_length,Nat.add_assoc] using hh
+      simp [sixPhase48Residual,digits_length,Nat.add_assoc] at hh
     omega
   | cons z T =>
     change (b+2)::sixPhase48Residual Y b=z::(T++[4]) at hcons
