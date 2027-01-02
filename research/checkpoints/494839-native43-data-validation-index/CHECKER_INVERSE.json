@@ -1,0 +1,84 @@
+{
+  "schema": "P196_NATIVE43_EXACT_INDEX_GATE_CHECKER_INVERSE_V1",
+  "before": {
+    "git_blob": "7f95d310cd158f7b22ca43396bb70e9f56bef589",
+    "bytes": 22305,
+    "sha256": "1363ac6f581303fc7a5b729b131c19f1f2bf59035905b13efb5b7cfee8b61c19"
+  },
+  "after": {
+    "git_blob": "54d66bbe87379229a7b98f0b1dcfa45ec79ae3b1",
+    "bytes": 26847,
+    "sha256": "a195acb25a37e15cb61747254f67b5e9afc17ff6a1b0a3b4afae8effbebe1451"
+  },
+  "regions": [
+    {
+      "name": "four exact AST shapes and AST-only controls",
+      "start_utf16": 3095,
+      "before": "\ndef check_function_calls(node):",
+      "after": "\n# Narrow exception: four exact calls slicing whole pinned prior validation text.\n# Global ALLOWED_METHODS remains unchanged; generic .index access is forbidden.\nEXACT_PRIOR_VALIDATION_INDEX_DUMPS = frozenset((\n    \"Call(func=Attribute(value=Name(id='n43_prior_controller41', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[])\",\n    \"Call(func=Attribute(value=Name(id='n43_prior_controller41', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='\\\\ndef '), BinOp(left=Call(func=Attribute(value=Name(id='n43_prior_controller41', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[]), op=Add(), right=Constant(value=1))], keywords=[])\",\n    \"Call(func=Attribute(value=Name(id='n43_prior_controller42', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[])\",\n    \"Call(func=Attribute(value=Name(id='n43_prior_controller42', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='\\\\ndef '), BinOp(left=Call(func=Attribute(value=Name(id='n43_prior_controller42', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[]), op=Add(), right=Constant(value=1))], keywords=[])\",\n))\n\ndef exact_prior_validation_index_call(node):\n    return (isinstance(node, ast.Call)\n            and ast.dump(node, annotate_fields=True, include_attributes=False)\n            in EXACT_PRIOR_VALIDATION_INDEX_DUMPS)\n\ndef verify_exact_prior_validation_index_guard():\n    positives = [\"n43_prior_controller41.index(\\\"def validate_inputs(\\\")\",\"n43_prior_controller41.index(\\\"\\\\ndef \\\", n43_prior_controller41.index(\\\"def validate_inputs(\\\") + 1)\",\"n43_prior_controller42.index(\\\"def validate_inputs(\\\")\",\"n43_prior_controller42.index(\\\"\\\\ndef \\\", n43_prior_controller42.index(\\\"def validate_inputs(\\\") + 1)\"]\n    negatives = [\"other.index(\\\"def validate_inputs(\\\")\",\"n43_prior_controller43.index(\\\"def validate_inputs(\\\")\",\"n43_prior_controller41.index(\\\"def main(\\\")\",\"n43_prior_controller41.index(\\\"def validate_inputs(\\\", 0)\",\"n43_prior_controller42.index(\\\"\\\\ndef \\\", 1)\",\"n43_prior_controller41.index(\\\"\\\\ndef \\\", n43_prior_controller41.index(\\\"def validate_inputs(\\\") - 1)\",\"n43_prior_controller41.index(\\\"\\\\ndef \\\", n43_prior_controller41.index(\\\"def validate_inputs(\\\") + 2)\",\"n43_prior_controller41.index(\\\"\\\\ndef \\\", n43_prior_controller42.index(\\\"def validate_inputs(\\\") + 1)\",\"n43_prior_controller42.index(\\\"def validate_inputs(\\\", start=0)\",\"n43_prior_controller41.index(needle)\",\"container.n43_prior_controller41.index(\\\"def validate_inputs(\\\")\",\"n43_prior_controller41.index(*needles)\"]\n    checks = []\n    assertion(\"index\" not in ALLOWED_METHODS,\n              \"The global method allowlist must still exclude index\")\n    assertion(len(EXACT_PRIOR_VALIDATION_INDEX_DUMPS) == 4,\n              \"Exactly four historical validation index expression shapes\")\n    for expression in positives:\n        parsed = ast.parse(expression, mode=\"eval\")\n        assertion(exact_prior_validation_index_call(parsed.body),\n                  \"Exact positive historical index shape\")\n        check_function_calls(parsed)\n        checks.append({\"kind\": \"positive\", \"expression\": expression, \"matched\": True})\n    for expression in negatives:\n        parsed = ast.parse(expression, mode=\"eval\")\n        assertion(not exact_prior_validation_index_call(parsed.body),\n                  \"Near-miss historical index shape must be rejected\")\n        rejection = None\n        try:\n            check_function_calls(parsed)\n        except RuntimeError as error:\n            rejection = str(error)\n        assertion(rejection == \"Unapproved selected-function method: index\",\n                  \"Negative index call stays outside the selected-function boundary\")\n        checks.append({\"kind\": \"negative\", \"expression\": expression, \"matched\": True,\n                       \"rejection\": rejection})\n    return {\"status\": \"PASS_EXACT_FOUR_SHAPE_AST_BOUNDARY\",\n            \"allowed_ast_dumps\": sorted(EXACT_PRIOR_VALIDATION_INDEX_DUMPS),\n            \"positive_controls\": len(positives), \"negative_controls\": len(negatives),\n            \"comparisons\": len(checks), \"checks\": checks, \"findings\": [],\n            \"global_index_allowance\": False, \"expression_evaluations\": 0,\n            \"controller_or_Lean_execution\": 0}\n\n\ndef check_function_calls(node):"
+    },
+    {
+      "name": "bounded exception without global allowlist change",
+      "start_utf16": 8055,
+      "before": "assertion(item.func.attr in ALLOWED_METHODS,",
+      "after": "assertion(item.func.attr in ALLOWED_METHODS or exact_prior_validation_index_call(item),"
+    },
+    {
+      "name": "run bounded AST controls before any selected validation",
+      "start_utf16": 22338,
+      "before": "    results = []\n    run_material = {}",
+      "after": "    exact_index_guard = verify_exact_prior_validation_index_guard()\n    results = []\n    run_material = {}"
+    },
+    {
+      "name": "preserve complete actual AST control result",
+      "start_utf16": 25818,
+      "before": "\"cases\": results, \"relations\": relations, \"findings\": findings,",
+      "after": "\"cases\": results, \"relations\": relations, \"findings\": findings,\n        \"exact_prior_validation_index_guard\": exact_index_guard,"
+    }
+  ],
+  "allowed_AST_dumps": [
+    "Call(func=Attribute(value=Name(id='n43_prior_controller41', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[])",
+    "Call(func=Attribute(value=Name(id='n43_prior_controller41', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='\\ndef '), BinOp(left=Call(func=Attribute(value=Name(id='n43_prior_controller41', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[]), op=Add(), right=Constant(value=1))], keywords=[])",
+    "Call(func=Attribute(value=Name(id='n43_prior_controller42', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[])",
+    "Call(func=Attribute(value=Name(id='n43_prior_controller42', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='\\ndef '), BinOp(left=Call(func=Attribute(value=Name(id='n43_prior_controller42', ctx=Load()), attr='index', ctx=Load()), args=[Constant(value='def validate_inputs(')], keywords=[]), op=Add(), right=Constant(value=1))], keywords=[])"
+  ],
+  "positive_expressions": [
+    "n43_prior_controller41.index(\"def validate_inputs(\")",
+    "n43_prior_controller41.index(\"\\ndef \", n43_prior_controller41.index(\"def validate_inputs(\") + 1)",
+    "n43_prior_controller42.index(\"def validate_inputs(\")",
+    "n43_prior_controller42.index(\"\\ndef \", n43_prior_controller42.index(\"def validate_inputs(\") + 1)"
+  ],
+  "negative_expressions": [
+    "other.index(\"def validate_inputs(\")",
+    "n43_prior_controller43.index(\"def validate_inputs(\")",
+    "n43_prior_controller41.index(\"def main(\")",
+    "n43_prior_controller41.index(\"def validate_inputs(\", 0)",
+    "n43_prior_controller42.index(\"\\ndef \", 1)",
+    "n43_prior_controller41.index(\"\\ndef \", n43_prior_controller41.index(\"def validate_inputs(\") - 1)",
+    "n43_prior_controller41.index(\"\\ndef \", n43_prior_controller41.index(\"def validate_inputs(\") + 2)",
+    "n43_prior_controller41.index(\"\\ndef \", n43_prior_controller42.index(\"def validate_inputs(\") + 1)",
+    "n43_prior_controller42.index(\"def validate_inputs(\", start=0)",
+    "n43_prior_controller41.index(needle)",
+    "container.n43_prior_controller41.index(\"def validate_inputs(\")",
+    "n43_prior_controller41.index(*needles)"
+  ],
+  "whole_forward": true,
+  "whole_reverse": true,
+  "global_ALLOWED_METHODS_unchanged": true,
+  "input_unchanged": {
+    "git_blob": "21d5652b90b4e7709ccfc61455e7d7d38bda32aa",
+    "bytes": 145965,
+    "sha256": "c1d8130223707114a8b5ec41e0c4574a37bc68113a7b377b19e9b943439de60c"
+  },
+  "controller_unchanged": {
+    "git_blob": "67f5e99acd5317d7edef41e274bafe11582d9927",
+    "bytes": 1302949,
+    "sha256": "11f342cf409cee670fcb86240dd22756188eb5ad0e14457dfb70ac652fdb97ad"
+  },
+  "manifest_unchanged": {
+    "git_blob": "342de7517188d1db1ce2ddbd2a469d2962df06d6",
+    "bytes": 258086,
+    "sha256": "7ab17801c2ef8aac09152bc5a0adcdbd6abec322a79c45be6d8c2b66ca665aed"
+  },
+  "actual_invocations": 0
+}
