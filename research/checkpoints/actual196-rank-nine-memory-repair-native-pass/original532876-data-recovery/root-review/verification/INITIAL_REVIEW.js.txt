@@ -1,0 +1,47 @@
+function review(F,H){
+const rows=[];const check=(name,ok)=>{rows.push({name,pass:!!ok});};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const sel=JSON.parse(F["SELECTION.json"]),bind=JSON.parse(F["BINDING.json"]),delta=JSON.parse(F["CONTROL_DELTA.json"]);
+check("53 complete input files",Object.keys(F).length===53);
+check("all binding file triples",bind.files.every(x=>F[x.path]!==undefined&&same(H(F[x.path]),x.pin)));
+check("current exact reader",H(F["recover_original_artifact.py"]).git_blob==="aee3ea6857a501baf4f0b63f5577700a967d7511");
+check("current exact tests",H(F["test_recovery.py"]).git_blob==="d582b18bc09f1609e12569eb192129089e03b563");
+check("current exact workflow",H(F["PROPOSED_WORKFLOW.yml.txt"]).git_blob==="31cd8f6d9354413f8525b667a3f77e29e8e8a089");
+for(const [kind,file] of [["reader","recover_original_artifact.py"],["tests","test_recovery.py"],["workflow","PROPOSED_WORKFLOW.yml.txt"]]){
+let v=F["references/PreviousSuccessfulReader/"+file],ok=true;
+for(const x of delta[kind]){const n=v.split(x.before).length-1;ok=ok&&n===x.occurrences;v=v.split(x.before).join(x.after);}
+check(kind+" exact forward delta",ok&&v===F[file]);
+for(const x of [...delta[kind]].reverse()){const n=v.split(x.after).length-1;ok=ok&&n===x.occurrences;v=v.split(x.after).join(x.before);}
+check(kind+" exact reversible delta",ok&&v===F["references/PreviousSuccessfulReader/"+file]);
+}
+const s=sel.artifacts[0],r=F["recover_original_artifact.py"],w=F["PROPOSED_WORKFLOW.yml.txt"];
+check("one exact successful native archive",sel.artifacts.length===1&&s.run===53287628552&&s.job===165024600431&&s.head==="a28b58794108535708cca7c4c5cfb465a6bf09b0"&&s.artifact_id===18461992072&&s.archive_bytes===13055813&&s.archive_sha256==="b6ee0dbb538a8a8f85c57116af454d56b4892e09aba793e9890090030f8c145f"&&s.original_files===117);
+check("reader creates no native claim",sel.native_execution===0&&sel.provider_execution===0&&sel.source_claim_mutations===0&&sel.original_job_log_requests===0);
+check("one acquisition only",sel.data_selection.maximum_original_archive_acquisitions===1&&sel.data_selection.known_prior_acquisitions_for_this_artifact===0&&sel.data_selection.automatic_retry===false);
+const accounting=sel.accounting;
+check("same750 scope and exact cumulative charge",accounting.fresh_scope_cap_ns===750000000000&&accounting.prior_attempt_charge_ns===141959306023&&accounting.current_reported_charge_ns===265796417214&&accounting.measured_cumulative_charge_ns===407755723237&&accounting.prior_attempt_charge_ns+accounting.current_reported_charge_ns===accounting.measured_cumulative_charge_ns);
+check("sampled and arithmetic remainders distinguished",accounting.arithmetic_remaining_ns===342244276763&&accounting.sampled_remaining_ns===342244252407&&accounting.arithmetic_remaining_ns===accounting.fresh_scope_cap_ns-accounting.measured_cumulative_charge_ns);
+check("closed scope retained without refund",accounting.closed_prior_scope_measured_charge_ns===575305896158&&accounting.closed_prior_scope_unmeasured_reserve_ns===120000000000&&accounting.prior_scope_budget_transfer_ns===0&&!accounting.refund&&!accounting.reset);
+const targets=JSON.parse(F["EXPECTED_ORIGINAL_TARGETS.json"]),manifest=JSON.parse(F["references/CurrentNative/MANIFEST.json"]);
+check("three exact native targets",targets.length===3&&same(targets,manifest.targets));
+check("nine mandatory stages",r.includes('len(stages) == 3')&&r.includes('== ["compile", "replay", "audit"]')&&r.includes('"total_original_stage_records": 9'));
+check("same original object through all gates",r.includes('stage.get("object_after") == observed_object')&&r.includes('stage.get("object_before") == (None if kind == "compile" else observed_object)')&&r.includes('len(expected_object_paths) == 3'));
+check("source and full audit identities fixed",r.includes('pin(members[path]) == expected_target[role]')&&r.includes('target.get("endpoints") == expected_target["endpoints"]'));
+check("ordered complete types and exact axioms",r.includes('"ORIGINAL_EXACT_QUERY_ORDER_AND_LOG"')&&r.includes('"ORIGINAL_EXACT_AXIOM_QUERY_SET"')&&r.includes('"ORIGINAL_COMPLETE_TYPE_OUTPUT"')&&r.includes('allowed_axioms = {"propext", "Classical.choice", "Quot.sound"}'));
+check("default object replay mandatory",r.includes('"replaying " + target["module"] in decoded'));
+check("complete original file index mandatory",r.includes('original_index == actual_index'));
+check("strict integer zero exit and actual pass",r.includes('type(stage.get("returncode")) is int and stage["returncode"] == 0')&&r.includes('stage.get("timed_out") is False'));
+const resource=JSON.parse(F["RESOURCE_ACCOUNTING.json"]);
+check("bounded DATA increase explicit",resource.retained.cpu_seconds===60&&resource.retained.wall_seconds===180&&resource.retained.address_bytes===536870912&&resource.retained.raw_total_bytes===16777216&&resource.explicit_DATA_output_changes.current_public_bytes===25165824&&resource.explicit_DATA_output_changes.current_wire_bytes===41943040);
+check("ten genuine resource logs only",Object.keys(JSON.parse(F["ORIGINAL_RESOURCE_LOG_PATHS.json"])).length===10&&r.includes('need(path in ORIGINAL_RESOURCE_LOG_PATHS')&&r.includes('need(len(raw) <= 16384')&&r.includes('need(len(lines) <= 34'));
+check("credential and signed URL policy retained",delta.reader.filter(x=>/credential|transport/i.test(x.label)).length===0&&r.includes('reject_credentials(raw, runtime_token)')&&r.includes('allow_exact_continuation=False'));
+check("binary objects only exported as inert carriers",r.includes('base64.b64decode(carrier.strip(), validate=True) == raw')&&r.includes('"execution": False, "admission_by_recovery": False'));
+check("authenticated fixed program bootstrap",w.includes('response.read(160001)')&&w.includes('len(body)<=160000')&&w.includes('Authorization'));
+check("offline Python suite before archive reader",w.indexOf('runpy.run_path(str(test)')<w.indexOf('os.execv(sys.executable')&&w.includes('need(result.code==0)'));
+check("owner push plus exact3ADDED guard",r.includes('"RECOVERY_PUSH_EVENT"')&&r.includes('all(f.get("status") == "added"')&&r.includes('"RECOVERY_EXACT_THREE_ADDITIONS"'));
+check("unused claim and final activation byte binding",r.includes('need(history == []')&&r.includes('"activation": pin(activation_raw)')&&r.includes('"CONSUMED_FOR_ONE_DATA_RECOVERY"'));
+const a=JSON.parse(F["templates/ACTIVATE.json"]),review=JSON.parse(F["templates/CONTROL_REVIEW.json"]);
+check("disabled activation and distinct review",a.enabled===false&&review.result==="PENDING_DISTINCT_REVIEW"&&review.native_authorization===false&&same(a.selection,sel)&&same(review.selection,sel));
+check("actual Python and custody still pending",F["README.md"].includes("Python")&&sel.binary_export.native_acceptance_by_recovery===false);
+return {schema:"p196-original532876-root-data-control-observation-v1",status:rows.every(x=>x.pass)?"PASS_STATIC_REVIEW":"FAIL",passed:rows.filter(x=>x.pass).length,failed:rows.filter(x=>!x.pass).length,checks:rows,python_execution:false,original_archive_acquisition:0,native_execution:0,provider_execution:0,source_claim_mutations:0};
+}
