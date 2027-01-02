@@ -1,0 +1,17 @@
+import P196.OriginalCountObserver.FiniteFibreDecisionCertificate
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.pullback_checked
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prune_checked
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.supported_succ
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.prefix_family_complete
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.leaf_checked
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.filtered_leaf_checked
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.split_checked
+
+#print axioms P196.OriginalCountObserver.FiniteFibreDecisionCertificate.same_index_test
