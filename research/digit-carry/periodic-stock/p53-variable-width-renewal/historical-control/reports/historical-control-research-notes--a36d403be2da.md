@@ -1,0 +1,7 @@
+# Fixed P53 variable-width control (2027-01-01)
+
+OPEN; computational control only, superseded by the previously published all-width/all-time exclusion of the fixed P53 opposite-port calendar at 5d724b35963d37ff84fa23f07c542df65e1c86e1. That exclusion was located by additional repository search after executing this scout. Do not pursue this fixed calendar further.
+
+For the exact P53 head and homogeneous nine stocks, normalize the full cap D from p and require outgoing carry 1-p. Flat folds D; growth folds D ++ [9p] regardless of parity. Canonicalize by transferring all paired leading nines to the stock. This permits variable cap width and maintains nondecreasing reserve. The true doubled center is kept. An exact normalized cycle would satisfy the sufficient criterion of the free-calendar checkpoint, but the prior weighted-prefix argument excludes it for these unchanged ports.
+
+Run node renewal.js 30000. Deterministic search: 30000 trials, 367869 accepted physical quotient steps, 8346 inverse requests (422 successes), 12007 independent whole-integer checks passed, 36687 odd-growth steps with nonnine first cap coefficient, 147320 paired-nine extractions on flat steps, max observed guarded life 23, no 24-clock survivor or cycle. Source readback blob 24db2283d6651a61b37a5176184103149fa19810. Heuristic, not a proof, no Lean verification. The research pivot and new constructive search are at ../free-calendar-exact-cap-head-lift-20270101/.

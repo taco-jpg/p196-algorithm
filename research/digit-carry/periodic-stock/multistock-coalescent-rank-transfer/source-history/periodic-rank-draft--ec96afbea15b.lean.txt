@@ -1,0 +1,223 @@
+import Std
+
+/-!
+Standalone arithmetic draft, Lean 4.19 target. NOT compiled in this session.
+The companion paper argument supplies the interpretation of actual widths,
+reflection and canonical reverse-and-add. This text is not a registered root.
+-/
+
+namespace MultiStockRankDraft
+
+def carry (q : Nat → Nat) (c : Nat) : Nat → Nat
+  | 0 => c
+  | i + 1 => (q i + carry q c i) / 10
+
+def digit (q : Nat → Nat) (c i : Nat) : Nat :=
+  (q i + carry q c i) % 10
+
+def Periodic (q : Nat → Nat) (p : Nat) : Prop :=
+  ∀ i, q (i + p) = q i
+
+theorem carry_bounded (q : Nat → Nat) (c n : Nat)
+    (hc : c ≤ 1) (hq : ∀ i, q i ≤ 18) :
+    carry q c n ≤ 1 := by
+  induction n with
+  | zero => exact hc
+  | succ n ih =>
+    have h := hq n
+    simp only [carry]
+    omega
+
+theorem carry_mono (q : Nat → Nat) (a b n : Nat) (h : a ≤ b) :
+    carry q a n ≤ carry q b n := by
+  induction n with
+  | zero => exact h
+  | succ n ih =>
+    simp only [carry]
+    omega
+
+theorem carry_add (q : Nat → Nat) (c a b : Nat) :
+    carry q c (a + b) =
+      carry (fun i => q (a + i)) (carry q c a) b := by
+  induction b with
+  | zero => rfl
+  | succ b ih =>
+    change (q (a + b) + carry q c (a + b)) / 10 =
+      (q (a + b) + carry (fun i => q (a + i)) (carry q c a) b) / 10
+    rw [ih]
+
+theorem period_mul (q : Nat → Nat) (p : Nat)
+    (hp : Periodic q p) (k i : Nat) :
+    q (i + k * p) = q i := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have he : i + (k + 1) * p = (i + k * p) + p := by
+      simp [Nat.add_mul, Nat.add_assoc]
+    rw [he, hp, ih]
+
+theorem carry_block_idem (q : Nat → Nat) (p : Nat)
+    (hq : ∀ i, q i ≤ 18) :
+    carry q (carry q 0 p) p = carry q 0 p := by
+  have hb := carry_bounded q 0 p (by omega) hq
+  by_cases h : carry q 0 p = 0
+  · simp [h]
+  · have h1 : carry q 0 p = 1 := by omega
+    have hm := carry_mono q 0 1 p (by omega)
+    have hc := carry_bounded q 1 p (by omega) hq
+    have he : carry q 1 p = 1 := by omega
+    simp [h1, he]
+
+theorem carry_period_multiple (q : Nat → Nat) (p : Nat)
+    (hp : Periodic q p) (hq : ∀ i, q i ≤ 18) (k : Nat) :
+    carry q 0 ((k + 1) * p) = carry q 0 p := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have he : (k + 1 + 1) * p = (k + 1) * p + p := by
+      simp [Nat.add_mul]
+    change carry q 0 ((k + 1 + 1) * p) = carry q 0 p
+    rw [he, carry_add, ih]
+    have hshift : (fun i : Nat => q ((k + 1) * p + i)) = q := by
+      funext i
+      rw [Nat.add_comm ((k + 1) * p) i]
+      exact period_mul q p hp (k + 1) i
+    rw [hshift]
+    exact carry_block_idem q p hq
+
+/-- At true width (k+2)*p, the raw G endpoints at 0 and p differ.
+The hypothesis on the head follows from actual growth and symmetry.
+The two summands on the left are at p and L-p, both true source
+columns when p>0. The right side uses the actual extra leading 1. -/
+theorem growing_period_multiple_break (q : Nat → Nat) (p k : Nat)
+    (hp : Periodic q p) (hq : ∀ i, q i ≤ 18)
+    (hg : carry q 0 ((k + 2) * p) = 1) (ha : 9 ≤ q 0) :
+    digit q 0 p + digit q 0 ((k + 1) * p) ≠ digit q 0 0 + 1 := by
+  have hL := carry_period_multiple q p hp hq (k + 1)
+  change carry q 0 ((k + 2) * p) = carry q 0 p at hL
+  have hcp : carry q 0 p = 1 := by omega
+  have hm := carry_period_multiple q p hp hq k
+  have hcm : carry q 0 ((k + 1) * p) = 1 := by omega
+  have hqp : q p = q 0 := by simpa using hp 0
+  have hqm : q ((k + 1) * p) = q 0 := by
+    simpa using period_mul q p hp (k + 1) 0
+  simp only [digit, hqp, hqm, hcp, hcm, carry, Nat.add_zero]
+  have h0 := hq 0
+  omega
+
+/-- A finite width can never be jumped over. -/
+theorem growth_width_hit (L : Nat → Nat) (K : Nat)
+    (hstep : ∀ t, L (t + 1) ≤ L t + 1)
+    (hunb : ∃ t, K < L t) (h0 : L 0 ≤ K) :
+    ∃ t, L t = K ∧ L (t + 1) = K + 1 := by
+  have aux : ∀ n, K < L n → ∃ t, L t = K ∧ L (t + 1) = K + 1 := by
+    intro n
+    induction n with
+    | zero =>
+      intro h
+      omega
+    | succ n ih =>
+      intro h
+      by_cases hprev : K < L n
+      · exact ih hprev
+      · have hs := hstep n
+        exact ⟨n, by omega, by omega⟩
+  obtain ⟨n, hn⟩ := hunb
+  exact aux n hn
+
+/-- Exact cancellation of the two endpoint errors in the exceptional G. -/
+theorem exceptional_growth_endpoint (a : Nat) (ha : 10 ≤ a)
+    (hb : a ≤ 18) :
+    a % 10 + 1 = (a + 1) % 10 := by
+  omega
+
+/-- Local reflected exterior column equations, in nonnegative form. -/
+structure Exterior where
+  u : Nat → Nat
+  x : Nat → Nat
+  y : Nat → Nat
+  a : Nat → Nat
+  b : Nat → Nat
+  ub : ∀ j, u j ≤ 18
+  xb : ∀ j, x j ≤ 9
+  yb : ∀ j, y j ≤ 9
+  ab : ∀ j, a j ≤ 1
+  bb : ∀ j, b j ≤ 1
+  left : ∀ j, x j + 10 * a j = u j + a (j + 1)
+  right : ∀ j, y j + 10 * b (j + 1) = u j + b j
+
+def Prefix (u : Nat → Nat) (v n : Nat) : Prop :=
+  (∀ j, j < n → u j = v) ∧ u n ≠ v
+
+theorem zero_column (s : Exterior) (j : Nat) (h : s.u j = 0) :
+    s.a j = 0 ∧ s.b (j + 1) = 0 ∧
+      s.x j = s.a (j + 1) ∧ s.y j = s.b j := by
+  have hl := s.left j
+  have hr := s.right j
+  have ha := s.ab (j + 1)
+  have hb := s.bb j
+  omega
+
+theorem nine_column (s : Exterior) (j : Nat) (h : s.u j = 9) :
+    s.a j = s.a (j + 1) ∧ s.b j = s.b (j + 1) := by
+  have hl := s.left j
+  have hr := s.right j
+  have ha := s.ab j
+  have han := s.ab (j + 1)
+  have hb := s.bb j
+  have hbn := s.bb (j + 1)
+  have hx := s.xb j
+  have hy := s.yb j
+  omega
+
+theorem nine_stock_ports (s : Exterior) (n : Nat)
+    (hn : ∀ j, j < n → s.u j = 9)
+    (ha : s.a 0 = 1) (hb : s.b 0 = 1) :
+    ∀ j, j ≤ n → s.a j = 1 ∧ s.b j = 1 := by
+  intro j
+  induction j with
+  | zero =>
+    intro _
+    exact ⟨ha, hb⟩
+  | succ j ih =>
+    intro hj
+    have hp := ih (by omega)
+    have hcol := nine_column s j (hn j (by omega))
+    exact ⟨hcol.1.symm.trans hp.1, hcol.2.symm.trans hp.2⟩
+
+/-- Exceptional G converts an exact initial nine run into a zero
+run one shorter. No fixed phase or finite search is assumed. -/
+theorem exceptional_nine_to_zero (s : Exterior) (n : Nat)
+    (hn : Prefix s.u 9 n) (hpos : 0 < n)
+    (ha : s.a 0 = 1) (hb : s.b 0 = 1) :
+    Prefix (fun j => s.x j + s.y (j + 1)) 0 (n - 1) := by
+  have ports := nine_stock_ports s n hn.1 ha hb
+  have zeros : ∀ j, j < n → s.x j = 0 ∧ s.y j = 0 := by
+    intro j hj
+    have hp := ports j (by omega)
+    have hpn := ports (j + 1) (by omega)
+    have hu := hn.1 j hj
+    have hl := s.left j
+    have hr := s.right j
+    have hpa := hp.1
+    have hpb := hp.2
+    have hpna := hpn.1
+    have hpnb := hpn.2
+    omega
+  constructor
+  · intro j hj
+    have hx := (zeros j (by omega)).1
+    have hy := (zeros (j + 1) (by omega)).2
+    omega
+  · have hx := (zeros (n - 1) (by omega)).1
+    have hbn := (ports n (by omega)).2
+    have hr := s.right n
+    have hu := hn.2
+    have hbound := s.ub n
+    have hcarry := s.bb (n + 1)
+    have he : n - 1 + 1 = n := by omega
+    change s.x (n - 1) + s.y (n - 1 + 1) ≠ 0
+    rw [he]
+    omega
+
+end MultiStockRankDraft
