@@ -1,0 +1,37 @@
+import P196.OriginalCountObserver.FirstHit89InverseCertificate
+
+namespace P196.OriginalCountObserver.FirstHit89InverseAudit
+
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalCountObserver.StageThirtyThreeCompactMachine
+open P196.OriginalCountObserver.StageThirtyThreeCompactExecution
+open P196.OriginalCountObserver.StageThirtyThreeInverseCertificate
+open P196.OriginalCountObserver.FixedDepthTwoImageProjection
+open P196.OriginalCountObserver.FiniteFibreDecisionCertificate
+open P196.OriginalCountObserver.FirstHit89
+open P196.OriginalCountObserver.FirstHit89PrefixFamily
+
+
+open P196.OriginalCountObserver.FirstHit89FibreCertificate
+
+theorem target_query_checked :
+    test query0 (run nextFast hitTarget.pairs compactInitial) = true := by
+  exact P196.OriginalCountObserver.FirstHit89FibreCertificate.target_query_checked
+
+theorem query_of_full_signature (w : Word)
+    (hw : ∀ a, a ∈ w.pairs → a < 19)
+    (he : fullRawSignature w = fullRawSignature hitTarget) :
+    test query0 (run nextFast w.pairs compactInitial) = true := by
+  exact P196.OriginalCountObserver.FirstHit89FibreCertificate.query_of_full_signature w hw he
+
+theorem full_signature_implies_four (w : Word) (hw : Ready w)
+    (he : fullRawSignature w = fullRawSignature hitTarget) :
+    w ∈ weakWords := by
+  exact P196.OriginalCountObserver.FirstHit89FibreCertificate.full_signature_implies_four w hw he
+
+#print axioms target_query_checked
+#print axioms query_of_full_signature
+#print axioms full_signature_implies_four
+
+end P196.OriginalCountObserver.FirstHit89InverseAudit
