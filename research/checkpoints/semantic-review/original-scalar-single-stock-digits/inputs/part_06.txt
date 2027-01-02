@@ -1,0 +1,265 @@
+ero_add]\\n  | succ n ih =>\\n      simp only [Nat.succ_add, motifPower, List.append_assoc, ih]\\n\\nprivate theorem singleton_power_reverse (q n : Nat) :\\n    (motifPower [q] n).reverse = motifPower [q] n := by\\n  induction n with\\n  | zero => rfl\\n  | succ n ih =>\\n      change (q :: motifPower [q] n).reverse = q :: motifPower [q] n\\n      rw [List.reverse_cons, ih]\\n      exact power_commute [q] n\\n\\nprivate theorem getD_append_shift (A B : List Nat) (i : Nat) :\\n    (A++B).getD (A.length+i) 0 = B.getD i 0 := by\\n  induction A with\\n  | nil => simp only [List.nil_append, List.length_nil, Nat.zero_add]\\n  | cons a A ih =>\\n      simpa only [List.cons_append, List.length_cons, Nat.succ_add,\\n        List.getD_cons_succ] using ih\\n\\nprivate theorem singleton_power_getD (q n : Nat) (R : List Nat)\\n    (i : Nat) (hi : i < n) :\\n    (motifPower [q] n ++ R).getD i 0 = q := by\\n  induction n generalizing i with\\n  | zero => omega\\n  | succ n ih =>\\n      cases i with\\n      | zero => rfl\\n      | succ i =>\\n          change (motifPower [q] n ++ R).getD i 0 = q\\n          exact ih i (by omega)\\n\\nprivate theorem column_of_band_shape (w : Word) (A : List Nat)\\n    (q N i : Nat)\\n    (hs : fullCoefficients w = A ++ motifPower [q] N ++ A.reverse)\\n    (hlo : A.length ≤ i) (hhi : i < width w - A.length) :\\n    columns w i = q := by\\n  have hw : width w = A.length + N + A.length := by\\n    unfold width\\n    rw [hs]\\n    simp only [List.length_append, power_length, List.length_cons,\\n      List.length_nil, Nat.zero_add, Nat.one_mul, List.length_reverse]\\n  have hin : i-A.length < N := by omega\\n  have hi : i = A.length + (i-A.length) := by omega\\n  unfold columns\\n  rw [hs, List.append_assoc, hi, getD_append_shift]\\n  exact singleton_power_getD q N A.reverse (i-A.length) hin\\n\\nprivate theorem bounded_value_digit (d : Nat → Nat) (L i : Nat)\\n    (hd : ∀ j, j < L → d j ≤ 9) (hi : i < L) :\\n    (value d L / 10^i) % 10 = d i := by\\n  induction L generalizing d i with\\n  | zero => omega\\n  | succ L ih =>\\n      have hd0 := hd 0 (by omega)\\n      rw [value_shift]\\n      cases i with\\n      | zero =>\\n          simp only [Nat.pow_zero, Nat.div_one]\\n          omega\\n      | succ i =>\\n          have hs : (d 0 + 10 * value (fun j => d (j+1)) L) / 10 =\\n              value (fun j => d (j+1)) L := by\\n            have h := Nat.add_mul_div_left (d 0)\\n              (value (fun j => d (j+1)) L) (by decide : 0 < 10)\\n            have hz : d 0 / 10 = 0 := Nat.div_eq_of_lt (by omega)\\n            simpa only [hz, Nat.zero_add] using h\\n          have hp : 10^(i+1) = 10 * 10^i := by\\n            rw [Nat.pow_succ, Nat.mul_comm]\\n          rw [hp, ← Nat.div_div_eq_div_mul, hs]\\n          exact ih (fun j => d (j+1)) i (fun j hj => hd (j+1) (by omega))\\n            (by omega)\\n\\nprivate theorem normalized_value_digit (q : Nat → Nat) (L i : Nat)\\n    (hq : ∀ j, j < L → q j ≤ 18) (hi : i < L) :\\n    (value q L / 10^i) % 10 = output q i := by\\n  have hc := carry_bounded q L hq\\n  have he : ∀ j, j < L+1 → extended q L j ≤ 9 := by\\n    intro j hj\\n    by_cases hlt : j < L\\n    · simpa only [extended, if_pos hlt] using output_bounded q j\\n    · have h := Nat.le_trans (hc L (Nat.le_refl L)) (by decide : 1 ≤ 9)\\n      simpa only [extended, if_neg hlt] using h\\n  have hv : value (extended q L) (L+1) = value q L := by\\n    rw [value_extended, value_output]\\n  have h := bounded_value_digit (extended q L) (L+1) i he (by omega)\\n  rw [hv] at h\\n  simpa only [extended, if_pos hi] using h\\n\\nprivate theorem digit_from_previous_columns\\n    (w : Word) (i a b d : Nat) (hReady : Ready w)\\n    (hpos : 0 < i) (hi : i < width w)\\n    (hprev : columns w (i-1) = a) (hnow : columns w i = b)\\n    (hcalc : ∀ c : Nat, c ≤ 1 → (b + (a+c)/10)%10 = d) :\\n    (V w / 10^i)%10 = d := by\\n  have hbound : ∀ j, j < width w → columns w j ≤ 18 := by\\n    intro j hj\\n    exact hReady.2.2.1 ⟨j, hj⟩\\n  have hb := carry_bounded (columns w) (width w) hbound (i-1) (by omega)\\n  have he : i-1+1 = i := by omega\\n  have hc : carry (columns w) i =\\n      (a + carry (columns w) (i-1))/10 := by\\n    calc\\n      carry (columns w) i = carry (columns w) ((i-1)+1) :=\\n        congrArg (carry (columns w)) he.symm\\n      _ = (columns w (i-1) + carry (columns w) (i-1))/10 := rfl\\n      _ = (a + carry (columns w) (i-1))/10 := by rw [hprev]\\n  change (value (columns w) (width w) / 10^i)%10 = d\\n  rw [normalized_value_digit (columns w) (width w) i hbound hi]\\n  unfold output\\n  rw [hnow, hc]\\n  exact hcalc (carry (columns w) (i-1)) hb\\n\\nprivate theorem aliased_band_boundary\\n    (w : Word) (A : List Nat) (r q n : Nat)\\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\\n    (hn : 2 ≤ n)\\n    (hs : fullCoefficients w =\\n      A ++ [r] ++ motifPower [q] n ++ [r] ++ A.reverse)\\n    (hReady : Ready w) :\\n    (V w / 10^(A.length+1))%10 = (if q = 6 then 7 else 2) ∧\\n    (V w / 10^(A.length+2))%10 = (if q = 6 then 6 else 3) ∧\\n    (V w / 10^(width w-A.length-2))%10 = (if q = 6 then 6 else 3) ∧\\n    (V w / 10^(width w-A.length-1))%10 = (if q = 6 then 5 else 4) := by\\n  have hw : width w = A.length + 1 + n + 1 + A.length := by\\n    unfold width\\n    rw [hs]\\n    simp only [List.length_append, List.length_cons, List.length_nil,\\n      power_length, Nat.zero_add, Nat.one_mul, List.length_reverse]\\n  have hsL : fullCoefficients w =\\n      A ++ ([r] ++ motifPower [q] n ++ [r] ++ A.reverse) := by\\n    simpa only [List.append_assoc] using hs\\n  have hLow : columns w A.length = r := by\\n    unfold columns\\n    rw [hsL]\\n    simpa only [Nat.add_zero] using\\n      getD_append_shift A ([r] ++ motifPower [q] n ++ [r] ++ A.reverse) 0\\n  have hsR : fullCoefficients w =\\n      (A ++ [r] ++ motifPower [q] n) ++ ([r] ++ A.reverse) := by\\n    simpa only [List.append_assoc] using hs\\n  have hRight : columns w (width w-A.length-1) = r := by\\n    have he : width w-A.length-1 =\\n        (A ++ [r] ++ motifPower [q] n).length + 0 := by\\n      simp only [List.length_append, List.length_cons, List.length_nil,\\n        power_length, Nat.zero_add, Nat.one_mul]\\n      omega\\n    unfold columns\\n    rw [hsR, he, getD_append_shift] <;> rfl\\n  have hsBand : fullCoefficients w =\\n      (A ++ [r]) ++ motifPower [q] n ++ (A ++ [r]).reverse := by\\n    simpa only [List.reverse_append, List.reverse_cons, List.reverse_nil,\\n      List.nil_append, List.append_assoc] using hs\\n  have hBand : ∀ i, A.length+1 ≤ i → i < width w-A.length-1 →\\n      columns w i = q := by\\n    intro i hlo hhi\\n    apply column_of_band_shape w (A ++ [r]) q n i hsBand\\n    · simp only [List.length_append, List.length_cons, List.length_nil,\\n        Nat.zero_add]\\n      omega\\n    · simp only [List.length_append, List.length_cons, List.length_nil,\\n        Nat.zero_add]\\n      omega\\n  have hFirst : ∀ c : Nat, c ≤ 1 →\\n      (q + (r+c)/10)%10 = (if q = 6 then 7 else 2) := by\\n    rcases hcase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩\\n    · intro c hc\\n      change (6 + (15+c)/10)%10 = 7\\n      omega\\n    · intro c hc\\n      change (12 + (3+c)/10)%10 = 2\\n      omega\\n  have hBulk : ∀ c : Nat, c ≤ 1 →\\n      (q + (q+c)/10)%10 = (if q = 6 then 6 else 3) := by\\n    rcases hcase with ⟨_, rfl⟩ | ⟨_, rfl⟩\\n    · intro c hc\\n      change (6 + (6+c)/10)%10 = 6\\n      omega\\n    · intro c hc\\n      change (12 + (12+c)/10)%10 = 3\\n      omega\\n  have hLast : ∀ c : Nat, c ≤ 1 →\\n      (r + (q+c)/10)%10 = (if q = 6 then 5 else 4) := by\\n    rcases hcase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩\\n    · intro c hc\\n      change (15 + (6+c)/10)%10 = 5\\n      omega\\n    · intro c hc\\n      change (3 + (12+c)/10)%10 = 4\\n      omega\\n  refine ⟨?_, ?_, ?_, ?_⟩\\n  · apply digit_from_previous_columns w (A.length+1) r q\\n      (if q = 6 then 7 else 2) hReady (by omega) (by omega)\\n    · have he : A.length+1-1 = A.length := by omega\\n      simpa only [he] using hLow\\n    · exact hBand _ (by omega) (by omega)\\n    · exact hFirst\\n  · apply digit_from_previous_columns w (A.length+2) q q\\n      (if q = 6 then 6 else 3) hReady (by omega) (by omega)\\n    · exact hBand _ (by omega) (by omega)\\n    · exact hBand _ (by omega) (by omega)\\n    · exact hBulk\\n  · apply digit_from_previous_columns w (width w-A.length-2) q q\\n      (if q = 6 then 6 else 3) hReady (by omega) (by omega)\\n    · exact hBand _ (by omega) (by omega)\\n    · exact hBand _ (by omega) (by omega)\\n    · exact hBulk\\n  · apply digit_from_previous_columns w (width w-A.length-1) q r\\n      (if q = 6 then 5 else 4) hReady (by omega) (by omega)\\n    · exact hBand _ (by omega) (by omega)\\n    · exact hRight\\n    · exact hLast\\n\\nprivate theorem scalar_core_aliased_shape\\n    (f : Frame) (A : List Nat) (r q k : Nat)\\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q]) :\\n    ∃ n : Nat, 2 ≤ n ∧ fullCoefficients ((scalarCore f).word k) =\\n      A ++ [r] ++ motifPower [q] n ++ [r] ++ A.reverse := by\\n  let w : Word := (scalarCore f).word k\\n  have hp : w.pairs = (A ++ [r]) ++ motifPower [q] (k+2) := by\\n    change (f.left ++ motifPower f.motif (k+1)) ++ [] = _\\n    rw [hleft, hm, List.append_nil, List.append_assoc]\\n    rfl\\n  have hc : w.center = none ∨ w.center = some q := by\\n    cases hf : f.center with\\n    | none =>\\n      left\\n      change (scalarCore f).center = none\\n      unfold scalarCore\\n      rw [hf] <;> rfl\\n    | some c =>\\n      right\\n      change (scalarCore f).center = some q\\n      unfold scalarCore\\n      rw [hm, hf] <;> rfl\\n  have hs : ∃ n : Nat, 2 ≤ n ∧\\n      fullCoefficients w =\\n        (A ++ [r]) ++ motifPower [q] n ++ (A ++ [r]).reverse := by\\n    rcases hc with hc | hc\\n    · refine ⟨(k+2)+(k+2), by omega, ?_⟩\\n      calc\\n        fullCoefficients w =\\n            (A ++ [r]) ++\\n              (motifPower [q] (k+2) ++ motifPower [q] (k+2)) ++\\n                (A ++ [r]).reverse := by\\n          simp only [fullCoefficients, hp, hc, Option.toList_none,\\n            List.append_nil, List.reverse_append, singleton_power_reverse,\\n            List.append_assoc]\\n        _ = (A ++ [r]) ++ motifPower [q] ((k+2)+(k+2)) ++\\n              (A ++ [r]).reverse := by rw [power_append]\\n    · refine ⟨((k+2)+1)+(k+2), by omega, ?_⟩\\n      have hmid : motifPower [q] (k+2) ++ [q] =\\n          motifPower [q] ((k+2)+1) := power_commute [q] (k+2)\\n      calc\\n        fullCoefficients w =\\n            (A ++ [r]) ++\\n              ((motifPower [q] (k+2) ++ [q]) ++ motifPower [q] (k+2)) ++\\n                (A ++ [r]).reverse := by\\n          simp only [fullCoefficients, hp, hc, Option.toList_some,\\n            List.reverse_append, singleton_power_reverse, List.append_assoc]\\n        _ = (A ++ [r]) ++ motifPower [q] (((k+2)+1)+(k+2)) ++\\n              (A ++ [r]).reverse := by rw [hmid, power_append]\\n  obtain ⟨n, hn, hs⟩ := hs\\n  refine ⟨n, hn, ?_⟩\\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_nil,\\n    List.nil_append, List.append_assoc] using hs\\n\\n/-- Exact normalized boundary digits for the scalar-core one-stock seam.\\nN is the full-coefficient width, not an assumed canonical decimal width. -/\\ntheorem scalar_core_single_stock_boundary_digits\\n    (f : Frame) (A : List Nat) (r q k : Nat)\\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\\n    (hReady : Ready ((scalarCore f).word k)) :\\n    (V ((scalarCore f).word k) / 10^(A.length+1))%10 =\\n      (if q = 6 then 7 else 2) ∧\\n    (V ((scalarCore f).word k) / 10^(A.length+2))%10 =\\n      (if q = 6 then 6 else 3) ∧\\n    (V ((scalarCore f).word k) /\\n      10^(width ((scalarCore f).word k)-A.length-2))%10 =\\n      (if q = 6 then 6 else 3) ∧\\n    (V ((scalarCore f).word k) /\\n      10^(width ((scalarCore f).word k)-A.length-1))%10 =\\n      (if q = 6 then 5 else 4) := by\\n  obtain ⟨n, hn, hs⟩ := scalar_core_aliased_shape f A r q k hleft hm\\n  exact aliased_band_boundary ((scalarCore f).word k) A r q n hcase hn hs hReady\\n\\nend P196.OriginalMotifScalarSingleStockDigits\\n\\n#print axioms P196.OriginalMotifScalarSingleStockDigits.scalar_core_single_stock_boundary_digits\\n\"\n  },\n  \"regions\": [\n    {\n      \"index\": 0,\n      \"before_start_utf16\": 7793,\n      \"before_end_utf16\": 7836,\n      \"after_start_utf16\": 7793,\n      \"after_end_utf16\": 7836,\n      \"before\": \"    rw [hsR, he, getD_append_shift]\\n    rfl\",\n      \"after\": \"    rw [hsR, he, getD_append_shift] <;> rfl\"\n    }\n  ],\n  \"finding\": {\n    \"git_blob\": \"a300f416cd217aa333cf1d582ad5aac702639254\",\n    \"bytes\": 2815,\n    \"sha256\": \"6654b76554abe1db2c0697ec01d0c916985373c8c42afbf9ab678e7521a20a68\"\n  },\n  \"reason\": \"The rewrite may close the definitional getD-at-zero equality. Apply rfl only to residual goals.\",\n  \"public_headers_unchanged\": true,\n  \"driver_unchanged\": {\n    \"git_blob\": \"48eb881e139fef4bc43db3e7252fc8b99c0b40d3\",\n    \"bytes\": 1172,\n    \"sha256\": \"f7dcb78d219cfb77d042b14a563449e46d9b8aa32c4092c60c4bb713cbf17e34\"\n  },\n  \"original_status\": \"SOURCE_ONLY_UNCOMPILED_UNENTERED_HISTORY\",\n  \"current_status\": \"SOURCE_ONLY_UNCOMPILED\",\n  \"native_execution\": false\n}\n"
+    },
+    "metadata_inverse_index": {
+      "schema": "P196_WHOLE_METADATA_INVERSE_INDEX_V1",
+      "subject": {
+        "module": "P196.OriginalMotifScalarSingleStockDigits",
+        "namespace": "P196.OriginalMotifScalarSingleStockDigits",
+        "source": {
+          "git_blob": "f5a8015e3cfed7f0ac7cdce41d2618ff26e940e3",
+          "bytes": 13738,
+          "sha256": "b6d0c749ffcec7cf56db84a2412dfde49b179a5bef22519b7da18e8838abfe4d"
+        },
+        "driver": {
+          "git_blob": "48eb881e139fef4bc43db3e7252fc8b99c0b40d3",
+          "bytes": 1172,
+          "sha256": "f7dcb78d219cfb77d042b14a563449e46d9b8aa32c4092c60c4bb713cbf17e34"
+        }
+      },
+      "inverses": [
+        {
+          "component": "DECLARATIONS",
+          "inverse": {
+            "git_blob": "f7a53a398d5ae8162f03a2e8683f57949c496ae0",
+            "bytes": 68290,
+            "sha256": "9311c0932df64a4340971009b7752e791458f5a3b8f659f61583840fdb10751b"
+          },
+          "before": {
+            "git_blob": "afc5d4b7222538be0abef9d89102b508351f6080",
+            "bytes": 31636,
+            "sha256": "960acc9699909a1374d98a6b0217dc9e24a7341a51a378a61f078f754952e480"
+          },
+          "after": {
+            "git_blob": "6504778e228362fbe3654df34314f4f6560b237b",
+            "bytes": 31635,
+            "sha256": "38afa5d9bdff5bb4c80f283ac4f28990a566c52a78aeb5f9053c1dfc1a13fc12"
+          }
+        },
+        {
+          "component": "TYPES",
+          "inverse": {
+            "git_blob": "483d2891c732fee3cc387d9f277ff0ccea5866eb",
+            "bytes": 13123,
+            "sha256": "566552b2cab187995a7698b336e4bc8fed1b5a749cfa46dba11973bc0f305151"
+          },
+          "before": {
+            "git_blob": "742fb447408f484d4c2e857986089def69a8afe4",
+            "bytes": 5635,
+            "sha256": "a7de57c26e010fa52aafda10743c9b9734deab905e68c29aa975b97cb0de55ae"
+          },
+          "after": {
+            "git_blob": "c042f21f4037fd66db20ceaf89a566c6fe797260",
+            "bytes": 5635,
+            "sha256": "f87614f4c37c7dbaa8b8451d57b691929b13d4bab850c95834886c8cc8d8bcfb"
+          }
+        },
+        {
+          "component": "CONTRACTS",
+          "inverse": {
+            "git_blob": "ee62d75add0c90faa38f08216ba8fea03f41dc05",
+            "bytes": 780155,
+            "sha256": "e9e7f61ab39486edb44d011cbea8c5dd4a3415f5f0eb208e43db13dd8de00523"
+          },
+          "before": {
+            "git_blob": "794e074ac11ed1cabcc27c1b275d447f1c9851a1",
+            "bytes": 375593,
+            "sha256": "11cd36b5de27b16943389bc69398d883ab49ed3fb277def4abb3efabb0c28d2d"
+          },
+          "after": {
+            "git_blob": "43df3cf2fe7fd70d99de8ef7cad670b62a5f9889",
+            "bytes": 375593,
+            "sha256": "779d91cc10e99417398cb74c1dcc639820bac2da95a47b4ad9cbdd5279fb5125"
+          }
+        },
+        {
+          "component": "SDK",
+          "inverse": {
+            "git_blob": "9662eb96a105f89cb9b64a59d38b0d6f7c54b7ed",
+            "bytes": 2236451,
+            "sha256": "e4432a02a37d0c17494a2ce8204002fafef25b4da9ec20e7dd38b52a66674722"
+          },
+          "before": {
+            "git_blob": "b1855cd85679528739a769bb43468594340d08df",
+            "bytes": 1079444,
+            "sha256": "2063090d079616abeffb2195de90653293e4ea3937673382c5a2e39fba24cc2c"
+          },
+          "after": {
+            "git_blob": "427d8fe5dec653c118b17850b761b6c40cec6e12",
+            "bytes": 1079444,
+            "sha256": "3f8614d8b07fe9993eadf36497dba75d703f2b533df58166f0e96f5f1db2ac72"
+          }
+        },
+        {
+          "component": "CLOSURE",
+          "inverse": {
+            "git_blob": "876e4192207bc909e635aecf685bbe461aac2ba1",
+            "bytes": 1597353,
+            "sha256": "ddf8d0ce8472d28b5d43014ae3969ea3d851791b0a75fba68897269005b03153"
+          },
+          "before": {
+            "git_blob": "cee2323a43fd63687541b076b05bbd5bdaf89b64",
+            "bytes": 772736,
+            "sha256": "3192838a20fe942083e77c309587feb3403ce904a381b94073caa9694bce0976"
+          },
+          "after": {
+            "git_blob": "67a59f22c2a8d22db5d295e9f3070ab82ee321f9",
+            "bytes": 772735,
+            "sha256": "dd601835d8599eb94348a1f1a471c2e47d6c935a92f29d1d19c0cb3086110294"
+          }
+        },
+        {
+          "component": "QUALIFICATION",
+          "inverse": {
+            "git_blob": "bdb470e1550f2e1e2c9f30db7f6aecbd11ed28cb",
+            "bytes": 585501,
+            "sha256": "1b7479888914a723bf5613c8111dbaba994bbf5d48cf128d18071df3cf9fa91e"
+          },
+          "before": {
+            "git_blob": "e7010d7e376955f649a84b59dcbcb27f5d74743a",
+            "bytes": 270583,
+            "sha256": "be9f1a61dc2fa045946898f5b8e1be4c7aec2d86b1cee56f2ab25297d71e110e"
+          },
+          "after": {
+            "git_blob": "9e614fdde39882e37d30b4a0ed4f71a22a908542",
+            "bytes": 270583,
+            "sha256": "2f77e5d49b8e1d8b91841248eb7fa8a632f6bd0cefbfd96ebbc1d7e1a2946c1d"
+          }
+        },
+        {
+          "component": "REUSE",
+          "inverse": {
+            "git_blob": "e3f6e985ec040056ef3dd0773335e2d19d68aba4",
+            "bytes": 51286,
+            "sha256": "79cf6f6b6025f5521f2b819d7d4ed4e3cd5d8016fbb8b9042c748bb667f68092"
+          },
+          "before": {
+            "git_blob": "129665dbee24f4a32d2b4338620b74c09b16f18c",
+            "bytes": 23476,
+            "sha256": "10c00296f64112ff8d054148b7b9d009a67500b1a4787cd3d3fbebe45179639c"
+          },
+          "after": {
+            "git_blob": "9a766032a17071f1efccda56a0b5577d2cb91e58",
+            "bytes": 23810,
+            "sha256": "c0717ae308c564de72d338226307f4dfaad56bb870ab28240d1f8b26005cf8ea"
+          }
+        },
+        {
+          "component": "ADDITION",
+          "inverse": {
+            "git_blob": "cdde8bb2c0e0e9246e4855f608655c9b2ce1ee58",
+            "bytes": 36927,
+            "sha256": "4eff04443026753de5bd0aee79628ff60a450e616f2ced61fa4599f612d21b5c"
+          },
+          "before": {
+            "git_blob": "7ee7eef10e04832b4bf3dfdcda7d09d41a5815bd",
+            "bytes": 16855,
+            "sha256": "5c479d61c739e6a1d063e3831c1d8257bc3c5594b2b26f11fc5c93c664bab7a2"
+          },
+          "after": {
+            "git_blob": "ef13c5a16c1fb72ea58d127f6af1257f69fc0370",
+            "bytes": 17618,
+            "sha256": "be009b8d14adddfb1a98a0e2591b891440301814855108b9e9b065975bf557f2"
+          }
+        },
+        {
+          "component": "WORK",
+          "inverse": {
+            "git_blob": "f2307ff42a11d7dca6989452ccdf8b0404ca3033",
+            "bytes": 12647,
+            "sha256": "9c5ab8a24af12138f2b5f4ad7141374dd988928cef27fff75be19115c8ebb292"
+          },
+          "before": {
+            "git_blob": "c30859c7320ac1b7a15012c54db004217f62e8bd",
+            "bytes": 4850,
+            "sha256": "ce2748aa9eae754da60dce46129df6bc8c9d2dc0afad5d412154ade4f6b3fccd"
+          },
+          "after": {
+            "git_blob": "53ba2772a2783cb410b6ca9ae5f60f2b14ecc1ce",
+            "bytes": 5708,
+            "sha256": "b22891f83f51d3e8da29497742b7a7dc2bea027db8970444598b5b1f19c8e33f"
+          }
+        },
+        {
+          "component": "BODY_REVIEW",
+          "inverse": {
+            "git_blob": "947683a7c42770fc60532a53a594efeac1f00ea8",
+            "bytes": 46105,
+            "sha256": "673bf6bed2a761d1d7ac08aee26f854dfa7a0da25ac1a157ff4d8cc9802512ac"
+          },
+          "before": {
+            "git_blob": "5cef0f52505c9a51f839b5a2725c326a0195b272",
+            "bytes": 20770,
+            "sha256": "4873993d5a56b9d6c7574f9b9504a87be95cad1d5713d9fa229cf705525cdc09"
+          },
+          "after": {
+            "git_blob": "eea8ec87a916ea31ee1713781995eaf512e3d904",
+            "bytes": 21559,
+            "sha256": "a4f9deedb6c492b52707cbd5466defaf0cea63ea2607bab373cc36dbd853068f"
+          }
+        }
+      ],
+      "counts": {
+        "documents": 10
+      },
+      "source_inverse": {
+        "git_blob": "52bdfd9f20a46e4006b0e1b5cda49db0975c880f",
+        "bytes": 29723,
+        "sha256": "f37943e4c1ea51c4b4615e5c3e9eff04b61338b2e990d884d88176a139af119b"
+      },
+      "finding": {
+        "git_blob": "a300f416cd217aa333cf1d582ad5aac702639254",
+        "bytes": 2815,
+        "sha256": "6654b76554abe1db2c0697ec01d0c916985373c8c42afbf9ab678e7521a20a68"
+      },
+      "native_execution": false
+    },
+    "initial": {
+      "source": {
+        "git_blob": "ed62f368506637e095f7269545c3e3019d95332f",
+        "bytes": 13738,
+        "sha256": "cf1103c6c0965792a9f88965db206d7beb17af9da35afd844db329ba5da2e873"
+      },
+      "driver": {
+        "git_blob": "48eb881e139fef4bc43db3e7252fc8b99c0b40d3",
+        "bytes": 1172,
+        "sha256": "f7dcb78d219cfb77d042b14a563449e46d9b8aa32c4092c60c4bb713cbf17e34"
+      },
+      "API": {
+        "git_blob": "dbb8f1b1a278b0311d9973e140425d9f010cbc64",
+        "bytes": 66198,
+        "sha256": "a47513339649822dcb386701f9c251a3bdcc613579d74f6541ba48a7373669ce"
+      },
+      "peer": {
+        "git_blob": "6e94f44cf083c23607bafad65d76d905d6e47797",
+        "bytes": 4984,
+        "sha256": "2e2fc9b2222b0e4cbf301296cfd8a5c54d8f668afc72a797a55c5473d8f4428c"
+      },
+      "inputs": {
+        "git_blob": "238e48e617d2b4274c49f1bca05199e8f76574b0",
+        "bytes": 4234179,
+        "sha256": "29ef5d3a264671a1d8615f6c610d3819b571db96465d29cf9543a2a1b571b812"
+      },
+      "input_parts": {
+        "git_blob": "85158a9f7ec386b13c8db1fed91c851f29464036",
+        "bytes": 1956,
+        "sha256": "859c8a0a11873b56567be27ada7af589f422d8b604c77befafab56e2ecd0267e"
+      }
+    },
+    "finding": {
+      "pin": {
+        "git_blob": "a300f416cd217aa333cf1d582ad5aac702639254",
+        "bytes": 2815,
+        "sha256": "6654b76554abe1db2c0697ec01d0c916985373c8c42afbf9ab678e7521a20a68"
+      },
+      "raw": "{\n  \"schema\": \"P196_BOUNDED_SOURCE_TYPE_REVIEW_V1\",\n  \"reviewer\": \"frontier_audit\",\n  \"subject\": {\n    \"source\": {\n      \"git_blob\": \"ed62f368506637e095f7269545c3e3019d95332f\",\n      \"bytes\": 13738,\n      \"sha256\": \"cf1103c6c0965792a9f88965db206d7beb17af9da35afd844db329ba5da2e873\"\n    }\n  },\n  \"scope\": [\n    \"digit_from_previous_columns\",\n    \"aliased_band_boundary\"\n  ],\n  \"status\": \"BOUNDED_MATH_CLEAR_WITH_PRE_ENTRY_SEQUENCING_FINDING\",\n  \"comparisons\": 12,\n  \"checks\": [\n    {\n      \"name\": \"literal donor power_length\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor power_commute\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor power_append\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor singleton_power_reverse\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor getD_append_shift\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor singleton_power_getD\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor column_of_band_shape\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor bounded_value_digit\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal donor normalized_value_digit\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"source whole identity\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"bounded helpers complete\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"single exact sequencing site\",\n      \"ok\": true\n    }\n  ],\n  \"topics\": [\n    {\n      \"name\": \"previous-column carry\",\n      \"result\": \"i > 0 makes (i-1)+1=i; Ready bounds the predecessor carry by one.\"\n    },\n    {\n      \"name\": \"ordinary normalized digit\",\n      \"result\": \"The normalized_value_digit supplier is applied below the original coefficient width; canonical width is not asserted.\"\n    },\n    {\n      \"name\": \"two boundary cases\",\n      \"result\": \"15/6 and 3/12 yield digits 7/2, bulk 6/3 and final alias 5/4 for both binary predecessor carries.\"\n    },\n    {\n      \"name\": \"n=2 boundary\",\n      \"result\": \"The two bulk positions coincide and their predecessors remain inside the scalar band.\"\n    },\n    {\n      \"name\": \"phase scope\",\n      \"result\": \"All four digits concern the same V(w); no numeric-step growth or actual196 claim.\"\n    }\n  ],\n  \"findings\": [\n    {\n      \"kind\": \"PRE_ENTRY_TACTIC_SEQUENCING\",\n      \"declaration\": \"aliased_band_boundary\",\n      \"local_proof\": \"hRight\",\n      \"source_start_utf16\": 7797,\n      \"before\": \"rw [hsR, he, getD_append_shift]\\n    rfl\",\n      \"proposed_after\": \"rw [hsR, he, getD_append_shift] <;> rfl\",\n      \"reason\": \"The resulting ([r] ++ A.reverse).getD 0 0 = r is definitionally reflexive; rw may close the goal before separate rfl.\",\n      \"mathematical_statement_change\": false,\n      \"native_failure_claimed\": false\n    }\n  ],\n  \"source_compiler_invocations\": 0,\n  \"native_invocations\": 0\n}\n"
+    },
+    "resolution": {
+      "pin": {
+        "git_blob": "d6a29f425541442be433921f58a6fd4ac30274e2",
+        "bytes": 3642,
+        "sha256": "3491197ce52d5a4161fd635984c89906df2a9d89750b296da527536a789fb6ac"
+      },
+      "raw": "{\n  \"schema\": \"P196_BOUNDED_FINDING_CLOSURE_V1\",\n  \"reviewer\": \"frontier_audit\",\n  \"source\": {\n    \"git_blob\": \"f5a8015e3cfed7f0ac7cdce41d2618ff26e940e3\",\n    \"bytes\": 13738,\n    \"sha256\": \"b6d0c749ffcec7cf56db84a2412dfde49b179a5bef22519b7da18e8838abfe4d\"\n  },\n  \"prior_source\": {\n    \"git_blob\": \"ed62f368506637e095f7269545c3e3019d95332f\",\n    \"bytes\": 13738,\n    \"sha256\": \"cf1103c6c0965792a9f88965db206d7beb17af9da35afd844db329ba5da2e873\"\n  },\n  \"inverse\": {\n    \"git_blob\": \"52bdfd9f20a46e4006b0e1b5cda49db0975c880f\",\n    \"bytes\": 29723,\n    \"sha256\": \"f37943e4c1ea51c4b4615e5c3e9eff04b61338b2e990d884d88176a139af119b\"\n  },\n  \"prior_review\": {\n    \"git_blob\": \"a300f416cd217aa333cf1d582ad5aac702639254\",\n    \"bytes\": 2815,\n    \"sha256\": \"6654b76554abe1db2c0697ec01d0c916985373c8c42afbf9ab678e7521a20a68\"\n  },\n  \"status\": \"BOUNDED_FINDING_CLOSED_SOURCE_ONLY\",\n  \"comparisons\": 28,\n  \"checks\": [\n    {\n      \"name\": \"whole forward reconstruction\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"whole reverse reconstruction\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"thirteen declarations\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header power_length\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration power_length\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header power_commute\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration power_commute\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header power_append\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration power_append\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header singleton_power_reverse\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration singleton_power_reverse\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header getD_append_shift\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration getD_append_shift\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header singleton_power_getD\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration singleton_power_getD\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header column_of_band_shape\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration column_of_band_shape\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header bounded_value_digit\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration bounded_value_digit\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header normalized_value_digit\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration normalized_value_digit\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header digit_from_previous_columns\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration digit_from_previous_columns\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header aliased_band_boundary\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header scalar_core_aliased_shape\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration scalar_core_aliased_shape\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal header scalar_core_single_stock_boundary_digits\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"literal unaffected declaration scalar_core_single_stock_boundary_digits\",\n      \"ok\": true\n    }\n  ],\n  \"findings\": [],\n  \"scope\": \"Only the exact hRight sequencing amendment; prior two-helper mathematical read retained. Complete API peer belongs to semantic_review.\",\n  \"source_compiler_invocations\": 0,\n  \"native_invocations\": 0\n}\n"
+    }
+  }
+}
