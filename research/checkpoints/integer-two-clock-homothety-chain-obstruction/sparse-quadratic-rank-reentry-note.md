@@ -46,3 +46,29 @@ Also evaluate the corrected signed coefficient expansion; all19 passed exact Big
 The outer-cap formula extends to a fixed terminating decimal a=alpha/10^u (actual full leading cap H=alpha−epsilon, digit width d+u where d=digits(H)−u). The corrected c' = c+rev(H)−epsilon·10^(d+u), because reversing the full leading digit cap includes its fractional digits. The leading increment remains 10^d K_c. Tested eight independent (alpha,u,b_n,v,c) cases with b=b_n/10^v:
 (113,1,-33,0,-99), (113,1,33,0,-99), (1011,2,-7,1,99), (1011,2,7,1,-99), (1100,2,-33,1,99), (551,1,-1234,2,0), (100,1,-7,1,9), (100,1,7,1,-9).
 At p=12,13, literal original additions satisfy both predicted outer coefficients with one common middle coefficient, by exact cross-multiplication; all8 PASS. The corrected necessary cancellation reset is compatible with this scaled leading cap, but the previous negative-only graph remains withdrawn. No corrected all-time rank-reentry obstruction or solution is claimed.
+
+
+## Replacement analytic obstruction (the old graph remains withdrawn)
+
+Scope: literal fixed-coefficient separated quadratic N=A X²−B X, A positive integer, B positive terminating decimal, X=10^p, a fixed finite macro valid for all sufficiently large p, target exactly100A X²−10B X. Intermediate a,b are terminating decimals, c integer; all coefficient lengths fixed independently of p. Not a same-next/folded-alias obstruction.
+
+Write a=A_s/10^u, b=B_s/10^v. If c<0 and b<=0, write b=−M/10^v, c=−C, M>=0,C>0. Exact normalized literal blocks are
+H=A_s−1 | 10^(p+v−u)−M−1 | 10^(p−v)−C.
+The latter two fields are genuine complements. With h=digits(H), d=h−u, K(z)=rev(z)/10^digits(z) (K(0)=0), direct padded reversal yields
+a'=a+10^d(1−K(C−1)),
+b'=b−10^(d+v)K(M),
+c'=c+rev(H)−10^h.
+Therefore b'<=b<=0 and c'<c<0: the all-negative sign trap is genuinely absorbing, even with fractional cap coefficients. This is different from the erroneous original monotonic-increasing-c premise.
+
+At ANY negative-to-zero or positive-to-zero return, the full leading cap H and actual d digits before the decimal scale give a'=11*10^(d−1). Indeed c<0 cancellation forces epsilon0 and -c=rev(H); subtracting1 from -c changes only its units (the nonzero leading digit of H), hence rev(-c−1)=H−10^(h−1). For c>0 cancellation forces epsilon1 and c=10^h−rev(H); digit complement and no-borrow +1 give rev(c)=11*10^(h−1)−1−H. In each case scaling the reversed low cap by 10^(d−h) proves the reset identity. Thus a true literal trailingzero rank-shift target 100A forces A=11T, T=10^(d0−2)≥1, where d0 is the initial true leading-cap width. A=1/power-of-ten edge cases cannot equal the reset leading form. If c remains0 after its last genuine cancellation, a does not change, so considering the cancellation suffices.
+
+For this A=11T, the initial trailingzero row has c1=−99, a1=11T. If middle b becomes nonpositive while c<0, the sign trap excludes every future zero. Otherwise the exact unborrowed trajectory of outer coefficients is
+(11T,−99) → (22T,−88) → (44T,−66) → (88T,−22) → (176T,66).
+No intermediate c=0. At (176T,66), either middle sign gives a'=836T; c'=737 in unborrowed normalization or −363 in borrowed normalization. For either c sign the following leading increment is exactly737T (reverse737, or complement reverse362). Therefore a''=1573T>1100T=target, before any possible zero return with the required leading coefficient. Since a never decreases, no fixed-coefficient literal rank macro of this restricted quadratic family exists. This corrected argument does NOT rely on the old 18-state graph.
+
+Direct validation of replacement identities:
+- Six independent all-negative seeds (A_s,u,M,v,C)=(11,0,7,0,99),(113,1,33,0,99),(1011,2,123,2,1234),(19,0,0,0,1253),(55,1,1234,3,9),(100,0,1,2,1). At fixed p=100, iterating the exact displayed fractional trap for five clocks each (30 actual literal checks) gives identical n+rev values and every sign/leading monotonic condition holds.
+- Thirty exact two-rank outer-coefficient checks: T=1,10,1000, each four unborrowed edges above (middle b=0.1), both signs b=±0.1 at a=176T,c66, and both signs b=±0.1 at a=836T,c=737 and−363. Evaluate literal n+rev at p=20,21 and require predicted a',c' leave a single common middle coefficient by cross-multiplication. All30 match.
+- Five additional cancellation checks with (A_s,u,b_n,v)=(237,1,1,1),(237,1,-1,1),(1100,2,-33,1),(9012,3,1,0),(100,1,-1,0); b=b_n/10^v, epsilon=[b<0], H=A_s−epsilon, set c=-rev(H) for epsilon0 or c=10^digits(H)−rev(H) for epsilon1. All five literal two-rank checks give c'=0 and a'=11*10^(d−1). Total replacement check counts 30+35, zero disagreements.
+
+This replacement is an analytic sign/leading-cap obstruction with narrowly stated separation assumptions. It does not establish a finite root or constrain nonliteral same-next/rank aliases.
