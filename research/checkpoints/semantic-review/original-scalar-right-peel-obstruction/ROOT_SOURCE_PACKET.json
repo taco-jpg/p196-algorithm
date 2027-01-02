@@ -1,0 +1,155 @@
+{
+  "schema": "P196_ROOT_SCALAR_RIGHT_PEEL_OBSTRUCTION_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifScalarRightPeelObstruction",
+  "author": "/root",
+  "source": {
+    "git_blob": "efa57d07e51a767073718f1ce1874c79e6cf1453",
+    "bytes": 5310,
+    "sha256": "523de6557e7aa1a93357f267a5f07bd096f7fc4ec0fa6104576c17d8ba107b4f"
+  },
+  "driver": {
+    "git_blob": "538f94b515410f82c93a8aeb0a41909b4846c357",
+    "bytes": 1398,
+    "sha256": "e694da07b9e79cb0e7c35a2aacc07121f8587e56ad79ffce5b6f4d2804cd4771"
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarSignDebtCountersegments\n\n/-!\nExact obstruction to inverting uniform right padding from positive endpoint\nstock alone. Reuse the two original complete countersegment growth edges.\nAfter removing the first matched source right-cap coefficient, the exposed\n15/3 cannot be read at any original scalar-six/twelve loop port.\nThus the peeled input has no complete outgoing edge to ANY target.\nThis is a local obstruction, not a complete returned-cycle counterexample.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifScalarRightPeelObstruction\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifScalarSignDebtCountersegments\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl\n\nprivate theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩\n\nprivate theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega\n\nprivate theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩\n\nprivate theorem alias_head_no_edge\n    {a b : Frame} (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (R : List Nat)\n    (hr : a.right = (if q = 6 then 15 else 3) :: R) : False := by\n  have hc := (edge_scalar_carries e q hq hm).2\n  have hp : PairPath e.port ((if q = 6 then 15 else 3) :: R)\n      e.outRight e.finish := by\n    simpa only [hr] using e.suffix\n  rcases hq with rfl | rfl\n  · change PairPath e.port (15 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 0 at hc\n    omega\n  · change PairPath e.port (3 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 1 at hc\n    omega\n\ntheorem positive_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[10,5,15,6], [6], [6,15,1], some 4⟩ : Frame) ∧\n      b = (⟨[1,6,11,12], [12], [12,7,5], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 6))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 12))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    positive_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [6] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (6 : Nat) = 6 then 15 else 3) :: [1] := by\n      rw [ha]\n    exact alias_head_no_edge he 6 (Or.inl rfl) hm [1] hr\n\ntheorem negative_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[13,10,3,12], [12], [12,3,17], some 6⟩ : Frame) ∧\n      b = (⟨[4,5,4,6], [6], [6,11,14], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 12))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 6))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    negative_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [12] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (12 : Nat) = 6 then 15 else 3) :: [17] := by\n      rw [ha]\n    exact alias_head_no_edge he 12 (Or.inr rfl) hm [17] hr\n\n#print axioms P196.OriginalMotifScalarRightPeelObstruction.positive_right_stock_does_not_allow_peeling\n#print axioms P196.OriginalMotifScalarRightPeelObstruction.negative_right_stock_does_not_allow_peeling\n\nend P196.OriginalMotifScalarRightPeelObstruction\n",
+  "full_driver_utf8": "import P196.OriginalMotifScalarRightPeelObstruction\nopen P196.OriginalMotifCertificate\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[10,5,15,6], [6], [6,15,1], some 4⟩ : Frame) ∧\n      b = (⟨[1,6,11,12], [12], [12,7,5], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 6))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 12))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False :=\n  P196.OriginalMotifScalarRightPeelObstruction.positive_right_stock_does_not_allow_peeling\n\nexample : ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[13,10,3,12], [12], [12,3,17], some 6⟩ : Frame) ∧\n      b = (⟨[4,5,4,6], [6], [6,11,14], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 12))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 6))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False :=\n  P196.OriginalMotifScalarRightPeelObstruction.negative_right_stock_does_not_allow_peeling\n#print axioms P196.OriginalMotifScalarRightPeelObstruction.positive_right_stock_does_not_allow_peeling\n#print axioms P196.OriginalMotifScalarRightPeelObstruction.negative_right_stock_does_not_allow_peeling\n",
+  "declarations": [
+    {
+      "name": "initial_path_low",
+      "private": true,
+      "source_start_utf16": 907,
+      "source_end_utf16": 1133,
+      "full_header": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1",
+      "full_declaration": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl"
+    },
+    {
+      "name": "singleton_loop_data",
+      "private": true,
+      "source_start_utf16": 1135,
+      "source_end_utf16": 1368,
+      "full_header": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high]",
+      "full_declaration": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩"
+    },
+    {
+      "name": "edge_scalar_carries",
+      "private": true,
+      "source_start_utf16": 1370,
+      "source_end_utf16": 1924,
+      "full_header": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10",
+      "full_declaration": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega"
+    },
+    {
+      "name": "head_transition",
+      "private": true,
+      "source_start_utf16": 1926,
+      "source_end_utf16": 2131,
+      "full_header": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u",
+      "full_declaration": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩"
+    },
+    {
+      "name": "alias_head_no_edge",
+      "private": true,
+      "source_start_utf16": 2133,
+      "source_end_utf16": 2942,
+      "full_header": "private theorem alias_head_no_edge\n    {a b : Frame} (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (R : List Nat)\n    (hr : a.right = (if q = 6 then 15 else 3) :: R) : False",
+      "full_declaration": "private theorem alias_head_no_edge\n    {a b : Frame} (e : MotifEdge a b) (q : Nat)\n    (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (R : List Nat)\n    (hr : a.right = (if q = 6 then 15 else 3) :: R) : False := by\n  have hc := (edge_scalar_carries e q hq hm).2\n  have hp : PairPath e.port ((if q = 6 then 15 else 3) :: R)\n      e.outRight e.finish := by\n    simpa only [hr] using e.suffix\n  rcases hq with rfl | rfl\n  · change PairPath e.port (15 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 0 at hc\n    omega\n  · change PairPath e.port (3 :: R) e.outRight e.finish at hp\n    obtain ⟨u, he⟩ := head_transition hp\n    have hu := he.2.2.1\n    have hh := he.2.2.2.1\n    change e.port.high = 1 at hc\n    omega"
+    },
+    {
+      "name": "positive_right_stock_does_not_allow_peeling",
+      "private": false,
+      "source_start_utf16": 2944,
+      "source_end_utf16": 3930,
+      "full_header": "theorem positive_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[10,5,15,6], [6], [6,15,1], some 4⟩ : Frame) ∧\n      b = (⟨[1,6,11,12], [12], [12,7,5], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 6))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 12))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False",
+      "full_declaration": "theorem positive_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[10,5,15,6], [6], [6,15,1], some 4⟩ : Frame) ∧\n      b = (⟨[1,6,11,12], [12], [12,7,5], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 6))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 12))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    positive_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [6] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (6 : Nat) = 6 then 15 else 3) :: [1] := by\n      rw [ha]\n    exact alias_head_no_edge he 6 (Or.inl rfl) hm [1] hr"
+    },
+    {
+      "name": "negative_right_stock_does_not_allow_peeling",
+      "private": false,
+      "source_start_utf16": 3932,
+      "source_end_utf16": 4924,
+      "full_header": "theorem negative_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[13,10,3,12], [12], [12,3,17], some 6⟩ : Frame) ∧\n      b = (⟨[4,5,4,6], [6], [6,11,14], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 12))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 6))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False",
+      "full_declaration": "theorem negative_right_stock_does_not_allow_peeling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[13,10,3,12], [12], [12,3,17], some 6⟩ : Frame) ∧\n      b = (⟨[4,5,4,6], [6], [6,11,14], none⟩ : Frame) ∧\n      0 < (a.right.takeWhile (fun q => decide (q = 12))).length ∧\n      0 < (b.right.takeWhile (fun q => decide (q = 6))).length ∧\n      ∀ z : Frame,\n        MotifEdge (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame) z →\n        False := by\n  obtain ⟨u, v, a, b, w, e0, e1, e, e3, hu, hv, ha, hb, hrest⟩ :=\n    negative_birth_sign_switch_without_flat_debt\n  refine ⟨a, b, e, ha, hb, ?_, ?_, ?_⟩\n  · rw [ha]\n    decide\n  · rw [hb]\n    decide\n  · intro z he\n    have hm :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).motif = [12] := by\n      rw [ha]\n    have hr :\n        (⟨a.left, a.motif, a.right.tail, a.center⟩ : Frame).right =\n          (if (12 : Nat) = 6 then 15 else 3) :: [17] := by\n      rw [ha]\n    exact alias_head_no_edge he 12 (Or.inr rfl) hm [17] hr"
+    }
+  ],
+  "pending_parent": {
+    "module": "P196.OriginalMotifScalarSignDebtCountersegments",
+    "source": {
+      "git_blob": "d35e0acdede94f6e765a242d875cf0c4780a735b",
+      "bytes": 34326,
+      "sha256": "3de1692768d3073a47cfa9334972a86547dc211ba048d3f54716477a50325d99"
+    },
+    "driver": {
+      "git_blob": "15f870fa0f02a45ae396c7edddd3847d52fb0ce4",
+      "bytes": 6437,
+      "sha256": "fb67fc9cc2a430e3ea19072aaf82f58a7bcb2248e1dbddda3d30410fd7385a97"
+    },
+    "API": {
+      "git_blob": "4a9f994f76609271c80bf92af4587d9c3a15a0c5",
+      "bytes": 220891,
+      "sha256": "4a1d0e8d6a6706a97f4340065aed73c1e239deb7f34a13a9f48f6f4a39a57851"
+    },
+    "peer": {
+      "git_blob": "afaf61a02c56beacb8d72983e74b1a7c47ece889",
+      "bytes": 5614,
+      "sha256": "fa4b640d2269348ba674f54a7afd8c46175ee8b75624576285e1ed7a678aabf1"
+    }
+  },
+  "reuse": [
+    {
+      "name": "initial_path_low",
+      "source": {
+        "git_blob": "7b09e6de0c1345e2875261e4153e08d626ede6e2",
+        "bytes": 10341,
+        "sha256": "0bbdbddc41d12a761a6db231ebb8346b5422388df157b83a2ce972c908a1f596"
+      },
+      "full_declaration": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl",
+      "status": "Literal qualified FlatDebt adapter as reused by stock source"
+    },
+    {
+      "name": "singleton_loop_data",
+      "source": {
+        "git_blob": "7b09e6de0c1345e2875261e4153e08d626ede6e2",
+        "bytes": 10341,
+        "sha256": "0bbdbddc41d12a761a6db231ebb8346b5422388df157b83a2ce972c908a1f596"
+      },
+      "full_declaration": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩",
+      "status": "Literal qualified FlatDebt adapter as reused by stock source"
+    },
+    {
+      "name": "edge_scalar_carries",
+      "source": {
+        "git_blob": "7b09e6de0c1345e2875261e4153e08d626ede6e2",
+        "bytes": 10341,
+        "sha256": "0bbdbddc41d12a761a6db231ebb8346b5422388df157b83a2ce972c908a1f596"
+      },
+      "full_declaration": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega",
+      "status": "Literal qualified FlatDebt adapter as reused by stock source"
+    },
+    {
+      "name": "head_transition",
+      "source": {
+        "git_blob": "7b09e6de0c1345e2875261e4153e08d626ede6e2",
+        "bytes": 10341,
+        "sha256": "0bbdbddc41d12a761a6db231ebb8346b5422388df157b83a2ce972c908a1f596"
+      },
+      "full_declaration": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩",
+      "status": "Same elementary PairPath head adapter; stock source not yet compiled"
+    }
+  ],
+  "counts": {
+    "declarations": 7,
+    "public_types": 2,
+    "ordered_audits": 2
+  },
+  "mathematical_boundary": "Positive matched right stock at both ends does not suffice for uniform inverse padding. The peeled source in either supplied complete growth edge has no outgoing original MotifEdge to any frame. No full return is constructed or ruled out.",
+  "execution": {
+    "native": 0,
+    "source_compiler": 0,
+    "type_compiler": 0,
+    "grid": 0
+  },
+  "original196": "OPEN",
+  "original_all_N_DFA": "OPEN"
+}
