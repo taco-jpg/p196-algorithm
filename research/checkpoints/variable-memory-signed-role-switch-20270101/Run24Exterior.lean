@@ -7,7 +7,7 @@ abbrev St := Nat × Nat × Nat
 def states : List St :=
   (List.range 19).flatMap fun p =>
     (List.range 2).flatMap fun a =>
-      ((List.range 2).filter fun _ => if a == 0 then p <= 9 else p >= 9).map
+      ((List.range 2).filter fun _ => if a == 0 then decide (p <= 9) else decide (p >= 9)).map
         fun b => (p,a,b)
 
 def gOne (v : Nat) (st : St) : List St :=
