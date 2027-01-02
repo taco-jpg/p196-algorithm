@@ -200,8 +200,8 @@ theorem phase50_complete_trailing_pairs
   obtain ⟨G,B0,j,y,hJshape,hYshape,hB0word,hjrows⟩ := h52
   have hddiv : d/10=0 := by
     rcases hsource0 with ⟨hd,hq,hx,hf⟩|⟨hd,hq,hx,hf⟩
-    · simpa only [hd] using (show (4:Nat)/10=0 from rfl)
-    · simpa only [hd] using (show (8:Nat)/10=0 from rfl)
+    · simp only [hd]
+    · simp only [hd]
   have hxrows : x=8 ∨ x=17 := by
     rcases hsource0 with ⟨hd,hq,hx,hf⟩|⟨hd,hq,hx,hf⟩
     · exact Or.inl hx
