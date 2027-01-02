@@ -1,6 +1,6 @@
 # Exact coupled right-front / terminal-defect separation budget
 
-2027-01-02 UTC. Paper derivation in original decimal reverse-add, literal diagnostic of the selected already-published 19 clocks, and source-only Lean arithmetic draft. No new all-time witness and no kernel acceptance until independent replay.
+2027-01-02 UTC. Paper derivation in original decimal reverse-add, literal diagnostic of the selected already-published 19 clocks, and independently kernel-checked Lean arithmetic layer. No new all-time witness.
 
 ## Actual source and two existing providers
 
@@ -38,4 +38,4 @@ The sole flat defect overflow in this interval is t11->t12. The companion checke
 
 ## Scope
 
-These identities show a missing right-front/terminal resource in the two finite nondepleting returns (not a defect in their published trace). They do not exclude contact, regeneration of a different right stock, or arbitrarily deep right caps. No actual finite-seed infinite safe component or full original-semantic Lean theorem is claimed. The accompanying Lean file is only the exact arithmetic induction and budget consequences from the physically established hypotheses. Runtime reset removed the local Lean4.19 installation; source provided for independent strict Lean and official kernel replay, not marked verified.
+These identities show a missing right-front/terminal resource in the two finite nondepleting returns (not a defect in their published trace). They do not exclude contact, regeneration of a different right stock, or arbitrarily deep right caps. No actual finite-seed infinite safe component or full original-semantic Lean theorem is claimed. The accompanying Lean file is only the exact arithmetic induction and budget consequences from the physically established hypotheses. Independent strict Lean 4.19.0 compilation and official lean4checker replay both exited 0 for corrected exact arithmetic source blob `b622ca1dd8517a732c488b20ece982a73e1e128c` (main commit `1df04cab6ac18c0542cfb9a3397caed0ed3797ab`). All four theorem axiom reports contain only propext and Quot.sound. The unused Mathlib/original Definitions imports were replaced by Std and the redundant successor rewrite removed. This verifies only the four conditional arithmetic theorems, not the physical carry induction in this paper, which remains a paper derivation with literal controls.
