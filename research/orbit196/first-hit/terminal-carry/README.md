@@ -91,3 +91,7 @@ The contexts provide an exact read-only `git show <commit>:<path>` retrieval vec
 ## Reading and verification limits
 
 The reused subject review read 153 whole witnesses across these five families and copied finite semantic/status fields. Other proof/API/provider payloads are preserved by exact typed identity and subject context; their theorem proofs have not been revalidated here. The physical preservation, generated catalog checks, current original-owner admission, and native verification remain separate gates.
+
+## Later original source and verification history
+
+[The frozen c561 to 4ef1c00a continuation](source-packets-c561-4ef1c00a.md) preserves the later selected-exit refinements, original-time buffers, source-only center diagnostics and Native171–176 records. Exact source versions and original outcomes remain distinct; relaxed local feasibility does not imply actual reachability. The linked catalog retains every original occurrence and the separate current-origin/admission obligations.
