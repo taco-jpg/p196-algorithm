@@ -32,4 +32,25 @@ The excluded family has *these exact two bodies*, their genuine GF ports, no int
 
 [check.js](check.js) exact blob cdcbf167164d01b64ff1e80b3b59a30707179ec8 executed independently: PASS1280 states, 40 bare edges, 0 next edges, drift0/1, strict resets, maximum coincidence run1. The finite arithmetic Lean companion checks mismatch interval bounds and the universal no-two-moves implication on the exact finite phase alphabet; its connection to original widths, literal pairing and arbitrary-stock locality is the paper argument above. Strict/kernel status is recorded only if independently replayed. No existence or general impossibility claim.
 
-Exact [P20P4BareInterface.lean](P20P4BareInterface.lean) blob 7ad5909b18b66e939189f68b44085b6721cc08c6 is **pending strict Lean 4.19.0 and official kernel replay**; the normal attached runtime disconnected during compilation. No Lean PASS is claimed. The existing independently kernel-verified inner center certificate remains unchanged.
+The original monolithic source timed out. The replacement certifies the **same** exact finite limits, move relation, and original `all_layers` / `no_two_moves` endpoints, partitioning the 1280 exact mismatch pairs into four temporal-phase modules, each with four 80-cell tables. Each table is proved equal to the unchanged original arithmetic by kernel `decide`; the finite graph exclusion is then checked on these certified values and transferred by a universally quantified Lean lemma to the original `layerOK`. The table is not trusted input. This is an equivalent proof decomposition, not a further state scan or a changed relation.
+
+All six exact modules passed **strict Lean 4.19.0 (6caaee842e94) and official lean4checker** (checker source e11f65c651edd58d68ba260015d2bfde5102cd7f, exit zero), with source hashes verified by `git hash-object`:
+
+- [P20P4BareCore.lean](P20P4BareCore.lean): `003ba136b8d91aaab6fc8410a91b2015b39104fc`
+- [P20P4BarePhase0.lean](P20P4BarePhase0.lean): `08b29203351dd9e492057113d57e7c0757ad0b17`
+- [P20P4BarePhase1.lean](P20P4BarePhase1.lean): `0996e986dcccd67103b8053f9d0c781c2c671340`
+- [P20P4BarePhase2.lean](P20P4BarePhase2.lean): `7eded3d4278bd3835f69321112c1efca8d337ae2`
+- [P20P4BarePhase3.lean](P20P4BarePhase3.lean): `08fd97d2cc63038ddae6334a2e3af63ecf5d6f07`
+- [P20P4BareInterface.lean](P20P4BareInterface.lean): `79300f0170703ee012e8260c6c80b9fd45d085eb`
+
+Compile from this directory in the following order (with the specified Lean and checker binaries on PATH):
+
+```sh
+export LEAN_PATH=.
+for m in P20P4BareCore P20P4BarePhase0 P20P4BarePhase1 P20P4BarePhase2 P20P4BarePhase3 P20P4BareInterface; do
+  lean -t=0 -DwarningAsError=true -o "$m.olean" "$m.lean" || exit 1
+  lean4checker "$m" || exit 1
+done
+```
+
+Both final theorem axiom reports are exactly `[propext, Quot.sound]`. The verified finite arithmetic companion does not formalize the physical arbitrary-stock locality adapter; that remains the explicit paper derivation above. The independent JS edge-count certificate and all original scope restrictions remain unchanged. The existing independently kernel-verified inner center certificate also remains unchanged.
