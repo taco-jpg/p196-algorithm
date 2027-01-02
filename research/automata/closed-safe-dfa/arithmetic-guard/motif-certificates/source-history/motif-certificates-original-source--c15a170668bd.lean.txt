@@ -1,0 +1,388 @@
+import P196.OriginalMotifZeroRightNormalForm
+import P196.OriginalMotifSquare
+
+/-!
+Exact full-port removal of a commuting central right-cap prefix.
+The terminal adapter retains the original complete center and final carry
+condition. It forces the high carry at the shortened suffix to agree with
+the original loop port; the complete state and emitted prefix then agree.
+
+Local trace adapters are literal from admitted OriginalMotifSquare ff353760.
+The finite carry/list adapters are literal from the peer-reviewed
+OriginalMotifCentralCarryProbe 6a73435e, admitted OriginalMotifCertificate
+c314d70f, and admitted OriginalMotifCycleBudget a205e5c2.
+No imported private declaration is used. No new finite table is evaluated.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifZeroRightEdge
+
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifSquare
+open P196.OriginalMotifGeometricValue
+open P196.OriginalMotifZeroDefectCommutation
+open P196.OriginalMotifZeroDefectTransport
+open P196.OriginalMotifZeroRightNormalForm
+
+set_option autoImplicit false
+
+private def Trace (B : List Nat) (p : Nat → State) : Prop :=
+  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))
+
+private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)
+    (hp : Trace B p) (hr : Trace B r)
+    (he : (p B.length).high ≤ (r B.length).high) :
+    ∀ d, d ≤ B.length →
+      (p (B.length-d)).high ≤ (r (B.length-d)).high := by
+  intro d
+  induction d with
+  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)
+  | succ d ih =>
+    intro hd
+    have h := ih (by omega)
+    let i := B.length-(d+1)
+    have hi : i < B.length := by dsimp [i]; omega
+    have hs : i+1 = B.length-d := by dsimp [i]; omega
+    have a := (hp i hi).2.2.2.1
+    have b := (hr i hi).2.2.2.1
+    rw [hs] at a b
+    change (p i).high ≤ (r i).high
+    omega
+
+private theorem trace_high_mono (B : List Nat) (p r : Nat → State)
+    (hp : Trace B p) (hr : Trace B r)
+    (he : (p B.length).high ≤ (r B.length).high)
+    (i : Nat) (hi : i ≤ B.length) :
+    (p i).high ≤ (r i).high := by
+  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)
+  rwa [show B.length-(B.length-i) = i by omega] at h
+
+private theorem trace_agree (B : List Nat) (p r : Nat → State)
+    (hp : Trace B p) (hr : Trace B r)
+    (h0 : p 0 = r 0)
+    (he : (p B.length).high = (r B.length).high) :
+    ∀ i, i ≤ B.length → p i = r i := by
+  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by
+    intro i hi
+    exact Nat.le_antisymm
+      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)
+      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)
+  intro i
+  induction i with
+  | zero => exact fun _ => h0
+  | succ i ih =>
+    intro hi
+    have a := (hp i (by omega)).2.2.2.2
+    have b := (hr i (by omega)).2.2.2.2
+    rw [ih (by omega), hh (i+1) hi] at a
+    exact a.trans b.symm
+
+private def endCarry : Nat → List Nat → Nat
+  | c, [] => c
+  | c, q :: xs => endCarry ((q + c) / 10) xs
+
+private theorem end_append (c : Nat) (xs ys : List Nat) :
+    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by
+  induction xs generalizing c with
+  | nil => rfl
+  | cons q xs ih =>
+      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)
+
+private theorem path_end {s t : State} {xs ys : List Nat}
+    (h : PairPath s xs ys t) :
+    endCarry s.low xs = t.low := by
+  induction h with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+      have hl : t.low = (q + s.low) / 10 := by
+        rw [he.2.2.2.2]
+        rfl
+      change endCarry ((q + s.low) / 10) xs = u.low
+      rw [← hl]
+      exact ih
+
+private theorem power_append (B : List Nat) (m n : Nat) :
+    motifPower B m ++ motifPower B n = motifPower B (m + n) := by
+  induction m with
+  | zero => simp only [motifPower, List.nil_append, Nat.zero_add]
+  | succ m ih =>
+      rw [motifPower, List.append_assoc, ih]
+      simpa only [Nat.succ_add] using
+        (show B ++ motifPower B (m + n) =
+          motifPower B ((m + n) + 1) from rfl)
+
+private theorem power_reverse (B : List Nat) (n : Nat) :
+    (motifPower B n).reverse = motifPower B.reverse n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [motifPower, List.reverse_append, ih]
+      have h := power_append B.reverse n 1
+      simpa only [motifPower, List.append_nil] using h
+
+private theorem path_append {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →
+      PairPath s (xs ++ zs) (ys ++ ws) u := by
+  induction hp with
+  | nil s =>
+      intro u zs ws hq
+      exact hq
+  | cons he ht ih =>
+      intro u zs ws hq
+      exact PairPath.cons he (ih hq)
+
+private theorem loop_power {s : State} {B C : List Nat}
+    (h : PairPath s B C s) (n : Nat) :
+    PairPath s (motifPower B n) (motifPower C n) s := by
+  induction n with
+  | zero => exact PairPath.nil s
+  | succ n ih => exact path_append h ih
+
+private theorem commute_power {B X C : List Nat}
+    (h : B ++ X = X ++ C) (n : Nat) :
+    motifPower B n ++ X = X ++ motifPower C n := by
+  induction n with
+  | zero => simp [motifPower]
+  | succ n ih =>
+    change (B ++ motifPower B n) ++ X = X ++ (C ++ motifPower C n)
+    calc
+      (B ++ motifPower B n) ++ X =
+          B ++ (motifPower B n ++ X) := List.append_assoc _ _ _
+      _ = B ++ (X ++ motifPower C n) := by rw [ih]
+      _ = (B ++ X) ++ motifPower C n := (List.append_assoc _ _ _).symm
+      _ = (X ++ C) ++ motifPower C n := by rw [h]
+      _ = X ++ (C ++ motifPower C n) := List.append_assoc _ _ _
+
+private theorem power_length (B : List Nat) (n : Nat) :
+    (motifPower B n).length = B.length * n := by
+  induction n with
+  | zero => simp [motifPower]
+  | succ n ih =>
+    simp only [motifPower, List.length_append, ih, Nat.mul_succ]
+    omega
+
+private theorem pairPath_same_end_high
+    {B X Y : List Nat} {s t u : State}
+    (hp : PairPath s B X t) (hr : PairPath s B Y u)
+    (he : t.high = u.high) :
+    t = u ∧ X = Y := by
+  obtain ⟨p, hp0, hpEnd, hpTrace, hX⟩ := hp.realization
+  obtain ⟨r, hr0, hrEnd, hrTrace, hY⟩ := hr.realization
+  have hend : (p B.length).high = (r B.length).high := by
+    rw [hpEnd, hrEnd]
+    exact he
+  have hagree := trace_agree B p r hpTrace hrTrace
+    (hp0.trans hr0.symm) hend
+  refine ⟨?_, ?_⟩
+  · exact hpEnd.symm.trans
+      ((hagree B.length (Nat.le_refl _)).trans hrEnd)
+  · rw [hX, hY]
+    apply congrArg List.ofFn
+    funext i
+    rw [hagree i.val (Nat.le_of_lt i.isLt),
+      hagree (i.val + 1) (by omega)]
+
+private theorem path_terminal_high
+    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :
+    ∀ c : Option Nat, Terminal t c →
+      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high := by
+  induction hp with
+  | nil s =>
+      intro c hc
+      cases c with
+      | none => exact hc.2
+      | some v => exact hc.2.2.2
+  | @cons s t u q xs ys he ht ih =>
+      intro c hc
+      have hl : t.low = (q + s.low) / 10 := by
+        rw [he.2.2.2.2]
+        rfl
+      have htail := ih c hc
+      calc
+        endCarry s.low (fullCoefficients (⟨q :: xs, c⟩ : Word)) =
+            endCarry ((q + s.low) / 10)
+              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by
+          simp only [fullCoefficients, List.cons_append, List.reverse_cons,
+            List.append_assoc, endCarry]
+        _ = endCarry t.low
+              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by rw [hl]
+        _ = endCarry
+              (endCarry t.low (fullCoefficients (⟨xs, c⟩ : Word))) [q] :=
+          end_append t.low (fullCoefficients (⟨xs, c⟩ : Word)) [q]
+        _ = endCarry t.high [q] := by rw [htail]
+        _ = s.high := he.2.2.2.1
+
+/-- The removed prefix is the original closed loop, including its full port
+and emitted word. The true terminal center is an essential premise. -/
+theorem commuting_terminal_loop_cancel
+    {B R C Y : List Nat} {s t : State} {c : Option Nat}
+    (hloop : PairPath s B C s)
+    (hsuffix : PairPath s (B ++ R) Y t)
+    (hterminal : Terminal t c)
+    (hcomm : B ++ fullCoefficients (⟨R, c⟩ : Word) =
+      fullCoefficients (⟨R, c⟩ : Word) ++ B.reverse) :
+    ∃ Z : List Nat, Y = C ++ Z ∧ PairPath s R Z t := by
+  obtain ⟨u, X, Z, hY, hfront, hback⟩ := pairPath_split hsuffix
+  have hlow : endCarry s.low B = s.low := path_end hloop
+  have hulow : u.low = s.low := (path_end hfront).symm.trans hlow
+  have hfull := path_terminal_high hsuffix c hterminal
+  have htail := path_terminal_high hback c hterminal
+  have hhigh : u.high = s.high := by
+    calc
+      u.high = endCarry u.low (fullCoefficients (⟨R, c⟩ : Word)) :=
+        htail.symm
+      _ = endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) := by rw [hulow]
+      _ = endCarry s.low
+          (B ++ (B ++ fullCoefficients (⟨R, c⟩ : Word))) := by
+        rw [end_append, hlow, end_append, hlow]
+      _ = endCarry s.low
+          (B ++ (fullCoefficients (⟨R, c⟩ : Word) ++ B.reverse)) := by
+        rw [hcomm]
+      _ = endCarry s.low (fullCoefficients (⟨B ++ R, c⟩ : Word)) := by
+        simp only [fullCoefficients, List.reverse_append, List.append_assoc]
+      _ = s.high := hfull
+  obtain ⟨hu, hX⟩ := pairPath_same_end_high hfront hloop hhigh
+  refine ⟨Z, ?_, ?_⟩
+  · exact hY.trans (congrArg (fun xs : List Nat => xs ++ Z) hX)
+  · simpa only [hu] using hback
+
+/-- Every removed right-cap copy is also a copy of the original emitted loop.
+The shortened suffix retains the exact full port and finish. -/
+theorem zero_edge_short_suffix {a b : Frame}
+    (e : MotifEdge a b) (hne : a.motif ≠ []) (hz : centralDefect a = 0) :
+    ∃ q : Nat, ∃ R0 X : List Nat,
+      a.right = motifPower a.motif q ++ R0 ∧
+      R0.length < a.motif.length ∧
+      a.motif ++ fullCoefficients (⟨R0, a.center⟩ : Word) =
+        fullCoefficients (⟨R0, a.center⟩ : Word) ++ a.motif.reverse ∧
+      e.outRight = motifPower e.outMotif q ++ X ∧
+      PairPath e.port R0 X e.finish ∧
+      ∀ k : Nat, a.word k =
+        (⟨a.left, a.motif, R0, a.center⟩ : Frame).word (k + q) := by
+  obtain ⟨q, R0, hR, hshort, hcomm, _, hword⟩ :=
+    zero_edge_right_cap_normal_form e hne hz
+  have hsuffix :
+      PairPath e.port (motifPower a.motif q ++ R0) e.outRight e.finish := by
+    rw [← hR]
+    exact e.suffix
+  have hcommPower :
+      motifPower a.motif q ++ fullCoefficients (⟨R0, a.center⟩ : Word) =
+        fullCoefficients (⟨R0, a.center⟩ : Word) ++
+          (motifPower a.motif q).reverse := by
+    rw [power_reverse]
+    exact commute_power hcomm q
+  obtain ⟨X, hX, hpath⟩ := commuting_terminal_loop_cancel
+    (loop_power e.loop q) hsuffix e.terminal hcommPower
+  exact ⟨q, R0, X, hR, hshort, hcomm, hX, hpath, hword⟩
+
+/-- Literal right-cap normalization yields a complete original edge with
+the same port, finish, left layout, and true centers. The exact exponent
+balance is retained; no scalar-motif or recurrence assumption is used. -/
+theorem zero_edge_right_normalization {a b c : Frame}
+    (e : MotifEdge a b) (d : MotifEdge b c)
+    (hne : a.motif ≠ []) (hz : centralDefect a = 0) :
+    ∃ qa qb : Nat, ∃ Ra Rb : List Nat,
+      ∃ e0 : MotifEdge
+        (⟨a.left, a.motif, Ra, a.center⟩ : Frame)
+        (⟨b.left, b.motif, Rb, b.center⟩ : Frame),
+      a.right = motifPower a.motif qa ++ Ra ∧
+      b.right = motifPower b.motif qb ++ Rb ∧
+      Ra.length < a.motif.length ∧
+      Rb.length < b.motif.length ∧
+      e0.port = e.port ∧ e0.finish = e.finish ∧
+      e0.overflow = e.overflow ∧ e0.leftAdded = e.leftAdded ∧
+      e0.bridge = e.bridge ∧ qa + e0.added = e.added + qb ∧
+      (∀ k : Nat, a.word k =
+        (⟨a.left, a.motif, Ra, a.center⟩ : Frame).word (k + qa)) ∧
+      (∀ k : Nat, b.word k =
+        (⟨b.left, b.motif, Rb, b.center⟩ : Frame).word (k + qb)) := by
+  obtain ⟨qa, Ra, X, ha, hRa, _, hX, hpath, hwa⟩ :=
+    zero_edge_short_suffix e hne hz
+  have hzb := motif_edge_zero_defect e hne hz
+  have hbne : b.motif ≠ [] := by
+    apply List.length_pos_iff.mp
+    rw [edge_motif_length e]
+    exact List.length_pos_iff.mpr hne
+  obtain ⟨qb, Rb, hb, hRb, _, _, hwb⟩ :=
+    zero_edge_right_cap_normal_form d hbne hzb
+  let W := e.bridge ++ (X ++ (terminalExtra e.finish a.center).toList)
+  let N := e.rightAdded + qb
+  have hwhole : motifPower b.motif qa ++ W =
+      motifPower b.motif N ++ Rb := by
+    calc
+      motifPower b.motif qa ++ W =
+          (motifPower b.motif qa ++ e.bridge) ++
+            (X ++ (terminalExtra e.finish a.center).toList) := by
+        simp only [W, List.append_assoc]
+      _ = (e.bridge ++ motifPower e.outMotif qa) ++
+            (X ++ (terminalExtra e.finish a.center).toList) := by
+        rw [commute_power e.bridge_layout qa]
+      _ = e.bridge ++ ((motifPower e.outMotif qa ++ X) ++
+            (terminalExtra e.finish a.center).toList) := by
+        simp only [List.append_assoc]
+      _ = e.bridge ++ (e.outRight ++
+            (terminalExtra e.finish a.center).toList) := by rw [← hX]
+      _ = motifPower b.motif e.rightAdded ++ b.right := e.right_layout
+      _ = motifPower b.motif e.rightAdded ++
+            (motifPower b.motif qb ++ Rb) := by rw [hb]
+      _ = (motifPower b.motif e.rightAdded ++
+            motifPower b.motif qb) ++ Rb := (List.append_assoc _ _ _).symm
+      _ = motifPower b.motif N ++ Rb := by rw [power_append]
+  have hlength := congrArg List.length hwhole
+  simp only [List.length_append, power_length] at hlength
+  have hqa : qa ≤ N := by
+    apply Classical.byContradiction
+    intro hnot
+    have hstep : N + 1 ≤ qa := by omega
+    have hmul := Nat.mul_le_mul_left b.motif.length hstep
+    rw [Nat.mul_succ] at hmul
+    omega
+  let r := N - qa
+  have hn : qa + r = N := by dsimp [r]; omega
+  have hright : W = motifPower b.motif r ++ Rb := by
+    apply List.append_cancel_left (as := motifPower b.motif qa)
+    calc
+      motifPower b.motif qa ++ W = motifPower b.motif N ++ Rb := hwhole
+      _ = (motifPower b.motif qa ++ motifPower b.motif r) ++ Rb := by
+        rw [← hn, ← power_append]
+      _ = motifPower b.motif qa ++ (motifPower b.motif r ++ Rb) :=
+        List.append_assoc _ _ _
+  let e0 : MotifEdge
+      (⟨a.left, a.motif, Ra, a.center⟩ : Frame)
+      (⟨b.left, b.motif, Rb, b.center⟩ : Frame) := {
+    overflow := e.overflow
+    port := e.port
+    finish := e.finish
+    outLeft := e.outLeft
+    outMotif := e.outMotif
+    outRight := X
+    bridge := e.bridge
+    added := e.leftAdded + r
+    leftAdded := e.leftAdded
+    rightAdded := r
+    added_split := rfl
+    start_valid := e.start_valid
+    prefixPath := e.prefixPath
+    loop := e.loop
+    suffix := hpath
+    terminal := e.terminal
+    left_layout := e.left_layout
+    bridge_layout := e.bridge_layout
+    right_layout := hright
+    center_layout := e.center_layout }
+  refine ⟨qa, qb, Ra, Rb, e0, ha, hb, hRa, hRb,
+    rfl, rfl, rfl, rfl, rfl, ?_, hwa, hwb⟩
+  change qa + (e.leftAdded + r) = e.added + qb
+  have hsplit := e.added_split
+  dsimp [N] at hn
+  omega
+
+#print axioms P196.OriginalMotifZeroRightEdge.commuting_terminal_loop_cancel
+#print axioms P196.OriginalMotifZeroRightEdge.zero_edge_short_suffix
+#print axioms P196.OriginalMotifZeroRightEdge.zero_edge_right_normalization
+
+end P196.OriginalMotifZeroRightEdge

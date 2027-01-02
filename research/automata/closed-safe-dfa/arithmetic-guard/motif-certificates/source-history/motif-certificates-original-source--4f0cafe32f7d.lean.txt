@@ -1,0 +1,245 @@
+import P196.OriginalMotifCycleBudget
+import P196.OriginalMotifZeroDefectEntry
+import P196.OriginalMotifBaseSafety
+
+/-! Independent obstruction at the folded input of original orbit step 25.
+The full accepting trace has seven pairwise distinct states, so NO
+nonempty complete motif edge can occur, even with nonzero central defect.
+Private trace assembly adapters are reused literally from Frontier's
+EscapeTrace632b draft; no dependence on its unqualified declarations.
+Finite arithmetic is expressed as ordinary kernel decide obligations.
+SOURCE_ONLY_UNCOMPILED. -/
+namespace P196.OriginalMotifDistinctTrace25
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage P196.OriginalMotifCertificate
+open P196.OriginalMotifCycleBudget P196.OriginalMotifBaseSafety
+open P196.OriginalArithmeticGuard (V)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+private theorem path_append {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →
+      PairPath s (xs ++ zs) (ys ++ ws) u := by
+  induction hp with
+  | nil s =>
+      intro u zs ws hq
+      exact hq
+  | cons he ht ih =>
+      intro u zs ws hq
+      exact PairPath.cons he (ih hq)
+
+private theorem loop_power {s : State} {B C : List Nat}
+    (h : PairPath s B C s) (n : Nat) :
+    PairPath s (motifPower B n) (motifPower C n) s := by
+  induction n with
+  | zero => exact PairPath.nil s
+  | succ n ih => exact path_append h ih
+
+private theorem nat_sum_append (xs ys : List Nat) :
+    (xs++ys).sum=xs.sum+ys.sum := by
+  induction xs with
+  | nil =>
+      simp only [List.nil_append,List.sum_nil,Nat.zero_add]
+  | cons a xs ih =>
+      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]
+
+/-- Prefix extension preserves every later trace state, including the
+marked end of the first motif copy. -/
+private theorem path_prepend_trace {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    ∀ (zs : List Nat) (p : Nat → State), p 0 = t →
+      (∀ i, i < zs.length →
+        Transition (p i) (zs.getD i 0) (p (i + 1))) →
+      ∃ r : Nat → State,
+        r 0 = s ∧
+        (∀ j, r (xs.length + j) = p j) ∧
+        ∀ i, i < (xs ++ zs).length →
+          Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1)) := by
+  induction hp with
+  | nil s =>
+      intro zs p h0 htrace
+      refine ⟨p, h0, ?_, ?_⟩
+      · intro j
+        simp only [List.length_nil, Nat.zero_add]
+      · exact htrace
+  | @cons s t u q xs ys he ht ih =>
+      intro zs p h0 htrace
+      obtain ⟨r, hr0, hrshift, hrtrace⟩ := ih zs p h0 htrace
+      let r' : Nat → State
+        | 0 => s
+        | i + 1 => r i
+      refine ⟨r', rfl, ?_, ?_⟩
+      · intro j
+        change r' ((xs.length + 1) + j) = p j
+        rw [show (xs.length + 1) + j = (xs.length + j) + 1 by omega]
+        exact hrshift j
+      · intro i hi
+        cases i with
+        | zero =>
+            change Transition s q (r 0)
+            rw [hr0]
+            exact he
+        | succ i =>
+            change Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1))
+            apply hrtrace i
+            simp only [List.cons_append, List.length_cons] at hi
+            omega
+
+
+private def rowPairs : List Nat := [16,16,0,2,1,17]
+private def rowWord : Word := ⟨rowPairs, some 14⟩
+
+private def rowTrace : Nat → State
+  | 0 => ⟨1,0,1,1,false⟩
+  | 1 => ⟨1,1,1,7,true⟩
+  | 2 => ⟨1,1,0,6,true⟩
+  | 3 => ⟨1,0,0,0,true⟩
+  | 4 => ⟨1,0,0,2,true⟩
+  | 5 => ⟨1,0,1,2,true⟩
+  | _ => ⟨1,1,1,8,true⟩
+
+private theorem row_columns :
+    ∀ i : Fin 6, columns rowWord i.val = rowPairs.getD i.val 0 := by
+  decide
+
+private theorem row_trace_accepts :
+    Accepts (width rowWord) (columns rowWord) rowTrace := by
+  refine ⟨⟨1, by decide, rfl⟩, ?_, ?_⟩
+  · have h : ∀ i : Fin 6,
+        Transition (rowTrace i.val) (columns rowWord i.val)
+          (rowTrace (i.val + 1)) := by decide
+    intro i hi
+    exact h ⟨i, hi⟩
+  · decide
+
+private theorem row_trace_no_collision :
+    ∀ l r : Fin 7, l.val < r.val →
+      rowTrace l.val = rowTrace r.val → False := by decide
+
+theorem row25_fold_no_nonempty_edge
+    (a b : Frame) (k : Nat)
+    (hNonempty : a.motif ≠ [])
+    (hWord : a.word k = (⟨[16,16,0,2,1,17], some 14⟩ : Word)) :
+    ¬ Nonempty (MotifEdge a b) := by
+  rintro ⟨e⟩
+  have hpairs :
+      (a.left ++ motifPower a.motif (k + 1)) ++ a.right = rowPairs :=
+    congrArg Word.pairs hWord
+  have hcenter : a.center = some 14 := congrArg Word.center hWord
+  have hwords :
+      a.left ++ (a.motif ++ (motifPower a.motif k ++ a.right)) = rowPairs := by
+    simpa only [motifPower, List.append_assoc] using hpairs
+  have htail := path_append (loop_power e.loop k) e.suffix
+  obtain ⟨pt, ht0, htEnd, htTrace, _⟩ := htail.realization
+  obtain ⟨pl, hl0, hlShift, hlTrace⟩ :=
+    path_prepend_trace e.loop (motifPower a.motif k ++ a.right)
+      pt ht0 htTrace
+  obtain ⟨p, h0, hShift, hTrace⟩ :=
+    path_prepend_trace e.prefixPath
+      (a.motif ++ (motifPower a.motif k ++ a.right)) pl hl0 hlTrace
+  have hPortLeft : p a.left.length = e.port := by
+    simpa only [Nat.add_zero, hl0] using hShift 0
+  have hPortRight : p (a.left.length + a.motif.length) = e.port := by
+    calc
+      p (a.left.length + a.motif.length) = pl a.motif.length :=
+        hShift a.motif.length
+      _ = pt 0 := by simpa only [Nat.add_zero] using hlShift 0
+      _ = e.port := ht0
+  have hend :
+      p (a.left.length +
+        (a.motif.length + (motifPower a.motif k ++ a.right).length)) = e.finish :=
+    (hShift _).trans ((hlShift _).trans htEnd)
+  have hlen :
+      a.left.length +
+        (a.motif.length + (motifPower a.motif k ++ a.right).length) = 6 := by
+    simpa only [List.length_append] using congrArg List.length hwords
+  rw [hlen] at hend
+  rw [hwords] at hTrace
+  have hp : Accepts (width rowWord) (columns rowWord) p := by
+    refine ⟨⟨e.overflow, e.start_valid, h0⟩, ?_, ?_⟩
+    · intro j hj
+      rw [row_columns ⟨j, hj⟩]
+      exact hTrace j hj
+    · change Terminal (p 6) (some 14)
+      rw [hend, ← hcenter]
+      exact e.terminal
+  have hr : Ready rowWord := by
+    have hs := (motif_edge_sound e k).1
+    rw [hWord] at hs
+    exact hs
+  have ha := ready_admissible hr
+  have hagree : ∀ j, j ≤ 6 → p j = rowTrace j := by
+    intro j hj
+    exact (accepting_state_eq_actual _ _ p ha hp j hj).trans
+      (accepting_state_eq_actual _ _ rowTrace ha row_trace_accepts j hj).symm
+  have hmpos : 0 < a.motif.length := List.length_pos_iff.mpr hNonempty
+  have hportEq :
+      rowTrace a.left.length =
+        rowTrace (a.left.length + a.motif.length) := by
+    rw [← hagree a.left.length (by omega),
+      ← hagree (a.left.length + a.motif.length) (by omega),
+      hPortLeft, hPortRight]
+  let l : Fin 7 := ⟨a.left.length, by omega⟩
+  let r : Fin 7 := ⟨a.left.length + a.motif.length, by omega⟩
+  have hlt : l.val < r.val := by
+    change a.left.length < a.left.length + a.motif.length
+    omega
+  have heq : rowTrace l.val = rowTrace r.val := by
+    change rowTrace a.left.length = rowTrace (a.left.length + a.motif.length)
+    exact hportEq
+  exact row_trace_no_collision l r hlt heq
+
+private def rowDigits (i : Nat) : Nat :=
+  ([8,8,0,1,0,8,7,9,1,1,0,8,8] : List Nat).getD i 0
+
+theorem row25_original_attachment :
+    ∃ d : Nat → Nat,
+      Canonical (Lychrel196.orbit 196 25) d 13 ∧
+      foldPrefix 13 (columnSum d 13) =
+        (⟨[16,16,0,2,1,17], some 14⟩ : Word) ∧
+      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) =
+        Lychrel196.orbit 196 26 ∧
+      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) = 17602285712176 := by
+  have hd : ∀ i : Fin 13, rowDigits i.val ≤ 9 := by decide
+  exact ⟨rowDigits, ⟨by decide, fun i hi => hd ⟨i,hi⟩,
+    by decide, by decide⟩, by decide, by decide, by decide⟩
+
+/-- Iterate the existing original word operation, without modifying it. -/
+def futureWord : Nat → Word → Word
+  | 0, w => w
+  | n + 1, w => futureWord n (stepWord w)
+
+/-- Any supplied complete finite certificate is forward closed for every
+finite number of steps. A hit of the injective-trace row is impossible.
+This is independent of centralDefect, positive mass, or return period. -/
+theorem certificate_never_hits_row25_fold
+    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p)
+    (k n : Nat) (hNonempty : (C.frame i).motif ≠ []) :
+    futureWord n ((C.frame i).word k) ≠
+      (⟨[16,16,0,2,1,17], some 14⟩ : Word) := by
+  induction n generalizing i k with
+  | zero =>
+      intro h
+      exact row25_fold_no_nonempty_edge
+        (C.frame i) (C.frame (C.next i)) k hNonempty h ⟨C.edge i⟩
+  | succ n ih =>
+      have hn : (C.frame (C.next i)).motif ≠ [] := by
+        apply List.length_pos_iff.mp
+        rw [edge_motif_length (C.edge i)]
+        exact List.length_pos_iff.mpr hNonempty
+      change futureWord n (stepWord ((C.frame i).word k)) ≠ _
+      rw [(motif_edge_sound (C.edge i) k).2]
+      exact ih (C.next i) (k + (C.edge i).added) hn
+
+#print axioms P196.OriginalMotifDistinctTrace25.row25_fold_no_nonempty_edge
+#print axioms P196.OriginalMotifDistinctTrace25.row25_original_attachment
+#print axioms P196.OriginalMotifDistinctTrace25.certificate_never_hits_row25_fold
+
+end P196.OriginalMotifDistinctTrace25
