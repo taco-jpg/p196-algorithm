@@ -64,7 +64,7 @@ private theorem cast_ten_pow (n : Nat) :
   induction n with
   | zero => rfl
   | succ n ih =>
-      rw [Nat.pow_succ, Int.ofNat_mul, ih, Int.pow_succ]
+      rw [Nat.pow_succ, Int.ofNat_mul, ih, Int.pow_succ] <;> rfl
 
 private theorem core_center (f : Frame) (q : Nat)
     (hm : f.motif = [q]) :
@@ -118,7 +118,8 @@ private theorem core_nine_value {f g : Frame}
           ((10 : Int)^(scalarCore f).center.toList.length *
             ((10 : Int)^(k+1) * (10 : Int)^(k+1))) *
           (q + 9 * coefficientValue f.left.reverse) := by
-    simpa only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using hg
+    simpa only [scalarCore, (show (10 : Int) - 1 = 9 from rfl),
+      Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using hg
   have hp :
       (10 : Int)^(scalarCore f).center.toList.length *
         ((10 : Int)^(k+1) * (10 : Int)^(k+1)) =
@@ -166,19 +167,35 @@ private theorem packed_tail
     (h : 9*N + A*q = 9*T + A*10^(n+1)*(q+9*R)) :
     N = T + (q-10*(q/10))*A +
       10*A*((q-9*(q/10))*ones n + 10^n*(R+q/10)) := by
-  have hs := congrArg (fun z : Nat => A*z) (ones_closed n)
+  have hshuffle (u v w z : Nat) :
+      (u*v)*(w*z) = (u*w)*(v*z) := by
+    rw [Nat.mul_assoc u v (w*z), Nat.mul_left_comm v w z,
+      ← Nat.mul_assoc u w (v*z)]
+  have hs : 9*(A*ones n)+A = A*10^n := by
+    calc
+      9*(A*ones n)+A = A*(9*ones n+1) := by
+        rw [Nat.mul_add, Nat.mul_one, Nat.mul_left_comm A 9 (ones n)]
+      _ = A*10^n := congrArg (fun z : Nat => A*z) (ones_closed n)
+  have hnorm :
+      A*10^(n+1)*(q+9*R) =
+        (10*q)*(A*10^n)+90*((A*10^n)*R) := by
+    rw [Nat.pow_succ, ← Nat.mul_assoc A (10^n) 10,
+      Nat.mul_comm (A*10^n) 10, Nat.mul_add,
+      hshuffle 10 (A*10^n) 9 R,
+      Nat.mul_assoc 10 (A*10^n) q, Nat.mul_comm (A*10^n) q,
+      ← Nat.mul_assoc 10 q (A*10^n)]
+  rw [hnorm] at h
   rcases hq with rfl | rfl
   · change N = T + 6*A + 10*A*(6*ones n + 10^n*R)
-    apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 9)
-    rw [Nat.pow_succ] at h
-    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul,
-      Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at h hs ⊢
+    rw [Nat.mul_add, hshuffle 10 A 6 (ones n),
+      Nat.mul_assoc 10 A (10^n*R), ← Nat.mul_assoc A (10^n) R]
     omega
   · change N = T + 2*A + 10*A*(3*ones n + 10^n*(R+1))
-    apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 9)
-    rw [Nat.pow_succ] at h
-    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul,
-      Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at h hs ⊢
+    rw [Nat.mul_add (10^n) R 1, Nat.mul_one,
+      Nat.mul_add (10*A) (3*ones n) (10^n*R+10^n),
+      Nat.mul_add (10*A) (10^n*R) (10^n),
+      hshuffle 10 A 3 (ones n), Nat.mul_assoc 10 A (10^n*R),
+      ← Nat.mul_assoc A (10^n) R, Nat.mul_assoc 10 A (10^n)]
     omega
 
 /-- Exact packing for either binary cut convention. The original edge is
@@ -219,7 +236,7 @@ theorem scalar_core_cap_packing
     rw [Nat.pow_succ, Nat.mul_comm]
   have hcases : h = 0 ∨ h = 1 := by omega
   rcases hcases with rfl | rfl
-  · simp only [if_pos (show (0 : Nat) = 0 from rfl), Nat.add_zero]
+  · simp only [if_pos (show (0 : Nat) = 0 from rfl), ite_true, Nat.add_zero]
     rw [hH, ← ones_quotient]
     rw [hp, ones_succ_right, Nat.pow_succ]
     simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc,
@@ -235,7 +252,9 @@ private theorem bounded_coefficient_value
     value a L + 2 ≤ 2*10^L := by
   revert ha
   induction L with
-  | zero => intro ha; simp only [value, Nat.pow_zero, Nat.mul_one]
+  | zero =>
+      intro ha
+      simp only [value, Nat.pow_zero, Nat.mul_one] <;> omega
   | succ L ih =>
       intro ha
       have ht := ih (fun i hi => ha i (by omega))

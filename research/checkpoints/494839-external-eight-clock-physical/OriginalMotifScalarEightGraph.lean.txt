@@ -1,0 +1,395 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! SOURCE_ONLY_UNCOMPILED. Eight-clock finite column-graph certificates.
+This module proves abstract forward/reverse graph exclusions only.
+The physical digit/actual carry coverage adapter is a separate obligation.
+The state encoding is (lowMask * 256 + highMask) * 10^G + delayedDigits.
+All growth masks are represented with their final bit set; growth is
+not silently conflated with any cap or motif exponent counter. -/
+namespace P196.OriginalMotifScalarEightGraph
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 0
+
+private def digits : List Nat := [0,1,2,3,4,5,6,7,8,9]
+private def bits : List Nat := [0,1]
+private def bit (v t : Nat) : Nat := v/2^t%2
+private def growthBefore (g : Nat) : Nat → Nat
+  | 0 => 0
+  | t+1 => growthBefore g t+bit g t
+
+private def base (g : Nat) : Nat := 10^(growthBefore g 8)
+private def encode (g l h d : Nat) : Nat := (l*256+h)*base g+d
+
+/-- Each forward temporal column has a bounded low output, a raw high
+output and binary low/high carries. On growth the next physical high
+digit is the stored previous-column output, not this raw output. -/
+private def forwardScan (g l h d a0 : Nat) :
+    Nat → Nat → Nat → Nat → Nat → Nat → Nat → List Nat
+  | 0,_,a,_,ll,hh,nd =>
+    if a=a0 then [encode g ll hh nd] else []
+  | fuel+1,t,a,b,ll,hh,nd =>
+    let q := a+b
+    let low := q+bit l t
+    bits.flatMap fun j =>
+      let high := q+j
+      if high/10=bit h t then
+        let grown := bit g t=1
+        let w := 10^(growthBefore g t)
+        let delay := d/w%10
+        forwardScan g l h d a0 fuel (t+1) (low%10)
+          (if grown then delay else high%10)
+          (ll+(low/10)*2^t) (hh+j*2^t)
+          (nd+(if grown then (high%10)*w else 0))
+      else []
+
+def eightForward (g s : Nat) : List Nat :=
+  let d := s%base g
+  let v := s/base g
+  let l := v/256
+  let h := v%256
+  digits.flatMap fun a =>
+    forwardScan g l h d a 8 0 a
+      (d/10^(growthBefore g 8-1)%10) 0 0 0
+
+/-- Inverse column scan for the alternating calendar. Recover the
+untruncated raw sum from a proposed low incoming bit; a growth edge
+uses the NEXT stored high output but records its PREVIOUS delayed
+digit from the actual high input of the following temporal phase. -/
+private def backwardScan (ll hh d a0 b0 : Nat) :
+    Nat → Nat → Nat → Nat → Nat → Nat → Nat → List Nat
+  | 0,_,a,b,l,h,nd =>
+    if a=a0 ∧ b=b0 then [encode 170 l h nd] else []
+  | fuel+1,t,ao,bo,l,h,nd =>
+    let grown := t%2=1
+    let w := 10^(t/2)
+    let raw := if grown then d/w%10 else bo
+    let total := ao+10*bit ll t
+    bits.flatMap fun j =>
+      if j≤total then
+        let q := total-j
+        let high := q+bit hh t
+        if q≤18 ∧ high%10=raw then
+          digits.flatMap fun a =>
+            if a≤q ∧ q-a<10 then
+              backwardScan ll hh d a0 b0 fuel (t-1) a (q-a)
+                (l+j*2^t) (h+(high/10)*2^t)
+                (nd+(if grown then bo*w else 0))
+            else []
+        else []
+      else []
+
+def eightBackward (s : Nat) : List Nat :=
+  let d := s%10000
+  let v := s/10000
+  digits.flatMap fun a =>
+    digits.flatMap fun b =>
+      backwardScan (v/256) (v%256) d a b 8 7 a b 0 0 0
+
+structure EightCase where
+  mask : Nat
+  initial : Nat
+  terminalThree : Nat
+  terminalSix : Nat
+  certificate : List Nat
+  deriving DecidableEq
+
+/-- All nonalternating growth-last cyclic representatives with
+two, three or four growth clocks. Rotation coverage is separate. -/
+def eightCases : List EightCase := [
+  ⟨129,12911,4369036,2184563,
+    [12911]⟩,
+  ⟨130,13011,4369033,2184566,
+    [13011]⟩,
+  ⟨131,131111,43690336,21845663,
+    [131111]⟩,
+  ⟨132,13211,4369036,2184563,
+    [13211]⟩,
+  ⟨133,133111,43690366,21845633,
+    [133111]⟩,
+  ⟨134,134111,43690363,21845636,
+    [134111]⟩,
+  ⟨135,1351111,436903636,218456363,
+    [1351111]⟩,
+  ⟨136,13611,4369033,2184566,
+    [13611,3485000,3497810,3485801,3498611,872144,884954,872945,885755,4155735,4168545,4156536,4169346,1083753,1096563,1084554,1097364,4357144,4369954,4357945,4370755,436966,449776,437767,450577,3720557,3733367,3721358,3734168,648575,661385,649376,662186,3921966,3934776,3922767,3935577,5376549,5389359,5360479,5373289,1160094,1160895,749497,750298,447133,459943,447934,460744,435244,448054,436045,448855,3718835,3731645,3719636,3732446,646853,659663,647654,660464,3920244,3933054,3921045,3933855,2181365,2194175,2182166,2194976,5464356,5477166,5465157,5477967,2392374,2405184,2393175,2405985,5664076,5676886,5664877,5677687,2184356,2197166,2185157,2197967,5458347,5471157,5459148,5471958,2386365,2399175,2387166,2399976,5658067,5670877,5658868,5671678,1307388,1320198,1308189,1320999,4737868,4750678,4738669,4751479,3971386,3984196,3972187,3984997,4792388,4805198,4793189,4805999,4155390,4156191,1077309,1090119,4374100,1360870,1373680,2137807,2138608,3713702,3726512,3714503,3727313,641720,654530,642521,655331,3925311,3938121,3926112,3938922,1317555,1330365,1318356,1331166,1305666,1318476,1306467,1319277,4589257,4602067,4590058,4602868,1517275,1530085,1518076,1530886,4790666,4803476,4791467,4804277,4360198,4360999,4354189,4366999,3717389,3730199,648398,649199,2077203,2090013,2078004,2090814,2288212,2301022,2289013,2301823,544230,557040,545031,557841,3818221,3831031,3819022,3831832,1368535,1381345,1369336,1382146,4634327,4647137,4635128,4647938,2133553,2146363,2134354,2147164,2340872,2353682,2341673,2354483,930021,942831,930822,943632,4203412,4216222,4204213,4217023,1131430,1144240,1132231,1145041,4415021,4427831,4415822,4428632,2518444,2531254,2519245,2532055,5787635,5800445,5788436,5801246,2715653,2728463,2716454,2729264,5998644,6011454,5999445,6012255,1696512,1709322,1697313,1710123,4969903,4982713,4970704,4983514,1897921,1910731,1898722,1911532,5181512,5194322,5182313,5195123,973444,986254,974245,987055,4256135,4268945,4256936,4269746,1184153,1196963,1184954,1197764,4458144,4470954,4458945,4471755,5427697,5428498,6248699,6210109,6043993,6044794,4011204,4012005,5645006,5645807,2517004,2529814,2517805,2530615,2106107,2118917,2106908,2119718,5392308,5393109,2307516,2320326,2308317,2321127,5591107,5603917,5591908,5604718,1977679,1990489,2032199,5284939,5297749,1212190,5146740,5159550,5252060,5264870,976540,989350,977341,990151,955670,968480,956471,969281,4229061,4241871,4229862,4242672,1157880,1170690,4440670,4453480,4441471,4454281,597286,610096,598087,610897,2104358,2117168,2105159,2117969,5387949,5400759,2315967,2328777,2316768,2329578,2304078,2316888,2304879,2317689,2899768,2912578,2900569,2913379,952385,965195,953186,965996,4235976,4248786,4236777,4249587,4224087,4236897,4224888,4237698,1163994,1164795,2140906,2141707,1320507,1321308,2961908,2962709,1359460,1372270,1314570,1327380,1413980,1426790,2090103,2090904,546630,559440]⟩,
+  ⟨137,137111,43690336,21845663,
+    [137111]⟩,
+  ⟨138,138111,43690333,21845666,
+    [138111,35332614,35460714,35340624,35468724,35334615,35462715,35342625,35470725,35397993,35399994,36452198,36580298,36454199,36582299,60960494,61088594,60962495,61090595]⟩,
+  ⟨139,1391111,436903336,218456663,
+    [1391111]⟩,
+  ⟨140,140111,43690336,21845663,
+    [140111,34918100,35046200,34926110,35054210,26210777,26338877,26218787,26346887,26214778,26342878,26222788,26350888]⟩,
+  ⟨141,1411111,436903366,218456633,
+    [1411111]⟩,
+  ⟨142,1421111,436903363,218456636,
+    [1421111]⟩,
+  ⟨146,146111,43690363,21845636,
+    [146111,37472522,37600622,37488532,37616632,37474523,37602623,37490533,37618633]⟩,
+  ⟨147,1471111,436903636,218456363,
+    [1471111]⟩,
+  ⟨149,1491111,436903666,218456333,
+    [1491111]⟩,
+  ⟨150,1501111,436903663,218456336,
+    [1501111]⟩,
+  ⟨153,1531111,436903636,218456363,
+    [1531111]⟩,
+  ⟨154,1541111,436903633,218456366,
+    [1541111]⟩]
+
+def alternatingBackwardCertificate : List Nat := [436903333,218456666,1704444,6824443,22184434,27304433,83624344,88744343,104104334,109224333,329383444,334503443,349863434,354983433,411303344,416423343,431783334,223576665,238936656,244056655,300376566,305496565,320856556,325976555,546135666,551255665,566615656,571735655,628055566,633175565,648535556,653655555]
+
+private theorem forward_initial :
+    ∀ c∈eightCases, c.initial∈c.certificate := by decide
+
+private theorem forward_closed :
+    ∀ c∈eightCases, ∀ s∈c.certificate,
+      ∀ v∈eightForward c.mask s, v∈c.certificate := by decide
+
+private theorem forward_targets :
+    ∀ c∈eightCases,
+      c.terminalThree∉c.certificate ∧ c.terminalSix∉c.certificate := by decide
+
+private theorem backward_closed :
+    ∀ s∈alternatingBackwardCertificate,
+      ∀ v∈eightBackward s, v∈alternatingBackwardCertificate := by decide
+
+private theorem backward_endpoints :
+    436903333∈alternatingBackwardCertificate ∧
+      218456666∈alternatingBackwardCertificate ∧
+      1701111∉alternatingBackwardCertificate := by decide
+
+/-- The exact forward graph cannot reach either homogeneous-middle
+terminal, at ANY spatial length. The input is a graph path, not an
+assumed numerical cap cycle. -/
+theorem eight_forward_graph_obstruction (c : EightCase)
+    (hc : c∈eightCases) (s : Nat → Nat) (n : Nat)
+    (h0 : s 0=c.initial)
+    (h : ∀ i, i<n → s (i+1)∈eightForward c.mask (s i)) :
+    s n≠c.terminalThree ∧ s n≠c.terminalSix := by
+  have hr : ∀ i, i≤n → s i∈c.certificate := by
+    intro i
+    induction i with
+    | zero =>
+      intro _
+      rw [h0]
+      exact forward_initial c hc
+    | succ i ih =>
+      intro hi
+      exact forward_closed c hc (s i) (ih (by omega))
+        (s (i+1)) (h i (by omega))
+  have ht := forward_targets c hc
+  constructor
+  · intro he
+    exact ht.1 (he ▸ hr n (Nat.le_refl _))
+  · intro he
+    exact ht.2 (he ▸ hr n (Nat.le_refl _))
+
+/-- The reverse graph of the alternating calendar excludes its
+physical initial state, without enumerating the enormous forward cone. -/
+theorem eight_alternating_graph_obstruction (s : Nat → Nat) (n : Nat)
+    (h0 : s 0=1701111)
+    (h : ∀ i, i<n → s i∈eightBackward (s (i+1))) :
+    s n≠436903333 ∧ s n≠218456666 := by
+  have exclude (ht : s n∈alternatingBackwardCertificate) : False := by
+    have hr : ∀ k, k≤n → s (n-k)∈alternatingBackwardCertificate := by
+      intro k
+      induction k with
+      | zero =>
+        intro _
+        simpa only [Nat.sub_zero] using ht
+      | succ k ih =>
+        intro hk
+        have ha : n-(k+1)<n := by omega
+        have hb : n-(k+1)+1=n-k := by omega
+        have hm := h (n-(k+1)) ha
+        rw [hb] at hm
+        exact backward_closed (s (n-k)) (ih (by omega))
+          (s (n-(k+1))) hm
+    have hz := hr n (Nat.le_refl _)
+    rw [Nat.sub_self,h0] at hz
+    exact backward_endpoints.2.2 hz
+  constructor
+  · intro he
+    exact exclude (he.symm ▸ backward_endpoints.1)
+  · intro he
+    exact exclude (he.symm ▸ backward_endpoints.2.1)
+
+#print axioms eight_forward_graph_obstruction
+#print axioms eight_alternating_graph_obstruction
+
+/-! Additive scan witness layer; SOURCE_ONLY_UNCOMPILED.
+The data here are exact temporal cell equations.  Decoding the
+physical packed port into these data is a separate obligation. -/
+
+def graphSlots (g : Nat) (t : Nat) : Nat := growthBefore g t
+
+def graphBase (g : Nat) : Nat := base g
+
+def graphMask (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | t+1 => graphMask f t+f t*2^t
+
+def graphDelay (g : Nat) (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | t+1 => graphDelay g f t+
+      (if g/2^t%2=1 then f t*10^(graphSlots g t) else 0)
+
+def graphPort (g : Nat) (l h d : Nat → Nat) : Nat :=
+  (graphMask l 8*256+graphMask h 8)*graphBase g+graphDelay g d 8
+
+/-- Every exact temporal forward witness is accepted by the literal
+existing forward scan. The final low digit closes the temporal seam,
+and the first high digit comes from the last growth slot. -/
+theorem eight_forward_of_decoded_cells
+    (g s : Nat) (a b ln hn : Nat → Nat)
+    (ha : a 0<10) (hret : a 8=a 0)
+    (hb0 : b 0=(s%graphBase g)/10^(graphSlots g 8-1)%10)
+    (hhn : ∀ t, t<8 → hn t≤1)
+    (hl : ∀ t, t<8 →
+      ln t=(a t+b t+(s/graphBase g/256)/2^t%2)/10)
+    (hh : ∀ t, t<8 →
+      (a t+b t+hn t)/10=(s/graphBase g%256)/2^t%2)
+    (ha' : ∀ t, t<8 →
+      a (t+1)=(a t+b t+(s/graphBase g/256)/2^t%2)%10)
+    (hb' : ∀ t, t<8 →
+      b (t+1)=(if g/2^t%2=1 then
+        (s%graphBase g)/10^(graphSlots g t)%10
+        else (a t+b t+hn t)%10)) :
+    graphPort g ln hn (fun t => (a t+b t+hn t)%10)∈eightForward g s := by
+  let l := s/base g/256
+  let h := s/base g%256
+  let d := s%base g
+  let raw := fun t => (a t+b t+hn t)%10
+  have go : ∀ fuel t, t+fuel=8 →
+      graphPort g ln hn raw∈
+        forwardScan g l h d (a 0) fuel t (a t) (b t)
+          (graphMask ln t) (graphMask hn t) (graphDelay g raw t) := by
+    intro fuel
+    induction fuel with
+    | zero =>
+      intro t ht
+      have he : t=8 := by omega
+      subst t
+      simp [forwardScan,hret,graphPort,graphBase,encode]
+    | succ fuel ih =>
+      intro t ht
+      have ht8 : t<8 := by omega
+      have hj : hn t∈bits := by simp [bits] <;> omega
+      have highEq : (a t+b t+hn t)/10=bit h t := hh t ht8
+      have next := ih (t+1) (by omega)
+      simp only [forwardScan,List.mem_flatMap]
+      refine ⟨hn t,hj,?_⟩
+      rw [if_pos highEq]
+      have ea : a (t+1)=(a t+b t+bit l t)%10 := ha' t ht8
+      have eb : b (t+1)=(if bit g t=1 then
+          d/10^(growthBefore g t)%10 else raw t) := hb' t ht8
+      have el : ln t=(a t+b t+bit l t)/10 := hl t ht8
+      simpa only [graphMask,graphDelay,graphSlots,bit,raw,ea,eb,el] using next
+  have hdigit : a 0∈digits := by simp [digits] <;> omega
+  unfold eightForward
+  simp only [List.mem_flatMap]
+  refine ⟨a 0,hdigit,?_⟩
+  have z := go 8 0 (by decide)
+  simpa only [l,h,d,graphMask,graphDelay,graphBase,graphSlots,hb0] using z
+
+private def reverseMask (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | k+1 => reverseMask f k+f (7-k)*2^(7-k)
+
+private def reverseDelay (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | k+1 => reverseDelay f k+
+      (if (7-k)%2=1 then f (7-k)*10^((7-k)/2) else 0)
+
+private theorem reverseMask_eight (f : Nat → Nat) :
+    reverseMask f 8=graphMask f 8 := by
+  simp [reverseMask,graphMask] <;> omega
+
+private theorem reverseDelay_eight (f : Nat → Nat) :
+    reverseDelay f 8=graphDelay 170 f 8 := by
+  simp [reverseDelay,graphDelay,graphSlots,growthBefore,bit] <;> omega
+
+/-- Exact inverse witness for the alternating calendar. Every
+growth phase consumes the NEW stored raw digit and writes the OLD
+delayed digit, which is the next temporal phase's actual high input.
+The scan restores both original digit streams at its temporal seam. -/
+theorem eight_backward_of_decoded_cells
+    (s : Nat) (a b lin hout : Nat → Nat)
+    (ha : ∀ t, t<8 → a t<10) (hb : ∀ t, t<8 → b t<10)
+    (hare : a 8=a 0) (hbre : b 8=b 0)
+    (hli : ∀ t, t<8 → lin t≤1)
+    (hl : ∀ t, t<8 →
+      (a t+b t+lin t)/10=(s/10000/256)/2^t%2)
+    (ha' : ∀ t, t<8 → a (t+1)=(a t+b t+lin t)%10)
+    (hh : ∀ t, t<8 →
+      hout t=(a t+b t+(s/10000%256)/2^t%2)/10)
+    (hb' : ∀ t, t<8 →
+      (a t+b t+(s/10000%256)/2^t%2)%10=
+        (if t%2=1 then (s%10000)/10^(t/2)%10 else b (t+1))) :
+    graphPort 170 lin hout (fun t => b (t+1))∈eightBackward s := by
+  let ll := s/10000/256
+  let hh' := s/10000%256
+  let d := s%10000
+  let f := fun t => b (t+1)
+  have goalCode : graphPort 170 lin hout f =
+      encode 170 (reverseMask lin 8) (reverseMask hout 8) (reverseDelay f 8) := by
+    rw [reverseMask_eight,reverseMask_eight,reverseDelay_eight]
+    rfl
+  have go : ∀ fuel, fuel≤8 →
+      graphPort 170 lin hout f∈
+        backwardScan ll hh' d (a 0) (b 0) fuel (fuel-1)
+          (a fuel) (b fuel) (reverseMask lin (8-fuel))
+          (reverseMask hout (8-fuel)) (reverseDelay f (8-fuel)) := by
+    intro fuel
+    induction fuel with
+    | zero =>
+      intro _
+      rw [goalCode]
+      simp [backwardScan]
+    | succ t ih =>
+      intro ht
+      have ht8 : t<8 := by omega
+      have hsub : t+1-1=t := by omega
+      have hacc : 8-t=(8-(t+1))+1 := by omega
+      rw [hsub]
+      have hj : lin t∈bits := by simp [bits] <;> omega
+      have hdigit : a t∈digits := by simp [digits]; have := ha t ht8; omega
+      have ha0 := ha t ht8
+      have hb0 := hb t ht8
+      have carryEq : (a t+b t+lin t)/10=bit ll t := hl t ht8
+      have outEq := ha' t ht8
+      have totalEq : a (t+1)+10*bit ll t=a t+b t+lin t := by
+        rw [outEq,←carryEq]
+        omega
+      have jle : lin t≤a (t+1)+10*bit ll t := by omega
+      have qEq : a (t+1)+10*bit ll t-lin t=a t+b t := by omega
+      have qBound : a t+b t≤18 := by omega
+      have rawEq : (a t+b t+bit hh' t)%10=
+          (if t%2=1 then d/10^(t/2)%10 else b (t+1)) := hb' t ht8
+      have highEq : hout t=(a t+b t+bit hh' t)/10 := hh t ht8
+      have splitEq : a t+b t-a t=b t := by omega
+      have ale : a t≤a t+b t := by omega
+      have idx : 7-(8-(t+1))=t := by omega
+      have next := ih (by omega)
+      simp only [backwardScan,List.mem_flatMap]
+      refine ⟨lin t,hj,?_⟩
+      rw [if_pos jle,qEq,if_pos (And.intro qBound rawEq)]
+      simp only [List.mem_flatMap]
+      refine ⟨a t,hdigit,?_⟩
+      rw [if_pos (And.intro ale (show a t+b t-a t<10 by omega)),splitEq]
+      rw [hacc] at next
+      simpa only [reverseMask,reverseDelay,idx,highEq,f] using next
+  have ha0 : a 0∈digits := by simp [digits]; have := ha 0 (by decide); omega
+  have hb0 : b 0∈digits := by simp [digits]; have := hb 0 (by decide); omega
+  unfold eightBackward
+  simp only [List.mem_flatMap]
+  refine ⟨a 0,ha0,b 0,hb0,?_⟩
+  have z := go 8 (by decide)
+  simpa only [ll,hh',d,hare,hbre,reverseMask,reverseDelay] using z
+
+#print axioms eight_forward_of_decoded_cells
+#print axioms eight_backward_of_decoded_cells
+end P196.OriginalMotifScalarEightGraph
