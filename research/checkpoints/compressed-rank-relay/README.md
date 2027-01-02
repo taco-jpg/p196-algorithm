@@ -46,3 +46,24 @@ Together their sum is exactly C2. All other steps and nonpalindrome tests use th
 Lean 4.19, warnings-as-errors, standard axioms only, no sorry/admit/native_decide. Import the existing `P196.RenewalSourceObstructions.SourceRigidity.Padded` dependency closure. Independently hash-matched strict compilation and official kernel replay returned exit 0 for exact source blob `0ad15817952104d8324601507c50724a422ed291`. The five printed endpoints (`compressed_links`, `step_K`, `step_0`, `step_1`, `step_2`) use only `propext, Classical.choice, Quot.sound`.
 
 The known graph-theoretic unbounded-component criterion would complete the proof if actual safe connections `K_j ↔ 30K_j` were established along an unbounded chain of ranks. This module supplies the two genuine directed legs only; it does **not** prove that missing connection or existence of any decimal Lychrel number.
+
+
+## Independent 179K rank-two relay
+
+For j ≥ 0 write w=j+4, H=10^w. The companion checked module establishes
+
+    orbit (179*K (j+1)) 5 = S (j+3)
+    ∀ t ≤ 5, ¬ Palindrome (orbit (179*K (j+1)) t).
+
+The literal values along this five-clock path are
+
+    179(H−1)(H/10−1)
+    115H²−66H+50
+    165H²+374H−539
+    330H²−253H+22
+    550H²+495H−55
+    1100H²−11H.
+
+All are original numeric iterates. The first three steps use independent true-width block reversal (literal inputs of widths 2w+2, 2w+3, 2w+3). The last two reuse the verified C1/C2 balances at shifted rank. Thus the actual calendar is GFFFG, with genuine endpoint S1(w+2,gap2).
+
+`CompressedRankRelay179.lean`, exact blob `48cffc964978dee038ece223a4345b8b8116427e`: independent strict Lean 4.19 and official kernel replay both returned exit 0; the four printed endpoints use standard axioms `propext, Classical.choice, Quot.sound`. This module supplies another actual rank-gain leg, not the missing link from K itself to 179K. There is still no all-time conclusion.
