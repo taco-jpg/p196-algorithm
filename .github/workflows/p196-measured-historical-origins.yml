@@ -1,0 +1,98 @@
+name: P196 measured historical origins
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - .github/workflows/p196-measured-historical-origins.yml
+      - .github/public-p196-origin-derivation/**
+permissions:
+  contents: read
+jobs:
+  derive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Exact control checkout
+        timeout-minutes: 5
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Exact canonical source checkout
+        timeout-minutes: 15
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 419a37812e510982de971e1de158d37c63638e4e
+          path: canonical-origin-source
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Whole selected control identities
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/controls"
+          printf '%s  %s\n' 'a54fdac5dabf5b44ee92890aa8239aef6e59c8289efe4898abda1d67f4162a87' '.github/public-p196-origin-derivation/derive_native.py' '2072ca7ee405a5265c26876a6e1cbef4634fca160e81b8b05230c74e38b46c29' '.github/public-p196-origin-derivation/test_derive_native.py' 'b9198686311416655c4d24038a7c61c96aab1e25df2828abe0112224ebd8fcc5' '.github/public-p196-origin-derivation/contract.json' '455c1aa67777e7a398dd9f72c12d7a50c65ca50497cf7cf6d6338501e904411e' '.github/public-p196-origin-derivation/ROOT.json' | sha256sum --check --strict
+          mkdir -m 700 "$RUNNER_TEMP/p196-origin-case-evidence" "$RUNNER_TEMP/p196-origin-phase-logs"
+      - name: Complete 32 local Git and process fixtures
+        timeout-minutes: 6
+        shell: bash
+        env:
+          P196_ORIGIN_HELPER: ${{ github.workspace }}/canonical-origin-source/tools/historical_origins.py
+          P196_ORIGIN_CASE_REPORT: ${{ runner.temp }}/p196-origin-case-evidence/report.json
+        run: |
+          set -euo pipefail
+          python3 -B - "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/test_derive_native.py" > "$RUNNER_TEMP/p196-origin-case-evidence/stdout.log" 2> "$RUNNER_TEMP/p196-origin-case-evidence/stderr.log" <<'PY'
+          import os, pathlib, resource, runpy, signal, sys
+          resource.setrlimit(resource.RLIMIT_AS, (8589934592, 8589934592))
+          resource.setrlimit(resource.RLIMIT_STACK, (67108864, 67108864))
+          resource.setrlimit(resource.RLIMIT_CPU, (300, 330))
+          os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+          def stop(number, frame):
+              raise KeyboardInterrupt("bounded fixture interruption")
+          for number in (signal.SIGTERM, signal.SIGINT, signal.SIGALRM):
+              signal.signal(number, stop)
+          signal.alarm(300)
+          test = str(pathlib.Path(sys.argv[1]).resolve())
+          sys.path.insert(0, str(pathlib.Path(test).parent))
+          sys.argv = [test]
+          runpy.run_path(test, run_name="__main__")
+          PY
+      - name: Authenticate original map and record finite commit domain
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/derive_native.py" prepare --source "$GITHUB_WORKSPACE/canonical-origin-source" --ci "$GITHUB_WORKSPACE/controls" --out "$RUNNER_TEMP/p196-origin-derived" --contract "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/contract.json" --binding "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/ROOT.json" --binding-sha256 455c1aa67777e7a398dd9f72c12d7a50c65ca50497cf7cf6d6338501e904411e > "$RUNNER_TEMP/p196-origin-phase-logs/prepare.stdout.log" 2> "$RUNNER_TEMP/p196-origin-phase-logs/prepare.stderr.log"
+      - name: Acquire only the recorded finite original commits
+        timeout-minutes: 32
+        shell: bash
+        env:
+          P196_ORIGIN_GIT_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/derive_native.py" acquire --source "$GITHUB_WORKSPACE/canonical-origin-source" --ci "$GITHUB_WORKSPACE/controls" --out "$RUNNER_TEMP/p196-origin-derived" --contract "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/contract.json" --binding "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/ROOT.json" --binding-sha256 455c1aa67777e7a398dd9f72c12d7a50c65ca50497cf7cf6d6338501e904411e > "$RUNNER_TEMP/p196-origin-phase-logs/acquire.stdout.log" 2> "$RUNNER_TEMP/p196-origin-phase-logs/acquire.stderr.log"
+      - name: Measure offline and emit separate reversible candidate
+        timeout-minutes: 32
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n --preserve-env=GITHUB_REPOSITORY,GITHUB_REF,GITHUB_EVENT_NAME,GITHUB_RUN_NUMBER,GITHUB_RUN_ATTEMPT,GITHUB_SHA unshare --net -- python3 -B "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/derive_native.py" derive --source "$GITHUB_WORKSPACE/canonical-origin-source" --ci "$GITHUB_WORKSPACE/controls" --out "$RUNNER_TEMP/p196-origin-derived" --contract "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/contract.json" --binding "$GITHUB_WORKSPACE/controls/.github/public-p196-origin-derivation/ROOT.json" --binding-sha256 455c1aa67777e7a398dd9f72c12d7a50c65ca50497cf7cf6d6338501e904411e > "$RUNNER_TEMP/p196-origin-phase-logs/derive.stdout.log" 2> "$RUNNER_TEMP/p196-origin-phase-logs/derive.stderr.log"
+      - name: Retain all complete measured output and diagnostics
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-measured-historical-origins-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/p196-origin-derived/
+            ${{ runner.temp }}/p196-origin-case-evidence/
+            ${{ runner.temp }}/p196-origin-phase-logs/
