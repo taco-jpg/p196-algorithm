@@ -18,6 +18,11 @@ open P196.OriginalMotifScalarReturnedNormalForm
 open P196.OriginalMotifEighteenObstruction
 open P196.OriginalMotifSpatialPeriod (iterPairs_restart)
 open P196.OriginalArithmeticGuard.CurrentBadComplement (noBadDFA)
+open PaperThreeRun
+open N152CarrySeparation.CarrySwitchPhysicalSeeds
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchMaximalRuns
 open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily
 set_option autoImplicit false
 set_option Elab.async false
@@ -57,7 +62,9 @@ theorem returned_scalar_colour
   have hback : ∀ n, n ≤ p → (f (p-n)).motif ≠ [18] := by
     intro n
     induction n with
-    | zero => simpa only [Nat.sub_zero] using fun _ : 0 ≤ p => hend
+    | zero =>
+      intro _
+      simpa only [Nat.sub_zero] using hend
     | succ n ih =>
       intro hn h18
       have hj : p-(n+1) < p := by omega
@@ -164,7 +171,7 @@ theorem no_returned_attachment_of_cofinal_forbidden_colour
   rw [hrow] at hf
   have hword : (F.word s.2).pairs = xs ++ (List.replicate n a ++ ys) :=
     (congrArg (fun w : Word => w.pairs) hf).symm.trans hw
-  have hlen : F.motif.length = 1 := by rw [hmot]; rfl
+  have hlen : F.motif.length = 1 := by simp [hmot]
   have hsize : F.left.length+F.right.length+F.motif.length ≤ n := by omega
   have hscalar' := frame_long_block_scalar F s.2 xs ys a n
     (by rw [hmot]; simp) hword hsize
@@ -174,7 +181,92 @@ theorem no_returned_attachment_of_cofinal_forbidden_colour
     (Nat.le_of_lt s.1.isLt) b hb
   omega
 
+private theorem runBlock (rs : List Run) (i : Nat) (hi : i < rs.length) :
+    ∃ xs ys : List Nat, expand rs =
+      xs ++ (List.replicate (rs.getD i (0,0)).2 (rs.getD i (0,0)).1 ++ ys) := by
+  induction rs generalizing i with
+  | nil => simp at hi
+  | cons r rs ih =>
+    rcases r with ⟨a,n⟩
+    cases i with
+    | zero => exact ⟨[],expand rs,rfl⟩
+    | succ i =>
+      have hi' : i < rs.length := by simp only [List.length_cons] at hi; omega
+      obtain ⟨xs,ys,h⟩ := ih i hi'
+      refine ⟨List.replicate n a ++ xs,ys,?_⟩
+      simp only [expand,List.getD_cons_succ,h,List.append_assoc]
+
+private theorem run_label (rs : List Run) (j : Nat) :
+    (rs.map Prod.fst).getD j 0 = (rs.getD j (0,0)).1 := by
+  induction rs generalizing j with
+  | nil => rfl
+  | cons r rs ih =>
+    cases j with
+    | zero => rfl
+    | succ j => exact ih j
+
+/-- The fixed infinite coordinate, not an unspecified stock chosen anew,
+supplies arbitrarily late arbitrarily long blocks of its literal label. -/
+theorem actual_infinite_colour_cofinal_blocks
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (hc : ActualProfile q L threshold c)
+    (i : Fin c.1.1.length) (hi : c.2 i = none) :
+    ∀ T H : Nat, ∃ t n : Nat, ∃ xs ys : List Nat,
+      T ≤ t ∧ H ≤ n ∧
+      (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2).pairs =
+        xs ++ (List.replicate n (c.1.1.getD i.val 0) ++ ys) := by
+  intro T H
+  let K := max T H
+  obtain ⟨t,ht,hctrl,hfits⟩ := hc K
+  change threshold+12 ≤ t ∧ (actualRuns q L t).map Prod.fst = c.1.1 ∧
+    centerWord (rows q L t) (fullWidth q L t) = c.1.2 at hctrl
+  let rs := actualRuns q L t
+  have hlen : rs.length = c.1.1.length := by
+    have h := congrArg List.length hctrl.2.1
+    simpa only [List.length_map,rs] using h
+  have hKi : K ≤ (rs.getD i.val (0,0)).2 := by
+    have h := hfits i
+    simpa only [hi,coordinateMatch,actualLengths,rs] using h
+  have hil : i.val < rs.length := by rw [hlen]; exact i.isLt
+  obtain ⟨xs,ys,hblock⟩ := runBlock rs i.val hil
+  have hlabel : (rs.getD i.val (0,0)).1 = c.1.1.getD i.val 0 := by
+    rw [← run_label rs i.val]
+    exact congrArg (fun ws : List Nat => ws.getD i.val 0) hctrl.2.1
+  rw [hlabel] at hblock
+  have hs : Reduced rs ∧ expand rs =
+      halfWord (rows q L t) (fullWidth q L t) := reducedRuns_spec _
+  have hword : (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2).pairs =
+      halfWord (rows q L t) (fullWidth q L t) := rfl
+  exact ⟨t,(rs.getD i.val (0,0)).2,xs,ys,
+    Nat.le_trans (Nat.le_max_left T H) ht,
+    Nat.le_trans (Nat.le_max_right T H) hKi,
+    hword.trans (hs.2.symm.trans hblock)⟩
+
+/-- A single forbidden infinite coordinate of one actual cofinal profile
+excludes any late base-safe complete returned motif certificate. -/
+theorem no_returned_attachment_of_forbidden_stock
+    (q : Nat → Nat) (L threshold : Nat) (ha : Admissible L q)
+    (c : Candidate) (hc : ActualProfile q L threshold c)
+    (i : Fin c.1.1.length) (hi : c.2 i = none)
+    (hbad : c.1.1.getD i.val 0 = 18 ∨
+      (c.1.1.getD i.val 0 % 2 ≠ 0 ∧ c.1.1.getD i.val 0 ≠ 9))
+    (u p : Nat) (hp : 0 < p)
+    (f : Nat → Frame) (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))
+    (hr : f p = f 0)
+    (hs : ∀ j, j < p → noBadDFA.accepts ((f j).word 0))
+    (hne : (f 0).motif ≠ []) (k : Nat)
+    (he : foldPrefix (iterPairs q L u).1 (iterPairs q L u).2 =
+      (f 0).word k) : False := by
+  apply no_returned_attachment_of_cofinal_forbidden_colour
+    q L threshold ha c hc _ u p hp f e hr hs hne k he
+  intro T H
+  obtain ⟨t,n,xs,ys,ht,hn,hw⟩ :=
+    actual_infinite_colour_cofinal_blocks q L threshold c hc i hi T H
+  exact ⟨t,n,c.1.1.getD i.val 0,xs,ys,ht,hn,hbad,hw⟩
+
 #print axioms scalar_edge_colour
 #print axioms returned_scalar_colour
 #print axioms no_returned_attachment_of_cofinal_forbidden_colour
+#print axioms actual_infinite_colour_cofinal_blocks
+#print axioms no_returned_attachment_of_forbidden_stock
 end P196.OriginalMotifCofinalForbiddenColour
