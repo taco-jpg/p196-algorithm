@@ -1,0 +1,9 @@
+
+function body(a,r){let S=a.map((x,i)=>x+a[(r+5-i)%3]),O=[];for(let l=0;l<=1;l++){let c=[l],b=[];for(let i=0;i<3;i++){b.push((S[i]+c[i])%10);c.push(Math.floor((S[i]+c[i])/10))}if(c[3]===l)O.push({l,h:c[r],b,kap:b[r]})}if(O.length!==1)throw Error("odd-period carry unique");return O[0]}
+function graph(){let Q=[],I=new Map,E=[];function key(a,r,d){return a.join("")+":"+r+":"+d}
+for(let i=0;i<1000;i++){let a=String(i).padStart(3,"0").split("").map(Number);if(a.every(x=>x===a[0]))continue;for(let r=0;r<3;r++){let b=body(a,r);for(let e=1;e<=9;e++){let d=b.l?-e:e;I.set(key(a,r,d),Q.length);Q.push({a,r,d,...b})}}}
+for(let {a,r,d,l,h,b,kap} of Q){let U=9*d-1+h+l*100,delta=Math.floor(U/10)-U%10,es=[];for(let g=0;g<=1;g++){if(g&&U%10!==kap)continue;let dd=g?-delta:delta,rr=(r+g)%3,v=I.get(key(b,rr,dd));if(v!==undefined)es.push({v,g,l,h,kap:g?kap:0,U})}E.push(es)}
+let out=E.map(x=>x.length),R=Q.map(()=>[]),Z=[];E.forEach((es,u)=>es.forEach(e=>R[e.v].push(u)));out.forEach((n,i)=>{if(!n)Z.push(i)});for(let u of Z)for(let v of R[u])if(--out[v]===0)Z.push(v);let live=Q.map((_,i)=>i).filter(i=>out[i]),idx=new Int32Array(Q.length).fill(-1),lo=new Int32Array(Q.length),on=new Uint8Array(Q.length),stack=[],S=[],N=0;
+function dfs(u){idx[u]=lo[u]=N++;stack.push(u);on[u]=1;for(let e of E[u])if(out[e.v]){let v=e.v;if(idx[v]===-1){dfs(v);lo[u]=Math.min(lo[u],lo[v])}else if(on[v])lo[u]=Math.min(lo[u],idx[v])}if(lo[u]===idx[u]){let C=[];while(true){let v=stack.pop();on[v]=0;C.push(v);if(v===u)break}if(C.length>1||E[u].some(e=>e.v===u))S.push(C)}}for(let u of live)if(idx[u]===-1)dfs(u);let grows=S.filter(C=>{let I=new Set(C);return C.some(u=>E[u].some(e=>e.g&&I.has(e.v)))});
+return{Q,E,live,S,grows}}
+const R=graph(),s={states:R.Q.length,arcs:R.E.reduce((s,x)=>s+x.length,0),live:R.live.length,cycles:R.S.length};if(JSON.stringify(s)!==JSON.stringify({states:26730,arcs:12460,live:0,cycles:0}))throw Error(JSON.stringify(s));console.log(s);

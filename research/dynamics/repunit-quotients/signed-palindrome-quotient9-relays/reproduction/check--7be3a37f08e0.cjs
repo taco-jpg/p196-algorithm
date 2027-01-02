@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict'),f=n=>n+BigInt([...String(n)].reverse().join('')),rev=n=>BigInt([...String(n)].reverse().join('')),P=n=>10n**BigInt(n);
+let Bstrings=new Set(["001100","0011100","0011001100","00011100111000","0001111001111000","000011110000"]);for(let z of [2,3,4,7])for(let o of [2,3,5,8])for(let p of [2,3,6]){let A="0".repeat(z)+"1".repeat(o)+"0".repeat(p);Bstrings.add(A+[...A].reverse().join(''));Bstrings.add(A+"1".repeat(o)+[...A].reverse().join(''));}
+let cases=0;for(let s of Bstrings){if(!s.includes('1'))continue;assert.equal(s,[...s].reverse().join(''));assert(s.match(/0+|1+/g).every(x=>x.length>=2));let L=s.length,B=BigInt(s),R=(P(L)-1n)/9n;
+let M=[R-2n*B,2n*R-29n*B/10n,11n*R-209n*B/10n,110n*R-2189n*B/10n,209n*R-14069n*B/10n],n=9n*M[0];for(let t=0;t<=4;t++){assert.equal(n,9n*M[t]);assert.notEqual(n,rev(n));assert.equal(String(n).length,L+[0,1,2,3,3][t]);if(t<4)n=f(n);}cases++;}
+let B=1100n,R=111111n,n=9n*(R-2n*B);for(let t=0;t<5;t++)n=f(n);assert.equal(n/9n,42138008n);assert.notEqual(n/9n,407n*R-28028n*B/10n);
+console.log(JSON.stringify({maskCases:cases,actualClocks:4*cases,safeRows:5*cases,shortContactExtrapolationFails:true}));
