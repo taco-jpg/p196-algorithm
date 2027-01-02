@@ -29,10 +29,10 @@ import unittest
 import zipfile
 from unittest import mock
 
-NATIVE_PIN={"bytes":32453,"sha256":"25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc","git_blob":"84536ff27c9e4b5f8ebf85baaa65fb5b0430baa3"}
+NATIVE_PIN={"bytes":32453,"sha256":"776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b","git_blob":"9c514009c9e4cc24c0f7cd0a60dbfae2f2978e6a"}
 CORE_PIN={"bytes":32699,"sha256":"31d87b8a357f7f3e9290f5a9ea62d6178bc3ffb30a64fcc2399adf51caf1cfa5","git_blob":"15f20497597e4ff7d7aa79dfdd6e30e3206ad090"}
 TRANSPORT_PIN={"bytes":40983,"sha256":"382cd2a78911d43330dda6b3818f8641c694c038e523f84fcca1b7fefd2514ba","git_blob":"4cbb0baee994cf2f2bde55becc70d2ada2fac6d6"}
-DELIVERY_PIN={"bytes":4473,"sha256":"db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d","git_blob":"e186a31c072a8fb515a91228a024d20bfa28aceb"}
+DELIVERY_PIN={"bytes":4473,"sha256":"c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3","git_blob":"9dfecd90e513e7ebc4f9cfcd0b34b961a05cd2f5"}
 N=B.local_module("existence_native.py",NATIVE_PIN)
 R=B.local_module("existence_core.py",CORE_PIN)
 X=B.local_module("existence_transport.py",TRANSPORT_PIN)
@@ -64,7 +64,7 @@ def synthetic_authority(cfg):
       "validated_prior_compilation_modules":1239,"fresh_suffix_compilations":6287,
       "fresh_same_object_replays":7526,"literal_audits":5,
       "expected_ci_parents":["1"*40],"expected_workflow":N.WORKFLOW,
-      "expected_run_number":10,"expected_attempt":1,
+      "expected_run_number":11,"expected_attempt":1,
       "source_actual":cfg["current_actual"],"source_repair_actual":cfg["source_repair_actual"],
       "root_review":C.pin(b"UNIT FIXTURE ONLY; NO ROOT GRANT"),
       "native_acceptance":None,"remote_ref_writes":False,"early_source_precheck":cfg["early_precheck"],
@@ -198,13 +198,14 @@ def diagnostic_fixture(root,producer,cfg,held,prior):
     relative="phases/000-"+phase_name+"/receipt.json"
     phase=receipt(relative,["synthetic version"])
     calls=[];rows=[]
-    for i,module in enumerate([]):
+    # A synthetic version-only call gives the file-only ZIP a complete calls directory.
+    for i,module in enumerate([None]):
         relative_call="calls/call-%05d/receipt.json"%i
-        pin=S.module_pins(prior["source"]["files"])[module]
+        pin=None
         metadata={"kind":"lean","compilation_module":module,"object_before":None,"object_after":None,"literal_source":None,
                   "native":compiler,"context":runtime["context"],"compilation_source_before":pin,"compilation_source_after":pin,
                   "per_module_wall_seconds":1200,"per_module_address_space":8589934592}
-        value=receipt(relative_call,["synthetic compiler",module],metadata);calls.append(value)
+        value=receipt(relative_call,["synthetic compiler","--version"],metadata);calls.append(value)
         rows.append({"path":relative_call,"identity":C.file_pin(evidence/relative_call),"kind":"lean","returncode":0})
     save("native-call-index.json",{"calls":rows,"count":len(rows),"stream_bytes":0})
     save("calls.json",{"count":len(rows),"bytes":0,"reserved":0})
@@ -794,6 +795,11 @@ class ExistenceTests(unittest.TestCase):
             status=200
         with tempfile.TemporaryDirectory(prefix="p196-existence-barrier-") as tmp:
             root=Path(tmp);args,cfg,path=diagnostic_zip_fixture(root,self.cfg,self.held,self.prior)
+            call_members={"p196-public-evidence/calls/call-00000/"+name
+                          for name in ("receipt.json","stdout.log","stderr.log")}
+            with zipfile.ZipFile(path) as archive:
+                self.assertLessEqual(call_members,set(archive.namelist()))
+                self.assertTrue(all(not archive.getinfo(name).is_dir() for name in call_members))
             product=write_zip(root/"product.zip",[("manifest.json",b"{}\n"),("run7_products/old",b"retained"),
                                                  ("proof/completed-custody.json",b"{}\n")])
             pp=C.file_pin(product);cfg["original"]["artifacts"][1].update(bytes=pp["bytes"],sha256=pp["sha256"])
@@ -808,6 +814,20 @@ class ExistenceTests(unittest.TestCase):
                 inv,first=acq.diagnostic_first(original,root/"decoded",args[3],args[4],args[6])
                 self.assertTrue(inv["all_member_CRCs_read"]);self.assertEqual(first["product_requests_at_check"],0)
                 self.assertEqual(first["validation"]["scope"],"DIAGNOSTIC_ONLY_NO_PRODUCT_OR_RESTORE")
+                decoded=root/"decoded/p196-public-evidence"
+                call=decoded/"calls/call-00000"
+                self.assertEqual({p.name for p in call.iterdir()},{"receipt.json","stdout.log","stderr.log"})
+                value=B.regular_json(call/"receipt.json")[1]
+                self.assertEqual(value["argv"],["synthetic compiler","--version"])
+                for key in ("compilation_module","compilation_source_before","compilation_source_after",
+                            "object_before","object_after","literal_source"):
+                    self.assertIsNone(value["metadata"][key])
+                self.assertEqual(B.regular_json(decoded/"native-call-index.json")[1],
+                    {"calls":[{"path":"calls/call-00000/receipt.json","identity":C.file_pin(call/"receipt.json"),
+                               "kind":"lean","returncode":0}],"count":1,"stream_bytes":0})
+                self.assertEqual(B.regular_json(decoded/"calls.json")[1],{"count":1,"bytes":0,"reserved":0})
+                self.assertEqual(first["validation"]["compiled_modules"],0)
+                self.assertFalse(first["object_restoration_performed"])
                 self.assertEqual(acq.state["request_order"],[18431981290])
                 raw_product,product_pin=acq.archive(cfg["original"]["artifacts"][1])
                 self.assertEqual(raw_product.read_bytes(),product.read_bytes())
@@ -824,7 +844,8 @@ class ExistenceTests(unittest.TestCase):
     def test_18_failed_diagnostic_never_opens_product_endpoint(self):
         class Response(io.BytesIO):
             status=200
-        for fault in ("execution","case16","phase-stream"):
+        for fault in ("execution","case16","phase-stream","call-stream","call-index",
+                      "call-budget","call-file","call-compilation"):
             with tempfile.TemporaryDirectory(prefix="p196-existence-refusal-") as tmp:
                 root=Path(tmp);args,cfg,path=diagnostic_zip_fixture(root,self.cfg,self.held,self.prior)
                 evidence=args[0]/"p196-public-evidence"
@@ -835,7 +856,19 @@ class ExistenceTests(unittest.TestCase):
                     target=evidence/"euler-orders-owned-cases.json";value=B.regular_json(target)[1]
                     value["methods"]=value["methods"][:-1]+["unselected_method"];value["started"]=value["passed"]=value["methods"]
                     C.atomic(target,value)
-                else:(evidence/"phases/000-wrapped-compiler-version/stderr.log").write_bytes(b"unaccounted stream")
+                elif fault=="phase-stream":(evidence/"phases/000-wrapped-compiler-version/stderr.log").write_bytes(b"unaccounted stream")
+                elif fault=="call-stream":(evidence/"calls/call-00000/stdout.log").write_bytes(b"unaccounted call stream")
+                elif fault=="call-index":
+                    target=evidence/"native-call-index.json";value=B.regular_json(target)[1]
+                    value["calls"]=[];value["count"]=0;C.atomic(target,value)
+                elif fault=="call-budget":
+                    target=evidence/"calls.json";value=B.regular_json(target)[1];value["count"]=0;C.atomic(target,value)
+                elif fault=="call-file":(evidence/"calls/call-00000/stdout.log").unlink()
+                else:
+                    target=evidence/"calls/call-00000/receipt.json";value=B.regular_json(target)[1]
+                    value["metadata"]["compilation_module"]=self.boundary["completed_modules"][0];C.atomic(target,value)
+                    target_index=evidence/"native-call-index.json";index=B.regular_json(target_index)[1]
+                    index["calls"][0]["identity"]=C.file_pin(target);C.atomic(target_index,index)
                 files={p.relative_to(evidence).as_posix():C.file_pin(p) for p in sorted(evidence.rglob("*")) if p.is_file()}
                 census=B.regular_json(args[0]/"p196-public-runtime/diagnostic-census.json")[1]
                 census.update(files=files,file_count=len(files),total_bytes=sum(v["bytes"] for v in files.values()))

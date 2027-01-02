@@ -12,11 +12,13 @@ on:
       - .github/public-p196-completed-common05/**
       - .github/public-p196-euler-orders-continuation/**
       - .github/public-p196-existence-continuation/**
+      - .github/public-p196-coherent7768/**
       - .github/public-p196-continued-7525/**
 permissions:
   contents: read
 env:
-  P196_CONTINUATION_ROOT_SHA256: 5748dbc4f27454dbb5de5f168c561d7327137d2e08184f95a709af03f5489605
+  P196_CONTINUATION_ROOT_SHA256: 1606de3aa4d7f0967322c3548ded60db2fcbb70598fe4e33dca977e7d1b032cf
+  P196_COHERENT_ROOT_SHA256: 8d967c9612abb70bc74524f2b272a0aac671c9fb234f65ee03e9592bdf7aadd2
 concurrency:
   group: p196-public-continued-a5bf2ec97983fbeb7c24d8056ab69b04e5cb8bee
   cancel-in-progress: false
@@ -42,6 +44,7 @@ jobs:
             /.github/public-p196-completed-common05/
             /.github/public-p196-euler-orders-continuation/
             /.github/public-p196-existence-continuation/
+            /.github/public-p196-coherent7768/
             /.github/public-p196-continued-7525/
       - name: Check out the exact repaired public source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -63,14 +66,37 @@ jobs:
             /reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/fourteen-support/ImportedAudit.lean
             /reproduction/digit-carry/carry-profiles/one-low-two-back-boundary/ImportedAudit.lean
             /reproduction/orbit196/nongrowth-windows/older-high/four-nongrowing-nine-ten-eleven-profiles/FullTypeAudit.lean
+      - name: Run the separate exact40 current object and refusal cases
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' '7683374de9ac4995a81d7a76b72fe40a8c7c08ba43e54476a330789047830646' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_bootstrap.py" | sha256sum --check --strict
+          printf '%s  %s\n' 'b61c128aaa518a5c315cb320650d8125f322ccec79085fb0a12f45a29342d556' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_core.py" | sha256sum --check --strict
+          printf '%s  %s\n' 'f7a7635f01fe37d48320f890af20f105b0715cae7a4fbf81d092165f2c0951bf' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_delivery.py" | sha256sum --check --strict
+          printf '%s  %s\n' '4a19b61c238ab662b822ebb98fcd709f03e33cafd04c02b4725692d321ef3c83' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_native.py" | sha256sum --check --strict
+          printf '%s  %s\n' '5d314425ee00b3758e4b851b84e5d60d52cd2e1fdada21637eedda3a6b35c1da' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/configuration.json" | sha256sum --check --strict
+          printf '%s  %s\n' '167bb151416230a14662b69ec3ea3432ca2c9e2d77a1be55a0eae8e7a7dc7f0e' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/current-inventory.json" | sha256sum --check --strict
+          printf '%s  %s\n' 'f5d22aa294a081fed4c83a9947b9b675378f17581580cf950fd8b4a027fb8a9a' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/old-inventory.json" | sha256sum --check --strict
+          printf '%s  %s\n' 'c00dae66d33ceb4e69ea4f1a4877c1904f934772d15845996b115da8d934d983' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/selection.json" | sha256sum --check --strict
+          printf '%s  %s\n' 'daf8211a9e4fbbd83a03eb6446055514591aaf482e0537b31a7b4fd5207acc0f' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/test_coherent.py" | sha256sum --check --strict
+          printf '%s  %s\n' 'd7a111457b1466dd41d63fa702c5253c1e7575dcb16112cb96f98453528771d7' "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/controls.json" | sha256sum --check --strict
+          python3 -I -B "$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/test_coherent.py" --evidence "$RUNNER_TEMP/coherent-owned-cases.json"
+          python3 -I -B - "$RUNNER_TEMP/coherent-owned-cases.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1],encoding='utf-8'))
+          assert r['schema']=='p196.coherent7768.owned-cases.v1' and r['status']=='PASSED_EXACT_40_PYTHON_CASES'
+          assert r['expected_ids']==r['started_ids']==r['passed_ids'] and len(r['expected_ids'])==r['tests_run']==40
+          assert all(r[k]==[] for k in ('failures','errors','skips','expected_failures','unexpected_successes'))
+          assert r['source_before']==r['source_after'] and r['original_endpoint_requests']==0 and r['native_acceptance'] is False
+          PY
       - name: Strictly compile the independent current source without acceptance credit
         id: native
         timeout-minutes: 180
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode early --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode early --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Preserve complete public diagnostics on every outcome
         if: always()
         timeout-minutes: 3
@@ -81,6 +107,7 @@ jobs:
             ${{ runner.temp }}/p196-public-evidence
             ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json
             ${{ runner.temp }}/public-resumed-delivery.json
+            ${{ runner.temp }}/coherent-owned-cases.json
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 30
@@ -145,8 +172,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode prefix --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode prefix --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Print complete current and original custody journals
         if: always()
         timeout-minutes: 3
@@ -281,9 +308,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 6 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 6 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -298,8 +325,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 6 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 6 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -394,9 +421,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 7 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 7 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -411,8 +438,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 7 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 7 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -507,9 +534,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 8 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 8 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -524,8 +551,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 8 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 8 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -620,9 +647,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 9 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 9 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -637,8 +664,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 9 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 9 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -733,9 +760,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 10 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 10 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -750,8 +777,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 10 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 10 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -846,9 +873,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 11 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 11 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -863,8 +890,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 11 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 11 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -959,9 +986,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 12 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 12 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -976,8 +1003,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 12 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 12 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1072,9 +1099,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 13 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 13 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1089,8 +1116,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 13 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 13 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1185,9 +1212,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 14 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 14 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1202,8 +1229,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 14 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 14 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1298,9 +1325,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 15 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 15 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1315,8 +1342,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 15 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 15 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1411,9 +1438,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 16 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 16 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1428,8 +1455,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 16 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 16 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1524,9 +1551,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 17 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 17 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1541,8 +1568,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 17 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 17 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1637,9 +1664,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 18 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 18 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1654,8 +1681,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 18 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 18 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1750,9 +1777,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 19 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 19 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1767,8 +1794,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 19 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 19 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1863,9 +1890,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 20 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 20 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1880,8 +1907,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 20 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 20 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -1976,9 +2003,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 21 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 21 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -1993,8 +2020,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 21 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 21 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2089,9 +2116,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 22 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 22 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2106,8 +2133,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 22 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 22 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2202,9 +2229,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 23 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 23 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2219,8 +2246,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 23 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 23 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2315,9 +2342,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 24 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 24 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2332,8 +2359,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 24 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 24 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2428,9 +2455,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 25 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 25 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2445,8 +2472,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 25 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 25 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2541,9 +2568,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 26 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 26 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2558,8 +2585,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 26 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 26 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2654,9 +2681,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 27 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 27 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2671,8 +2698,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 27 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 27 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2767,9 +2794,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 28 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 28 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2784,8 +2811,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 28 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 28 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2880,9 +2907,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 29 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 29 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -2897,8 +2924,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 29 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 29 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -2993,9 +3020,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 30 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 30 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -3010,8 +3037,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 30 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 30 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -3106,9 +3133,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 31 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 31 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -3123,8 +3150,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 31 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 31 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -3219,9 +3246,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 32 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 32 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -3236,8 +3263,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 32 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 32 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -3332,9 +3359,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 33 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 33 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -3349,8 +3376,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 33 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 33 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -3445,9 +3472,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 34 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 34 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -3462,8 +3489,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 34 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 34 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -3558,9 +3585,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 35 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 35 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -3575,8 +3602,8 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode compile --partition 35 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --partition 35 --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
       - name: Preserve complete disjoint current compilation products
         if: success()
         id: objects
@@ -3621,6 +3648,9 @@ jobs:
     needs: [prefix, common06, common07, common08, common09, common10, common11, common12, common13, common14, common15, common16, common17, common18, common19, common20, common21, common22, common23, common24, common25, common26, common27, common28, common29, common30, common31, tail0, tail1, tail2, tail3]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    outputs:
+      coherent_evidence_id: ${{ steps.coherent_evidence.outputs.artifact-id }}
+      coherent_evidence_digest: ${{ steps.coherent_evidence.outputs.artifact-digest }}
     steps:
       - name: Check out immutable public controls
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -3639,6 +3669,7 @@ jobs:
             /.github/public-p196-completed-common05/
             /.github/public-p196-euler-orders-continuation/
             /.github/public-p196-existence-continuation/
+            /.github/public-p196-coherent7768/
             /.github/public-p196-continued-7525/
       - name: Check out the exact repaired public source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -3668,9 +3699,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_delivery.py"
-          printf '%s  %s\n' 'db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d' "$delivery" | sha256sum --check --strict
+          printf '%s  %s\n' 'c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3' "$delivery" | sha256sum --check --strict
           mkdir -m 700 "$RUNNER_TEMP/public-products"
-          python3 -I -B "$delivery" --index 36 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+          python3 -I -B "$delivery" --index 36 --out "$RUNNER_TEMP/public-resumed-delivery.json" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Download only these same-run producer artifacts
         if: ${{ steps.delivery.outputs.artifact_ids != '' }}
         timeout-minutes: 15
@@ -3685,9 +3716,18 @@ jobs:
         run: |
           set -euo pipefail
           driver="$GITHUB_WORKSPACE/controls/.github/public-p196-existence-continuation/existence_native.py"
-          printf '%s  %s\n' '25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc' "$driver" | sha256sum --check --strict
-          python3 -I -B "$driver" --mode verify --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 496628a7c1c16a93b3b402943fb921f1c2a3c73fa1beae12b6e088c1444bae61 --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+          printf '%s  %s\n' '776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode verify --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea --root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-resumed-delivery.json"
+      - name: Retain the complete successful old replay ledger without current credit
+        if: success()
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_delivery.py"
+          printf '%s  %s\n' 'f7a7635f01fe37d48320f890af20f105b0715cae7a4fbf81d092165f2c0951bf' "$delivery" | sha256sum --check --strict
+          python3 -I -B "$delivery" --mode export-old --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --out "$RUNNER_TEMP/coherent-old-ledger.json" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
       - name: Preserve complete public diagnostics on every outcome
+        id: coherent_evidence
         if: always()
         timeout-minutes: 3
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -3697,6 +3737,222 @@ jobs:
             ${{ runner.temp }}/p196-public-evidence
             ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json
             ${{ runner.temp }}/public-resumed-delivery.json
+            ${{ runner.temp }}/coherent-old-ledger.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+  coherent_compile:
+    needs: [verify, prefix, common06, common07, common08, common09, common10, common11, common12, common13, common14, common15, common16, common17, common18, common19, common20, common21, common22, common23, common24, common25, common26, common27, common28, common29, common30, common31, tail0, tail1, tail2, tail3]
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      artifact_id: ${{ steps.objects.outputs.artifact-id }}
+      artifact_digest: ${{ steps.objects.outputs.artifact-digest }}
+      evidence_id: ${{ steps.evidence.outputs.artifact-id }}
+      evidence_digest: ${{ steps.evidence.outputs.artifact-digest }}
+    steps:
+      - name: Check out immutable public controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-p196-shared/
+            /.github/public-p196-continued/
+            /.github/public-p196-completed-prefix/
+            /.github/public-p196-completed-common04/
+            /.github/public-p196-nexttrim-continuation/
+            /.github/public-p196-completed-common05/
+            /.github/public-p196-euler-orders-continuation/
+            /.github/public-p196-existence-continuation/
+            /.github/public-p196-coherent7768/
+            /.github/public-p196-continued-7525/
+      - name: Check out the exact complete current7768 source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 419a37812e510982de971e1de158d37c63638e4e
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/
+            /tools/verify.py
+            /tools/lean_source.py
+            /tools/registry_fragments.py
+            /.gitattributes
+            /AGENTS.md
+            /reproduction/digit-carry/carry-profiles/mirrored-seventeen-nine-incoming/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/twelve-support/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/fourteen-support/ImportedAudit.lean
+            /reproduction/digit-carry/carry-profiles/one-low-two-back-boundary/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/older-high/four-nongrowing-nine-ten-eleven-profiles/FullTypeAudit.lean
+      - name: Select exact same-run whole artifact roles
+        id: delivery
+        timeout-minutes: 2
+        env:
+          COHERENT_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_delivery.py"
+          printf '%s  %s\n' 'f7a7635f01fe37d48320f890af20f105b0715cae7a4fbf81d092165f2c0951bf' "$delivery" | sha256sum --check --strict
+          python3 -I -B "$delivery" --mode compile --out "$RUNNER_TEMP/coherent-delivery.json" --manifest-sha256 d7a111457b1466dd41d63fa702c5253c1e7575dcb16112cb96f98453528771d7 --root-sha256 "$P196_COHERENT_ROOT_SHA256" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+      - name: Download the complete same-run old object producers
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ steps.delivery.outputs.artifact_ids }}
+          path: ${{ runner.temp }}/public-products
+          merge-multiple: false
+      - name: Download the complete successful old verifier evidence
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ steps.delivery.outputs.old_evidence_id }}
+          path: ${{ runner.temp }}/old-verifier/${{ steps.delivery.outputs.old_evidence_name }}
+          merge-multiple: true
+      - name: Compile all242 current dependents against the validated old object family
+        id: native
+        timeout-minutes: 350
+        run: |
+          set -euo pipefail
+          driver="$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_native.py"
+          printf '%s  %s\n' '4a19b61c238ab662b822ebb98fcd709f03e33cafd04c02b4725692d321ef3c83' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode compile --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 d7a111457b1466dd41d63fa702c5253c1e7575dcb16112cb96f98453528771d7 --root-sha256 "$P196_COHERENT_ROOT_SHA256" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/coherent-delivery.json" --old-evidence "$RUNNER_TEMP/old-verifier/${{ steps.delivery.outputs.old_evidence_name }}"
+      - name: Preserve the one complete current7768 object family
+        id: objects
+        if: success()
+        timeout-minutes: 6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-coherent7768-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-coherent-products
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+      - name: Preserve every complete current diagnostic on every outcome
+        id: evidence
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-coherent-evidence-${{ github.run_id }}-${{ github.run_attempt }}-compile
+          path: |
+            ${{ runner.temp }}/p196-public-evidence
+            ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json
+            ${{ runner.temp }}/coherent-delivery.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+  coherent_verify:
+    needs: [verify, coherent_compile]
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out immutable public controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-p196-shared/
+            /.github/public-p196-continued/
+            /.github/public-p196-completed-prefix/
+            /.github/public-p196-completed-common04/
+            /.github/public-p196-nexttrim-continuation/
+            /.github/public-p196-completed-common05/
+            /.github/public-p196-euler-orders-continuation/
+            /.github/public-p196-existence-continuation/
+            /.github/public-p196-coherent7768/
+            /.github/public-p196-continued-7525/
+      - name: Check out the exact complete current7768 source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 419a37812e510982de971e1de158d37c63638e4e
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/
+            /tools/verify.py
+            /tools/lean_source.py
+            /tools/registry_fragments.py
+            /.gitattributes
+            /AGENTS.md
+            /reproduction/digit-carry/carry-profiles/mirrored-seventeen-nine-incoming/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/twelve-support/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/fourteen-support/ImportedAudit.lean
+            /reproduction/digit-carry/carry-profiles/one-low-two-back-boundary/ImportedAudit.lean
+            /reproduction/orbit196/nongrowth-windows/older-high/four-nongrowing-nine-ten-eleven-profiles/FullTypeAudit.lean
+      - name: Select exact same-run whole artifact roles
+        id: delivery
+        timeout-minutes: 2
+        env:
+          COHERENT_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          delivery="$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_delivery.py"
+          printf '%s  %s\n' 'f7a7635f01fe37d48320f890af20f105b0715cae7a4fbf81d092165f2c0951bf' "$delivery" | sha256sum --check --strict
+          python3 -I -B "$delivery" --mode verify --out "$RUNNER_TEMP/coherent-delivery.json" --manifest-sha256 d7a111457b1466dd41d63fa702c5253c1e7575dcb16112cb96f98453528771d7 --root-sha256 "$P196_COHERENT_ROOT_SHA256" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256"
+      - name: Download the complete same-run current object family
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ steps.delivery.outputs.artifact_ids }}
+          path: ${{ runner.temp }}/current-products/${{ steps.delivery.outputs.product_name }}
+          merge-multiple: true
+      - name: Download every current compilation proof stream
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ steps.delivery.outputs.compile_evidence_id }}
+          path: ${{ runner.temp }}/current-evidence/${{ steps.delivery.outputs.compile_evidence_name }}
+          merge-multiple: true
+      - name: Download the original successful old verifier evidence
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ steps.delivery.outputs.old_evidence_id }}
+          path: ${{ runner.temp }}/old-verifier/${{ steps.delivery.outputs.old_evidence_name }}
+          merge-multiple: true
+      - name: Replay all7768 current objects and run every literal audit
+        id: native
+        timeout-minutes: 350
+        run: |
+          set -euo pipefail
+          driver="$GITHUB_WORKSPACE/controls/.github/public-p196-coherent7768/coherent_native.py"
+          printf '%s  %s\n' '4a19b61c238ab662b822ebb98fcd709f03e33cafd04c02b4725692d321ef3c83' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --mode verify --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-public-evidence" --manifest-sha256 d7a111457b1466dd41d63fa702c5253c1e7575dcb16112cb96f98453528771d7 --root-sha256 "$P196_COHERENT_ROOT_SHA256" --old-root-sha256 "$P196_CONTINUATION_ROOT_SHA256" --products "$RUNNER_TEMP/current-products/${{ steps.delivery.outputs.product_name }}" --artifact-map "$RUNNER_TEMP/coherent-delivery.json" --old-evidence "$RUNNER_TEMP/old-verifier/${{ steps.delivery.outputs.old_evidence_name }}" --compile-evidence "$RUNNER_TEMP/current-evidence/${{ steps.delivery.outputs.compile_evidence_name }}"
+      - name: Preserve every complete current diagnostic on every outcome
+        id: evidence
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-coherent-evidence-${{ github.run_id }}-${{ github.run_attempt }}-verify
+          path: |
+            ${{ runner.temp }}/p196-public-evidence
+            ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json
+            ${{ runner.temp }}/coherent-delivery.json
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 30
