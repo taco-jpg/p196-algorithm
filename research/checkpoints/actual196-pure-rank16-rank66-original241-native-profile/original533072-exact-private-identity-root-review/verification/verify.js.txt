@@ -1,0 +1,56 @@
+"use strict";
+module.exports=function verify(I,H,P){
+const checks=[];function req(n,v){checks.push({name:n,ok:!!v});if(!v)throw Error(n);}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const pin=(s,b,g)=>H(s).bytes===b&&H(s).git_blob===g;
+req("identity_source_exact",pin(I.identitySource,2798,"281c430b4c761effd55dc6199ea9656e68821b57"));
+req("identity_audit_exact",pin(I.identityAudit,2413,"bf75cdb2d31b3b7c6bcf886d70712da03f6a33ed"));
+req("rank66_source_exact_original",pin(I.rankSource,7408,"75adfbe6527477c3768dc1dbbea8e4f8e2b99baf"));
+req("rank66_old_audit_exact",pin(I.rankOldAudit,2008,"a4ccd2575f29d1c646fcd1ffbc1e833393cefb1d"));
+req("rank66_new_audit_exact",pin(I.rankNewAudit,1992,"66d3b59ab7c22da34565011a2c63a991cd6479a8"));
+let delta=I.rankOldAudit;
+for(const n of ["audited_all_rows_checked","audited_initials"]){const x="private theorem "+n;req("exactly_one_old_private_"+n,delta.split(x).length===2);delta=delta.replace(x,"theorem "+n);}
+req("only_two_visibility_removals",delta===I.rankNewAudit);
+req("rank66_all_query_commands_literal",same(I.rankOldAudit.match(/^#(?:check|print axioms) .+$/gm),I.rankNewAudit.match(/^#(?:check|print axioms) .+$/gm)));
+const oldDecl=P.declarations(I.rankOldAudit).filter(x=>x.kind==="theorem");
+const newDecl=P.declarations(I.rankNewAudit).filter(x=>x.kind==="theorem");
+req("two_rank_wrappers",oldDecl.length===2&&newDecl.length===2);
+for(let i=0;i<2;i++){req("rank_wrapper_complete_type_"+i,oldDecl[i].raw_type===newDecl[i].raw_type);req("rank_wrapper_complete_proof_"+i,oldDecl[i].body===newDecl[i].body);req("rank_wrapper_visibility_only_"+i,oldDecl[i].private&&!newDecl[i].private);}
+const owner="P196.RuntimeEvidence.Original533072PrivateIdentities";
+const names=["rows_exact_private_identity","initials_exact_private_identity","rows_exact_user_identity","initials_exact_user_identity","rows_exact_printed_name","initials_exact_printed_name"];
+const rhs=[
+"mkPrivateNameCore auditModule rowsOwner = rowsInternal",
+"mkPrivateNameCore auditModule initialsOwner = initialsInternal",
+"privateToUserName rowsInternal = rowsOwner",
+"privateToUserName initialsInternal = initialsOwner",
+'rowsInternal.toString = "_private.AuditNonfullBThirteenFiveNineTenthRankBound.0.NonfullBThirteenFiveNineTenthRankBoundAudit.audited_all_rows_checked"',
+'initialsInternal.toString = "_private.AuditNonfullBThirteenFiveNineTenthRankBound.0.NonfullBThirteenFiveNineTenthRankBoundAudit.audited_initials"'];
+const norm=x=>x.replace(/\s+/g," ").trim();
+const ds=P.declarations(I.identitySource).filter(x=>x.kind==="theorem");
+req("six_public_closed_theorems",ds.length===6&&ds.every(d=>!d.private));
+for(let i=0;i<6;i++){
+const d=ds[i];req("identity_owner_"+i,d.owner===owner+"."+names[i]);
+req("complete_closed_type_"+i,norm(d.raw_type)===": "+rhs[i]);
+req("ordinary_exact_proof_"+i,norm(d.body)===(i<4?"by rfl":"by decide"));
+const ex="example : "+rhs[i]+" := "+owner+"."+names[i];
+req("full_typed_audit_application_"+i,norm(I.identityAudit).includes(ex));
+}
+req("source_six_literal_axiom_queries",same(I.identitySource.match(/^#print axioms .+$/gm),names.map(n=>"#print axioms "+owner+"."+n)));
+req("audit_six_ordered_pairs",same(I.identityAudit.match(/^#(?:check|print axioms) .+$/gm),names.flatMap(n=>["#check "+owner+"."+n,"#print axioms "+owner+"."+n])));
+req("source_only_standard_private_name_import",same(I.identitySource.match(/^import .+$/gm),["import Lean.PrivateName"]));
+req("identity_definitions_five_literal_name_constants",I.identitySource.match(/^def \w+ : Name :=/gm).length===5);
+req("no_unjustified_declaration",!/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(P.mask(I.identitySource)));
+req("rank66_original_not_run",I.evidence.second_target_status==="NOT_RUN");
+req("rank16_original_failure_preserved",I.evidence.original_gate_status==="FAILED");
+req("old_both_name_predicates_false",I.evidence.parsed.original_ordered_pass===false&&I.evidence.parsed.original_raw_axiom_names_pass===false);
+req("original_compile_replay_processes",I.evidence.stage_summary[0].original_status==="PASS"&&I.evidence.stage_summary[1].original_status==="PASS"&&I.evidence.stage_summary.every(x=>x.returncode===0));
+const obj=I.evidence.stage_summary[0].object_after;
+req("same_original168152_object",obj.bytes===168152&&obj.git_blob==="989fb5f8b27b8989ed957eb9698dcbe657b9699a"&&I.evidence.stage_summary.slice(1).every(x=>same(x.object_before,obj)&&same(x.object_after,obj)));
+req("native_accounting_preserved",I.evidence.accounting.cumulative_ns==="444530165504"&&I.evidence.accounting.sampled_remaining_ns==="305469804721"&&I.evidence.accounting.cap_ns==="750000000000"&&!I.evidence.accounting.refund&&!I.evidence.accounting.reset);
+req("separate_proposal_two_targets_only",I.request.target_order.length===2&&I.request.engine.selected_targets===2&&I.request.engine.maximum_targets_unchanged===true);
+req("original_five_provider_closure",I.request.closure.accepted_providers===5&&I.request.closure.source_object_roles===10&&I.request.closure.raw_bytes===1633457&&I.request.closure.original117_providers===0&&I.request.closure.provider_reexecution===false);
+req("root_literal_evidence_reproduction",I.rootReproduction.evidence===true&&I.evidence.passed===283&&I.evidence.failed===0);
+req("root_literal_coherent_control_reproduction",I.rootReproduction.controls===true&&I.controls.passed===48&&I.controls.failed===0);
+req("exact_source_review_input_authority",I.authority.sourceReviewCommit==="e4b7b7fcc9dc60c3764b58cb7b1cb9a8b09ecb5f"&&I.authority.identityCommit==="fc95266aa90a03f3cecbdc04ede6a075b64575f2");
+return {schema:"Root95.PrivateIdentityAndRank66SourceReview.v1",status:"CLOSED_SOURCE_METHOD_REVIEW_NATIVE_PACKET_REVIEW_PENDING",passed:checks.length,failed:0,checks,root_original_evidence_reproduced:283,root_original_controls_reproduced:48,independent_source_checks:checks.length,source_types:6,caller_positions:0,rank66_visibility_frames:2,original_gate:"FAILED",rank66:"NOT_RUN",identity:"SOURCE_ONLY_UNCOMPILED",original_rank16_reexecution:false,new_native_activation:false,new_provider_admission:false,original196:"OPEN"};
+};
