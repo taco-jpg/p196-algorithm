@@ -1,0 +1,49 @@
+function review(F,H,A){
+const checks=[],ck=(name,ok)=>checks.push({name,passed:!!ok}),eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),J=p=>JSON.parse(F[p]);
+const I=J("verification/INPUTS.json"),S=F[I.source_path],T=A.mask(S),U=F[I.audit_path],B=J("DEPENDENCY_BINDINGS.json"),G=J("DEPENDENCY_CLOSURE.json"),PG=J("references/ParentGraph.json"),api=J("FULL_API.json"),pa=J("references/ParentFullAPI.json");
+const ds=A.declarations(S),d=ds[0],args=A.binders(d.raw_type),parent=A.declarations(F["references/ParentSource.lean.txt"]).find(d=>d.name==="zero_fourth_seventeen_fifth_five_sixth_history"),pArgs=A.binders(parent.raw_type),norm=s=>s.replace(/\s+/g,"");
+ck("immutable reviewed source",H(S).git_blob==="c7909e6e763eb09d4567bcf88e9a5ae12f8bc682"&&H(S).bytes===10977);
+ck("immutable complete audit",H(U).git_blob==="0aa7e4e8fb1717a84f3216347920f3a06dbb1271"&&H(U).bytes===48053);
+ck("one public theorem",ds.length===1&&d.kind==="theorem"&&!d.private);
+ck("nine ordered actual callers",eq(args.args,["b","s","r","W","ports","zero","seventeen","fifthFive","sixthTwo"])&&args.implicit.length===0);
+ck("parent hypotheses plus sixthTwo only",norm(args.parameter_text)===norm(pArgs.parameter_text+"(sixthTwo : ActualColumns r 5=2)")&&args.result==="False");
+ck("complete public type/body",api.public_theorems[0].whole_declaration===d.whole_declaration&&api.public_theorems[0].raw_type===d.raw_type);
+ck("no proof escapes",!/\b(?:sorry|admit|axiom|native_decide|unsafe|extern|implemented_by)\b|#eval|ofReduceBool/.test(T));
+ck("strict elaboration",T.includes("set_option autoImplicit false")&&T.includes("set_option Elab.async false"));
+ck("no outgoing return assumption or call",!/\b(?:ReturnRows|ReturnInteriorAt)\b/.test(T));
+ck("one actual parent invocation",S.split("have kept := zero_fourth_seventeen_fifth_five_sixth_history").length===2&&S.includes("b s r W ports zero seventeen fifthFive"));
+ck("complete frozen parent result",H(F["references/ParentSource.lean.txt"]).git_blob==="5326e9b63fdee943889eed15668da19a9133c006"&&S.includes("⟩ := kept")&&S.includes("⟩ := upper.1")&&pArgs.result.includes("10≤ActualWidth b"));
+const imports=s=>[...A.mask(s).matchAll(/^import[ \t]+([^\n]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ck("one parent import",eq(imports(S),[I.parent_module]));
+const ex=s=>{const out=[],m=A.mask(s);for(const z of m.matchAll(/^example\b/gm)){const r=/^(?:example\b|#(?:check|print)\b|end\b)/gm;r.lastIndex=z.index+7;const end=r.exec(m)?.index??s.length,t=s.slice(z.index,end).trimEnd(),k=t.indexOf(":=");out.push({type:t.slice(7,k).trimEnd(),term:t.slice(k+2).trim()});}return out;};
+const ee=ex(U),old=ex(F["references/ParentAudit.lean.txt"]);
+ck("literal whole parent audit",U.startsWith("import "+I.module+"\n\n"+F["references/ParentAudit.lean.txt"]));
+ck("all69 inherited full examples",old.length===69&&ee.length===70&&eq(ee.slice(0,69),old));
+ck("new full type and application",ee.at(-1).type===d.raw_type&&norm(ee.at(-1).term)===d.owner+args.args.join(""));
+for(const kind of ["check","print axioms"]){const re=new RegExp("^#"+kind+" ([^\\n]+)$","gm"),q=[...U.matchAll(re)].map(m=>m[1]),oq=[...F["references/ParentAudit.lean.txt"].matchAll(re)].map(m=>m[1]);ck("70 complete "+kind+" queries",q.length===70&&eq(q.slice(0,69),oq)&&q.at(-1)===d.owner);}
+ck("25 whole suppliers",B.whole_suppliers.length===25&&new Set(B.whole_suppliers.map(x=>x.module)).size===25);
+for(const x of B.whole_suppliers){ck("whole "+x.module,eq(H(x.whole_source),x.source));ck("imports "+x.module,eq(imports(x.whole_source),x.imports));}
+let defs=0,structs=0,fields=0;
+for(const c of B.used_contracts){const s=B.whole_suppliers.find(s=>s.module===c.module),v=s&&A.declarations(s.whole_source).find(d=>d.owner===c.owner),b=v&&A.binders(v.raw_type),published=api.declared_and_effective_callers.find(a=>a.owner===c.owner);ck("full declaration "+c.owner,!!v&&v.whole_declaration===c.whole_declaration&&v.raw_type===c.raw_type&&eq(c.source,s.source));ck("full callers "+c.owner,!!published&&eq(published.declared_all,b.args)&&eq(published.declared_explicit,b.explicit)&&eq(published.declared_implicit,b.implicit));if(v?.kind==="def")defs++;if(v?.kind==="structure"){structs++;fields+=[...v.raw_type.matchAll(/^  [A-Za-z][A-Za-z0-9_]*\s*:/gm)].length;}}
+ck("25 contracts,14 definitions,43 fields",B.used_contracts.length===25&&eq(B.used_contracts,api.used_contracts)&&defs===14&&structs===2&&fields===43);
+ck("effective caller qualifications preserved",eq(api.effective_caller_qualifications,pa.effective_caller_qualifications)&&api.effective_caller_qualifications.length===2);
+const m=new Map(B.used_contracts.map(c=>[c.owner.split(".").at(-1),c.whole_declaration]));
+ck("actual original clock and modes",m.get("TenEntrySecond").includes("r=s+4")&&m.get("TenEntrySecond").includes("ActualGrowth s=1 ∧ ActualGrowth (s+1)=0 ∧\n    ActualGrowth (s+2)=0 ∧ ActualGrowth (s+3)=0"));
+ck("actual maps from complete history",m.get("EntryHistoryData").includes("∀ u,u≤r → Admissible")&&m.get("EntryHistoryData").includes("ActualColumns (u+1) j=nextColumns"));
+ck("intrinsic widths",m.get("FreshFourteenFourthCells").includes("sourceWidth : ActualWidth b+1=ActualWidth s")&&m.get("FreshFourteenFourthCells").includes("nextWidth : ActualWidth s+1=ActualWidth r"));
+const frames=["have history := ports.1.1.2.1","have cells := ports.1.1.2.2.1","have nextRoom : 6<ActualWidth r := by omega","rw [uCutFour,uNine,uHighFive] at uDelayFive","by_cases yNine : ActualColumns (s+3) 5=9","rw [yNine,yNextOne] at yEmissionFive","have yFive : ActualColumns (s+3) 5=11","have xFive : ActualColumns (s+2) 5=15","have vFive : ActualColumns (s+1) 5=7","have uFive : ActualColumns s 5=17","rw [uCutFive,uFive] at uDelaySix","have vSeventhLower : 7≤ActualColumns (s+1) 6","rw [nCutSix,vNextZero] at vReverseSix","rw [nCutSix,xNextZero] at xReverseSix","have xSeventhUpper : ActualColumns (s+2) 6≤9","rw [←vxSix,nCutSix,vLowSix] at vEmissionSix","rw [vSeventhLowResidue,vSeventhHighResidue] at vEmissionSix"];
+for(const f of frames)ck("reviewed physical step "+f,S.includes(f));
+ck("all historical accepted records literal",G.accepted_original_provider_records.length===256&&eq(G.accepted_original_provider_records,PG.accepted_original_provider_records));
+ck("qualified boundaries retained",G.qualified_original_boundaries.length===2&&eq(G.qualified_original_boundaries,PG.qualified_original_boundaries));
+ck("old14 pending unchanged",G.pending_sources.length===15&&eq(G.pending_sources.slice(0,-1),PG.pending_sources));
+ck("5326 parent still pending",G.pending_sources.at(-1).source.git_blob==="5326e9b63fdee943889eed15668da19a9133c006"&&G.pending_sources.at(-1).object===null&&G.pending_sources.at(-1).native_receipt===null);
+ck("one added actual import edge",eq(G.project_edges.slice(1),PG.project_edges)&&eq(G.project_edges[0],{from:I.module,to:I.parent_module}));
+ck("runtime boundaries literal",eq(G.runtime_edges,PG.runtime_edges)&&eq(G.frozen_unreachable_accepted,PG.frozen_unreachable_accepted));
+const seen=new Set([I.module]),todo=[I.module];while(todo.length){const n=todo.pop();for(const e of G.project_edges)if(e.from===n&&!seen.has(e.to)){seen.add(e.to);todo.push(e.to);}}
+ck("independent graph reachability",seen.size===272&&eq([...seen].sort(),[...G.reachable_modules].sort()));
+ck("all project endpoints included",G.project_edges.length===429&&G.project_edges.every(e=>seen.has(e.from)&&seen.has(e.to))&&G.runtime_edges.length===9);
+ck("no target native promotion",G.native==="NOT_RUN"&&G.complete_native_admission===false&&G.source_target.object===null&&G.source_target.native_receipt===null&&api.native==="NOT_RUN");
+for(const i of I.exact_inputs)ck("literal input "+i.path,eq(H(F[i.path]),i.pin));
+ck("historical unused-name correction literal",S.replace("upper,_qOne,_aZero,_cOne,dOneNext","upper,_qOne,aZero,cOne,dOneNext")===F["original/BeforeUnusedAlpha.lean.txt"]);
+return{schema:"p196-root95-sixth-two-independent-source-review-v1",passed:checks.filter(c=>c.passed).length,failed:checks.filter(c=>!c.passed).length,checks,native:"NOT_RUN",scope:"Independent source/API/carry-boundary and graph review. No Lean, scalar, inverse or orbit execution."};
+}
