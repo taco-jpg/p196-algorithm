@@ -1,0 +1,69 @@
+import Std
+
+/-!
+UNCOMPILED Lean 4.19 draft. This isolates the linear induction and
+boundary-normalization contradictions of VALUATION-LOCKING.md.
+The signed decimal reversal and reflected digit-carry identities are
+proved in the paper, not formalized here.
+-/
+namespace SignedMultipacketValuationLocking
+
+theorem lockZeroStep (s v b : Int)
+    (hv : 0 ≤ v) (hb : b = 0 ∨ b = 1)
+    (hz : v = 0 → s = 0) (hprev : s = 0 → b = 0) :
+    ¬ v < b := by
+  by_cases h : v = 0
+  · have h' := hprev (hz h)
+    omega
+  · omega
+
+theorem lockOneStep (s v b : Int)
+    (hv : v ≤ 0) (hb : b = 0 ∨ b = 1)
+    (hz : v = 0 → s = 2) (hprev : s = 2 → b = 1) :
+    v < b := by
+  by_cases h : v = 0
+  · have h' := hprev (hz h)
+    omega
+  · omega
+
+theorem irreversibleLock (s v e : Nat → Int)
+    (hs0 : s 0 = 0) (he0 : e 0 = 0)
+    (hbit : ∀ j, e j = 0 ∨ e j = 1)
+    (hborrow : ∀ j, e (j+1) = 1 ↔ v j < e j)
+    (hzero : ∀ j, s (j+1) = 0 →
+      0 ≤ v j ∧ (v j = 0 → s j = 0))
+    (hone : ∀ j, s (j+1) = 2 →
+      v j ≤ 0 ∧ (v j = 0 → s j = 2)) :
+    ∀ j, (s j = 0 → e j = 0) ∧ (s j = 2 → e j = 1) := by
+  intro j
+  induction j with
+  | zero => simp [hs0, he0]
+  | succ j ih =>
+    constructor
+    · intro hs
+      have hz := hzero j hs
+      have h := lockZeroStep (s j) (v j) (e j)
+        hz.1 (hbit j) hz.2 ih.1
+      have hf : e (j+1) ≠ 1 := fun hh => h ((hborrow j).mp hh)
+      rcases hbit (j+1) with hh | hh
+      · exact hh
+      · exact False.elim (hf hh)
+    · intro hs
+      have hz := hone j hs
+      have h := lockOneStep (s j) (v j) (e j)
+        hz.1 (hbit j) hz.2 ih.2
+      exact (hborrow j).mpr h
+
+theorem noPositiveBoundaryWithZeroBorrow (P t b : Int)
+    (hP : 0 < P) (ht : t < P)
+    (hb : b = 0 ∨ b = 1) :
+    t - P*b ≠ P := by
+  rcases hb with rfl | rfl <;> omega
+
+theorem noNegativeBoundaryWithOneBorrow (P t b : Int)
+    (hP : 0 < P) (ht : 0 ≤ t)
+    (hb : b = 0 ∨ b = 1) :
+    t + 1 - P*b ≠ -P := by
+  rcases hb with rfl | rfl <;> omega
+
+end SignedMultipacketValuationLocking
