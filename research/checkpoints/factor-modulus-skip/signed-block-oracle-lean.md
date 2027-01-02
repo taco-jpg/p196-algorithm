@@ -19,3 +19,11 @@ For anti-reciprocal signed tapes the reversed positive and negative evaluations 
 This is an exact arithmetic oracle over all valid finite coefficient tapes. It is not an assertion that every such source is nonpalindromic, or that the oracle regenerates indefinitely.
 
 `SignedBlockOracle.lean` exact immutable SHA `8d609aba514a6cdd9f8da75ae2ff25cd2fbf8d99` independently passed hash-matched strict Lean 4.19 (warnings-as-errors) and official kernel replay, exit 0. All four printed endpoints (`local_rev`, `pack_rev`, `numeric_oracle`, `anti_oracle`) use standard axioms only. The dependency is the previously verified `CompressedRankBridge` source under `research/checkpoints/compressed-rank-relay/`.
+
+## Same-sign amplitudes and literal common future
+
+The companion `SignedBlockCommonFuture.lean` proves that the borrow word is invariant under changes of the admissible nonzero amplitudes as long as the zero/nonzero positions of the positive and negative tapes match, at the fixed values of base P, width a and degree d. This uses the exact identity: a positive coefficient clears the incoming borrow, a negative coefficient sets it, and a zero coefficient inherits the incoming borrow.
+
+Thus `anti_common_future` proves equality of the literal original next integers for any two such anti-reciprocal admissible tapes. The separate `connected_of_same_future` theorem shows that when both original sources are nonpalindromic and share their actual next integer, they are connected by the original `SafeComponent.Connected` definition. This graph includes the actual outgoing edge of each nonpalindromic source; no claim is made that every shared endpoint is nonpalindromic. If the endpoint also is nonpalindromic, the join can continue through it as a safe vertex.
+
+Exact source SHA `eac3386005e54b5c38918c955757e0997be3578c` independently passed strict Lean 4.19 and official kernel replay, exit 0. All four printed endpoints use standard axioms only; the direct graph connection theorem uses no axioms. These are finite component joins, not an unbounded component or a proof of existence.
