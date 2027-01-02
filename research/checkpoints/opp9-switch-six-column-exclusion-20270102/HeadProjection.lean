@@ -15,12 +15,12 @@ def headNext (g : Bool) (q b : Nat) : Nat :=
 def headPaths (w : List Bool) : List (List Nat) :=
   w.foldl (fun ps g => ps.flatMap fun p =>
     let q := p.getLast!
-    (bits.filter fun b => ((q+b >= 10) == g)).map fun b =>
+    (bits.filter fun b => (decide (q+b >= 10) == g)).map fun b =>
       p ++ [headNext g q b]) ((List.range 18).map fun i => [i+1])
 def headFront : List Bool → List Nat → List Frontier
   | [], [_] => [([],[],[])]
   | g::gs, q::n::qs =>
-    (bits.filter fun r => ((q+r >= 10) == g) && headNext g q r == n).flatMap fun r =>
+    (bits.filter fun r => (decide (q+r >= 10) == g) && headNext g q r == n).flatMap fun r =>
       (headFront gs (n::qs)).map fun (ls,rs,bs) => (q/10::ls,r::rs,(q+r)%10::bs)
   | _, _ => []
 def walk : List Bool → List Nat → List Nat → List Nat → Nat → List Frontier
