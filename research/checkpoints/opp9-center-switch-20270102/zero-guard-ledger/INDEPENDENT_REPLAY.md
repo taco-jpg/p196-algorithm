@@ -1,0 +1,2 @@
+# Independent strict replay, 2027-01-02 19:18 UTC
+Exact source e01403e52b0d9ac98adef7aff18426831ccd592f. Lean 4.19.0 official release SHA checked, strict -j1 -DmaxRecDepth=100000 -DwarningAsError=true, official lean4checker e11f65c651edd58d68ba260015d2bfde5102cd7f exit0. All 8 printed endpoints PASS, standard Lean axioms only; no sorryAx. Scope is local physical carry arithmetic and abstract guard budget, not full original-word embedding (paper adapter). Exact W isolated guard ledger consumes at least 8 per complete separated return; no restriction on later contact/rebirth.
