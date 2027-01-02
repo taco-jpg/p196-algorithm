@@ -1,0 +1,648 @@
+{
+  "schema": "P196.complete-source-type-API.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifRawSplitPotential",
+    "namespace": "P196.OriginalMotifRawSplitPotential",
+    "source": {
+      "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+      "bytes": 5724,
+      "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+    },
+    "driver": {
+      "git_blob": "fe23433c77dc7b5356c940cecf3817e1204d9d7b",
+      "bytes": 1342,
+      "sha256": "2c3d93ae2a5659360abb16edf13abee6a69d3903d9a8d241c1b21c125b556ca2"
+    },
+    "full_source_utf8": "import Std\nimport Lean.Elab.Tactic.Omega\n\n/-!\nA canonical finite maximum over all decimal digit splits of one raw\ncoefficient. This removes an auxiliary split-history requirement from\na conditional raw-window potential lifting. No potential table, path\nprojection, cap bound or returned-cycle exclusion is proved here.\nAll arguments are symbolic finite induction; no grid is evaluated.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifRawSplitPotential\n\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate def splitDigit (q j : Nat) : Nat :=\n  if q - 9 + j ≤ (if q ≤ 9 then q else 9)\n  then q - 9 + j else (if q ≤ 9 then q else 9)\n\nprivate theorem splitDigit_bounds (q j : Nat) (hq : q ≤ 18) :\n    splitDigit q j ≤ 9 ∧ q - splitDigit q j ≤ 9 ∧\n      splitDigit q j + (q - splitDigit q j) = q := by\n  by_cases hq9 : q ≤ 9\n  · by_cases hGuard : q - 9 + j ≤ q\n    · simp only [splitDigit, if_pos hq9, if_pos hGuard] <;> omega\n    · simp only [splitDigit, if_pos hq9, if_neg hGuard] <;> omega\n  · by_cases hGuard : q - 9 + j ≤ 9\n    · simp only [splitDigit, if_neg hq9, if_pos hGuard] <;> omega\n    · simp only [splitDigit, if_neg hq9, if_neg hGuard] <;> omega\n\nprivate theorem splitDigit_complete (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    ∃ j : Nat, j ≤ 9 ∧ splitDigit q j = a := by\n  let j := a - (q - 9)\n  have hj : j ≤ 9 := by dsimp only [j]; omega\n  have hEqual : q - 9 + j = a := by dsimp only [j]; omega\n  refine ⟨j, hj, ?_⟩\n  by_cases hq9 : q ≤ 9\n  · have hGuard : q - 9 + j ≤ q := by omega\n    simpa only [splitDigit, if_pos hq9, if_pos hGuard] using hEqual\n  · have hGuard : q - 9 + j ≤ 9 := by omega\n    simpa only [splitDigit, if_neg hq9, if_pos hGuard] using hEqual\n\nprivate def prefixMax (v : Nat → Int) : Nat → Int\n  | 0 => v 0\n  | n + 1 =>\n      if prefixMax v n ≤ v (n + 1) then v (n + 1) else prefixMax v n\n\nprivate theorem prefixMax_spec (v : Nat → Int) (n : Nat) :\n    (∃ j : Nat, j ≤ n ∧ prefixMax v n = v j) ∧\n      ∀ j : Nat, j ≤ n → v j ≤ prefixMax v n := by\n  induction n with\n  | zero =>\n    constructor\n    · exact ⟨0, by omega, rfl⟩\n    · intro j hj\n      have hj0 : j = 0 := by omega\n      subst j\n      change v 0 ≤ v 0\n      omega\n  | succ n ih =>\n    obtain ⟨⟨j, hj, hAttain⟩, hUpper⟩ := ih\n    by_cases hChoose : prefixMax v n ≤ v (n + 1)\n    · simp only [prefixMax, if_pos hChoose]\n      constructor\n      · exact ⟨n + 1, by omega, rfl⟩\n      · intro k hk\n        by_cases hkLast : k = n + 1\n        · subst k\n          omega\n        · have hkOld : k ≤ n := by omega\n          have hBound := hUpper k hkOld\n          omega\n    · simp only [prefixMax, if_neg hChoose]\n      constructor\n      · exact ⟨j, by omega, hAttain⟩\n      · intro k hk\n        by_cases hkLast : k = n + 1\n        · subst k\n          omega\n        · exact hUpper k (by omega)\n\n/-- Maximum over all valid decimal digit splits of q, when q is at most18.\nThe definition is total; the public bounds and transport keep that guard. -/\ndef rawSplitPotential (F : Nat → Nat → Int) (q : Nat) : Int :=\n  prefixMax (fun j => F (splitDigit q j) (q - splitDigit q j)) 9\n\nprivate theorem raw_split_potential_witness\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) :\n    ∃ a u : Nat, a ≤ 9 ∧ u ≤ 9 ∧ a + u = q ∧\n      rawSplitPotential F q = F a u := by\n  obtain ⟨j, _hj, hAttain⟩ :=\n    (prefixMax_spec (fun j => F (splitDigit q j) (q - splitDigit q j)) 9).1\n  obtain ⟨ha, hu, hSum⟩ := splitDigit_bounds q j hq\n  refine ⟨splitDigit q j, q - splitDigit q j, ha, hu, hSum, ?_⟩\n  simpa only [rawSplitPotential] using hAttain\n\nprivate theorem raw_split_potential_upper\n    (F : Nat → Nat → Int) (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    F a u ≤ rawSplitPotential F q := by\n  obtain ⟨j, hj, hDigit⟩ := splitDigit_complete q a u ha hu hSum\n  have hRest : q - a = u := by omega\n  have hUpper :=\n    (prefixMax_spec (fun j => F (splitDigit q j) (q - splitDigit q j)) 9).2 j hj\n  simpa only [rawSplitPotential, hDigit, hRest] using hUpper\n\n/-- Any common interval bound on valid digit splits also bounds the\ncanonical raw potential. No nonnegative assumption is needed. -/\ntheorem raw_split_potential_bounds\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ rawSplitPotential F q ∧ rawSplitPotential F q ≤ U := by\n  obtain ⟨a, u, ha, hu, hSum, hAttain⟩ :=\n    raw_split_potential_witness F q hq\n  rw [hAttain]\n  exact hBounds a u ha hu hSum\n\n/-- A local inequality valid for every source split lifts to the canonical\nraw potentials using one actual valid target split. A returned choice of\nauxiliary digit splits is not a premise. -/\ntheorem raw_split_potential_transport\n    (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    rawSplitPotential F q + w ≤ rawSplitPotential G q' := by\n  obtain ⟨a, u, ha, hu, hSum, hAttain⟩ :=\n    raw_split_potential_witness F q hq\n  have hSource := hStep a u ha hu hSum\n  have hTargetUpper := raw_split_potential_upper G q' a' u' ha' hu' hTarget\n  rw [hAttain]\n  omega\n\n#print axioms P196.OriginalMotifRawSplitPotential.rawSplitPotential\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n\nend P196.OriginalMotifRawSplitPotential\n",
+    "full_driver_utf8": "import P196.OriginalMotifRawSplitPotential\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : (Nat → Nat → Int) → Nat → Int :=\n  @P196.OriginalMotifRawSplitPotential.rawSplitPotential\n\nexample (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ∧\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ≤ U :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds F q hq L U hBounds\n\nexample (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    P196.OriginalMotifRawSplitPotential.rawSplitPotential F q + w ≤\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential G q' :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n    F G q q' a' u' w hq ha' hu' hTarget hStep\n\n#print axioms P196.OriginalMotifRawSplitPotential.rawSplitPotential\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "39a2fabe6bc9d4222241726c3bbc7ece40858663",
+      "bytes": 25291,
+      "sha256": "6b325bd24596fc7c814848a2199dcb918706bfeee77472be500e28840b50fd1a"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "splitDigit",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.splitDigit",
+      "kind": "def",
+      "private": true,
+      "visibility": "private_literal_donor_or_local",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 519,
+      "source_end_utf16": 651,
+      "source_start_byte": 519,
+      "source_end_byte": 657,
+      "full_header": "private def splitDigit (q j : Nat) : Nat",
+      "full_declaration": "private def splitDigit (q j : Nat) : Nat :=\n  if q - 9 + j ≤ (if q ≤ 9 then q else 9)\n  then q - 9 + j else (if q ≤ 9 then q else 9)",
+      "header_identity": {
+        "git_blob": "341f861c15caa0eca5e93f561fd1c4ac68fb2977",
+        "bytes": 40,
+        "sha256": "8f2b194d681cd961bc82267c755a26a1c1944c0bf25976bd13a7a5eef4d2f025"
+      },
+      "declaration_identity": {
+        "git_blob": "44baea53a3d0ce533ba7955f92a5fd968f30cd07",
+        "bytes": 138,
+        "sha256": "823d238db3edcb853aa2bd4365407eac0e7007bbc18362bc43f7756591fb9ace"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 0
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "splitDigit_bounds",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.splitDigit_bounds",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private_literal_donor_or_local",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 653,
+      "source_end_utf16": 1177,
+      "source_start_byte": 659,
+      "source_end_byte": 1205,
+      "full_header": "private theorem splitDigit_bounds (q j : Nat) (hq : q ≤ 18) :\n    splitDigit q j ≤ 9 ∧ q - splitDigit q j ≤ 9 ∧\n      splitDigit q j + (q - splitDigit q j) = q",
+      "full_declaration": "private theorem splitDigit_bounds (q j : Nat) (hq : q ≤ 18) :\n    splitDigit q j ≤ 9 ∧ q - splitDigit q j ≤ 9 ∧\n      splitDigit q j + (q - splitDigit q j) = q := by\n  by_cases hq9 : q ≤ 9\n  · by_cases hGuard : q - 9 + j ≤ q\n    · simp only [splitDigit, if_pos hq9, if_pos hGuard] <;> omega\n    · simp only [splitDigit, if_pos hq9, if_neg hGuard] <;> omega\n  · by_cases hGuard : q - 9 + j ≤ 9\n    · simp only [splitDigit, if_neg hq9, if_pos hGuard] <;> omega\n    · simp only [splitDigit, if_neg hq9, if_neg hGuard] <;> omega",
+      "header_identity": {
+        "git_blob": "0f2f9bc536b6d0bb9e7c28ec3fe6e78d2c712c23",
+        "bytes": 169,
+        "sha256": "4ccc6ca8b8271ccf9c3d2fc01109c9cd1973f50b14f270c4dd06ae9678efbfab"
+      },
+      "declaration_identity": {
+        "git_blob": "0eb9534c8faa670b8b593b1c60d5eb08f93399eb",
+        "bytes": 546,
+        "sha256": "bd27dc6ff18bf4485be0c471f088640933357860e26685e5b83b250c814a9986"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 1
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "splitDigit_complete",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.splitDigit_complete",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private_literal_donor_or_local",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 1179,
+      "source_end_utf16": 1722,
+      "source_start_byte": 1207,
+      "source_end_byte": 1774,
+      "full_header": "private theorem splitDigit_complete (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    ∃ j : Nat, j ≤ 9 ∧ splitDigit q j = a",
+      "full_declaration": "private theorem splitDigit_complete (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    ∃ j : Nat, j ≤ 9 ∧ splitDigit q j = a := by\n  let j := a - (q - 9)\n  have hj : j ≤ 9 := by dsimp only [j]; omega\n  have hEqual : q - 9 + j = a := by dsimp only [j]; omega\n  refine ⟨j, hj, ?_⟩\n  by_cases hq9 : q ≤ 9\n  · have hGuard : q - 9 + j ≤ q := by omega\n    simpa only [splitDigit, if_pos hq9, if_pos hGuard] using hEqual\n  · have hGuard : q - 9 + j ≤ 9 := by omega\n    simpa only [splitDigit, if_neg hq9, if_pos hGuard] using hEqual",
+      "header_identity": {
+        "git_blob": "214683bf2173be625b67378f55b2bb459bab2e09",
+        "bytes": 152,
+        "sha256": "004d207d67f90e655439bd45de6db9e21205cb0c1feacc60b817539ade6b6065"
+      },
+      "declaration_identity": {
+        "git_blob": "abdbfc512cc5a363a3ef063baf0ac75910aaf131",
+        "bytes": 567,
+        "sha256": "614255b38681724ad43024b933cd014daf50b06e8cf1da8af1097761d0bdbf22"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 2
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "prefixMax",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.prefixMax",
+      "kind": "def",
+      "private": true,
+      "visibility": "private_literal_donor_or_local",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 1724,
+      "source_end_utf16": 1868,
+      "source_start_byte": 1776,
+      "source_end_byte": 1926,
+      "full_header": "private def prefixMax (v : Nat → Int) : Nat → Int",
+      "full_declaration": "private def prefixMax (v : Nat → Int) : Nat → Int\n  | 0 => v 0\n  | n + 1 =>\n      if prefixMax v n ≤ v (n + 1) then v (n + 1) else prefixMax v n",
+      "header_identity": {
+        "git_blob": "d9fc6645c62a3a77c376841da48dcffd5c4e8cb2",
+        "bytes": 53,
+        "sha256": "ae92b7e27caabb694a72856fa39475a0046ea4f63676bf8bf61a689c9624f70f"
+      },
+      "declaration_identity": {
+        "git_blob": "8880fbd9fad02428cd0a55d6e7012ad4231cf6e0",
+        "bytes": 150,
+        "sha256": "b5350a9b1ecec0ad518753eabc774498bb8d244050d94b6dc3dea431640d6c95"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 3
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "prefixMax_spec",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.prefixMax_spec",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private_literal_donor_or_local",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 1870,
+      "source_end_utf16": 2824,
+      "source_start_byte": 1928,
+      "source_end_byte": 2938,
+      "full_header": "private theorem prefixMax_spec (v : Nat → Int) (n : Nat) :\n    (∃ j : Nat, j ≤ n ∧ prefixMax v n = v j) ∧\n      ∀ j : Nat, j ≤ n → v j ≤ prefixMax v n",
+      "full_declaration": "private theorem prefixMax_spec (v : Nat → Int) (n : Nat) :\n    (∃ j : Nat, j ≤ n ∧ prefixMax v n = v j) ∧\n      ∀ j : Nat, j ≤ n → v j ≤ prefixMax v n := by\n  induction n with\n  | zero =>\n    constructor\n    · exact ⟨0, by omega, rfl⟩\n    · intro j hj\n      have hj0 : j = 0 := by omega\n      subst j\n      change v 0 ≤ v 0\n      omega\n  | succ n ih =>\n    obtain ⟨⟨j, hj, hAttain⟩, hUpper⟩ := ih\n    by_cases hChoose : prefixMax v n ≤ v (n + 1)\n    · simp only [prefixMax, if_pos hChoose]\n      constructor\n      · exact ⟨n + 1, by omega, rfl⟩\n      · intro k hk\n        by_cases hkLast : k = n + 1\n        · subst k\n          omega\n        · have hkOld : k ≤ n := by omega\n          have hBound := hUpper k hkOld\n          omega\n    · simp only [prefixMax, if_neg hChoose]\n      constructor\n      · exact ⟨j, by omega, hAttain⟩\n      · intro k hk\n        by_cases hkLast : k = n + 1\n        · subst k\n          omega\n        · exact hUpper k (by omega)",
+      "header_identity": {
+        "git_blob": "02e02b26047da1885dd99fbadbb328c98a16dd17",
+        "bytes": 168,
+        "sha256": "782603d54a77df5ab2fd50db430ce7ee567f2375abb36b2136df6a7c37ace663"
+      },
+      "declaration_identity": {
+        "git_blob": "a1fe967eae609a3cbbfbed9311086518320e0a69",
+        "bytes": 1010,
+        "sha256": "e0f6bb8dc8fa1a7ef1f92de1835b1b0fe8349792a2974624fa0c1de67e1e6baf"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 4
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "rawSplitPotential",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.rawSplitPotential",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 2978,
+      "source_end_utf16": 3105,
+      "source_start_byte": 3092,
+      "source_end_byte": 3223,
+      "full_header": "def rawSplitPotential (F : Nat → Nat → Int) (q : Nat) : Int",
+      "full_declaration": "def rawSplitPotential (F : Nat → Nat → Int) (q : Nat) : Int :=\n  prefixMax (fun j => F (splitDigit q j) (q - splitDigit q j)) 9",
+      "header_identity": {
+        "git_blob": "338115eb19d80222b4d92344477fd96bd3a59afa",
+        "bytes": 63,
+        "sha256": "18796bf77ae7c7f43a0cd3343cb98e58d2e07e786ab3b5aa6560e83b231e4011"
+      },
+      "declaration_identity": {
+        "git_blob": "27721749bae8d419e790a0ea1190558904a794a3",
+        "bytes": 131,
+        "sha256": "3fb27d91f4e602b5f6b6c7b0f98d1b2328afd30e84d81c0a5a5e8a2451c449d2"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 5
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "raw_split_potential_witness",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_witness",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private_literal_donor_or_local",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 3107,
+      "source_end_utf16": 3558,
+      "source_start_byte": 3225,
+      "source_end_byte": 3706,
+      "full_header": "private theorem raw_split_potential_witness\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) :\n    ∃ a u : Nat, a ≤ 9 ∧ u ≤ 9 ∧ a + u = q ∧\n      rawSplitPotential F q = F a u",
+      "full_declaration": "private theorem raw_split_potential_witness\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) :\n    ∃ a u : Nat, a ≤ 9 ∧ u ≤ 9 ∧ a + u = q ∧\n      rawSplitPotential F q = F a u := by\n  obtain ⟨j, _hj, hAttain⟩ :=\n    (prefixMax_spec (fun j => F (splitDigit q j) (q - splitDigit q j)) 9).1\n  obtain ⟨ha, hu, hSum⟩ := splitDigit_bounds q j hq\n  refine ⟨splitDigit q j, q - splitDigit q j, ha, hu, hSum, ?_⟩\n  simpa only [rawSplitPotential] using hAttain",
+      "header_identity": {
+        "git_blob": "52e10686370c75dec4df95f6f614c347f94834be",
+        "bytes": 194,
+        "sha256": "d0c96c7385490926fd778ed6a9ce55589c57db81090d0d2b1d75d0e35bc36f19"
+      },
+      "declaration_identity": {
+        "git_blob": "9c6b75872c6aa492b7c488175dc680b17fab373f",
+        "bytes": 481,
+        "sha256": "a0ac33ef8b94b156423c55060b3877e7e28db8bbd775ab0e4064f1e3c789c978"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 6
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "raw_split_potential_upper",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_upper",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private_literal_donor_or_local",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 3560,
+      "source_end_utf16": 3993,
+      "source_start_byte": 3708,
+      "source_end_byte": 4155,
+      "full_header": "private theorem raw_split_potential_upper\n    (F : Nat → Nat → Int) (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    F a u ≤ rawSplitPotential F q",
+      "full_declaration": "private theorem raw_split_potential_upper\n    (F : Nat → Nat → Int) (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    F a u ≤ rawSplitPotential F q := by\n  obtain ⟨j, hj, hDigit⟩ := splitDigit_complete q a u ha hu hSum\n  have hRest : q - a = u := by omega\n  have hUpper :=\n    (prefixMax_spec (fun j => F (splitDigit q j) (q - splitDigit q j)) 9).2 j hj\n  simpa only [rawSplitPotential, hDigit, hRest] using hUpper",
+      "header_identity": {
+        "git_blob": "0b9e8605f4c61fdc00a5ce9bf40b513aa26d2bc7",
+        "bytes": 176,
+        "sha256": "a2b20072365e00f3bd04449c896752e6c9c9494e036793570aee9b28a80c4cbd"
+      },
+      "declaration_identity": {
+        "git_blob": "87a463b6522c6b2c072d6049152a72682059a240",
+        "bytes": 447,
+        "sha256": "fbcab59f8e70735f0b143e52bc4cfd4b053dcd6b6c57d0189f32da1632dc28a1"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 7
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "raw_split_potential_bounds",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 4128,
+      "source_end_utf16": 4502,
+      "source_start_byte": 4290,
+      "source_end_byte": 4698,
+      "full_header": "theorem raw_split_potential_bounds\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ rawSplitPotential F q ∧ rawSplitPotential F q ≤ U",
+      "full_declaration": "theorem raw_split_potential_bounds\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ rawSplitPotential F q ∧ rawSplitPotential F q ≤ U := by\n  obtain ⟨a, u, ha, hu, hSum, hAttain⟩ :=\n    raw_split_potential_witness F q hq\n  rw [hAttain]\n  exact hBounds a u ha hu hSum",
+      "header_identity": {
+        "git_blob": "f8736718fbc8efed443068b0254c67a4028a75db",
+        "bytes": 271,
+        "sha256": "5fd33ab444b743b6b7898379cd45d3a5223a3ed9c112c5ad23db5c643be86593"
+      },
+      "declaration_identity": {
+        "git_blob": "1e5f49d9985b536fff67e84285b7cd8e10836417",
+        "bytes": 408,
+        "sha256": "3b941ce5d251b4d1272b56241f7565cd6cdc324299414b4d6f853c79a47393f0"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 8
+    },
+    {
+      "module": "P196.OriginalMotifRawSplitPotential",
+      "namespace": "P196.OriginalMotifRawSplitPotential",
+      "name": "raw_split_potential_transport",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_transport",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 4696,
+      "source_end_utf16": 5230,
+      "source_start_byte": 4892,
+      "source_end_byte": 5456,
+      "full_header": "theorem raw_split_potential_transport\n    (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    rawSplitPotential F q + w ≤ rawSplitPotential G q'",
+      "full_declaration": "theorem raw_split_potential_transport\n    (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    rawSplitPotential F q + w ≤ rawSplitPotential G q' := by\n  obtain ⟨a, u, ha, hu, hSum, hAttain⟩ :=\n    raw_split_potential_witness F q hq\n  have hSource := hStep a u ha hu hSum\n  have hTargetUpper := raw_split_potential_upper G q' a' u' ha' hu' hTarget\n  rw [hAttain]\n  omega",
+      "header_identity": {
+        "git_blob": "e6c6c970a886f1906a83091ea6d60d1d853c53c3",
+        "bytes": 335,
+        "sha256": "becd9d475b8b99575f5c67a1a6e643787d4ed41500caac8fb3a462801af9f5ea"
+      },
+      "declaration_identity": {
+        "git_blob": "180d95d3d2129fa4981d53d7c159489a7b7e11b3",
+        "bytes": 564,
+        "sha256": "551ea0b0e6e61c0b5a3e69c2860bf709fce38e76d251ac48b5373e08992f6750"
+      },
+      "usage": "Complete new finite maximum construction; no historical table evaluation.",
+      "index": 9
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "rawSplitPotential",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.rawSplitPotential",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 2978,
+      "source_end_utf16": 3105,
+      "source_start_byte": 3092,
+      "source_end_byte": 3223,
+      "complete_source_type": "def rawSplitPotential (F : Nat → Nat → Int) (q : Nat) : Int",
+      "complete_imported_type": "(Nat → Nat → Int) → Nat → Int",
+      "complete_imported_example": "example : (Nat → Nat → Int) → Nat → Int :=\n  @P196.OriginalMotifRawSplitPotential.rawSplitPotential",
+      "driver_start_utf16": 103,
+      "driver_end_utf16": 202,
+      "driver_start_byte": 103,
+      "driver_end_byte": 210,
+      "type_identity": {
+        "git_blob": "df035b14bcba94b62db6ce7dfb43699e2c092b9c",
+        "bytes": 37,
+        "sha256": "5a6e50def3230731bcba4da861e6e5f40a926a168c156130ab57e3045ad6fe96"
+      },
+      "example_identity": {
+        "git_blob": "c3a9834c13cf908daf93ddb989f1ef921bbfbbc2",
+        "bytes": 107,
+        "sha256": "95229fc2fa187ab046a974bd02d1be460cd9076ab7a2e8ab8bbd58e3c1b08c2d"
+      },
+      "axiom_audit": "P196.OriginalMotifRawSplitPotential.rawSplitPotential"
+    },
+    {
+      "index": 1,
+      "name": "raw_split_potential_bounds",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 4128,
+      "source_end_utf16": 4502,
+      "source_start_byte": 4290,
+      "source_end_byte": 4698,
+      "complete_source_type": "theorem raw_split_potential_bounds\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ rawSplitPotential F q ∧ rawSplitPotential F q ≤ U",
+      "complete_imported_type": "∀ (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U),\n    L ≤ P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ∧\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ≤ U",
+      "complete_imported_example": "example (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ∧\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ≤ U :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds F q hq L U hBounds",
+      "driver_start_utf16": 204,
+      "driver_end_utf16": 579,
+      "driver_start_byte": 212,
+      "driver_end_byte": 617,
+      "type_identity": {
+        "git_blob": "49de8e786e8839e281275b6d774c219f740b8da3",
+        "bytes": 313,
+        "sha256": "18d8d13c64ab7855fcba32a18a2c41d49eb6675ef7c68935b2c5bbad7b50e331"
+      },
+      "example_identity": {
+        "git_blob": "778506ee501df7c381e1e738f308e5b3a943cb00",
+        "bytes": 405,
+        "sha256": "e73449c1d512341f5437615563a35577415c44ff4e7fa211d34aaa9be7a2ecfd"
+      },
+      "axiom_audit": "P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds"
+    },
+    {
+      "index": 2,
+      "name": "raw_split_potential_transport",
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_transport",
+      "source": {
+        "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+        "bytes": 5724,
+        "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+      },
+      "source_start_utf16": 4696,
+      "source_end_utf16": 5230,
+      "source_start_byte": 4892,
+      "source_end_byte": 5456,
+      "complete_source_type": "theorem raw_split_potential_transport\n    (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    rawSplitPotential F q + w ≤ rawSplitPotential G q'",
+      "complete_imported_type": "∀ (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u'),\n    P196.OriginalMotifRawSplitPotential.rawSplitPotential F q + w ≤\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential G q'",
+      "complete_imported_example": "example (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    P196.OriginalMotifRawSplitPotential.rawSplitPotential F q + w ≤\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential G q' :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n    F G q q' a' u' w hq ha' hu' hTarget hStep",
+      "driver_start_utf16": 581,
+      "driver_end_utf16": 1051,
+      "driver_start_byte": 619,
+      "driver_end_byte": 1115,
+      "type_identity": {
+        "git_blob": "fb7a3ee63907f1502b7e5236fb344fc9b77e2e53",
+        "bytes": 374,
+        "sha256": "986489523982ea8df345c75d607e18652ccf3500d5732298a7fefaab5d8a4a49"
+      },
+      "example_identity": {
+        "git_blob": "88a92213035d66a05b3dfeab3bd76915a22703df",
+        "bytes": 496,
+        "sha256": "ed04b9d7d2c2d878b947786bb55d61bf756e7c7f53429c7551ba6f47df92ea7c"
+      },
+      "axiom_audit": "P196.OriginalMotifRawSplitPotential.raw_split_potential_transport"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "e76247d3a93cab78973968972b32259e38f7a6b8",
+    "bytes": 8666,
+    "sha256": "b6647541d444eb64410d765bec580f69bb31ef35d349ef9bd76e4ba7e0ef33ac"
+  },
+  "complete_public_type_driver": "import P196.OriginalMotifRawSplitPotential\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : (Nat → Nat → Int) → Nat → Int :=\n  @P196.OriginalMotifRawSplitPotential.rawSplitPotential\n\nexample (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ∧\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ≤ U :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds F q hq L U hBounds\n\nexample (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    P196.OriginalMotifRawSplitPotential.rawSplitPotential F q + w ≤\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential G q' :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n    F G q q' a' u' w hq ha' hu' hTarget hStep\n\n#print axioms P196.OriginalMotifRawSplitPotential.rawSplitPotential\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n",
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifRawSplitPotential.rawSplitPotential",
+    "P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds",
+    "P196.OriginalMotifRawSplitPotential.raw_split_potential_transport"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifRawSplitPotential.rawSplitPotential",
+    "#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds",
+    "#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_transport"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "e4d3d587392ee10acb06588cc942364f9ef99fb2",
+      "bytes": 1636,
+      "sha256": "71d4267228dc6a6bcac5641d1e14c78a5572aa2f353de37633544120d9b6276e"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "6dd2730fa06be2c38ee1315f05f11b0975dc0abb",
+      "bytes": 583310,
+      "sha256": "2806f488b9fde0a7c6f6f25ef8d933a6107f3848275107581c27908caec75903"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "SDK_scope": "Exact official v4.19 standard defining contracts, including complete leading attributes and the signed decidable comparison used by prefixMax. Int.decNonneg is a private SDK implementation dependency only; the source imports or calls no private name. No SDK/project source is compiled or altered.",
+  "dependency_closure": {
+    "document": {
+      "git_blob": "79bbb3f56e74af26f430b8b971c24a651662988a",
+      "bytes": 8098,
+      "sha256": "a4d40f36914e8c24681bd959b9ef2c65dee698ce374c17588f1ee274e4295b99"
+    },
+    "path": [
+      "nodes"
+    ]
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+      "bytes": 922424,
+      "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+    },
+    "current": {
+      "git_blob": "8d49f36a94befa61ec1b9ee963a1f650aff904fb",
+      "bytes": 57393,
+      "sha256": "123080fdab87d26fde888e0cb2f1ffe9bbd32c546f2e61cc936376ead706ee8b"
+    },
+    "adoption": {
+      "git_blob": "8165ae6057d58b97b9396f20ee3917bb332d1dcc",
+      "bytes": 106731,
+      "sha256": "b9e779448ed44ba629f2a54e85ac6828eba22bf1a7505d6167086f75f4b275ca"
+    },
+    "ratification": {
+      "git_blob": "f2335638e6efdea803cab5cdc39f8da62b1a8e40",
+      "bytes": 24306,
+      "sha256": "5c2ffc639f418692bb8504ed77d9b82f14a322dc83a526d6fd79597b4813a99d"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "85d221c56609152ae88b43a6ef51e83ebec74b63",
+    "bytes": 1814,
+    "sha256": "5d747c25f255bf722a4b3269c0b6d8c74fa0e82cfdc24536938a72c603c03442"
+  },
+  "parents": [],
+  "direct_imports": [
+    "Std",
+    "Lean.Elab.Tactic.Omega"
+  ],
+  "whole_addition": {
+    "git_blob": "3d7680710ba0b7ceb27e5785286e7d1c4eb45eda",
+    "bytes": 7984,
+    "sha256": "871bb7d01b4fcd4b0a6a2b7bc1c1f149eadf17336e4cf90cd6fa9697036b3753"
+  },
+  "literal_reuse": {
+    "git_blob": "2a6e692c85e024417448ef36f26ec117c937d6a5",
+    "bytes": 3438,
+    "sha256": "40ed583fc50073112fec78939875a7e2a45a2eab1631802474f791c59562bd0e"
+  },
+  "source_packet": {
+    "git_blob": "32d12d3c0f8376ce6b0fb1240cc1d16e2140fea7",
+    "bytes": 9728,
+    "sha256": "67bdc2e5bb45ff1a2b03a4cc58499abf54b039345fea5e22075d9d921bd6abfd"
+  },
+  "work_packet": {
+    "git_blob": "900c385aa9aa6607217fd89f54f0f9c95962b0a2",
+    "bytes": 2144,
+    "sha256": "79a7db9235500bfd5876d0f5e6a4576b250924623dd6f4bf629f66e5dd0d64f7"
+  },
+  "mathematical_scope": [
+    "Every clamped enumerated digit split is valid when q≤18, including all endpoint values.",
+    "Every valid split a+u=q with a,u≤9 has an explicit index a−(q−9)≤9.",
+    "The finite prefix maximum starts with the actual first Int value and has an attained witness plus an upper bound, by symbolic induction.",
+    "The canonical maximum inherits an arbitrary common Int interval without a nonnegative default.",
+    "The local inequality quantifies every valid source split and uses one exact valid target split.",
+    "No returned auxiliary split-history is assumed; the maximizing source choice is constructed.",
+    "No finite potential table, P53 calendar/SCC, generic telescope or original full-cap projection is validated by this source.",
+    "The historical range[0,9] cannot itself absorb debt−6; the fixed-P53 all-nine branch still needs each valid source value−6≤the actual next-phase minimum. Short input caps remain a separate obligation."
+  ],
+  "proof_interfaces": [
+    {
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.rawSplitPotential",
+      "full_header": "def rawSplitPotential (F : Nat → Nat → Int) (q : Nat) : Int",
+      "full_imported_type": "(Nat → Nat → Int) → Nat → Int"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds",
+      "full_header": "theorem raw_split_potential_bounds\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ rawSplitPotential F q ∧ rawSplitPotential F q ≤ U",
+      "full_imported_type": "∀ (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U),\n    L ≤ P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ∧\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ≤ U"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifRawSplitPotential.raw_split_potential_transport",
+      "full_header": "theorem raw_split_potential_transport\n    (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    rawSplitPotential F q + w ≤ rawSplitPotential G q'",
+      "full_imported_type": "∀ (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u'),\n    P196.OriginalMotifRawSplitPotential.rawSplitPotential F q + w ≤\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential G q'"
+    }
+  ],
+  "open_obligations": [
+    "Qualify the existing source-specific fixed-P53 reset inequalities without replacing them by a span≤6 claim.",
+    "Attach actual original short-input caps and true-center cases to the raw observation relation.",
+    "No all-period or full returned nine-cap exclusion follows from this module."
+  ],
+  "counts": {
+    "declarations": 10,
+    "private_declarations": 7,
+    "public_declarations": 3,
+    "structures": 0,
+    "structure_fields": 0,
+    "full_public_types": 3,
+    "axiom_audits": 3,
+    "project_contracts": 0,
+    "whole_project_suppliers": 0,
+    "SDK_contracts": 21,
+    "whole_SDK_sources": 3,
+    "anonymous_SDK_instances": 2,
+    "generated_SDK_bindings": 10,
+    "literal_private_donors": 0,
+    "qualified_parents": 0,
+    "pending_parents": 0,
+    "own": 1,
+    "closure_modules": 1,
+    "source_bytes": 5724,
+    "driver_bytes": 1342
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "04a77b2dac0bad1e8f5a0e35473da2bcfcbcc819",
+      "bytes": 9290,
+      "sha256": "0ea8d74eb3ed5880f6f54e7aee64e22b151d0de0233f4e12ae2f3b9e4b2406ae"
+    },
+    "inputs": {
+      "git_blob": "5435c72f474072987cb5ecd9c233f10679c75e7c",
+      "bytes": 4135,
+      "sha256": "e1ced4634f999e1a7c4e674c34b5bf37b54dbfd09a26e8950c9ebafed602bfda"
+    },
+    "checks": {
+      "git_blob": "d95ea2596f31f69a486574a1b5fe2eb19c8c1133",
+      "bytes": 34465,
+      "sha256": "a00d2c3393b67b87bb6e10aed739405ba593172aec7d76b05e51aa005b7c7072"
+    },
+    "hash_helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "comparisons": 445,
+    "findings": [],
+    "declaration_extractor": {
+      "git_blob": "82e0f059f1782d47db8e5b9df53bc4aa6c01b1bb",
+      "bytes": 1657,
+      "sha256": "9ee889d66aac571bdd35fb5a14ec813add1f39f6ef519a7396d9ed1fc57a7e96"
+    },
+    "SDK_extractor": {
+      "git_blob": "b0bbc69b2bf615eeb66ee44c0ca71aa8c9980463",
+      "bytes": 1857,
+      "sha256": "b0cd4c6a35583c95fe89e7f81c0bf1e9583f5b9882b9ef761affd0a1c8211293"
+    }
+  },
+  "distinct_peer": "PENDING_ROOT_REVIEW",
+  "authorship": "frontier_audit; new symbolic finite maximum construction and conditional transport. No prior generic telescope or finite table proof is reproduced.",
+  "ownership_issue": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8291317086",
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}
