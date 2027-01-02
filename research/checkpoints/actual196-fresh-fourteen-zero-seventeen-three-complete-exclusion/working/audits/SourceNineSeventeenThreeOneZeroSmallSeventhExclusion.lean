@@ -5,7 +5,6 @@ set_option Elab.async false
 open DecimalDigits FoldedDecimal SevenColumnProjection Direct196Nongrowth
 open P196.Research.Actual196OuterTenTemporalEntry
 open Direct196Nongrowth.ThreeEntryElevenReturnInterior
-open P196.Actual196NongrowthAdjacency.FreshFourteenSmallFourthPorts
 
 example
     (K W L : Nat) (S P R Q B : Nat → Nat)
