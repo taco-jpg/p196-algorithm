@@ -1,0 +1,21 @@
+function fastPrefixPredecessors(p){
+ const carry=(a,x)=>Math.floor((a+x)/10),low=(a,x)=>(a+x)%10,sub=(a,b)=>Math.max(0,a-b);
+ function no(xs,x,y){if(!xs.length)return[[]];const [v,...rest]=xs,out=[];for(let b=0;b<2;b++)for(let z=0;z<2;z++){const a=Math.floor(sub(sub(v+10*(b+y),x),z)/2);if(a<19&&carry(a,x)===b&&carry(a,z)===y&&v===low(a,x)+low(a,z))for(const tail of no(rest,b,z))out.push([a,...tail]);}return out;}
+ function ot(xs,prev,x,y){if(!xs.length)return [0,1].some(z=>carry(prev,z)===y)?[[]]:[];const [v,...rest]=xs,out=[];for(let b=0;b<2;b++)for(let z=0;z<2;z++){const a=sub(sub(sub(v+10*y,prev),z)+10*b,x);if(a<19&&carry(a,x)===b&&carry(prev,z)===y&&v===low(a,x)+low(prev,z))for(const tail of ot(rest,a,b,z))out.push([a,...tail]);}return out;}
+ const out=no(p,0,0).filter(s=>s.length&&s[0]>0);if(p.length&&p[0]>0&&p[0]<=10){const a=p[0]<=9?p[0]+9:9;for(const tail of ot(p.slice(1),a,carry(a,0),1))out.push([a,...tail]);}return out;
+}
+function explore(roots,cap){
+ const records=new Map(),queue=[],key=p=>p.join(",");
+ for(const root of roots){records.set(key(root),{word:root,status:"QUEUED"});queue.push(key(root));}
+ let position=0,blocked=null;
+ while(position<queue.length){const k=queue[position],r=records.get(k),pred=fastPrefixPredecessors(r.word),unique=[...new Map(pred.map(w=>[key(w),w])).entries()];
+ const fresh=unique.filter(([s])=>!records.has(s));
+ if(records.size+fresh.length>cap){blocked={word:r.word,exact_predecessors:pred,new_nodes:fresh.length,reason:"FIXED_CAP1200"};break;}
+ r.status="COMPLETE_ROW";r.predecessors=pred;
+ for(const [s,w] of fresh){records.set(s,{word:w,status:"QUEUED"});queue.push(s);}position++;}
+ const rows=[...records.values()],ranks=new Map(),active=new Set();let cycle=null;
+ function rank(k,path){if(ranks.has(k))return ranks.get(k);if(active.has(k)){cycle=path.slice(path.indexOf(k)).concat(k);return null;}const r=records.get(k);if(r.status!=="COMPLETE_ROW")return null;active.add(k);let n=0;for(const w of r.predecessors){const s=rank(key(w),path.concat(k));if(s===null){active.delete(k);return null;}n=Math.max(n,s+1);}active.delete(k);ranks.set(k,n);return n;}
+ const rootRanks=roots.map(w=>({word:w,rank:rank(key(w),[])}));
+ return {schema:"Root95NewQ13SixOriginalTenColumnExploration_v1",width:10,cap,roots,rows,complete_rows:position,total_nodes:rows.length,frontier:queue.slice(position),blocked,cycle,root_ranks:rootRanks,complete:position===queue.length,acyclic:position===queue.length&&rootRanks.every(x=>x.rank!==null),ranks:[...ranks].map(([word,rank])=>({word:word.split(",").map(Number),rank})),qualification:"Untrusted generator only. No capped frontier is a mathematical exclusion. Lean original CheckedRows must verify every complete row."};
+}
+module.exports={fastPrefixPredecessors,explore};

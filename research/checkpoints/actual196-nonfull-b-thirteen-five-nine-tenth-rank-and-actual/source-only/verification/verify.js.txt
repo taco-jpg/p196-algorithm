@@ -1,0 +1,23 @@
+function verify(F,H,parser){
+const rows=[];const ck=(name,ok)=>{rows.push({name,pass:!!ok});if(!ok)throw Error(name)};
+const I=JSON.parse(F["INPUTS.json"]),G=JSON.parse(F["EXACT_ORIGINAL_CLOSURE.json"]),A=JSON.parse(F["FULL_OWN_API.json"]);
+for(const r of I.files)ck("whole pin "+r.path,JSON.stringify(H(F[r.path]))===JSON.stringify(r.pin));
+ck("only new two exact roots",JSON.stringify(G.roots)===JSON.stringify([14,15].map(c=>[10,12,18,11,17,17,13,5,9,c])));
+ck("complete16, no capped frontier",G.width===10&&G.cap===1200&&G.complete&&G.acyclic&&G.total_nodes===16&&G.complete_rows===16&&!G.blocked&&!G.cycle&&G.frontier.length===0&&G.rows.every(x=>x.status==="COMPLETE_ROW"));
+ck("both exact ranks3",G.root_ranks.every(x=>x.rank===3));
+const S=F[I.rank_source],T=F[I.actual_source],SA=F[I.rank_audit],TA=F[I.actual_audit];
+ck("16 literal untrusted rank nodes",S.split(".node ").length-1===16);
+ck("original whole-row checker",S.includes("CheckedRows rankTree (fastLongPred 10)")&&S.includes("unfold CheckedRows\n  decide")&&S.includes("checked_long_path_bound (checkedRows_fast_to_long all_rows_checked) path selected"));
+ck("no copied supplied-edge proof",!S.includes("EXACT_ORIGINAL_CLOSURE")&&!S.includes("native_decide"));
+ck("new public five/eight positions",A.filter(x=>!x.private).length===2&&A.filter(x=>!x.private).map(x=>x.args.length).join(",")==="5,8");
+ck("exact source API bodies and raw types",A.every(x=>{const d=parser.declarations(x.role==="Rank"?S:T).find(d=>d.name===x.name);return d&&d.raw_type===x.raw_type&&d.body===x.body&&d.owner===x.owner&&JSON.stringify(parser.binders(d.raw_type).args)===JSON.stringify(x.args)}));
+ck("both complete public applications",A.filter(x=>!x.private).every(x=>(x.role==="Rank"?SA:TA).includes(x.owner+" "+x.args.join(" "))));
+ck("zero-argument rank checks imported",SA.includes("tenRankOwn[all_rows_checked]")&&SA.includes("tenRankOwn[initials]"));
+ck("original canonical helper reused",T.includes("tenActualEarlier[canonical_recent_prefix_path]\n    t L 10 4 d (by decide) (by omega) (by omega) canonical")&&!T.includes("private theorem canonical_recent_prefix_path"));
+ck("same canonical row exact word",T.includes("(late : 33≤t)")&&T.includes("(canonical : Canonical (orbit 196 t) d L)")&&T.includes("rw [word] at path"));
+ck("actual four steps contradict3",T.includes("thirteen_five_nine_tenth_paths_bound 4 c q choice path")&&T.includes("\n  omega\n"));
+ck("original full canonical audit retained",TA.includes(F["references/AcceptedCanonicalAncestryFullAudit.lean"]));
+ck("no unjustified escape",![S,T,SA,TA].some(x=>/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(parser.mask(x))));
+ck("status source-only",I.native==="NOT_RUN"&&I.peer==="PENDING"&&S.includes("SOURCE_ONLY_UNCOMPILED")&&T.includes("SOURCE_ONLY_UNCOMPILED"));
+return{schema:"Root95TenColumnRankActualAuthorText_v1",passed:rows.length,failed:0,checks:rows,native:"NOT_RUN",proof_claim:"SOURCE_ONLY_UNCOMPILED",generator_is_not_proof:true};
+}module.exports={verify};
