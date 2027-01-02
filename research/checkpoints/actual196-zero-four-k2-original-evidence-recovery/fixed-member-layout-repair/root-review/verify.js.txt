@@ -1,0 +1,38 @@
+function(F,H,body){
+const checks=[],add=(name,ok)=>checks.push({name,pass:!!ok}),J=p=>JSON.parse(F[p]),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const d=J("CONTROL_DELTA.json"),p=F["recover_original_artifact.py"],old=F["references/PreviousRecoveryProgram.py.txt"],t=F["test_recovery.py"],w=F["workflow/PROPOSED_WORKFLOW.yml.txt"];
+for(const [key,name,frames] of [["program","recover_original_artifact.py",d.program_frames],["tests","test_recovery.py",d.test_frames],["workflow","workflow/PROPOSED_WORKFLOW.yml.txt",d.workflow_frames]]){
+const prev=key==="program"?old:key==="tests"?F["references/PreviousRecoveryTests.py.txt"]:F["references/PreviousRecoveryWorkflow.yml.txt"];let s=prev;
+for(const f of frames){add(key+" exact frame "+f.label,s.split(f.before).length-1===(f.occurrences||1));s=s.split(f.before).join(f.after);}
+add(key+" complete forward replay",s===F[name]);
+for(const f of frames.slice().reverse())s=s.split(f.after).join(f.before);
+add(key+" complete inverse",s===prev);
+}
+for(const row of d.unchanged_whole_functions)add("literal function "+row.name,body(p,row.name)===body(old,row.name)&&eq(H(body(p,row.name)),row.pin));
+const tr=s=>s.slice(s.indexOf("class NoRedirect("),s.indexOf("def validate_original_metadata("));
+add("entire transport unchanged",tr(p)===tr(old));
+const embedded=(s,n)=>{const a=n+" = json.loads(r'''",i=s.indexOf(a);return JSON.parse(s.slice(i+a.length,s.indexOf("''')",i)));};
+add("selection literal",eq(embedded(p,"RECOVERY_SELECTION"),embedded(old,"RECOVERY_SELECTION")));
+add("old original member pins exact",eq(embedded(p,"FIXED_MEMBER_PINS"),embedded(old,"FIXED_MEMBER_PINS")));
+const roles=embedded(p,"FIXED_MEMBER_PATHS"),pr=J("LAYOUT_AND_FAILURE_PROVENANCE.json");
+add("roles match immutable layout record",eq(roles,pr.source_derived_layout.expected_roles));
+add("both native engine copies mandatory",eq(roles.native532444["run_exact.py"],["p196-zero-four-k2-control/run_exact.py","p196-root95-evidence/run_exact.py"]));
+add("engine copy exists in original code",F["references/OriginalNativeEngine.py.txt"].includes('put(OUT / "run_exact.py", pathlib.Path(__file__).read_bytes())'));
+add("two original upload roots",F["references/OriginalNativeWorkflow.yml.txt"].includes("/p196-zero-four-k2-control")&&F["references/OriginalNativeWorkflow.yml.txt"].includes("/p196-root95-evidence"));
+add("single-root DATA archive",F["references/OriginalIsolatedTestWorkflow.yml.txt"].includes("/p196-zero-four-k2-tests"));
+const obs=body(p,"fixed_member_observations"),diag=body(p,"build_member_diagnostic"),main=body(p,"main"),writer=body(p,"write_public"),prepare=body(p,"prepare_public_current");
+add("complete same-basename path sets",obs.includes('set(FIXED_MEMBER_PATHS[key]) == set(FIXED_MEMBER_PINS[key])')&&obs.includes("matches == sorted(paths)")&&obs.includes("len(paths) == len(set(paths))"));
+add("all declared duplicate full pins required",obs.includes("all(pin(members[path]) == expected for path in paths)")&&prepare.includes('all(row["valid"] for row in role_observations)'));
+add("diagnostic requires fixed archive and full member set",diag.includes('archive_pin["sha256"] == selected["archive_sha256"]')&&diag.includes('len(inventory) == len(members) == selected["original_files"]'));
+add("diagnostic rechecks every member pin",diag.includes('pin(members[row["path"]])'));
+add("diagnostic inventory only with pending status",diag.includes('"member_contents_exported": False')&&diag.includes('"AUTHENTICATED_ARCHIVE_FIXED_ROLE_VALIDATION_PENDING"'));
+add("diagnostic unchanged credential rejection",diag.includes("sanitize_json(")&&diag.includes("allow_exact_continuation=False")&&diag.includes("checked == raw and not changes and not exceptions"));
+add("diagnostic after authentication before role validation",main.indexOf("validate_original_metadata")<main.indexOf("diagnostic = build_member_diagnostic")&&main.indexOf('write_public(out / ("diagnostic-"')<main.indexOf("outputs, facts = prepare_public_current"));
+add("shared original bytes and wire caps",writer.includes('usage["bytes"] + byte_count <= MAX_PUBLIC_RAW')&&writer.includes('usage["wire"] <= MAX_WIRE')&&main.includes('public_usage = {"bytes": 0, "wire": 0}')&&main.includes('out / "complete"'));
+add("original result state charge gates unchanged",prepare.includes("ORIGINAL_ENGINE_STATE_PIN")&&prepare.includes("ORIGINAL_EXACT_NEW_CHARGE")&&prepare.includes("ORIGINAL_CONTROL_TEST_LOG_PIN"));
+add("negative path and duplicate controls",["correct pin wrong directory rejected","undeclared duplicate same basename rejected","mandatory exact role absent rejected","second engine copy differing pin rejected"].every(x=>t.includes(x)));
+add("negative credential and cap controls",["diagnostic runtime secret in path rejected","global public byte limit applies across exports","global wire limit applies across exports"].every(x=>t.includes(x)));
+add("read-only workflow tests precede reader",w.includes("actions: read\n  contents: read")&&!w.includes(": write")&&w.indexOf("runpy.run_path")<w.indexOf("os.execv"));
+add("fresh disabled no-native authority",J("templates/ACTIVATION_TEMPLATE.json").enabled===false&&J("templates/CLAIM_TEMPLATE.json").automatic_retry===false&&J("templates/CURRENT_CONTROL_REVIEW_TEMPLATE.json").native_authorization===false);
+const passed=checks.filter(x=>x.pass).length;return{schema:"p196-root95-fixed-role-repair-control-checks-v1",passed,failed:checks.length-passed,checks,python:"NOT_RUN_FOR_REPAIR",native_authorization:false};
+}
