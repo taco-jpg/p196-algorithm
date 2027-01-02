@@ -1,0 +1,184 @@
+def validate_held_original(spec, available):
+    old_m, _ = pinned_json(HELD_ORIGINAL_PINS["manifest"], "Original current32 manifest")
+    old_catalog, _ = pinned_json(HELD_ORIGINAL_PINS["catalog"], "Original current32 source catalogue")
+    custody, _ = pinned_json(HELD_ORIGINAL_PINS["creation"], "Original four creation records")
+    admission, _ = pinned_json(HELD_ORIGINAL_PINS["admission"], "Original seven-field admission")
+    disposition, _ = pinned_json(HELD_ORIGINAL_PINS["disposition"], "Original partial-proof disposition")
+    receipt, _ = pinned_json(spec["original_receipt"], spec["module"] + " original rejected receipt")
+    review, _ = pinned_json(spec["driver_review"], spec["module"] + " corrected-driver peer")
+    old_row = old_catalog["sources"][spec["original_target"] - 1]
+    source = spec["full_source_utf8"].encode("utf-8")
+    old_driver = spec["original_driver_utf8"]
+    new_driver = spec["corrected_driver_utf8"]
+    checked(source, spec["source"], "Held original source")
+    checked(old_driver.encode("utf-8"), spec["original_driver"], "Original rejected imported driver")
+    checked(new_driver.encode("utf-8"), spec["corrected_driver"], "Corrected imported driver")
+    correction = spec["correction"]
+    pos = correction["offset"]
+    if new_driver != old_driver[:pos] + correction["insert"] + old_driver[pos:]:
+        raise RuntimeError("The corrected driver is not the exact reviewed insertion")
+    if not (receipt["module"] == spec["module"] == old_row["module"]
+            and receipt["source"] == spec["source"] == old_row["source_identity"]
+            and receipt["object"] == spec["object"]
+            and receipt["exact_source_utf8"] == spec["full_source_utf8"] == old_row["full_source_utf8"]
+            and receipt["source_after"] == spec["source"]
+            and receipt["imports"] == spec["imports"] == old_row["imports"]
+            and receipt["input_manifest"] == HELD_ORIGINAL_PINS["manifest"]
+            and receipt["source_catalog"] == HELD_ORIGINAL_PINS["catalog"]
+            and receipt["source_catalog_index"] == spec["original_target"] - 1
+            and receipt["source_commit"] == HELD_ORIGINAL_RUN["head"]
+            and receipt["verification_scope"] == spec["original_scope"] == old_row["verification_scope"]
+            and receipt["proof_claim"] == spec["proof_claim"] == old_row["proof_claim"]):
+        raise RuntimeError("Held original source/catalogue/receipt join mismatch")
+    if not (receipt["status"] == receipt["verification_status"] == "IMPORTED_AXIOM_AUDIT_REJECTED"
+            and receipt["invocations"] == 1
+            and receipt["accepted_provider_compiles"] == receipt["accepted_provider_replays"] == 0
+            and receipt["source_entry_claim_created"] is True
+            and receipt["source_entry_claim_created_by_runner"] is False
+            and receipt["root_original_binding_validated"] is True
+            and receipt["local_exclusive_intent_created"] is True
+            and receipt["provider_source_objects_unchanged"] is True):
+        raise RuntimeError("Held subject is not the exact original driver-only rejection")
+    stages = receipt["stages"]
+    if set(stages) != {"compile", "official_checker", "imported_axiom_audit"}:
+        raise RuntimeError("Original three-stage evidence is incomplete")
+    for stage, code in (("compile", 0), ("official_checker", 0), ("imported_axiom_audit", 1)):
+        result = stages[stage]
+        if not (result["exit_code"] == code and result["wall_timeout"] is False
+                and result["status"] == "COLLECTED" and result["process_created"] is True):
+            raise RuntimeError("Original process result differs: " + stage)
+        checked(result["stdout"].encode("utf-8"), result["stdout_identity"], stage + " original stdout")
+        checked(result["stderr"].encode("utf-8"), result["stderr_identity"], stage + " original stderr")
+    if (stages["official_checker"]["argv"][-2:] != ["-v", spec["module"]]
+            or stages["official_checker"]["stdout"] != "replaying " + spec["module"] + "\n"
+            or receipt["object_versions"][0]["stage"] != "compile"
+            or len(receipt["object_versions"]) != 1
+            or receipt["object_versions"][0]["identity"] != spec["object"]):
+        raise RuntimeError("Original official checker/object join mismatch")
+    if not (receipt["expected_public_theorem_audits"] == len(spec["exact_ordered_inline_audits"])
+            and spec["exact_ordered_inline_audits"] == old_row["exact_ordered_audit_names"]
+            and receipt["expected_imported_axiom_reports"] == len(spec["exact_ordered_imported_audits"])
+            and spec["exact_ordered_imported_audits"] == old_row["exact_ordered_imported_audit_names"]
+            and receipt["expected_existing_api_type_checks"] == spec["imported_type_check_names"]
+            == old_row["imported_type_check_names"]
+            and receipt["imported_audit_source_utf8"] == old_driver == old_row["imported_audit_source_utf8"]
+            and receipt["inline_axiom_audit"] == audit_output(stages["compile"], spec["exact_ordered_inline_audits"])
+            and receipt["inline_axiom_audit"]["passed"] is True
+            and receipt["imported_axiom_audit"] == audit_output(stages["imported_axiom_audit"], spec["exact_ordered_imported_audits"])
+            and receipt["imported_axiom_audit"]["passed"] is False
+            and receipt["imported_api_type_checks"]["passed"] is False
+            and receipt["imported_api_type_checks"]["source"] == spec["original_driver"]
+            and receipt["imported_api_type_checks"]["names"] == spec["imported_type_check_names"]):
+        raise RuntimeError("Original full-type and audit failure joins differ")
+    if not (re.findall(r"^\s*(#print\s+axioms\s+\S+)\s*$", new_driver, re.M)
+            == spec["literal_imported_audit_directives"]
+            and re.findall(r"^import\s+(\S+)\s*$", new_driver, re.M) == [spec["module"]]
+            and spec["full_imported_type_assertions"] == old_row["full_imported_type_assertions"]
+            and all(row["command"] in old_driver and row["command"] in new_driver
+                    for row in spec["full_imported_type_assertions"])):
+        raise RuntimeError("Corrected driver full types or ordered audit directives changed")
+    if spec["index"] == 1:
+        review_ok = (review["status"] == spec["driver_review_status"]
+                     and review["selected_driver"] == spec["corrected_driver"]
+                     and review["unchanged_source"] == spec["source"]
+                     and review["unchanged_original_object"] == spec["object"])
+    else:
+        review_ok = (review["status"] == spec["driver_review_status"]
+                     and review["driver"] == spec["corrected_driver"]
+                     and review["source"] == spec["source"] and review["object"] == spec["object"])
+    if not review_ok:
+        raise RuntimeError("Exact corrected-driver distinct review mismatch")
+    runtime = receipt["runtime_integrity_before"]
+    if not (runtime == receipt["runtime_integrity_after"]
+            and runtime["standard_object_count"] == 1471
+            and runtime["standard_catalog"] == old_m["standard_object_catalog"] == M["standard_object_catalog"]
+            and runtime["lean_sha256"] == old_m["runtime"]["lean_binary_sha256"] == M["runtime"]["lean_binary_sha256"]):
+        raise RuntimeError("Original runtime differs from the exact copied-object runtime")
+    entry = receipt["original_entry"]
+    successes = [row for row in custody["original_successes"] if row["source_git_blob"] == spec["source"]["git_blob"]]
+    admitted = [row for row in admission["entries"] if row["source_git_blob"] == spec["source"]["git_blob"]]
+    dispositions = [row for row in disposition["rows"] if row["source"] == spec["source"]]
+    if len(successes) != 1 or len(admitted) != 1 or len(dispositions) != 1:
+        raise RuntimeError("Original subject custody is absent or duplicated")
+    creation, admitted_row, disposed = successes[0], admitted[0], dispositions[0]
+    args = creation["arguments"]
+    binding_raw = args["content"].encode("utf-8")
+    checked(binding_raw, spec["original_binding"], "Whole original thirty-one-field binding")
+    binding = json.loads(binding_raw)
+    commit = creation["full_creation_commit"]
+    response = creation["original_response"]
+    if not (len(binding) == 31 and binding == entry["binding"]
+            and entry["binding_identity"] == spec["original_binding"]
+            and entry["commit"] == spec["original_binding_commit"] == commit["sha"]
+            == response["structuredContent"]["commit_sha"]
+            and response.get("isError") is False
+            and creation["tool"] == "mcp__codex_apps__github_create_file"
+            and args["repository_full_name"] == REPO and args["branch"] == "main"
+            and args["path"] == spec["original_global_entry_path"] == entry["binding_path"]
+            and "sha" not in args and len(commit["parents"]) == 1
+            and len(commit["files"]) == 1
+            and commit["files"][0]["filename"] == args["path"]
+            and commit["files"][0]["status"] == "added"
+            and commit["files"][0]["sha"] == spec["original_binding"]["git_blob"]):
+        raise RuntimeError("Original complete create-only binding authority mismatch")
+    if not (binding["run_id"] == str(HELD_ORIGINAL_RUN["run"])
+            and binding["run_attempt"] == 1 and binding["head"] == HELD_ORIGINAL_RUN["head"]
+            and binding["job_id"] == HELD_ORIGINAL_RUN["job"]
+            and binding["owner_anchor"] == old_m["owner_anchor"]
+            and binding["manifest"] == HELD_ORIGINAL_PINS["manifest"]
+            and binding["controller"] == HELD_ORIGINAL_PINS["controller"]
+            and binding["source_catalog"] == HELD_ORIGINAL_PINS["catalog"]
+            and binding["provider_catalog"] == HELD_ORIGINAL_PINS["providers"]
+            and binding["module"] == spec["module"] and binding["source"] == spec["source"]
+            and binding["ordered_audits"] == spec["exact_ordered_inline_audits"]
+            and binding["max_original_compiler_entries"] == 1
+            and entry["source_invocations"] == 0 and receipt["invocations"] == 1
+            and entry["created_by_this_controller"] is False
+            and entry["readback_complete"] is True
+            and entry["repository_write_by_runner"] is False):
+        raise RuntimeError("Original run/owner/pre-Popen binding mismatch")
+    if not (len(admission) == 7 and len(admission["entries"]) == 4
+            and admission == custody["admission"] and len(custody["original_successes"]) == 4
+            and admission["repository"] == REPO
+            and admission["run_id"] == str(HELD_ORIGINAL_RUN["run"])
+            and admission["run_attempt"] == 1 and admission["head"] == HELD_ORIGINAL_RUN["head"]
+            and admission["manifest"] == HELD_ORIGINAL_PINS["manifest"]
+            and admitted_row == entry["creation_authority"]["original_connector_record"]
+            and admitted_row["request"]["content_identity"] == spec["original_binding"]
+            and admitted_row["request"]["sha_argument_supplied"] is False
+            and admitted_row["response"]["commit_sha"] == spec["original_binding_commit"]):
+        raise RuntimeError("Original successful seven-field admission mismatch")
+    raw_admission = custody["raw_admission"]
+    checked(raw_admission.encode("utf-8"), HELD_ORIGINAL_PINS["raw_admission"], "Original delimiter-bearing admission")
+    marker = admission["schema"]
+    start, end = "<!-- " + marker + " -->", "<!-- /" + marker + " -->"
+    if not (raw_admission.count(start) == raw_admission.count(end) == 1
+            and json.loads(raw_admission.split(start, 1)[1].split(end, 1)[0]) == admission
+            and raw_admission in custody["owner_full_readback"]):
+        raise RuntimeError("Original owner raw admission is not the exact admitted JSON")
+    if not (disposition["source_recompilation_authorized"] is False
+            and disposition["original_run"] == HELD_ORIGINAL_RUN["run"]
+            and disposition["original_job"] == HELD_ORIGINAL_RUN["job"]
+            and disposition["original_head"] == HELD_ORIGINAL_RUN["head"]
+            and disposed["module"] == spec["module"] and disposed["object"] == spec["object"]
+            and disposed["receipt"] == spec["original_receipt"]
+            and disposed["source_compile_exit"] == disposed["official_kernel_exit"] == 0
+            and disposed["inline_audits"] == receipt["inline_axiom_audit"]
+            and disposed["imported_driver_exit"] == 1
+            and disposed["imported_full_type_status"] == "NOT_ACCEPTED"):
+        raise RuntimeError("Root partial-proof disposition does not authorize driver-only reuse")
+    deps = entry["resolved_project_providers_before_entry"]
+    if [row["module"] for row in deps] != spec["imports"]:
+        raise RuntimeError("Original direct dependency order mismatch")
+    for dep in deps:
+        now = available.get(dep["module"])
+        if now is None or now["source"] != dep["source"] or now["object"] != dep["object"]:
+            raise RuntimeError("A held subject's exact accepted dependency is absent")
+    if spec["module"] in available:
+        raise RuntimeError("A held subject must not be a prerequisite provider")
+    return {"receipt": receipt, "binding": binding, "original_catalog_row": old_row,
+            "original_creation": creation, "original_admission": admission,
+            "disposition": disposed, "driver_review": review,
+            "status": "SOURCE_KERNEL_ONLY_ORIGINAL_DRIVER_REJECTION_RETAINED"}
+
+

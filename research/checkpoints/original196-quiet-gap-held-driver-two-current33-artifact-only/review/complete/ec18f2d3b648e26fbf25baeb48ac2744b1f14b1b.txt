@@ -1,0 +1,135 @@
+def validate_held_physical(spec, original):
+    physical, _ = pinned_json(spec["physical_custody"], spec["module"] + " physical custody")
+    pins = spec["physical_inputs"]
+    transport, _ = pinned_json(pins["transport_receipt"], "Original source/kernel-only DATA receipt")
+    reconstruction, _ = pinned_json(pins["reconstruction"], "Original DATA reconstruction")
+    descriptor, descriptor_raw = pinned_json(pins["descriptor"], "Original DATA descriptor")
+    payload_response, _ = pinned_json(pins["payload_readback"], "Complete saved compressed-payload readback")
+    descriptor_response, _ = pinned_json(pins["descriptor_readback"], "Complete saved descriptor readback")
+    receipt = original["receipt"]
+    if not (physical["schema"] == "P196_SOURCE_KERNEL_ZLIB_OBJECT_PHYSICAL_CUSTODY_V1"
+            and physical["status"] == "COMPLETE_SUPPORTED_COMPRESSED_READBACK_SOURCE_KERNEL_ONLY"
+            and physical["module"] == spec["module"]
+            and physical["source"] == spec["source"] and physical["object"] == spec["object"]
+            and physical["original_receipt"] == spec["original_receipt"]
+            and physical["original_source_compile_exit"] == physical["original_official_kernel_exit"] == 0
+            and physical["original_imported_driver_exit"] == 1
+            and physical["imported_driver_status"] == "IMPORTED_AXIOM_AUDIT_REJECTED"
+            and physical["root_failure_disposition"] == HELD_ORIGINAL_PINS["disposition"]
+            and physical["no_acceptance_credit"] is True
+            and physical["raw_git_availability_asserted"] is False
+            and physical["all_physical_bytes_sha256_git_exact"] is True
+            and physical["raw_exact_decompression_roundtrip_original_transport"] is True
+            and all(physical[k] == 0 for k in
+                    ("source_entries", "source_compiler_replays", "kernel_replays", "imported_audit_invocations"))):
+        raise RuntimeError("Source/kernel-only physical custody was weakened or misclassified")
+    if not (physical["transport_receipt"] == pins["transport_receipt"]
+            and physical["reconstruction"] == pins["reconstruction"]
+            and physical["descriptor"] == pins["descriptor"]
+            and physical["compressed_payload"] == pins["compressed_payload"]
+            and physical["decoded_full_compressed_payload"] == pins["compressed_payload"]
+            and physical["decoded_full_descriptor"] == pins["descriptor"]
+            and physical["full_supported_responses"] ==
+                {"payload": pins["payload_readback"], "descriptor": pins["descriptor_readback"]}):
+        raise RuntimeError("Exact held physical input joins differ")
+    if not (descriptor["schema"] == "p196-exact-zlib-source-kernel-object-carrier-v1"
+            and descriptor["algorithm"] == "zlib"
+            and descriptor["byte_verification"] == "ALL_UNCOMPRESSED_OBJECT_IDENTITIES_VERIFIED"
+            and descriptor["object"] == spec["object"]
+            and descriptor["compressed"] == pins["compressed_payload"]
+            and descriptor["Root_adoption"] == HELD_ORIGINAL_PINS["disposition"]
+            and descriptor["original_source_compile_kernel_receipt"] == spec["original_receipt"]
+            and descriptor["original_path"] == "object/" + spec["module"].replace(".", "/") + ".olean"
+            and descriptor["payload_path"] == "object/" + spec["object"]["git_blob"] + ".olean.zlib"
+            and descriptor["imported_driver_status"] == "IMPORTED_AXIOM_AUDIT_REJECTED"
+            and descriptor["no_acceptance_credit"] is True):
+        raise RuntimeError("Held source/kernel descriptor mismatch")
+    for label, response, request, expected in (
+            ("payload", payload_response, physical["payload_request"], pins["compressed_payload"]),
+            ("descriptor", descriptor_response, physical["descriptor_request"], pins["descriptor"])):
+        content = response["structuredContent"]
+        if not (response.get("isError") is False and content["encoding"] == "base64"
+                and content["sha"] == expected["git_blob"]
+                and request["repository_full_name"] == REPO and request["encoding"] == "base64"
+                and request["ref"] == HELD_PAYLOAD_COMMIT
+                and content["display_url"] == "https://github.com/" + REPO + "/blob/" +
+                    HELD_PAYLOAD_COMMIT + "/" + request["path"]):
+            raise RuntimeError("Held complete physical readback/request mismatch: " + label)
+        decoded = base64.b64decode(re.sub(r"\s+", "", content["content"]), validate=True)
+        checked(decoded, expected, "Saved supported full " + label + " bytes")
+        if label == "descriptor" and decoded != descriptor_raw:
+            raise RuntimeError("Saved descriptor is not the exact defining descriptor")
+    if not (physical["payload_request"]["path"].endswith("/" + descriptor["payload_path"])
+            and physical["descriptor_request"]["path"].endswith("/object/" + spec["module"].split(".")[-1] + ".carrier.json")):
+        raise RuntimeError("Held immutable payload path mismatch")
+    if not (transport["schema"] == "P196_SOURCE_KERNEL_OBJECT_ZLIB_DATA_RECEIPT_V1"
+            and transport["status"] == "EXACT_SOURCE_KERNEL_OBJECT_COMPRESSED_DATA_ONLY"
+            and transport["repository"] == REPO
+            and transport["source"] == spec["source"] and transport["object"] == spec["object"]
+            and transport["original_source_compile_kernel_receipt"] == spec["original_receipt"]
+            and transport["Root_adoption"] == HELD_ORIGINAL_PINS["disposition"]
+            and transport["imported_driver_status"] == "IMPORTED_AXIOM_AUDIT_REJECTED"
+            and transport["no_acceptance_credit"] is True
+            and transport["original_run"] == HELD_ORIGINAL_RUN["run"]
+            and transport["original_head"] == HELD_ORIGINAL_RUN["head"]
+            and str(physical["actual_transport"]["run"]) == transport["current_run"]
+            and physical["actual_transport"]["head"] == transport["current_head"]
+            and transport["current_attempt"] == 1
+            and transport["compressed_payload"] == pins["compressed_payload"]
+            and transport["descriptor"] == pins["descriptor"]
+            and transport["compressed_roundtrip_verified"] is True
+            and all(transport[k] == 0 for k in ("request_retries", "compiler_invocations",
+                "checker_invocations", "source_entries", "provider_rebuilds",
+                "repository_mutations", "original_job_log_endpoint_reads"))):
+        raise RuntimeError("Held DATA transport is not the original bounded object-only result")
+    carrier = receipt["compile_carrier"]
+    if not (transport["artifact_id"] == carrier["artifact_id"]
+            and transport["artifact_name"] == carrier["artifact_name"]
+            and transport["outer_archive"] == carrier["outer_archive"]
+            and transport["package"] == carrier["package"]
+            and transport["package_member"] == carrier["package_member"]
+            and transport["extracted_member"] == descriptor["original_path"]):
+        raise RuntimeError("Held DATA does not originate from the original compiled-object artifact")
+    requests = transport["requests"]
+    if [(r["label"], r["method"], r["status"], r["authorization_attached"]) for r in requests] != [
+            ("activation_commit", "GET", 200, True), ("artifact_metadata", "GET", 200, True),
+            ("artifact_zip", "GET", 302, True), ("signed_artifact_zip", "GET", 200, False)]:
+        raise RuntimeError("Original four-GET DATA route differs")
+    if not (reconstruction["schema"] == "P196_SOURCE_KERNEL_ZLIB_DATA_ROOT_RECONSTRUCTION_V1"
+            and reconstruction["mode"] == "BOUNDED_ZLIB_GIT"
+            and reconstruction["object"] == spec["object"]
+            and reconstruction["compressed_payload"] == pins["compressed_payload"]
+            and reconstruction["descriptor"] == pins["descriptor"]
+            and reconstruction["receipt"] == pins["transport_receipt"]
+            and reconstruction["original_receipt"] == spec["original_receipt"]
+            and reconstruction["root_adoption"] == HELD_ORIGINAL_PINS["disposition"]
+            and {k: reconstruction[k] for k in ("run", "job", "head")} == physical["actual_transport"]
+            and reconstruction["all_compressed_byte_hashes_exact"] is True
+            and reconstruction["no_acceptance_credit"] is True
+            and reconstruction["raw_git_availability_asserted"] is False
+            and reconstruction["no_new_mathematical_credit"] is True):
+        raise RuntimeError("Exact held transport reconstruction mismatch")
+    bounds = transport["output_transport"]
+    if bounds != {"algorithm": "zlib", "kind": "BOUNDED_ZLIB_GIT", "level": 9,
+                  "maximum_decoded_bytes": spec["object"]["bytes"] + 1,
+                  "maximum_payload_bytes": 4194304, "wbits": 15}:
+        raise RuntimeError("Held zlib bounds changed")
+    return {"physical": physical, "transport": transport, "descriptor": descriptor,
+            "reconstruction": reconstruction, "bounds": bounds,
+            "status": "EXACT_HELD_SOURCE_KERNEL_OBJECT_NO_ACCEPTANCE_CREDIT"}
+
+
+def load_held_object(spec, physical):
+    payload = blob(spec["physical_inputs"]["compressed_payload"]["git_blob"])
+    checked(payload, spec["physical_inputs"]["compressed_payload"], "Exact held compressed object")
+    if len(payload) > physical["bounds"]["maximum_payload_bytes"]:
+        raise RuntimeError("Held compressed object exceeds its fixed transport bound")
+    decoder = zlib.decompressobj()
+    obj = decoder.decompress(payload, physical["bounds"]["maximum_decoded_bytes"])
+    if (len(obj) != spec["object"]["bytes"] or not decoder.eof
+            or decoder.unused_data or decoder.unconsumed_tail or decoder.flush()):
+        raise RuntimeError("Held object is truncated, oversized or has trailing compressed bytes")
+    checked(obj, spec["object"], "Exact original source/kernel object for imported audit only")
+    return obj
+
+

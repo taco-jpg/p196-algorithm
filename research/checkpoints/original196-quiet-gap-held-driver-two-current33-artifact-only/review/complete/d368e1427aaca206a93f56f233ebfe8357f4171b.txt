@@ -1,0 +1,46 @@
+function renderHeldAudit(input,H) {
+ const expectedPrepared = {"bytes":31665,"sha256":"1e3322a31f309b11a2531001d59a5a18149bf40dcc1e22a7fdfc69222210efc3","git_blob":"e5a5c70216675d0d59a9d20619ad41656308ce2f"};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const canonical=x=>JSON.stringify(x,null,2)+"\n";
+ const pin=x=>x&&Object.keys(x).sort().join(",")==="bytes,git_blob,sha256"&&Number.isSafeInteger(x.bytes)&&x.bytes>0&&/^[0-9a-f]{40}$/.test(x.git_blob)&&/^[0-9a-f]{64}$/.test(x.sha256);
+ const need=(v,label)=>{if(!v)throw Error(label);};
+ need(eq(H.ident(input.prepared_text),expectedPrepared),"Exact prepared manifest required");
+ const p=JSON.parse(input.prepared_text);
+ need(p.status==="PREPARED_INERT_ROOT_FREEZE_REVIEW_PENDING"&&p.review_evidence.Root_freeze_review===null,"Prepared status");
+ if(input.mode==="freeze"){
+  need(typeof input.root_review_text==="string"&&input.root_review_text.length>0,"Actual Root review text required");
+  const review=JSON.parse(input.root_review_text);
+  need(typeof review==="object"&&review!==null&&!Array.isArray(review),"Root review must be an actual structured document");
+  const frozen=JSON.parse(input.prepared_text);
+  frozen.status="ROOT_FROZEN_FOR_ONE_EXECUTION";
+  frozen.review_evidence.Root_freeze_review=H.ident(input.root_review_text);
+  const text=canonical(frozen);
+  return {scope:"INERT_ROOT_FREEZE_RENDERING_ONLY",filename:"MANIFEST.json",text,identity:H.ident(text),
+          changes:["status","review_evidence.Root_freeze_review"],activation_created:false};
+ }
+ need(input.mode==="activate","Only freeze or activate rendering is defined");
+ const f=JSON.parse(input.frozen_text);
+ need(f.status==="ROOT_FROZEN_FOR_ONE_EXECUTION"&&pin(f.review_evidence.Root_freeze_review),"Actual frozen manifest required");
+ need(eq(H.ident(input.root_review_text),f.review_evidence.Root_freeze_review),"Same actual Root review required");
+ const reset=JSON.parse(input.frozen_text);reset.status=p.status;reset.review_evidence.Root_freeze_review=null;
+ need(eq(reset,p),"Frozen manifest changed outside the exact two reviewed fields");
+ need(/^[0-9a-f]{40}$/.test(input.staging_commit),"Actual immutable staging commit required");
+ const a={
+  schema:"P196_HELD_DRIVER_TWO_CURRENT33_ACTIVATE_ONLY_V1",
+  status:"ROOT_ACTIVATED_ORIGINAL_OBJECT_CORRECTED_DRIVER_ONLY",
+  manifest:H.ident(input.frozen_text),controller:p.controller_identity,
+  staging_commit:input.staging_commit,owner_anchor:p.owner_anchor,
+  subject_sources:["c41e3172ca2f2e0df5b23d9ebc7ed01612d0146a","2bbb2ad5dcc60e70531c8ede6a1fa94e553d99a2"],
+  corrected_drivers:["15e459392c36e6755bf05774073bc1f383a0b2f5","3e1a9b98bdd6a9aec63ba5d2b96baf57f74f0a81"],
+  scope:p.audit_only_scope,automatic_retry_allowed:false
+ };
+ const text=canonical(a),stem=p.prefix.split("/").at(-1);
+ return {scope:"INERT_ROOT_ACTIVATION_RENDERING_ONLY",filename:"ACTIVATE.json",text,identity:H.ident(text),
+         sole_added_path:p.activation_policy.sole_added_path,
+         owner_reservation:p.claim_marker+"\nFrozen manifest: "+a.manifest.git_blob+"\nController: "+p.controller_identity.git_blob+
+          "\nOriginal objects only; source compilation 0, official checker replay 0, corrected imported drivers 2.",
+         artifact_names:{initial:stem+"-{actual_run}-initial-context-metadata",first:stem+"-{actual_run}-held001-result",
+          second:stem+"-{actual_run}-held002-result",final:stem+"-{actual_run}-cohort-final",
+          fallback:stem+"-{actual_run}-1-fallback"},
+         source_bindings:[],repository_mutations_performed:0};
+}

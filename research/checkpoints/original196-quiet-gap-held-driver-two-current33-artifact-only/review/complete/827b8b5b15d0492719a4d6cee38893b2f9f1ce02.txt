@@ -1,0 +1,60 @@
+function checkAuditPreparation(I,H){
+ const checks=[],C=(name,value)=>checks.push({name,passed:!!value}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const c=I.controller,m=I.manifest,p=I.context,cat=I.catalog,scope=I.scope;
+ for(const [key,text]of [["controller",c],["workflow",I.workflow],["action",I.action],["launcher",I.launcher]])C(key+" identity",eq(H.ident(text),m[key+"_identity"]));
+ C("catalogue identity",eq(H.ident(JSON.stringify(cat,null,2)+"\n"),m.held_subject_catalog));
+ C("context identity",eq(H.ident(JSON.stringify(p,null,2)+"\n"),m.audit_context_catalog));
+ C("pending Root freeze",m.status==="PREPARED_INERT_ROOT_FREEZE_REVIEW_PENDING"&&m.review_evidence.Root_freeze_review===null);
+ C("scope",eq(m.audit_only_scope,scope)&&scope.held_subjects===2&&scope.qualified_copied_providers===33&&scope.source_compiler_invocations===0&&scope.official_checker_invocations===0);
+ C("exact old32 qualification",eq(m.provider_policy,I.original_manifest.provider_policy)&&eq(m.provider_catalog,I.original_manifest.provider_catalog));
+ C("exact appended cap",p.count===33&&p.providers.length===33&&eq(p.providers.slice(0,32),I.old_providers.accepted_pairs.concat(I.old_providers.compiled_proof_providers))&&eq(p.providers[32],I.cap_provider));
+ const seen=new Set();let edges=0;for(const row of p.providers){C("topology "+row.module,!seen.has(row.module)&&row.imports.every(x=>x==="Std"||seen.has(x)));edges+=row.imports.filter(x=>x!=="Std").length;seen.add(row.module);}
+ C("graph size",seen.size===33&&edges===41);
+ C("held excluded from providers",cat.subjects.every(s=>!seen.has(s.module)));
+ C("type/audit vectors",eq(cat.subjects.map(s=>s.full_imported_type_assertions.length),[8,6])&&eq(cat.subjects.map(s=>s.exact_ordered_imported_audits.length),[8,3]));
+ for(const s of cat.subjects){
+  C("source bytes "+s.index,eq(H.ident(s.full_source_utf8),s.source));
+  C("corrected driver "+s.index,eq(H.ident(s.corrected_driver_utf8),s.corrected_driver));
+  C("literal full types "+s.index,s.full_imported_type_assertions.every(t=>s.original_driver_utf8.includes(t.command)&&s.corrected_driver_utf8.includes(t.command)));
+  C("grouped directives "+s.index,eq([...s.corrected_driver_utf8.matchAll(/^\s*(#print\s+axioms\s+\S+)\s*$/gm)].map(x=>x[1]),s.literal_imported_audit_directives));
+  C("exact imports "+s.index,eq([...s.corrected_driver_utf8.matchAll(/^import\s+(\S+)\s*$/gm)].map(x=>x[1]),[s.module])&&s.imports.every(x=>seen.has(x)));
+ }
+ for(const row of I.function_manifest.filter(x=>x.kind==="LITERAL"))C("literal "+row.name,c.includes(I.old_functions[row.name])&&eq(H.ident(I.old_functions[row.name]),row.identity));
+ for(const key of ["cap_original_helper","cap_physical_helper","held_original_helper","held_physical_helper"])C("literal "+key,c.includes(I[key]));
+ const defs=[...c.matchAll(/^(?:def|class) (\w+)[(:]/gm)].map(x=>x[1]);
+ C("definition uniqueness",new Set(defs).size===defs.length);
+ C("fresh source/kernel entry paths removed",["check_target","reserve_original","await_root_bindings","run_cohort","setup_runtime","write_api","publish_blob"].every(n=>!defs.includes(n)));
+ const required=[
+ 'run_process(process_label, [lean, "-j", "1", "-o", audit_object.name, driver.name], CONTEXT, env)',
+ 'if sp.exists() or op.exists() or spec["module"] in PROVIDER_PINS:',
+ 'with op.open("xb") as out:','op.unlink()',
+ 'check_file(op, spec["object"], "Actual mounted original source object")',
+ 'check_file(op, spec["object"], "Same original source object after imported audit")',
+ 'check_file(op, spec["object"], "Held object before unmount")',
+ 'len(PROVIDER_PINS) != 33 or len(INITIAL_PROVIDER_MODULES) != 33',
+ 'record["invocations"] = 1 if process_label in CREATED_PROCESSES else 0',
+ 'if method != "GET" or payload is not None:', 'if API_REQUESTS >= 750:',
+ 'API_REQUESTS + 150 > 750','len(ARTIFACT_HISTORY) >= 15',
+ 'validate_cap_original_pass(set(INITIAL_PROVIDER_MODULES))',
+ 'validate_cap_physical_copy(original)','if CAP_COPY_VALIDATED is not True:',
+ 'os.environ.get("GITHUB_RUN_NUMBER") != "1"','os.environ.get("GITHUB_RUN_ATTEMPT") != "1"'
+ ];
+ required.forEach((s,i)=>C("operative guard "+i,c.includes(s)));
+ C("no project/kernel command",!c.includes('required_run("checker-build"')&&!c.includes('required_run("checker-clone"')&&!c.includes('PROVIDER_PINS[spec["module"]] ='));
+ C("no mutation request",!c.includes('method="POST"')&&!c.includes('method="PATCH"'));
+ const stem=m.prefix.split("/").at(-1);
+ C("artifact producer",c.includes('name = "'+stem+'-" + RUN + "-" + label'));
+ C("workflow fallback",I.workflow.includes("name: "+stem+"-$"+"{{ github.run_id }}-$"+"{{ github.run_attempt }}-fallback"));
+ C("workflow trigger",I.workflow.includes(m.activation_policy.sole_added_path)&&I.workflow.includes("uses: ./"+m.prefix)&&I.workflow.includes("group: "+stem));
+ C("read-only permissions",I.workflow.includes("contents: read")&&I.workflow.includes("actions: read")&&I.workflow.includes("issues: read")&&!I.workflow.includes(": write"));
+ const render=eval("("+I.renderer+")"),prepared=JSON.stringify(m,null,2)+"\n",r=I.fixture_review_text;
+ const frozen=render({mode:"freeze",prepared_text:prepared,root_review_text:r},H);
+ const activation=render({mode:"activate",prepared_text:prepared,frozen_text:frozen.text,root_review_text:r,staging_commit:"1".repeat(40)},H),a=JSON.parse(activation.text);
+ C("ten-field activation",Object.keys(a).length===10&&eq(a.scope,scope)&&a.automatic_retry_allowed===false);
+ C("exact activation subjects",eq(a.subject_sources,cat.subjects.map(s=>s.source.git_blob))&&eq(a.corrected_drivers,cat.subjects.map(s=>s.corrected_driver.git_blob)));
+ C("no source bindings",activation.source_bindings.length===0&&activation.repository_mutations_performed===0);
+ C("artifact renderer",Object.values(activation.artifact_names).every(x=>x.startsWith(stem+"-"))&&Object.keys(activation.artifact_names).length===5);
+ const b=I.budget;C("finite GET bound",b.conservative_GET_upper_bound===360+66+2+16+12&&b.conservative_GET_upper_bound+b.entry_request_reserve<750);
+ C("finite wall bound",b.wall.audit_reserve_seconds===2150&&b.wall.final_reserve_seconds===1010&&b.wall.entry_cutoff_after_actual_job_start===16640);
+ return {schema:"P196_HELD_DRIVER_PREPARATION_CHECKS_V1",count:checks.length,passed:checks.every(x=>x.passed),checks,Python_executed:false,native_entries:0,fixture_authority:false};
+}
