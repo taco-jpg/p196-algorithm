@@ -162,7 +162,7 @@ The source at [`c9b315c5`](https://github.com/taco-jpg/p196-algorithm/commit/c9b
 
 Both carry exits, the full physical window, all 240 independently indexed rows and genuine 239-to-0 closure remain explicit. [W20ScalarPairing](../reports/boundaries/scalar-240/scalar-stock-pairing.md) supplies six specializations of existing `pairs_frame` list identities. The five modules and 43 endpoints have exact historical intake receipts, including a gate with five fresh replays. The accepted e891 snapshot includes the full `55bc` verifier's registry-prose correction and exact quotient extension. The df040 mathematical inputs are covered by the successful full base and exact paired-end extension; the later cfa and 56820 unions retain their separate scopes in the current verification record.
 
-The full assembly implication is complete. An actual accepted cap is still missing, so no unconditional decimal Lychrel number or 196 conclusion follows. The 1,920 saved single-edge controls and Python audit remain computational evidence; the [checkpoint replay helper](../research/boundaries/w20-t240/complete-assembly/README.md#reproduce-only-the-saved-audit) reuses those saved inputs in an isolated copy.
+The full assembly implication is complete. An actual accepted cap is still missing, so no unconditional decimal Lychrel number or 196 conclusion follows. The 1,920 saved single-edge controls and Python audit remain computational evidence; the [checkpoint replay helper](../research/boundaries/w20-t240/complete-assembly/replay_saved.py) reuses those saved inputs in an isolated copy.
 
 ## W20/scalar T240: full-row arithmetic and frozen domains
 

@@ -9,6 +9,7 @@ The [current state](../CURRENT_STATE.md) describes the live problem. The [author
 | Return certificates | [Construction dependencies](certificates/decimal-construction-dependencies.md) and [time versus spatial growth](certificates/literal-return-clock-and-growth.md) |
 | Automata | [Full-band port methods](automata/decimal-full-band-port-tools-2026-10-28.md) |
 | Earlier collaboration | [Former instructions](coordination/AGENTS_2026-10-29.md), [archived releases](../ARCHIVE_CONTENTS.md) and [previous branch consolidation](repository/branch-consolidation-2026-12-24.md) |
+| Fixed-publication intakes | [Chronological publication record](repository/publication-intake.md), exact source/provenance routes and historical status qualifications |
 
 ## Find a renamed source
 
