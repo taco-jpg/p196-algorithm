@@ -1,0 +1,14 @@
+function decodePublicEvidence(log,U){
+ const tag="P196_ORIGINAL532693_V1 ",events=[];
+ for(const line of log.split("\n")){const at=line.indexOf(tag);if(at<0)continue;const before=line.slice(0,at);if(!/^\uFEFF?\d{4}-\d\d-\d\dT[^ ]+Z $/.test(before))throw Error("Unexpected event framing");events.push(JSON.parse(line.slice(at+tag.length)));}
+ const files={},state=new Map(),same=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ const base64=b=>{const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",out=[];for(let i=0;i<b.length;i+=3){const a=b[i],c=b[i+1],d=b[i+2];out.push(abc[a>>2]+abc[((a&3)<<4)|((c??0)>>4)]+(c===undefined?"=":abc[((c&15)<<2)|((d??0)>>6)])+(d===undefined?"=":abc[d&63]));}return out.join("");};
+ for(const e of events){
+  if(e.event==="FILE_BEGIN"){if(state.has(e.path)||files[e.path])throw Error("Duplicate begin");state.set(e.path,{pin:e.pin,count:e.chunks,parts:[]});}
+  else if(e.event==="CHUNK"){const s=state.get(e.path);if(!s||e.index!==s.parts.length||e.chunks!==s.count||e.offset!==16384*e.index||e.file_sha256!==s.pin.sha256)throw Error("Chunk binding");const b=U.b64decode(e.base64);if(b.length>16384)throw Error("Chunk length");s.parts.push(b);}
+  else if(e.event==="FILE_END"){const s=state.get(e.path);if(!s||s.parts.length!==s.count||e.chunks!==s.count||!same(e.pin,s.pin))throw Error("End binding");const b=new Uint8Array(s.parts.reduce((n,x)=>n+x.length,0));let o=0;for(const x of s.parts){b.set(x,o);o+=x.length;}const pin={bytes:b.length,sha256:U.sha256(b),git_blob:U.gitBlob(b)};if(!same(pin,s.pin))throw Error("Whole file pin "+e.path);if(e.path.endsWith(".olean"))files[e.path]={pin,kind:"binary",base64:base64(b)};else{const text=U.utf8decode(b);if(U.sha256(U.utf8encode(text))!==pin.sha256)throw Error("Text roundtrip");files[e.path]={pin,kind:"text",text};}state.delete(e.path);}
+  else throw Error("Unknown event");
+ }
+ if(state.size)throw Error("Incomplete files");
+ return {event_count:events.length,file_count:Object.keys(files).length,events,files};
+}
