@@ -1,0 +1,645 @@
+import P196.OriginalMotifCarryBudget
+import P196.OriginalMotifZeroDefectCommutation
+import P196.OriginalMotifRightPadding
+
+/-!
+Strict growth of the literal right-stock resource forces overflow one,
+an exact productive alias immediately after the maximal stock prefix,
+and a definite sign of the original central defect.
+
+The complete original edge, exact output layout, terminal state and true
+center are retained. No sign preservation between phases is assumed.
+The proof follows the actual suffix path to its first nonstock input.
+
+Seven suffix-quotient adapters are literal qualified NineReturnSigns reuse.
+Three scalar-port adapters are literal qualified SixTwelveSeam reuse.
+Eleven local right-stock adapters and the stock-count definition are reused
+from the reviewed SixTwelveRightAlias source; only the counter visibility
+is changed. OriginalRightPadding supplies defect scaling directly.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifScalarRightBirthSign
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifCarryBudget
+open P196.OriginalArithmeticGuard (V)
+open P196.OriginalMotifGeometricValue
+open P196.OriginalMotifZeroDefectCommutation
+open P196.OriginalMotifRightPadding
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private def listValue : List Nat → Nat
+  | [] => 0
+  | q :: xs => q + 10 * listValue xs
+
+private theorem value_list (xs : List Nat) :
+    value (fun i => xs.getD i 0) xs.length = listValue xs := by
+  induction xs with
+  | nil => rfl
+  | cons q xs ih =>
+    rw [List.length_cons, value_shift]
+    change q + 10 * value (fun i => xs.getD i 0) xs.length =
+      q + 10 * listValue xs
+    rw [ih]
+
+private theorem V_eq_listValue (w : Word) :
+    V w = listValue (fullCoefficients w) :=
+  value_list (fullCoefficients w)
+
+private def endCarry : Nat → List Nat → Nat
+  | c, [] => c
+  | c, q :: xs => endCarry ((q + c) / 10) xs
+
+private theorem end_append (c : Nat) (xs ys : List Nat) :
+    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by
+  induction xs generalizing c with
+  | nil => rfl
+  | cons q xs ih =>
+      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)
+
+private theorem path_terminal_high
+    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :
+    ∀ c : Option Nat, Terminal t c →
+      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high := by
+  induction hp with
+  | nil s =>
+      intro c hc
+      cases c with
+      | none => exact hc.2
+      | some v => exact hc.2.2.2
+  | @cons s t u q xs ys he ht ih =>
+      intro c hc
+      have hl : t.low = (q + s.low) / 10 := by
+        rw [he.2.2.2.2]
+        rfl
+      have htail := ih c hc
+      calc
+        endCarry s.low (fullCoefficients (⟨q :: xs, c⟩ : Word)) =
+            endCarry ((q + s.low) / 10)
+              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by
+          simp only [fullCoefficients, List.cons_append, List.reverse_cons,
+            List.append_assoc, endCarry]
+        _ = endCarry t.low
+              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by rw [hl]
+        _ = endCarry
+              (endCarry t.low (fullCoefficients (⟨xs, c⟩ : Word))) [q] :=
+          end_append t.low (fullCoefficients (⟨xs, c⟩ : Word)) [q]
+        _ = endCarry t.high [q] := by rw [htail]
+        _ = s.high := he.2.2.2.1
+
+private theorem endCarry_value (c : Nat) (xs : List Nat) :
+    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by
+  induction xs generalizing c with
+  | nil =>
+    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,
+      Nat.zero_add, Nat.div_one]
+  | cons q xs ih =>
+    rw [endCarry, ih, listValue, List.length_cons]
+    have hd := Nat.add_mul_div_left (q + c) (listValue xs)
+      (by decide : 0 < (10 : Nat))
+    calc
+      (listValue xs + (q + c) / 10) / 10 ^ xs.length =
+          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by
+        rw [Nat.add_comm (listValue xs)]
+      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by
+        rw [hd]
+      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=
+        Nat.div_div_eq_div_mul _ _ _
+      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by
+        rw [Nat.pow_succ]
+        congr 1 <;> omega
+
+private def scalarPort (h q : Nat) : State :=
+  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩
+  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩
+
+private theorem path_overflow {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    t.overflow = s.overflow := by
+  induction hp with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+    have hnext := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hnext
+    exact ih.trans hnext
+
+private theorem scalar_loop_state {h q : Nat} {s : State}
+    {ys : List Nat} (hp : PairPath s [q] ys s)
+    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)
+    (hoverflow : s.overflow = h) :
+    s = scalarPort h q ∧ ys = [18 - q] := by
+  cases hp with
+  | cons he ht =>
+    cases ht
+    have hlo := congrArg State.low he.2.2.2.2
+    change s.low = (q + s.low) / 10 at hlo
+    have hhi := he.2.2.1
+    have hh := he.2.2.2.1
+    rcases hq with rfl | rfl
+    · have hslo : s.low = 0 := by omega
+      have hshi : s.high = 0 := by omega
+      have hs : s = scalarPort h 6 := by
+        calc
+          s = nextState s 6 s.high := he.2.2.2.2
+          _ = scalarPort h 6 := by
+            simp only [nextState, scalarPort, if_pos rfl,
+              hoverflow, hslo, hshi] <;> rfl
+      refine ⟨hs, ?_⟩
+      rw [hs]
+      by_cases hz : h = 0
+      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl
+      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl
+    · have hslo : s.low = 1 := by omega
+      have hshi : s.high = 1 := by omega
+      have hne : ¬ (12 : Nat) = 6 := by decide
+      have hs : s = scalarPort h 12 := by
+        calc
+          s = nextState s 12 s.high := he.2.2.2.2
+          _ = scalarPort h 12 := by
+            simp only [nextState, scalarPort, if_neg hne,
+              hoverflow, hslo, hshi] <;> rfl
+      refine ⟨hs, ?_⟩
+      rw [hs]
+      by_cases hz : h = 0
+      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl
+      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl
+
+def frontStock (q : Nat) : List Nat → Nat
+  | [] => 0
+  | r :: rs => if r = q then frontStock q rs + 1 else 0
+
+private def scalarAlias (q : Nat) : Nat :=
+  if q = 6 then 15 else 3
+
+private def PureCentral (q : Nat) (xs : List Nat) (c : Option Nat) : Prop :=
+  (∀ r, r ∈ xs → r = q) ∧ (c = none ∨ c = some q)
+
+private def SuffixState (h q : Nat) (s : State) : Prop :=
+  s.overflow = h ∧
+  s.low = (if q = 6 then 0 else 1) ∧
+  s.high ≤ 1 ∧
+  (h = 0 → s.high = (if q = 6 then 0 else 1) ∧ s.delay = -1) ∧
+  (h = 1 → s.delay = Int.ofNat ((q + s.high) % 10))
+
+private theorem scalar_port_suffix_state
+    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1) :
+    SuffixState h q (scalarPort h q) := by
+  have hc : h = 0 ∨ h = 1 := by omega
+  rcases hc with rfl | rfl <;>
+    rcases hq with rfl | rfl <;>
+    simp [SuffixState, scalarPort]
+
+private theorem edge_suffix_state {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :
+    SuffixState e.overflow q e.port := by
+  obtain ⟨_, _, _, _, hl⟩ :=
+    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)
+  have ho := path_overflow e.prefixPath
+  change e.port.overflow = e.overflow at ho
+  have hp : PairPath e.port [q] e.outMotif e.port := by
+    simpa only [hm] using e.loop
+  have hs := (scalar_loop_state hp hq hl ho).1
+  rw [hs]
+  exact scalar_port_suffix_state e.overflow q hq e.start_valid
+
+private theorem stock_emission_input
+    {h q r : Nat} {s t : State}
+    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    (he : Transition s r t) (hs : SuffixState h q s)
+    (hAvoid : h = 1 → r ≠ scalarAlias q)
+    (hem : emit s r t.high = 18 - q) :
+    r = q ∧ (h = 0 → t.high = (if q = 6 then 0 else 1)) := by
+  have hr := he.1
+  have ht := he.2.2.1
+  have hcarry := he.2.2.2.1
+  have hl := hs.2.1
+  have hb := hs.2.2.1
+  have hc : h = 0 ∨ h = 1 := by omega
+  rcases hc with h0 | h1
+  · have hf := hs.2.2.2.1 h0
+    have hem' : (r + s.low) % 10 + (r + t.high) % 10 = 18 - q := by
+      simpa only [emit, hs.1, h0, if_pos rfl, ite_true] using hem
+    rcases hq with rfl | rfl
+    · simp only [if_pos rfl, ite_true] at hl hf
+      have heq : r = 6 := by omega
+      have hhi : t.high = 0 := by omega
+      exact ⟨heq, fun _ => by simpa only [if_pos rfl, ite_true] using hhi⟩
+    · have hne : ¬ (12 : Nat) = 6 := by decide
+      simp only [if_neg hne] at hl hf
+      have heq : r = 12 := by omega
+      have hhi : t.high = 1 := by omega
+      exact ⟨heq, fun _ => by simpa only [if_neg hne] using hhi⟩
+  · have hd := congrArg Int.toNat (hs.2.2.2.2 h1)
+    change s.delay.toNat = (q + s.high) % 10 at hd
+    have hem' : (r + s.low) % 10 + s.delay.toNat = 18 - q := by
+      simpa only [emit, hs.1, h1, if_neg (by decide : ¬ (1 : Nat) = 0)]
+        using hem
+    have ha := hAvoid h1
+    rcases hq with rfl | rfl
+    · simp only [scalarAlias, if_pos rfl, ite_true] at hl ha
+      have heq : r = 6 := by
+        by_cases hz : s.high = 0
+        · omega
+        · have hone : s.high = 1 := by omega
+          omega
+      refine ⟨heq, ?_⟩
+      intro hz
+      omega
+    · have hne : ¬ (12 : Nat) = 6 := by decide
+      simp only [scalarAlias, if_neg hne] at hl ha
+      have heq : r = 12 := by
+        by_cases hz : s.high = 0
+        · omega
+        · have hone : s.high = 1 := by omega
+          omega
+      refine ⟨heq, ?_⟩
+      intro hz
+      omega
+
+private theorem stock_emission_step
+    {h q r : Nat} {s t : State}
+    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    (he : Transition s r t) (hs : SuffixState h q s)
+    (hAvoid : h = 1 → r ≠ scalarAlias q)
+    (hem : emit s r t.high = 18 - q) :
+    r = q ∧ SuffixState h q t := by
+  obtain ⟨hr, hflat⟩ := stock_emission_input hq hh he hs hAvoid hem
+  have ho := congrArg State.overflow he.2.2.2.2
+  change t.overflow = s.overflow at ho
+  have hl := congrArg State.low he.2.2.2.2
+  change t.low = (r + s.low) / 10 at hl
+  have hd := congrArg State.delay he.2.2.2.2
+  change t.delay =
+    (if s.overflow = 0 then -1 else Int.ofNat ((r + t.high) % 10)) at hd
+  have hlow : t.low = (if q = 6 then 0 else 1) := by
+    rw [hl, hr, hs.2.1]
+    rcases hq with rfl | rfl <;> decide
+  rw [hs.1, hr] at hd
+  refine ⟨hr, ho.trans hs.1, hlow, he.2.2.1, ?_, ?_⟩
+  · intro hz
+    refine ⟨hflat hz, ?_⟩
+    simpa only [hz, if_pos rfl, ite_true] using hd
+  · intro hone
+    simpa only [hone, if_neg (by decide : ¬ (1 : Nat) = 0)] using hd
+
+private theorem terminal_front_zero
+    {h q : Nat} {s : State} {c : Option Nat}
+    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    (hs : SuffixState h q s) (ht : Terminal s c)
+    (hnon : ¬ PureCentral q [] c) :
+    frontStock (18-q) (terminalExtra s c).toList = 0 := by
+  cases c with
+  | none =>
+    apply False.elim
+    apply hnon
+    exact ⟨fun r hr => by cases hr, Or.inl rfl⟩
+  | some v =>
+    have hvne : v ≠ q := by
+      intro hv
+      subst v
+      apply hnon
+      exact ⟨fun r hr => by cases hr, Or.inr rfl⟩
+    have hv := ht.2.1
+    have heven := ht.2.2.1
+    have hcarry := ht.2.2.2
+    by_cases hz : h = 0
+    · have ho : s.overflow = 0 := hs.1.trans hz
+      simp only [terminalExtra, ho, if_pos rfl, ite_true,
+        Option.toList_none, frontStock]
+    · have hone : h = 1 := by omega
+      have ho : s.overflow = 1 := hs.1.trans hone
+      have hd := congrArg Int.toNat (hs.2.2.2.2 hone)
+      change s.delay.toNat = (q + s.high) % 10 at hd
+      have hl := hs.2.1
+      have hb := hs.2.2.1
+      have hne :
+          (v + s.low) % 10 + s.delay.toNat ≠ 18-q := by
+        intro hem
+        rcases hq with rfl | rfl
+        · simp only [if_pos rfl, ite_true] at hl
+          by_cases hhigh : s.high = 0
+          · omega
+          · have hhigh' : s.high = 1 := by omega
+            omega
+        · have h12 : ¬ (12 : Nat) = 6 := by decide
+          simp only [if_neg h12] at hl
+          by_cases hhigh : s.high = 0
+          · omega
+          · have hhigh' : s.high = 1 := by omega
+            omega
+      have hextra : terminalExtra s (some v) =
+          some ((v + s.low) % 10 + s.delay.toNat) := by
+        unfold terminalExtra
+        rw [ho] <;> rfl
+      rw [hextra]
+      change frontStock (18-q) [(v + s.low) % 10 + s.delay.toNat] = 0
+      simp only [frontStock, if_neg hne]
+
+private theorem front_power (q n : Nat) (xs : List Nat) :
+    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs := by
+  induction n with
+  | zero =>
+    simp only [motifPower, List.nil_append, Nat.zero_add]
+  | succ n ih =>
+    rw [motifPower, List.append_assoc]
+    change frontStock q (q :: (motifPower [q] n ++ xs)) =
+      n + 1 + frontStock q xs
+    simp only [frontStock, if_pos rfl, ite_true]
+    rw [ih]
+    omega
+
+private theorem constant_word_commutes (q : Nat) (xs : List Nat) :
+    (∀ r, r ∈ xs → r = q) → [q] ++ xs = xs ++ [q] := by
+  induction xs with
+  | nil => intro _; rfl
+  | cons r rs ih =>
+    intro hx
+    have hr := hx r (List.Mem.head rs)
+    subst r
+    have ht : ∀ z, z ∈ rs → z = q := by
+      intro z hz
+      exact hx z (List.Mem.tail q hz)
+    have he := ih ht
+    exact congrArg (List.cons q) he
+
+private theorem pure_central_zero {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hm : a.motif = [q])
+    (hpure : PureCentral q a.right a.center) :
+    centralDefect a = 0 := by
+  apply (motif_edge_zero_defect_iff_commutation e).mpr
+  have hall : ∀ r,
+      r ∈ fullCoefficients (⟨a.right, a.center⟩ : Word) → r = q := by
+    intro r hr
+    change r ∈ (a.right ++ a.center.toList) ++ a.right.reverse at hr
+    rcases List.mem_append.mp hr with hr | hr
+    · rcases List.mem_append.mp hr with hr | hr
+      · exact hpure.1 r hr
+      · rcases hpure.2 with hc | hc
+        · rw [hc] at hr
+          change r ∈ ([] : List Nat) at hr
+          cases hr
+        · rw [hc] at hr
+          change r ∈ [q] at hr
+          cases hr with
+          | head => rfl
+          | tail hnil => cases hnil
+    · exact hpure.1 r (List.mem_reverse.mp hr)
+  have hcomm := constant_word_commutes q
+    (fullCoefficients (⟨a.right, a.center⟩ : Word)) hall
+  simpa only [hm, List.reverse_cons, List.reverse_nil, List.nil_append]
+    using hcomm
+
+private theorem six_defect_formula (a : Frame) (hm : a.motif = [6]) :
+    centralDefect a =
+      6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+        6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by
+  unfold centralDefect
+  rw [hm]
+  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =
+    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)
+  rw [Int.natCast_pow]
+  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =
+    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      6 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)
+  omega
+
+private theorem twelve_defect_formula (a : Frame) (hm : a.motif = [12]) :
+    centralDefect a =
+      12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+        12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by
+  unfold centralDefect
+  rw [hm]
+  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =
+    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)
+  rw [Int.natCast_pow]
+  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =
+    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      12 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)
+  omega
+
+private theorem suffix_quotient {s t : State} {R X : List Nat}
+    (hp : PairPath s R X t) (c : Option Nat) (hc : Terminal t c) :
+    (V (⟨R,c⟩ : Word) + s.low) / 10 ^ width (⟨R,c⟩ : Word) = s.high := by
+  have h := path_terminal_high hp c hc
+  rw [endCarry_value, ← V_eq_listValue] at h
+  exact h
+
+private theorem six_cut_positive (a : Frame)
+    {s t : State} {X : List Nat}
+    (hm : a.motif = [6]) (hp : PairPath s a.right X t)
+    (hc : Terminal t a.center) (hl : s.low = 0) (hh : s.high = 1) :
+    0 < centralDefect a := by
+  have hq := suffix_quotient hp a.center hc
+  rw [hl, hh, Nat.add_zero] at hq
+  have hd := Nat.mod_add_div (V (⟨a.right,a.center⟩ : Word))
+    (10 ^ width (⟨a.right,a.center⟩ : Word))
+  rw [hq, Nat.mul_one] at hd
+  have hle : 10 ^ width (⟨a.right,a.center⟩ : Word) ≤
+      V (⟨a.right,a.center⟩ : Word) := by omega
+  have hcast :
+      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) ≤
+        (V (⟨a.right,a.center⟩ : Word) : Int) := Int.ofNat_le.mpr hle
+  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega
+  have hT : (0 : Int) ≤
+      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) := by omega
+  rw [six_defect_formula a hm]
+  omega
+
+private theorem twelve_cut_negative (a : Frame)
+    {s t : State} {X : List Nat}
+    (hm : a.motif = [12]) (hp : PairPath s a.right X t)
+    (hc : Terminal t a.center) (hl : s.low = 1) (hh : s.high = 0) :
+    centralDefect a < 0 := by
+  have hq := suffix_quotient hp a.center hc
+  rw [hl, hh] at hq
+  have hpow : 0 < 10 ^ width (⟨a.right,a.center⟩ : Word) :=
+    Nat.pow_pos (by decide)
+  have hlt := Nat.lt_of_div_eq_zero hpow hq
+  have hcast :
+      Int.ofNat (V (⟨a.right,a.center⟩ : Word) + 1) <
+        Int.ofNat (10 ^ width (⟨a.right,a.center⟩ : Word)) :=
+    Int.ofNat_lt.mpr hlt
+  simp only [Int.ofNat_eq_coe, Int.ofNat_add] at hcast
+  change (V (⟨a.right,a.center⟩ : Word) : Int) + 1 <
+    ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) at hcast
+  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega
+  rw [twelve_defect_formula a hm]
+  omega
+
+private def coreFrame (L : List Nat) (q : Nat)
+    (R : List Nat) (c : Option Nat) : Frame := ⟨L,[q],R,c⟩
+
+private theorem one_stock_defect
+    (L : List Nat) (q : Nat) (R : List Nat) (c : Option Nat) :
+    centralDefect (coreFrame L q (q::R) c) =
+      10 * centralDefect (coreFrame L q R c) := by
+  have h := centralDefect_rightPad (coreFrame L q R c)
+  change centralDefect (coreFrame L q (q::R) c) =
+    (10 : Int)^1 * centralDefect (coreFrame L q R c) at h
+  have hten : (10 : Int)^1 = 10 := by decide
+  simpa only [hten] using h
+
+private theorem stock_cons_sign
+    (L : List Nat) (q : Nat) (R : List Nat) (c : Option Nat) :
+    (0 < centralDefect (coreFrame L q (q::R) c) ↔
+      0 < centralDefect (coreFrame L q R c)) ∧
+    (centralDefect (coreFrame L q (q::R) c) < 0 ↔
+      centralDefect (coreFrame L q R c) < 0) := by
+  simp only [one_stock_defect]
+  constructor
+  · constructor <;> intro h <;> omega
+  · constructor <;> intro h <;> omega
+
+private theorem suffix_strict_birth
+    (L : List Nat) (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    {s t : State} {xs ys : List Nat} {c : Option Nat}
+    (hp : PairPath s xs ys t) :
+    SuffixState h q s → Terminal t c →
+    (¬ PureCentral q xs c) →
+    frontStock q xs <
+      frontStock (18-q) (ys ++ (terminalExtra t c).toList) →
+    h = 1 ∧
+      ((q = 6 ∧ 0 < centralDefect (coreFrame L q xs c)) ∨
+       (q = 12 ∧ centralDefect (coreFrame L q xs c) < 0)) ∧
+      ∃ R, xs =
+        motifPower [q] (frontStock q xs) ++ (scalarAlias q :: R) := by
+  induction hp with
+  | nil s =>
+    intro hs ht hnon hgain
+    have hz := terminal_front_zero hq hh hs ht hnon
+    change 0 < frontStock (18-q) (terminalExtra s c).toList at hgain
+    rw [hz] at hgain
+    omega
+  | @cons s t u r xs ys he ht ih =>
+    intro hs hterm hnon hgain
+    by_cases hem : emit s r t.high = 18-q
+    · by_cases hr : r = q
+      · have ha : h = 1 → r ≠ scalarAlias q := by
+          intro _
+          rw [hr]
+          rcases hq with rfl | rfl <;> decide
+        have hnext := (stock_emission_step hq hh he hs ha hem).2
+        have hnonTail : ¬ PureCentral q xs c := by
+          intro hpure
+          apply hnon
+          refine ⟨?_, hpure.2⟩
+          intro z hz
+          rcases List.mem_cons.mp hz with hz | hz
+          · exact hz.trans hr
+          · exact hpure.1 z hz
+        have hgainTail :
+            frontStock q xs <
+              frontStock (18-q) (ys ++ (terminalExtra u c).toList) := by
+          have hx := hgain
+          simp only [List.cons_append, frontStock, hem, hr,
+            if_pos rfl, ite_true] at hx
+          omega
+        obtain ⟨hg, hsign, R, hR⟩ := ih hnext hterm hnonTail hgainTail
+        refine ⟨hg, ?_, R, ?_⟩
+        · rcases hsign with ⟨hq6, hpos⟩ | ⟨hq12, hneg⟩
+          · refine Or.inl ⟨hq6, ?_⟩
+            rw [hr]
+            exact (stock_cons_sign L q xs c).1.mpr hpos
+          · refine Or.inr ⟨hq12, ?_⟩
+            rw [hr]
+            exact (stock_cons_sign L q xs c).2.mpr hneg
+        · rw [hr]
+          simp only [frontStock, if_pos rfl, ite_true]
+          change q :: xs =
+            q :: (motifPower [q] (frontStock q xs) ++ (scalarAlias q :: R))
+          exact congrArg (List.cons q) hR
+      · have hg : h = 1 := by
+          by_cases hone : h = 1
+          · exact hone
+          · have ha : h = 1 → r ≠ scalarAlias q := by
+              intro h1
+              exact False.elim (hone h1)
+            exact False.elim (hr (stock_emission_input hq hh he hs ha hem).1)
+        have har : r = scalarAlias q := by
+          by_cases ha : r = scalarAlias q
+          · exact ha
+          · exact False.elim
+              (hr (stock_emission_input hq hh he hs (fun _ => ha) hem).1)
+        have hpath : PairPath s (r :: xs) (emit s r t.high :: ys) u :=
+          PairPath.cons he ht
+        have hhighBound := he.2.2.1
+        have hcarry := he.2.2.2.1
+        refine ⟨hg, ?_, xs, ?_⟩
+        · rcases hq with rfl | rfl
+          · have hr15 : r = 15 := by
+              simpa only [scalarAlias, if_pos rfl, ite_true] using har
+            have hquot : (r + t.high) / 10 = 1 :=
+              Nat.div_eq_of_lt_le (by omega) (by omega)
+            have hhigh : s.high = 1 := hcarry.symm.trans hquot
+            have hlow : s.low = 0 := by
+              simpa only [if_pos rfl, ite_true] using hs.2.1
+            exact Or.inl ⟨rfl,
+              six_cut_positive (coreFrame L 6 (r::xs) c) rfl
+                hpath hterm hlow hhigh⟩
+          · have hr3 : r = 3 := by
+              simpa only [scalarAlias, if_neg (by decide : ¬ (12 : Nat) = 6)]
+                using har
+            have hquot : (r + t.high) / 10 = 0 :=
+              Nat.div_eq_of_lt_le (by omega) (by omega)
+            have hhigh : s.high = 0 := hcarry.symm.trans hquot
+            have hlow : s.low = 1 := by
+              simpa only [if_neg (by decide : ¬ (12 : Nat) = 6)]
+                using hs.2.1
+            exact Or.inr ⟨rfl,
+              twelve_cut_negative (coreFrame L 12 (r::xs) c) rfl
+                hpath hterm hlow hhigh⟩
+        · simp only [frontStock, if_neg hr, motifPower, List.nil_append]
+          exact congrArg (fun z => z :: xs) har
+    · have hz :
+          frontStock (18-q)
+            ((emit s r t.high :: ys) ++ (terminalExtra u c).toList) = 0 := by
+        simp only [List.cons_append, frontStock, if_neg hem]
+      rw [hz] at hgain
+      omega
+
+theorem productive_scalar_right_sign
+    {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hMotif : a.motif = [q])
+    (hLayout : e.outRight ++ (terminalExtra e.finish a.center).toList =
+      motifPower [18-q] e.rightAdded ++ b.right)
+    (hNonzero : centralDefect a ≠ 0)
+    (hIncrease : frontStock q a.right <
+      e.rightAdded + frontStock (18-q) b.right) :
+    e.overflow = 1 ∧
+      ((q = 6 ∧ 0 < centralDefect a) ∨
+       (q = 12 ∧ centralDefect a < 0)) ∧
+      ∃ R, a.right = motifPower [q] (frontStock q a.right) ++
+        ((if q = 6 then 15 else 3) :: R) := by
+  have hs := edge_suffix_state e q hq hMotif
+  have hnon : ¬ PureCentral q a.right a.center := by
+    intro hpure
+    exact hNonzero (pure_central_zero e q hMotif hpure)
+  have hgain : frontStock q a.right <
+      frontStock (18-q)
+        (e.outRight ++ (terminalExtra e.finish a.center).toList) := by
+    rw [hLayout, front_power]
+    exact hIncrease
+  have h := suffix_strict_birth a.left e.overflow q hq e.start_valid
+    e.suffix hs e.terminal hnon hgain
+  have heq : centralDefect (coreFrame a.left q a.right a.center) =
+      centralDefect a := by
+    simp only [centralDefect, coreFrame, hMotif]
+  simpa only [heq, scalarAlias] using h
+
+#print axioms P196.OriginalMotifScalarRightBirthSign.productive_scalar_right_sign
+
+end P196.OriginalMotifScalarRightBirthSign

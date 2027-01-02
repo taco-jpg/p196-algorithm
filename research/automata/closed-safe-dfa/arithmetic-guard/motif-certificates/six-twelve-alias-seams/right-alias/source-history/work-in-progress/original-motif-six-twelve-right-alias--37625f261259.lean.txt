@@ -1,0 +1,403 @@
+import P196.OriginalMotifCarryBudget
+import P196.OriginalMotifZeroDefectTransport
+import P196.OriginalMotifWidthBudget
+
+/-!
+Right-cap resource accounting for complete original scalar-six/twelve
+edges. Both carries and the growth delay remain explicit.
+The four initial scalar/path adapters are literal qualified c1c44 reuse.
+No private declaration is imported. SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifSixTwelveRightAlias
+
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifCarryBudget
+open P196.OriginalMotifZeroDefectCommutation
+open P196.OriginalMotifZeroDefectTransport
+open P196.OriginalMotifGeometricValue
+open P196.OriginalMotifPrefixCycle
+open P196.OriginalMotifWidthBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+
+
+private def scalarPort (h q : Nat) : State :=
+  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩
+  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩
+
+private theorem path_overflow {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    t.overflow = s.overflow := by
+  induction hp with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+    have hnext := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hnext
+    exact ih.trans hnext
+
+private theorem scalar_loop_state {h q : Nat} {s : State}
+    {ys : List Nat} (hp : PairPath s [q] ys s)
+    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)
+    (hoverflow : s.overflow = h) :
+    s = scalarPort h q ∧ ys = [18 - q] := by
+  cases hp with
+  | cons he ht =>
+    cases ht
+    have hlo := congrArg State.low he.2.2.2.2
+    change s.low = (q + s.low) / 10 at hlo
+    have hhi := he.2.2.1
+    have hh := he.2.2.2.1
+    rcases hq with rfl | rfl
+    · have hslo : s.low = 0 := by omega
+      have hshi : s.high = 0 := by omega
+      have hs : s = scalarPort h 6 := by
+        calc
+          s = nextState s 6 s.high := he.2.2.2.2
+          _ = scalarPort h 6 := by
+            simp only [nextState, scalarPort, if_pos rfl,
+              hoverflow, hslo, hshi] <;> rfl
+      refine ⟨hs, ?_⟩
+      rw [hs]
+      by_cases hz : h = 0
+      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl
+      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl
+    · have hslo : s.low = 1 := by omega
+      have hshi : s.high = 1 := by omega
+      have hne : ¬ (12 : Nat) = 6 := by decide
+      have hs : s = scalarPort h 12 := by
+        calc
+          s = nextState s 12 s.high := he.2.2.2.2
+          _ = scalarPort h 12 := by
+            simp only [nextState, scalarPort, if_neg hne,
+              hoverflow, hslo, hshi] <;> rfl
+      refine ⟨hs, ?_⟩
+      rw [hs]
+      by_cases hz : h = 0
+      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl
+      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl
+
+private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :
+    b.motif = [18 - q] := by
+  have hl := edge_motif_length e
+  rw [hm] at hl
+  change b.motif.length = 1 at hl
+  have hnot : (9 : Nat) ∉ a.motif := by
+    rw [hm]
+    rcases hq with rfl | rfl <;> simp
+  have hmass := motif_edge_charge_no_nine e hnot
+  cases hb : b.motif with
+  | nil =>
+    simp only [hb, List.length_nil] at hl
+    omega
+  | cons r rs =>
+    have hrs : rs = [] := List.length_eq_zero.mp (by
+      simp only [hb, List.length_cons] at hl
+      omega)
+    rw [hm, hb, hrs] at hmass
+    rcases hq with rfl | rfl
+    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass
+      have hr : r = 12 := by omega
+      simp only [hb, hrs, hr]
+    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass
+      have hr : r = 6 := by omega
+      simp only [hb, hrs, hr]
+
+
+private def frontStock (q : Nat) : List Nat → Nat
+  | [] => 0
+  | r :: rs => if r = q then frontStock q rs + 1 else 0
+
+private def scalarAlias (q : Nat) : Nat :=
+  if q = 6 then 15 else 3
+
+private def PureCentral (q : Nat) (xs : List Nat) (c : Option Nat) : Prop :=
+  (∀ r, r ∈ xs → r = q) ∧ (c = none ∨ c = some q)
+
+private def SuffixState (h q : Nat) (s : State) : Prop :=
+  s.overflow = h ∧
+  s.low = (if q = 6 then 0 else 1) ∧
+  s.high ≤ 1 ∧
+  (h = 0 → s.high = (if q = 6 then 0 else 1) ∧ s.delay = -1) ∧
+  (h = 1 → s.delay = Int.ofNat ((q + s.high) % 10))
+
+private theorem scalar_port_suffix_state
+    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1) :
+    SuffixState h q (scalarPort h q) := by
+  have hc : h = 0 ∨ h = 1 := by omega
+  rcases hc with rfl | rfl <;>
+    rcases hq with rfl | rfl <;>
+    simp [SuffixState, scalarPort]
+
+private theorem edge_suffix_state {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :
+    SuffixState e.overflow q e.port := by
+  obtain ⟨_, _, _, _, hl⟩ :=
+    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)
+  have ho := path_overflow e.prefixPath
+  change e.port.overflow = e.overflow at ho
+  have hp : PairPath e.port [q] e.outMotif e.port := by
+    simpa only [hm] using e.loop
+  have hs := (scalar_loop_state hp hq hl ho).1
+  rw [hs]
+  exact scalar_port_suffix_state e.overflow q hq e.start_valid
+
+
+
+private theorem stock_emission_input
+    {h q r : Nat} {s t : State}
+    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    (he : Transition s r t) (hs : SuffixState h q s)
+    (hAvoid : h = 1 → r ≠ scalarAlias q)
+    (hem : emit s r t.high = 18 - q) :
+    r = q ∧ (h = 0 → t.high = (if q = 6 then 0 else 1)) := by
+  have hr := he.1
+  have ht := he.2.2.1
+  have hcarry := he.2.2.2.1
+  have hl := hs.2.1
+  have hb := hs.2.2.1
+  have hc : h = 0 ∨ h = 1 := by omega
+  rcases hc with h0 | h1
+  · have hf := hs.2.2.2.1 h0
+    have hem' : (r + s.low) % 10 + (r + t.high) % 10 = 18 - q := by
+      simpa only [emit, hs.1, h0, if_pos rfl, ite_true] using hem
+    rcases hq with rfl | rfl
+    · simp only [if_pos rfl, ite_true] at hl hf
+      have heq : r = 6 := by omega
+      have hhi : t.high = 0 := by omega
+      exact ⟨heq, fun _ => by simpa only [if_pos rfl, ite_true] using hhi⟩
+    · have hne : ¬ (12 : Nat) = 6 := by decide
+      simp only [if_neg hne] at hl hf
+      have heq : r = 12 := by omega
+      have hhi : t.high = 1 := by omega
+      exact ⟨heq, fun _ => by simpa only [if_neg hne] using hhi⟩
+  · have hd := congrArg Int.toNat (hs.2.2.2.2 h1)
+    change s.delay.toNat = (q + s.high) % 10 at hd
+    have hem' : (r + s.low) % 10 + s.delay.toNat = 18 - q := by
+      simpa only [emit, hs.1, h1, if_neg (by decide : ¬ (1 : Nat) = 0)]
+        using hem
+    have ha := hAvoid h1
+    rcases hq with rfl | rfl
+    · simp only [scalarAlias, if_pos rfl, ite_true] at hl ha
+      have heq : r = 6 := by
+        by_cases hz : s.high = 0
+        · omega
+        · have hone : s.high = 1 := by omega
+          omega
+      refine ⟨heq, ?_⟩
+      intro hz
+      omega
+    · have hne : ¬ (12 : Nat) = 6 := by decide
+      simp only [scalarAlias, if_neg hne] at hl ha
+      have heq : r = 12 := by
+        by_cases hz : s.high = 0
+        · omega
+        · have hone : s.high = 1 := by omega
+          omega
+      refine ⟨heq, ?_⟩
+      intro hz
+      omega
+
+private theorem stock_emission_step
+    {h q r : Nat} {s t : State}
+    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    (he : Transition s r t) (hs : SuffixState h q s)
+    (hAvoid : h = 1 → r ≠ scalarAlias q)
+    (hem : emit s r t.high = 18 - q) :
+    r = q ∧ SuffixState h q t := by
+  obtain ⟨hr, hflat⟩ := stock_emission_input hq hh he hs hAvoid hem
+  have ho := congrArg State.overflow he.2.2.2.2
+  change t.overflow = s.overflow at ho
+  have hl := congrArg State.low he.2.2.2.2
+  change t.low = (r + s.low) / 10 at hl
+  have hd := congrArg State.delay he.2.2.2.2
+  change t.delay =
+    (if s.overflow = 0 then -1 else Int.ofNat ((r + t.high) % 10)) at hd
+  have hlow : t.low = (if q = 6 then 0 else 1) := by
+    rw [hl, hr, hs.2.1]
+    rcases hq with rfl | rfl <;> decide
+  rw [hs.1, hr] at hd
+  refine ⟨hr, ho.trans hs.1, hlow, he.2.2.1, ?_, ?_⟩
+  · intro hz
+    refine ⟨hflat hz, ?_⟩
+    simpa only [hz, if_pos rfl, ite_true] using hd
+  · intro hone
+    simpa only [hone, if_neg (by decide : ¬ (1 : Nat) = 0)] using hd
+
+
+
+private theorem terminal_front_zero
+    {h q : Nat} {s : State} {c : Option Nat}
+    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    (hs : SuffixState h q s) (ht : Terminal s c)
+    (hnon : ¬ PureCentral q [] c) :
+    frontStock (18-q) (terminalExtra s c).toList = 0 := by
+  cases c with
+  | none =>
+    apply False.elim
+    apply hnon
+    exact ⟨fun r hr => by cases hr, Or.inl rfl⟩
+  | some v =>
+    have hvne : v ≠ q := by
+      intro hv
+      subst v
+      apply hnon
+      exact ⟨fun r hr => by cases hr, Or.inr rfl⟩
+    have hv := ht.2.1
+    have heven := ht.2.2.1
+    have hcarry := ht.2.2.2
+    by_cases hz : h = 0
+    · have ho : s.overflow = 0 := hs.1.trans hz
+      simp only [terminalExtra, ho, if_pos rfl, ite_true,
+        Option.toList_none, frontStock]
+    · have hone : h = 1 := by omega
+      have ho : s.overflow = 1 := hs.1.trans hone
+      have hd := congrArg Int.toNat (hs.2.2.2.2 hone)
+      change s.delay.toNat = (q + s.high) % 10 at hd
+      have hl := hs.2.1
+      have hb := hs.2.2.1
+      have hne :
+          (v + s.low) % 10 + s.delay.toNat ≠ 18-q := by
+        intro hem
+        rcases hq with rfl | rfl
+        · simp only [if_pos rfl, ite_true] at hl
+          by_cases hhigh : s.high = 0
+          · omega
+          · have hhigh' : s.high = 1 := by omega
+            omega
+        · have h12 : ¬ (12 : Nat) = 6 := by decide
+          simp only [if_neg h12] at hl
+          by_cases hhigh : s.high = 0
+          · omega
+          · have hhigh' : s.high = 1 := by omega
+            omega
+      have hextra : terminalExtra s (some v) =
+          some ((v + s.low) % 10 + s.delay.toNat) := by
+        unfold terminalExtra
+        rw [ho] <;> rfl
+      rw [hextra]
+      change frontStock (18-q) [(v + s.low) % 10 + s.delay.toNat] = 0
+      simp only [frontStock, if_neg hne]
+
+private theorem suffix_front_bound
+    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)
+    {s t : State} {xs ys : List Nat} {c : Option Nat}
+    (hp : PairPath s xs ys t) :
+    SuffixState h q s → Terminal t c →
+    (¬ PureCentral q xs c) →
+    (h = 1 → ∀ r, r ∈ xs → r ≠ scalarAlias q) →
+    frontStock (18-q) (ys ++ (terminalExtra t c).toList) ≤
+      frontStock q xs := by
+  induction hp with
+  | nil s =>
+    intro hs ht hnon hAvoid
+    have hz := terminal_front_zero hq hh hs ht hnon
+    change frontStock (18-q) (terminalExtra s c).toList ≤ 0
+    simpa only [hz] using (Nat.le_refl 0)
+  | @cons s t u r xs ys he ht ih =>
+    intro hs hterm hnon hAvoid
+    by_cases hem : emit s r t.high = 18-q
+    · have ha : h = 1 → r ≠ scalarAlias q := by
+        intro hg
+        exact hAvoid hg r (List.Mem.head xs)
+      obtain ⟨hr, hnext⟩ := stock_emission_step hq hh he hs ha hem
+      have hnonTail : ¬ PureCentral q xs c := by
+        intro hpure
+        apply hnon
+        refine ⟨?_, hpure.2⟩
+        intro z hz
+        rcases List.mem_cons.mp hz with hz | hz
+        · exact hz.trans hr
+        · exact hpure.1 z hz
+      have haTail : h = 1 → ∀ z, z ∈ xs → z ≠ scalarAlias q := by
+        intro hg z hz
+        exact hAvoid hg z (List.Mem.tail r hz)
+      have hbound := ih hnext hterm hnonTail haTail
+      simpa only [List.cons_append, frontStock, hem, hr,
+        if_pos rfl, ite_true] using Nat.succ_le_succ hbound
+    · simp only [List.cons_append, frontStock, if_neg hem]
+      exact Nat.zero_le _
+
+
+
+private theorem front_power (q n : Nat) (xs : List Nat) :
+    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs := by
+  induction n with
+  | zero =>
+    simp only [motifPower, List.nil_append, Nat.zero_add]
+  | succ n ih =>
+    rw [motifPower, List.append_assoc]
+    change frontStock q (q :: (motifPower [q] n ++ xs)) =
+      n + 1 + frontStock q xs
+    simp only [frontStock, if_pos rfl, ite_true]
+    rw [ih]
+    omega
+
+private theorem constant_word_commutes (q : Nat) (xs : List Nat) :
+    (∀ r, r ∈ xs → r = q) → [q] ++ xs = xs ++ [q] := by
+  induction xs with
+  | nil => intro _; rfl
+  | cons r rs ih =>
+    intro hx
+    have hr := hx r (List.Mem.head rs)
+    subst r
+    have ht : ∀ z, z ∈ rs → z = q := by
+      intro z hz
+      exact hx z (List.Mem.tail q hz)
+    have he := ih ht
+    exact congrArg (List.cons q) he
+
+private theorem pure_central_zero {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hm : a.motif = [q])
+    (hpure : PureCentral q a.right a.center) :
+    centralDefect a = 0 := by
+  apply (motif_edge_zero_defect_iff_commutation e).mpr
+  have hall : ∀ r,
+      r ∈ fullCoefficients (⟨a.right, a.center⟩ : Word) → r = q := by
+    intro r hr
+    change r ∈ (a.right ++ a.center.toList) ++ a.right.reverse at hr
+    rcases List.mem_append.mp hr with hr | hr
+    · rcases List.mem_append.mp hr with hr | hr
+      · exact hpure.1 r hr
+      · rcases hpure.2 with hc | hc
+        · rw [hc] at hr
+          change r ∈ ([] : List Nat) at hr
+          cases hr
+        · rw [hc] at hr
+          change r ∈ [q] at hr
+          cases hr with
+          | head => rfl
+          | tail hnil => cases hnil
+    · exact hpure.1 r (List.mem_reverse.mp hr)
+  have hcomm := constant_word_commutes q
+    (fullCoefficients (⟨a.right, a.center⟩ : Word)) hall
+  simpa only [hm, List.reverse_cons, List.reverse_nil, List.nil_append]
+    using hcomm
+
+private theorem scalar_right_budget {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])
+    (hlayout : e.outRight ++ (terminalExtra e.finish a.center).toList =
+      motifPower [18-q] e.rightAdded ++ b.right)
+    (hNonzero : centralDefect a ≠ 0)
+    (hAvoid : e.overflow = 1 →
+      ∀ r, r ∈ a.right → r ≠ scalarAlias q) :
+    e.rightAdded + frontStock (18-q) b.right ≤ frontStock q a.right := by
+  have hs := edge_suffix_state e q hq hm
+  have hnon : ¬ PureCentral q a.right a.center := by
+    intro hpure
+    exact hNonzero (pure_central_zero e q hm hpure)
+  have hbound := suffix_front_bound e.overflow q hq e.start_valid
+    e.suffix hs e.terminal hnon hAvoid
+  rw [hlayout, front_power] at hbound
+  exact hbound
+
+
+end P196.OriginalMotifSixTwelveRightAlias

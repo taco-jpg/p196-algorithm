@@ -1,0 +1,56 @@
+{
+  "schema": "P196.new-source-complete-primary.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifRawSplitPotential",
+    "namespace": "P196.OriginalMotifRawSplitPotential",
+    "source": {
+      "git_blob": "e735f77fae3712e2d885d2034f240f2ecfc33839",
+      "bytes": 5724,
+      "sha256": "8432b31dac31d43b14b836c2186583ea5d536aaa744619159006be977f669ae8"
+    },
+    "driver": {
+      "git_blob": "fe23433c77dc7b5356c940cecf3817e1204d9d7b",
+      "bytes": 1342,
+      "sha256": "2c3d93ae2a5659360abb16edf13abee6a69d3903d9a8d241c1b21c125b556ca2"
+    },
+    "full_source_utf8": "import Std\nimport Lean.Elab.Tactic.Omega\n\n/-!\nA canonical finite maximum over all decimal digit splits of one raw\ncoefficient. This removes an auxiliary split-history requirement from\na conditional raw-window potential lifting. No potential table, path\nprojection, cap bound or returned-cycle exclusion is proved here.\nAll arguments are symbolic finite induction; no grid is evaluated.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifRawSplitPotential\n\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate def splitDigit (q j : Nat) : Nat :=\n  if q - 9 + j ≤ (if q ≤ 9 then q else 9)\n  then q - 9 + j else (if q ≤ 9 then q else 9)\n\nprivate theorem splitDigit_bounds (q j : Nat) (hq : q ≤ 18) :\n    splitDigit q j ≤ 9 ∧ q - splitDigit q j ≤ 9 ∧\n      splitDigit q j + (q - splitDigit q j) = q := by\n  by_cases hq9 : q ≤ 9\n  · by_cases hGuard : q - 9 + j ≤ q\n    · simp only [splitDigit, if_pos hq9, if_pos hGuard] <;> omega\n    · simp only [splitDigit, if_pos hq9, if_neg hGuard] <;> omega\n  · by_cases hGuard : q - 9 + j ≤ 9\n    · simp only [splitDigit, if_neg hq9, if_pos hGuard] <;> omega\n    · simp only [splitDigit, if_neg hq9, if_neg hGuard] <;> omega\n\nprivate theorem splitDigit_complete (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    ∃ j : Nat, j ≤ 9 ∧ splitDigit q j = a := by\n  let j := a - (q - 9)\n  have hj : j ≤ 9 := by dsimp only [j]; omega\n  have hEqual : q - 9 + j = a := by dsimp only [j]; omega\n  refine ⟨j, hj, ?_⟩\n  by_cases hq9 : q ≤ 9\n  · have hGuard : q - 9 + j ≤ q := by omega\n    simpa only [splitDigit, if_pos hq9, if_pos hGuard] using hEqual\n  · have hGuard : q - 9 + j ≤ 9 := by omega\n    simpa only [splitDigit, if_neg hq9, if_pos hGuard] using hEqual\n\nprivate def prefixMax (v : Nat → Int) : Nat → Int\n  | 0 => v 0\n  | n + 1 =>\n      if prefixMax v n ≤ v (n + 1) then v (n + 1) else prefixMax v n\n\nprivate theorem prefixMax_spec (v : Nat → Int) (n : Nat) :\n    (∃ j : Nat, j ≤ n ∧ prefixMax v n = v j) ∧\n      ∀ j : Nat, j ≤ n → v j ≤ prefixMax v n := by\n  induction n with\n  | zero =>\n    constructor\n    · exact ⟨0, by omega, rfl⟩\n    · intro j hj\n      have hj0 : j = 0 := by omega\n      subst j\n      change v 0 ≤ v 0\n      omega\n  | succ n ih =>\n    obtain ⟨⟨j, hj, hAttain⟩, hUpper⟩ := ih\n    by_cases hChoose : prefixMax v n ≤ v (n + 1)\n    · simp only [prefixMax, if_pos hChoose]\n      constructor\n      · exact ⟨n + 1, by omega, rfl⟩\n      · intro k hk\n        by_cases hkLast : k = n + 1\n        · subst k\n          omega\n        · have hkOld : k ≤ n := by omega\n          have hBound := hUpper k hkOld\n          omega\n    · simp only [prefixMax, if_neg hChoose]\n      constructor\n      · exact ⟨j, by omega, hAttain⟩\n      · intro k hk\n        by_cases hkLast : k = n + 1\n        · subst k\n          omega\n        · exact hUpper k (by omega)\n\n/-- Maximum over all valid decimal digit splits of q, when q is at most18.\nThe definition is total; the public bounds and transport keep that guard. -/\ndef rawSplitPotential (F : Nat → Nat → Int) (q : Nat) : Int :=\n  prefixMax (fun j => F (splitDigit q j) (q - splitDigit q j)) 9\n\nprivate theorem raw_split_potential_witness\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) :\n    ∃ a u : Nat, a ≤ 9 ∧ u ≤ 9 ∧ a + u = q ∧\n      rawSplitPotential F q = F a u := by\n  obtain ⟨j, _hj, hAttain⟩ :=\n    (prefixMax_spec (fun j => F (splitDigit q j) (q - splitDigit q j)) 9).1\n  obtain ⟨ha, hu, hSum⟩ := splitDigit_bounds q j hq\n  refine ⟨splitDigit q j, q - splitDigit q j, ha, hu, hSum, ?_⟩\n  simpa only [rawSplitPotential] using hAttain\n\nprivate theorem raw_split_potential_upper\n    (F : Nat → Nat → Int) (q a u : Nat)\n    (ha : a ≤ 9) (hu : u ≤ 9) (hSum : a + u = q) :\n    F a u ≤ rawSplitPotential F q := by\n  obtain ⟨j, hj, hDigit⟩ := splitDigit_complete q a u ha hu hSum\n  have hRest : q - a = u := by omega\n  have hUpper :=\n    (prefixMax_spec (fun j => F (splitDigit q j) (q - splitDigit q j)) 9).2 j hj\n  simpa only [rawSplitPotential, hDigit, hRest] using hUpper\n\n/-- Any common interval bound on valid digit splits also bounds the\ncanonical raw potential. No nonnegative assumption is needed. -/\ntheorem raw_split_potential_bounds\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ rawSplitPotential F q ∧ rawSplitPotential F q ≤ U := by\n  obtain ⟨a, u, ha, hu, hSum, hAttain⟩ :=\n    raw_split_potential_witness F q hq\n  rw [hAttain]\n  exact hBounds a u ha hu hSum\n\n/-- A local inequality valid for every source split lifts to the canonical\nraw potentials using one actual valid target split. A returned choice of\nauxiliary digit splits is not a premise. -/\ntheorem raw_split_potential_transport\n    (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    rawSplitPotential F q + w ≤ rawSplitPotential G q' := by\n  obtain ⟨a, u, ha, hu, hSum, hAttain⟩ :=\n    raw_split_potential_witness F q hq\n  have hSource := hStep a u ha hu hSum\n  have hTargetUpper := raw_split_potential_upper G q' a' u' ha' hu' hTarget\n  rw [hAttain]\n  omega\n\n#print axioms P196.OriginalMotifRawSplitPotential.rawSplitPotential\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n\nend P196.OriginalMotifRawSplitPotential\n",
+    "full_driver_utf8": "import P196.OriginalMotifRawSplitPotential\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : (Nat → Nat → Int) → Nat → Int :=\n  @P196.OriginalMotifRawSplitPotential.rawSplitPotential\n\nexample (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ∧\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential F q ≤ U :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds F q hq L U hBounds\n\nexample (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    P196.OriginalMotifRawSplitPotential.rawSplitPotential F q + w ≤\n      P196.OriginalMotifRawSplitPotential.rawSplitPotential G q' :=\n  P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n    F G q q' a' u' w hq ha' hu' hTarget hStep\n\n#print axioms P196.OriginalMotifRawSplitPotential.rawSplitPotential\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_bounds\n#print axioms P196.OriginalMotifRawSplitPotential.raw_split_potential_transport\n"
+  },
+  "public_headers": [
+    "def rawSplitPotential (F : Nat → Nat → Int) (q : Nat) : Int",
+    "theorem raw_split_potential_bounds\n    (F : Nat → Nat → Int) (q : Nat) (hq : q ≤ 18) (L U : Int)\n    (hBounds : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      L ≤ F a u ∧ F a u ≤ U) :\n    L ≤ rawSplitPotential F q ∧ rawSplitPotential F q ≤ U",
+    "theorem raw_split_potential_transport\n    (F G : Nat → Nat → Int) (q q' a' u' : Nat) (w : Int)\n    (hq : q ≤ 18) (ha' : a' ≤ 9) (hu' : u' ≤ 9)\n    (hTarget : a' + u' = q')\n    (hStep : ∀ a u : Nat, a ≤ 9 → u ≤ 9 → a + u = q →\n      F a u + w ≤ G a' u') :\n    rawSplitPotential F q + w ≤ rawSplitPotential G q'"
+  ],
+  "counts": {
+    "declarations": 10,
+    "private_declarations": 7,
+    "full_public_types": 3,
+    "source_audits": 3,
+    "driver_audits": 3
+  },
+  "direct_imports": [
+    "Std",
+    "Lean.Elab.Tactic.Omega"
+  ],
+  "project_dependencies": [],
+  "new_result": "An explicit finite maximum over all decimal digit splits of q≤18 has an actual valid maximizing split. Any uniformly valid source-split edge inequality to one actual target split lifts to canonical raw potentials; no returned auxiliary split history is assumed.",
+  "scope": {
+    "canonical_raw_potential": true,
+    "valid_source_split_attainment": true,
+    "exact_target_split_retained": true,
+    "arbitrary_Int_values": true,
+    "existing_graph_inequalities_assumed": true,
+    "original_path_projection_proved": false,
+    "short_cap_coverage": false,
+    "finite_table_validation": false,
+    "generic_telescope_reproof": false,
+    "returned_cycle_exclusion": false
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

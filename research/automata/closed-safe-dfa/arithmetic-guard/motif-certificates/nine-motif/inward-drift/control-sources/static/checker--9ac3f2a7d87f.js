@@ -1,0 +1,92 @@
+function(I,H){
+ const rows=[],eq=(a,b)=>H.equal(a,b),check=(b,label)=>rows.push({label,ok:!!b}),hash=(s,p)=>eq(H.textPin(s),p);
+ const S=I.source,D=I.driver,A=I.subject,C=I.docs;
+ const audit=s=>[...s.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]);
+ check(hash(S,A.source),"complete source identity");check(hash(D,A.driver),"complete driver identity");
+ check(!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(S),"ordinary source forbidden-token check");
+ check(eq(audit(S),C.TYPES.types.map(t=>t.axiom_audit)),"source ordered audits");
+ check(eq(audit(D),audit(S)),"complete driver ordered audits");
+ check(C.DECLARATIONS.declarations.length===26,"26 complete declarations");
+ check(C.TYPES.types.length===3&&audit(S).length===3,"three full types and audits");
+ for(const d of C.DECLARATIONS.declarations){
+  const p="declaration "+d.name;
+  check(S.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration,p+" whole extent");
+  check(hash(d.full_declaration,d.declaration_identity),p+" whole digest");
+  check(hash(d.full_header,d.header_identity),p+" header digest");
+  check(d.full_declaration.startsWith(d.full_header),p+" exact header prefix");
+  check(H.textPin(S.slice(0,d.source_start_utf16)).bytes===d.source_start_byte,p+" UTF8 start");
+  check(H.textPin(S.slice(0,d.source_end_utf16)).bytes===d.source_end_byte,p+" UTF8 end");
+  check(eq(d.source,A.source),p+" owner");
+ }
+ for(const t of C.TYPES.types){
+  const d=C.DECLARATIONS.declarations.find(d=>d.name===t.name),p="type "+t.name;
+  check(!!d&&!d.private,p+" public declaration");check(t.complete_source_type===d.full_header,p+" complete header");
+  check(D.slice(t.driver_start_utf16,t.driver_end_utf16)===t.complete_imported_example,p+" complete imported example");
+  check(hash(t.complete_imported_type,t.type_identity),p+" type identity");check(hash(t.complete_imported_example,t.example_identity),p+" example identity");
+  check(t.complete_imported_example.endsWith("@"+t.qualified_name),p+" explicit complete theorem constant");
+  check(H.textPin(D.slice(0,t.driver_start_utf16)).bytes===t.driver_start_byte,p+" driver UTF8 start");
+  check(H.textPin(D.slice(0,t.driver_end_utf16)).bytes===t.driver_end_byte,p+" driver UTF8 end");
+  const h=t.complete_source_type.replace(/^theorem\s+\S+\s*/,"");let depth=0,pos=-1;
+  for(let j=0;j<h.length;j++){if("({[".includes(h[j]))depth++;else if(")}]".includes(h[j]))depth--;else if(h[j]===":"&&depth===0){pos=j;break;}}
+  check(pos>=0,p+" outer binder delimiter");
+  check(("∀ "+h.slice(0,pos).trim()+","+h.slice(pos+1)).replace(/\s+/g,"")===t.complete_imported_type.replace(/\s+/g,""),p+" every quantified type token");
+ }
+ const nodes=C.CLOSURE.nodes,M=new Map(nodes.map(n=>[n.module,n])),P=I.providers.providers;
+ check(nodes.length===45&&M.size===45,"45 complete unique modules");check(P.length===189,"current189 authority");
+ check(nodes.filter(n=>n.status==="ACTUAL189_QUALIFIED_SOURCE_AND_IMPORTED_TYPES").length===43,"43 current qualified imports");
+ check(nodes.filter(n=>n.status==="PENDING_REVIEWED_PARENT").length===1,"one reviewed pending parent import");
+ for(const n of nodes){
+  const p="module "+n.module;check(hash(n.full_source_utf8,n.source),p+" whole source");
+  const imports=[...n.full_source_utf8.matchAll(/^import\s+([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  check(eq(imports,n.imports),p+" exact imports");check(C.CLOSURE.topological_order[n.index]===n.module,p+" topological identity");
+  for(const m of imports.filter(x=>x.startsWith("P196."))){check(M.has(m),p+" included "+m);check(M.get(m)?.index<n.index,p+" prior "+m);}
+  if(n.status==="ACTUAL189_QUALIFIED_SOURCE_AND_IMPORTED_TYPES"){
+   const q=n.qualification,k=q.path[1],r=P[k];
+   check(Number.isInteger(k)&&k>=0&&k<P.length,p+" valid exact row locator");
+   check(r?.module===n.module,p+" module-selected provider row");
+   check(eq(r,q.complete_original_scope),p+" whole original provider scope");
+   check(eq(r?.source,n.source)&&eq(r?.object,n.object),p+" exact source and retained object");
+   check(eq(q.authority,C.CLOSURE.current_authority.providers),p+" exact authority pin");
+  }else if(n.status==="PENDING_REVIEWED_PARENT"){
+   const q=n.qualification,a=I.parentAPIs[n.module],r=I.parentPeers[n.module];
+   check(!!a&&!!r,p+" complete API and peer");
+   check(eq(a.subject.source,n.source)&&eq(r.subject.source,n.source),p+" parent source");
+   check(eq(a.subject.driver,q.driver)&&eq(r.subject.driver,q.driver),p+" parent driver");
+   check(eq(r.subject.API,q.API),p+" parent peer exact API");
+   check(n.object===null&&q.object===null,p+" no admission claim");
+   check(r.findings.length===0,p+" closed source review");
+  }else check(n.module===A.module&&n.object===null,p+" own uncompiled");
+ }
+ for(const [tag,isSDK]of[["CONTRACTS",false],["SDK",true]]){
+  const W=new Map(C[tag].whole_sources.map(w=>[w.module,w]));
+  for(const w of W.values())check(hash(w.full_source_utf8,w.source),tag+" complete whole "+w.module);
+  for(const r of C[tag].contracts){
+   const w=W.get(r.module),p=tag+" "+r.qualified_name;
+   check(!!w,p+" owner");check(eq(w.source,r.source),p+" source pin");
+   check(w.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration,p+" whole defining declaration");
+   check(r.full_declaration.startsWith(r.full_header),p+" complete literal header");
+   check(hash(r.full_declaration,r.declaration_identity)&&hash(r.full_header,r.header_identity),p+" complete identities");
+   check(H.textPin(w.full_source_utf8.slice(0,r.source_start_utf16)).bytes===r.source_start_byte,p+" UTF8 start");
+   check(H.textPin(w.full_source_utf8.slice(0,r.source_end_utf16)).bytes===r.source_end_byte,p+" UTF8 end");
+   if(isSDK)check(/^https:\/\/(?:raw\.githubusercontent\.com\/leanprover\/lean4\/v4\.19\.0\/src\/|github\.com\/leanprover\/lean4\/blob\/v4\.19\.0\/src\/)/.test(r.official_url),p+" exact official release");
+   else check(eq(r.current_qualification,M.get(r.module).qualification),p+" exact current owner scope");
+  }
+ }
+ check(C.SDK.contracts.find(r=>r.qualified_name==="Nat").full_header==="inductive Nat","Nat complete defining header");
+ for(const r of C.REUSE.literal_private_declarations){
+  const n=M.get(r.module),p="literal donor "+r.name;
+  check(n.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration,p+" whole original");
+  check(S.slice(r.target_start_utf16,r.target_end_utf16)===r.full_declaration,p+" whole current copy");
+  check(hash(r.full_declaration,r.declaration_identity),p+" declaration identity");
+  check(eq(r.qualification,n.qualification),p+" retained exact donor scope");
+ }
+ check(C.QUALIFICATION.qualified_parent_rows.length===43&&C.QUALIFICATION.pending_parent.module==="P196.OriginalMotifNineProductiveContraction","qualified/pending scope counts");
+ check(C.ADDITION.full_after_utf8===S&&C.ADDITION.full_driver_utf8===D,"whole addition complete bytes");
+ check(C.SOURCE_PACKET.subject.full_source_utf8===S&&C.SOURCE_PACKET.subject.full_driver_utf8===D,"source packet complete bytes");
+
+ check(C.SDK.contracts.find(r=>r.qualified_name==="Nat.pow_le_pow_right").full_header.endsWith("i ≤ j → n^i ≤ n^j"),"equation-defined Nat power comparison complete header");
+ check(C.REUSE.literal_private_declarations.length===14,"14 literal complete private donors");
+ for(const g of C.SDK.generated_declaration_bindings){const r=C.SDK.contracts[g.contract_index];check(!!r&&r.qualified_name===g.owner,"generated SDK owner "+g.name);}
+ check(C.QUALIFICATION.prior185_rows_literal,"literal actual185 prefix in actual189");
+ return {schema:"finite_static_complete_source_type_contract_checks_v1",subject:A,comparisons:rows.length,checks:rows,findings:rows.filter(r=>!r.ok).map(r=>r.label),scope:"Pure exact bytes, complete defining contracts, public types, ordered audits, imports and authority scopes. No Lean elaboration or native evaluation.",source_compiler_invocations:0,imported_driver_invocations:0,native_invocations:0,grid_evaluations:0,ref_mutations:0};
+}

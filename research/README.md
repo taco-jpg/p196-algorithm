@@ -182,3 +182,7 @@ The [forced F/G exterior guide](digit-carry/periodic-exteriors/forced-fg-period-
 ## Motif verification history and P53 prefix counterdata
 
 The [native27–37 continuation](automata/closed-safe-dfa/arithmetic-guard/motif-certificates/verification-history/README.md) preserves 1,629 exact original contents and 52 existing aliases with their full original version/status context. [The P53 reader guide](motif-certificates/nine-motif/p53-prefix-counterdata/README.md) separates saved width59 counterdata, the later original width53 source/type candidate and the still-qualified width70/cap obligations. Original controls remain historical; the one pinned fixed-data entry point is prepared and unrun. [The provenance index](../docs/audit/subject-preservation/original-d044-c561/motif-verification-history/INDEX.json) retains all exact source and origin-role boundaries.
+
+## Original motif source families
+
+The [motif source-family and repair-history guide](automata/closed-safe-dfa/arithmetic-guard/motif-certificates/source-packets-d044-c561.md) joins singleton-nine cap interfaces, six/twelve alias seams, stock-debt ledgers, uniform padding and exact original verification contexts. It preserves 1397 additional original bodies and 165 existing aliases with their complete version histories. Historical source/type outcomes remain distinct from current native acceptance.

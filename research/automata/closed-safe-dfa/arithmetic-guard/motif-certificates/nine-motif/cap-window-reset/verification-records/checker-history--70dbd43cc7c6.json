@@ -1,0 +1,3514 @@
+{
+  "schema": "p196.checker-parent-schema-projection-history.v1",
+  "scope": "Checker-only adaptation to the exact Root peer schema: it records mismatches=0 and a closed status, not a findings array. No author source, driver, parent peer, contract or API is changed.",
+  "before": {
+    "git_blob": "464e066eed7d3488404785683e3b44dcced9df1c",
+    "bytes": 7864,
+    "sha256": "662acd6587b944e4d448b043a78258adbc70c03f4a96ca79e1a0930e6183583e"
+  },
+  "after": {
+    "git_blob": "8be8d6364ea205cf4f6af4b95d5ec7ef4eb64922",
+    "bytes": 7973,
+    "sha256": "2ddfc7bf3a80b196cb09a1d36ff63b761c1548039281b0491261c11417bf9341"
+  },
+  "full_before_utf8": "function audit(input, rawByBlob, H){\n const checks=[],findings=[];function eq(label,a,b){const ok=H.equal(a,b);checks.push({label,ok});if(!ok)findings.push({label,actual:a,expected:b});}const yes=(n,x)=>eq(n,!!x,true);\n const d={};for(const[k,p]of Object.entries(input.documents)){const raw=rawByBlob[p.git_blob];yes(\"present \"+k,typeof raw===\"string\");if(typeof raw!==\"string\")continue;eq(\"hash \"+k,H.textPin(raw),p);d[k]=k===\"SOURCE\"||k===\"DRIVER\"?raw:JSON.parse(raw);}\n const decl=d.DECLARATIONS.declarations,types=d.TYPES.types,g=d.CLOSURE,providers=d.PROVIDERS.providers,pending=d.QUALIFICATION.pending_parent;\n const audit=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);\n eq(\"two own declarations\",decl.length,2);eq(\"two full types\",types.length,2);eq(\"source audits\",audit(d.SOURCE),decl.map(r=>r.qualified_name));eq(\"driver audits\",audit(d.DRIVER),audit(d.SOURCE));\n yes(\"no forbidden proof tokens\",!/\\b(sorry|admit|unsafe|axiom|native_decide)\\b/.test(d.SOURCE));\n function row(label,r,raw){\n  eq(label+\" full slice\",raw.slice(r.source_start_utf16,r.source_end_utf16),r.full_declaration);\n  eq(label+\" start byte\",H.utf8(raw.slice(0,r.source_start_utf16)).length,r.source_start_byte);\n  eq(label+\" end byte\",H.utf8(raw.slice(0,r.source_end_utf16)).length,r.source_end_byte);\n  eq(label+\" body identity\",H.textPin(r.full_declaration),r.declaration_identity);\n  eq(label+\" header identity\",H.textPin(r.full_header),r.header_identity);yes(label+\" header literal\",r.full_declaration.startsWith(r.full_header));\n }\n for(const r of decl){row(\"own \"+r.name,r,d.SOURCE);eq(\"own pin \"+r.name,r.source,input.documents.SOURCE);}\n for(const t of types){const r=decl.find(r=>r.qualified_name===t.qualified_name);eq(\"full source type \"+t.name,t.complete_source_type,r.full_header);eq(\"source type extent \"+t.name,d.SOURCE.slice(t.source_start_utf16,t.source_end_utf16),t.complete_source_type);\n  eq(\"source type start byte \"+t.name,H.utf8(d.SOURCE.slice(0,t.source_start_utf16)).length,t.source_start_byte);eq(\"source type end byte \"+t.name,H.utf8(d.SOURCE.slice(0,t.source_end_utf16)).length,t.source_end_byte);\n  eq(\"driver type extent \"+t.name,d.DRIVER.slice(t.driver_start_utf16,t.driver_end_utf16),t.complete_imported_example);eq(\"driver type start byte \"+t.name,H.utf8(d.DRIVER.slice(0,t.driver_start_utf16)).length,t.driver_start_byte);eq(\"driver type end byte \"+t.name,H.utf8(d.DRIVER.slice(0,t.driver_end_utf16)).length,t.driver_end_byte);\n  eq(\"driver header \"+t.name,t.complete_imported_example.split(\":=\")[0].trimEnd(),t.complete_driver_type_header);\n  eq(\"all quantified tokens \"+t.name,t.complete_driver_type_header.slice(\"example\".length).trim(),r.full_header.slice((\"theorem \"+r.name).length).trim());\n  eq(\"type digest \"+t.name,H.textPin(t.complete_imported_type),t.type_identity);eq(\"example digest \"+t.name,H.textPin(t.complete_imported_example),t.example_identity);\n }\n eq(\"47 graph nodes\",g.nodes.length,47);eq(\"45 qualified parents\",g.nodes.filter(n=>n.qualification).length,45);eq(\"one pending parent\",g.nodes.filter(n=>n.pending_owner).length,1);\n const modules=new Set(g.nodes.map(n=>n.module));for(const n of g.nodes){\n  eq(\"graph full source \"+n.module,H.textPin(n.full_source_utf8),n.source);eq(\"graph literal imports \"+n.module,[...n.full_source_utf8.matchAll(/^import ([^\\r\\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\\s+/)),n.imports);\n  for(const p of n.imports)if(p.startsWith(\"P196.\")){yes(\"graph closure \"+n.module+\" -> \"+p,modules.has(p));yes(\"graph order \"+n.module+\" -> \"+p,g.topological_order.indexOf(p)<g.topological_order.indexOf(n.module));}\n  if(n.qualification){const q=n.qualification,ix=q.path[1],r=providers[ix];yes(\"provider index \"+n.module,Number.isInteger(ix)&&ix>=0);eq(\"provider authority \"+n.module,q.document,input.documents.PROVIDERS);eq(\"provider row \"+n.module,q.record,r);eq(\"provider module \"+n.module,r.module,n.module);eq(\"provider source \"+n.module,r.source,n.source);eq(\"provider object \"+n.module,r.object,n.object);}\n  else if(n.pending_owner){eq(\"pending current owner \"+n.module,n.pending_owner,pending);eq(\"pending source \"+n.module,n.source,pending.source);eq(\"pending no object \"+n.module,n.object,null);}\n  else {eq(\"only own uncompiled\",n.module,input.module);eq(\"own current source\",n.source,input.documents.SOURCE);eq(\"own no object\",n.object,null);}\n }\n eq(\"pending exact source\",pending.source,d.PARENT_API.subject.source);eq(\"pending exact driver\",pending.driver,d.PARENT_API.subject.driver);eq(\"pending exact API\",pending.API,input.documents.PARENT_API);eq(\"pending exact peer\",pending.peer,input.documents.PARENT_PEER);\n eq(\"pending peer source\",d.PARENT_PEER.subject.source,pending.source);eq(\"pending peer driver\",d.PARENT_PEER.subject.driver,pending.driver);eq(\"pending peer API\",d.PARENT_PEER.subject.API,pending.API);eq(\"pending peer findings\",d.PARENT_PEER.findings,[]);\n eq(\"16 public contracts\",d.CONTRACTS.contracts.length,16);eq(\"five whole owners\",d.CONTRACTS.whole_sources.length,5);\n const graphMap=new Map(g.nodes.map(n=>[n.module,n]));\n for(const s of d.CONTRACTS.whole_sources){eq(\"contract whole hash \"+s.module,H.textPin(s.full_source_utf8),s.source);eq(\"contract whole graph source \"+s.module,s.full_source_utf8,graphMap.get(s.module)?.full_source_utf8);}\n for(const r of d.CONTRACTS.contracts){const n=graphMap.get(r.module);row(\"contract \"+r.qualified_name,r,n.full_source_utf8);eq(\"contract source \"+r.qualified_name,r.source,n.source);yes(\"public contract \"+r.qualified_name,!r.private);\n  if(n.pending_owner)eq(\"contract pending current owner \"+r.qualified_name,r.current_qualification.pending_owner,pending);\n  else {eq(\"contract qualification row \"+r.qualified_name,r.current_qualification.complete_original_scope,n.qualification.record);eq(\"contract qualification selector \"+r.qualified_name,r.current_qualification.path,n.qualification.path);eq(\"contract qualification authority \"+r.qualified_name,r.current_qualification.authority,input.documents.PROVIDERS);}\n }\n eq(\"SDK30 inherited complete\",d.SDK.contracts.length,30);eq(\"SDK11 whole sources\",d.SDK.whole_sources.length,11);\n for(const s of d.SDK.whole_sources)eq(\"SDK whole source \"+s.module,H.textPin(s.full_source_utf8),s.source);\n for(const r of d.SDK.contracts){const s=d.SDK.whole_sources.find(s=>s.module===r.module);eq(\"SDK full body \"+r.qualified_name,s.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16),r.full_declaration);eq(\"SDK full header digest \"+r.qualified_name,H.textPin(r.full_header),r.header_identity);yes(\"SDK full header prefix \"+r.qualified_name,r.full_declaration.startsWith(r.full_header));}\n eq(\"whole addition empty\",d.ADDITION.full_before_utf8,\"\");eq(\"whole addition current\",d.ADDITION.full_after_utf8,d.SOURCE);eq(\"whole addition driver\",d.ADDITION.full_driver_utf8,d.DRIVER);\n eq(\"source packet source\",d.SOURCE_PACKET.subject.full_source_utf8,d.SOURCE);eq(\"source packet driver\",d.SOURCE_PACKET.subject.full_driver_utf8,d.DRIVER);\n eq(\"no private donor\",d.REUSE.private_adapters,[]);\n const main=decl.find(r=>r.name===\"nine_cap_window_reset\").full_header;\n for(const s of [\"hRoom : K ≤ a.right.length\",\"hSourceCore : a.right.head? ≠ some 9\",\"hTargetCore : ∀ R : List Nat, b.right ≠ 9 :: R\",\"PairPath u (a.right.drop K) Z e.finish\",\"Terminal e.finish a.center\",\"b.center = terminalCenter e.finish a.center\",\"e.rightAdded - K\",\"observedWeight e.overflow Y = -(2 * (K : Int))\"])yes(\"retained exact scope \"+s,main.includes(s));\n return {schema:\"p196.window-reset-static-checks.v1\",subject:{source:input.documents.SOURCE,driver:input.documents.DRIVER},comparisons:checks.length,checks,findings,execution:{native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,grid_evaluations:0,original_endpoint_requests:0,ref_mutations:0},scope:\"Exact source/type/owner/contract checks only; no Lean elaboration or kernel evaluation.\"};\n}",
+  "full_after_utf8": "function audit(input, rawByBlob, H){\n const checks=[],findings=[];function eq(label,a,b){const ok=H.equal(a,b);checks.push({label,ok});if(!ok)findings.push({label,actual:a,expected:b});}const yes=(n,x)=>eq(n,!!x,true);\n const d={};for(const[k,p]of Object.entries(input.documents)){const raw=rawByBlob[p.git_blob];yes(\"present \"+k,typeof raw===\"string\");if(typeof raw!==\"string\")continue;eq(\"hash \"+k,H.textPin(raw),p);d[k]=k===\"SOURCE\"||k===\"DRIVER\"?raw:JSON.parse(raw);}\n const decl=d.DECLARATIONS.declarations,types=d.TYPES.types,g=d.CLOSURE,providers=d.PROVIDERS.providers,pending=d.QUALIFICATION.pending_parent;\n const audit=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);\n eq(\"two own declarations\",decl.length,2);eq(\"two full types\",types.length,2);eq(\"source audits\",audit(d.SOURCE),decl.map(r=>r.qualified_name));eq(\"driver audits\",audit(d.DRIVER),audit(d.SOURCE));\n yes(\"no forbidden proof tokens\",!/\\b(sorry|admit|unsafe|axiom|native_decide)\\b/.test(d.SOURCE));\n function row(label,r,raw){\n  eq(label+\" full slice\",raw.slice(r.source_start_utf16,r.source_end_utf16),r.full_declaration);\n  eq(label+\" start byte\",H.utf8(raw.slice(0,r.source_start_utf16)).length,r.source_start_byte);\n  eq(label+\" end byte\",H.utf8(raw.slice(0,r.source_end_utf16)).length,r.source_end_byte);\n  eq(label+\" body identity\",H.textPin(r.full_declaration),r.declaration_identity);\n  eq(label+\" header identity\",H.textPin(r.full_header),r.header_identity);yes(label+\" header literal\",r.full_declaration.startsWith(r.full_header));\n }\n for(const r of decl){row(\"own \"+r.name,r,d.SOURCE);eq(\"own pin \"+r.name,r.source,input.documents.SOURCE);}\n for(const t of types){const r=decl.find(r=>r.qualified_name===t.qualified_name);eq(\"full source type \"+t.name,t.complete_source_type,r.full_header);eq(\"source type extent \"+t.name,d.SOURCE.slice(t.source_start_utf16,t.source_end_utf16),t.complete_source_type);\n  eq(\"source type start byte \"+t.name,H.utf8(d.SOURCE.slice(0,t.source_start_utf16)).length,t.source_start_byte);eq(\"source type end byte \"+t.name,H.utf8(d.SOURCE.slice(0,t.source_end_utf16)).length,t.source_end_byte);\n  eq(\"driver type extent \"+t.name,d.DRIVER.slice(t.driver_start_utf16,t.driver_end_utf16),t.complete_imported_example);eq(\"driver type start byte \"+t.name,H.utf8(d.DRIVER.slice(0,t.driver_start_utf16)).length,t.driver_start_byte);eq(\"driver type end byte \"+t.name,H.utf8(d.DRIVER.slice(0,t.driver_end_utf16)).length,t.driver_end_byte);\n  eq(\"driver header \"+t.name,t.complete_imported_example.split(\":=\")[0].trimEnd(),t.complete_driver_type_header);\n  eq(\"all quantified tokens \"+t.name,t.complete_driver_type_header.slice(\"example\".length).trim(),r.full_header.slice((\"theorem \"+r.name).length).trim());\n  eq(\"type digest \"+t.name,H.textPin(t.complete_imported_type),t.type_identity);eq(\"example digest \"+t.name,H.textPin(t.complete_imported_example),t.example_identity);\n }\n eq(\"47 graph nodes\",g.nodes.length,47);eq(\"45 qualified parents\",g.nodes.filter(n=>n.qualification).length,45);eq(\"one pending parent\",g.nodes.filter(n=>n.pending_owner).length,1);\n const modules=new Set(g.nodes.map(n=>n.module));for(const n of g.nodes){\n  eq(\"graph full source \"+n.module,H.textPin(n.full_source_utf8),n.source);eq(\"graph literal imports \"+n.module,[...n.full_source_utf8.matchAll(/^import ([^\\r\\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\\s+/)),n.imports);\n  for(const p of n.imports)if(p.startsWith(\"P196.\")){yes(\"graph closure \"+n.module+\" -> \"+p,modules.has(p));yes(\"graph order \"+n.module+\" -> \"+p,g.topological_order.indexOf(p)<g.topological_order.indexOf(n.module));}\n  if(n.qualification){const q=n.qualification,ix=q.path[1],r=providers[ix];yes(\"provider index \"+n.module,Number.isInteger(ix)&&ix>=0);eq(\"provider authority \"+n.module,q.document,input.documents.PROVIDERS);eq(\"provider row \"+n.module,q.record,r);eq(\"provider module \"+n.module,r.module,n.module);eq(\"provider source \"+n.module,r.source,n.source);eq(\"provider object \"+n.module,r.object,n.object);}\n  else if(n.pending_owner){eq(\"pending current owner \"+n.module,n.pending_owner,pending);eq(\"pending source \"+n.module,n.source,pending.source);eq(\"pending no object \"+n.module,n.object,null);}\n  else {eq(\"only own uncompiled\",n.module,input.module);eq(\"own current source\",n.source,input.documents.SOURCE);eq(\"own no object\",n.object,null);}\n }\n eq(\"pending exact source\",pending.source,d.PARENT_API.subject.source);eq(\"pending exact driver\",pending.driver,d.PARENT_API.subject.driver);eq(\"pending exact API\",pending.API,input.documents.PARENT_API);eq(\"pending exact peer\",pending.peer,input.documents.PARENT_PEER);\n eq(\"pending peer source\",d.PARENT_PEER.subject.source,pending.source);eq(\"pending peer driver\",d.PARENT_PEER.subject.driver,pending.driver);eq(\"pending peer API\",d.PARENT_PEER.subject.API,pending.API);eq(\"pending peer zero mismatches\",d.PARENT_PEER.mismatches,0);eq(\"pending peer closed status\",d.PARENT_PEER.status,\"CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE\");\n eq(\"16 public contracts\",d.CONTRACTS.contracts.length,16);eq(\"five whole owners\",d.CONTRACTS.whole_sources.length,5);\n const graphMap=new Map(g.nodes.map(n=>[n.module,n]));\n for(const s of d.CONTRACTS.whole_sources){eq(\"contract whole hash \"+s.module,H.textPin(s.full_source_utf8),s.source);eq(\"contract whole graph source \"+s.module,s.full_source_utf8,graphMap.get(s.module)?.full_source_utf8);}\n for(const r of d.CONTRACTS.contracts){const n=graphMap.get(r.module);row(\"contract \"+r.qualified_name,r,n.full_source_utf8);eq(\"contract source \"+r.qualified_name,r.source,n.source);yes(\"public contract \"+r.qualified_name,!r.private);\n  if(n.pending_owner)eq(\"contract pending current owner \"+r.qualified_name,r.current_qualification.pending_owner,pending);\n  else {eq(\"contract qualification row \"+r.qualified_name,r.current_qualification.complete_original_scope,n.qualification.record);eq(\"contract qualification selector \"+r.qualified_name,r.current_qualification.path,n.qualification.path);eq(\"contract qualification authority \"+r.qualified_name,r.current_qualification.authority,input.documents.PROVIDERS);}\n }\n eq(\"SDK30 inherited complete\",d.SDK.contracts.length,30);eq(\"SDK11 whole sources\",d.SDK.whole_sources.length,11);\n for(const s of d.SDK.whole_sources)eq(\"SDK whole source \"+s.module,H.textPin(s.full_source_utf8),s.source);\n for(const r of d.SDK.contracts){const s=d.SDK.whole_sources.find(s=>s.module===r.module);eq(\"SDK full body \"+r.qualified_name,s.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16),r.full_declaration);eq(\"SDK full header digest \"+r.qualified_name,H.textPin(r.full_header),r.header_identity);yes(\"SDK full header prefix \"+r.qualified_name,r.full_declaration.startsWith(r.full_header));}\n eq(\"whole addition empty\",d.ADDITION.full_before_utf8,\"\");eq(\"whole addition current\",d.ADDITION.full_after_utf8,d.SOURCE);eq(\"whole addition driver\",d.ADDITION.full_driver_utf8,d.DRIVER);\n eq(\"source packet source\",d.SOURCE_PACKET.subject.full_source_utf8,d.SOURCE);eq(\"source packet driver\",d.SOURCE_PACKET.subject.full_driver_utf8,d.DRIVER);\n eq(\"no private donor\",d.REUSE.private_adapters,[]);\n const main=decl.find(r=>r.name===\"nine_cap_window_reset\").full_header;\n for(const s of [\"hRoom : K ≤ a.right.length\",\"hSourceCore : a.right.head? ≠ some 9\",\"hTargetCore : ∀ R : List Nat, b.right ≠ 9 :: R\",\"PairPath u (a.right.drop K) Z e.finish\",\"Terminal e.finish a.center\",\"b.center = terminalCenter e.finish a.center\",\"e.rightAdded - K\",\"observedWeight e.overflow Y = -(2 * (K : Int))\"])yes(\"retained exact scope \"+s,main.includes(s));\n return {schema:\"p196.window-reset-static-checks.v1\",subject:{source:input.documents.SOURCE,driver:input.documents.DRIVER},comparisons:checks.length,checks,findings,execution:{native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,grid_evaluations:0,original_endpoint_requests:0,ref_mutations:0},scope:\"Exact source/type/owner/contract checks only; no Lean elaboration or kernel evaluation.\"};\n}",
+  "previous_result": {
+    "schema": "p196.window-reset-static-checks.v1",
+    "subject": {
+      "source": {
+        "git_blob": "f8a4dbba41a8ca293886857b746163c59c84c041",
+        "bytes": 5473,
+        "sha256": "4155c25942e1716e8cb3c9ab2318cce13fb28d6b658ed3aab02932b262c2bf27"
+      },
+      "driver": {
+        "git_blob": "3cc5ba1db506ae8611c8ca8be92620385214a702",
+        "bytes": 2367,
+        "sha256": "4c6fc0e6dff4f19756cb823cab7eda97dec3cdb97f48773b907cfdd30afbbf40"
+      }
+    },
+    "comparisons": 865,
+    "checks": [
+      {
+        "label": "present SOURCE",
+        "ok": true
+      },
+      {
+        "label": "hash SOURCE",
+        "ok": true
+      },
+      {
+        "label": "present DRIVER",
+        "ok": true
+      },
+      {
+        "label": "hash DRIVER",
+        "ok": true
+      },
+      {
+        "label": "present DECLARATIONS",
+        "ok": true
+      },
+      {
+        "label": "hash DECLARATIONS",
+        "ok": true
+      },
+      {
+        "label": "present TYPES",
+        "ok": true
+      },
+      {
+        "label": "hash TYPES",
+        "ok": true
+      },
+      {
+        "label": "present CONTRACTS",
+        "ok": true
+      },
+      {
+        "label": "hash CONTRACTS",
+        "ok": true
+      },
+      {
+        "label": "present CLOSURE",
+        "ok": true
+      },
+      {
+        "label": "hash CLOSURE",
+        "ok": true
+      },
+      {
+        "label": "present QUALIFICATION",
+        "ok": true
+      },
+      {
+        "label": "hash QUALIFICATION",
+        "ok": true
+      },
+      {
+        "label": "present REUSE",
+        "ok": true
+      },
+      {
+        "label": "hash REUSE",
+        "ok": true
+      },
+      {
+        "label": "present ADDITION",
+        "ok": true
+      },
+      {
+        "label": "hash ADDITION",
+        "ok": true
+      },
+      {
+        "label": "present SOURCE_PACKET",
+        "ok": true
+      },
+      {
+        "label": "hash SOURCE_PACKET",
+        "ok": true
+      },
+      {
+        "label": "present PROVIDERS",
+        "ok": true
+      },
+      {
+        "label": "hash PROVIDERS",
+        "ok": true
+      },
+      {
+        "label": "present SDK",
+        "ok": true
+      },
+      {
+        "label": "hash SDK",
+        "ok": true
+      },
+      {
+        "label": "present PARENT_API",
+        "ok": true
+      },
+      {
+        "label": "hash PARENT_API",
+        "ok": true
+      },
+      {
+        "label": "present PARENT_PEER",
+        "ok": true
+      },
+      {
+        "label": "hash PARENT_PEER",
+        "ok": true
+      },
+      {
+        "label": "two own declarations",
+        "ok": true
+      },
+      {
+        "label": "two full types",
+        "ok": true
+      },
+      {
+        "label": "source audits",
+        "ok": true
+      },
+      {
+        "label": "driver audits",
+        "ok": true
+      },
+      {
+        "label": "no forbidden proof tokens",
+        "ok": true
+      },
+      {
+        "label": "own nine_all_nine_prefix_reset full slice",
+        "ok": true
+      },
+      {
+        "label": "own nine_all_nine_prefix_reset start byte",
+        "ok": true
+      },
+      {
+        "label": "own nine_all_nine_prefix_reset end byte",
+        "ok": true
+      },
+      {
+        "label": "own nine_all_nine_prefix_reset body identity",
+        "ok": true
+      },
+      {
+        "label": "own nine_all_nine_prefix_reset header identity",
+        "ok": true
+      },
+      {
+        "label": "own nine_all_nine_prefix_reset header literal",
+        "ok": true
+      },
+      {
+        "label": "own pin nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "own nine_cap_window_reset full slice",
+        "ok": true
+      },
+      {
+        "label": "own nine_cap_window_reset start byte",
+        "ok": true
+      },
+      {
+        "label": "own nine_cap_window_reset end byte",
+        "ok": true
+      },
+      {
+        "label": "own nine_cap_window_reset body identity",
+        "ok": true
+      },
+      {
+        "label": "own nine_cap_window_reset header identity",
+        "ok": true
+      },
+      {
+        "label": "own nine_cap_window_reset header literal",
+        "ok": true
+      },
+      {
+        "label": "own pin nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "full source type nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "source type extent nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "source type start byte nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "source type end byte nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "driver type extent nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "driver type start byte nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "driver type end byte nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "driver header nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "all quantified tokens nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "type digest nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "example digest nine_all_nine_prefix_reset",
+        "ok": true
+      },
+      {
+        "label": "full source type nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "source type extent nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "source type start byte nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "source type end byte nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "driver type extent nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "driver type start byte nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "driver type end byte nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "driver header nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "all quantified tokens nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "type digest nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "example digest nine_cap_window_reset",
+        "ok": true
+      },
+      {
+        "label": "47 graph nodes",
+        "ok": true
+      },
+      {
+        "label": "45 qualified parents",
+        "ok": true
+      },
+      {
+        "label": "one pending parent",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Agent107FoldedTransducer.Agent107TransducerDefs -> P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Agent107FoldedTransducer.Agent107TransducerDefs -> P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Agent107FoldedTransducer.Agent107TransducerPath -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Agent107FoldedTransducer.Agent107TransducerPath -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Agent107FoldedTransducer.Agent107TransducerOutput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Agent107FoldedTransducer.Agent107TransducerOutput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Agent107FoldedTransducer.Agent107TransducerTablesData -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Agent107FoldedTransducer.Agent107TransducerTablesData -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.FoldedDFAMonitor.FinitePrefixCertificate.Core -> P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.FoldedDFAMonitor.FinitePrefixCertificate.Core -> P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalArithmeticGuard.Numeric -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalArithmeticGuard.Numeric -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Agent107FoldedTransducer.Agent107TransducerInput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Agent107FoldedTransducer.Agent107TransducerInput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalForwardImage.TransducerLists -> P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalForwardImage.TransducerLists -> P196.OriginalArithmeticGuard.Numeric",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalForwardImage.TransducerLists -> P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalForwardImage.TransducerLists -> P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalArithmeticGuard.Product -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalArithmeticGuard.Product -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalArithmeticGuard.CurrentBadComplement -> P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalArithmeticGuard.CurrentBadComplement -> P196.OriginalArithmeticGuard.Product",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCertificate -> P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCertificate -> P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCertificate -> P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCertificate -> P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifGeometricValue -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifGeometricValue -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCycleBudget -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCycleBudget -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCarryCoefficient -> P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCarryCoefficient -> P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCarryCoefficient -> P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCarryCoefficient -> P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroDefectCommutation -> P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroDefectCommutation -> P196.OriginalMotifGeometricValue",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCentralCarryProbe -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCentralCarryProbe -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroDefectTransport -> P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroDefectTransport -> P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroDefectTransport -> P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroDefectTransport -> P196.OriginalMotifZeroDefectCommutation",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroDefectTransport -> P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroDefectTransport -> P196.OriginalMotifCentralCarryProbe",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroRightNormalForm -> P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroRightNormalForm -> P196.OriginalMotifZeroDefectTransport",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroRightNormalForm -> P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroRightNormalForm -> P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifSquare -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifSquare -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroRightEdge -> P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroRightEdge -> P196.OriginalMotifZeroRightNormalForm",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifZeroRightEdge -> P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifZeroRightEdge -> P196.OriginalMotifSquare",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifPortBalance -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifPortBalance -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCarryBudget -> P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCarryBudget -> P196.OriginalMotifPortBalance",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineRightDefect -> P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineRightDefect -> P196.OriginalMotifZeroRightEdge",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineRightDefect -> P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineRightDefect -> P196.OriginalMotifCarryBudget",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineRightCore -> P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineRightCore -> P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCycleCarry -> P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCycleCarry -> P196.OriginalMotifCarryCoefficient",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCycleMultiplier -> P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCycleMultiplier -> P196.OriginalMotifCycleCarry",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifCycleSign -> P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifCycleSign -> P196.OriginalMotifCycleMultiplier",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineCapWindow -> P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineCapWindow -> P196.OriginalMotifNineRightCore",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineCapWindow -> P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineCapWindow -> P196.OriginalMotifCycleSign",
+        "ok": true
+      },
+      {
+        "label": "pending current owner P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "pending source P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "pending no object P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineGrowthCore -> P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineGrowthCore -> P196.OriginalMotifNineRightDefect",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.SaturatedProfile.SaturationCertificate -> P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.SaturatedProfile.SaturationCertificate -> P196.SaturatedProfile.PrefixModel",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.SaturatedProfile.SaturationTheorem -> P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.SaturatedProfile.SaturationTheorem -> P196.SaturatedProfile.SaturationCertificate",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.SaturatedProfile.WholeWordBridge -> P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.SaturatedProfile.WholeWordBridge -> P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.SaturatedProfile.WholeWordBridge -> P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.SaturatedProfile.WholeWordBridge -> P196.SaturatedProfile.SaturationTheorem",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.CarrySwitchOriginalSixPrefixObstruction -> P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.CarrySwitchOriginalSixPrefixObstruction -> P196.SaturatedProfile.WholeWordBridge",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifPrefixCycle -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifPrefixCycle -> P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifPrefixCycle -> P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifPrefixCycle -> P196.CarrySwitchOriginalSixPrefixObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifPositiveReturn -> P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifPositiveReturn -> P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifFourObstruction -> P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifFourObstruction -> P196.OriginalMotifPrefixCycle",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifFourObstruction -> P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifFourObstruction -> P196.OriginalMotifPositiveReturn",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Direct196Overflow.CarryPartition -> P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Direct196Overflow.CarryPartition -> P196.Foundations.LychrelDigitSums",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Direct196Overflow.StrideCounts -> P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Direct196Overflow.StrideCounts -> P196.Direct196Overflow.CarryPartition",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.Direct196Overflow.MaskPopulation -> P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.Direct196Overflow.MaskPopulation -> P196.Direct196Overflow.StrideCounts",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalModNinePhase -> P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalModNinePhase -> P196.Direct196Overflow.MaskPopulation",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotif196PeriodBound -> P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotif196PeriodBound -> P196.OriginalMotifFourObstruction",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotif196PeriodBound -> P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotif196PeriodBound -> P196.OriginalModNinePhase",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifWidthBudget -> P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifWidthBudget -> P196.OriginalMotif196PeriodBound",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifWidthBudget -> P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifWidthBudget -> P196.OriginalMotifCycleBudget",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineCoreBirth -> P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineCoreBirth -> P196.OriginalMotifNineGrowthCore",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineCoreBirth -> P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineCoreBirth -> P196.OriginalMotifWidthBudget",
+        "ok": true
+      },
+      {
+        "label": "provider index P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "provider authority P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "provider row P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "provider module P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "provider source P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "provider object P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "graph full source P196.OriginalMotifNineCapWindowReset",
+        "ok": true
+      },
+      {
+        "label": "graph literal imports P196.OriginalMotifNineCapWindowReset",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineCapWindowReset -> P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineCapWindowReset -> P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "graph closure P196.OriginalMotifNineCapWindowReset -> P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "graph order P196.OriginalMotifNineCapWindowReset -> P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "only own uncompiled",
+        "ok": true
+      },
+      {
+        "label": "own current source",
+        "ok": true
+      },
+      {
+        "label": "own no object",
+        "ok": true
+      },
+      {
+        "label": "pending exact source",
+        "ok": true
+      },
+      {
+        "label": "pending exact driver",
+        "ok": true
+      },
+      {
+        "label": "pending exact API",
+        "ok": true
+      },
+      {
+        "label": "pending exact peer",
+        "ok": true
+      },
+      {
+        "label": "pending peer source",
+        "ok": true
+      },
+      {
+        "label": "pending peer driver",
+        "ok": true
+      },
+      {
+        "label": "pending peer API",
+        "ok": true
+      },
+      {
+        "label": "pending peer findings",
+        "ok": false
+      },
+      {
+        "label": "16 public contracts",
+        "ok": true
+      },
+      {
+        "label": "five whole owners",
+        "ok": true
+      },
+      {
+        "label": "contract whole hash P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "contract whole graph source P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "ok": true
+      },
+      {
+        "label": "contract whole hash P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "contract whole graph source P196.OriginalForwardImage.TransducerLists",
+        "ok": true
+      },
+      {
+        "label": "contract whole hash P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "contract whole graph source P196.OriginalMotifCertificate",
+        "ok": true
+      },
+      {
+        "label": "contract whole hash P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "contract whole graph source P196.OriginalMotifNineCapWindow",
+        "ok": true
+      },
+      {
+        "label": "contract whole hash P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "contract whole graph source P196.OriginalMotifNineCoreBirth",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.State full slice",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.State start byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.State end byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.State body identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.State header identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.State header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source Agent107.FoldedTransducer.State",
+        "ok": true
+      },
+      {
+        "label": "public contract Agent107.FoldedTransducer.State",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row Agent107.FoldedTransducer.State",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector Agent107.FoldedTransducer.State",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority Agent107.FoldedTransducer.State",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.Terminal full slice",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.Terminal start byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.Terminal end byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.Terminal body identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.Terminal header identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.Terminal header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source Agent107.FoldedTransducer.Terminal",
+        "ok": true
+      },
+      {
+        "label": "public contract Agent107.FoldedTransducer.Terminal",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row Agent107.FoldedTransducer.Terminal",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector Agent107.FoldedTransducer.Terminal",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority Agent107.FoldedTransducer.Terminal",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalExtra full slice",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalExtra start byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalExtra end byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalExtra body identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalExtra header identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalExtra header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source Agent107.FoldedTransducer.terminalExtra",
+        "ok": true
+      },
+      {
+        "label": "public contract Agent107.FoldedTransducer.terminalExtra",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row Agent107.FoldedTransducer.terminalExtra",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector Agent107.FoldedTransducer.terminalExtra",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority Agent107.FoldedTransducer.terminalExtra",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalCenter full slice",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalCenter start byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalCenter end byte",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalCenter body identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalCenter header identity",
+        "ok": true
+      },
+      {
+        "label": "contract Agent107.FoldedTransducer.terminalCenter header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source Agent107.FoldedTransducer.terminalCenter",
+        "ok": true
+      },
+      {
+        "label": "public contract Agent107.FoldedTransducer.terminalCenter",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row Agent107.FoldedTransducer.terminalCenter",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector Agent107.FoldedTransducer.terminalCenter",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority Agent107.FoldedTransducer.terminalCenter",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalForwardImage.PairPath full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalForwardImage.PairPath start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalForwardImage.PairPath end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalForwardImage.PairPath body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalForwardImage.PairPath header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalForwardImage.PairPath header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalForwardImage.PairPath",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalForwardImage.PairPath",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row P196.OriginalForwardImage.PairPath",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector P196.OriginalForwardImage.PairPath",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority P196.OriginalForwardImage.PairPath",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.Frame full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.Frame start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.Frame end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.Frame body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.Frame header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.Frame header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifCertificate.Frame",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifCertificate.Frame",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row P196.OriginalMotifCertificate.Frame",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector P196.OriginalMotifCertificate.Frame",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority P196.OriginalMotifCertificate.Frame",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.MotifEdge full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.MotifEdge start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.MotifEdge end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.MotifEdge body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.MotifEdge header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.MotifEdge header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifCertificate.MotifEdge",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifCertificate.MotifEdge",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row P196.OriginalMotifCertificate.MotifEdge",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector P196.OriginalMotifCertificate.MotifEdge",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority P196.OriginalMotifCertificate.MotifEdge",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.motifPower full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.motifPower start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.motifPower end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.motifPower body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.motifPower header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifCertificate.motifPower header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifCertificate.motifPower",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifCertificate.motifPower",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row P196.OriginalMotifCertificate.motifPower",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector P196.OriginalMotifCertificate.motifPower",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority P196.OriginalMotifCertificate.motifPower",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.capWidth full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.capWidth start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.capWidth end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.capWidth body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.capWidth header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.capWidth header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCapWindow.capWidth",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCapWindow.capWidth",
+        "ok": true
+      },
+      {
+        "label": "contract pending current owner P196.OriginalMotifNineCapWindow.capWidth",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedNines full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedNines start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedNines end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedNines body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedNines header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedNines header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCapWindow.observedNines",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCapWindow.observedNines",
+        "ok": true
+      },
+      {
+        "label": "contract pending current owner P196.OriginalMotifNineCapWindow.observedNines",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedCore full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedCore start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedCore end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedCore body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedCore header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedCore header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCapWindow.observedCore",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCapWindow.observedCore",
+        "ok": true
+      },
+      {
+        "label": "contract pending current owner P196.OriginalMotifNineCapWindow.observedCore",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedWeight full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedWeight start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedWeight end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedWeight body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedWeight header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.observedWeight header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCapWindow.observedWeight",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCapWindow.observedWeight",
+        "ok": true
+      },
+      {
+        "label": "contract pending current owner P196.OriginalMotifNineCapWindow.observedWeight",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.edge_right_cap_width full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.edge_right_cap_width start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.edge_right_cap_width end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.edge_right_cap_width body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.edge_right_cap_width header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.edge_right_cap_width header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCapWindow.edge_right_cap_width",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCapWindow.edge_right_cap_width",
+        "ok": true
+      },
+      {
+        "label": "contract pending current owner P196.OriginalMotifNineCapWindow.edge_right_cap_width",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_output_prefix_split full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_output_prefix_split start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_output_prefix_split end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_output_prefix_split body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_output_prefix_split header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_output_prefix_split header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCapWindow.nine_output_prefix_split",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCapWindow.nine_output_prefix_split",
+        "ok": true
+      },
+      {
+        "label": "contract pending current owner P196.OriginalMotifNineCapWindow.nine_output_prefix_split",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_cap_window_sound full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_cap_window_sound start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_cap_window_sound end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_cap_window_sound body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_cap_window_sound header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCapWindow.nine_cap_window_sound header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCapWindow.nine_cap_window_sound",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCapWindow.nine_cap_window_sound",
+        "ok": true
+      },
+      {
+        "label": "contract pending current owner P196.OriginalMotifNineCapWindow.nine_cap_window_sound",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCoreBirth.nine_core_right_birth full slice",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCoreBirth.nine_core_right_birth start byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCoreBirth.nine_core_right_birth end byte",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCoreBirth.nine_core_right_birth body identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCoreBirth.nine_core_right_birth header identity",
+        "ok": true
+      },
+      {
+        "label": "contract P196.OriginalMotifNineCoreBirth.nine_core_right_birth header literal",
+        "ok": true
+      },
+      {
+        "label": "contract source P196.OriginalMotifNineCoreBirth.nine_core_right_birth",
+        "ok": true
+      },
+      {
+        "label": "public contract P196.OriginalMotifNineCoreBirth.nine_core_right_birth",
+        "ok": true
+      },
+      {
+        "label": "contract qualification row P196.OriginalMotifNineCoreBirth.nine_core_right_birth",
+        "ok": true
+      },
+      {
+        "label": "contract qualification selector P196.OriginalMotifNineCoreBirth.nine_core_right_birth",
+        "ok": true
+      },
+      {
+        "label": "contract qualification authority P196.OriginalMotifNineCoreBirth.nine_core_right_birth",
+        "ok": true
+      },
+      {
+        "label": "SDK30 inherited complete",
+        "ok": true
+      },
+      {
+        "label": "SDK11 whole sources",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Prelude",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Core",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.Nat.Basic",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.List.Basic",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.List.BasicAux",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.Nat.Div.Basic",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.Int.Basic",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.Option.Basic",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.List.Lemmas",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.List.TakeDrop",
+        "ok": true
+      },
+      {
+        "label": "SDK whole source Init.Data.List.Nat.TakeDrop",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List",
+        "ok": true
+      },
+      {
+        "label": "SDK full body False",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest False",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix False",
+        "ok": true
+      },
+      {
+        "label": "SDK full body congrArg",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest congrArg",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix congrArg",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.le_refl",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.le_refl",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.le_refl",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.zero_le",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.zero_le",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.zero_le",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.succ_le_succ",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.succ_le_succ",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.succ_le_succ",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.add_zero",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.add_zero",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.add_zero",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.zero_add",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.zero_add",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.zero_add",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.succ_add",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.succ_add",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.succ_add",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.append_assoc",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.append_assoc",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.append_assoc",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.nil_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.nil_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.nil_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.append_nil",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.append_nil",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.append_nil",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.append_cancel_left",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.append_cancel_left",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.append_cancel_left",
+        "ok": true
+      },
+      {
+        "label": "SDK full body if_pos",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest if_pos",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix if_pos",
+        "ok": true
+      },
+      {
+        "label": "SDK full body if_neg",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest if_neg",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix if_neg",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.length_cons",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.length_cons",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.length_cons",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.length_nil",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.length_nil",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.length_nil",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.cons_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.cons_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.cons_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.mul_succ",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.mul_succ",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.mul_succ",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.one_mul",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.one_mul",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.one_mul",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Nat.mod_lt",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Nat.mod_lt",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Nat.mod_lt",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Int",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Int",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Int",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Int.toNat",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Int.toNat",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Int.toNat",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Option.toList",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Option.toList",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Option.toList",
+        "ok": true
+      },
+      {
+        "label": "SDK full body Decidable.decide",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest Decidable.decide",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix Decidable.decide",
+        "ok": true
+      },
+      {
+        "label": "SDK full body of_decide_eq_true",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest of_decide_eq_true",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix of_decide_eq_true",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.length_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.length_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.length_append",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.mem_cons",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.mem_cons",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.mem_cons",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.take_append_drop",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.take_append_drop",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.take_append_drop",
+        "ok": true
+      },
+      {
+        "label": "SDK full body List.length_take",
+        "ok": true
+      },
+      {
+        "label": "SDK full header digest List.length_take",
+        "ok": true
+      },
+      {
+        "label": "SDK full header prefix List.length_take",
+        "ok": true
+      },
+      {
+        "label": "whole addition empty",
+        "ok": true
+      },
+      {
+        "label": "whole addition current",
+        "ok": true
+      },
+      {
+        "label": "whole addition driver",
+        "ok": true
+      },
+      {
+        "label": "source packet source",
+        "ok": true
+      },
+      {
+        "label": "source packet driver",
+        "ok": true
+      },
+      {
+        "label": "no private donor",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope hRoom : K ≤ a.right.length",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope hSourceCore : a.right.head? ≠ some 9",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope hTargetCore : ∀ R : List Nat, b.right ≠ 9 :: R",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope PairPath u (a.right.drop K) Z e.finish",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope Terminal e.finish a.center",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope b.center = terminalCenter e.finish a.center",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope e.rightAdded - K",
+        "ok": true
+      },
+      {
+        "label": "retained exact scope observedWeight e.overflow Y = -(2 * (K : Int))",
+        "ok": true
+      }
+    ],
+    "findings": [
+      {
+        "label": "pending peer findings",
+        "expected": []
+      }
+    ],
+    "execution": {
+      "native_invocations": 0,
+      "source_compiler_invocations": 0,
+      "imported_driver_invocations": 0,
+      "grid_evaluations": 0,
+      "original_endpoint_requests": 0,
+      "ref_mutations": 0
+    },
+    "scope": "Exact source/type/owner/contract checks only; no Lean elaboration or kernel evaluation."
+  },
+  "parent_peer": {
+    "git_blob": "8918f25bf39a0644d175b6cc33c728f44377029d",
+    "bytes": 3855,
+    "sha256": "12b4940ae1e6ea1a96a34d199a3e1729a76866c378e9193ba4dfdcf881310bab"
+  }
+}

@@ -61,3 +61,7 @@ The reused subject review read 153 whole witnesses across these five families an
 ## Native27–37 continuation and P53 counterdata
 
 The [later original verification history](verification-history/README.md) keeps source/type candidates, historical admissions, source rejections, pre-entry failures and explicit uninvoked sources separate. Its [P53 counterdata guide](../../../../motif-certificates/nine-motif/p53-prefix-counterdata/README.md) links the saved cut59 record to the distinct later width53 source without promoting it to current canonical proof or a complete cap return. [Complete typed catalogs and original metadata](../../../../../docs/audit/subject-preservation/original-d044-c561/motif-verification-history/INDEX.json) preserve all body identities and historical roles. The prior 81-program repunit replay obligation remains open.
+
+## Complete source-family history through the frozen c561 interval
+
+The [source-family guide](source-packets-d044-c561.md) groups the original mathematical source packets and their measured repairs by subject, with exact aliases, original versions and time-bound native outcomes. The earlier placement-open Reset source is now [preserved byte-for-byte](nine-motif/cap-window-reset/source-history/direction-repair/source-history/original-motif-nine-cap-window-reset--f4d077dc7ea4.lean.txt). Its historical uninvoked status is unchanged. Import-name candidates and historical controls remain inactive; no current origin or replay authority is added.

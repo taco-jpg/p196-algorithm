@@ -1,0 +1,31 @@
+const checks=[],ck=(label,ok)=>checks.push({label,matched:!!ok});
+const D=I.documents,R=I.raws,M=I.manifest,eq=H.equal;
+for(const[k,p]of Object.entries(M.documents))ck("whole frozen document "+k,eq(H.textPin(R[k]),p));
+const B=Function("I","H",R.builder)( {source:R.source,driver:R.driver,donor:R.donor,project:D.donor_project,sdk:D.donor_sdk,closure:D.donor_closure,providers:D.providers,authority:M.authority,module:M.module},H);
+for(const k of ["declarations","types","project","sdk","closure","reuse"])ck("exact complete regenerated "+k,eq(B[k],D[k]));
+ck("original source only one qualified direct import",eq([...H.maskLean(R.source).matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),["P196.OriginalMotifWidthBudget"]));
+ck("driver only imports own original module",eq([...H.maskLean(R.driver).matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),[M.module]));
+ck("no forbidden proof construct",!/\b(?:sorry|admit|native_decide)\b|^\s*(?:axiom|constant)\b/m.test(H.maskLean(R.source)));
+ck("no forbidden driver construct",!/\b(?:sorry|admit|native_decide)\b|^\s*(?:axiom|constant)\b/m.test(H.maskLean(R.driver)));
+ck("one full type and audit",D.types.types.length===1&&D.types.ordered_axiom_audits.length===1);
+const audits=[...R.source.matchAll(/^#print axioms\s+(\S+)$/gm)].map(x=>x[1]);
+ck("complete exact source audits",eq(audits,D.types.ordered_axiom_audits));ck("complete exact imported audits",eq([...R.driver.matchAll(/^#print axioms\s+(\S+)$/gm)].map(x=>x[1]),audits));
+const bytes=s=>H.utf8(s).length;
+for(const d of D.declarations.declarations){ck("whole own declaration "+d.name,R.source.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);ck("own header "+d.name,d.full_declaration.startsWith(d.full_header));ck("own header identity "+d.name,eq(H.textPin(d.full_header),d.header_identity));ck("own declaration identity "+d.name,eq(H.textPin(d.full_declaration),d.declaration_identity));ck("own UTF8 start "+d.name,bytes(R.source.slice(0,d.source_start_utf16))===d.source_start_byte);ck("own UTF8 end "+d.name,bytes(R.source.slice(0,d.source_end_utf16))===d.source_end_byte);}
+for(const t of D.types.types){ck("complete public header "+t.name,R.source.slice(t.source_start_utf16,t.source_end_utf16)===t.complete_source_type);ck("full imported type "+t.name,H.typeFromHeader(t.complete_source_type)===t.complete_imported_type);ck("whole imported example "+t.name,R.driver.slice(t.driver_start_utf16,t.driver_end_utf16)===t.complete_imported_example);ck("type identity "+t.name,eq(H.textPin(t.complete_imported_type),t.type_identity));}
+for(const [label,doc]of [["project",D.project],["SDK",D.sdk]]){
+ const byPin=new Map(doc.whole_sources.map(w=>[w.source.git_blob,w]));
+ for(const w of doc.whole_sources)ck(label+" whole supplier "+w.module,eq(H.textPin(w.full_source_utf8),w.source));
+ for(const c of doc.contracts){const w=byPin.get(c.source.git_blob);ck(label+" contract supplier "+c.qualified_name,!!w);if(!w)continue;ck(label+" full declaration "+c.qualified_name,w.full_source_utf8.slice(c.source_start_utf16,c.source_end_utf16)===c.full_declaration);ck(label+" header "+c.qualified_name,c.full_declaration.startsWith(c.full_header));ck(label+" declaration identity "+c.qualified_name,eq(H.textPin(c.full_declaration),c.declaration_identity));ck(label+" UTF8 start "+c.qualified_name,bytes(w.full_source_utf8.slice(0,c.source_start_utf16))===c.source_start_byte);ck(label+" UTF8 end "+c.qualified_name,bytes(w.full_source_utf8.slice(0,c.source_end_utf16))===c.source_end_byte);if(label==="project"){const q=c.current_qualification;ck("complete current project qualification "+c.qualified_name,eq(q.authority,M.authority.providers)&&eq(q.complete_original_scope,D.providers.providers[q.path[1]])&&eq(q.complete_original_scope.source,c.source));}}
+}
+ck("all SDK contracts literal",eq(D.sdk.contracts,D.donor_sdk.contracts));ck("all SDK whole sources literal",eq(D.sdk.whole_sources,D.donor_sdk.whole_sources));ck("all SDK routes literal",eq(D.sdk.default_import_route,D.donor_sdk.default_import_route)&&eq(D.sdk.availability_routes,D.donor_sdk.availability_routes)&&eq(D.sdk.inherited_Omega_SDK,D.donor_sdk.inherited_Omega_SDK));
+const byModule=new Map(D.providers.providers.map((p,i)=>[p.module,{p,i}]));
+for(const n of D.closure.nodes){ck("complete closure source "+n.module,eq(H.textPin(n.full_source_utf8),n.source));ck("complete closure imports "+n.module,eq([...H.maskLean(n.full_source_utf8).matchAll(/^import\s+([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/)),n.imports));if(n.module!==M.module){const p=byModule.get(n.module);ck("qualified source/object "+n.module,!!p&&eq(n.source,p.p.source)&&eq(n.object,p.p.object));ck("qualified whole original scope "+n.module,!!p&&eq(n.qualification.complete_original_scope,p.p)&&eq(n.qualification.authority,M.authority.providers)&&eq(n.qualification.path,["providers",p.i]));}else ck("own source uncompiled",n.status==="SOURCE_ONLY_UNCOMPILED"&&n.object===null);}
+ck("closure qualified28 plus own1",D.closure.nodes.length===29&&D.closure.counts.qualified_providers===28&&D.closure.counts.pending_parents===0);
+ck("seven exact attributed visibility adapters",D.reuse.records.length===7&&D.reuse.records.every(d=>R.donor.slice(d.donor_start_utf16,d.donor_end_utf16)===d.full_declaration&&R.source.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration));
+ck("full original Frame return in type",D.types.types[0].complete_imported_type.includes("(hreturn : f p = f 0)"));
+ck("arbitrary returning resource in type",D.types.types[0].complete_imported_type.includes("(K : Nat → Nat) (hKreturn : K p = K 0)"));
+ck("actual original rightAdded strict witness",D.types.types[0].complete_imported_type.includes("K j < (e j hj).rightAdded + K (j+1)"));
+ck("existing original terminal theorem used",R.source.includes("motif_phase_terminal_frequency C i p hp hphase x hxC"));
+ck("existing original rigid-left theorem used",R.source.includes("returning_cycle_rigid_left p f e hreturn j hj"));
+return{schema:"P196_STRICT_RIGHT_RESOURCE_SOURCE_CHECKS_V1",status:"SOURCE_ONLY_STATIC_CHECKS",comparisons:checks.length,findings:checks.filter(x=>!x.matched),checks,counts:B.counts,execution:{source_compiler_invocations:0,driver_compiler_invocations:0,native_invocations:0}};

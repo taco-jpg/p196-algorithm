@@ -1,0 +1,74 @@
+const {documents:D,raws,manifest}=I;
+const rows=[]; const ck=(label,ok,detail)=>rows.push({label,ok:!!ok,...(detail===undefined?{}:{detail})});
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+for(const[k,pin]of Object.entries(manifest.documents))ck("whole immutable input "+k,eq(H.textPin(raws[k]),pin));
+const F=D.flatAPI,G=D.growthAPI,P=D.priorJoin,FP=D.flatPeer,GP=D.growthPeer;
+for(const k of ["source","driver"]){ck("frozen Flat "+k,eq(F.subject[k],FP.subject[k]));ck("historical adjunct Flat "+k,eq(F.subject[k],P.subject[k]));ck("current Growth peer "+k,eq(G.subject[k],GP.subject[k]));}
+ck("Flat peer API",eq(FP.subject.API,manifest.documents.flatAPI));
+ck("Flat source full bytes",eq(H.textPin(F.subject.full_source_utf8),F.subject.source));
+ck("Flat driver full bytes",eq(H.textPin(F.subject.full_driver_utf8),F.subject.driver));
+ck("Growth source full bytes",eq(H.textPin(G.subject.full_source_utf8),G.subject.source));
+ck("Growth driver literal",G.subject.full_driver_utf8===D.growthPreviousAPI.subject.full_driver_utf8);
+ck("Growth peer API",eq(GP.subject.API,manifest.documents.growthAPI));
+ck("Growth peer closed",GP.status==="CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"&&GP.findings.length===0);
+ck("current provider count",D.providers.providers.length===180);
+ck("current registry count",D.current.count===1108);
+ck("ratified providers",eq(D.ratification.providers,manifest.documents.providers));
+ck("ratified current",eq(D.ratification.current,manifest.documents.current));
+ck("ratified adoption",eq(D.ratification.adoption,manifest.documents.adoption));
+ck("flat counts",F.public_types.length===3&&F.ordered_axiom_audits.length===3);
+ck("same original pending module",P.current_parent.module==="P196.OriginalMotifScalarGrowthDebt"&&F.parents.length===1&&F.parents[0].module===P.current_parent.module);
+ck("prior rejected source is exact previous Growth",eq(P.current_parent.source,D.growthPreviousAPI.subject.source));
+ck("driver exact historical and current",eq(P.current_parent.driver,G.subject.driver));
+for(let i=0;i<G.public_types.length;i++){
+ const a=G.public_types[i],b=D.growthPreviousAPI.public_types[i];
+ ck("Growth public header literal "+a.name,a.complete_source_type===b.complete_source_type);
+ ck("Growth public imported type literal "+a.name,a.complete_imported_type===b.complete_imported_type);
+ ck("Growth public example literal "+a.name,a.complete_imported_example===b.complete_imported_example);
+ ck("Growth audit literal "+a.name,a.axiom_audit===b.axiom_audit);
+}
+const gd=D.growthDeclarations.declarations;
+const current_contract_owners=P.current_contract_owners.map(old=>{
+ const d=gd.find(x=>x.qualified_name===old.qualified_name);ck("current Growth contract exists "+old.qualified_name,!!d);
+ if(!d)throw Error("missing declaration");
+ ck("contract full header literal "+d.name,d.full_header===old.full_header);
+ ck("contract full body literal "+d.name,d.full_declaration===old.full_declaration);
+ ck("contract current whole extent "+d.name,G.subject.full_source_utf8.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);
+ ck("contract whole digest "+d.name,eq(H.textPin(d.full_declaration),d.declaration_identity));
+ const original=D.flatContracts.contracts.find(x=>x.qualified_name===d.qualified_name);
+ ck("frozen original public header literal "+d.name,original.full_header===d.full_header);
+ ck("frozen original public body literal "+d.name,original.full_declaration===d.full_declaration);
+ return {qualified_name:d.qualified_name,source:G.subject.source,source_start_utf16:d.source_start_utf16,source_end_utf16:d.source_end_utf16,source_start_byte:d.source_start_byte,source_end_byte:d.source_end_byte,full_header:d.full_header,full_declaration:d.full_declaration,header_identity:d.header_identity,declaration_identity:d.declaration_identity};
+});
+const current_literal_donor_extents=P.current_literal_donor_extents.map(old=>{
+ const d=gd.find(x=>x.name===old.name),r=D.flatReuse.records.find(x=>x.name===old.name);
+ ck("donor exists "+old.name,!!d&&!!r);
+ ck("donor prior whole declaration literal "+old.name,d.full_declaration===old.current_donor_extent.full_declaration);
+ ck("donor original whole declaration literal "+old.name,d.full_declaration===r.donor_extent.full_declaration);
+ ck("donor consumer whole declaration literal "+old.name,d.full_declaration===old.consumer_extent.full_declaration);
+ ck("donor current exact extent "+old.name,G.subject.full_source_utf8.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);
+ ck("consumer retained exact extent "+old.name,F.subject.full_source_utf8.slice(old.consumer_extent.source_start_utf16,old.consumer_extent.source_end_utf16)===old.consumer_extent.full_declaration);
+ return {...old,current_donor_source:G.subject.source,current_donor_extent:{name:d.name,private:d.private,source_start_utf16:d.source_start_utf16,source_end_utf16:d.source_end_utf16,source_start_byte:d.source_start_byte,source_end_byte:d.source_end_byte,full_header:d.full_header,full_declaration:d.full_declaration},whole_declaration_literal:true};
+});
+const qualified_imports=D.flatClosure.nodes.filter(n=>n.object).map(n=>{
+ const ix=D.providers.providers.findIndex(p=>p.module===n.module),p=D.providers.providers[ix];
+ ck("current provider exists "+n.module,ix>=0);
+ ck("current source retained "+n.module,eq(p.source,n.source));
+ ck("current object retained "+n.module,eq(p.object,n.object));
+ ck("provider source full bytes "+n.module,eq(H.textPin(n.full_source_utf8),n.source));
+ return {module:n.module,source:p.source,object:p.object,authority:manifest.documents.providers,path:"providers["+ix+"]",historical_scope_retained:true};
+});
+ck("qualified closure count",qualified_imports.length===16);
+ck("Growth fresh not admitted",!D.providers.providers.some(x=>x.module===G.subject.module));
+ck("Flat fresh not admitted",!D.providers.providers.some(x=>x.module===F.subject.module));
+ck("explicit uninvoked module",D.uninvoked.module===F.subject.module&&D.uninvoked.status==="EXPLICIT_UNINVOKED");
+ck("explicit uninvoked source",eq(D.uninvoked.source,F.subject.source));
+ck("explicit zero compiler invocations",D.uninvoked.compiler_invocations===0);
+ck("explicit parent blocker",D.uninvoked.blocked_imports.length===1&&D.uninvoked.blocked_imports[0]===G.subject.module);
+const uf=D.adoption.uninvoked.find(x=>x.module===F.subject.module);
+ck("adopted uninvoked disposition",uf&&eq(uf.source,F.subject.source)&&uf.status==="EXPLICIT_UNINVOKED"&&uf.consumed===false);
+const gr=D.adoption.source_dispositions.find(x=>x.module===G.subject.module);
+ck("old Growth rejected",gr&&eq(gr.source,P.current_parent.source)&&gr.status==="SOURCE_REJECTED");
+const result={schema:"P196.FlatDebtCurrentGrowthJoinChecks.v1",comparisons:rows.length,findings:rows.filter(x=>!x.ok),records:rows,execution:{source_compiler_invocations:0,driver_compiler_invocations:0,native_invocations:0,original_endpoint_requests:0,ref_mutations:0}};
+return {result,current_contract_owners,current_literal_donor_extents,qualified_imports};
