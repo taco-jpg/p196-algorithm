@@ -1,16 +1,17 @@
 import P196.Foundations.LychrelDigitSums
 
-/- Uncompiled Lean 4.19 layer. Local arithmetic and a finite original-step
-   example, not a general semantic proof or a Lychrel witness. -/
+/- Local arithmetic and a finite original-step example, not a general
+   semantic proof or a Lychrel witness. -/
 namespace P196.NestedNineDelayedRank
 
 theorem singleton_nine (a b : Nat)
-    (ha : a ≤ 4) (hb : b ≤ 4) (h : 10*a = 9+b) :
+    (_ha : a ≤ 4) (hb : b ≤ 4) (h : 10*a = 9+b) :
     a = 1 ∧ b = 1 := by omega
 
+set_option maxHeartbeats 2000000 in
 theorem f_nine_edges (x a b l h p t : Nat)
     (hx : x ≤ 18) (ha : a ≤ 1) (hb : b ≤ 1)
-    (hl : l ≤ 1) (hh : h ≤ 1) (hp : p ≤ 9) (ht : t ≤ 9)
+    (hl : l ≤ 1) (hh : h ≤ 1) (_hp : p ≤ 9) (ht : t ≤ 9)
     (hlo : x+a = p+10*l) (hhi : x+h = t+10*b)
     (hs : p+t = 9) :
     (a=0 ∧ b=0 ∧ x=4 ∧ l=0 ∧ h=1) ∨
@@ -29,7 +30,7 @@ theorem quotient_next_residue (q a b d : Nat)
 
 theorem complementary_pal_quotient_excluded (D S : Nat)
     (h : D % 9 = 2) (hs : (D-1) % 9 = S % 9)
-    (hS : S % 9 = 0) (hD : 0 < D) : False := by omega
+    (hS : S % 9 = 0) (_hD : 0 < D) : False := by omega
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -46,6 +47,11 @@ theorem concrete_prefix_safe :
   apply Lychrel196.noPalindromeFor_sound
   decide
 
+#print axioms singleton_nine
 #print axioms f_nine_edges
+#print axioms delayed_entry_value
+#print axioms quotient_next_residue
+#print axioms complementary_pal_quotient_excluded
+#print axioms concrete_three_clocks
 #print axioms concrete_prefix_safe
 end P196.NestedNineDelayedRank
