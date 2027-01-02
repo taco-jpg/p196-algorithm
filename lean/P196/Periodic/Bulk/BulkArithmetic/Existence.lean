@@ -57,7 +57,7 @@ theorem exists_periodic_iff_odd_part (b v u : Nat) (hb : 2≤b)
       simpa using Nat.mul_lt_mul_of_pos_left hu' hp
     have hn : 2^v≠b-1 := by
       intro he
-      exact neutral_not_two_part b v u hM hu ⟨1,by simpa [he]⟩
+      exact neutral_not_two_part b v u hM hu ⟨1,by simp [he]⟩
     have hs : Interior b (2^v) := ⟨hp,hlt,hn⟩
     exact ⟨2^v,hs,(periodic_iff_two_part b (2^v) v u hb hs hM hu).mpr (Nat.dvd_refl _)⟩
 
@@ -70,6 +70,7 @@ theorem odd_divisor_power_two (u a : Nat) (hu : u%2=1) (hd : u∣2^a) : u=1 := b
 
 theorem odd_part_one_iff_power_two (b v u : Nat) (hb : 2≤b) (hv : 1≤v)
     (hM : modulus b=2^v*u) (hu : u%2=1) : u=1 ↔ ∃ a, b-1=2^a := by
+  have _ := hb
   constructor
   · intro h1
     refine ⟨v-1,?_⟩
