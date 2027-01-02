@@ -1,0 +1,3 @@
+# Independent Lean replay
+
+January 2, 2027. Exact checked source `9b28f48349d4b6c973543a3176ac16c7176cbf10`. Replaces draft `5588ea001b6d4ba18821ee28bfc00040ec185b88` with an extensional proof of the zero-translation base case; no statement changes. Strict warning-as-error Lean 4.19.0 (commit 6caaee842e94) and official Lean4Checker commit e11f65c651edd58d68ba260015d2bfde5102cd7f both exited 0. 20 printed theorem axiom reports use standard propext, Classical.choice, Quot.sound or none. No sorryAx. Physical mapping from original reverse-add remains the companion scoped paper; the local theorem is not a complete Lychrel existence proof or repository-wide CI certification.

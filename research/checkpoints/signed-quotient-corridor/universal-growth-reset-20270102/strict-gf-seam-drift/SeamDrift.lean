@@ -56,7 +56,7 @@ theorem repeatReturn (F : Word → Word) (w : Word)
     (r : Nat) :
     iterate F (T*r) w=shift (d*(r:Int)) w := by
   induction r with
-  | zero => simp [iterate,shift]
+  | zero => funext i; simp [iterate,shift]
   | succ r ih =>
     rw [Nat.mul_succ, Nat.add_comm (T*r) T, iterate_add, ih,
       iterate_shift F hcomm, hr, shift_add]
