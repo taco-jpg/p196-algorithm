@@ -45,3 +45,29 @@ function checkScalarCoreUniformCuts(I,H){
  ck("native_pending",I.docs.WORK.status==="SOURCE_ONLY_UNCOMPILED"&&I.docs.WORK.execution.Lean===0&&I.docs.WORK.execution.native===0);
  return{schema:"P196_SCALAR_CORE_UNIFORM_CUTS_STATIC_CHECKS_V1",subject:I.subject,comparisons:checks.length,checks,findings:checks.filter(x=>!x.ok),execution:{Lean:0,native:0,finite_grid:0,original_endpoint:0}};
 }
+
+function checkScalarCoreUniformCuts41ParentRebind(I,O,H){
+ const R=checkScalarCoreUniformCuts(I,H),C=R.checks,eq=(name,a,b)=>C.push({name,ok:H.equal(a,b)});
+ eq("rebind.literal_source",I.source,O.source);eq("rebind.literal_driver",I.driver,O.driver);eq("rebind.literal_subject",I.subject,O.subject);
+ for(const k of ["DECLARATIONS","TYPES","SDK","ADDITION","BODY_REVIEW"])eq("rebind.literal_document."+k,I.docs[k],O.docs[k]);
+ eq("rebind.literal_authority",I.authority,O.authority);eq("rebind.whole_authority",I.authority_records,O.authority_records);
+ eq("rebind.qualified40_complete_rows",I.docs.QUALIFICATION.qualified_imports,O.docs.QUALIFICATION.qualified_imports);
+ eq("rebind.graph_edges",I.docs.CLOSURE.edges,O.docs.CLOSURE.edges);eq("rebind.graph_order",I.docs.CLOSURE.topological_order,O.docs.CLOSURE.topological_order);
+ eq("rebind.standard_edges",I.docs.CLOSURE.standard_edges,O.docs.CLOSURE.standard_edges);
+ for(const n of I.docs.CLOSURE.nodes.filter(n=>n.module!=="P196.OriginalMotifScalarCoreMiddlePacket"))eq("rebind.literal_other_node."+n.module,n,O.docs.CLOSURE.nodes.find(x=>x.module===n.module));
+ const middle="P196.OriginalMotifScalarCoreMiddlePacket",p=I.parents.find(p=>p.module===middle),oldp=O.parents.find(p=>p.module===middle),A=JSON.parse(p.API.raw),Q=JSON.parse(p.peer.raw);
+ eq("rebind.current_middle_source",A.subject.source.git_blob,"9e7bf7114a9bd4e491359a79dbbd82b9a3c5e1bf");
+ eq("rebind.current_middle_API",p.API.pin.git_blob,"db425df696ad3f4350eece742cfc8d72fd69ee5e");
+ eq("rebind.current_middle_peer",p.peer.pin.git_blob,"4c2e29c42377a76158ee8fce6ce7279667d38da9");
+ eq("rebind.measured_root_peer_counts",Q.comparisons,1778);
+ eq("rebind.old_middle_source",JSON.parse(oldp.API.raw).subject.source.git_blob,"65f8ad946217be002577d7e350725cadecd9c212");
+ for(const c of I.docs.CONTRACTS.contracts){const o=O.docs.CONTRACTS.contracts.find(x=>x.qualified_name===c.qualified_name);if(c.module===middle){eq("rebind.literal_used_header."+c.name,c.full_header,o.full_header);eq("rebind.literal_used_body."+c.name,c.full_declaration,o.full_declaration);}else eq("rebind.literal_other_contract."+c.qualified_name,c,o);}
+ eq("rebind.literal_private_donors",I.docs.REUSE.literal_private_adapters,O.docs.REUSE.literal_private_adapters);
+ eq("rebind.literal_external_donor",I.docs.REUSE.external_literal_private_adapters,O.docs.REUSE.external_literal_private_adapters);
+ const nw=JSON.parse(I.working_packet.raw),ow=JSON.parse(O.working_packet.raw);
+ eq("rebind.packet_literal_source",nw.full_source_utf8,ow.full_source_utf8);eq("rebind.packet_literal_driver",nw.full_driver_utf8,ow.full_driver_utf8);
+ eq("rebind.packet_literal_public_statements",nw.public_statements,ow.public_statements);eq("rebind.packet_literal_mathematics",nw.mathematical_work,ow.mathematical_work);
+ eq("rebind.packet_history",nw.history.initial_working_packet,O.working_packet.pin);
+ eq("rebind.own_no_source_edit",nw.history.source_edits,[]);eq("rebind.own_no_driver_edit",nw.history.driver_edits,[]);
+ return {...R,schema:"P196_SCALAR_CORE_UNIFORM_CUTS_PARENT_REBIND_CHECKS_V1",comparisons:C.length,checks:C,findings:C.filter(x=>!x.ok),prior_primary_comparisons:R.comparisons,metadata_only:true};
+}
