@@ -1,0 +1,2156 @@
+{
+  "schema": "FULL_DEPTH_TWO_COUNT_TEN_COMPLETE_DEFINING_CONTRACTS_V1",
+  "complete_new_Std_owner": {
+    "Init/PropLemmas.lean": {
+      "identity": {
+        "bytes": 32606,
+        "sha256": "9b0e61d76be267ae0b1136ba3e3679b93ee5ad9780840042f87949aba7a13e2f",
+        "git_blob": "1d4328d00d8c960015a88410214fa5dfb4d45e1d",
+        "full_readback_exact": true
+      },
+      "full_text": "/-\nCopyright (c) 2024 Lean FRO, LLC. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Leonardo de Moura, Jeremy Avigad, Floris van Doorn, Mario Carneiro\n\nThis provides additional lemmas about propositional types beyond what is\nneeded for Core and SimpLemmas.\n-/\nprelude\nimport Init.Core\nimport Init.NotationExtra\nset_option linter.missingDocs true -- keep it documented\n\n/-! ## cast and equality -/\n\n@[simp] theorem eq_mp_eq_cast  (h : α = β) : Eq.mp  h = cast h := rfl\n@[simp] theorem eq_mpr_eq_cast (h : α = β) : Eq.mpr h = cast h.symm := rfl\n\n@[simp] theorem cast_cast : ∀ (ha : α = β) (hb : β = γ) (a : α),\n    cast hb (cast ha a) = cast (ha.trans hb) a\n  | rfl, rfl, _ => rfl\n\n@[simp] theorem eq_true_eq_id : Eq True = id := by\n  funext _; simp only [true_iff, id_def, eq_iff_iff]\n\ntheorem proof_irrel_heq {p q : Prop} (hp : p) (hq : q) : HEq hp hq := by\n  cases propext (iff_of_true hp hq); rfl\n\n/-! ## not -/\n\ntheorem not_not_em (a : Prop) : ¬¬(a ∨ ¬a) := fun h => h (.inr (h ∘ .inl))\n\n/-! ## and -/\n\ntheorem and_self_iff : a ∧ a ↔ a := Iff.of_eq (and_self a)\ntheorem and_not_self_iff (a : Prop) : a ∧ ¬a ↔ False := iff_false_intro and_not_self\ntheorem not_and_self_iff (a : Prop) : ¬a ∧ a ↔ False := iff_false_intro not_and_self\n\ntheorem And.imp (f : a → c) (g : b → d) (h : a ∧ b) : c ∧ d :=  And.intro (f h.left) (g h.right)\ntheorem And.imp_left (h : a → b) : a ∧ c → b ∧ c := .imp h id\ntheorem And.imp_right (h : a → b) : c ∧ a → c ∧ b := .imp id h\n\ntheorem and_congr (h₁ : a ↔ c) (h₂ : b ↔ d) : a ∧ b ↔ c ∧ d :=\n  Iff.intro (And.imp h₁.mp h₂.mp) (And.imp h₁.mpr h₂.mpr)\ntheorem and_congr_left' (h : a ↔ b) : a ∧ c ↔ b ∧ c := and_congr h .rfl\ntheorem and_congr_right' (h : b ↔ c) : a ∧ b ↔ a ∧ c := and_congr .rfl h\n\ntheorem not_and_of_not_left (b : Prop) : ¬a → ¬(a ∧ b) := mt And.left\ntheorem not_and_of_not_right (a : Prop) {b : Prop} : ¬b → ¬(a ∧ b) := mt And.right\n\ntheorem and_congr_right_eq (h : a → b = c) : (a ∧ b) = (a ∧ c) :=\n  propext (and_congr_right (Iff.of_eq ∘ h))\ntheorem and_congr_left_eq  (h : c → a = b) : (a ∧ c) = (b ∧ c) :=\n  propext (and_congr_left  (Iff.of_eq ∘ h))\n\ntheorem and_left_comm : a ∧ b ∧ c ↔ b ∧ a ∧ c :=\n  Iff.intro (fun ⟨ha, hb, hc⟩ => ⟨hb, ha, hc⟩)\n            (fun ⟨hb, ha, hc⟩ => ⟨ha, hb, hc⟩)\n\ntheorem and_right_comm : (a ∧ b) ∧ c ↔ (a ∧ c) ∧ b :=\n  Iff.intro (fun ⟨⟨ha, hb⟩, hc⟩ => ⟨⟨ha, hc⟩, hb⟩)\n            (fun ⟨⟨ha, hc⟩, hb⟩ => ⟨⟨ha, hb⟩, hc⟩)\n\ntheorem and_rotate : a ∧ b ∧ c ↔ b ∧ c ∧ a := by rw [and_left_comm, @and_comm a c]\ntheorem and_and_and_comm : (a ∧ b) ∧ c ∧ d ↔ (a ∧ c) ∧ b ∧ d := by rw [← and_assoc, @and_right_comm a, and_assoc]\ntheorem and_and_left  : a ∧ (b ∧ c) ↔ (a ∧ b) ∧ a ∧ c := by rw [and_and_and_comm, and_self]\ntheorem and_and_right : (a ∧ b) ∧ c ↔ (a ∧ c) ∧ b ∧ c := by rw [and_and_and_comm, and_self]\n\ntheorem and_iff_left  (hb : b) : a ∧ b ↔ a := Iff.intro And.left  (And.intro · hb)\ntheorem and_iff_right (ha : a) : a ∧ b ↔ b := Iff.intro And.right (And.intro ha ·)\n\n/-! ## or -/\n\ntheorem or_self_iff : a ∨ a ↔ a := or_self _ ▸ .rfl\ntheorem not_or_intro {a b : Prop} (ha : ¬a) (hb : ¬b) : ¬(a ∨ b) := (·.elim ha hb)\n\ntheorem or_congr (h₁ : a ↔ c) (h₂ : b ↔ d) : (a ∨ b) ↔ (c ∨ d) := ⟨.imp h₁.mp h₂.mp, .imp h₁.mpr h₂.mpr⟩\ntheorem or_congr_left (h : a ↔ b) : a ∨ c ↔ b ∨ c := or_congr h .rfl\ntheorem or_congr_right (h : b ↔ c) : a ∨ b ↔ a ∨ c := or_congr .rfl h\n\ntheorem or_left_comm  : a ∨ (b ∨ c) ↔ b ∨ (a ∨ c) := by rw [← or_assoc, ← or_assoc, @or_comm a b]\ntheorem or_right_comm : (a ∨ b) ∨ c ↔ (a ∨ c) ∨ b := by rw [or_assoc, or_assoc, @or_comm b]\n\ntheorem or_or_or_comm : (a ∨ b) ∨ c ∨ d ↔ (a ∨ c) ∨ b ∨ d := by rw [← or_assoc, @or_right_comm a, or_assoc]\n\ntheorem or_or_distrib_left : a ∨ b ∨ c ↔ (a ∨ b) ∨ a ∨ c := by rw [or_or_or_comm, or_self]\ntheorem or_or_distrib_right : (a ∨ b) ∨ c ↔ (a ∨ c) ∨ b ∨ c := by rw [or_or_or_comm, or_self]\n\ntheorem or_rotate : a ∨ b ∨ c ↔ b ∨ c ∨ a := by simp only [or_left_comm, Or.comm]\n\ntheorem or_iff_left  (hb : ¬b) : a ∨ b ↔ a := or_iff_left_iff_imp.mpr  hb.elim\ntheorem or_iff_right (ha : ¬a) : a ∨ b ↔ b := or_iff_right_iff_imp.mpr ha.elim\n\n/-! ## distributivity -/\n\ntheorem not_imp_of_and_not : a ∧ ¬b → ¬(a → b)\n  | ⟨ha, hb⟩, h => hb <| h ha\n\ntheorem imp_and {α} : (α → b ∧ c) ↔ (α → b) ∧ (α → c) :=\n  ⟨fun h => ⟨fun ha => (h ha).1, fun ha => (h ha).2⟩, fun h ha => ⟨h.1 ha, h.2 ha⟩⟩\n\ntheorem not_and' : ¬(a ∧ b) ↔ b → ¬a := Iff.trans not_and imp_not_comm\n\n/-- `∧` distributes over `∨` (on the left). -/\ntheorem and_or_left : a ∧ (b ∨ c) ↔ (a ∧ b) ∨ (a ∧ c) :=\n  Iff.intro (fun ⟨ha, hbc⟩ => hbc.imp (.intro ha) (.intro ha))\n            (Or.rec (.imp_right .inl) (.imp_right .inr))\n\n/-- `∧` distributes over `∨` (on the right). -/\ntheorem or_and_right : (a ∨ b) ∧ c ↔ (a ∧ c) ∨ (b ∧ c) := by rw [@and_comm (a ∨ b), and_or_left, @and_comm c, @and_comm c]\n\n/-- `∨` distributes over `∧` (on the left). -/\ntheorem or_and_left : a ∨ (b ∧ c) ↔ (a ∨ b) ∧ (a ∨ c) :=\n  Iff.intro (Or.rec (fun ha => ⟨.inl ha, .inl ha⟩) (.imp .inr .inr))\n            (And.rec <| .rec (fun _ => .inl ·) (.imp_right ∘ .intro))\n\n/-- `∨` distributes over `∧` (on the right). -/\ntheorem and_or_right : (a ∧ b) ∨ c ↔ (a ∨ c) ∧ (b ∨ c) := by rw [@or_comm (a ∧ b), or_and_left, @or_comm c, @or_comm c]\n\ntheorem or_imp : (a ∨ b → c) ↔ (a → c) ∧ (b → c) :=\n  Iff.intro (fun h => ⟨h ∘ .inl, h ∘ .inr⟩) (fun ⟨ha, hb⟩ => Or.rec ha hb)\n\n/-\n`not_or` is made simp for confluence with `¬((b || c) = true)`:\n\nCritical pair:\n1. `¬(b = true ∨ c = true)` via `Bool.or_eq_true`.\n2. `(b || c = false)` via `Bool.not_eq_true` which then\n   reduces to `b = false ∧ c = false` via Mathlib simp lemma\n   `Bool.or_eq_false_eq_eq_false_and_eq_false`.\n\nBoth reduce to `b = false ∧ c = false` via `not_or`.\n-/\n@[simp] theorem not_or : ¬(p ∨ q) ↔ ¬p ∧ ¬q := or_imp\n\ntheorem not_and_of_not_or_not (h : ¬a ∨ ¬b) : ¬(a ∧ b) := h.elim (mt (·.1)) (mt (·.2))\n\n/-! ## not equal -/\n\ntheorem ne_of_apply_ne {α β : Sort _} (f : α → β) {x y : α} : f x ≠ f y → x ≠ y :=\n  mt <| congrArg _\n\n/-! ## Ite -/\n\n@[simp]\ntheorem if_false_left [h : Decidable p] :\n    ite p False q ↔ ¬p ∧ q := by cases h <;> (rename_i g; simp [g])\n\n@[simp]\ntheorem if_false_right [h : Decidable p] :\n    ite p q False ↔ p ∧ q := by cases h <;> (rename_i g; simp [g])\n\n/-\n`if_true_left` and `if_true_right` are lower priority because\nthey introduce disjunctions and we prefer `if_false_left` and\n`if_false_right` if they overlap.\n-/\n\n@[simp low]\ntheorem if_true_left [h : Decidable p] :\n    ite p True q ↔ ¬p → q := by cases h <;> (rename_i g; simp [g])\n\n@[simp low]\ntheorem if_true_right [h : Decidable p] :\n    ite p q True ↔ p → q := by cases h <;> (rename_i g; simp [g])\n\n/-- Negation of the condition `P : Prop` in a `dite` is the same as swapping the branches. -/\n@[simp] theorem dite_not [hn : Decidable (¬p)] [h : Decidable p]  (x : ¬p → α) (y : ¬¬p → α) :\n    dite (¬p) x y = dite p (fun h => y (not_not_intro h)) x := by\n  cases h <;> (rename_i g; simp [g])\n\n/-- Negation of the condition `P : Prop` in a `ite` is the same as swapping the branches. -/\n@[simp] theorem ite_not (p : Prop) [Decidable p] (x y : α) : ite (¬p) x y = ite p y x :=\n  dite_not (fun _ => x) (fun _ => y)\n\n@[simp] theorem ite_then_self {p q : Prop} [h : Decidable p] : (if p then p else q) ↔ (¬p → q) := by\n  cases h <;> (rename_i g; simp [g])\n\n@[simp] theorem ite_else_self {p q : Prop} [h : Decidable p] : (if p then q else p) ↔ (p ∧ q) := by\n  cases h <;> (rename_i g; simp [g])\n\n@[simp] theorem ite_then_not_self {p : Prop} [Decidable p] {q : Prop} : (if p then ¬p else q) ↔ ¬p ∧ q := by\n  split <;> simp_all\n\n@[simp] theorem ite_else_not_self {p : Prop} [Decidable p] {q : Prop} : (if p then q else ¬p) ↔ p → q := by\n  split <;> simp_all\n\n/-- If two if-then-else statements only differ by the `Decidable` instances, they are equal. -/\n-- This is useful for ensuring confluence, but rarely otherwise.\n@[simp] theorem ite_eq_ite (p : Prop) {h h' : Decidable p} (x y : α) :\n    (@ite _ p h x y = @ite _ p h' x y) ↔ True := by\n  simp\n  congr\n\n/-- If two if-then-else statements only differ by the `Decidable` instances, they are equal. -/\n-- This is useful for ensuring confluence, but rarely otherwise.\n@[simp] theorem ite_iff_ite (p : Prop) {h h' : Decidable p} (x y : Prop) :\n    (@ite _ p h x y ↔ @ite _ p h' x y) ↔ True := by\n  rw [iff_true]\n  suffices @ite _ p h x y = @ite _ p h' x y by simp [this]\n  congr\n\n/-! ## exists and forall -/\n\nsection quantifiers\nvariable {p q : α → Prop} {b : Prop}\n\ntheorem forall_imp (h : ∀ a, p a → q a) : (∀ a, p a) → ∀ a, q a := fun h' a => h a (h' a)\n\n/--\nAs `simp` does not index foralls, this `@[simp]` lemma is tried on every `forall` expression.\nThis is not ideal, and likely a performance issue, but it is difficult to remove this attribute at this time.\n-/\n@[simp] theorem forall_exists_index {q : (∃ x, p x) → Prop} :\n    (∀ h, q h) ↔ ∀ x (h : p x), q ⟨x, h⟩ :=\n  ⟨fun h x hpx => h ⟨x, hpx⟩, fun h ⟨x, hpx⟩ => h x hpx⟩\n\ntheorem Exists.imp (h : ∀ a, p a → q a) : (∃ a, p a) → ∃ a, q a\n  | ⟨a, hp⟩ => ⟨a, h a hp⟩\n\ntheorem Exists.imp' {β} {q : β → Prop} (f : α → β) (hpq : ∀ a, p a → q (f a)) :\n    (∃ a, p a) → ∃ b, q b\n  | ⟨_, hp⟩ => ⟨_, hpq _ hp⟩\n\ntheorem exists_imp : ((∃ x, p x) → b) ↔ ∀ x, p x → b := forall_exists_index\ntheorem exists₂_imp {P : (x : α) → p x → Prop} : (∃ x h, P x h) → b ↔ ∀ x h, P x h → b := by simp\n\n@[simp] theorem exists_const (α) [i : Nonempty α] : (∃ _ : α, b) ↔ b :=\n  ⟨fun ⟨_, h⟩ => h, i.elim Exists.intro⟩\n\n@[congr]\ntheorem exists_prop_congr {p p' : Prop} {q q' : p → Prop} (hq : ∀ h, q h ↔ q' h) (hp : p ↔ p') :\n    Exists q ↔ ∃ h : p', q' (hp.2 h) :=\n  ⟨fun ⟨_, _⟩ ↦ ⟨hp.1 ‹_›, (hq _).1 ‹_›⟩, fun ⟨_, _⟩ ↦ ⟨_, (hq _).2 ‹_›⟩⟩\n\ntheorem exists_prop_of_true {p : Prop} {q : p → Prop} (h : p) : (Exists fun h' : p => q h') ↔ q h :=\n  @exists_const (q h) p ⟨h⟩\n\n@[simp] theorem exists_true_left {p : True → Prop} : Exists p ↔ p True.intro :=\n  exists_prop_of_true _\n\nsection forall_congr\n\ntheorem forall_congr' (h : ∀ a, p a ↔ q a) : (∀ a, p a) ↔ ∀ a, q a :=\n  ⟨fun H a => (h a).1 (H a), fun H a => (h a).2 (H a)⟩\n\ntheorem exists_congr (h : ∀ a, p a ↔ q a) : (∃ a, p a) ↔ ∃ a, q a :=\n  ⟨Exists.imp fun x => (h x).1, Exists.imp fun x => (h x).2⟩\n\nvariable {β : α → Sort _}\n\ntheorem forall₂_congr {p q : ∀ a, β a → Prop} (h : ∀ a b, p a b ↔ q a b) :\n    (∀ a b, p a b) ↔ ∀ a b, q a b :=\n  forall_congr' fun a => forall_congr' <| h a\n\ntheorem exists₂_congr {p q : ∀ a, β a → Prop} (h : ∀ a b, p a b ↔ q a b) :\n    (∃ a b, p a b) ↔ ∃ a b, q a b :=\n  exists_congr fun a => exists_congr <| h a\n\nvariable {γ : ∀ a, β a → Sort _}\ntheorem forall₃_congr {p q : ∀ a b, γ a b → Prop} (h : ∀ a b c, p a b c ↔ q a b c) :\n    (∀ a b c, p a b c) ↔ ∀ a b c, q a b c :=\n  forall_congr' fun a => forall₂_congr <| h a\n\ntheorem exists₃_congr {p q : ∀ a b, γ a b → Prop} (h : ∀ a b c, p a b c ↔ q a b c) :\n    (∃ a b c, p a b c) ↔ ∃ a b c, q a b c :=\n  exists_congr fun a => exists₂_congr <| h a\n\nvariable {δ : ∀ a b, γ a b → Sort _}\ntheorem forall₄_congr {p q : ∀ a b c, δ a b c → Prop} (h : ∀ a b c d, p a b c d ↔ q a b c d) :\n    (∀ a b c d, p a b c d) ↔ ∀ a b c d, q a b c d :=\n  forall_congr' fun a => forall₃_congr <| h a\n\ntheorem exists₄_congr {p q : ∀ a b c, δ a b c → Prop} (h : ∀ a b c d, p a b c d ↔ q a b c d) :\n    (∃ a b c d, p a b c d) ↔ ∃ a b c d, q a b c d :=\n  exists_congr fun a => exists₃_congr <| h a\n\nvariable {ε : ∀ a b c, δ a b c → Sort _}\ntheorem forall₅_congr {p q : ∀ a b c d, ε a b c d → Prop}\n    (h : ∀ a b c d e, p a b c d e ↔ q a b c d e) :\n    (∀ a b c d e, p a b c d e) ↔ ∀ a b c d e, q a b c d e :=\n  forall_congr' fun a => forall₄_congr <| h a\n\ntheorem exists₅_congr {p q : ∀ a b c d, ε a b c d → Prop}\n    (h : ∀ a b c d e, p a b c d e ↔ q a b c d e) :\n    (∃ a b c d e, p a b c d e) ↔ ∃ a b c d e, q a b c d e :=\n  exists_congr fun a => exists₄_congr <| h a\n\nend forall_congr\n\n@[simp] theorem not_exists : (¬∃ x, p x) ↔ ∀ x, ¬p x := exists_imp\n\ntheorem forall_not_of_not_exists (h : ¬∃ x, p x) : ∀ x, ¬p x := not_exists.mp h\ntheorem not_exists_of_forall_not (h : ∀ x, ¬p x) : ¬∃ x, p x := not_exists.mpr h\n\ntheorem forall_and : (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) :=\n  ⟨fun h => ⟨fun x => (h x).1, fun x => (h x).2⟩, fun ⟨h₁, h₂⟩ x => ⟨h₁ x, h₂ x⟩⟩\n\ntheorem exists_or : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ ∃ x, q x :=\n  ⟨fun | ⟨x, .inl h⟩ => .inl ⟨x, h⟩ | ⟨x, .inr h⟩ => .inr ⟨x, h⟩,\n   fun | .inl ⟨x, h⟩ => ⟨x, .inl h⟩ | .inr ⟨x, h⟩ => ⟨x, .inr h⟩⟩\n\n@[simp] theorem exists_false : ¬(∃ _a : α, False) := fun ⟨_, h⟩ => h\n\n@[simp] theorem forall_const (α : Sort _) [i : Nonempty α] : (α → b) ↔ b :=\n  ⟨i.elim, fun hb _ => hb⟩\n\ntheorem Exists.nonempty : (∃ x, p x) → Nonempty α | ⟨x, _⟩ => ⟨x⟩\n\ntheorem not_forall_of_exists_not {p : α → Prop} : (∃ x, ¬p x) → ¬∀ x, p x\n  | ⟨x, hn⟩, h => hn (h x)\n\n@[simp] theorem forall_eq {p : α → Prop} {a' : α} : (∀ a, a = a' → p a) ↔ p a' :=\n  ⟨fun h => h a' rfl, fun h _ e => e.symm ▸ h⟩\n\n@[simp] theorem forall_eq' {a' : α} : (∀ a, a' = a → p a) ↔ p a' := by simp [@eq_comm _ a']\n\n@[simp] theorem exists_eq : ∃ a, a = a' := ⟨_, rfl⟩\n\n@[simp] theorem exists_eq' : ∃ a, a' = a := ⟨_, rfl⟩\n\n@[simp] theorem exists_eq_left : (∃ a, a = a' ∧ p a) ↔ p a' :=\n  ⟨fun ⟨_, e, h⟩ => e ▸ h, fun h => ⟨_, rfl, h⟩⟩\n\n@[simp] theorem exists_eq_right : (∃ a, p a ∧ a = a') ↔ p a' :=\n  (exists_congr <| by exact fun a => And.comm).trans exists_eq_left\n\n@[simp] theorem exists_and_left : (∃ x, b ∧ p x) ↔ b ∧ (∃ x, p x) :=\n  ⟨fun ⟨x, h, hp⟩ => ⟨h, x, hp⟩, fun ⟨h, x, hp⟩ => ⟨x, h, hp⟩⟩\n\n@[simp] theorem exists_and_right : (∃ x, p x ∧ b) ↔ (∃ x, p x) ∧ b := by simp [And.comm]\n\n@[simp] theorem exists_eq_left' : (∃ a, a' = a ∧ p a) ↔ p a' := by simp [@eq_comm _ a']\n\n@[simp] theorem exists_eq_right' : (∃ a, p a ∧ a' = a) ↔ p a' := by simp [@eq_comm _ a']\n\n@[simp] theorem forall_eq_or_imp : (∀ a, a = a' ∨ q a → p a) ↔ p a' ∧ ∀ a, q a → p a := by\n  simp only [or_imp, forall_and, forall_eq]\n\n@[simp] theorem exists_eq_or_imp : (∃ a, (a = a' ∨ q a) ∧ p a) ↔ p a' ∨ ∃ a, q a ∧ p a := by\n  simp only [or_and_right, exists_or, exists_eq_left]\n\n@[simp] theorem exists_eq_right_right : (∃ (a : α), p a ∧ q a ∧ a = a') ↔ p a' ∧ q a' := by\n  simp [← and_assoc]\n\n@[simp] theorem exists_eq_right_right' : (∃ (a : α), p a ∧ q a ∧ a' = a) ↔ p a' ∧ q a' := by\n  simp [@eq_comm _ a']\n\n@[simp] theorem exists_or_eq_left (y : α) (p : α → Prop) : ∃ x : α, x = y ∨ p x := ⟨y, .inl rfl⟩\n@[simp] theorem exists_or_eq_right (y : α) (p : α → Prop) : ∃ x : α, p x ∨ x = y := ⟨y, .inr rfl⟩\n@[simp] theorem exists_or_eq_left' (y : α) (p : α → Prop) : ∃ x : α, y = x ∨ p x := ⟨y, .inl rfl⟩\n@[simp] theorem exists_or_eq_right' (y : α) (p : α → Prop) : ∃ x : α, p x ∨ y = x := ⟨y, .inr rfl⟩\n\ntheorem exists_prop' {p : Prop} : (∃ _ : α, p) ↔ Nonempty α ∧ p :=\n  ⟨fun ⟨a, h⟩ => ⟨⟨a⟩, h⟩, fun ⟨⟨a⟩, h⟩ => ⟨a, h⟩⟩\n\n@[simp] theorem exists_prop : (∃ _h : a, b) ↔ a ∧ b :=\n  ⟨fun ⟨hp, hq⟩ => ⟨hp, hq⟩, fun ⟨hp, hq⟩ => ⟨hp, hq⟩⟩\n\n@[simp] theorem exists_idem {P : Prop} (f : P → P → Sort _) :\n    (∃ (p₁ : P), ∃ (p₂ : P), f p₁ p₂) ↔ ∃ (p : P), f p p :=\n  ⟨fun ⟨p, _, h⟩ => ⟨p, h⟩, fun ⟨p, h⟩ => ⟨p, p, h⟩⟩\n\n@[simp] theorem exists_apply_eq_apply (f : α → β) (a' : α) : ∃ a, f a = f a' := ⟨a', rfl⟩\n\ntheorem forall_prop_of_true {p : Prop} {q : p → Prop} (h : p) : (∀ h' : p, q h') ↔ q h :=\n  @forall_const (q h) p ⟨h⟩\n\ntheorem forall_comm {p : α → β → Prop} : (∀ a b, p a b) ↔ (∀ b a, p a b) :=\n  ⟨fun h b a => h a b, fun h a b => h b a⟩\n\ntheorem exists_comm {p : α → β → Prop} : (∃ a b, p a b) ↔ (∃ b a, p a b) :=\n  ⟨fun ⟨a, b, h⟩ => ⟨b, a, h⟩, fun ⟨b, a, h⟩ => ⟨a, b, h⟩⟩\n\n@[simp] theorem forall_apply_eq_imp_iff {f : α → β} {p : β → Prop} :\n    (∀ b a, f a = b → p b) ↔ ∀ a, p (f a) := by simp [forall_comm]\n\n@[simp] theorem forall_eq_apply_imp_iff {f : α → β} {p : β → Prop} :\n    (∀ b a, b = f a → p b) ↔ ∀ a, p (f a) := by simp [forall_comm]\n\n@[simp] theorem forall_apply_eq_imp_iff₂ {f : α → β} {p : α → Prop} {q : β → Prop} :\n    (∀ b a, p a → f a = b → q b) ↔ ∀ a, p a → q (f a) :=\n  ⟨fun h a ha => h (f a) a ha rfl, fun h _ a ha hb => hb ▸ h a ha⟩\n\ntheorem forall_prop_of_false {p : Prop} {q : p → Prop} (hn : ¬p) : (∀ h' : p, q h') ↔ True :=\n  iff_true_intro fun h => hn.elim h\n\n@[simp] theorem and_exists_self (P : Prop) (Q : P → Prop) : (P ∧ ∃ p, Q p) ↔ ∃ p, Q p :=\n  ⟨fun ⟨_, h⟩ => h, fun ⟨p, q⟩ => ⟨p, ⟨p, q⟩⟩⟩\n\n@[simp] theorem exists_and_self (P : Prop) (Q : P → Prop) : ((∃ p, Q p) ∧ P) ↔ ∃ p, Q p :=\n  ⟨fun ⟨h, _⟩ => h, fun ⟨p, q⟩ => ⟨⟨p, q⟩, p⟩⟩\n\n@[simp] theorem forall_self_imp (P : Prop) (Q : P → Prop) : (∀ p : P, P → Q p) ↔ ∀ p, Q p :=\n  ⟨fun h p => h p p, fun h _ p => h p⟩\n\nend quantifiers\n\n/-! ## membership -/\n\nsection Mem\nvariable [Membership α β] {s t : β} {a b : α}\n\ntheorem ne_of_mem_of_not_mem (h : a ∈ s) : b ∉ s → a ≠ b := mt fun e => e ▸ h\n\ntheorem ne_of_mem_of_not_mem' (h : a ∈ s) : a ∉ t → s ≠ t := mt fun e => e ▸ h\n\nend Mem\n\n/-! ## Nonempty -/\n\n@[simp] theorem nonempty_prop {p : Prop} : Nonempty p ↔ p :=\n  ⟨fun ⟨h⟩ => h, fun h => ⟨h⟩⟩\n\n/-! ## decidable -/\n\n@[simp] theorem Decidable.not_not [Decidable p] : ¬¬p ↔ p := ⟨of_not_not, not_not_intro⟩\n\n/-- Excluded middle.  Added as alias for Decidable.em -/\nabbrev Decidable.or_not_self := em\n\n/-- Excluded middle commuted.  Added as alias for Decidable.em -/\ntheorem Decidable.not_or_self (p : Prop) [h : Decidable p] : ¬p ∨ p := by\n  cases h <;> simp [*]\n\ntheorem Decidable.by_contra [Decidable p] : (¬p → False) → p := of_not_not\n\n/-- Construct a non-Prop by cases on an `Or`, when the left conjunct is decidable. -/\nprotected def Or.by_cases [Decidable p] {α : Sort u} (h : p ∨ q) (h₁ : p → α) (h₂ : q → α) : α :=\n  if hp : p then h₁ hp else h₂ (h.resolve_left hp)\n\n/-- Construct a non-Prop by cases on an `Or`, when the right conjunct is decidable. -/\nprotected def Or.by_cases' [Decidable q] {α : Sort u} (h : p ∨ q) (h₁ : p → α) (h₂ : q → α) : α :=\n  if hq : q then h₂ hq else h₁ (h.resolve_right hq)\n\ninstance exists_prop_decidable {p} (P : p → Prop)\n  [Decidable p] [∀ h, Decidable (P h)] : Decidable (∃ h, P h) :=\nif h : p then\n  decidable_of_decidable_of_iff ⟨fun h2 => ⟨h, h2⟩, fun ⟨_, h2⟩ => h2⟩\nelse isFalse fun ⟨h', _⟩ => h h'\n\ninstance forall_prop_decidable {p} (P : p → Prop)\n  [Decidable p] [∀ h, Decidable (P h)] : Decidable (∀ h, P h) :=\nif h : p then\n  decidable_of_decidable_of_iff ⟨fun h2 _ => h2, fun al => al h⟩\nelse isTrue fun h2 => absurd h2 h\n\n@[bool_to_prop] theorem decide_eq_true_iff {p : Prop} [Decidable p] : (decide p = true) ↔ p := by simp\n\n@[simp, bool_to_prop] theorem decide_eq_decide {p q : Prop} {_ : Decidable p} {_ : Decidable q} :\n    decide p = decide q ↔ (p ↔ q) :=\n  ⟨fun h => by rw [← decide_eq_true_iff (p := p), h, decide_eq_true_iff], fun h => by simp [h]⟩\n\ntheorem Decidable.of_not_imp [Decidable a] (h : ¬(a → b)) : a :=\n  byContradiction (not_not_of_not_imp h)\n\ntheorem Decidable.not_imp_symm [Decidable a] (h : ¬a → b) (hb : ¬b) : a :=\n  byContradiction <| hb ∘ h\n\ntheorem Decidable.not_imp_comm [Decidable a] [Decidable b] : (¬a → b) ↔ (¬b → a) :=\n  ⟨not_imp_symm, not_imp_symm⟩\n\ntheorem Decidable.not_imp_self [Decidable a] : (¬a → a) ↔ a := by\n  have := @imp_not_self (¬a); rwa [not_not] at this\n\ntheorem Decidable.or_iff_not_imp_left [Decidable a] : a ∨ b ↔ (¬a → b) :=\n  ⟨Or.resolve_left, fun h => dite _ .inl (.inr ∘ h)⟩\n\ntheorem Decidable.or_iff_not_imp_right [Decidable b] : a ∨ b ↔ (¬b → a) :=\n  or_comm.trans or_iff_not_imp_left\n\ntheorem Decidable.not_imp_not [Decidable a] : (¬a → ¬b) ↔ (b → a) :=\n  ⟨fun h hb => byContradiction (h · hb), mt⟩\n\ntheorem Decidable.not_or_of_imp [Decidable a] (h : a → b) : ¬a ∨ b :=\n  if ha : a then .inr (h ha) else .inl ha\n\ntheorem Decidable.imp_iff_not_or [Decidable a] : (a → b) ↔ (¬a ∨ b) :=\n  ⟨not_or_of_imp, Or.neg_resolve_left⟩\n\ntheorem Decidable.imp_iff_or_not [Decidable b] : b → a ↔ a ∨ ¬b :=\n  Decidable.imp_iff_not_or.trans or_comm\n\ntheorem Decidable.imp_or [Decidable a] : (a → b ∨ c) ↔ (a → b) ∨ (a → c) :=\n  if h : a then by\n    rw [imp_iff_right h, imp_iff_right h, imp_iff_right h]\n  else by\n    rw [iff_false_intro h, false_imp_iff, false_imp_iff, true_or]\n\ntheorem Decidable.imp_or' [Decidable b] : (a → b ∨ c) ↔ (a → b) ∨ (a → c) :=\n  if h : b then by simp [h] else by\n    rw [eq_false h, false_or]; exact (or_iff_right_of_imp fun hx x => (hx x).elim).symm\n\ntheorem Decidable.not_imp_iff_and_not [Decidable a] : ¬(a → b) ↔ a ∧ ¬b :=\n  ⟨fun h => ⟨of_not_imp h, not_of_not_imp h⟩, not_imp_of_and_not⟩\n\ntheorem Decidable.peirce (a b : Prop) [Decidable a] : ((a → b) → a) → a :=\n  if ha : a then fun _ => ha else fun h => h ha.elim\n\ntheorem peirce' {a : Prop} (H : ∀ b : Prop, (a → b) → a) : a := H _ id\n\ntheorem Decidable.not_iff_not [Decidable a] [Decidable b] : (¬a ↔ ¬b) ↔ (a ↔ b) := by\n  rw [@iff_def (¬a), @iff_def' a]; exact and_congr not_imp_not not_imp_not\n\ntheorem Decidable.not_iff_comm [Decidable a] [Decidable b] : (¬a ↔ b) ↔ (¬b ↔ a) := by\n  rw [@iff_def (¬a), @iff_def (¬b)]; exact and_congr not_imp_comm imp_not_comm\n\ntheorem Decidable.not_iff [Decidable b] : ¬(a ↔ b) ↔ (¬a ↔ b) :=\n  if h : b then by\n    rw [iff_true_right h, iff_true_right h]\n  else by\n    rw [iff_false_right h, iff_false_right h]\n\ntheorem Decidable.iff_not_comm [Decidable a] [Decidable b] : (a ↔ ¬b) ↔ (b ↔ ¬a) := by\n  rw [@iff_def a, @iff_def b]; exact and_congr imp_not_comm not_imp_comm\n\ntheorem Decidable.iff_iff_and_or_not_and_not {a b : Prop} [Decidable b] :\n    (a ↔ b) ↔ (a ∧ b) ∨ (¬a ∧ ¬b) :=\n  ⟨fun e => if h : b then .inl ⟨e.2 h, h⟩ else .inr ⟨mt e.1 h, h⟩,\n   Or.rec (And.rec iff_of_true) (And.rec iff_of_false)⟩\n\ntheorem Decidable.iff_iff_not_or_and_or_not [Decidable a] [Decidable b] :\n    (a ↔ b) ↔ (¬a ∨ b) ∧ (a ∨ ¬b) := by\n  rw [iff_iff_implies_and_implies (a := a) (b := b)]; simp only [imp_iff_not_or, Or.comm]\n\ntheorem Decidable.not_and_not_right [Decidable b] : ¬(a ∧ ¬b) ↔ (a → b) :=\n  ⟨fun h ha => not_imp_symm (And.intro ha) h, fun h ⟨ha, hb⟩ => hb <| h ha⟩\n\ntheorem Decidable.not_and_iff_not_or_not [Decidable a] : ¬(a ∧ b) ↔ ¬a ∨ ¬b :=\n  ⟨fun h => if ha : a then .inr (h ⟨ha, ·⟩) else .inl ha, not_and_of_not_or_not⟩\n\nset_option linter.missingDocs false in\n@[deprecated Decidable.not_and_iff_not_or_not (since := \"2025-03-18\")]\nabbrev Decidable.not_and_iff_or_not_not := @Decidable.not_and_iff_not_or_not\n\ntheorem Decidable.not_and_iff_not_or_not' [Decidable b] : ¬(a ∧ b) ↔ ¬a ∨ ¬b :=\n  ⟨fun h => if hb : b then .inl (h ⟨·, hb⟩) else .inr hb, not_and_of_not_or_not⟩\n\nset_option linter.missingDocs false in\n@[deprecated Decidable.not_and_iff_not_or_not' (since := \"2025-03-18\")]\nabbrev Decidable.not_and_iff_or_not_not' := @Decidable.not_and_iff_not_or_not'\n\ntheorem Decidable.or_iff_not_not_and_not [Decidable a] [Decidable b] : a ∨ b ↔ ¬(¬a ∧ ¬b) := by\n  rw [← not_or, not_not]\n\nset_option linter.missingDocs false in\n@[deprecated Decidable.or_iff_not_not_and_not (since := \"2025-03-18\")]\nabbrev Decidable.or_iff_not_and_not := @Decidable.or_iff_not_not_and_not\n\ntheorem Decidable.and_iff_not_not_or_not [Decidable a] [Decidable b] : a ∧ b ↔ ¬(¬a ∨ ¬b) := by\n  rw [← not_and_iff_not_or_not, not_not]\n\nset_option linter.missingDocs false in\n@[deprecated Decidable.and_iff_not_not_or_not (since := \"2025-03-18\")]\nabbrev Decidable.and_iff_not_or_not := @Decidable.and_iff_not_not_or_not\n\ntheorem Decidable.imp_iff_right_iff [Decidable a] : (a → b ↔ b) ↔ a ∨ b :=\n  Iff.intro\n    (fun h => (Decidable.em a).imp_right fun ha' => h.mp fun ha => (ha' ha).elim)\n    (fun ab => ab.elim imp_iff_right fun hb => iff_of_true (fun _ => hb) hb)\n\ntheorem Decidable.imp_iff_left_iff [Decidable a] : (b ↔ a → b) ↔ a ∨ b :=\n  propext (@Iff.comm (a → b) b) ▸ (@Decidable.imp_iff_right_iff a b _)\n\ntheorem Decidable.and_or_imp [Decidable a] : a ∧ b ∨ (a → c) ↔ a → b ∨ c :=\n  if ha : a then by simp only [ha, true_and, true_imp_iff]\n  else by simp only [ha, false_or, false_and, false_imp_iff]\n\ntheorem Decidable.or_congr_left' [Decidable c] (h : ¬c → (a ↔ b)) : a ∨ c ↔ b ∨ c := by\n  rw [or_iff_not_imp_right, or_iff_not_imp_right]; exact imp_congr_right h\n\ntheorem Decidable.or_congr_right' [Decidable a] (h : ¬a → (b ↔ c)) : a ∨ b ↔ a ∨ c := by\n  rw [or_iff_not_imp_left, or_iff_not_imp_left]; exact imp_congr_right h\n\n@[simp] theorem Decidable.iff_congr_left {P Q R : Prop} [Decidable P] [Decidable Q] [Decidable R] :\n    ((P ↔ R) ↔ (Q ↔ R)) ↔ (P ↔ Q) :=\n  if h : R then by simp_all [Decidable.not_iff_not] else by simp_all [Decidable.not_iff_not]\n\n@[simp] theorem Decidable.iff_congr_right {P Q R : Prop} [Decidable P] [Decidable Q] [Decidable R] :\n    ((P ↔ Q) ↔ (P ↔ R)) ↔ (Q ↔ R) :=\n  if h : P then by simp_all [Decidable.not_iff_not] else by simp_all [Decidable.not_iff_not]\n\n/-- Transfer decidability of `a` to decidability of `b`, if the propositions are equivalent.\n**Important**: this function should be used instead of `rw` on `Decidable b`, because the\nkernel will get stuck reducing the usage of `propext` otherwise,\nand `decide` will not work. -/\n@[inline] def decidable_of_iff (a : Prop) (h : a ↔ b) [Decidable a] : Decidable b :=\n  decidable_of_decidable_of_iff h\n\n/-- Transfer decidability of `b` to decidability of `a`, if the propositions are equivalent.\nThis is the same as `decidable_of_iff` but the iff is flipped. -/\n@[inline] def decidable_of_iff' (b : Prop) (h : a ↔ b) [Decidable b] : Decidable a :=\n  decidable_of_decidable_of_iff h.symm\n\ninstance Decidable.predToBool (p : α → Prop) [DecidablePred p] :\n    CoeDep (α → Prop) p (α → Bool) := ⟨fun b => decide <| p b⟩\n\ninstance [DecidablePred p] : DecidablePred (p ∘ f) :=\n  fun x => inferInstanceAs (Decidable (p (f x)))\n\n/-- Prove that `a` is decidable by constructing a boolean `b` and a proof that `b ↔ a`.\n(This is sometimes taken as an alternate definition of decidability.) -/\ndef decidable_of_bool : ∀ (b : Bool), (b ↔ a) → Decidable a\n  | true, h => isTrue (h.1 rfl)\n  | false, h => isFalse (mt h.2 Bool.noConfusion)\n\nprotected theorem Decidable.not_forall {p : α → Prop} [Decidable (∃ x, ¬p x)]\n    [∀ x, Decidable (p x)] : (¬∀ x, p x) ↔ ∃ x, ¬p x :=\n  ⟨Decidable.not_imp_symm fun nx x => Decidable.not_imp_symm (fun h => ⟨x, h⟩) nx,\n   not_forall_of_exists_not⟩\n\nprotected theorem Decidable.not_forall_not {p : α → Prop} [Decidable (∃ x, p x)] :\n    (¬∀ x, ¬p x) ↔ ∃ x, p x :=\n  (@Decidable.not_iff_comm _ _ _ (decidable_of_iff (¬∃ x, p x) not_exists)).1 not_exists\n\nprotected theorem Decidable.not_exists_not {p : α → Prop} [∀ x, Decidable (p x)] :\n    (¬∃ x, ¬p x) ↔ ∀ x, p x := by\n  simp only [not_exists, Decidable.not_not]\n\nexport Decidable (not_imp_self)\n\n/-\n`decide_implies` simp justification.\n\nWe have a critical pair from `decide (¬(p ∧ q))`:\n\n 1. `decide (p → ¬q)` via `not_and`\n 2. `!decide (p ∧ q)` via `decide_not` This further refines to\n    `!(decide p) || !(decide q)` via `Bool.decide_and` (in Mathlib) and\n    `Bool.not_and` (made simp in Mathlib).\n\nWe introduce `decide_implies` below and then both normalize to\n`!(decide p) || !(decide q)`.\n-/\n@[simp]\ntheorem decide_implies (u v : Prop)\n    [duv : Decidable (u → v)] [du : Decidable u] {dv : u → Decidable v}\n  : decide (u → v) = dite u (fun h => @decide v (dv h)) (fun _ => true) :=\n  if h : u then by\n    simp [h]\n  else by\n    simp [h]\n\n/-\n`decide_ite` is needed to resolve critical pair with\n\nWe have a critical pair from `decide (ite p b c = true)`:\n\n 1. `ite p b c` via `decide_coe`\n 2. `decide (ite p (b = true) (c = true))` via `Bool.ite_eq_true_distrib`.\n\nWe introduce `decide_ite` so both normalize to `ite p b c`.\n-/\n@[simp]\ntheorem decide_ite (u : Prop) [du : Decidable u] (p q : Prop)\n      [dpq : Decidable (ite u p q)] [dp : Decidable p] [dq : Decidable q] :\n    decide (ite u p q) = ite u (decide p) (decide q) := by\n  cases du <;> simp [*]\n\n/- Confluence for `ite_then_self` and `decide_ite`. -/\n@[simp] theorem ite_then_decide_self (p : Prop) [h : Decidable p] {w : Decidable p} (q : Bool) :\n    (@ite _ p h (decide p) q) = (decide p || q) := by\n  split <;> simp_all\n\n/- Confluence for `ite_else_self` and `decide_ite`. -/\n@[simp] theorem ite_else_decide_self (p : Prop) [h : Decidable p] {w : Decidable p} (q : Bool) :\n    (@ite _ p h q (decide p)) = (decide p && q) := by\n  split <;> simp_all\n\n@[simp] theorem ite_then_decide_not_self (p : Prop) [h : Decidable p] {w : Decidable p} (q : Bool) :\n    (@ite _ p h (!decide p) q) = (!decide p && q) := by\n  split <;> simp_all\n\n@[simp] theorem ite_else_decide_not_self (p : Prop) [h : Decidable p] {w : Decidable p} (q : Bool) :\n   (@ite _ p h q (!decide p)) = (!decide p || q) := by\n  split <;> simp_all\n\nattribute [local simp] Decidable.imp_iff_left_iff\n\n@[simp] theorem dite_eq_left_iff {p : Prop} [Decidable p] {x : α} {y : ¬ p → α} : (if h : p then x else y h) = x ↔ ∀ h : ¬ p, y h = x := by\n  split <;> simp_all\n\n@[simp] theorem dite_eq_right_iff {p : Prop} [Decidable p] {x : p → α} {y : α} : (if h : p then x h else y) = y ↔ ∀ h : p, x h = y := by\n  split <;> simp_all\n\n@[simp] theorem dite_iff_left_iff {p : Prop} [Decidable p] {x : Prop} {y : ¬ p → Prop} : ((if h : p then x else y h) ↔ x) ↔ ∀ h : ¬ p, y h ↔ x := by\n  split <;> simp_all\n\n@[simp] theorem dite_iff_right_iff {p : Prop} [Decidable p] {x : p → Prop} {y : Prop} : ((if h : p then x h else y) ↔ y) ↔ ∀ h : p, x h ↔ y := by\n  split <;> simp_all\n\n@[simp] theorem ite_eq_left_iff {p : Prop} [Decidable p] {x y : α} : (if p then x else y) = x ↔ ¬ p → y = x := by\n  split <;> simp_all\n\n@[simp] theorem ite_eq_right_iff {p : Prop} [Decidable p] {x y : α} : (if p then x else y) = y ↔ p → x = y := by\n  split <;> simp_all\n\n@[simp] theorem ite_iff_left_iff {p : Prop} [Decidable p] {x y : Prop} : ((if p then x else y) ↔ x) ↔ ¬ p → y = x := by\n  split <;> simp_all\n\n@[simp] theorem ite_iff_right_iff {p : Prop} [Decidable p] {x y : Prop} : ((if p then x else y) ↔ y) ↔ p → x = y := by\n  split <;> simp_all\n\n@[simp] theorem dite_then_false {p : Prop} [Decidable p] {x : ¬ p → Prop} : (if h : p then False else x h) ↔ ∃ h : ¬ p, x h := by\n  split <;> simp_all\n\n@[simp] theorem dite_else_false {p : Prop} [Decidable p] {x : p → Prop} : (if h : p then x h else False) ↔ ∃ h : p, x h := by\n  split <;> simp_all\n\n@[simp] theorem dite_then_true {p : Prop} [Decidable p] {x : ¬ p → Prop} : (if h : p then True else x h) ↔ ∀ h : ¬ p, x h := by\n  split <;> simp_all\n\n@[simp] theorem dite_else_true {p : Prop} [Decidable p] {x : p → Prop} : (if h : p then x h else True) ↔ ∀ h : p, x h := by\n  split <;> simp_all\n",
+      "custody": {
+        "kind": "OFFICIAL_LEAN_SOURCE",
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/PropLemmas.lean",
+        "version": "v4.19.0",
+        "full_readback_exact": true
+      }
+    }
+  },
+  "project_captures": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "columnSum",
+      "owner_identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "kind": "def",
+      "start_utf16": 18785,
+      "end_utf16": 18867,
+      "private": false,
+      "header": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",
+      "capture_identity": {
+        "bytes": 84,
+        "sha256": "a2598e356205cd8361d51ff893a350f6071f4b19a01c913d4341ab469a581f59",
+        "git_blob": "21da88d7d212917acb2992847203d1b3cc8c6038"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "carry",
+      "owner_identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "kind": "def",
+      "start_utf16": 18949,
+      "end_utf16": 19033,
+      "private": false,
+      "header": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+      "full_declaration": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+      "capture_identity": {
+        "bytes": 88,
+        "sha256": "e9fe66a0d122d0d399626b367d4d0f66b32b4619488351b915f8661934abbf73",
+        "git_blob": "79b61aacd4bc1e72097f7b275b462e2c080798f9"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "nextWidth",
+      "owner_identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "kind": "def",
+      "start_utf16": 57804,
+      "end_utf16": 57889,
+      "private": false,
+      "header": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat",
+      "full_declaration": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1",
+      "capture_identity": {
+        "bytes": 87,
+        "sha256": "b43f94029d0dda27bcc4551097a4df56445c5e1a2580ac3dcabeaec0263f1e86",
+        "git_blob": "b76530540cc26738f19f144b6595375813c37ed0"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "nextColumns",
+      "owner_identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "kind": "def",
+      "start_utf16": 42857,
+      "end_utf16": 43008,
+      "private": false,
+      "header": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i",
+      "capture_identity": {
+        "bytes": 153,
+        "sha256": "8b16f5902ee8a3fb3e66066da482b5be654317ffa6c8a281d1fa818969522be6",
+        "git_blob": "552c68d6c383953b0d03c9d0623ae95312afd96a"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "Admissible",
+      "owner_identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "kind": "def",
+      "start_utf16": 58023,
+      "end_utf16": 58203,
+      "private": false,
+      "header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "capture_identity": {
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca",
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "BadWord",
+      "owner_identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "kind": "def",
+      "start_utf16": 58276,
+      "end_utf16": 58397,
+      "private": false,
+      "header": "def BadWord (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def BadWord (L : Nat) (q : Nat → Nat) : Prop :=\n  (∀ i, i < L → q i ≤ 9) ∨\n  (q 0 = 11 ∧ ∀ i, i < L → q i = 0 ∨ q i = 11)",
+      "capture_identity": {
+        "bytes": 139,
+        "sha256": "b647c2b6839bb93bc2d96308cc5da4c0b734750fe0d9ccfbfbb5fb2c73e1e422",
+        "git_blob": "8d9deda8587e24d9fe5b9d3ac4b9623d5bbf89b4"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "digits196",
+      "owner_identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "kind": "def",
+      "start_utf16": 155701,
+      "end_utf16": 155773,
+      "private": false,
+      "header": "def digits196 (i : Nat) : Nat",
+      "full_declaration": "def digits196 (i : Nat) : Nat := if i=0 then 6 else if i=1 then 9 else 1",
+      "capture_identity": {
+        "bytes": 72,
+        "sha256": "1204a5ba22edccad6d5e75005dbb68498f10592546d8e6d1cf949bfef2a043ad",
+        "git_blob": "a16751dc3816f735b4ca6775024733fb070e61a5"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "State",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "structure",
+      "start_utf16": 556,
+      "end_utf16": 679,
+      "private": false,
+      "header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "capture_identity": {
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753",
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "initial",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 681,
+      "end_utf16": 757,
+      "private": false,
+      "header": "def initial (h : Nat) : State",
+      "full_declaration": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩",
+      "capture_identity": {
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115",
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "nextState",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 759,
+      "end_utf16": 910,
+      "private": false,
+      "header": "def nextState (s : State) (q b : Nat) : State",
+      "full_declaration": "def nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩",
+      "capture_identity": {
+        "bytes": 155,
+        "sha256": "6e52a875e440fb657d07e5ecfb41e1d27aa622003b9db85ac54afaaae2ccb564",
+        "git_blob": "1f51f5845dbf85b784a5e2dafc253bcebb32457f"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "emit",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 912,
+      "end_utf16": 1050,
+      "private": false,
+      "header": "def emit (s : State) (q b : Nat) : Nat",
+      "full_declaration": "def emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat",
+      "capture_identity": {
+        "bytes": 138,
+        "sha256": "1f1e8fad139f0486cb1a1cc22413fb1769791f6965981f07d7ab2e00dd9c8527",
+        "git_blob": "c7f15c42cac3b48dbe612d365481de5762e92f1c"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "Transition",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 1052,
+      "end_utf16": 1222,
+      "private": false,
+      "header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high",
+      "capture_identity": {
+        "bytes": 184,
+        "sha256": "c92bdcc9184ac282632faa3f50d0411b75ea45ca60298208761146064dd7df54",
+        "git_blob": "ac5c35f5ea56345839bf12febd2bfb310fedae04"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "Terminal",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 1342,
+      "end_utf16": 1540,
+      "private": false,
+      "header": "def Terminal (s : State) (c : Option Nat) : Prop",
+      "full_declaration": "def Terminal (s : State) (c : Option Nat) : Prop :=\n  (s.started = true ∨ 0 < c.getD 0) ∧\n    match c with\n    | none => s.low = s.high\n    | some v => v ≤ 18 ∧ v % 2 = 0 ∧ (v + s.low) / 10 = s.high",
+      "capture_identity": {
+        "bytes": 208,
+        "sha256": "0bd12faad6457e6acf4ba1aa165b4b82709ad33d34d101f5b65c49374c1059ad",
+        "git_blob": "2da4c0196bc596c15967f614194f2c4e96cb58d7"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "terminalExtra",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 1661,
+      "end_utf16": 1810,
+      "private": false,
+      "header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "capture_identity": {
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e",
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "Word",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "structure",
+      "start_utf16": 2523,
+      "end_utf16": 2613,
+      "private": false,
+      "header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "capture_identity": {
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25",
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "inputCenter",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 2022,
+      "end_utf16": 2126,
+      "private": false,
+      "header": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat",
+      "full_declaration": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat :=\n  if L % 2 = 0 then none else some (q (L / 2))",
+      "capture_identity": {
+        "bytes": 106,
+        "sha256": "1e8d30b1da8fdae79408063122cede119b96e7153d9c426bb2d58ee6410df4f9",
+        "git_blob": "ee0abd4866af9892d63b887d6359e60be88bada1"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "name": "foldPrefix",
+      "owner_identity": {
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+      },
+      "kind": "def",
+      "start_utf16": 2615,
+      "end_utf16": 2729,
+      "private": false,
+      "header": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word",
+      "full_declaration": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩",
+      "capture_identity": {
+        "bytes": 120,
+        "sha256": "afe7b150cea2ec18e7b3547cf5d48b0a5be5803aacec841cfba0acff37cc4b85",
+        "git_blob": "bec0f7fff79321a83148a4064dc199a547e2eeb4"
+      }
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "name": "DFA",
+      "owner_identity": {
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a",
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838"
+      },
+      "kind": "structure",
+      "start_utf16": 799,
+      "end_utf16": 912,
+      "private": false,
+      "header": "structure DFA (N : Nat)",
+      "full_declaration": "structure DFA (N : Nat) where\n  positive : 0 < N\n  step : Fin N → Nat → Fin N\n  final : Fin N → Option Nat → Bool",
+      "capture_identity": {
+        "bytes": 121,
+        "sha256": "ccddad30b60d546081b78830cada662177e5611c41497d1f0717a4a978bc49f4",
+        "git_blob": "20d0fb123de559dd820dd9db079da6c56b0a477e"
+      }
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "name": "start",
+      "owner_identity": {
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a",
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838"
+      },
+      "kind": "def",
+      "start_utf16": 929,
+      "end_utf16": 987,
+      "private": false,
+      "header": "def start {N : Nat} (M : DFA N) : Fin N",
+      "full_declaration": "def start {N : Nat} (M : DFA N) : Fin N := ⟨0, M.positive⟩",
+      "capture_identity": {
+        "bytes": 62,
+        "sha256": "4b61da3fea516d4152ba444355fac2eda79e66be28f826e89e490942245d37c6",
+        "git_blob": "06167e6504d62000668efb47c5ac39568bc04905"
+      }
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "name": "run",
+      "owner_identity": {
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a",
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838"
+      },
+      "kind": "def",
+      "start_utf16": 989,
+      "end_utf16": 1077,
+      "private": false,
+      "header": "def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N",
+      "full_declaration": "def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N :=\n  xs.foldl M.step a",
+      "capture_identity": {
+        "bytes": 88,
+        "sha256": "2bdf692b979cb5adae32ad605cf33233699939dfc1a6466cae3de7e0700b883c",
+        "git_blob": "1e486cd93a8664917c7d5b57ef0dbd6279c0f038"
+      }
+    },
+    {
+      "module": "P196.OriginalForwardImage.Recognizer",
+      "name": "SmallState",
+      "owner_identity": {
+        "bytes": 10559,
+        "sha256": "0ae33208fc15a97436d77adedcc785f73903a7434cba92a0be2d41dbcdc0efcd",
+        "git_blob": "fc449d9439d46150ef53831c387c9193625c0b7a"
+      },
+      "kind": "structure",
+      "start_utf16": 561,
+      "end_utf16": 678,
+      "private": false,
+      "header": "structure SmallState",
+      "full_declaration": "structure SmallState where\n  overflow : Fin 2\n  low : Fin 2\n  high : Fin 2\n  delay : Option (Fin 10)\n  started : Bool",
+      "capture_identity": {
+        "bytes": 117,
+        "sha256": "37825ac3694456ef5830392519031d0cab3e4653a686496761aae82ec1dee24d",
+        "git_blob": "fdd99e0d4131be9efd3de1b7f901336096efe53d"
+      }
+    },
+    {
+      "module": "P196.OriginalForwardImage.Recognizer",
+      "name": "SmallState.decode",
+      "owner_identity": {
+        "bytes": 10559,
+        "sha256": "0ae33208fc15a97436d77adedcc785f73903a7434cba92a0be2d41dbcdc0efcd",
+        "git_blob": "fc449d9439d46150ef53831c387c9193625c0b7a"
+      },
+      "kind": "def",
+      "start_utf16": 765,
+      "end_utf16": 887,
+      "private": false,
+      "header": "def SmallState.decode (s : SmallState) : State",
+      "full_declaration": "def SmallState.decode (s : SmallState) : State :=\n  ⟨s.overflow.val, s.low.val, s.high.val, delayValue s.delay, s.started⟩",
+      "capture_identity": {
+        "bytes": 126,
+        "sha256": "110c1fa52b88a82f447e20c19fd72460f7b5f6fe708e2aa7d821f9da9c2438eb",
+        "git_blob": "83e33aab101ace38498af787a84ff7aef7b46c57"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "name": "Center",
+      "owner_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "kind": "abbrev",
+      "start_utf16": 853,
+      "end_utf16": 885,
+      "private": false,
+      "header": "abbrev Center",
+      "full_declaration": "abbrev Center := Option (Fin 10)",
+      "capture_identity": {
+        "bytes": 32,
+        "sha256": "c815dff14d04c49bd1aced3e708391e67348a0480d97163eed689b697b0b907c",
+        "git_blob": "8c4b57d654fc5bc8a47f4d1c41d6852fada6739c"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "name": "centerValue",
+      "owner_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "kind": "def",
+      "start_utf16": 887,
+      "end_utf16": 960,
+      "private": false,
+      "header": "def centerValue (c : Center) : Option Nat",
+      "full_declaration": "def centerValue (c : Center) : Option Nat :=\n  c.map (fun d => 2 * d.val)",
+      "capture_identity": {
+        "bytes": 73,
+        "sha256": "b7667a6f755d9318aaa83bbe74f138d68ff37294c87e70b9e8430742d86e9a94",
+        "git_blob": "17154bf6e5767b029d701437447f25e1bd4254ae"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "name": "centers",
+      "owner_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "kind": "def",
+      "start_utf16": 962,
+      "end_utf16": 1028,
+      "private": false,
+      "header": "def centers : List Center",
+      "full_declaration": "def centers : List Center :=\n  none :: (List.finRange 10).map some",
+      "capture_identity": {
+        "bytes": 66,
+        "sha256": "faedd8f0f54fd54c5277cb75105e5848598d9c709b2851bb8768f3a4669dd3ad",
+        "git_blob": "36b0d08c97374cc8639b6fbcc4493f5f5dd6fbbb"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "name": "Node",
+      "owner_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "kind": "inductive",
+      "start_utf16": 1648,
+      "end_utf16": 1773,
+      "private": false,
+      "header": "inductive Node (B P : Nat)",
+      "full_declaration": "inductive Node (B P : Nat) where\n  | echo (a : Fin B)\n  | live (a : Fin P) (s : SmallState)\n  | done (a : Fin P) (c : Center)",
+      "capture_identity": {
+        "bytes": 125,
+        "sha256": "c395cf92b46433b985405100a740d22a02abb608b058c2e555e935aacbab3f02",
+        "git_blob": "831c314aef984b127353d69fd00791b1b9725b9d"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "name": "machine",
+      "owner_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "kind": "def",
+      "start_utf16": 3250,
+      "end_utf16": 3442,
+      "private": false,
+      "header": "def machine {B P : Nat} (A : DFA B) (M : DFA P) :\n    NFA (Node B P)",
+      "full_declaration": "def machine {B P : Nat} (A : DFA B) (M : DFA P) :\n    NFA (Node B P) where\n  states := nodes B P\n  complete := nodes_complete\n  start := start A M\n  step := edge A M\n  final := fun _ _ => True",
+      "capture_identity": {
+        "bytes": 192,
+        "sha256": "1fc02c16c032601180865129a82936d929747b712950bc12e394cdaa4a663b7a",
+        "git_blob": "f10f61a68855dc41977872c0c403822d4cb3bbb5"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "name": "observer",
+      "owner_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "kind": "def",
+      "start_utf16": 3444,
+      "end_utf16": 3579,
+      "private": false,
+      "header": "noncomputable def observer {B P : Nat} (A : DFA B) (M : DFA P) :\n    DFA (machine A M).maskStates.length",
+      "full_declaration": "noncomputable def observer {B P : Nat} (A : DFA B) (M : DFA P) :\n    DFA (machine A M).maskStates.length :=\n  (machine A M).determinize",
+      "capture_identity": {
+        "bytes": 135,
+        "sha256": "0dcd145243c968008f6c7063e4693956adbf79b3b5af6c46a5ba8cda939cc029",
+        "git_blob": "4edf827034673a906597d6d0ae32a2d5c0c66e6f"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "name": "reached",
+      "owner_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "kind": "def",
+      "start_utf16": 3695,
+      "end_utf16": 3955,
+      "private": false,
+      "header": "def reached {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (s : Node B P) : Prop",
+      "full_declaration": "def reached {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (s : Node B P) : Prop :=\n  ∃ i : Fin (machine A M).states.length,\n    (machine A M).stateAt i = s ∧\n      (machine A M).decodeMask\n        ((observer A M).run (observer A M).start w.pairs) i = true",
+      "capture_identity": {
+        "bytes": 264,
+        "sha256": "51467833332f19f387f3748d86dc10cc4f3b45b0bda719aad533ba88d098aa84",
+        "git_blob": "60d55b0a3a57189d8aac961e850e4cf80921970c"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "prefixObservation",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "def",
+      "start_utf16": 1011,
+      "end_utf16": 1212,
+      "private": false,
+      "header": "def prefixObservation {B P : Nat} (A : DFA B) (M : DFA P) (w : Word) :\n    (Node B P → Prop) × Option Nat",
+      "full_declaration": "def prefixObservation {B P : Nat} (A : DFA B) (M : DFA P) (w : Word) :\n    (Node B P → Prop) × Option Nat :=\n  ((fun s => ∃ t, (machine A M).start t ∧\n    NFA.Path (machine A M) t w.pairs s), w.center)",
+      "capture_identity": {
+        "bytes": 208,
+        "sha256": "10f4c459e2dbda371c76eb42fe1b3cf8207f8e510ff7497753c460afa23fb8b7",
+        "git_blob": "7d2b9d471ace5e9cff338874ce7ba0a606dc0554"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "LayerStep",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "def",
+      "start_utf16": 4710,
+      "end_utf16": 4880,
+      "private": false,
+      "header": "def LayerStep {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) (a : Nat) (v : List (Node B P)) : Prop",
+      "full_declaration": "def LayerStep {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) (a : Nat) (v : List (Node B P)) : Prop :=\n  ∀ t, t ∈ v ↔ ∃ s, s ∈ u ∧ (machine A M).step s a t",
+      "capture_identity": {
+        "bytes": 182,
+        "sha256": "e41418c6f9d1dde53984884dc7af6651748e4d95ef7952e5410d8a8b84a9e5b6",
+        "git_blob": "3883595e101091d56d8ddfe58b5b12ac359feaa5"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "LayerRun",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "inductive",
+      "start_utf16": 4882,
+      "end_utf16": 5212,
+      "private": false,
+      "header": "inductive LayerRun {B P : Nat} (A : DFA B) (M : DFA P) :\n    List (Node B P) → List Nat → List (Node B P) → Prop",
+      "full_declaration": "inductive LayerRun {B P : Nat} (A : DFA B) (M : DFA P) :\n    List (Node B P) → List Nat → List (Node B P) → Prop where\n  | nil (u : List (Node B P)) : LayerRun A M u [] u\n  | cons {u v z : List (Node B P)} {a : Nat} {xs : List Nat}\n      (move : LayerStep A M u a v) (tail : LayerRun A M v xs z) :\n      LayerRun A M u (a :: xs) z",
+      "capture_identity": {
+        "bytes": 336,
+        "sha256": "b29ab2008945f923b908936e6817888f9a8fca5afc8d7f552841fadabf2181f8",
+        "git_blob": "e6887f0c721c3271f8bbc6b7ff365bb0aeedc7d3"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "InitialLayer",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "def",
+      "start_utf16": 5995,
+      "end_utf16": 6120,
+      "private": false,
+      "header": "def InitialLayer {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) : Prop",
+      "full_declaration": "def InitialLayer {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) : Prop :=\n  ∀ s, s ∈ u ↔ (machine A M).start s",
+      "capture_identity": {
+        "bytes": 131,
+        "sha256": "b4d15b1f0f6bcf729336ed5ef55963d8d2a85badff2efef250215a8f00f77e20",
+        "git_blob": "f4d35db143292225efb4f20fd441fedb895b5daa"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "PrefixCertificate",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "def",
+      "start_utf16": 6122,
+      "end_utf16": 6279,
+      "private": false,
+      "header": "def PrefixCertificate {B P : Nat} (A : DFA B) (M : DFA P)\n    (xs : List Nat) (v : List (Node B P)) : Prop",
+      "full_declaration": "def PrefixCertificate {B P : Nat} (A : DFA B) (M : DFA P)\n    (xs : List Nat) (v : List (Node B P)) : Prop :=\n  ∃ u, InitialLayer A M u ∧ LayerRun A M u xs v",
+      "capture_identity": {
+        "bytes": 161,
+        "sha256": "b05906e5b06ac15cc97f30410ba1c9f250852f1ccd556d495e4fc0e23f3cc0a9",
+        "git_blob": "54cb877efd2bc202d94ce048f85691a48d895863"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "prefixCertificate_path",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "theorem",
+      "start_utf16": 6281,
+      "end_utf16": 6718,
+      "private": false,
+      "header": "theorem prefixCertificate_path {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (v : List (Node B P))\n    (h : PrefixCertificate A M w.pairs v) :\n    ∀ s, s ∈ v ↔ (prefixObservation A M w).1 s",
+      "full_declaration": "theorem prefixCertificate_path {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (v : List (Node B P))\n    (h : PrefixCertificate A M w.pairs v) :\n    ∀ s, s ∈ v ↔ (prefixObservation A M w).1 s := by\n  obtain ⟨u, hu, hr⟩ := h\n  intro s\n  constructor\n  · intro hs\n    obtain ⟨t, ht, hp⟩ := (layerRun_path A M hr s).mp hs\n    exact ⟨t, (hu t).mp ht, hp⟩\n  · rintro ⟨t, ht, hp⟩\n    exact (layerRun_path A M hr s).mpr ⟨t, (hu t).mpr ht, hp⟩",
+      "capture_identity": {
+        "bytes": 465,
+        "sha256": "db2766d0fc20abc331ee34a2eac33d53e05850dde5462d9a5aabdeeb7769cae1",
+        "git_blob": "44b6b68f2b667490d3f8267d9862641486724fd7"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "prefix_eq_of_certificates",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "theorem",
+      "start_utf16": 6876,
+      "end_utf16": 7329,
+      "private": false,
+      "header": "theorem prefix_eq_of_certificates {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center) :\n    prefixObservation A M v = prefixObservation A M w",
+      "full_declaration": "theorem prefix_eq_of_certificates {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center) :\n    prefixObservation A M v = prefixObservation A M w := by\n  apply Prod.ext\n  · funext s\n    exact propext ((prefixCertificate_path A M v out hv s).symm.trans\n      (prefixCertificate_path A M w out hw s))\n  · exact hc",
+      "capture_identity": {
+        "bytes": 455,
+        "sha256": "9338922a36a45fd0e1815b665a21d3d4d8a6a295dc8d9225d82e60edc2008e90",
+        "git_blob": "49b50c1ba29ccce7137e5e7d0389145df3a3f098"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "name": "FactorsThrough",
+      "owner_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "kind": "def",
+      "start_utf16": 7935,
+      "end_utf16": 8040,
+      "private": false,
+      "header": "def FactorsThrough {T : Type} (P : Word → Prop) (f : Word → T) : Prop",
+      "full_declaration": "def FactorsThrough {T : Type} (P : Word → Prop) (f : Word → T) : Prop :=\n  ∀ v w, f v = f w → (P v ↔ P w)",
+      "capture_identity": {
+        "bytes": 115,
+        "sha256": "a9240702e0a91146540b6b115f3b5c5b4b125a2d2ae7c6d63d55d506e8a98a4f",
+        "git_blob": "2be8a1b032afb3f0a5be1060eba40eee3122cae3"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "nextSmall",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "def",
+      "start_utf16": 1710,
+      "end_utf16": 1995,
+      "private": false,
+      "header": "def nextSmall (s : SmallState) (q : Fin 19) (b : Fin 2) : SmallState",
+      "full_declaration": "def nextSmall (s : SmallState) (q : Fin 19) (b : Fin 2) : SmallState :=\n  ⟨s.overflow, ⟨(q.val + s.low.val) / 10, by\n    have hq := q.isLt\n    have hl := s.low.isLt\n    omega⟩, b,\n    if s.overflow.val = 0 then none\n    else some ⟨(q.val + b.val) % 10, Nat.mod_lt _ (by decide)⟩, true⟩",
+      "capture_identity": {
+        "bytes": 297,
+        "sha256": "6863a1b83b2a893d882d164e61d89d648aa94829d0950035f80982d4daf7fcab",
+        "git_blob": "8e3a03066b06c5f646f1491db45a14040f4a530c"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "stepNode",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "def",
+      "start_utf16": 2826,
+      "end_utf16": 3464,
+      "private": false,
+      "header": "def stepNode {B P : Nat} (A : DFA B) (M : DFA P) :\n    Node B P → Nat → List (Node B P)\n  | .echo a, o => [.echo (A.step a o)]\n  | .live a s, o =>\n      (List.finRange 19).flatMap (fun q =>\n        (List.finRange 2).filterMap (fun b =>\n          if Transition s.decode q.val (nextSmall s q b).decode ∧\n              o = emit s.decode q.val b.val\n          then some (.live (M.step a q.val) (nextSmall s q b))\n          else none)) ++\n      centers.filterMap (fun c =>\n        if Terminal s.decode (centerValue c) ∧\n            terminalExtra s.decode (centerValue c) = some o\n        then some (.done a c) else none)\n  | .done _ _, _ => []",
+      "full_declaration": "def stepNode {B P : Nat} (A : DFA B) (M : DFA P) :\n    Node B P → Nat → List (Node B P)\n  | .echo a, o => [.echo (A.step a o)]\n  | .live a s, o =>\n      (List.finRange 19).flatMap (fun q =>\n        (List.finRange 2).filterMap (fun b =>\n          if Transition s.decode q.val (nextSmall s q b).decode ∧\n              o = emit s.decode q.val b.val\n          then some (.live (M.step a q.val) (nextSmall s q b))\n          else none)) ++\n      centers.filterMap (fun c =>\n        if Terminal s.decode (centerValue c) ∧\n            terminalExtra s.decode (centerValue c) = some o\n        then some (.done a c) else none)\n  | .done _ _, _ => []",
+      "capture_identity": {
+        "bytes": 646,
+        "sha256": "17485e75bf53771a8a1968d975f8b9b928f85479f43fcc4da5ebd24210945eef",
+        "git_blob": "c80517e8c7dc3a97dedeaabebd8e338b052573cc"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "stepNode_echo",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "theorem",
+      "start_utf16": 3466,
+      "end_utf16": 3610,
+      "private": false,
+      "header": "theorem stepNode_echo {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin B) (o : Nat) :\n    stepNode A M (.echo a) o = [.echo (A.step a o)]",
+      "full_declaration": "theorem stepNode_echo {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin B) (o : Nat) :\n    stepNode A M (.echo a) o = [.echo (A.step a o)] := rfl",
+      "capture_identity": {
+        "bytes": 144,
+        "sha256": "9cffb5ff89cf9d3a08c8f0380b695fce8cdbf1751517b9b06f1a7552d4eaa593",
+        "git_blob": "73c3007cc1fb9adafa981290f69cfce6bbe2d9af"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "stepNode_done",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "theorem",
+      "start_utf16": 3612,
+      "end_utf16": 3753,
+      "private": false,
+      "header": "theorem stepNode_done {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin P) (c : Center) (o : Nat) :\n    stepNode A M (.done a c) o = []",
+      "full_declaration": "theorem stepNode_done {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin P) (c : Center) (o : Nat) :\n    stepNode A M (.done a c) o = [] := rfl",
+      "capture_identity": {
+        "bytes": 141,
+        "sha256": "69dcf9e783d2d107d90d8ab4d414e655ede3eeaf7e27755df5c7f028e7f014e3",
+        "git_blob": "1f303333fb7fab48a6360e8b7a6e22863dedd399"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "advance",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "def",
+      "start_utf16": 5645,
+      "end_utf16": 5789,
+      "private": false,
+      "header": "def advance {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) (o : Nat) : List (Node B P)",
+      "full_declaration": "def advance {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) (o : Nat) : List (Node B P) :=\n  u.flatMap (fun s => stepNode A M s o)",
+      "capture_identity": {
+        "bytes": 144,
+        "sha256": "f4c56fe07b22a209d3dd0d9b010ed8329e53046294daaa89ec01bd4397dd9c79",
+        "git_blob": "c06745b8972c312b055103c4d79c745090ea2f79"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "advance_exact",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "theorem",
+      "start_utf16": 5791,
+      "end_utf16": 6170,
+      "private": false,
+      "header": "theorem advance_exact {B P : Nat} (A : DFA B) (M : DFA P)\n    (u v : List (Node B P)) (o : Nat)\n    (h : ∀ t, t ∈ v ↔ t ∈ advance A M u o) :\n    LayerStep A M u o v",
+      "full_declaration": "theorem advance_exact {B P : Nat} (A : DFA B) (M : DFA P)\n    (u v : List (Node B P)) (o : Nat)\n    (h : ∀ t, t ∈ v ↔ t ∈ advance A M u o) :\n    LayerStep A M u o v := by\n  intro t\n  rw [h t, advance, List.mem_flatMap]\n  constructor\n  · rintro ⟨s, hs, he⟩\n    exact ⟨s, hs, (mem_stepNode A M s t o).mp he⟩\n  · rintro ⟨s, hs, he⟩\n    exact ⟨s, hs, (mem_stepNode A M s t o).mpr he⟩",
+      "capture_identity": {
+        "bytes": 405,
+        "sha256": "e68f36a8bcf211177bfa9c4a1b475ce11141e1c7867a56ea7e3b05b454c038d3",
+        "git_blob": "452d6652be30b31abb28361f4339a5242a7cf057"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "initialZero",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "def",
+      "start_utf16": 6172,
+      "end_utf16": 6267,
+      "private": false,
+      "header": "def initialZero : SmallState",
+      "full_declaration": "def initialZero : SmallState :=\n  ⟨⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, none, false⟩",
+      "capture_identity": {
+        "bytes": 111,
+        "sha256": "fc0895ca00cdae5d0e18294bc0e4dd73a6db70544056f192278e943485559c1c",
+        "git_blob": "ae95b92aacb4016025b39f4a973a9b5d1283bbe2"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "initialOne",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "def",
+      "start_utf16": 6269,
+      "end_utf16": 6382,
+      "private": false,
+      "header": "def initialOne : SmallState",
+      "full_declaration": "def initialOne : SmallState :=\n  ⟨⟨1, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩,\n    some ⟨1, by decide⟩, false⟩",
+      "capture_identity": {
+        "bytes": 133,
+        "sha256": "616822a8e42ce4294847eca6fcfb16f58f2946f7c15e5ef8739775ae645bff7c",
+        "git_blob": "04aeec62a7c33c9f3ac61ad9af3044f67f83ecc9"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "initialLayer",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "def",
+      "start_utf16": 6384,
+      "end_utf16": 6528,
+      "private": false,
+      "header": "def initialLayer {B P : Nat} (A : DFA B) (M : DFA P) : List (Node B P)",
+      "full_declaration": "def initialLayer {B P : Nat} (A : DFA B) (M : DFA P) : List (Node B P) :=\n  [.echo A.start, .live M.start initialZero, .live M.start initialOne]",
+      "capture_identity": {
+        "bytes": 144,
+        "sha256": "beb5118f1712765936a96630a8e0ca46e6af0ddd612ab86005039fc8242fa52a",
+        "git_blob": "000a8c5b262ee3a467d5ad61be2df5978ae18e35"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "initialLayer_exact",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "theorem",
+      "start_utf16": 6530,
+      "end_utf16": 7511,
+      "private": false,
+      "header": "theorem initialLayer_exact {B P : Nat} (A : DFA B) (M : DFA P) :\n    InitialLayer A M (initialLayer A M)",
+      "full_declaration": "theorem initialLayer_exact {B P : Nat} (A : DFA B) (M : DFA P) :\n    InitialLayer A M (initialLayer A M) := by\n  intro s\n  constructor\n  · intro hs\n    simp only [initialLayer, List.mem_cons, List.not_mem_nil, or_false] at hs\n    rcases hs with rfl | rfl | rfl\n    · exact rfl\n    · exact ⟨rfl, 0, by decide, rfl⟩\n    · exact ⟨rfl, 1, by decide, rfl⟩\n  · intro hs\n    cases s with\n    | echo a =>\n      change a = A.start at hs\n      subst a\n      exact List.mem_cons_self\n    | live a s =>\n      obtain ⟨ha, b, hb, hd⟩ := hs\n      subst a\n      have hc : b = 0 ∨ b = 1 := by omega\n      rcases hc with rfl | rfl\n      · have he : s = initialZero := smallState_decode_injective s initialZero hd\n        subst s\n        exact List.mem_cons_of_mem _ List.mem_cons_self\n      · have he : s = initialOne := smallState_decode_injective s initialOne hd\n        subst s\n        exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)\n    | done a c => exact False.elim hs",
+      "capture_identity": {
+        "bytes": 1002,
+        "sha256": "0f273b54c01bd2ac42d3b184a36cf562da754326e39b90a9c6c114a58ef90107",
+        "git_blob": "94727479e17b97faa6a496d1d26ee879a30da03d"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "layerMask",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "def",
+      "start_utf16": 7513,
+      "end_utf16": 7717,
+      "private": false,
+      "header": "noncomputable def layerMask {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) : Mask (machine A M).states.length",
+      "full_declaration": "noncomputable def layerMask {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) : Mask (machine A M).states.length :=\n  fun i => @decide ((machine A M).stateAt i ∈ u) (Classical.propDecidable _)",
+      "capture_identity": {
+        "bytes": 206,
+        "sha256": "db45e195ec12e4718f53dd4845f4f3f25b7b8a169cfef03c494d54504ffae112",
+        "git_blob": "8ca29ec29fcad1dce42123e4c04507d546b5abdc"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "initial_mask",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "theorem",
+      "start_utf16": 8751,
+      "end_utf16": 9137,
+      "private": false,
+      "header": "theorem initial_mask {B P : Nat} (A : DFA B) (M : DFA P) :\n    (machine A M).startMask = layerMask A M (initialLayer A M)",
+      "full_declaration": "theorem initial_mask {B P : Nat} (A : DFA B) (M : DFA P) :\n    (machine A M).startMask = layerMask A M (initialLayer A M) := by\n  classical\n  funext i\n  apply bool_eq_of_iff\n  constructor\n  · intro h\n    apply decide_eq_true\n    exact (initialLayer_exact A M _).mpr (of_decide_eq_true h)\n  · intro h\n    apply decide_eq_true\n    exact (initialLayer_exact A M _).mp (of_decide_eq_true h)",
+      "capture_identity": {
+        "bytes": 388,
+        "sha256": "13b4726c10c2a42dea414952eca4c39490b994b0f0121ade8a6adaafd4e407a8",
+        "git_blob": "c5a273c2a5633881ba12f3366109ee14ea28cde6"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.WeightedPrefixComputation",
+      "name": "observer_step_of_layer",
+      "owner_identity": {
+        "bytes": 10080,
+        "sha256": "d84d82b629122cb6b8dd37e82137b1d64d075e08e0e4cbd00289494bcd4e2d6f",
+        "git_blob": "52a20d0ab91c4eaf509007603a416f1876ab014e"
+      },
+      "kind": "theorem",
+      "start_utf16": 9139,
+      "end_utf16": 9596,
+      "private": false,
+      "header": "theorem observer_step_of_layer {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin (machine A M).maskStates.length)\n    (u v : List (Node B P)) (o : Nat)\n    (ha : (machine A M).decodeMask a = layerMask A M u)\n    (hm : LayerStep A M u o v) :\n    (observer A M).step a o =\n      (machine A M).encodeMask (layerMask A M v)",
+      "full_declaration": "theorem observer_step_of_layer {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin (machine A M).maskStates.length)\n    (u v : List (Node B P)) (o : Nat)\n    (ha : (machine A M).decodeMask a = layerMask A M u)\n    (hm : LayerStep A M u o v) :\n    (observer A M).step a o =\n      (machine A M).encodeMask (layerMask A M v) := by\n  change (machine A M).encodeMask\n    ((machine A M).move ((machine A M).decodeMask a) o) = _\n  rw [ha, move_layerMask A M u v o hm]",
+      "capture_identity": {
+        "bytes": 457,
+        "sha256": "a5ee3159c7d44b50c33d6d0eea43ad261c70db4ab4242d527616db4b07b5ea08",
+        "git_blob": "0f4a2eea5dc9261e7e9c2c17527bf50ce7c6b7ea"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "pairState",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 591,
+      "end_utf16": 844,
+      "private": false,
+      "header": "def pairState (a : Fin K) (b : Fin N) : Fin (K*N)",
+      "full_declaration": "def pairState (a : Fin K) (b : Fin N) : Fin (K*N) :=\n  ⟨a.val*N + b.val, by\n    have h : a.val*N + b.val < (a.val+1)*N := by\n      rw [Nat.succ_mul]\n      exact Nat.add_lt_add_left b.isLt _\n    exact Nat.lt_of_lt_of_le h (Nat.mul_le_mul_right N a.isLt)⟩",
+      "capture_identity": {
+        "bytes": 257,
+        "sha256": "bb32d0615360c6e9f15b4c4b570733986b6bfd3f886c77c67cc52199ca445b3f",
+        "git_blob": "2c7db260a191b9ddcc6e0cf3a34d1ac316898684"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "left",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 846,
+      "end_utf16": 954,
+      "private": false,
+      "header": "def left (M : DFA N) (z : Fin (K*N)) : Fin K",
+      "full_declaration": "def left (M : DFA N) (z : Fin (K*N)) : Fin K :=\n  ⟨z.val / N, (Nat.div_lt_iff_lt_mul M.positive).mpr z.isLt⟩",
+      "capture_identity": {
+        "bytes": 112,
+        "sha256": "0b4afc370f7055ace39e0154b5fd507982ad5b2c42119d5b2b087993b0456048",
+        "git_blob": "409da2ba8ebc9853d056256959284e4287f6e8a6"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "right",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 956,
+      "end_utf16": 1043,
+      "private": false,
+      "header": "def right (M : DFA N) (z : Fin (K*N)) : Fin N",
+      "full_declaration": "def right (M : DFA N) (z : Fin (K*N)) : Fin N :=\n  ⟨z.val % N, Nat.mod_lt _ M.positive⟩",
+      "capture_identity": {
+        "bytes": 91,
+        "sha256": "3f59f26af9e5aeead0f49fbec1cb7819d8331216277b00f7e8b549a533ebec47",
+        "git_blob": "613cd7b31922d908b706fe4d359cbdfcbba86c39"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "cross",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 1045,
+      "end_utf16": 1274,
+      "private": false,
+      "header": "def cross (G : DFA K) (M : DFA N) : DFA (K*N)",
+      "full_declaration": "def cross (G : DFA K) (M : DFA N) : DFA (K*N) where\n  positive := Nat.mul_pos G.positive M.positive\n  step z x := pairState (G.step (left M z) x) (M.step (right M z) x)\n  final z c := G.final (left M z) c && M.final (right M z) c",
+      "capture_identity": {
+        "bytes": 229,
+        "sha256": "975bd670de0750d3e10613fb988a2aae29e436a916dce280d34d222d75365924",
+        "git_blob": "a0836bab5d0f660d6968547bfc8e314889490f51"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "tableObserver",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 79226,
+      "end_utf16": 79616,
+      "private": true,
+      "header": "private def tableObserver (n : Nat) (positive : 0 < n)\n    (rows : List (List Nat)) (masks : List Nat) : DFA n",
+      "full_declaration": "private def tableObserver (n : Nat) (positive : 0 < n)\n    (rows : List (List Nat)) (masks : List Nat) : DFA n where\n  positive := positive\n  step q x := ⟨((rows.getD q.val []).getD x 0) % n, Nat.mod_lt _ positive⟩\n  final q c :=\n    let mask := masks.getD q.val 0\n    match c with\n    | none => decide (mask % 2 = 1)\n    | some z => decide (z ≤ 18 ∧ z % 2 = 0 ∧ (mask / 2^(z/2+1)) % 2 = 1)",
+      "capture_identity": {
+        "bytes": 400,
+        "sha256": "c9cf63bbe3037771b07cd3f7979facc7a153758117fb3ad51d401b7fb2e941ed",
+        "git_blob": "f7addaa9ceccc4f287bb9acde3b6ba16a422a7ae"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "pairMassNine",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 79618,
+      "end_utf16": 79754,
+      "private": true,
+      "header": "private def pairMassNine : DFA 9",
+      "full_declaration": "private def pairMassNine : DFA 9 where\n  positive := by decide\n  step q x := ⟨(q.val+x)%9, Nat.mod_lt _ (by decide)⟩\n  final _ _ := true",
+      "capture_identity": {
+        "bytes": 140,
+        "sha256": "e09ad0b634a4183c9303fc8e968750079c9d6c72c4ef8e3224221659ff8b35fc",
+        "git_blob": "aab8b3453e70669658dc5f86344d032ef118e16d"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "firstNonNine",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 79756,
+      "end_utf16": 79966,
+      "private": true,
+      "header": "private def firstNonNine : DFA 3",
+      "full_declaration": "private def firstNonNine : DFA 3 where\n  positive := by decide\n  step q x := ⟨\n    (if q.val = 0 then if x = 9 then 0 else if x < 9 then 1 else 2 else q.val)%3,\n    Nat.mod_lt _ (by decide)⟩\n  final _ _ := true",
+      "capture_identity": {
+        "bytes": 214,
+        "sha256": "dab6dc7d41220f7c97df9b45e33062ff15304f97c9e06e3efa8830cd257f2c46",
+        "git_blob": "0614afb6a76dcedcf55dcd4a44744a742f2c8a53"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "normalizedEleven",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 80048,
+      "end_utf16": 80273,
+      "private": true,
+      "header": "private def normalizedEleven : DFA 11",
+      "full_declaration": "private def normalizedEleven : DFA 11 where\n  positive := by decide\n  step r a := ⟨(10*r.val+a)%11, Nat.mod_lt _ (by decide)⟩\n  final r center := match center with\n    | none => true\n    | some c => decide (c%11=(2*r.val)%11)",
+      "capture_identity": {
+        "bytes": 229,
+        "sha256": "c94a2124d1922e86ea6c2452b210ed87362cfaea44f57a48d72e2f14daf65e65",
+        "git_blob": "145e9224186837d296554d64b92919cc60e006ef"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoBase",
+      "name": "observer",
+      "owner_identity": {
+        "bytes": 80732,
+        "sha256": "820251f65d8cae47845d42cff424c244ac147a52fda21c7fa92e80f4223cbd25",
+        "git_blob": "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4"
+      },
+      "kind": "def",
+      "start_utf16": 80275,
+      "end_utf16": 80623,
+      "private": false,
+      "header": "def observer : DFA (523*30*481*9*11*3)",
+      "full_declaration": "def observer : DFA (523*30*481*9*11*3) :=\n  cross\n    (cross\n      (cross\n        (cross\n          (cross (tableObserver 523 (by decide) safeRows safeMasks)\n            (tableObserver 30 (by decide) guardRows guardMasks))\n          (tableObserver 481 (by decide) imageRows imageMasks))\n        pairMassNine)\n      normalizedEleven)\n    firstNonNine",
+      "capture_identity": {
+        "bytes": 348,
+        "sha256": "53f3a9f60b8ba58b2f5bb498874f9bac3971d8a911fc8754d83067480b762ad6",
+        "git_blob": "86d4d63dc7467e7bc90706443d951a6858a365da"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CarryParityFactor",
+      "name": "transitionTable",
+      "owner_identity": {
+        "bytes": 2632,
+        "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+        "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+      },
+      "kind": "def",
+      "start_utf16": 272,
+      "end_utf16": 422,
+      "private": false,
+      "header": "def transitionTable : List (List (Fin 8))",
+      "full_declaration": "def transitionTable : List (List (Fin 8)) := [\n  [0, 1, 2],\n  [0, 0, 3],\n  [0, 4, 2],\n  [5, 6, 3],\n  [5, 2, 2],\n  [5, 7, 3],\n  [0, 3, 3],\n  [5, 5, 2]]",
+      "capture_identity": {
+        "bytes": 150,
+        "sha256": "bab544512d5852dda61ebe90a49ab3191314e61ff49582c041d52b6a4c7f364d",
+        "git_blob": "196dda4647df639503d001f00e3c9cd1e195301d"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CarryParityFactor",
+      "name": "letterClass",
+      "owner_identity": {
+        "bytes": 2632,
+        "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+        "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+      },
+      "kind": "def",
+      "start_utf16": 653,
+      "end_utf16": 733,
+      "private": false,
+      "header": "def letterClass (a : Nat) : Nat",
+      "full_declaration": "def letterClass (a : Nat) : Nat :=\n  if a < 9 then 0 else if a = 9 then 1 else 2",
+      "capture_identity": {
+        "bytes": 80,
+        "sha256": "e297afbd0fdd4ec3094650dab37cc5a0257946e4082c2a80965f486533c8fa65",
+        "git_blob": "ddd427c832548475b26b924fba14fe68c1d46bf3"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CarryParityFactor",
+      "name": "next",
+      "owner_identity": {
+        "bytes": 2632,
+        "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+        "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+      },
+      "kind": "def",
+      "start_utf16": 735,
+      "end_utf16": 835,
+      "private": false,
+      "header": "def next (s : Fin 8) (a : Nat) : Fin 8",
+      "full_declaration": "def next (s : Fin 8) (a : Nat) : Fin 8 :=\n  ((transitionTable.getD s.val []).getD (letterClass a) 0)",
+      "capture_identity": {
+        "bytes": 100,
+        "sha256": "57d7bc60eb66773d3ba3550b2643a9ef645e53f84e9dd3bd1e217a261a78c485",
+        "git_blob": "d1613add47e8aad9d13097db728b853e983cf5ac"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CarryParityFactor",
+      "name": "prefixState",
+      "owner_identity": {
+        "bytes": 2632,
+        "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+        "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+      },
+      "kind": "def",
+      "start_utf16": 837,
+      "end_utf16": 897,
+      "private": false,
+      "header": "def prefixState (w : Word) : Fin 8",
+      "full_declaration": "def prefixState (w : Word) : Fin 8 :=\n  w.pairs.foldl next 0",
+      "capture_identity": {
+        "bytes": 60,
+        "sha256": "6ea59e59475c6b1c7bf3952e758e2fb1a335f66207eb495304d80c4f0a0982a6",
+        "git_blob": "daf841726bea75093c7698859d9f21586bbee378"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.RawPrefixProjection",
+      "name": "KeyNode",
+      "owner_identity": {
+        "bytes": 15106,
+        "sha256": "e9ac88fa4fe3915dcc13d430cd00569610a7c26d0b275fa75df5080820c0e6f7",
+        "git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003"
+      },
+      "kind": "inductive",
+      "start_utf16": 6034,
+      "end_utf16": 6163,
+      "private": false,
+      "header": "inductive KeyNode (B : Nat) (K : Type)",
+      "full_declaration": "inductive KeyNode (B : Nat) (K : Type) where\n  | echo (a : Fin B)\n  | live (a : K) (s : SmallState)\n  | done (a : K) (c : Center)",
+      "capture_identity": {
+        "bytes": 129,
+        "sha256": "e18d211c80a5dbbe51d855ab9b47d7d62c07755343be267935ce13ce9b330e01",
+        "git_blob": "3a9b4f5bc93f89a056fa60424d115eef3db74ef5"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.RawPrefixProjection",
+      "name": "nodeKey",
+      "owner_identity": {
+        "bytes": 15106,
+        "sha256": "e9ac88fa4fe3915dcc13d430cd00569610a7c26d0b275fa75df5080820c0e6f7",
+        "git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003"
+      },
+      "kind": "def",
+      "start_utf16": 6165,
+      "end_utf16": 6335,
+      "private": false,
+      "header": "def nodeKey {B P : Nat} {K : Type} (key : Fin P → K) :\n    Node B P → KeyNode B K\n  | .echo a => .echo a\n  | .live a s => .live (key a) s\n  | .done a c => .done (key a) c",
+      "full_declaration": "def nodeKey {B P : Nat} {K : Type} (key : Fin P → K) :\n    Node B P → KeyNode B K\n  | .echo a => .echo a\n  | .live a s => .live (key a) s\n  | .done a c => .done (key a) c",
+      "capture_identity": {
+        "bytes": 174,
+        "sha256": "3e323d9edcad2ef52bc936aa8ee48367bedcc07f5d00a65304b55bd158ca6244",
+        "git_blob": "c8beda221c65cff1363c9d85ff42876b14e65ebf"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.RawPrefixProjection",
+      "name": "keyedPrefixObservation",
+      "owner_identity": {
+        "bytes": 15106,
+        "sha256": "e9ac88fa4fe3915dcc13d430cd00569610a7c26d0b275fa75df5080820c0e6f7",
+        "git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003"
+      },
+      "kind": "def",
+      "start_utf16": 6485,
+      "end_utf16": 6700,
+      "private": false,
+      "header": "def keyedPrefixObservation {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K) (w : Word) :\n    (KeyNode B K → Prop) × Option Nat",
+      "full_declaration": "def keyedPrefixObservation {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K) (w : Word) :\n    (KeyNode B K → Prop) × Option Nat :=\n  ((fun t => ∃ s, reached A M w s ∧ nodeKey key s = t), w.center)",
+      "capture_identity": {
+        "bytes": 224,
+        "sha256": "f3e2402aaf83de139bb82a305316738bff38b38aa5d9047ae9724692f5b9ba11",
+        "git_blob": "d42dd2257b9703f40b7c5f92917b2b4d04a7d360"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.RawPrefixProjection",
+      "name": "decodedLayer",
+      "owner_identity": {
+        "bytes": 15106,
+        "sha256": "e9ac88fa4fe3915dcc13d430cd00569610a7c26d0b275fa75df5080820c0e6f7",
+        "git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003"
+      },
+      "kind": "def",
+      "start_utf16": 11585,
+      "end_utf16": 11824,
+      "private": false,
+      "header": "def decodedLayer {B P : Nat} (A : DFA B) (M : DFA P)\n    (q : Fin (machine A M).maskStates.length) : Node B P → Prop",
+      "full_declaration": "def decodedLayer {B P : Nat} (A : DFA B) (M : DFA P)\n    (q : Fin (machine A M).maskStates.length) : Node B P → Prop :=\n  fun s => ∃ i : Fin (machine A M).states.length,\n    (machine A M).stateAt i = s ∧ (machine A M).decodeMask q i = true",
+      "capture_identity": {
+        "bytes": 245,
+        "sha256": "1e1d7683d8bdf3d9c6ff945705066741153cf471c3320fc3823a7d204c7d18a8",
+        "git_blob": "2377ef89a07633e0d2db49d112fc3537a752e4d4"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoImageProjection",
+      "name": "fullBase",
+      "owner_identity": {
+        "bytes": 48078,
+        "sha256": "4987fb0f3ba469db4781cea7733de8c9160632135d197d04530fb845ce5bf396",
+        "git_blob": "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c"
+      },
+      "kind": "def",
+      "start_utf16": 39875,
+      "end_utf16": 39934,
+      "private": false,
+      "header": "def fullBase : DFA BaseSize",
+      "full_declaration": "def fullBase : DFA BaseSize :=\n  FixedDepthTwoBase.observer",
+      "capture_identity": {
+        "bytes": 59,
+        "sha256": "e70e0bddd69d255b66a9b5361a99bf92aab9c9e9a91bdfd92ced5e868496f094",
+        "git_blob": "1b15521954cf8bb394c1ba9a38ef445529856b0f"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoImageProjection",
+      "name": "inner",
+      "owner_identity": {
+        "bytes": 48078,
+        "sha256": "4987fb0f3ba469db4781cea7733de8c9160632135d197d04530fb845ce5bf396",
+        "git_blob": "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c"
+      },
+      "kind": "def",
+      "start_utf16": 39936,
+      "end_utf16": 40047,
+      "private": false,
+      "header": "noncomputable def inner :\n    DFA (machine fullBase fullBase).maskStates.length",
+      "full_declaration": "noncomputable def inner :\n    DFA (machine fullBase fullBase).maskStates.length :=\n  observer fullBase fullBase",
+      "capture_identity": {
+        "bytes": 111,
+        "sha256": "7167f1ad816ecd0ad7cc4d1dc5d86eeb7daa807cf98203168e79b7d62e9cbf0f",
+        "git_blob": "62cb2550a19606e164106c43210aa99d7381232c"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoImageProjection",
+      "name": "FullPrefix",
+      "owner_identity": {
+        "bytes": 48078,
+        "sha256": "4987fb0f3ba469db4781cea7733de8c9160632135d197d04530fb845ce5bf396",
+        "git_blob": "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c"
+      },
+      "kind": "abbrev",
+      "start_utf16": 44049,
+      "end_utf16": 44142,
+      "private": false,
+      "header": "abbrev FullPrefix",
+      "full_declaration": "abbrev FullPrefix :=\n  (KeyNode BaseSize (Node BaseSize BaseSize → Prop) → Prop) × Option Nat",
+      "capture_identity": {
+        "bytes": 98,
+        "sha256": "16d72da8f355d3130204dbff1e8a08a9d03d652407a6a0940ef66173dd96c391",
+        "git_blob": "c46054a9207975098c971711b67f185207f44e88"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FixedDepthTwoImageProjection",
+      "name": "fullRawSignature",
+      "owner_identity": {
+        "bytes": 48078,
+        "sha256": "4987fb0f3ba469db4781cea7733de8c9160632135d197d04530fb845ce5bf396",
+        "git_blob": "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c"
+      },
+      "kind": "def",
+      "start_utf16": 44278,
+      "end_utf16": 44487,
+      "private": false,
+      "header": "noncomputable def fullRawSignature (w : Word) :\n    Nat × Fin 8 × FullPrefix",
+      "full_declaration": "noncomputable def fullRawSignature (w : Word) :\n    Nat × Fin 8 × FullPrefix :=\n  (w.pairs.length, CarryParityFactor.prefixState w,\n    keyedPrefixObservation fullBase inner (decodedLayer fullBase fullBase) w)",
+      "capture_identity": {
+        "bytes": 211,
+        "sha256": "602b73b168574f87ef3f944000ff86066733d54ee1972d8cb8c84ac61b6afbce",
+        "git_blob": "fc980b61561a70cd1fb7e92241c284be78eb8a40"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "seed",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "def",
+      "start_utf16": 773,
+      "end_utf16": 806,
+      "private": false,
+      "header": "def seed : Word",
+      "full_declaration": "def seed : Word := ⟨[7], some 18⟩",
+      "capture_identity": {
+        "bytes": 37,
+        "sha256": "bfaf6b5454713a6c92f15ab4f6555f1e39e77e24f94191738af2465aecf03983",
+        "git_blob": "033f2ec0cb0a2425266e115e4442d50d6d0211f8"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "switchInput",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "def",
+      "start_utf16": 807,
+      "end_utf16": 868,
+      "private": false,
+      "header": "def switchInput : Word",
+      "full_declaration": "def switchInput : Word := ⟨[16, 16, 4, 13, 6, 9, 2, 7], none⟩",
+      "capture_identity": {
+        "bytes": 65,
+        "sha256": "a0535a1fb640319d757c2cb4896fb43e1923a7e1c94b59ebda3b545afcb2e5c9",
+        "git_blob": "f61c74d7d8640facca0ec4631bc4d2153eaac53b"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "switchAlias",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "def",
+      "start_utf16": 869,
+      "end_utf16": 931,
+      "private": false,
+      "header": "def switchAlias : Word",
+      "full_declaration": "def switchAlias : Word := ⟨[10, 3, 13, 4, 17, 9, 10, 7], none⟩",
+      "capture_identity": {
+        "bytes": 66,
+        "sha256": "9bdc629841b1201f67e20f90e6926d7c8eac3cf4ec7af5023f92dfe61584f067",
+        "git_blob": "dfe27bec83eabf0c167e1230ea33d4b55dd64709"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "terminal",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "def",
+      "start_utf16": 932,
+      "end_utf16": 993,
+      "private": false,
+      "header": "def terminal : Word",
+      "full_declaration": "def terminal : Word := ⟨[1, 4, 7, 4, 2, 3, 6, 6, 2, 8], none⟩",
+      "capture_identity": {
+        "bytes": 65,
+        "sha256": "a44de3c5462f96d6952e235700cf3899512a3008c793a861cd8bdff9cb97c05d",
+        "git_blob": "1588a6b7fc5ebb995a6bb6bf1b113eb370a9151a"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "OriginalClosed",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "def",
+      "start_utf16": 1080,
+      "end_utf16": 1252,
+      "private": false,
+      "header": "def OriginalClosed (P : Word → Prop) : Prop",
+      "full_declaration": "def OriginalClosed (P : Word → Prop) : Prop :=\n  ∀ (L : Nat) (q : Nat → Nat), Admissible L q →\n    P (foldPrefix L q) →\n    P (foldPrefix (nextWidth q L) (nextColumns q L))",
+      "capture_identity": {
+        "bytes": 182,
+        "sha256": "088a6c4341d28efac7fb26a66ebf6986afe5b2b4dfe15d11efaeb609383e89b0",
+        "git_blob": "9e300ce015e152518282ad1fe5a2e7df66310965"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "OriginalSafe",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "def",
+      "start_utf16": 1328,
+      "end_utf16": 1459,
+      "private": false,
+      "header": "def OriginalSafe (P : Word → Prop) : Prop",
+      "full_declaration": "def OriginalSafe (P : Word → Prop) : Prop :=\n  ∀ (L : Nat) (q : Nat → Nat), Admissible L q →\n    BadWord L q → ¬ P (foldPrefix L q)",
+      "capture_identity": {
+        "bytes": 142,
+        "sha256": "95f28608d14a32c34cbb583a171b5f482b9bb55a9bd66deff7ca3202607f31ea",
+        "git_blob": "4464d6e34cc7c727d72c894069e11f9777eb00b8"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "one_switch_impossible",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "theorem",
+      "start_utf16": 9161,
+      "end_utf16": 9503,
+      "private": false,
+      "header": "theorem one_switch_impossible\n    (P : Word → Prop) (hSeed : P seed)\n    (hClosed : OriginalClosed P) (hSafe : OriginalSafe P)\n    (hSwitch : P switchInput → P switchAlias) : False",
+      "full_declaration": "theorem one_switch_impossible\n    (P : Word → Prop) (hSeed : P seed)\n    (hClosed : OriginalClosed P) (hSafe : OriginalSafe P)\n    (hSwitch : P switchInput → P switchAlias) : False := by\n  have hInput := seed_to_input P hClosed hSeed\n  have hTerminal := alias_to_terminal P hClosed (hSwitch hInput)\n  exact terminal_rejected P hSafe hTerminal",
+      "capture_identity": {
+        "bytes": 346,
+        "sha256": "ab668518da52823608cb8d9dc7da5ff74833e3f8f80118618ec95662421163ff",
+        "git_blob": "f653131b74112e4d04f1427f3d3e30c65f310628"
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.FullDepthTwoCountTenObstruction",
+      "name": "necessary_switch_separation",
+      "owner_identity": {
+        "bytes": 10488,
+        "sha256": "2d9bd4f07af73128182c7bce2562337e7c0fbeb91155d9611e5515c1e14b2e9d",
+        "git_blob": "8610cc84df29e818dbf7169ff52bf5093696adf1"
+      },
+      "kind": "theorem",
+      "start_utf16": 9505,
+      "end_utf16": 9812,
+      "private": false,
+      "header": "theorem necessary_switch_separation\n    (P : Word → Prop) (hSeed : P seed)\n    (hClosed : OriginalClosed P) (hSafe : OriginalSafe P) :\n    P switchInput ∧ ¬ P switchAlias",
+      "full_declaration": "theorem necessary_switch_separation\n    (P : Word → Prop) (hSeed : P seed)\n    (hClosed : OriginalClosed P) (hSafe : OriginalSafe P) :\n    P switchInput ∧ ¬ P switchAlias := by\n  refine ⟨seed_to_input P hClosed hSeed, ?_⟩\n  intro hAlias\n  exact terminal_rejected P hSafe (alias_to_terminal P hClosed hAlias)",
+      "capture_identity": {
+        "bytes": 316,
+        "sha256": "41fcb813d882140223795885cb92eee8d9105f1346f82a4edbbf7dc02467317b",
+        "git_blob": "02843d4cda0a63ea03d0ea1cc3159ae6c31241cc"
+      }
+    }
+  ],
+  "standard_captures": [
+    {
+      "path": "Init/Prelude.lean",
+      "name": "congrArg",
+      "owner_identity": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "kind": "theorem",
+      "start_utf16": 14240,
+      "end_utf16": 14353,
+      "private": false,
+      "header": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂)",
+      "full_declaration": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂) :=\n  h ▸ rfl",
+      "capture_identity": {
+        "bytes": 134,
+        "sha256": "f73cb3043c0597d3e3eb5f4a4ed47bfce8975f34e60919b63d9af6cedd954126",
+        "git_blob": "bbb6a236bf41d4ac952bbdb29e10da2bbf1b0b51"
+      }
+    },
+    {
+      "path": "Init/Prelude.lean",
+      "name": "congrFun",
+      "owner_identity": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "kind": "theorem",
+      "start_utf16": 14907,
+      "end_utf16": 18845,
+      "private": false,
+      "header": "theorem congrFun {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h : Eq f g) (a : α) : Eq (f a) (g a)",
+      "full_declaration": "theorem congrFun {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h : Eq f g) (a : α) : Eq (f a) (g a) :=\n  h ▸ rfl\n\n/-!\nInitialize the Quotient Module, which effectively adds the following definitions:\n```\nopaque Quot {α : Sort u} (r : α → α → Prop) : Sort u\n\nopaque Quot.mk {α : Sort u} (r : α → α → Prop) (a : α) : Quot r\n\nopaque Quot.lift {α : Sort u} {r : α → α → Prop} {β : Sort v} (f : α → β) :\n  (∀ a b : α, r a b → Eq (f a) (f b)) → Quot r → β\n\nopaque Quot.ind {α : Sort u} {r : α → α → Prop} {β : Quot r → Prop} :\n  (∀ a : α, β (Quot.mk r a)) → ∀ q : Quot r, β q\n```\n-/\ninit_quot\n\n/--\nLow-level quotient types. Quotient types coarsen the propositional equality for a type `α`, so that\nterms related by some relation `r` are considered equal in `Quot r`.\n\nSet-theoretically, `Quot r` can seen as the set of equivalence classes of `α` modulo `r`. Functions\nfrom `Quot r` must prove that they respect `r`: to define a function `f : Quot r → β`, it is\nnecessary to provide `f' : α → β` and prove that for all `x : α` and `y : α`, `r x y → f' x = f' y`.\n\n`Quot` is a built-in primitive:\n * `Quot.mk` places elements of the underlying type `α` into the quotient.\n * `Quot.lift` allows the definition of functions from the quotient to some other type.\n * `Quot.sound` asserts the equality of elements related by `r`.\n * `Quot.ind` is used to write proofs about quotients by assuming that all elements are constructed\n   with `Quot.mk`.\n\nThe relation `r` is not required to be an equivalence relation; the resulting quotient type's\nequality extends `r` to an equivalence as a consequence of the rules for equality and quotients.\nWhen `r` is an equivalence relation, it can be more convenient to use the higher-level type\n`Quotient`.\n-/\nadd_decl_doc Quot\n\n/--\nPlaces an element of a type into the quotient that equates terms according to the provided relation.\n\nGiven `v : α` and relation `r : α → α → Prop`, `Quot.mk r v : Quot r` is like `v`, except all\nobservations of `v`'s value must respect `r`.\n\n`Quot.mk` is a built-in primitive:\n * `Quot` is the built-in quotient type.\n * `Quot.lift` allows the definition of functions from the quotient to some other type.\n * `Quot.sound` asserts the equality of elements related by `r`.\n * `Quot.ind` is used to write proofs about quotients by assuming that all elements are constructed\n   with `Quot.mk`.\n-/\nadd_decl_doc Quot.mk\n\n/--\nA reasoning principle for quotients that allows proofs about quotients to assume that all values are\nconstructed with `Quot.mk`.\n\n`Quot.rec` is analogous to the [recursor](lean-manual://section/recursors) for a structure, and can\nbe used when the resulting type is not necessarily a proposition.\n\n`Quot.ind` is a built-in primitive:\n * `Quot` is the built-in quotient type.\n * `Quot.mk` places elements of the underlying type `α` into the quotient.\n * `Quot.lift` allows the definition of functions from the quotient to some other type.\n * `Quot.sound` asserts the equality of elements related by `r`.\n-/\nadd_decl_doc Quot.ind\n\n/--\nLifts a function from an underlying type to a function on a quotient, requiring that it respects the\nquotient's relation.\n\nGiven a relation `r : α → α → Prop` and a quotient `Quot r`, applying a function `f : α → β`\nrequires a proof `a` that `f` respects `r`. In this case, `Quot.lift f a : Quot r → β` computes the\nsame values as `f`.\n\nLean's type theory includes a [definitional reduction](lean-manual://section/type-theory) from\n`Quot.lift f h (Quot.mk r v)` to `f v`.\n\n`Quot.lift` is a built-in primitive:\n * `Quot` is the built-in quotient type.\n * `Quot.mk` places elements of the underlying type `α` into the quotient.\n * `Quot.sound` asserts the equality of elements related by `r`\n * `Quot.ind` is used to write proofs about quotients by assuming that all elements are constructed\n   with `Quot.mk`; it is analogous to the [recursor](lean-manual://section/recursors) for a\n   structure.\n-/\nadd_decl_doc Quot.lift",
+      "capture_identity": {
+        "bytes": 4042,
+        "sha256": "835fb565906172e4dd71d0c2f543e1ae99f670d3a58d10dda72b1a92b8989a6f",
+        "git_blob": "89ebdd080469ca6872814928f4a19e43d8b14778"
+      }
+    },
+    {
+      "path": "Init/Prelude.lean",
+      "name": "Prod",
+      "owner_identity": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "kind": "structure",
+      "start_utf16": 20590,
+      "end_utf16": 20832,
+      "private": false,
+      "header": "structure Prod (α : Type u) (β : Type v)",
+      "full_declaration": "structure Prod (α : Type u) (β : Type v) where\n  /--\n  Constructs a pair. This is usually written `(x, y)` instead of `Prod.mk x y`.\n  -/\n  mk ::\n  /-- The first element of a pair. -/\n  fst : α\n  /-- The second element of a pair. -/\n  snd : β",
+      "capture_identity": {
+        "bytes": 246,
+        "sha256": "4d2b4f478a9af0788bdd3b3ba4f7150b46927ba6ebd3e65813ccf10486c94be1",
+        "git_blob": "72825191836d9a8cd41e32b8b436c9638c5bed69"
+      }
+    },
+    {
+      "path": "Init/Prelude.lean",
+      "name": "Fin",
+      "owner_identity": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "kind": "structure",
+      "start_utf16": 75768,
+      "end_utf16": 76160,
+      "private": false,
+      "header": "@[pp_using_anonymous_constructor]\nstructure Fin (n : Nat)",
+      "full_declaration": "@[pp_using_anonymous_constructor]\nstructure Fin (n : Nat) where\n  /-- Creates a `Fin n` from `i : Nat` and a proof that `i < n`. -/\n  mk ::\n  /--\n  The number that is strictly less than `n`.\n\n  `Fin.val` is a coercion, so any `Fin n` can be used in a position where a `Nat` is expected.\n  -/\n  val  : Nat\n  /--\n  The number `val` is strictly less than the bound `n`.\n  -/\n  isLt : LT.lt val n",
+      "capture_identity": {
+        "bytes": 392,
+        "sha256": "930a0cb694d5664ebf7aafab8f83aa376c69e3d3deda73846ab088925f346226",
+        "git_blob": "48c000430f346e6ed64addde66b0f65b1aacbd90"
+      }
+    },
+    {
+      "path": "Init/Prelude.lean",
+      "name": "List",
+      "owner_identity": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "kind": "inductive",
+      "start_utf16": 94844,
+      "end_utf16": 95111,
+      "private": false,
+      "header": "inductive List (α : Type u)",
+      "full_declaration": "inductive List (α : Type u) where\n  /-- The empty list, usually written `[]`. -/\n  | nil : List α\n  /--\n  The list whose first element is `head`, where `tail` is the rest of the list.\n  Usually written `head :: tail`.\n  -/\n  | cons (head : α) (tail : List α) : List α",
+      "capture_identity": {
+        "bytes": 272,
+        "sha256": "80ef732523847a0d7978ba2e195d3d5ae822a11d1ae2ab4c79bc22a2fc44d74b",
+        "git_blob": "e915d77db9ba0b7c4f0fbefec5c52ad038a44c0e"
+      }
+    },
+    {
+      "path": "Init/Prelude.lean",
+      "name": "List.length",
+      "owner_identity": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "kind": "def",
+      "start_utf16": 96158,
+      "end_utf16": 96248,
+      "private": false,
+      "header": "def List.length : List α → Nat\n  | nil       => 0\n  | cons _ as => HAdd.hAdd (length as) 1",
+      "full_declaration": "def List.length : List α → Nat\n  | nil       => 0\n  | cons _ as => HAdd.hAdd (length as) 1",
+      "capture_identity": {
+        "bytes": 93,
+        "sha256": "7e68a4c5613e8f00192b85e4b5de036f071bc17415c2ae7e62699a638f430d82",
+        "git_blob": "a4fd4aea91a573dc7da69ff9d62c4e8f1d942aa9"
+      }
+    },
+    {
+      "path": "Init/Prelude.lean",
+      "name": "inferInstance",
+      "owner_identity": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "kind": "abbrev",
+      "start_utf16": 3413,
+      "end_utf16": 3463,
+      "private": false,
+      "header": "abbrev inferInstance {α : Sort u} [i : α] : α",
+      "full_declaration": "abbrev inferInstance {α : Sort u} [i : α] : α := i",
+      "capture_identity": {
+        "bytes": 53,
+        "sha256": "841e865924185c1c7697726d53174c3afbb12a801f53ba39010efeeba887939d",
+        "git_blob": "67d3b37c89ddd8822efd3c906546c42fbef46452"
+      }
+    },
+    {
+      "path": "Init/Core.lean",
+      "name": "Eq.mp",
+      "owner_identity": {
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b",
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404"
+      },
+      "kind": "def",
+      "start_utf16": 30468,
+      "end_utf16": 30543,
+      "private": false,
+      "header": "@[macro_inline] def Eq.mp {α β : Sort u} (h : α = β) (a : α) : β",
+      "full_declaration": "@[macro_inline] def Eq.mp {α β : Sort u} (h : α = β) (a : α) : β :=\n  h ▸ a",
+      "capture_identity": {
+        "bytes": 83,
+        "sha256": "9a1e7dd8d2e5c99584cbf4cbf092c414a768558d720410b4044a44edfad00279",
+        "git_blob": "df5240950cfe65e9dbe425f103463937351ca6cb"
+      }
+    },
+    {
+      "path": "Init/Core.lean",
+      "name": "Eq.mpr",
+      "owner_identity": {
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b",
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404"
+      },
+      "kind": "def",
+      "start_utf16": 30849,
+      "end_utf16": 30925,
+      "private": false,
+      "header": "@[macro_inline] def Eq.mpr {α β : Sort u} (h : α = β) (b : β) : α",
+      "full_declaration": "@[macro_inline] def Eq.mpr {α β : Sort u} (h : α = β) (b : β) : α :=\n  h ▸ b",
+      "capture_identity": {
+        "bytes": 84,
+        "sha256": "cfa962373d87f7e61074265403b7a074b9450d54aa05db2612b687edbbb9b820",
+        "git_blob": "516f63bc6236d876d83a3b7861bcec865351d90b"
+      }
+    },
+    {
+      "path": "Init/Core.lean",
+      "name": "propext",
+      "owner_identity": {
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b",
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404"
+      },
+      "kind": "axiom",
+      "start_utf16": 54723,
+      "end_utf16": 54767,
+      "private": false,
+      "header": "axiom propext {a b : Prop} : (a ↔ b) → a = b",
+      "full_declaration": "axiom propext {a b : Prop} : (a ↔ b) → a = b",
+      "capture_identity": {
+        "bytes": 48,
+        "sha256": "1b22ada84cb5aec62f1bf94af5c133e1abe8f97e33e0a8683741306101e63542",
+        "git_blob": "8b18d936facfcef1eb650d5da1cec9b9c1c0e15b"
+      }
+    },
+    {
+      "path": "Init/Core.lean",
+      "name": "or_comm",
+      "owner_identity": {
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b",
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404"
+      },
+      "kind": "theorem",
+      "start_utf16": 36730,
+      "end_utf16": 36772,
+      "private": false,
+      "header": "theorem or_comm : a ∨ b ↔ b ∨ a",
+      "full_declaration": "theorem or_comm : a ∨ b ↔ b ∨ a := Or.comm",
+      "capture_identity": {
+        "bytes": 48,
+        "sha256": "f35be3e0e90ebbae1c1ffe9cc5e7eea836958f2a815ca425c57bef58f232c32d",
+        "git_blob": "0d5b47106652027f551796901f098f5e8ae3647d"
+      }
+    },
+    {
+      "path": "Init/SimpLemmas.lean",
+      "name": "or_false",
+      "owner_identity": {
+        "bytes": 17555,
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+      },
+      "kind": "theorem",
+      "start_utf16": 6808,
+      "end_utf16": 6898,
+      "private": false,
+      "header": "@[simp] theorem or_false (p : Prop) : (p ∨ False) = p",
+      "full_declaration": "@[simp] theorem or_false (p : Prop) : (p ∨ False) = p := propext ⟨fun (.inl h) => h, .inl⟩",
+      "capture_identity": {
+        "bytes": 96,
+        "sha256": "e0a598e8b769673e7e905eb335dbf8e4f2f126416c69ed9ff32af987b7a86551",
+        "git_blob": "254794d9375d16694950b81628f289b155afdb25"
+      }
+    },
+    {
+      "path": "Init/SimpLemmas.lean",
+      "name": "or_self",
+      "owner_identity": {
+        "bytes": 17555,
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+      },
+      "kind": "theorem",
+      "start_utf16": 6507,
+      "end_utf16": 6601,
+      "private": false,
+      "header": "@[simp] theorem or_self (p : Prop) : (p ∨ p) = p",
+      "full_declaration": "@[simp] theorem or_self (p : Prop) : (p ∨ p) = p := propext ⟨fun | .inl h | .inr h => h, .inl⟩",
+      "capture_identity": {
+        "bytes": 100,
+        "sha256": "fc93cd09654c0204a561231eb4e046931573464dc91a5a653d71501f95eb9a09",
+        "git_blob": "1f65966f148ab05ff22f711da2f9ccf2b2b03691"
+      }
+    },
+    {
+      "path": "Init/SimpLemmas.lean",
+      "name": "or_assoc",
+      "owner_identity": {
+        "bytes": 17555,
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+      },
+      "kind": "theorem",
+      "start_utf16": 10143,
+      "end_utf16": 10291,
+      "private": false,
+      "header": "theorem or_assoc : (a ∨ b) ∨ c ↔ a ∨ (b ∨ c)",
+      "full_declaration": "theorem or_assoc : (a ∨ b) ∨ c ↔ a ∨ (b ∨ c) :=\n  Iff.intro (.rec (.imp_right .inl) (.inr ∘ .inr))\n            (.rec (.inl ∘ .inl) (.imp_left .inr))",
+      "capture_identity": {
+        "bytes": 162,
+        "sha256": "b7dd47a7fb85cc4e2707ebf6a8a10b625d7850fb22e4c273b04099feba5e5319",
+        "git_blob": "25493e94bfb8ec3dcfde6677e6d9968ede006e44"
+      }
+    },
+    {
+      "path": "Init/PropLemmas.lean",
+      "name": "or_left_comm",
+      "owner_identity": {
+        "bytes": 32606,
+        "sha256": "9b0e61d76be267ae0b1136ba3e3679b93ee5ad9780840042f87949aba7a13e2f",
+        "git_blob": "1d4328d00d8c960015a88410214fa5dfb4d45e1d",
+        "full_readback_exact": true
+      },
+      "kind": "theorem",
+      "start_utf16": 3397,
+      "end_utf16": 3494,
+      "private": false,
+      "header": "theorem or_left_comm  : a ∨ (b ∨ c) ↔ b ∨ (a ∨ c)",
+      "full_declaration": "theorem or_left_comm  : a ∨ (b ∨ c) ↔ b ∨ (a ∨ c) := by rw [← or_assoc, ← or_assoc, @or_comm a b]",
+      "capture_identity": {
+        "bytes": 111,
+        "sha256": "2a7969b5f9cb7b03c51c18a87337fba48f12009d8c56d884b4f78b10d5d3b421",
+        "git_blob": "0fbf0ecb2c03fd838fb858a6e9f79d8dcc878b26"
+      }
+    },
+    {
+      "path": "Init/Data/Nat/Div/Basic.lean",
+      "name": "mod_lt",
+      "owner_identity": {
+        "bytes": 21294,
+        "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f",
+        "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf"
+      },
+      "kind": "theorem",
+      "start_utf16": 9541,
+      "end_utf16": 10049,
+      "private": false,
+      "header": "theorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y",
+      "full_declaration": "theorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y := by\n  induction x, y using mod.inductionOn with\n  | base x y h₁ =>\n    intro h₂\n    have h₁ : ¬ 0 < y ∨ ¬ y ≤ x := Decidable.not_and_iff_or_not.mp h₁\n    match h₁ with\n    | Or.inl h₁ => exact absurd h₂ h₁\n    | Or.inr h₁ =>\n      have hgt : y > x := gt_of_not_le h₁\n      have heq : x % y = x := mod_eq_of_lt hgt\n      rw [← heq] at hgt\n      exact hgt\n  | ind x y h h₂ =>\n    intro h₃\n    have ⟨_, h₁⟩ := h\n    rw [mod_eq_sub_mod h₁]\n    exact h₂ h₃",
+      "capture_identity": {
+        "bytes": 554,
+        "sha256": "6cf3329d23a486ad6e4e19ab4d93cc03721f868922f7ffb37dcc9e1e585ff2f0",
+        "git_blob": "803a0b4401554b7f943590aa0a7eea573bb58bfd"
+      }
+    },
+    {
+      "path": "Init/Data/List/Basic.lean",
+      "name": "flatMap",
+      "owner_identity": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "kind": "def",
+      "start_utf16": 24654,
+      "end_utf16": 24763,
+      "private": false,
+      "header": "@[inline] def flatMap {α : Type u} {β : Type v} (b : α → List β) (as : List α) : List β",
+      "full_declaration": "@[inline] def flatMap {α : Type u} {β : Type v} (b : α → List β) (as : List α) : List β := flatten (map b as)",
+      "capture_identity": {
+        "bytes": 117,
+        "sha256": "2888af99613a360f3dacea51e49b1fb27762ee1cb649220e6e227df3307c39e7",
+        "git_blob": "9b3c8bdfe783b5f593d38279f03046f376582e73"
+      }
+    },
+    {
+      "path": "Init/Data/List/Basic.lean",
+      "name": "flatMap_cons",
+      "owner_identity": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "kind": "theorem",
+      "start_utf16": 24870,
+      "end_utf16": 25028,
+      "private": false,
+      "header": "@[simp] theorem flatMap_cons {x : α} {xs : List α} {f : α → List β} :\n  List.flatMap f (x :: xs) = f x ++ List.flatMap f xs",
+      "full_declaration": "@[simp] theorem flatMap_cons {x : α} {xs : List α} {f : α → List β} :\n  List.flatMap f (x :: xs) = f x ++ List.flatMap f xs := by simp [flatten, List.flatMap]",
+      "capture_identity": {
+        "bytes": 164,
+        "sha256": "ce8bac9e397348db04dab039e0223b406f38b8fb044b1ad52baaa02df78a89a1",
+        "git_blob": "0aa97b029d555cacbb300265377e0d04b1da8f14"
+      }
+    },
+    {
+      "path": "Init/Data/List/Basic.lean",
+      "name": "flatMap_nil",
+      "owner_identity": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "kind": "theorem",
+      "start_utf16": 24765,
+      "end_utf16": 24869,
+      "private": false,
+      "header": "@[simp] theorem flatMap_nil {f : α → List β} : List.flatMap f [] = []",
+      "full_declaration": "@[simp] theorem flatMap_nil {f : α → List β} : List.flatMap f [] = [] := by simp [flatten, List.flatMap]",
+      "capture_identity": {
+        "bytes": 108,
+        "sha256": "8a1634db45f7e59031ea789ab12226da279c959df70fa37705074404864943c9",
+        "git_blob": "b93658bf320057e7dd78100863382744303b415a"
+      }
+    },
+    {
+      "path": "Init/Data/List/Basic.lean",
+      "name": "reverse",
+      "owner_identity": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "kind": "def",
+      "start_utf16": 20040,
+      "end_utf16": 20096,
+      "private": false,
+      "header": "def reverse (as : List α) : List α",
+      "full_declaration": "def reverse (as : List α) : List α :=\n  reverseAux as []",
+      "capture_identity": {
+        "bytes": 58,
+        "sha256": "51c51d5d744ce8f769e90e03dbf246273255f1b5ac0990c51c17495b5c98477f",
+        "git_blob": "f330b914474d2b64cfab973fc8aab16b9f819808"
+      }
+    },
+    {
+      "path": "Init/Data/List/Lemmas.lean",
+      "name": "mem_append",
+      "owner_identity": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "kind": "theorem",
+      "start_utf16": 56661,
+      "end_utf16": 56783,
+      "private": false,
+      "header": "@[simp] theorem mem_append {a : α} {s t : List α} : a ∈ s ++ t ↔ a ∈ s ∨ a ∈ t",
+      "full_declaration": "@[simp] theorem mem_append {a : α} {s t : List α} : a ∈ s ++ t ↔ a ∈ s ∨ a ∈ t := by\n  induction s <;> simp_all [or_assoc]",
+      "capture_identity": {
+        "bytes": 134,
+        "sha256": "a8529867d05ef1ba4c880101af3c277bce67913840d3dc226caa95e3c3d8ae6b",
+        "git_blob": "0ae4214cd2d1a15609aae334d6998e605de92f3f"
+      }
+    },
+    {
+      "path": "Init/Data/List/Lemmas.lean",
+      "name": "mem_cons",
+      "owner_identity": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "kind": "theorem",
+      "start_utf16": 14379,
+      "end_utf16": 14570,
+      "private": false,
+      "header": "@[simp] theorem mem_cons : a ∈ (b :: l) ↔ a = b ∨ a ∈ l",
+      "full_declaration": "@[simp] theorem mem_cons : a ∈ (b :: l) ↔ a = b ∨ a ∈ l :=\n  ⟨fun h => by cases h <;> simp [Membership.mem, *],\n   fun | Or.inl rfl => by constructor | Or.inr h => by constructor; assumption⟩",
+      "capture_identity": {
+        "bytes": 203,
+        "sha256": "2e96aa478bcd54e0b65a33ec9ab5d7d5418600bc6fbf9e766d3d868fa581f34d",
+        "git_blob": "f6d098d2eb1053abceb5ea01a7362e089d0c1f9d"
+      }
+    },
+    {
+      "path": "Init/Data/List/Lemmas.lean",
+      "name": "not_mem_nil",
+      "owner_identity": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "kind": "theorem",
+      "start_utf16": 14322,
+      "end_utf16": 14377,
+      "private": false,
+      "header": "@[simp] theorem not_mem_nil {a : α} : ¬ a ∈ []",
+      "full_declaration": "@[simp] theorem not_mem_nil {a : α} : ¬ a ∈ [] := nofun",
+      "capture_identity": {
+        "bytes": 59,
+        "sha256": "bb259ee15c2e989750959b0eb929a570d5c9a1a0c6c10376140440e2ebf498eb",
+        "git_blob": "2e24002b8a71d9244669db78bd7379e3109325b3"
+      }
+    },
+    {
+      "path": "Init/Data/List/BasicAux.lean",
+      "name": "getD",
+      "owner_identity": {
+        "bytes": 13493,
+        "sha256": "3b0ee3288ebd1920ff04edbc980bd87700606a525653a166e41b4cd1d2300be7",
+        "git_blob": "834b4379a16dad42e0f82cf39e3a467215f2a933"
+      },
+      "kind": "def",
+      "start_utf16": 3385,
+      "end_utf16": 3462,
+      "private": false,
+      "header": "def getD (as : List α) (i : Nat) (fallback : α) : α",
+      "full_declaration": "def getD (as : List α) (i : Nat) (fallback : α) : α :=\n  as[i]?.getD fallback",
+      "capture_identity": {
+        "bytes": 80,
+        "sha256": "4cb446b4330d4e3b01c594e4430cf5d9dac22396307019b4f49b42569808aa10",
+        "git_blob": "65ace9dc9a5e8a34843f9702b6f2519242453c70"
+      }
+    },
+    {
+      "path": "Init/Data/Option/Basic.lean",
+      "name": "toList",
+      "owner_identity": {
+        "bytes": 16935,
+        "sha256": "30d4a04ea0bffa84993cbe85ee6b353e8cede569f3294f8550e7ec73201ab941",
+        "git_blob": "dc9f2f9d763f7d146d90d5e28fbdc50f7361de25"
+      },
+      "kind": "def",
+      "start_utf16": 9744,
+      "end_utf16": 9828,
+      "private": false,
+      "header": "@[inline] def toList : Option α → List α\n  | none => .nil\n  | some a => .cons a .nil",
+      "full_declaration": "@[inline] def toList : Option α → List α\n  | none => .nil\n  | some a => .cons a .nil",
+      "capture_identity": {
+        "bytes": 88,
+        "sha256": "2aa24157ab29c6f7546952680f82d6c444134ff09246c787b9d6c10b40d76ed6",
+        "git_blob": "a9fa8d5732a7ace6c0cdd83a6f92906956eb6e9d"
+      }
+    },
+    {
+      "path": "Init/Data/List/OfFn.lean",
+      "name": "ofFn",
+      "owner_identity": {
+        "bytes": 2942,
+        "sha256": "c5c7eb913e9c9c5a5b6cee73d3f73b8a887bf0260e9d48fb4c11dfb0cc093c0e",
+        "git_blob": "580fb21c667f5a92f92054bde746d9e4f5b9af6d"
+      },
+      "kind": "def",
+      "start_utf16": 721,
+      "end_utf16": 787,
+      "private": false,
+      "header": "def ofFn {n} (f : Fin n → α) : List α",
+      "full_declaration": "def ofFn {n} (f : Fin n → α) : List α := Fin.foldr n (f · :: ·) []",
+      "capture_identity": {
+        "bytes": 72,
+        "sha256": "d809485c487a20f9de525cc61867719c8d0a7e2257719b890b2086d8883d836b",
+        "git_blob": "f90b947b55506ee6efca40be439c16283df08905"
+      }
+    },
+    {
+      "path": "Init/Ext.lean",
+      "name": "Prod.ext",
+      "kind": "GENERATED_STRUCTURE_EXTENSION",
+      "owner_identity": {
+        "bytes": 3604,
+        "sha256": "0b695861805361c70f9746a9f9e632c6888874130eaca6b6a98b3b8185f00acc",
+        "git_blob": "ad860a15e7e4a9657dd8377e3c6dd510f32c9872"
+      },
+      "exact_generating_directive": "attribute [ext] Prod PProd Sigma PSigma",
+      "structure_owner": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "contract_used": "{α : Type u} → {β : Type v} → {p q : Prod α β} → p.fst = q.fst → p.snd = q.snd → p = q",
+      "qualification": "Generated by the exact ext attribute on the complete Prod structure; this displayed signature is the consumed contract, not a claimed verbatim source theorem."
+    }
+  ],
+  "defining_owner_bases": {
+    "project": {
+      "bytes": 653395,
+      "sha256": "0e68be61386fdd79063bdfd397facdf95cfa087ef45651a75d1234f2ce704703",
+      "git_blob": "b60d234a903752a80142b81a9f4978675d6454ee"
+    },
+    "standard": {
+      "bytes": 879419,
+      "sha256": "3028113fea3412846921ed7588a962455d56344005821e376a38fd3ee8b5caf6",
+      "git_blob": "9725596312062b75d86454f04aea7c6b08cf9594"
+    }
+  },
+  "note": "Every captured declaration is bound to a complete defining owner. Generated Prod.ext is explicitly identified by its exact generating directive and complete structure owner."
+}

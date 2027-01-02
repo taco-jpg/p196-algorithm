@@ -1,0 +1,21 @@
+function collisionRepairBudget(controller,base,edges,providers,policy){
+ const b=JSON.parse(JSON.stringify(base)),n=4,held=new Set([3,4]),rows=[...providers.accepted_pairs,...providers.compiled_proof_providers];
+ Object.assign(b,{schema:"ORIGINAL196_FOUR_TWO_CONTINUATIONS_CURRENT17_FINITE_BUDGET_V1",controller,source_count:4,copy_count:17,selected_edges:edges,continued_target_indices:[3,4],fresh_target_indices:[1,2],original_evidence_policy:policy});
+ b.immutable_GETs={source_catalog:1,provider_catalog:1,copy_authorities:7,standard_catalog:1,nonproject_probe_sources:2,copied_sources:17,copied_payloads:17,original_zero_entry_inputs:25,embedded_proof_and_transport_extra_GETs:0,total:71};
+ b.continuation_preflight_GETs={preserved_original_binding_files:2,current_absence_paths:4,total:6};
+ b.binding_wait_GETs={normal_owner:1,normal_contents:4,normal_creation_commits:4,normal_total:9,maximum_owner:20,maximum_contents:80,maximum_creation_commits:4,maximum_total:104};
+ b.entered_target_GETs={per_fresh_entry:3,per_held_initial_entry:4,per_held_native_stage:4,maximum_stages_per_held:3,maximum_total:38};
+ b.artifacts={...base.artifacts,maximum_controller:11,maximum_total:12};
+ const calc=(entered,stages)=>{let native=0,entry=0;for(let i=0;i<n;i++){if(!entered[i])continue;const s=Math.min(stages[i]+1,3);native+=s;entry+=held.has(i+1)?4+4*s:3;}
+  const artifacts=3+2*entered.filter(Boolean).length;return {project_processes:native,controller_artifacts:artifacts,entry_GETs:entry,normal_GETs:71+4+6+9+entry+artifacts,conservative_GETs:71+4+6+104+entry+3*artifacts};};
+ const reachable=(stages)=>{const entered=[],passed=[];for(let i=0;i<n;i++){entered[i]=edges.filter(e=>e.consumer_index===i+1).every(e=>passed[e.provider_index-1]);passed[i]=entered[i]&&stages[i]===3;}return{entered,passed};};
+ b.outcome_masks=Array.from({length:16},(_,mask)=>{const choices=Array.from({length:n},(_,i)=>Boolean(mask&(1<<i))),s=choices.map(v=>v?3:0),r=reachable(s),v=calc(r.entered,[3,3,3,3]);return{mask,pass_choices:choices,entered:r.entered,effective_passes:r.passed,entries:r.entered.filter(Boolean).length,...v};});
+ b.stage_patterns=Array.from({length:256},(_,pattern)=>{const s=Array.from({length:n},(_,i)=>Math.floor(pattern/(4**i))%4),r=reachable(s),v=calc(r.entered,s);return{pattern,stages:s,entered:r.entered,effective_status:s.map((x,i)=>r.entered[i]?base.stage_values[x]:"UNENTERED_BLOCKED"),...v};});
+ b.cutoff_prefixes=Array.from({length:5},(_,k)=>({entered:k,unentered:n-k,...calc(Array.from({length:n},(_,i)=>i<k),[3,3,3,3])}));
+ Object.assign(b,{normal_all_PASS_GETs:139,conservative_all_entered_GETs:256,maximum_project_processes:12});
+ b.transport_payloads={foundation_compressed_bytes:4623361,foundation_expected_raw_bytes:13922984,foundation_decoding_limit:13922985,base_compressed_bytes:2337224,base_expected_raw_bytes:10125696,base_decoding_limit:10125697,largest_RAW_GIT_bytes:Math.max(...rows.filter(x=>x.transport.kind==="RAW_GIT").map(x=>x.object.bytes)),conservative_largest_base64_JSON_response_bytes:Math.ceil(Math.max(...rows.map(x=>x.transport.payload.bytes))*4/3)+65536,maximum_JSON_response_bytes:8388608,total_source_bytes:rows.reduce((a,x)=>a+x.source.bytes,0),total_payload_bytes:rows.reduce((a,x)=>a+x.transport.payload.bytes,0),total_exact_decoded_object_bytes:rows.reduce((a,x)=>a+x.object.bytes,0)};
+ b.continuation_guard_budget={per_stage_metadata_seconds:60,maximum_stages:3,maximum_total_seconds_per_target:180,existing_post_entry_metadata_reserve_seconds:240,entry_cutoff_rechecked_after_initial_authority_reads:true};
+ delete b.outcome_columns;delete b.stage_columns;
+ b.qualification="Four subjects, exact17 copies and three selected edges. Two fresh repair entries and two sole unchanged-source zero-entry continuations. All16 masks,256 stage patterns and5 cutoff prefixes include original-file, current-file, creation-commit and per-process guard reads. The750 request cap,150 entry reserve,15 controller/16 total artifact caps,1200s/8GiB/one-thread process limits,19800s cohort and21600s job remain literal. Original proof and completed transport logs are not read. No accepted compiler/checker replay. Cutoffs may leave a subject unentered.";
+ return b;
+}

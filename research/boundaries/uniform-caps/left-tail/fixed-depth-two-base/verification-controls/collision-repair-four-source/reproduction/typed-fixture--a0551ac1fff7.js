@@ -1,0 +1,8 @@
+function makeR4TypedFixture(prepared,Ctext,Ptext,H,render){
+ const cp=x=>JSON.parse(JSON.stringify(x)),m=cp(prepared);m.status="ROOT_FROZEN_FOR_ONE_EXECUTION";m.review_evidence.current_distinct_control_review={status:"STATIC_FIXTURE_NOT_ACTUAL_AUTHORITY"};m.review_evidence.Root_freeze_review={status:"STATIC_FIXTURE_NOT_ACTUAL_AUTHORITY"};
+ const raw=JSON.stringify(m,null,2)+"\n",run={id:90000000001,run_attempt:1,status:"in_progress",event:"push",head_branch:"main",repository:{full_name:m.repository},path:m.workflow_path,head_sha:"a".repeat(40),workflow_id:900000001};
+ const job={id:90000000002,run_id:run.id,status:"in_progress",name:m.workflow_job_name,head_sha:run.head_sha},art=s=>({id:s==="audit-probe"?900000003:900000004,expired:false,workflow_run:{id:run.id,head_sha:run.head_sha},name:m.prefix.split("/").pop()+"-"+run.id+"-"+s});
+ const d={prepared_manifest:prepared,manifest:m,manifest_utf8:raw,manifest_identity:H(raw),catalog:JSON.parse(Ctext),catalog_utf8:Ctext,providers:JSON.parse(Ptext),provider_catalog_utf8:Ptext,run,jobs:{total_count:1,jobs:[job]},probe:art("audit-probe"),context:art("initial-context-metadata")};
+ const first=render(d,H);
+ d.original_successes=first.files.map((f,i)=>({tool:"mcp__codex_apps__github_create_file",source_git_blob:d.catalog.sources[i].source_identity.git_blob,arguments:{repository_full_name:m.repository,branch:m.branch,path:f.path,message:"STATIC FIXTURE ONLY",content:f.content_utf8},original_response:{isError:false,structuredContent:{commit_sha:String(i+1).repeat(40)}},full_creation_commit:{sha:String(i+1).repeat(40),parents:[{sha:"b".repeat(40)}],files:[{filename:f.path,status:"added",sha:f.content_identity.git_blob}]}}));return d;
+}

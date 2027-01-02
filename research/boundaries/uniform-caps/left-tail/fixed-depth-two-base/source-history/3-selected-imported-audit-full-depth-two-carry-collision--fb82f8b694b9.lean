@@ -1,0 +1,6 @@
+import P196.OriginalCountObserver.FullDepthTwoCarryCollision
+
+#print axioms P196.OriginalCountObserver.FullDepthTwoCarryCollision.concrete_base_facts
+#print axioms P196.OriginalCountObserver.FullDepthTwoCarryCollision.alias_prefix_certificates
+#print axioms P196.OriginalCountObserver.FullDepthTwoCarryCollision.full_raw_collision
+#print axioms P196.OriginalCountObserver.FullDepthTwoCarryCollision.no_safe_full_raw_signature_factor
