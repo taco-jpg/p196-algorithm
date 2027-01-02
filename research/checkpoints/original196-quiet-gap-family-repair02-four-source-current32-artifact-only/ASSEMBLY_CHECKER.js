@@ -1,0 +1,27 @@
+function replayCurrent32Assembly(B,H,U,buildCatalog,buildController,buildRenderer,buildManifest){
+ const J=k=>JSON.parse(B[k].text),checks=[],ck=(label,ok)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const exact=(name,text)=>ck("exact regeneration "+name,text===B[name].text&&eq(H(text),B[name].identity));
+ const a=J("assembly_parameters"),roles=["cap","joint","growth","exclusion"],sourceInputs=Object.fromEntries(roles.map(k=>[k,B[k+"_source"]])),driverInputs=Object.fromEntries(roles.map(k=>[k,B[k+"_driver"]]));
+ const c=buildCatalog({base_catalog:B.basis_catalog,sources:sourceInputs,drivers:driverInputs,review:J("source_review_map"),history:B.history,history_entries:a.history_entries,proof_claims:a.proof_claims},H);
+ exact("catalog",JSON.stringify(c,null,2)+"\n");
+ const out=buildController({base:B.basis_controller,catalog:c,excluded:a.excluded,original_pins:J("helper_input_map").original_records,physical_pins:J("physical_pins"),policy:B.parent_policy,parent_rows:J("parent_rows"),authorities:J("providers").authorities,original30_selector:B.original30_selector,original_helper:B.original_helper,physical_helper:B.physical_helper,current32_selector:B.current32_selector},H,U);
+ exact("controller",out.controller);exact("delta",JSON.stringify(out.delta,null,2)+"\n");exact("target_specs",JSON.stringify(out.specs,null,2)+"\n");exact("driver_specs",JSON.stringify(out.drivers,null,2)+"\n");
+ exact("renderer",buildRenderer(B.basis_renderer,J("source_review_map"),c.sources.map(t=>t.source_identity.git_blob)));
+ const oldStem="original196-quiet-gap-family-repair01-four-source-current30-artifact-only",stem="original196-quiet-gap-family-repair02-four-source-current32-artifact-only";
+ exact("workflow",B.basis_workflow.text.replaceAll(oldStem,stem).replaceAll("repair01 four current30","repair02 four current32"));
+ exact("action",B.basis_action.text.replaceAll("repair01 four current30","repair02 four current32").replace(/^description:.*$/m,"description: Four exact fresh family repair sources; 26 full imported types and 19 ordered audits over thirty-two accepted copies."));
+ exact("launcher",B.basis_launcher.text);
+ const budget=J("basis_budget");budget.schema="P196_FAMILY_REPAIR02_FOUR_CURRENT32_FINITE_BUDGET_V1";budget.copied_count=32;budget.selected_edges=c.selected_target_dependencies;
+ Object.assign(budget.http,{inherited_immutable_identity_superset:300,new_pinned_records:20,metadata_identity_superset:320,source_payload_blob_reads:64,normal_all_PASS_GETs:432,conservative_ungated_GET_bound:549});
+ budget.model.qualification="Target4 requires target1 full PASS, including its two original artifact carriers. Targets1/2/3 use accepted copies only. Native/time/HTTP/artifact caps stay literal. Finite admission/cutoff can leave a target unentered; no guaranteed all-source completion is claimed.";
+ exact("budget",JSON.stringify(budget,null,2)+"\n");
+ const map={base_manifest:"basis_manifest",providers:"providers",catalog:"catalog",original_manifest:"original_manifest",controller:"controller",launcher:"launcher",action:"action",workflow:"workflow",union:"union",budget:"budget",renderer:"renderer",base_controller:"basis_controller",summary:"original_summary",delta:"delta",original30_selector:"original30_selector",current32_selector:"current32_selector",original_helper:"original_helper",physical_helper:"physical_helper",helper_input_map:"helper_input_map",helper_Root_peer:"helper_Root_peer",original_checks:"original_checks",physical_checks:"physical_checks",history:"history"},mi=Object.fromEntries(Object.entries(map).map(([k,v])=>[k,B[v]]));mi.excluded=a.excluded;mi.consumed=a.consumed;
+ exact("manifest",JSON.stringify(buildManifest(mi),null,2)+"\n");
+ const d=J("delta");let forward=B.basis_controller.text,inverse=B.controller.text;
+ for(const e of [...d.spans].sort((x,y)=>y.start-x.start)){ck("forward span "+e.label,forward.slice(e.start,e.start+e.before.length)===e.before);forward=forward.slice(0,e.start)+e.after+forward.slice(e.start+e.before.length);}
+ for(const e of [...d.spans].sort((x,y)=>y.after_start-x.after_start)){ck("inverse span "+e.label,inverse.slice(e.after_start,e.after_start+e.after.length)===e.after);inverse=inverse.slice(0,e.after_start)+e.before+inverse.slice(e.after_start+e.after.length);}
+ ck("whole forward exact",forward===B.controller.text);ck("whole inverse exact",inverse===B.basis_controller.text);
+ const m=J("manifest"),strings=v=>typeof v==="string"?[v]:Array.isArray(v)?v.flatMap(strings):v&&typeof v==="object"?Object.values(v).flatMap(strings):[];
+ for(const key of ["original_providers528","original_retiming628"]){ck("pinned exclusion snapshot "+key,eq(H(B["snapshot_"+key].text),m.current_snapshots[key]));const values=new Set(strings(J("snapshot_"+key)));for(const t of c.sources)ck("fresh source excluded from original snapshot "+key+" "+t.module,!values.has(t.source_identity.git_blob)&&!values.has(t.source_identity.sha256));}
+ return{schema:"P196_CURRENT32_EXACT_ASSEMBLY_REPLAY_V1",checks,comparison_count:checks.length,findings:0,span_count:d.spans.length,source_type_counts:c.sources.map(t=>t.imported_type_check_names.length),scope:"Exact text generation, forward/inverse, original snapshot exclusion. Python/native/source claims/endpoints unexecuted.",input_identities:Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.identity]))};
+}
