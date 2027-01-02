@@ -1,0 +1,77 @@
+function checkHistoryPairSourceLoop(C, S, P, M, D, H, snapshots={}) {
+  const out=[], canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+  const same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+  const need=(ok,label)=>{out.push({label,passed:!!ok});if(!ok)throw Object.assign(Error(label),{results:out});};
+  const providers=P.accepted_pairs.concat(P.compiled_proof_providers);
+  need(C.schema==="P196_HISTORY_OBSTRUCTIONS_FOUR_SOURCE_CURRENT23_CATALOG_V1","exact source catalog schema");
+  need(C.sources.length===4 && S.length===4,"four exact source rows");
+  need(providers.length===23 && P.count===23 && P.required_union===23,"exact23 current copy count");
+  need(P.accepted_pairs.length===12 && P.compiled_proof_providers.length===11,"canonical12 and original11");
+  need(P.unused_providers===0 && same(P.native_inline_providers,[]) && same(P.donors,[]),"no unused or inline/donor copies");
+  const available=new Set(), seenSource=new Set(), map=new Map();
+  for(const [i,p]of providers.entries()){
+    need(!available.has(p.module),"unique copied module "+i);
+    need(p.imports.every(x=>!x.startsWith("P196.")||available.has(x)),"topological copied imports "+i);
+    need(/^[0-9a-f]{40}$/.test(p.source.git_blob)&&/^[0-9a-f]{40}$/.test(p.object.git_blob),"source/object pins "+i);
+    need(p.transport.payload && ["RAW_GIT","BOUNDED_ZLIB_GIT"].includes(p.transport.kind),"bounded copy route "+i);
+    if(p.transport.kind==="RAW_GIT")need(same(p.transport.payload,p.object),"literal RAW object "+i);
+    available.add(p.module);map.set(p.module,p);
+  }
+  need(same(P.topological_order,providers.map(p=>p.module)),"literal installed order");
+  const edges=providers.flatMap(p=>p.imports.filter(i=>i.startsWith("P196.")).map(i=>({module:p.module,dependency:i})));
+  need(same(P.project_edges,edges),"complete exact28-edge graph");
+  const protectedIds=new Set([...(M.never_enter_source_ids||[]),...(M.legacy_unknown_source_ids||[]),...(M.excluded_prior_source_ids||[]),...providers.map(p=>p.source.git_blob)]);
+  const strings=x=>typeof x==="string"?[x]:Array.isArray(x)?x.flatMap(strings):x&&typeof x==="object"?Object.values(x).flatMap(strings):[];
+  const snapshotStrings=Object.values(snapshots).map(x=>new Set(strings(x)));
+  const selected=new Map(C.sources.map(t=>[t.module,t]));
+  const union=new Set();const visit=n=>{if(union.has(n))return;if(!map.has(n)){need(selected.has(n),"selected required parent exists "+n);for(const k of selected.get(n).imports)if(k.startsWith("P196."))visit(k);return;}need(map.has(n),"every required copy exists "+n);union.add(n);for(const k of map.get(n).imports)if(k.startsWith("P196."))visit(k);};
+  for(const [i,t]of C.sources.entries()){
+    const s=S[i],label="target"+(i+1)+" ";
+    for(const [key,value]of [["module",s.module],["source_identity",s.source],["exact_ordered_audit_names",s.audits],["verification_scope",s.verification_scope],["proof_claim",s.proof_claim],["predecessor",s.predecessor],["original_catalog_sequence",null],["full_topological_sequence",i+1]])need(same(t[key],value),label+key);
+    need(t.entry_kind==="FRESH_ORIGINAL_FIRST_COMPILATION"&&t.native_entries_at_preparation===0,label+"fresh zero-entry intent");
+    need(/^P196(?:\.[A-Za-z0-9_]+)+$/.test(t.module),label+"module path grammar");
+    need(!available.has(t.module)&&!seenSource.has(t.source_identity.git_blob),label+"no duplicate or provider shadow");
+    need(same(H(t.full_source_utf8),t.source_identity),label+"complete source bytes");
+    need(t.relative_source===t.module.replaceAll(".","/")+".lean",label+"exact source file path");
+    need(same(t.imports,s.imports),label+"exact source imports");
+    need(t.imports.every(n=>!n.startsWith("P196.")||available.has(n)),label+"imports ready before source");
+    const imports=Array.from(t.full_source_utf8.matchAll(/^import\s+(\S+)\s*$/gm),x=>x[1]);
+    need(same(imports,t.imports),label+"literal import parsing");
+    const directives=Array.from(t.full_source_utf8.matchAll(/^\s*(#print\s+axioms\s+\S+)\s*$/gm),x=>x[1]);
+    need(same(directives,t.literal_audit_directives),label+"literal inline directives no trailing LF");
+    need(directives.length===s.audits.length,label+"directive count");
+    need(t.expected_audit_count===s.audits.length,label+"inline count");
+    need(t.expected_imported_audit_count===s.audits.length,label+"imported count");
+    need(same(t.exact_ordered_imported_audit_names,s.imported_audits),label+"exact imported report namespace");
+    need(same(t.imported_api_bindings,[])&&same(t.imported_type_check_names,s.type_checks),label+"no invented check-only API list");
+    need(t.audit_bindings.length===s.audits.length,label+"binding vector count");
+    need(t.audit_bindings.every(b=>b.declaration_visibility==="public"),label+"public audit bindings");
+    need(same(t.audit_bindings.map(b=>b.source_directive),directives),label+"directive-to-public map");
+    need(!protectedIds.has(t.source_identity.git_blob),label+"not protected accepted/consumed source");
+    need(snapshotStrings.every(v=>!v.has(t.source_identity.git_blob)&&!v.has(t.source_identity.sha256)),label+"not in original exclusion snapshots");
+    const d=D[t.module];need(!!d,label+"selected full-type driver");
+    for(const [key,value]of [["audit_bindings",d.bindings],["imported_audit_source_utf8",d.text],["imported_audit_source_identity",d.identity]])need(same(t[key],value),label+"driver "+key);
+    need(same(H(d.text),d.identity),label+"full driver byte identity");
+    const driverNamespaces=Array.from(d.text.matchAll(/^namespace\s+(\S+)\s*$/gm),x=>x[1]);
+    const driverReports=Array.from(d.text.matchAll(/^\s*#print\s+axioms\s+(\S+)\s*$/gm),x=>x[1].includes(".")?x[1]:driverNamespaces.concat(x[1]).join("."));
+    need(same(driverReports,s.imported_audits),label+"driver report sequence");
+    need(t.full_imported_type_assertions.length===[1,10,7,2][i],label+"full public type vector");
+    need(!/\b(sorry|admit|native_decide|unsafe|run_cmd|run_elab|implemented_by|axiom)\b/.test(t.full_source_utf8),label+"forbidden proof constructs absent");
+    const diagnostic=M.diagnostic_policy.sources[i],actualDiagnostics=t.full_source_utf8.split("\n").map((text,k)=>({line:k+1,text})).filter(x=>/^\s*#(?:eval|reduce|check)\b/.test(x.text));
+    need(same(t.diagnostics,diagnostic)&&same(diagnostic.source,t.source_identity),label+"literal diagnostic source binding");
+    need(diagnostic.lines.length===[0,0,163,6][i]&&same(actualDiagnostics,diagnostic.positions)&&same(actualDiagnostics.map(x=>x.text),diagnostic.lines)&&diagnostic.lines.every(x=>x.startsWith("#check ")),label+"exact169 diagnostic whitelist no eval/reduce");
+    need(t.source_review&&/^[0-9a-f]{40}$/.test(t.source_review.git_blob),label+"closed source peer present");
+    for(const n of t.imports)if(n.startsWith("P196."))visit(n);
+    available.add(t.module);seenSource.add(t.source_identity.git_blob);
+  }
+  need(union.size===23,"actual minimal transitive union23");
+  need(providers.every(p=>union.has(p.module)),"every installed copy used");
+  const expectedEdges=C.sources[3].imports.map(module=>{const j=C.sources.findIndex(t=>t.module===module);return{consumer_index:4,provider_index:j+1,module,source:C.sources[j].source_identity,required_status:"REQUIRE_FULL_PASS"};});
+  need(same(C.selected_target_dependencies,expectedEdges)&&same(expectedEdges.map(e=>e.provider_index),[3,2]),"exact same-run parent3/2 to target4 edges");
+  need(same(C.audit_vector,[1,10,7,2]),"literal audit1/10/7/2");
+  need(same(C.full_imported_type_vector,[1,10,7,2]),"literal complete-type1/10/7/2");
+  need(same(C.ordered_inline_audits,C.sources.flatMap(t=>t.exact_ordered_audit_names)),"all20 inline reports");
+  need(same(C.ordered_imported_audits,C.sources.flatMap(t=>t.exact_ordered_imported_audit_names)),"all20 imported reports");
+  need(M.fresh_dependency_policy==="REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN","existing dependency policy unchanged");
+  return {schema:"HISTORY_FOUR_PURE_SOURCE_LOOP_V1",count:out.length,all_passed:true,results:out,python_executed:false};
+}

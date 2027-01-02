@@ -1,0 +1,43 @@
+function testHistoryFourRenderer(renderer,input,H){
+ const cases=[
+ ["missing core parent edge",x=>x.catalog.selected_target_dependencies.shift(),true],
+ ["missing singleton parent edge",x=>x.catalog.selected_target_dependencies.pop(),true],
+ ["reversed parent edge order",x=>x.catalog.selected_target_dependencies.reverse(),true],
+ ["compile-only parent status",x=>x.catalog.selected_target_dependencies[0].required_status="COMPILE_PASS",true],
+ ["future parent index",x=>x.catalog.selected_target_dependencies[0].provider_index=4,true],
+ ["wrong core source",x=>x.catalog.sources[2].source_identity.git_blob=x.catalog.sources[1].source_identity.git_blob,true],
+ ["wrong attachment source",x=>x.catalog.sources[3].source_identity.git_blob=x.catalog.sources[2].source_identity.git_blob,true],
+ ["fourth original success omitted",x=>x.original_successes.splice(3,1),false],
+ ["missing target",x=>x.catalog.sources.pop(),true],["extra target",x=>x.catalog.sources.push(x.catalog.sources[0]),true],
+ ["old bad draft",x=>{x.catalog.sources[1].source_identity.git_blob="e8a024aa48c4b31741c0ecfbd69d05a3580af427";},true],
+ ["reversed targets",x=>x.catalog.sources.reverse(),true],["wrong provider count",x=>x.providers.count=22,true],
+ ["extra copied proof",x=>x.providers.compiled_proof_providers.push(x.providers.compiled_proof_providers[0]),true],
+ ["missing copied proof",x=>x.providers.compiled_proof_providers.pop(),true],
+ ["wrong audit vector",x=>x.catalog.audit_vector=[1,9],true],
+ ["unexpected selected edge",x=>x.catalog.selected_target_dependencies.push({consumer:2,parent:1}),true],
+ ["wrong union",x=>x.catalog.actual_selected_required_union=24,true],
+ ["owner",x=>x.manifest.owner_anchor=8211901373,false],
+ ["changed caps",x=>x.manifest.limits.per_process_seconds=1201,false],
+ ["changed prepared source",x=>x.manifest.source_selection.ordered_source_identities[0].git_blob="0".repeat(40),false],
+ ["unfrozen",x=>x.manifest.status="AUTHOR_PREPARED_PENDING_DISTINCT_ROOT_CONTROL",false],
+ ["current source excluded",x=>x.manifest.excluded_prior_source_ids.push(x.catalog.sources[0].source_identity.git_blob),false],
+ ["unselected draft not excluded",x=>{x.manifest.excluded_prior_source_ids=x.manifest.excluded_prior_source_ids.filter(z=>z!=="e8a024aa48c4b31741c0ecfbd69d05a3580af427");x.prepared_manifest.excluded_prior_source_ids=x.manifest.excluded_prior_source_ids;},false],
+ ["wrong run attempt",x=>x.run.run_attempt=2,false],["wrong event",x=>x.run.event="workflow_dispatch",false],
+ ["wrong head",x=>x.run.head_sha="f".repeat(40),false],["wrong repository",x=>x.run.repository.full_name="other/repository",false],
+ ["extra job",x=>{x.jobs.jobs.push(x.jobs.jobs[0]);x.jobs.total_count=2;},false],["wrong job id type",x=>x.jobs.jobs[0].id=String(x.jobs.jobs[0].id),false],
+ ["expired context",x=>x.context.expired=true,false],["wrong probe stem",x=>x.probe.name="wrong",false],
+ ["missing supported success",x=>x.original_successes.pop(),false],["extra success",x=>x.original_successes.push(x.original_successes[0]),false],
+ ["wrong original tool",x=>x.original_successes[0].tool="update_file",false],
+ ["replacement SHA argument",x=>x.original_successes[0].arguments.sha="a".repeat(40),false],
+ ["wrong global path",x=>x.original_successes[0].arguments.path+="-other",false],
+ ["wrong original source",x=>x.original_successes[1].source_git_blob=x.original_successes[0].source_git_blob,false],
+ ["original error result",x=>x.original_successes[0].original_response.isError=true,false],
+ ["extra response field",x=>x.original_successes[0].original_response.structuredContent.extra=true,false],
+ ["extra commit file",x=>x.original_successes[0].full_creation_commit.files.push(x.original_successes[0].full_creation_commit.files[0]),false],
+ ["modified original binding",x=>x.original_successes[0].full_creation_commit.files[0].status="modified",false],
+ ["wrong binding bytes",x=>x.original_successes[0].full_creation_commit.files[0].sha="e".repeat(40),false],
+ ["double parent",x=>x.original_successes[0].full_creation_commit.parents.push({sha:"9".repeat(40)}),false]
+ ];
+ const records=[];for(const [label,mutate,coherent]of cases){const x=JSON.parse(JSON.stringify(input));mutate(x);if(coherent){x.catalog_utf8=JSON.stringify(x.catalog,null,2)+"\n";x.provider_catalog_utf8=JSON.stringify(x.providers,null,2)+"\n";x.manifest.source_catalog=H.ident(x.catalog_utf8);x.manifest.provider_catalog=H.ident(x.provider_catalog_utf8);x.prepared_manifest.source_catalog=x.manifest.source_catalog;x.prepared_manifest.provider_catalog=x.manifest.provider_catalog;}x.manifest_utf8=JSON.stringify(x.manifest,null,2)+"\n";x.manifest_identity=H.ident(x.manifest_utf8);let error=null;try{renderer(x,H.ident);}catch(e){error=String(e.message);}if(!error)throw Error("accepted "+label);records.push({label,coherent_catalog_hashes:coherent,rejected:true,error});}
+ return {schema:"HISTORY_FOUR_RENDERER_NEGATIVES_V1",count:records.length,records,external_actions:0,synthetic_only:true};
+}
