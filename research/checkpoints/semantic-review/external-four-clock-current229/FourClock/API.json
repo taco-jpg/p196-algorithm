@@ -1,0 +1,3096 @@
+{
+  "schema": "FOUR_CLOCK_COMPLETE_SOURCE_TYPE_API_V1",
+  "status": "SOURCE_TYPE_API_COMPLETE_PENDING_DISTINCT_API_REVIEW_AND_NATIVE",
+  "subject": {
+    "module": "P196.OriginalMotifScalarFourClock",
+    "source": {
+      "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+      "bytes": 5807,
+      "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+    },
+    "driver": {
+      "git_blob": "c16ed6e74ca995c74a767d58c6432463966ab171",
+      "bytes": 922,
+      "sha256": "77964ef7ec83ede0428390192a93d3f7ba1c0ab6f540fc515a7a9c96ae635dc5"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarFourPhysical\nimport P196.OriginalMotifScalarBoundaryReturnBudget\n\n/-! SOURCE_ONLY_UNCOMPILED. Arbitrary-width legal four-clock cap\nreturns are impossible. First arrange the sole growth as the final\nclock; then lift seven middle digits and use the actual six-column\ncarry obstruction. No fixed-S search or safety premise. -/\nnamespace P196.OriginalMotifScalarFourClock\nopen DecimalDigits\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarBoundaryReturnBudget\nopen P196.OriginalMotifScalarFourPhysical\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 6000000\n\n/-- If the four-clock return has its unique growth last, the original\npacked representation supplies a forbidden six-column trace. -/\ntheorem scalar_four_growth_last_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False := by\n  let M : Nat → Nat := fun t => if t=4 then 8 else 7\n  let n : Nat → Nat := fun t => scalarPacked S (M t) (x t) (y t) (d t)\n  let e : Nat → Nat → Nat :=\n    fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n  let W := S+7+S\n  have hcan : ∀ t, Canonical (n t) (e t) (S+M t+S) := by\n    intro t\n    have ht := h t\n    dsimp only [LegalScalarBoundary] at ht\n    obtain ⟨ha,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := ht\n    exact scalar_packed_canonical S (M t) _ _ _ hS ha hylo hyhi (by omega)\n  have hM : ∀ t, t<4 → M t+g t=M (t+1) := by\n    intro t ht\n    have hc : t=0 ∨ t=1 ∨ t=2 ∨ t=3 := by omega\n    rcases hc with h0|h1|h2|h3\n    · simp [M,h0,hg0]\n    · simp [M,h1,hg1]\n    · simp [M,h2,hg2]\n    · simp [M,h3,hg3]\n  have hstep : ∀ t, t<4 → n (t+1)=Lychrel196.step (n t) := by\n    intro t ht\n    change scalarPacked S (M (t+1)) (x (t+1)) (y (t+1)) (d (t+1))=\n      Lychrel196.step (scalarPacked S (M t) (x t) (y t) (d t))\n    rw [scalar_packed_step S (M t) _ _ _ _ _ _ _ hS (h t),hM t ht]\n  have hflat : ∀ t, t<4 → Canonical (n t) (e t) W := by\n    intro t ht\n    simpa only [W,M,if_neg (show t≠4 by omega)] using hcan t\n  have hlast : Canonical (n 4) (e 4) (W+1) := by\n    have heq : S+M 4+S=W+1 := by\n      simp only [M,if_true,W]\n      omega\n    rw [←heq]\n    exact hcan 4\n  apply original_four_growth_last_no_outer_return n e W (by dsimp [W]; omega)\n    hflat hlast hstep\n  intro i hi\n  have hret := packed_outer_digits_return S 7 8 (x 0) (y 0) (d 0) i\n    (by decide) (by decide) hi\n  have hW : W-i=S+8+S-1-i := by dsimp [W]; omega\n  change scalarPackedDigits S (M 4) (x 4) (y 4) (d 4) i =\n      scalarPackedDigits S (M 0) (x 0) (y 0) (d 0) i ∧\n    scalarPackedDigits S (M 4) (x 4) (y 4) (d 4) (W-i) =\n      scalarPackedDigits S (M 0) (x 0) (y 0) (d 0) (W-1-i)\n  have hM4 : M 4=8 := rfl\n  have hM0 : M 0=7 := rfl\n  rw [hM4,hM0,hx,hy,hd,hW]\n  exact hret\n\n/-- Repeat the four supplied cap edges, then rotate them without\nchanging any exact cap equality or discarded high digit. -/\nprivate theorem shift_legal\n    (S j : Nat) (x y d g : Nat → Nat)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    ∀ t, LegalScalarBoundary S (x ((t+j)%4)) (y ((t+j)%4))\n      (d ((t+j)%4)) (x (((t+1)+j)%4)) (y (((t+1)+j)%4))\n      (d (((t+1)+j)%4)) (g ((t+j)%4)) := by\n  intro t\n  have ha := h ((t+j)%4)\n  by_cases ht : (t+j)%4=3\n  · have hb : ((t+1)+j)%4=0 := by omega\n    rw [ht,hb]\n    rw [ht] at ha\n    simpa only [show (3:Nat)+1=4 by decide,hx,hy,hd] using ha\n  · have hb : ((t+1)+j)%4=(t+j)%4+1 := by omega\n    rw [hb]\n    exact ha\n\nprivate theorem shifted_impossible\n    (S j : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (h0 : g ((0+j)%4)=0) (h1 : g ((1+j)%4)=0)\n    (h2 : g ((2+j)%4)=0) (h3 : g ((3+j)%4)=1) :\n    False := by\n  have hj : (4+j)%4=(0+j)%4 := by omega\n  exact scalar_four_growth_last_impossible S\n    (fun t => x ((t+j)%4)) (fun t => y ((t+j)%4))\n    (fun t => d ((t+j)%4)) (fun t => g ((t+j)%4))\n    hS (shift_legal S j x y d g h hx hy hd)\n    (congrArg x hj) (congrArg y hj) (congrArg d hj)\n    h0 h1 h2 h3\n\n/-- No exact legal scalar cap return of four clocks exists at any\npositive cap width. The original width budget gives one growth,\nand the new physical obstruction handles all four rotations. -/\ntheorem scalar_legal_four_return_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False := by\n  have hb := (scalar_legal_short_return_budget S 4 x y d g\n    hS h hx hy hd).2.1 rfl\n  have hsum : g 0+g 1+g 2+g 3=1 := by\n    simp only [grownMiddle] at hb\n    omega\n  have hc :\n      (g 0=1 ∧ g 1=0 ∧ g 2=0 ∧ g 3=0) ∨\n      (g 0=0 ∧ g 1=1 ∧ g 2=0 ∧ g 3=0) ∨\n      (g 0=0 ∧ g 1=0 ∧ g 2=1 ∧ g 3=0) ∨\n      (g 0=0 ∧ g 1=0 ∧ g 2=0 ∧ g 3=1) := by omega\n  rcases hc with h0|h1|h2|h3\n  · exact shifted_impossible S 1 x y d g hS h hx hy hd\n      h0.2.1 h0.2.2.1 h0.2.2.2 h0.1\n  · exact shifted_impossible S 2 x y d g hS h hx hy hd\n      h1.2.2.1 h1.2.2.2 h1.1 h1.2.1\n  · exact shifted_impossible S 3 x y d g hS h hx hy hd\n      h2.2.2.2 h2.1 h2.2.1 h2.2.2.1\n  · exact scalar_four_growth_last_impossible S x y d g hS h hx hy hd\n      h3.1 h3.2.1 h3.2.2.1 h3.2.2.2\n\n#print axioms scalar_four_growth_last_impossible\n#print axioms scalar_legal_four_return_impossible\nend P196.OriginalMotifScalarFourClock\n",
+  "complete_declarations": {
+    "git_blob": "5dfe2b8cd2084106227e6efd9418361e9028c372",
+    "bytes": 11385,
+    "sha256": "0b8ef37570d50994d85be146c7440b38d52290ac7412a78d900542e3ee0a0ef1"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarFourClock",
+      "namespace": "P196.OriginalMotifScalarFourClock",
+      "name": "scalar_four_growth_last_impossible",
+      "qualified_name": "P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+        "bytes": 5807,
+        "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+      },
+      "source_start_utf16": 778,
+      "source_end_utf16": 2951,
+      "source_start_byte": 778,
+      "source_end_byte": 2997,
+      "full_header": "theorem scalar_four_growth_last_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False",
+      "full_declaration": "theorem scalar_four_growth_last_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False := by\n  let M : Nat → Nat := fun t => if t=4 then 8 else 7\n  let n : Nat → Nat := fun t => scalarPacked S (M t) (x t) (y t) (d t)\n  let e : Nat → Nat → Nat :=\n    fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n  let W := S+7+S\n  have hcan : ∀ t, Canonical (n t) (e t) (S+M t+S) := by\n    intro t\n    have ht := h t\n    dsimp only [LegalScalarBoundary] at ht\n    obtain ⟨ha,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := ht\n    exact scalar_packed_canonical S (M t) _ _ _ hS ha hylo hyhi (by omega)\n  have hM : ∀ t, t<4 → M t+g t=M (t+1) := by\n    intro t ht\n    have hc : t=0 ∨ t=1 ∨ t=2 ∨ t=3 := by omega\n    rcases hc with h0|h1|h2|h3\n    · simp [M,h0,hg0]\n    · simp [M,h1,hg1]\n    · simp [M,h2,hg2]\n    · simp [M,h3,hg3]\n  have hstep : ∀ t, t<4 → n (t+1)=Lychrel196.step (n t) := by\n    intro t ht\n    change scalarPacked S (M (t+1)) (x (t+1)) (y (t+1)) (d (t+1))=\n      Lychrel196.step (scalarPacked S (M t) (x t) (y t) (d t))\n    rw [scalar_packed_step S (M t) _ _ _ _ _ _ _ hS (h t),hM t ht]\n  have hflat : ∀ t, t<4 → Canonical (n t) (e t) W := by\n    intro t ht\n    simpa only [W,M,if_neg (show t≠4 by omega)] using hcan t\n  have hlast : Canonical (n 4) (e 4) (W+1) := by\n    have heq : S+M 4+S=W+1 := by\n      simp only [M,if_true,W]\n      omega\n    rw [←heq]\n    exact hcan 4\n  apply original_four_growth_last_no_outer_return n e W (by dsimp [W]; omega)\n    hflat hlast hstep\n  intro i hi\n  have hret := packed_outer_digits_return S 7 8 (x 0) (y 0) (d 0) i\n    (by decide) (by decide) hi\n  have hW : W-i=S+8+S-1-i := by dsimp [W]; omega\n  change scalarPackedDigits S (M 4) (x 4) (y 4) (d 4) i =\n      scalarPackedDigits S (M 0) (x 0) (y 0) (d 0) i ∧\n    scalarPackedDigits S (M 4) (x 4) (y 4) (d 4) (W-i) =\n      scalarPackedDigits S (M 0) (x 0) (y 0) (d 0) (W-1-i)\n  have hM4 : M 4=8 := rfl\n  have hM0 : M 0=7 := rfl\n  rw [hM4,hM0,hx,hy,hd,hW]\n  exact hret",
+      "header_identity": {
+        "git_blob": "693ac6200db89db291a2c80bd9dc3ddede9e4aa8",
+        "bytes": 315,
+        "sha256": "608d6190def9d73268f73e61dc0b54d97d4c4a03f3887dfb15755114b78883f0"
+      },
+      "declaration_identity": {
+        "git_blob": "81edf903639e47f28d83cb4246e70e68e172b5ed",
+        "bytes": 2219,
+        "sha256": "83981c753c089654880697a8e3069686c6aca403971bdcd0adbab5115f035945"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarFourClock",
+      "namespace": "P196.OriginalMotifScalarFourClock",
+      "name": "shift_legal",
+      "qualified_name": "P196.OriginalMotifScalarFourClock.shift_legal",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+        "bytes": 5807,
+        "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+      },
+      "source_start_utf16": 3078,
+      "source_end_utf16": 3719,
+      "source_start_byte": 3124,
+      "source_end_byte": 3773,
+      "full_header": "private theorem shift_legal\n    (S j : Nat) (x y d g : Nat → Nat)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    ∀ t, LegalScalarBoundary S (x ((t+j)%4)) (y ((t+j)%4))\n      (d ((t+j)%4)) (x (((t+1)+j)%4)) (y (((t+1)+j)%4))\n      (d (((t+1)+j)%4)) (g ((t+j)%4))",
+      "full_declaration": "private theorem shift_legal\n    (S j : Nat) (x y d g : Nat → Nat)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    ∀ t, LegalScalarBoundary S (x ((t+j)%4)) (y ((t+j)%4))\n      (d ((t+j)%4)) (x (((t+1)+j)%4)) (y (((t+1)+j)%4))\n      (d (((t+1)+j)%4)) (g ((t+j)%4)) := by\n  intro t\n  have ha := h ((t+j)%4)\n  by_cases ht : (t+j)%4=3\n  · have hb : ((t+1)+j)%4=0 := by omega\n    rw [ht,hb]\n    rw [ht] at ha\n    simpa only [show (3:Nat)+1=4 by decide,hx,hy,hd] using ha\n  · have hb : ((t+1)+j)%4=(t+j)%4+1 := by omega\n    rw [hb]\n    exact ha",
+      "header_identity": {
+        "git_blob": "c8b0ca5d9be2ee4de6e8e5bd5039c3eee38611f2",
+        "bytes": 372,
+        "sha256": "2af67a9eabcde0328d0e93fe99d4c03d9952e569f4f00fdc0486678fb5e9130a"
+      },
+      "declaration_identity": {
+        "git_blob": "924e9f700d599cad27b0b2b23281576ee898b8c5",
+        "bytes": 649,
+        "sha256": "0fede7963460bb4a74d39dd4356e0569f94d8cc4904435e96a5af7e72aa6a127"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarFourClock",
+      "namespace": "P196.OriginalMotifScalarFourClock",
+      "name": "shifted_impossible",
+      "qualified_name": "P196.OriginalMotifScalarFourClock.shifted_impossible",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+        "bytes": 5807,
+        "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+      },
+      "source_start_utf16": 3721,
+      "source_end_utf16": 4361,
+      "source_start_byte": 3775,
+      "source_end_byte": 4419,
+      "full_header": "private theorem shifted_impossible\n    (S j : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (h0 : g ((0+j)%4)=0) (h1 : g ((1+j)%4)=0)\n    (h2 : g ((2+j)%4)=0) (h3 : g ((3+j)%4)=1) :\n    False",
+      "full_declaration": "private theorem shifted_impossible\n    (S j : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (h0 : g ((0+j)%4)=0) (h1 : g ((1+j)%4)=0)\n    (h2 : g ((2+j)%4)=0) (h3 : g ((3+j)%4)=1) :\n    False := by\n  have hj : (4+j)%4=(0+j)%4 := by omega\n  exact scalar_four_growth_last_impossible S\n    (fun t => x ((t+j)%4)) (fun t => y ((t+j)%4))\n    (fun t => d ((t+j)%4)) (fun t => g ((t+j)%4))\n    hS (shift_legal S j x y d g h hx hy hd)\n    (congrArg x hj) (congrArg y hj) (congrArg d hj)\n    h0 h1 h2 h3",
+      "header_identity": {
+        "git_blob": "1758e8a970a21ddfe7bdb5bec2eb4bc1cebeedc4",
+        "bytes": 341,
+        "sha256": "57e6e60a2e68fe1cd7b67a9d57b3c2bb8f9aea5671074b58ca3a1828ea327e20"
+      },
+      "declaration_identity": {
+        "git_blob": "d7c36989adf9dab083909fc33cc56abfdb8eb350",
+        "bytes": 644,
+        "sha256": "19346c5094a6a111eadfce666fb216011df290800ed9f901480760df1d1ef654"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifScalarFourClock",
+      "namespace": "P196.OriginalMotifScalarFourClock",
+      "name": "scalar_legal_four_return_impossible",
+      "qualified_name": "P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+        "bytes": 5807,
+        "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+      },
+      "source_start_utf16": 4557,
+      "source_end_utf16": 5572,
+      "source_start_byte": 4615,
+      "source_end_byte": 5668,
+      "full_header": "theorem scalar_legal_four_return_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False",
+      "full_declaration": "theorem scalar_legal_four_return_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False := by\n  have hb := (scalar_legal_short_return_budget S 4 x y d g\n    hS h hx hy hd).2.1 rfl\n  have hsum : g 0+g 1+g 2+g 3=1 := by\n    simp only [grownMiddle] at hb\n    omega\n  have hc :\n      (g 0=1 ∧ g 1=0 ∧ g 2=0 ∧ g 3=0) ∨\n      (g 0=0 ∧ g 1=1 ∧ g 2=0 ∧ g 3=0) ∨\n      (g 0=0 ∧ g 1=0 ∧ g 2=1 ∧ g 3=0) ∨\n      (g 0=0 ∧ g 1=0 ∧ g 2=0 ∧ g 3=1) := by omega\n  rcases hc with h0|h1|h2|h3\n  · exact shifted_impossible S 1 x y d g hS h hx hy hd\n      h0.2.1 h0.2.2.1 h0.2.2.2 h0.1\n  · exact shifted_impossible S 2 x y d g hS h hx hy hd\n      h1.2.2.1 h1.2.2.2 h1.1 h1.2.1\n  · exact shifted_impossible S 3 x y d g hS h hx hy hd\n      h2.2.2.2 h2.1 h2.2.1 h2.2.2.1\n  · exact scalar_four_growth_last_impossible S x y d g hS h hx hy hd\n      h3.1 h3.2.1 h3.2.2.1 h3.2.2.2",
+      "header_identity": {
+        "git_blob": "2cd906ebd639db2c011d42103584d967c31f966d",
+        "bytes": 256,
+        "sha256": "9abee754ea3d7c3a6c66c880899f52e4d1dbaac3143e67779caf37fd059eaaab"
+      },
+      "declaration_identity": {
+        "git_blob": "a7092f4492588b4049b1c52321c3c2d8aa9c28ff",
+        "bytes": 1053,
+        "sha256": "37fad5648fa2bac3bedf979e73019de72835a98836762708ea4810749446efda"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "scalar_four_growth_last_impossible",
+      "qualified_name": "P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible",
+      "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+        "bytes": 5807,
+        "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+      },
+      "complete_source_type": "theorem scalar_four_growth_last_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False",
+      "declaration_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1),\n    False",
+      "complete_imported_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1),\n    False",
+      "complete_imported_header": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False",
+      "complete_imported_example": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False := scalar_four_growth_last_impossible S x y d g hS h hx hy hd\n      hg0 hg1 hg2 hg3",
+      "driver_presentation": "Complete bound example matches the whole theorem header modulo whitespace.",
+      "source_start_utf16": 778,
+      "source_end_utf16": 1089,
+      "source_start_byte": 778,
+      "source_end_byte": 1093,
+      "driver_start_utf16": 122,
+      "driver_end_utf16": 474,
+      "driver_start_byte": 122,
+      "driver_end_byte": 478,
+      "source_type_identity": {
+        "git_blob": "693ac6200db89db291a2c80bd9dc3ddede9e4aa8",
+        "bytes": 315,
+        "sha256": "608d6190def9d73268f73e61dc0b54d97d4c4a03f3887dfb15755114b78883f0"
+      },
+      "type_identity": {
+        "git_blob": "e8dbb370afea93d4936866aafd2b15513c4e3717",
+        "bytes": 271,
+        "sha256": "2c6bef5d91cd6156ea6bcaf8c7f56e62979ab134dfec57a9e055f67cf90e3135"
+      },
+      "example_identity": {
+        "git_blob": "bf55106f88a4d8a5d0c6d957853a9aaa01a644a3",
+        "bytes": 356,
+        "sha256": "b26f986dd7711723944ef5f17d3e1f23faaf19a3d096f47441b7688301f59074"
+      },
+      "source_axiom_audit": "#print axioms scalar_four_growth_last_impossible",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible"
+    },
+    {
+      "index": 1,
+      "name": "scalar_legal_four_return_impossible",
+      "qualified_name": "P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible",
+      "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+        "bytes": 5807,
+        "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+      },
+      "complete_source_type": "theorem scalar_legal_four_return_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False",
+      "declaration_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0),\n    False",
+      "complete_imported_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0),\n    False",
+      "complete_imported_header": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False",
+      "complete_imported_example": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False := scalar_legal_four_return_impossible S x y d g hS h hx hy hd",
+      "driver_presentation": "Complete bound example matches the whole theorem header modulo whitespace.",
+      "source_start_utf16": 4557,
+      "source_end_utf16": 4809,
+      "source_start_byte": 4615,
+      "source_end_byte": 4871,
+      "driver_start_utf16": 475,
+      "driver_end_utf16": 746,
+      "driver_start_byte": 479,
+      "driver_end_byte": 754,
+      "source_type_identity": {
+        "git_blob": "2cd906ebd639db2c011d42103584d967c31f966d",
+        "bytes": 256,
+        "sha256": "9abee754ea3d7c3a6c66c880899f52e4d1dbaac3143e67779caf37fd059eaaab"
+      },
+      "type_identity": {
+        "git_blob": "93a12f3e7178b212580a2347a93a6e320d01ceb2",
+        "bytes": 211,
+        "sha256": "dc3690a0d4213ea660efc4a2c9ef827335204f1e67f12316dbe2329cfb710814"
+      },
+      "example_identity": {
+        "git_blob": "1d99bad8b587241292c1c82c76b28383eb273a97",
+        "bytes": 275,
+        "sha256": "9f04b09dd486e5d2140054b637722a05feeb6cf9768b18be9ec039d964dfa7ae"
+      },
+      "source_axiom_audit": "#print axioms scalar_legal_four_return_impossible",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "d2a725a9797c052e4cafea220f2fd28fa79d5bb9",
+    "bytes": 7626,
+    "sha256": "d1aa429ff4eabfde54de8878f7023a470dcb87902e3de9848fdf3eba63428931"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "c16ed6e74ca995c74a767d58c6432463966ab171",
+      "bytes": 922,
+      "sha256": "77964ef7ec83ede0428390192a93d3f7ba1c0ab6f540fc515a7a9c96ae635dc5"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifScalarFourClock\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarFourClock\nexample (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False := scalar_four_growth_last_impossible S x y d g hS h hx hy hd\n      hg0 hg1 hg2 hg3\nexample (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False := scalar_legal_four_return_impossible S x y d g hS h hx hy hd\n#print axioms P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible\n#print axioms P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible\n",
+    "types": [
+      {
+        "index": 0,
+        "name": "scalar_four_growth_last_impossible",
+        "qualified_name": "P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible",
+        "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+          "bytes": 5807,
+          "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+        },
+        "complete_source_type": "theorem scalar_four_growth_last_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False",
+        "declaration_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1),\n    False",
+        "complete_imported_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1),\n    False",
+        "complete_imported_header": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False",
+        "complete_imported_example": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0)\n    (hg0 : g 0=0) (hg1 : g 1=0) (hg2 : g 2=0) (hg3 : g 3=1) :\n    False := scalar_four_growth_last_impossible S x y d g hS h hx hy hd\n      hg0 hg1 hg2 hg3",
+        "driver_presentation": "Complete bound example matches the whole theorem header modulo whitespace.",
+        "source_start_utf16": 778,
+        "source_end_utf16": 1089,
+        "source_start_byte": 778,
+        "source_end_byte": 1093,
+        "driver_start_utf16": 122,
+        "driver_end_utf16": 474,
+        "driver_start_byte": 122,
+        "driver_end_byte": 478,
+        "source_type_identity": {
+          "git_blob": "693ac6200db89db291a2c80bd9dc3ddede9e4aa8",
+          "bytes": 315,
+          "sha256": "608d6190def9d73268f73e61dc0b54d97d4c4a03f3887dfb15755114b78883f0"
+        },
+        "type_identity": {
+          "git_blob": "e8dbb370afea93d4936866aafd2b15513c4e3717",
+          "bytes": 271,
+          "sha256": "2c6bef5d91cd6156ea6bcaf8c7f56e62979ab134dfec57a9e055f67cf90e3135"
+        },
+        "example_identity": {
+          "git_blob": "bf55106f88a4d8a5d0c6d957853a9aaa01a644a3",
+          "bytes": 356,
+          "sha256": "b26f986dd7711723944ef5f17d3e1f23faaf19a3d096f47441b7688301f59074"
+        },
+        "source_axiom_audit": "#print axioms scalar_four_growth_last_impossible",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible"
+      },
+      {
+        "index": 1,
+        "name": "scalar_legal_four_return_impossible",
+        "qualified_name": "P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible",
+        "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "7f4096f3195edb54d6b6d57b341378519e778828",
+          "bytes": 5807,
+          "sha256": "ebce8abd7ca194fc18b8f366db736316aab2f82facebeee8a17b1910cd13ec7f"
+        },
+        "complete_source_type": "theorem scalar_legal_four_return_impossible\n    (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False",
+        "declaration_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0),\n    False",
+        "complete_imported_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0),\n    False",
+        "complete_imported_header": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False",
+        "complete_imported_example": "example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x 4=x 0) (hy : y 4=y 0) (hd : d 4=d 0) :\n    False := scalar_legal_four_return_impossible S x y d g hS h hx hy hd",
+        "driver_presentation": "Complete bound example matches the whole theorem header modulo whitespace.",
+        "source_start_utf16": 4557,
+        "source_end_utf16": 4809,
+        "source_start_byte": 4615,
+        "source_end_byte": 4871,
+        "driver_start_utf16": 475,
+        "driver_end_utf16": 746,
+        "driver_start_byte": 479,
+        "driver_end_byte": 754,
+        "source_type_identity": {
+          "git_blob": "2cd906ebd639db2c011d42103584d967c31f966d",
+          "bytes": 256,
+          "sha256": "9abee754ea3d7c3a6c66c880899f52e4d1dbaac3143e67779caf37fd059eaaab"
+        },
+        "type_identity": {
+          "git_blob": "93a12f3e7178b212580a2347a93a6e320d01ceb2",
+          "bytes": 211,
+          "sha256": "dc3690a0d4213ea660efc4a2c9ef827335204f1e67f12316dbe2329cfb710814"
+        },
+        "example_identity": {
+          "git_blob": "1d99bad8b587241292c1c82c76b28383eb273a97",
+          "bytes": 275,
+          "sha256": "9f04b09dd486e5d2140054b637722a05feeb6cf9768b18be9ec039d964dfa7ae"
+        },
+        "source_axiom_audit": "#print axioms scalar_legal_four_return_impossible",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible"
+      }
+    ],
+    "audits": [
+      "P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible",
+      "P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible",
+    "P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible"
+  ],
+  "source_axiom_commands": [
+    "#print axioms scalar_four_growth_last_impossible",
+    "#print axioms scalar_legal_four_return_impossible"
+  ],
+  "driver_axiom_commands": [
+    "#print axioms P196.OriginalMotifScalarFourClock.scalar_four_growth_last_impossible",
+    "#print axioms P196.OriginalMotifScalarFourClock.scalar_legal_four_return_impossible"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "cce272689910759e2d383883651b44e3d9301fb7",
+      "bytes": 369704,
+      "sha256": "64bc61e449179a9788d08e08c849cf61e045444cf5e1ac3aea91d247671c97a8"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "Canonical",
+      "qualified_name": "DecimalDigits.Canonical",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 33488,
+      "source_end_utf16": 33612,
+      "source_start_byte": 34120,
+      "source_end_byte": 34258,
+      "full_header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop",
+      "full_declaration": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+      "header_identity": {
+        "git_blob": "1c5427bc279d3d2118d6fe56b407390a8306ee05",
+        "bytes": 58,
+        "sha256": "39168b23097163133321d4fddec07313d78a81e3ed9b198f31671c5698412934"
+      },
+      "declaration_identity": {
+        "git_blob": "9cb3e5954ce6ad3ef4fa9084a5c07e6ad92e5f59",
+        "bytes": 138,
+        "sha256": "cc04182c070eda50c62529bbf7eca0ce52b35cdcd086929ea52c030d37fd4fba"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 3,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "historical_registry_or_ledger_writes": 0,
+          "imported_type_audit_invocations": 0,
+          "imports": [
+            "Std"
+          ],
+          "kind": "QUALIFIED_NATIVE_COPIED_IN_GUARD20",
+          "module": "P196.Foundations.LychrelDigitSums",
+          "new_external_archive_acquisitions": 0,
+          "new_full_public_type_credit": 0,
+          "object": {
+            "bytes": 13922984,
+            "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "old_archive_downloads": 0,
+          "original_endpoint_requests": 0,
+          "original_qualification_digest": {
+            "bytes": 2025,
+            "git_blob": "2859919daf1a25f8eecc27578469f3315507d3bc",
+            "sha256": "16e239e247b6895eb08b264c90e410d18fe1a976ee43086bfc0e833399f1efad"
+          },
+          "original_qualification_locator": {
+            "document": {
+              "bytes": 307993,
+              "git_blob": "47bdc2d04470a1e8831ee69b87d80165e3752478",
+              "sha256": "937a9d0fc43cee552bc2c6396711e8f11f32c7728f1213dc470096ebb5a6be70"
+            },
+            "path": [
+              "restored_rows",
+              3
+            ]
+          },
+          "original_qualification_scope_unchanged": true,
+          "provider_compiler_invocations": 0,
+          "retained_carrier": {
+            "carrier_descriptor": {
+              "bytes": 1191,
+              "git_blob": "d5a201c7e0d15f6f522e3f722c53236267468207",
+              "sha256": "da4a8eb5eb411e6cdf23a6c96d867c450cfac6d2ad3a6d0948412304ce238eef"
+            },
+            "imports": [
+              "Std"
+            ],
+            "kind": "QUALIFIED_NATIVE_COPIED_IN_GUARD20",
+            "module": "P196.Foundations.LychrelDigitSums",
+            "object": {
+              "bytes": 13922984,
+              "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+              "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+            },
+            "payload": {
+              "bytes": 4623361,
+              "git_blob": "2872ff56eb3ebb460810ea86a150f475adc8d97a",
+              "sha256": "c231dd4b9d490066458d1a632fb34619b6439cbee68ee08dde7e19e5890f3e14"
+            },
+            "retained_path": "prior_object_carriers/P196.Foundations.LychrelDigitSums.olean.zlib",
+            "route": "BOUNDED_ZLIB_GIT",
+            "source": {
+              "bytes": 218799,
+              "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+              "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+            }
+          },
+          "source": {
+            "bytes": 218799,
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "source_compiler_invocations": 0,
+          "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT"
+        },
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "imports": [
+          "Std"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 0
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "step",
+      "qualified_name": "Lychrel196.step",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5432,
+      "source_end_utf16": 5475,
+      "source_start_byte": 5446,
+      "source_end_byte": 5489,
+      "full_header": "def step (n : Nat) : Nat",
+      "full_declaration": "def step (n : Nat) : Nat := n + reverse10 n",
+      "header_identity": {
+        "git_blob": "c47af33ada47fee16a139af3a7c6d9bd6ab2fce8",
+        "bytes": 24,
+        "sha256": "7aeab00551e685c041fdb15dc493ddbb0c7d95b6ed972b7ea880ffdfceeb0863"
+      },
+      "declaration_identity": {
+        "git_blob": "860f122eb673f865757601a34ce6e6dde36fdff0",
+        "bytes": 43,
+        "sha256": "474b2f98fc0c406e08311ba7da8aafc9b00b6c053bb4e7c2e457a5f43009b2d1"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 3,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "historical_registry_or_ledger_writes": 0,
+          "imported_type_audit_invocations": 0,
+          "imports": [
+            "Std"
+          ],
+          "kind": "QUALIFIED_NATIVE_COPIED_IN_GUARD20",
+          "module": "P196.Foundations.LychrelDigitSums",
+          "new_external_archive_acquisitions": 0,
+          "new_full_public_type_credit": 0,
+          "object": {
+            "bytes": 13922984,
+            "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "old_archive_downloads": 0,
+          "original_endpoint_requests": 0,
+          "original_qualification_digest": {
+            "bytes": 2025,
+            "git_blob": "2859919daf1a25f8eecc27578469f3315507d3bc",
+            "sha256": "16e239e247b6895eb08b264c90e410d18fe1a976ee43086bfc0e833399f1efad"
+          },
+          "original_qualification_locator": {
+            "document": {
+              "bytes": 307993,
+              "git_blob": "47bdc2d04470a1e8831ee69b87d80165e3752478",
+              "sha256": "937a9d0fc43cee552bc2c6396711e8f11f32c7728f1213dc470096ebb5a6be70"
+            },
+            "path": [
+              "restored_rows",
+              3
+            ]
+          },
+          "original_qualification_scope_unchanged": true,
+          "provider_compiler_invocations": 0,
+          "retained_carrier": {
+            "carrier_descriptor": {
+              "bytes": 1191,
+              "git_blob": "d5a201c7e0d15f6f522e3f722c53236267468207",
+              "sha256": "da4a8eb5eb411e6cdf23a6c96d867c450cfac6d2ad3a6d0948412304ce238eef"
+            },
+            "imports": [
+              "Std"
+            ],
+            "kind": "QUALIFIED_NATIVE_COPIED_IN_GUARD20",
+            "module": "P196.Foundations.LychrelDigitSums",
+            "object": {
+              "bytes": 13922984,
+              "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+              "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+            },
+            "payload": {
+              "bytes": 4623361,
+              "git_blob": "2872ff56eb3ebb460810ea86a150f475adc8d97a",
+              "sha256": "c231dd4b9d490066458d1a632fb34619b6439cbee68ee08dde7e19e5890f3e14"
+            },
+            "retained_path": "prior_object_carriers/P196.Foundations.LychrelDigitSums.olean.zlib",
+            "route": "BOUNDED_ZLIB_GIT",
+            "source": {
+              "bytes": 218799,
+              "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+              "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+            }
+          },
+          "source": {
+            "bytes": 218799,
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "source_compiler_invocations": 0,
+          "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT"
+        },
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "imports": [
+          "Std"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 1
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPacked",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 3748,
+      "source_end_utf16": 3827,
+      "source_start_byte": 3766,
+      "source_end_byte": 3845,
+      "full_header": "def scalarPacked (S L x y d : Nat) : Nat",
+      "full_declaration": "def scalarPacked (S L x y d : Nat) : Nat :=\n  x+10^S*(d*scalarRepunit L+10^L*y)",
+      "header_identity": {
+        "git_blob": "b2fec5d6fd924c16681d2da52f12a427bcc1c120",
+        "bytes": 40,
+        "sha256": "d809ac441401f3bd92e9a5e76e31b47f9427ba168c16a9a275b12ba1e3839e8a"
+      },
+      "declaration_identity": {
+        "git_blob": "205121ab9730d3333cbc550548c0fba1c704d558",
+        "bytes": 79,
+        "sha256": "2de55498a30aeb1cb24b28c316d3baa1cb7f08ccf1ad7e05383709653badfcc3"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 226,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "index": 1,
+          "module": "P196.OriginalMotifScalarBoundaryLift",
+          "source": {
+            "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+            "bytes": 15267,
+            "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+          },
+          "object": {
+            "bytes": 1407104,
+            "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+            "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53320676886,
+            "job_id": 165128483469,
+            "head": "b9d5730a985c02c8d3a0acd4db21a72348d78b5d",
+            "stage": "7d3a9ca3718d099c9377ef0d3e535b40a6e6f5e3",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 14,
+          "ordered_source_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+            "bytes": 3569,
+            "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "c951cd497b9e51ed42e3a9e2c1418395d29fd076",
+              "bytes": 4405,
+              "sha256": "952583982f0304d40824459f1b93a05d66024c359dc1ffe9dd75f4752635688f"
+            },
+            "started": {
+              "git_blob": "f1ee5264cc6bd7a756020d24acfa2352dc126e87",
+              "bytes": 372,
+              "sha256": "bd961c0671899dc7cc91e195b039091799ebe5ba527a7f41168c16d99040831c"
+            },
+            "source_receipt": {
+              "git_blob": "36362b37dd50ec2a271a3f6b5881b06dd8c9f62d",
+              "bytes": 3273,
+              "sha256": "23267d022173aeb35050b972d1b2cc7a7c3076abea19053eb5e4489d48dad927"
+            },
+            "qualified_receipt": {
+              "git_blob": "1f8c9470109b24024ed738e2faec5a250d7f83e6",
+              "bytes": 7576,
+              "sha256": "d4d251afedc8a2bc524921cf69c9a06358aade6e1afbe28a98026ed9188c84d9"
+            },
+            "source_stdout": {
+              "git_blob": "c125148595fa01c4b5fde47e28385225e681623f",
+              "bytes": 1424,
+              "sha256": "651ae587a6678526cf97345c4735402a29a27639aad53cca17e4c79ba16c25b1"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "cf8247a8f12fb64ac535563c00c4b07ba5279a0e",
+              "bytes": 822,
+              "sha256": "e82b88974c2bd01b93057351728816ff2da0b0759a63919265a469fd9bcc6297"
+            },
+            "type_receipt": {
+              "git_blob": "e4705ca9020aab718eaaa7ed382292f9374a0763",
+              "bytes": 3388,
+              "sha256": "9b85b4db9327880e5f193fba73e098a8a61f30b746ea34f387ff3b981b75a498"
+            },
+            "type_stdout": {
+              "git_blob": "9c22daf79a14f616bf75f11f307b972ca19a5060",
+              "bytes": 4203,
+              "sha256": "94a7b147a711fce566cd942f8eb4bf974e6e704587a9a3a65f5c0d6f00992af0"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_1/OriginalMotifScalarBoundaryLift.olean",
+            "pin": {
+              "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+              "bytes": 1407104,
+              "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+            }
+          },
+          "type_object_member": {
+            "path": "source_1_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "443ddb164199ca0d9a0028ace67aba704af71c30",
+              "bytes": 17336,
+              "sha256": "39dc7f1ebab26aeef95e4a5f057e4d03671b98ffd7f2b2d57d4d88a1c5160fe8"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+            "bytes": 9095,
+            "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+          },
+          "source_API": {
+            "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+            "bytes": 198411,
+            "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ]
+        },
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 2
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPackedDigits",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13038,
+      "source_end_utf16": 13121,
+      "source_start_byte": 13199,
+      "source_end_byte": 13284,
+      "full_header": "def scalarPackedDigits (S L x y d : Nat) : Nat → Nat",
+      "full_declaration": "def scalarPackedDigits (S L x y d : Nat) : Nat → Nat :=\n  glued (bd x) (bd y) S L d",
+      "header_identity": {
+        "git_blob": "7901e9f3746fe4de355f6d86e586a40985d5f77f",
+        "bytes": 54,
+        "sha256": "12a15b4ba2868926022fc704ac474a47d75e73f0f078dbdad109271e5145f326"
+      },
+      "declaration_identity": {
+        "git_blob": "f7cd03a44baeff3483acd1c2af57d7a4e3373521",
+        "bytes": 85,
+        "sha256": "6b69e35212f154976a81f79181eee9fb2fd3f1375a927ff80daa034b770366b8"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 226,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "index": 1,
+          "module": "P196.OriginalMotifScalarBoundaryLift",
+          "source": {
+            "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+            "bytes": 15267,
+            "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+          },
+          "object": {
+            "bytes": 1407104,
+            "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+            "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53320676886,
+            "job_id": 165128483469,
+            "head": "b9d5730a985c02c8d3a0acd4db21a72348d78b5d",
+            "stage": "7d3a9ca3718d099c9377ef0d3e535b40a6e6f5e3",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 14,
+          "ordered_source_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+            "bytes": 3569,
+            "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "c951cd497b9e51ed42e3a9e2c1418395d29fd076",
+              "bytes": 4405,
+              "sha256": "952583982f0304d40824459f1b93a05d66024c359dc1ffe9dd75f4752635688f"
+            },
+            "started": {
+              "git_blob": "f1ee5264cc6bd7a756020d24acfa2352dc126e87",
+              "bytes": 372,
+              "sha256": "bd961c0671899dc7cc91e195b039091799ebe5ba527a7f41168c16d99040831c"
+            },
+            "source_receipt": {
+              "git_blob": "36362b37dd50ec2a271a3f6b5881b06dd8c9f62d",
+              "bytes": 3273,
+              "sha256": "23267d022173aeb35050b972d1b2cc7a7c3076abea19053eb5e4489d48dad927"
+            },
+            "qualified_receipt": {
+              "git_blob": "1f8c9470109b24024ed738e2faec5a250d7f83e6",
+              "bytes": 7576,
+              "sha256": "d4d251afedc8a2bc524921cf69c9a06358aade6e1afbe28a98026ed9188c84d9"
+            },
+            "source_stdout": {
+              "git_blob": "c125148595fa01c4b5fde47e28385225e681623f",
+              "bytes": 1424,
+              "sha256": "651ae587a6678526cf97345c4735402a29a27639aad53cca17e4c79ba16c25b1"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "cf8247a8f12fb64ac535563c00c4b07ba5279a0e",
+              "bytes": 822,
+              "sha256": "e82b88974c2bd01b93057351728816ff2da0b0759a63919265a469fd9bcc6297"
+            },
+            "type_receipt": {
+              "git_blob": "e4705ca9020aab718eaaa7ed382292f9374a0763",
+              "bytes": 3388,
+              "sha256": "9b85b4db9327880e5f193fba73e098a8a61f30b746ea34f387ff3b981b75a498"
+            },
+            "type_stdout": {
+              "git_blob": "9c22daf79a14f616bf75f11f307b972ca19a5060",
+              "bytes": 4203,
+              "sha256": "94a7b147a711fce566cd942f8eb4bf974e6e704587a9a3a65f5c0d6f00992af0"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_1/OriginalMotifScalarBoundaryLift.olean",
+            "pin": {
+              "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+              "bytes": 1407104,
+              "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+            }
+          },
+          "type_object_member": {
+            "path": "source_1_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "443ddb164199ca0d9a0028ace67aba704af71c30",
+              "bytes": 17336,
+              "sha256": "39dc7f1ebab26aeef95e4a5f057e4d03671b98ffd7f2b2d57d4d88a1c5160fe8"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+            "bytes": 9095,
+            "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+          },
+          "source_API": {
+            "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+            "bytes": 198411,
+            "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ]
+        },
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 3
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "LegalScalarBoundary",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 6923,
+      "source_end_utf16": 7242,
+      "source_start_byte": 6975,
+      "source_end_byte": 7328,
+      "full_header": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop",
+      "full_declaration": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop :=\n  let c : Nat := if d=6 then 1 else 0\n  x<10^S ∧ 10^(S-1)≤y ∧ y<10^S ∧\n  x'<10^S ∧ 10^(S-1)≤y' ∧ y'<10^S ∧\n  (d=3 ∨ d=6) ∧ d'=9-d ∧ g≤1 ∧\n  x'+c*10^S=x+liftBlockReverse S y ∧\n  (g=0 → y+liftBlockReverse S x+c=y') ∧\n  (g=1 → y+liftBlockReverse S x+c=10*y'+d')",
+      "header_identity": {
+        "git_blob": "d9fef839a55597e291a29939d0925f2b7359453c",
+        "bytes": 57,
+        "sha256": "6e66d453026e45c0078fcb839ddba272f70a1b37123508891cf39e3b3238730a"
+      },
+      "declaration_identity": {
+        "git_blob": "fa7b7eea96e9a92ab162784a7c89e8445b3bc2c0",
+        "bytes": 353,
+        "sha256": "1968b04ea47d2235bc6f5b435e110a183ec565c65517af056fc0179f11669bf4"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 226,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "index": 1,
+          "module": "P196.OriginalMotifScalarBoundaryLift",
+          "source": {
+            "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+            "bytes": 15267,
+            "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+          },
+          "object": {
+            "bytes": 1407104,
+            "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+            "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53320676886,
+            "job_id": 165128483469,
+            "head": "b9d5730a985c02c8d3a0acd4db21a72348d78b5d",
+            "stage": "7d3a9ca3718d099c9377ef0d3e535b40a6e6f5e3",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 14,
+          "ordered_source_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+            "bytes": 3569,
+            "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "c951cd497b9e51ed42e3a9e2c1418395d29fd076",
+              "bytes": 4405,
+              "sha256": "952583982f0304d40824459f1b93a05d66024c359dc1ffe9dd75f4752635688f"
+            },
+            "started": {
+              "git_blob": "f1ee5264cc6bd7a756020d24acfa2352dc126e87",
+              "bytes": 372,
+              "sha256": "bd961c0671899dc7cc91e195b039091799ebe5ba527a7f41168c16d99040831c"
+            },
+            "source_receipt": {
+              "git_blob": "36362b37dd50ec2a271a3f6b5881b06dd8c9f62d",
+              "bytes": 3273,
+              "sha256": "23267d022173aeb35050b972d1b2cc7a7c3076abea19053eb5e4489d48dad927"
+            },
+            "qualified_receipt": {
+              "git_blob": "1f8c9470109b24024ed738e2faec5a250d7f83e6",
+              "bytes": 7576,
+              "sha256": "d4d251afedc8a2bc524921cf69c9a06358aade6e1afbe28a98026ed9188c84d9"
+            },
+            "source_stdout": {
+              "git_blob": "c125148595fa01c4b5fde47e28385225e681623f",
+              "bytes": 1424,
+              "sha256": "651ae587a6678526cf97345c4735402a29a27639aad53cca17e4c79ba16c25b1"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "cf8247a8f12fb64ac535563c00c4b07ba5279a0e",
+              "bytes": 822,
+              "sha256": "e82b88974c2bd01b93057351728816ff2da0b0759a63919265a469fd9bcc6297"
+            },
+            "type_receipt": {
+              "git_blob": "e4705ca9020aab718eaaa7ed382292f9374a0763",
+              "bytes": 3388,
+              "sha256": "9b85b4db9327880e5f193fba73e098a8a61f30b746ea34f387ff3b981b75a498"
+            },
+            "type_stdout": {
+              "git_blob": "9c22daf79a14f616bf75f11f307b972ca19a5060",
+              "bytes": 4203,
+              "sha256": "94a7b147a711fce566cd942f8eb4bf974e6e704587a9a3a65f5c0d6f00992af0"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_1/OriginalMotifScalarBoundaryLift.olean",
+            "pin": {
+              "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+              "bytes": 1407104,
+              "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+            }
+          },
+          "type_object_member": {
+            "path": "source_1_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "443ddb164199ca0d9a0028ace67aba704af71c30",
+              "bytes": 17336,
+              "sha256": "39dc7f1ebab26aeef95e4a5f057e4d03671b98ffd7f2b2d57d4d88a1c5160fe8"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+            "bytes": 9095,
+            "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+          },
+          "source_API": {
+            "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+            "bytes": 198411,
+            "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ]
+        },
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 4
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_canonical",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13123,
+      "source_end_utf16": 13823,
+      "source_start_byte": 13286,
+      "source_end_byte": 14003,
+      "full_header": "theorem scalar_packed_canonical (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Canonical (scalarPacked S L x y d) (scalarPackedDigits S L x y d) (S+L+S)",
+      "full_declaration": "theorem scalar_packed_canonical (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Canonical (scalarPacked S L x y d) (scalarPackedDigits S L x y d) (S+L+S) := by\n  refine ⟨by omega, ?_, ?_, ?_⟩\n  · intro i hi\n    simp only [scalarPackedDigits,glued]\n    split\n    · exact bd_bounded _ _\n    · split\n      · exact hd\n      · exact bd_bounded _ _\n  · have h1 : ¬ S+L+S-1<S := by omega\n    have h2 : ¬ S+L+S-1<S+L := by omega\n    simp only [scalarPackedDigits,glued,if_neg h1,if_neg h2]\n    rw [show S+L+S-1-(S+L)=S-1 by omega]\n    exact bd_top y S hS hyl hyu\n  · unfold scalarPackedDigits\n    rw [glued_value,bd_value x S hx,bd_value y S hyu] <;> rfl",
+      "header_identity": {
+        "git_blob": "25d28916891ee02946e92ea79eb883f580f23111",
+        "bytes": 211,
+        "sha256": "fb0cc97eebc7b728cf8f0cc6b9c0096dc1f21d39412e10ad72da4ed7b0fb2ded"
+      },
+      "declaration_identity": {
+        "git_blob": "953f656b59f0caf716da62789e6ded4db726179a",
+        "bytes": 717,
+        "sha256": "e3a0855e431172c875644922d8cb1dd050812fcb7c251b374b99eb1825064f57"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 226,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "index": 1,
+          "module": "P196.OriginalMotifScalarBoundaryLift",
+          "source": {
+            "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+            "bytes": 15267,
+            "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+          },
+          "object": {
+            "bytes": 1407104,
+            "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+            "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53320676886,
+            "job_id": 165128483469,
+            "head": "b9d5730a985c02c8d3a0acd4db21a72348d78b5d",
+            "stage": "7d3a9ca3718d099c9377ef0d3e535b40a6e6f5e3",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 14,
+          "ordered_source_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+            "bytes": 3569,
+            "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "c951cd497b9e51ed42e3a9e2c1418395d29fd076",
+              "bytes": 4405,
+              "sha256": "952583982f0304d40824459f1b93a05d66024c359dc1ffe9dd75f4752635688f"
+            },
+            "started": {
+              "git_blob": "f1ee5264cc6bd7a756020d24acfa2352dc126e87",
+              "bytes": 372,
+              "sha256": "bd961c0671899dc7cc91e195b039091799ebe5ba527a7f41168c16d99040831c"
+            },
+            "source_receipt": {
+              "git_blob": "36362b37dd50ec2a271a3f6b5881b06dd8c9f62d",
+              "bytes": 3273,
+              "sha256": "23267d022173aeb35050b972d1b2cc7a7c3076abea19053eb5e4489d48dad927"
+            },
+            "qualified_receipt": {
+              "git_blob": "1f8c9470109b24024ed738e2faec5a250d7f83e6",
+              "bytes": 7576,
+              "sha256": "d4d251afedc8a2bc524921cf69c9a06358aade6e1afbe28a98026ed9188c84d9"
+            },
+            "source_stdout": {
+              "git_blob": "c125148595fa01c4b5fde47e28385225e681623f",
+              "bytes": 1424,
+              "sha256": "651ae587a6678526cf97345c4735402a29a27639aad53cca17e4c79ba16c25b1"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "cf8247a8f12fb64ac535563c00c4b07ba5279a0e",
+              "bytes": 822,
+              "sha256": "e82b88974c2bd01b93057351728816ff2da0b0759a63919265a469fd9bcc6297"
+            },
+            "type_receipt": {
+              "git_blob": "e4705ca9020aab718eaaa7ed382292f9374a0763",
+              "bytes": 3388,
+              "sha256": "9b85b4db9327880e5f193fba73e098a8a61f30b746ea34f387ff3b981b75a498"
+            },
+            "type_stdout": {
+              "git_blob": "9c22daf79a14f616bf75f11f307b972ca19a5060",
+              "bytes": 4203,
+              "sha256": "94a7b147a711fce566cd942f8eb4bf974e6e704587a9a3a65f5c0d6f00992af0"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_1/OriginalMotifScalarBoundaryLift.olean",
+            "pin": {
+              "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+              "bytes": 1407104,
+              "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+            }
+          },
+          "type_object_member": {
+            "path": "source_1_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "443ddb164199ca0d9a0028ace67aba704af71c30",
+              "bytes": 17336,
+              "sha256": "39dc7f1ebab26aeef95e4a5f057e4d03671b98ffd7f2b2d57d4d88a1c5160fe8"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+            "bytes": 9095,
+            "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+          },
+          "source_API": {
+            "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+            "bytes": 198411,
+            "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ]
+        },
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 5
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_step",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 7315,
+      "source_end_utf16": 9287,
+      "source_start_byte": 7401,
+      "source_end_byte": 9387,
+      "full_header": "theorem scalar_packed_step (S L x y d x' y' d' g : Nat)\n    (hS : 0<S) (h : LegalScalarBoundary S x y d x' y' d' g) :\n    Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d'",
+      "full_declaration": "theorem scalar_packed_step (S L x y d x' y' d' g : Nat)\n    (hS : 0<S) (h : LegalScalarBoundary S x y d x' y' d' g) :\n    Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d' := by\n  dsimp only [LegalScalarBoundary] at h\n  obtain ⟨hx,hyl,hyu,hx',hyl',hyu',hd,hd',hg,hlo,hflat,hgrow⟩ := h\n  let H := (10:Nat)^S\n  let Q := (10:Nat)^L\n  let R := scalarRepunit L\n  let c : Nat := if d=6 then 1 else 0\n  let rx := liftBlockReverse S x\n  let ry := liftBlockReverse S y\n  have hc : d*R+d*R+c=d'*R+Q*c := by\n    have hr : 9*R+1=Q := repunit_nine L\n    rcases hd with h3|h6\n    · have h6 : d'=6 := by omega\n      simp only [c,h3,h6,show (3:Nat)≠6 by decide,if_false,\n        Nat.mul_zero,Nat.add_zero]\n      omega\n    · have h3 : d'=3 := by omega\n      simp only [c,h6,h3,if_true,Nat.mul_one]\n      omega\n  have hlo' : x+ry=x'+H*c := by\n    change x'+c*H=x+ry at hlo\n    rw [Nat.mul_comm H c]\n    exact hlo.symm\n  have hflat' : g=0 → y+rx+c=y' := hflat\n  have hgrow' : g=1 → y+rx+c=10*y'+d' := hgrow\n  rw [Lychrel196.step,scalar_packed_reverse S L x y d hS hx hyl hyu (by omega)]\n  change (x+H*(d*R+Q*y))+(ry+H*(d*R+Q*rx))=_\n  calc\n    _ = (x+ry)+H*(d*R+d*R+Q*(y+rx)) := by\n      simp only [Nat.mul_add]\n      ac_rfl\n    _ = x'+H*(d*R+d*R+c+Q*(y+rx)) := by\n      rw [hlo']\n      simp only [Nat.mul_add]\n      ac_rfl\n    _ = x'+H*(d'*R+Q*(y+rx+c)) := by\n      have hmid : d*R+d*R+c+Q*(y+rx) =\n          d'*R+Q*(y+rx+c) := by\n        rw [hc]\n        simp only [Nat.mul_add]\n        ac_rfl\n      rw [hmid]\n    _ = scalarPacked S (L+g) x' y' d' := by\n      by_cases hg0 : g=0\n      · rw [hflat' hg0,hg0,Nat.add_zero] <;> rfl\n      · have hg1 : g=1 := by omega\n        rw [hgrow' hg1,hg1]\n        change x'+H*(d'*R+Q*(10*y'+d')) =\n          x'+H*(d'*scalarRepunit (L+1)+10^(L+1)*y')\n        rw [repunit_succ,Nat.pow_succ]\n        change x'+H*(d'*R+Q*(10*y'+d')) =\n          x'+H*(d'*(R+Q)+(Q*10)*y')\n        simp only [Nat.mul_add,Nat.mul_assoc]\n        ac_rfl",
+      "header_identity": {
+        "git_blob": "ec46c1c3e673c18e86af1e0d11f4101cb8b65e87",
+        "bytes": 200,
+        "sha256": "d4d054df0811f2049323619e4f8a4454b92f3d6bf031895dceb9fb4e2bce0893"
+      },
+      "declaration_identity": {
+        "git_blob": "1700aa0149d95c2acdfa402bfca87712e6e93833",
+        "bytes": 1986,
+        "sha256": "83738da070af6dd385806764b84d5469b584ffbba3ce6448b25be2b221309a10"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 226,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "index": 1,
+          "module": "P196.OriginalMotifScalarBoundaryLift",
+          "source": {
+            "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+            "bytes": 15267,
+            "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+          },
+          "object": {
+            "bytes": 1407104,
+            "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+            "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53320676886,
+            "job_id": 165128483469,
+            "head": "b9d5730a985c02c8d3a0acd4db21a72348d78b5d",
+            "stage": "7d3a9ca3718d099c9377ef0d3e535b40a6e6f5e3",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 14,
+          "ordered_source_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+            "bytes": 3569,
+            "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "c951cd497b9e51ed42e3a9e2c1418395d29fd076",
+              "bytes": 4405,
+              "sha256": "952583982f0304d40824459f1b93a05d66024c359dc1ffe9dd75f4752635688f"
+            },
+            "started": {
+              "git_blob": "f1ee5264cc6bd7a756020d24acfa2352dc126e87",
+              "bytes": 372,
+              "sha256": "bd961c0671899dc7cc91e195b039091799ebe5ba527a7f41168c16d99040831c"
+            },
+            "source_receipt": {
+              "git_blob": "36362b37dd50ec2a271a3f6b5881b06dd8c9f62d",
+              "bytes": 3273,
+              "sha256": "23267d022173aeb35050b972d1b2cc7a7c3076abea19053eb5e4489d48dad927"
+            },
+            "qualified_receipt": {
+              "git_blob": "1f8c9470109b24024ed738e2faec5a250d7f83e6",
+              "bytes": 7576,
+              "sha256": "d4d251afedc8a2bc524921cf69c9a06358aade6e1afbe28a98026ed9188c84d9"
+            },
+            "source_stdout": {
+              "git_blob": "c125148595fa01c4b5fde47e28385225e681623f",
+              "bytes": 1424,
+              "sha256": "651ae587a6678526cf97345c4735402a29a27639aad53cca17e4c79ba16c25b1"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "cf8247a8f12fb64ac535563c00c4b07ba5279a0e",
+              "bytes": 822,
+              "sha256": "e82b88974c2bd01b93057351728816ff2da0b0759a63919265a469fd9bcc6297"
+            },
+            "type_receipt": {
+              "git_blob": "e4705ca9020aab718eaaa7ed382292f9374a0763",
+              "bytes": 3388,
+              "sha256": "9b85b4db9327880e5f193fba73e098a8a61f30b746ea34f387ff3b981b75a498"
+            },
+            "type_stdout": {
+              "git_blob": "9c22daf79a14f616bf75f11f307b972ca19a5060",
+              "bytes": 4203,
+              "sha256": "94a7b147a711fce566cd942f8eb4bf974e6e704587a9a3a65f5c0d6f00992af0"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_1/OriginalMotifScalarBoundaryLift.olean",
+            "pin": {
+              "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+              "bytes": 1407104,
+              "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+            }
+          },
+          "type_object_member": {
+            "path": "source_1_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "443ddb164199ca0d9a0028ace67aba704af71c30",
+              "bytes": 17336,
+              "sha256": "39dc7f1ebab26aeef95e4a5f057e4d03671b98ffd7f2b2d57d4d88a1c5160fe8"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+            "bytes": 9095,
+            "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+          },
+          "source_API": {
+            "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+            "bytes": 198411,
+            "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ]
+        },
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 6
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "grownMiddle",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 9984,
+      "source_end_utf16": 10081,
+      "source_start_byte": 10091,
+      "source_end_byte": 10192,
+      "full_header": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat",
+      "full_declaration": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat\n  | 0 => L\n  | t+1 => grownMiddle g L t+g t",
+      "header_identity": {
+        "git_blob": "ed1fba2eb86f9c98d0a1adbd4996e1ba237a1aee",
+        "bytes": 57,
+        "sha256": "cabb5cb7d1087512213cc1f3d28a25b5f4482dc54fe9277387d10bbd9d7b77a5"
+      },
+      "declaration_identity": {
+        "git_blob": "185e315a47b0baea32ab1b164b4a3039ccf02716",
+        "bytes": 101,
+        "sha256": "1cb8268b69fb650acd48dcc104a5d2a4510e80a8482532c30e2ecb244d2306d8"
+      },
+      "current_qualification": {
+        "status": "ACTUAL229_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 226,
+        "providers": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_row": {
+          "index": 1,
+          "module": "P196.OriginalMotifScalarBoundaryLift",
+          "source": {
+            "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+            "bytes": 15267,
+            "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+          },
+          "object": {
+            "bytes": 1407104,
+            "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+            "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53320676886,
+            "job_id": 165128483469,
+            "head": "b9d5730a985c02c8d3a0acd4db21a72348d78b5d",
+            "stage": "7d3a9ca3718d099c9377ef0d3e535b40a6e6f5e3",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 14,
+          "ordered_source_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+            "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+            "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+            "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+            "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+            "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_nonpalindrome",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_cycle_lychrel",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+              "axioms": []
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+            "bytes": 3569,
+            "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "c951cd497b9e51ed42e3a9e2c1418395d29fd076",
+              "bytes": 4405,
+              "sha256": "952583982f0304d40824459f1b93a05d66024c359dc1ffe9dd75f4752635688f"
+            },
+            "started": {
+              "git_blob": "f1ee5264cc6bd7a756020d24acfa2352dc126e87",
+              "bytes": 372,
+              "sha256": "bd961c0671899dc7cc91e195b039091799ebe5ba527a7f41168c16d99040831c"
+            },
+            "source_receipt": {
+              "git_blob": "36362b37dd50ec2a271a3f6b5881b06dd8c9f62d",
+              "bytes": 3273,
+              "sha256": "23267d022173aeb35050b972d1b2cc7a7c3076abea19053eb5e4489d48dad927"
+            },
+            "qualified_receipt": {
+              "git_blob": "1f8c9470109b24024ed738e2faec5a250d7f83e6",
+              "bytes": 7576,
+              "sha256": "d4d251afedc8a2bc524921cf69c9a06358aade6e1afbe28a98026ed9188c84d9"
+            },
+            "source_stdout": {
+              "git_blob": "c125148595fa01c4b5fde47e28385225e681623f",
+              "bytes": 1424,
+              "sha256": "651ae587a6678526cf97345c4735402a29a27639aad53cca17e4c79ba16c25b1"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "cf8247a8f12fb64ac535563c00c4b07ba5279a0e",
+              "bytes": 822,
+              "sha256": "e82b88974c2bd01b93057351728816ff2da0b0759a63919265a469fd9bcc6297"
+            },
+            "type_receipt": {
+              "git_blob": "e4705ca9020aab718eaaa7ed382292f9374a0763",
+              "bytes": 3388,
+              "sha256": "9b85b4db9327880e5f193fba73e098a8a61f30b746ea34f387ff3b981b75a498"
+            },
+            "type_stdout": {
+              "git_blob": "9c22daf79a14f616bf75f11f307b972ca19a5060",
+              "bytes": 4203,
+              "sha256": "94a7b147a711fce566cd942f8eb4bf974e6e704587a9a3a65f5c0d6f00992af0"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_1/OriginalMotifScalarBoundaryLift.olean",
+            "pin": {
+              "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+              "bytes": 1407104,
+              "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+            }
+          },
+          "type_object_member": {
+            "path": "source_1_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "443ddb164199ca0d9a0028ace67aba704af71c30",
+              "bytes": 17336,
+              "sha256": "39dc7f1ebab26aeef95e4a5f057e4d03671b98ffd7f2b2d57d4d88a1c5160fe8"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+            "bytes": 9095,
+            "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+          },
+          "source_API": {
+            "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+            "bytes": 198411,
+            "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ]
+        },
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      "pending_supplier_binding": null,
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 7
+    },
+    {
+      "module": "P196.OriginalMotifScalarFourPhysical",
+      "namespace": "P196.OriginalMotifScalarFourPhysical",
+      "name": "original_four_growth_last_no_outer_return",
+      "qualified_name": "P196.OriginalMotifScalarFourPhysical.original_four_growth_last_no_outer_return",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "bb33c5af00dd1edeb21e303c62274cb1957dc489",
+        "bytes": 6798,
+        "sha256": "16c3ab70f17197c1d2b8d38383b7b5cf3b73421b3fadda4187abd638c371be55"
+      },
+      "source_start_utf16": 1500,
+      "source_end_utf16": 4964,
+      "source_start_byte": 1506,
+      "source_end_byte": 5048,
+      "full_header": "theorem original_four_growth_last_no_outer_return\n    (n : Nat → Nat) (e : Nat → Nat → Nat) (W : Nat)\n    (hW : 7≤W)\n    (hc : ∀ t, t<4 → Canonical (n t) (e t) W)\n    (hc4 : Canonical (n 4) (e 4) (W+1))\n    (hs : ∀ t, t<4 → n (t+1)=Lychrel196.step (n t))\n    (hr : ∀ i, i≤6 → e 4 i=e 0 i ∧ e 4 (W-i)=e 0 (W-1-i)) :\n    False",
+      "full_declaration": "theorem original_four_growth_last_no_outer_return\n    (n : Nat → Nat) (e : Nat → Nat → Nat) (W : Nat)\n    (hW : 7≤W)\n    (hc : ∀ t, t<4 → Canonical (n t) (e t) W)\n    (hc4 : Canonical (n 4) (e 4) (W+1))\n    (hs : ∀ t, t<4 → n (t+1)=Lychrel196.step (n t))\n    (hr : ∀ i, i≤6 → e 4 i=e 0 i ∧ e 4 (W-i)=e 0 (W-1-i)) :\n    False := by\n  have hf : ∀ t, t<3 → carry (columnSum (e t) W) W=0 ∧\n      ∀ j, j<W → output (columnSum (e t) W) j=e (t+1) j := by\n    intro t ht\n    have hct := hc t (by omega)\n    have hcn := hc (t+1) (by omega)\n    rcases actual_overflow_cases (e t) W hct.2.1 with h0|h1\n    · have hnext := canonical_next_no_overflow (n t) (e t) W hct h0\n      rw [←hs t (by omega)] at hnext\n      exact ⟨h0,value_injective _ _ W hnext.2.1 hcn.2.1\n        (hnext.2.2.2.trans hcn.2.2.2.symm)⟩\n    · have hnext := canonical_next_overflow (n t) (e t) W hct h1\n      rw [←hs t (by omega)] at hnext\n      have hw := (decimalLength_of_canonical _ _ _ hnext).symm.trans\n        (decimalLength_of_canonical _ _ _ hcn)\n      omega\n  have hg : carry (columnSum (e 3) W) W=1 ∧\n      ∀ j, j<W+1 → extended (columnSum (e 3) W) W j=e 4 j := by\n    have hct := hc 3 (by decide)\n    rcases actual_overflow_cases (e 3) W hct.2.1 with h0|h1\n    · have hnext := canonical_next_no_overflow (n 3) (e 3) W hct h0\n      have heq : n 4=Lychrel196.step (n 3) := hs 3 (by decide)\n      rw [←heq] at hnext\n      have hw := (decimalLength_of_canonical _ _ _ hnext).symm.trans\n        (decimalLength_of_canonical _ _ _ hc4)\n      omega\n    · have hnext := canonical_next_overflow (n 3) (e 3) W hct h1\n      have heq : n 4=Lychrel196.step (n 3) := hs 3 (by decide)\n      rw [←heq] at hnext\n      exact ⟨h1,value_injective _ _ (W+1) hnext.2.1 hc4.2.1\n        (hnext.2.2.2.trans hc4.2.2.2.symm)⟩\n  let A := fun t i => e t i\n  let B := fun t i => e t (W-1-i)\n  let L := fun t i => carry (columnSum (e t) W) i\n  let H := fun t i => carry (columnSum (e t) W) (W-i)\n  apply physical_four_columns A B L H\n  · intro i hi\n    have hb := (hc 0 (by decide)).2.1 i (by omega)\n    change e 0 i<10\n    omega\n  · intro t i ht hi\n    exact carry_bounded _ W (columnSum_bounded _ W (hc t ht).2.1)\n      i (by omega)\n  · intro t i ht hi\n    exact carry_bounded _ W (columnSum_bounded _ W (hc t ht).2.1)\n      (W-i) (by omega)\n  · intro t ht\n    rfl\n  · simpa only [H,Nat.sub_zero] using\n      (show carry (columnSum (e 0) W) W=0 ∧\n        carry (columnSum (e 1) W) W=0 ∧\n        carry (columnSum (e 2) W) W=0 ∧\n        carry (columnSum (e 3) W) W=1 from\n          ⟨(hf 0 (by decide)).1,(hf 1 (by decide)).1,\n            (hf 2 (by decide)).1,hg.1⟩)\n  · have hlead := hg.2 W (by omega)\n    simp only [extended,Nat.lt_irrefl,if_false,hg.1] at hlead\n    have hret := (hr 0 (by decide)).2\n    change e 4 W=e 0 (W-1) at hret\n    change e 0 (W-1-0)=1\n    simpa only [Nat.sub_zero] using hret.symm.trans hlead.symm\n  · intro t i ht hi\n    dsimp only [A,B,L,H]\n    rw [cell_original (e t) W i (by omega),\n      (hf t ht).2 i (by omega),\n      (hf t ht).2 (W-1-i) (by omega)]\n  · intro i hi\n    dsimp only [A,B,L,H]\n    have hlow := hg.2 i (by omega)\n    have hhigh := hg.2 (W-1-i) (by omega)\n    simp only [extended,if_pos (show i<W by omega)] at hlow\n    simp only [extended,if_pos (show W-1-i<W by omega)] at hhigh\n    have hret1 := (hr i (by omega)).1\n    have hret2 := (hr (i+1) (by omega)).2\n    have hidx : W-1-i=W-(i+1) := by omega\n    rw [cell_original (e 3) W i (by omega),hlow,hhigh,hret1,\n      hidx,hret2]",
+      "header_identity": {
+        "git_blob": "727af4df53fc9dcab678068ef6e723eac03b655c",
+        "bytes": 348,
+        "sha256": "01fa25fbf62cf5d50f84884e186a942885edbf67e32d436a009cbf6bce7663ca"
+      },
+      "declaration_identity": {
+        "git_blob": "a3e818782ff995ee528a997cb4542ade9304365a",
+        "bytes": 3542,
+        "sha256": "4eaaf6cf493f07fc9ccf950a551a0f9767c5cb718a29dd38effd916d547676b5"
+      },
+      "current_qualification": null,
+      "pending_supplier_binding": {
+        "module": "P196.OriginalMotifScalarFourPhysical",
+        "source": {
+          "git_blob": "bb33c5af00dd1edeb21e303c62274cb1957dc489",
+          "bytes": 6798,
+          "sha256": "16c3ab70f17197c1d2b8d38383b7b5cf3b73421b3fadda4187abd638c371be55"
+        },
+        "driver": {
+          "git_blob": "4106c54539b5ab3a767a36bf16ea7d8abefd00f4",
+          "bytes": 993,
+          "sha256": "b9d58c85aae8a78dcdc0041cc3b81bd1448bd2ec08934f66c5eecead6ab348b9"
+        },
+        "API": {
+          "git_blob": "46a96c7094754555cee42b6265e8b9ca4f477d2d",
+          "bytes": 192553,
+          "sha256": "2d3d3b4b9eeab2a0a46a8b52a2620a9c3bc03f6d8c16fde17e7779d516d03664"
+        },
+        "closure": {
+          "git_blob": "0d67604cd99bf07236408930d53ce6d42ba28b90",
+          "bytes": 276343,
+          "sha256": "77ab21ed3ea505f3d9b3cd008e2972db20983cb91733b9eb34e085a70768ca62"
+        },
+        "peer": {
+          "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+          "bytes": 10047,
+          "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+        },
+        "status": "SOURCE_TYPE_API_COMPLETE_PENDING_DISTINCT_API_REVIEW_AND_NATIVE",
+        "body_review": {
+          "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+          "bytes": 10047,
+          "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+        },
+        "full_peer": null,
+        "qualification": "Complete API and bounded body/type review are available; full distinct API peer and native qualification remain pending."
+      },
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 8
+    },
+    {
+      "module": "P196.OriginalMotifScalarFourPhysical",
+      "namespace": "P196.OriginalMotifScalarFourPhysical",
+      "name": "packed_outer_digits_return",
+      "qualified_name": "P196.OriginalMotifScalarFourPhysical.packed_outer_digits_return",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "bb33c5af00dd1edeb21e303c62274cb1957dc489",
+        "bytes": 6798,
+        "sha256": "16c3ab70f17197c1d2b8d38383b7b5cf3b73421b3fadda4187abd638c371be55"
+      },
+      "source_start_utf16": 5178,
+      "source_end_utf16": 6548,
+      "source_start_byte": 5262,
+      "source_end_byte": 6658,
+      "full_header": "theorem packed_outer_digits_return (S L L' x y d i : Nat)\n    (hL : 7≤L) (hL' : 7≤L') (hi : i≤6) :\n    scalarPackedDigits S L' x y d i=scalarPackedDigits S L x y d i ∧\n      scalarPackedDigits S L' x y d (S+L'+S-1-i)=\n        scalarPackedDigits S L x y d (S+L+S-1-i)",
+      "full_declaration": "theorem packed_outer_digits_return (S L L' x y d i : Nat)\n    (hL : 7≤L) (hL' : 7≤L') (hi : i≤6) :\n    scalarPackedDigits S L' x y d i=scalarPackedDigits S L x y d i ∧\n      scalarPackedDigits S L' x y d (S+L'+S-1-i)=\n        scalarPackedDigits S L x y d (S+L+S-1-i) := by\n  change\n    (if i<S then x/10^i%10 else if i<S+L' then d\n      else y/10^(i-(S+L'))%10) =\n    (if i<S then x/10^i%10 else if i<S+L then d\n      else y/10^(i-(S+L))%10) ∧\n    (if S+L'+S-1-i<S then x/10^(S+L'+S-1-i)%10\n      else if S+L'+S-1-i<S+L' then d\n      else y/10^(S+L'+S-1-i-(S+L'))%10) =\n    (if S+L+S-1-i<S then x/10^(S+L+S-1-i)%10\n      else if S+L+S-1-i<S+L then d\n      else y/10^(S+L+S-1-i-(S+L))%10)\n  by_cases h : i<S\n  · have a : ¬ S+L'+S-1-i<S := by omega\n    have b : ¬ S+L'+S-1-i<S+L' := by omega\n    have c : ¬ S+L+S-1-i<S := by omega\n    have f : ¬ S+L+S-1-i<S+L := by omega\n    simp only [if_pos h,if_neg a,if_neg b,if_neg c,if_neg f]\n    rw [show S+L'+S-1-i-(S+L')=S-1-i by omega,\n        show S+L+S-1-i-(S+L)=S-1-i by omega] <;> exact ⟨rfl,rfl⟩\n  · have a : i<S+L' := by omega\n    have b : i<S+L := by omega\n    have c : ¬ S+L'+S-1-i<S := by omega\n    have f : S+L'+S-1-i<S+L' := by omega\n    have j : ¬ S+L+S-1-i<S := by omega\n    have k : S+L+S-1-i<S+L := by omega\n    simp only [if_neg h,if_pos a,if_pos b,if_neg c,if_pos f,\n      if_neg j,if_pos k] <;> exact ⟨rfl,rfl⟩",
+      "header_identity": {
+        "git_blob": "5676fe7791df941ab635365d44e23239fc344c52",
+        "bytes": 274,
+        "sha256": "c92cf8695a78b11d4973b1fd1e2ad145072caa60c760125ed6f645ca934e171b"
+      },
+      "declaration_identity": {
+        "git_blob": "1e29be1b19494b7d76e141e826a30ef768127c22",
+        "bytes": 1396,
+        "sha256": "2de38acbf114c478c97a88fce28f7019f8f40549a0fc95db2435fb78213f0a01"
+      },
+      "current_qualification": null,
+      "pending_supplier_binding": {
+        "module": "P196.OriginalMotifScalarFourPhysical",
+        "source": {
+          "git_blob": "bb33c5af00dd1edeb21e303c62274cb1957dc489",
+          "bytes": 6798,
+          "sha256": "16c3ab70f17197c1d2b8d38383b7b5cf3b73421b3fadda4187abd638c371be55"
+        },
+        "driver": {
+          "git_blob": "4106c54539b5ab3a767a36bf16ea7d8abefd00f4",
+          "bytes": 993,
+          "sha256": "b9d58c85aae8a78dcdc0041cc3b81bd1448bd2ec08934f66c5eecead6ab348b9"
+        },
+        "API": {
+          "git_blob": "46a96c7094754555cee42b6265e8b9ca4f477d2d",
+          "bytes": 192553,
+          "sha256": "2d3d3b4b9eeab2a0a46a8b52a2620a9c3bc03f6d8c16fde17e7779d516d03664"
+        },
+        "closure": {
+          "git_blob": "0d67604cd99bf07236408930d53ce6d42ba28b90",
+          "bytes": 276343,
+          "sha256": "77ab21ed3ea505f3d9b3cd008e2972db20983cb91733b9eb34e085a70768ca62"
+        },
+        "peer": {
+          "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+          "bytes": 10047,
+          "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+        },
+        "status": "SOURCE_TYPE_API_COMPLETE_PENDING_DISTINCT_API_REVIEW_AND_NATIVE",
+        "body_review": {
+          "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+          "bytes": 10047,
+          "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+        },
+        "full_peer": null,
+        "qualification": "Complete API and bounded body/type review are available; full distinct API peer and native qualification remain pending."
+      },
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 9
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_short_return_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 3840,
+      "source_end_utf16": 4637,
+      "source_start_byte": 3898,
+      "source_end_byte": 4724,
+      "full_header": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "full_declaration": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega",
+      "header_identity": {
+        "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+        "bytes": 325,
+        "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+      },
+      "declaration_identity": {
+        "git_blob": "a986b3caeda5714d165ebbbac44c612b2c5446ff",
+        "bytes": 826,
+        "sha256": "4be860dd1acf31c6faea1c6bc3dd88623a8be58c7fc6de124a5930c4bf9ae464"
+      },
+      "current_qualification": null,
+      "pending_supplier_binding": {
+        "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        },
+        "API": {
+          "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+          "bytes": 100578,
+          "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+        },
+        "closure": {
+          "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+          "bytes": 695324,
+          "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+        },
+        "peer": {
+          "git_blob": "494b96d84cd80aa71de8cda9f15debc27cd25857",
+          "bytes": 9563,
+          "sha256": "b5a6780da16c6ca0e956e57c914fdc417d0d4c4725659c769e5de9c4d36df6dc"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "qualification": "Pending selected Native47; no compiler or admission inferred."
+      },
+      "use_kind": "DIRECT_PUBLIC_REFERENCE",
+      "contract_index": 10
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "c406ddbb11e32b47b3029656409f9098d4e27e22",
+      "bytes": 976397,
+      "sha256": "ba805b86449f4112ad4b6275de1fd3f06e5d671d76047f05b44a831d849fc49b"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "generated_SDK_bindings": [
+    {
+      "name": "Nat.zero",
+      "parent": "Nat",
+      "contract_index": 29,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Nat.succ",
+      "parent": "Nat",
+      "contract_index": 29,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Eq.refl",
+      "parent": "Eq",
+      "contract_index": 30,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "And.intro",
+      "parent": "And",
+      "contract_index": 31,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "And.left",
+      "parent": "And",
+      "contract_index": 31,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "And.right",
+      "parent": "And",
+      "contract_index": 31,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Or.inl",
+      "parent": "Or",
+      "contract_index": 32,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Or.inr",
+      "parent": "Or",
+      "contract_index": 32,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Exists.intro",
+      "parent": "Exists",
+      "contract_index": 33,
+      "module": "Init.Core",
+      "source": {
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "kind": "OWN_STRUCTURE_DERIVING_DECIDABLE_EQ",
+      "subject": "P196.OriginalMotifScalarFourColumn",
+      "structure": "Cell",
+      "private": false,
+      "source": {
+        "git_blob": "268bb271113362f91e9d3459f18192c4a8871293",
+        "bytes": 6551,
+        "sha256": "e93eed776ccf1ff46707028005d572a99616ebd32c8e6ae96cc40fbb81369e0b"
+      },
+      "complete_structure": "structure Cell where\n  a : Nat\n  b : Nat\n  lo : Nat\n  hi : Nat\n  deriving DecidableEq",
+      "structure_identity": {
+        "git_blob": "d3a1fd0c1983a2fa71309d01131eaa13adf9ac8a",
+        "bytes": 85,
+        "sha256": "7f3a85ee8748602aa3a6b063ae0959c7b73299e5630d89d87fe42097cee3a150"
+      },
+      "exact_directive": "deriving DecidableEq",
+      "official_handler": "Lean.Elab.Deriving.DecEq.mkDecEqInstanceHandler",
+      "official_handler_contract_index": 75,
+      "official_handler_source": {
+        "git_blob": "679a2388b9997224a89875cb95bdbeb6b809e62e",
+        "bytes": 9224,
+        "sha256": "77e1ef30b3947dcf9fed7d642662bcb57ff9a2855bd3064fc8bac9789cef77d6"
+      },
+      "qualification": "Symbolic deriving declaration and official generator are retained; no expanded generated instance proof or native evidence is claimed."
+    },
+    {
+      "kind": "OWN_STRUCTURE_DERIVING_DECIDABLE_EQ",
+      "subject": "P196.OriginalMotifScalarFourColumn",
+      "structure": "Port",
+      "private": true,
+      "source": {
+        "git_blob": "268bb271113362f91e9d3459f18192c4a8871293",
+        "bytes": 6551,
+        "sha256": "e93eed776ccf1ff46707028005d572a99616ebd32c8e6ae96cc40fbb81369e0b"
+      },
+      "complete_structure": "private structure Port where\n  low : Nat\n  high : Nat\n  delayed : Nat\n  deriving DecidableEq",
+      "structure_identity": {
+        "git_blob": "970fe763796c47bf96a6d6129b49ef4df287da3a",
+        "bytes": 92,
+        "sha256": "832ba7c1c0a990d5de2b0df2fd04295fa01238d1309f357c11bdbcd1dcd1fcd1"
+      },
+      "exact_directive": "deriving DecidableEq",
+      "official_handler": "Lean.Elab.Deriving.DecEq.mkDecEqInstanceHandler",
+      "official_handler_contract_index": 75,
+      "official_handler_source": {
+        "git_blob": "679a2388b9997224a89875cb95bdbeb6b809e62e",
+        "bytes": 9224,
+        "sha256": "77e1ef30b3947dcf9fed7d642662bcb57ff9a2855bd3064fc8bac9789cef77d6"
+      },
+      "qualification": "Symbolic deriving declaration and official generator are retained; no expanded generated instance proof or native evidence is claimed."
+    },
+    {
+      "kind": "GENERATED_CONSTRUCTOR",
+      "name": "List.Mem.head",
+      "owner": "List.Mem",
+      "owner_contract_index": 84,
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "full_owner": "inductive Mem (a : α) : List α → Prop\n  /-- The head of a list is a member: `a ∈ a :: as`. -/\n  | head (as : List α) : Mem a (a::as)\n  /-- A member of the tail of a list is a member of the list: `a ∈ l → a ∈ b :: l`. -/\n  | tail (b : α) {as : List α} : Mem a as → Mem a (b::as)"
+    },
+    {
+      "kind": "GENERATED_CONSTRUCTOR",
+      "name": "List.Mem.tail",
+      "owner": "List.Mem",
+      "owner_contract_index": 84,
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "full_owner": "inductive Mem (a : α) : List α → Prop\n  /-- The head of a list is a member: `a ∈ a :: as`. -/\n  | head (as : List α) : Mem a (a::as)\n  /-- A member of the tail of a list is a member of the list: `a ∈ l → a ∈ b :: l`. -/\n  | tail (b : α) {as : List α} : Mem a as → Mem a (b::as)"
+    }
+  ],
+  "dependency_closure": {
+    "git_blob": "fe0bb382ec727f5e1ba92d91823fcef0f3fb3b8d",
+    "bytes": 736281,
+    "sha256": "32c602b0a204ade93ff282c5e8ef2e15b23762ab6d43de20d7e11c6e244848be"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+      "bytes": 1145529,
+      "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+    },
+    "current": {
+      "git_blob": "6a6d4b26f9659c4acc79934e76c7e6cf5e9c8dc3",
+      "bytes": 61601,
+      "sha256": "88f9d48e824ebf22199a95f17c196298feec8e16fb1caec0a23392598c6ea9fd"
+    },
+    "adoption": {
+      "git_blob": "4aec04f2e9c607beca21cac41cf524f8c5f286fc",
+      "bytes": 351598,
+      "sha256": "617173eea644f17896ffd24057a39b8e726fb68e9d25bfc79278e77649ac5d9e"
+    },
+    "ratification": {
+      "git_blob": "29a17c17cf1a374cf330a052703835ef4751cb78",
+      "bytes": 8679,
+      "sha256": "26414d887d6f609e176f2ca425ec0711bf4f286b9c53bf9d184e1432abfc2c11"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "84d88d575d69c774cbc0eb7077385f22667692c0",
+    "bytes": 170391,
+    "sha256": "25b0f9b923390a8b9b070d800d9d3fc3be43a65fadb334c10e2f2e3f1a0f78ed"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarFourColumn",
+      "source": {
+        "git_blob": "268bb271113362f91e9d3459f18192c4a8871293",
+        "bytes": 6551,
+        "sha256": "e93eed776ccf1ff46707028005d572a99616ebd32c8e6ae96cc40fbb81369e0b"
+      },
+      "driver": {
+        "git_blob": "7928a0b1c11de451f38197205289fc1b6fee9972",
+        "bytes": 839,
+        "sha256": "ac6104307b6ddcacc2f2cb03bb67051dc0c602ed6f59222b046efd4f6df94171"
+      },
+      "API": {
+        "git_blob": "a8565a34e14c2048f40ff46426d792b8afd9cfba",
+        "bytes": 71308,
+        "sha256": "5266d0bcc8d5fd0e2ff70a9f0785eab70562db68bf4cccc51e5b70c99e6f5f1e"
+      },
+      "closure": {
+        "git_blob": "bbb9a1d47b3c682cd085659da69f99fcd4243fb7",
+        "bytes": 238318,
+        "sha256": "a600422eaf1804e7e6c0bb2d3a50f617a83c703a13e23c63e1af24d6ec81ef87"
+      },
+      "peer": {
+        "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+        "bytes": 10047,
+        "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+      },
+      "status": "SOURCE_TYPE_API_COMPLETE_PENDING_DISTINCT_API_REVIEW_AND_NATIVE",
+      "body_review": {
+        "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+        "bytes": 10047,
+        "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+      },
+      "full_peer": null,
+      "qualification": "Complete API and bounded body/type review are available; full distinct API peer and native qualification remain pending."
+    },
+    {
+      "module": "P196.OriginalMotifScalarFourPhysical",
+      "source": {
+        "git_blob": "bb33c5af00dd1edeb21e303c62274cb1957dc489",
+        "bytes": 6798,
+        "sha256": "16c3ab70f17197c1d2b8d38383b7b5cf3b73421b3fadda4187abd638c371be55"
+      },
+      "driver": {
+        "git_blob": "4106c54539b5ab3a767a36bf16ea7d8abefd00f4",
+        "bytes": 993,
+        "sha256": "b9d58c85aae8a78dcdc0041cc3b81bd1448bd2ec08934f66c5eecead6ab348b9"
+      },
+      "API": {
+        "git_blob": "46a96c7094754555cee42b6265e8b9ca4f477d2d",
+        "bytes": 192553,
+        "sha256": "2d3d3b4b9eeab2a0a46a8b52a2620a9c3bc03f6d8c16fde17e7779d516d03664"
+      },
+      "closure": {
+        "git_blob": "0d67604cd99bf07236408930d53ce6d42ba28b90",
+        "bytes": 276343,
+        "sha256": "77ab21ed3ea505f3d9b3cd008e2972db20983cb91733b9eb34e085a70768ca62"
+      },
+      "peer": {
+        "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+        "bytes": 10047,
+        "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+      },
+      "status": "SOURCE_TYPE_API_COMPLETE_PENDING_DISTINCT_API_REVIEW_AND_NATIVE",
+      "body_review": {
+        "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+        "bytes": 10047,
+        "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+      },
+      "full_peer": null,
+      "qualification": "Complete API and bounded body/type review are available; full distinct API peer and native qualification remain pending."
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "driver": {
+        "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+        "bytes": 952,
+        "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+      },
+      "API": {
+        "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+        "bytes": 100578,
+        "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+      },
+      "closure": {
+        "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+        "bytes": 695324,
+        "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+      },
+      "peer": {
+        "git_blob": "494b96d84cd80aa71de8cda9f15debc27cd25857",
+        "bytes": 9563,
+        "sha256": "b5a6780da16c6ca0e956e57c914fdc417d0d4c4725659c769e5de9c4d36df6dc"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+      "qualification": "Pending selected Native47; no compiler or admission inferred."
+    }
+  ],
+  "direct_parents": [
+    {
+      "module": "P196.OriginalMotifScalarFourPhysical",
+      "source": {
+        "git_blob": "bb33c5af00dd1edeb21e303c62274cb1957dc489",
+        "bytes": 6798,
+        "sha256": "16c3ab70f17197c1d2b8d38383b7b5cf3b73421b3fadda4187abd638c371be55"
+      },
+      "status": "REVIEWED_PENDING_SOURCE_AND_IMPORTED_TYPE_NATIVE",
+      "qualification": {
+        "module": "P196.OriginalMotifScalarFourPhysical",
+        "source": {
+          "git_blob": "bb33c5af00dd1edeb21e303c62274cb1957dc489",
+          "bytes": 6798,
+          "sha256": "16c3ab70f17197c1d2b8d38383b7b5cf3b73421b3fadda4187abd638c371be55"
+        },
+        "driver": {
+          "git_blob": "4106c54539b5ab3a767a36bf16ea7d8abefd00f4",
+          "bytes": 993,
+          "sha256": "b9d58c85aae8a78dcdc0041cc3b81bd1448bd2ec08934f66c5eecead6ab348b9"
+        },
+        "API": {
+          "git_blob": "46a96c7094754555cee42b6265e8b9ca4f477d2d",
+          "bytes": 192553,
+          "sha256": "2d3d3b4b9eeab2a0a46a8b52a2620a9c3bc03f6d8c16fde17e7779d516d03664"
+        },
+        "closure": {
+          "git_blob": "0d67604cd99bf07236408930d53ce6d42ba28b90",
+          "bytes": 276343,
+          "sha256": "77ab21ed3ea505f3d9b3cd008e2972db20983cb91733b9eb34e085a70768ca62"
+        },
+        "peer": {
+          "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+          "bytes": 10047,
+          "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+        },
+        "status": "SOURCE_TYPE_API_COMPLETE_PENDING_DISTINCT_API_REVIEW_AND_NATIVE",
+        "body_review": {
+          "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+          "bytes": 10047,
+          "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+        },
+        "full_peer": null,
+        "qualification": "Complete API and bounded body/type review are available; full distinct API peer and native qualification remain pending."
+      }
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "status": "REVIEWED_PENDING_SOURCE_AND_IMPORTED_TYPE_NATIVE",
+      "qualification": {
+        "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        },
+        "API": {
+          "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+          "bytes": 100578,
+          "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+        },
+        "closure": {
+          "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+          "bytes": 695324,
+          "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+        },
+        "peer": {
+          "git_blob": "494b96d84cd80aa71de8cda9f15debc27cd25857",
+          "bytes": 9563,
+          "sha256": "b5a6780da16c6ca0e956e57c914fdc417d0d4c4725659c769e5de9c4d36df6dc"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "qualification": "Pending selected Native47; no compiler or admission inferred."
+      }
+    }
+  ],
+  "literal_reuse": [],
+  "source_packet": {
+    "git_blob": "e4432617ceaff70e99e6641bb857610db2b92ee9",
+    "bytes": 58225,
+    "sha256": "f95c7a5399b37088405c7923fbed09c5466e44859cf50c3eb6ab16156b2ec39d"
+  },
+  "WORK": {
+    "git_blob": "4c97045934a12cd4c24a3384550ad7a28d98448d",
+    "bytes": 4628,
+    "sha256": "ba56624efdd3b79a0e24db0a2f24b6dce2176c07bb8149ca3fd17f08228101a0"
+  },
+  "authorship": {
+    "source": "External owner8290517137; all three mathematical sources are unchanged.",
+    "driver_audit_names": "Root; exactly five namespace prefixes across the three drivers.",
+    "bounded_semantic_review": "frontier_audit, retained 85-comparison/eight-topic source/type review.",
+    "API_contract_SDK_closure_assembly": "semantic_review; no new theorem or proof credit."
+  },
+  "mathematical_scope": "At any positive cap width, an exact LegalScalarBoundary return of four clocks is impossible, conditional on successful qualification of this source and its pending parents. The existing short-return budget and all four rotations are reused.",
+  "proof_interfaces": {
+    "full_original_carries": false,
+    "canonical_original_digits": true,
+    "arbitrary_cap_width": true,
+    "requires_safety": false,
+    "requires_actual196_ancestry": false,
+    "fixed_S_search": false,
+    "new_graph_enumeration": false,
+    "ordinary_decide_only": true
+  },
+  "open_obligations": [
+    "Distinct final source/type/API peer joins.",
+    "Actual source and imported full-type compilation and axiom audits through a later authorized fixed selection.",
+    "All pending parent qualifications remain explicit until actual admission."
+  ],
+  "counts": {
+    "declarations": 4,
+    "private_declarations": 2,
+    "public_declarations": 2,
+    "full_public_types": 2,
+    "theorem_types": 2,
+    "support_type_examples": 0,
+    "axiom_audits": 2,
+    "project_contracts": 11,
+    "whole_project_suppliers": 4,
+    "SDK_contracts": 101,
+    "whole_SDK_sources": 15,
+    "generated_SDK_bindings": 13,
+    "literal_private_donors": 0,
+    "qualified_parents": 29,
+    "pending_parents": 3,
+    "own": 1,
+    "closure_modules": 33,
+    "source_bytes": 5807,
+    "driver_bytes": 922
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "607e13e87629c3b8133e515dcc0ee6d1090b7f8a",
+      "bytes": 37263,
+      "sha256": "0b9a2c7c59d836787e075612a0959ea4983aa73bfb07330e3c8568cc0b5e30c2"
+    },
+    "entry_point": "checkFourClockPacket(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "metadata_generator": {
+      "git_blob": "efd2c5b1e6d3461c865d96c8530a35c2838275af",
+      "bytes": 25463,
+      "sha256": "2996613a974ac85faf30b53f03d7e33c4a7e8453dc667bc9b84bf2a29efaa89c"
+    },
+    "input": {
+      "git_blob": "e255f85b43077c8c6646ff3a511b84bd2ae6473d",
+      "bytes": 8170000,
+      "sha256": "e468520afd41902b0f9bb09d7b8940296d3fefe1161cfa933530d8c14c29e4af"
+    },
+    "input_parts": {
+      "git_blob": "1cc37b623dc2c9efa7d3d0e98f9a262ace78c1a2",
+      "bytes": 3963,
+      "sha256": "2e702ba8b550f1704e772cc627f00104fa812161200bd8e5c3495f59de9d0a36"
+    },
+    "input_map": {
+      "git_blob": "064783d3eceba0a53d0b8e97df84a144e00a156e",
+      "bytes": 4674,
+      "sha256": "6aafa2394251169c4e0f549c15a5a50bbbab0f0fec1fb273ecbe01af1a084945"
+    },
+    "checks": {
+      "git_blob": "1e97e538b04fa396d5eeeef380f4697bf88a41f0",
+      "bytes": 100846,
+      "sha256": "b0e989e57d09265af50483e7b9973c0db51d8950634327b5f6360878da528dd2"
+    },
+    "comparisons": 1284,
+    "findings": [],
+    "scope": "Pure exact text, complete type, SDK, dependency and qualification comparisons. Does not execute Lean, decide, omega, the rank certificate, a graph search, or any actual native function."
+  },
+  "distinct_peer": {
+    "bounded_body_review": {
+      "git_blob": "694cf79209a6bbb570dcdb93b72caf1047d43741",
+      "bytes": 10047,
+      "sha256": "199b723b51aef723f1ceb17e5329f21be9ce15839ef30b537186d6cea595aa97"
+    },
+    "comparisons": 85,
+    "topics": 8,
+    "findings": [],
+    "full_API_review": null,
+    "full_API_review_status": "PENDING_DISTINCT_FULL_API_REVIEW"
+  },
+  "history": {
+    "original_source_and_driver_packet": {
+      "git_blob": "e4432617ceaff70e99e6641bb857610db2b92ee9",
+      "bytes": 58225,
+      "sha256": "f95c7a5399b37088405c7923fbed09c5466e44859cf50c3eb6ab16156b2ec39d"
+    },
+    "whole_driver_audit_inverse": {
+      "git_blob": "f8c0e9de4998b44ad4f7096afbfd7f04bf4eb1fa",
+      "bytes": 5291,
+      "sha256": "63ae0be39a6fef2c5990d39cbee527e1cafe839eb605e1937acdbbfcfd22f360"
+    },
+    "original_driver": {
+      "git_blob": "993bbe62fc3c30d136582f3dd0ba1f87a56ec7f2",
+      "bytes": 854,
+      "sha256": "31b413365a5d47b5cab253fef4b359fa04162b1bb95b230c0aade93261140c98"
+    },
+    "historical_parent_binding": {
+      "git_blob": "e1b5c73175a1bb8b959a193ec540881d996b2d7f",
+      "bytes": 91117,
+      "sha256": "031ca16924e2a904513c8c10c1f36a29faacb5e2faa1bd9f3aa7e8f202514056"
+    },
+    "checker_locator_correction": {
+      "git_blob": "942750da759d972073d8365c675362f6d4b9ef1c",
+      "bytes": 181493,
+      "sha256": "f51fe4a9ab26395d01102059778a7dc65119ec9fcabeea689113a10e07c3859f"
+    },
+    "original214_snapshot_retained": true,
+    "subject_source_changes": 0,
+    "subject_public_statement_changes": 0
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "graph_enumerations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}
