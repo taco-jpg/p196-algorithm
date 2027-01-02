@@ -1,0 +1,391 @@
+{
+  "schema": "P196_SCALAR_ALIAS_PREFIX_DECLARATIONS_V1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarAliasPrefix",
+    "source": {
+      "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+      "bytes": 13929,
+      "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+    },
+    "driver": {
+      "git_blob": "a0d8d3e10123f1c89db4bacd3482ac3aa0e681b5",
+      "bytes": 1869,
+      "sha256": "6abb12a259c6555829dfd765515c805f2858772f4b4528bb5ffeadef2af2d1f4"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarRightStockPositive\n\n/-!\nExact arbitrary scalar/alias prefix collapse along a complete original\ngrowth MotifEdge. The actual residual PairPath, cut State, original finish,\nand true center are retained. The first coefficient outside the two-letter\nalphabet emits a nonstock coefficient at this exact cut.\n\nThe scalar-port and AliasLedger/alias_transition bodies below are literal\nsource adapters from the sealed OriginalMotifScalarAliasLanguage a858d5,\nwhose admitted BirthSign/Stock donors are recorded separately. path_first\nis literal reviewed MinimumStockReset428686. Source-only donor\nbodies carry no native credit; no private name is imported. The new proofs\nexpose exact prefix output and first-exit transport, not a cap monotonicity\nor returned-cycle exclusion. SOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifScalarAliasPrefix\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl\n\nprivate theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl\n\nprivate theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port = scalarPort e.overflow q := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  have hl := initial_path_low e.prefixPath\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  exact (scalar_loop_state hp hq hl ho).1\n\nprivate def AliasLedger (d : Nat) (s : State) : Prop :=\n  s.overflow = 1 ∧ s.low ≤ 1 ∧ s.high ≤ 1 ∧\n    s.delay = Int.ofNat (d - s.low + s.high)\n\nprivate theorem alias_transition\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    {s t : State} {r : Nat}\n    (hs : AliasLedger d s) (hr : r = d ∨ r = d+9)\n    (he : Transition s r t) :\n    emit s r t.high = 2*d ∧ AliasLedger d t := by\n  obtain ⟨ho, hl, hh, hdelay⟩ := hs\n  have hdn : s.delay.toNat = d - s.low + s.high := by\n    rw [hdelay] <;> rfl\n  have htl := congrArg State.low he.2.2.2.2\n  change t.low = (r + s.low) / 10 at htl\n  have hto := congrArg State.overflow he.2.2.2.2\n  change t.overflow = s.overflow at hto\n  have htd := congrArg State.delay he.2.2.2.2\n  change t.delay =\n    (if s.overflow = 0 then -1 else Int.ofNat ((r+t.high)%10)) at htd\n  have htd' : t.delay = Int.ofNat ((r+t.high)%10) := by\n    simpa only [ho, if_neg (by decide : ¬ (1 : Nat) = 0)] using htd\n  have htHigh := he.2.2.1\n  have hcarry := he.2.2.2.1\n  rcases hr with rfl | rfl\n  · have hdl : (d+s.low)/10 = 0 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hdh : (d+t.high)/10 = 0 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hml : (d+s.low)%10 = d+s.low := Nat.mod_eq_of_lt (by omega)\n    have hmh : (d+t.high)%10 = d+t.high := Nat.mod_eq_of_lt (by omega)\n    have hsh : s.high = 0 := by omega\n    have htl0 : t.low = 0 := by omega\n    constructor\n    · simp only [emit, ho, if_neg (by decide : ¬ (1 : Nat) = 0),\n        hml, hdn, hsh, Nat.add_zero]\n      omega\n    · refine ⟨hto.trans ho, by omega, htHigh, ?_⟩\n      simpa only [htl0, Nat.sub_zero, hmh] using htd'\n  · have hdl : (d+9+s.low)/10 = 1 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hdh : (d+9+t.high)/10 = 1 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hml : (d+9+s.low)%10 = d-1+s.low := by\n      rw [Nat.mod_def, hdl]\n      omega\n    have hmh : (d+9+t.high)%10 = d-1+t.high := by\n      rw [Nat.mod_def, hdh]\n      omega\n    have hsh : s.high = 1 := by omega\n    have htl1 : t.low = 1 := by omega\n    constructor\n    · simp only [emit, ho, if_neg (by decide : ¬ (1 : Nat) = 0),\n        hml, hdn, hsh]\n      omega\n    · refine ⟨hto.trans ho, by omega, htHigh, ?_⟩\n      simpa only [htl1, hmh] using htd'\n\nprivate theorem path_first\n    {s t : State} {q : Nat} {R X : List Nat}\n    (hp : PairPath s (q :: R) X t) :\n    ∃ u : State, ∃ Y : List Nat,\n      Transition s q u ∧ X = emit s q u.high :: Y ∧\n        PairPath u R Y t := by\n  cases hp with\n  | cons he ht => exact ⟨_, _, he, rfl, ht⟩\n\nprivate theorem alias_emission_iff\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    {s t : State} {r : Nat}\n    (hs : AliasLedger d s) (he : Transition s r t) :\n    emit s r t.high = 2*d ↔ r = d ∨ r = d+9 := by\n  constructor\n  · intro hEmit\n    obtain ⟨ho, hl, hh, hdelay⟩ := hs\n    have hdn : s.delay.toNat = d - s.low + s.high := by\n      rw [hdelay] <;> rfl\n    have hvalue : (r+s.low)%10 + (d-s.low+s.high) = 2*d := by\n      simpa only [emit, ho, if_neg (by decide : ¬ (1 : Nat) = 0),\n        hdn] using hEmit\n    have hrBound := he.1\n    have htHigh := he.2.2.1\n    have hcarry := he.2.2.2.1\n    by_cases hSmall : r+s.low < 10\n    · have hmod : (r+s.low)%10 = r+s.low :=\n        Nat.mod_eq_of_lt hSmall\n      rw [hmod] at hvalue\n      have hrd : r ≤ d := by omega\n      have hdiv : (r+t.high)/10 = 0 :=\n        Nat.div_eq_of_lt_le (by omega) (by omega)\n      have hsh : s.high = 0 := by omega\n      exact Or.inl (by omega)\n    · have hdiv : (r+s.low)/10 = 1 :=\n        Nat.div_eq_of_lt_le (by omega) (by omega)\n      have hmod : (r+s.low)%10 = r+s.low-10 := by\n        rw [Nat.mod_def, hdiv]\n        omega\n      rw [hmod] at hvalue\n      have hrTen : 10 ≤ r := by omega\n      have hdivHigh : (r+t.high)/10 = 1 :=\n        Nat.div_eq_of_lt_le (by omega) (by omega)\n      have hsh : s.high = 1 := by omega\n      exact Or.inr (by omega)\n  · intro hr\n    exact (alias_transition d hd hD hs hr he).1\n\nprivate theorem alias_prefix_path\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    (P R : List Nat) {s t : State} {X : List Nat}\n    (hp : PairPath s (P ++ R) X t)\n    (hs : AliasLedger d s)\n    (hLetters : ∀ r, r ∈ P → r = d ∨ r = d+9) :\n    ∃ u : State, ∃ Y : List Nat,\n      X = motifPower [2*d] P.length ++ Y ∧\n      PairPath s P (motifPower [2*d] P.length) u ∧\n      PairPath u R Y t ∧ AliasLedger d u := by\n  induction P generalizing s X with\n  | nil =>\n    refine ⟨s, X, ?_, ?_, ?_, hs⟩\n    · rfl\n    · exact PairPath.nil s\n    · simpa only [List.nil_append] using hp\n  | cons r rs ih =>\n    have hp' : PairPath s (r :: (rs ++ R)) X t := by\n      simpa only [List.cons_append] using hp\n    obtain ⟨v, Z, he, hX, ht⟩ := path_first hp'\n    have hr := hLetters r (List.Mem.head rs)\n    obtain ⟨hEmit, hNext⟩ := alias_transition d hd hD hs hr he\n    have hTail : ∀ z, z ∈ rs → z = d ∨ z = d+9 := by\n      intro z hz\n      exact hLetters z (List.Mem.tail r hz)\n    obtain ⟨u, Y, hZ, hPrefix, hResidual, hEnd⟩ :=\n      ih ht hNext hTail\n    refine ⟨u, Y, ?_, ?_, hResidual, hEnd⟩\n    · rw [hX, hZ, hEmit] <;> rfl\n    · have hPath := PairPath.cons he hPrefix\n      simpa only [hEmit, List.length_cons, motifPower,\n        List.cons_append, List.nil_append] using hPath\n\n/-- The literal scalar/alias input prefix becomes an equally long pure\nopposite-scalar output prefix, with the actual residual suffix and finish. -/\ntheorem scalar_growth_alias_prefix\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hMotif : a.motif = [q])\n    (hGrowth : e.overflow = 1)\n    (P R : List Nat) (hRight : a.right = P ++ R)\n    (hLetters : ∀ r, r ∈ P →\n      r = q ∨ r = (if q = 6 then 15 else 3)) :\n    ∃ u : State, ∃ Y : List Nat,\n      e.outRight = motifPower [18-q] P.length ++ Y ∧\n      PairPath e.port P (motifPower [18-q] P.length) u ∧\n      PairPath u R Y e.finish ∧\n      u.overflow = 1 ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      u.delay = Int.ofNat ((if q = 6 then 6 else 3) - u.low + u.high) := by\n  let d : Nat := if q = 6 then 6 else 3\n  have hd : 1 ≤ d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hD : d ≤ 8 := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hOpp : 18-q = 2*d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hPort := edge_scalar_port e q hq hMotif\n  have hLedger : AliasLedger d e.port := by\n    rw [hPort, hGrowth]\n    rcases hq with rfl | rfl <;>\n      dsimp only [d] <;> unfold AliasLedger scalarPort <;> decide\n  have hInput : ∀ r, r ∈ P → r = d ∨ r = d+9 := by\n    intro r hr\n    have h := hLetters r hr\n    rcases hq with rfl | rfl\n    · simpa only [d, if_pos rfl] using h\n    · have hn : ¬ (12 : Nat) = 6 := by decide\n      simp only [d, if_neg hn]\n      simp only [if_neg hn] at h\n      rcases h with h | h\n      · exact Or.inr h\n      · exact Or.inl h\n  have hp : PairPath e.port (P ++ R) e.outRight e.finish := by\n    simpa only [hRight] using e.suffix\n  obtain ⟨u, Y, hOutput, hPrefix, hResidual, hEnd⟩ :=\n    alias_prefix_path d hd hD P R hp hLedger hInput\n  refine ⟨u, Y, ?_, ?_, hResidual, hEnd.1, hEnd.2.1,\n    hEnd.2.2.1, hEnd.2.2.2⟩\n  · simpa only [hOpp] using hOutput\n  · simpa only [hOpp] using hPrefix\n\n/-- At the first literal coefficient outside the scalar/alias alphabet,\nthe first output after the collapsed prefix is not the opposite scalar.\nBoth original path fragments, the actual transition, and finish survive. -/\ntheorem scalar_growth_alias_first_exit\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hMotif : a.motif = [q])\n    (hGrowth : e.overflow = 1)\n    (P : List Nat) (r : Nat) (R : List Nat)\n    (hRight : a.right = P ++ (r :: R))\n    (hLetters : ∀ z, z ∈ P →\n      z = q ∨ z = (if q = 6 then 15 else 3))\n    (hNotScalar : r ≠ q)\n    (hNotAlias : r ≠ (if q = 6 then 15 else 3)) :\n    ∃ u v : State, ∃ Y : List Nat,\n      e.outRight = motifPower [18-q] P.length ++\n        (emit u r v.high :: Y) ∧\n      PairPath e.port P (motifPower [18-q] P.length) u ∧\n      Transition u r v ∧ PairPath v R Y e.finish ∧\n      emit u r v.high ≠ 18-q ∧\n      u.overflow = 1 ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      u.delay = Int.ofNat ((if q = 6 then 6 else 3) - u.low + u.high) := by\n  obtain ⟨u, Z, hOutput, hPrefix, hResidual, ho, hl, hh, hDelay⟩ :=\n    scalar_growth_alias_prefix e q hq hMotif hGrowth P (r :: R)\n      hRight hLetters\n  obtain ⟨v, Y, he, hZ, hTail⟩ := path_first hResidual\n  let d : Nat := if q = 6 then 6 else 3\n  have hd : 1 ≤ d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hD : d ≤ 8 := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hOpp : 18-q = 2*d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hLedger : AliasLedger d u := ⟨ho, hl, hh, hDelay⟩\n  have hNot : ¬ (r = d ∨ r = d+9) := by\n    intro h\n    rcases hq with rfl | rfl\n    · simp only [d, if_pos rfl] at h\n      have h15 : r ≠ 15 := by\n        simpa only [if_pos rfl] using hNotAlias\n      rcases h with h | h\n      · exact hNotScalar h\n      · exact h15 h\n    · have hn : ¬ (12 : Nat) = 6 := by decide\n      simp only [d, if_neg hn] at h\n      have h3 : r ≠ 3 := by\n        simpa only [if_neg hn] using hNotAlias\n      rcases h with h | h\n      · exact h3 h\n      · exact hNotScalar h\n  have hDifferent : emit u r v.high ≠ 18-q := by\n    intro hEmit\n    have hEmit' : emit u r v.high = 2*d := by\n      simpa only [hOpp] using hEmit\n    exact hNot ((alias_emission_iff d hd hD hLedger he).mp hEmit')\n  refine ⟨u, v, Y, ?_, hPrefix, he, hTail, hDifferent,\n    ho, hl, hh, hDelay⟩\n  simpa only [hZ] using hOutput\n\n#print axioms P196.OriginalMotifScalarAliasPrefix.scalar_growth_alias_prefix\n#print axioms P196.OriginalMotifScalarAliasPrefix.scalar_growth_alias_first_exit\n\nend P196.OriginalMotifScalarAliasPrefix\n",
+  "declarations": [
+    {
+      "name": "scalarPort",
+      "private": true,
+      "source_start_utf16": 1200,
+      "source_end_utf16": 1350,
+      "full_header": "private def scalarPort (h q : Nat) : State",
+      "full_declaration": "private def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.scalarPort",
+      "kind": "def",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 1200,
+      "source_end_byte": 1358,
+      "header_identity": {
+        "git_blob": "a8dd99178fd471644f4cf9c7c96bff698b6cd06f",
+        "bytes": 42,
+        "sha256": "ec7a9459a2eaaa1257b626d1724bc31ff5dc51614443b3a059b08ccb951033ac"
+      },
+      "declaration_identity": {
+        "git_blob": "b94de3482cdaa1f35154822289cd40a1c1b66072",
+        "bytes": 158,
+        "sha256": "09abe215f3d5da147e03d2c13348851f9b99b86a955ffd253f096d28412d4e46"
+      },
+      "index": 0
+    },
+    {
+      "name": "path_overflow",
+      "private": true,
+      "source_start_utf16": 1352,
+      "source_end_utf16": 1675,
+      "full_header": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow",
+      "full_declaration": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.path_overflow",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 1360,
+      "source_end_byte": 1683,
+      "header_identity": {
+        "git_blob": "e97761f38f9b8bf7e5009f4df3c6adc38fa3c3da",
+        "bytes": 122,
+        "sha256": "e9970c2103951b6aa47ef0852d5e9698708c02c23ef2d9ab30f8cb05f7a921ba"
+      },
+      "declaration_identity": {
+        "git_blob": "2fc44a4fb25a8dfc63f4082d5392d31ff7c22e54",
+        "bytes": 323,
+        "sha256": "f9679d66143c98ffaf2015cbfad598db0f5cb9a0b88541ff1965e0ce22a25169"
+      },
+      "index": 1
+    },
+    {
+      "name": "scalar_loop_state",
+      "private": true,
+      "source_start_utf16": 1677,
+      "source_end_utf16": 3232,
+      "full_header": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q]",
+      "full_declaration": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.scalar_loop_state",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 1685,
+      "source_end_byte": 3261,
+      "header_identity": {
+        "git_blob": "1b960498b54e38f07a92517974317077347f31cc",
+        "bytes": 229,
+        "sha256": "f9ff3e7629aa778a5cc5b6cbf4b584500eb5b4024065ca37a57e7c4ca84f2c1c"
+      },
+      "declaration_identity": {
+        "git_blob": "d6aa2cbc546e9967d20f0f326d78b4e129531068",
+        "bytes": 1576,
+        "sha256": "ffd5a976d3b5815737161997e3988b55ba77267db85e46c2a4403ca7dc932b8e"
+      },
+      "index": 2
+    },
+    {
+      "name": "initial_path_low",
+      "private": true,
+      "source_start_utf16": 3234,
+      "source_end_utf16": 3460,
+      "full_header": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1",
+      "full_declaration": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.initial_path_low",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 3263,
+      "source_end_byte": 3495,
+      "header_identity": {
+        "git_blob": "fa39cfc57356f4733fa843b487d746bd3f44ce8a",
+        "bytes": 131,
+        "sha256": "bd529610f337d9b58721c6e5d349946900cc8409eedf205fbbb3da63534b798a"
+      },
+      "declaration_identity": {
+        "git_blob": "789f383cb01213d463f9008679614a3f1106c72f",
+        "bytes": 232,
+        "sha256": "5f167a0081cf18cba1f3d97abe63208107eb25fc3e2473e6345f0ef245bd6cfd"
+      },
+      "index": 3
+    },
+    {
+      "name": "edge_scalar_port",
+      "private": true,
+      "source_start_utf16": 3462,
+      "source_end_utf16": 3888,
+      "full_header": "private theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port = scalarPort e.overflow q",
+      "full_declaration": "private theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port = scalarPort e.overflow q := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  have hl := initial_path_low e.prefixPath\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  exact (scalar_loop_state hp hq hl ho).1",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.edge_scalar_port",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 3497,
+      "source_end_byte": 3925,
+      "header_identity": {
+        "git_blob": "635c1ffb93b8508fef14f01248c66a6428e1dc1a",
+        "bytes": 164,
+        "sha256": "ef6a9769f917aae45a34187b5e8dfbe79863e1818d8f16c50e50d2035a064cae"
+      },
+      "declaration_identity": {
+        "git_blob": "ff6275ad7ec97fc66beefa9d16a8017c6ad0fd1c",
+        "bytes": 428,
+        "sha256": "ce567a08273333a042ba4560aab508389a62e279d704023fda67212dcbdcf5ac"
+      },
+      "index": 4
+    },
+    {
+      "name": "AliasLedger",
+      "private": true,
+      "source_start_utf16": 3890,
+      "source_end_utf16": 4034,
+      "full_header": "private def AliasLedger (d : Nat) (s : State) : Prop",
+      "full_declaration": "private def AliasLedger (d : Nat) (s : State) : Prop :=\n  s.overflow = 1 ∧ s.low ≤ 1 ∧ s.high ≤ 1 ∧\n    s.delay = Int.ofNat (d - s.low + s.high)",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.AliasLedger",
+      "kind": "def",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 3927,
+      "source_end_byte": 4081,
+      "header_identity": {
+        "git_blob": "8f9ee017da467d667bb464635faff2574d6b2097",
+        "bytes": 52,
+        "sha256": "38d5eb1f0ef4364e941e33fcaebbae12b9cf375b30e1e8eb2e8ac1a4804b3620"
+      },
+      "declaration_identity": {
+        "git_blob": "418c7c5a0a54273f057975ec0d8c0087dc16bf6e",
+        "bytes": 154,
+        "sha256": "16de3249d7c3fce8dabf0fc1fcc0397b86e46745cd76297eb5a8cecf532c3b4b"
+      },
+      "index": 5
+    },
+    {
+      "name": "alias_transition",
+      "private": true,
+      "source_start_utf16": 4036,
+      "source_end_utf16": 6142,
+      "full_header": "private theorem alias_transition\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    {s t : State} {r : Nat}\n    (hs : AliasLedger d s) (hr : r = d ∨ r = d+9)\n    (he : Transition s r t) :\n    emit s r t.high = 2*d ∧ AliasLedger d t",
+      "full_declaration": "private theorem alias_transition\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    {s t : State} {r : Nat}\n    (hs : AliasLedger d s) (hr : r = d ∨ r = d+9)\n    (he : Transition s r t) :\n    emit s r t.high = 2*d ∧ AliasLedger d t := by\n  obtain ⟨ho, hl, hh, hdelay⟩ := hs\n  have hdn : s.delay.toNat = d - s.low + s.high := by\n    rw [hdelay] <;> rfl\n  have htl := congrArg State.low he.2.2.2.2\n  change t.low = (r + s.low) / 10 at htl\n  have hto := congrArg State.overflow he.2.2.2.2\n  change t.overflow = s.overflow at hto\n  have htd := congrArg State.delay he.2.2.2.2\n  change t.delay =\n    (if s.overflow = 0 then -1 else Int.ofNat ((r+t.high)%10)) at htd\n  have htd' : t.delay = Int.ofNat ((r+t.high)%10) := by\n    simpa only [ho, if_neg (by decide : ¬ (1 : Nat) = 0)] using htd\n  have htHigh := he.2.2.1\n  have hcarry := he.2.2.2.1\n  rcases hr with rfl | rfl\n  · have hdl : (d+s.low)/10 = 0 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hdh : (d+t.high)/10 = 0 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hml : (d+s.low)%10 = d+s.low := Nat.mod_eq_of_lt (by omega)\n    have hmh : (d+t.high)%10 = d+t.high := Nat.mod_eq_of_lt (by omega)\n    have hsh : s.high = 0 := by omega\n    have htl0 : t.low = 0 := by omega\n    constructor\n    · simp only [emit, ho, if_neg (by decide : ¬ (1 : Nat) = 0),\n        hml, hdn, hsh, Nat.add_zero]\n      omega\n    · refine ⟨hto.trans ho, by omega, htHigh, ?_⟩\n      simpa only [htl0, Nat.sub_zero, hmh] using htd'\n  · have hdl : (d+9+s.low)/10 = 1 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hdh : (d+9+t.high)/10 = 1 :=\n      Nat.div_eq_of_lt_le (by omega) (by omega)\n    have hml : (d+9+s.low)%10 = d-1+s.low := by\n      rw [Nat.mod_def, hdl]\n      omega\n    have hmh : (d+9+t.high)%10 = d-1+t.high := by\n      rw [Nat.mod_def, hdh]\n      omega\n    have hsh : s.high = 1 := by omega\n    have htl1 : t.low = 1 := by omega\n    constructor\n    · simp only [emit, ho, if_neg (by decide : ¬ (1 : Nat) = 0),\n        hml, hdn, hsh]\n      omega\n    · refine ⟨hto.trans ho, by omega, htHigh, ?_⟩\n      simpa only [htl1, hmh] using htd'",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.alias_transition",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 4083,
+      "source_end_byte": 6218,
+      "header_identity": {
+        "git_blob": "bccfeb26f890db7f6dcc91be78bc0591185041b5",
+        "bytes": 232,
+        "sha256": "c823c92d0dae2818317bb4b8988e974ec6ff1ded22a18be1772f9c6eee3473c0"
+      },
+      "declaration_identity": {
+        "git_blob": "aa99e54a9b0b48c00d32cf643bca352740dce3a7",
+        "bytes": 2135,
+        "sha256": "c634ba49cb6f50af39d06fe69df2434359a369a1b140cf98d03696557a88aef5"
+      },
+      "index": 6
+    },
+    {
+      "name": "path_first",
+      "private": true,
+      "source_start_utf16": 6144,
+      "source_end_utf16": 6428,
+      "full_header": "private theorem path_first\n    {s t : State} {q : Nat} {R X : List Nat}\n    (hp : PairPath s (q :: R) X t) :\n    ∃ u : State, ∃ Y : List Nat,\n      Transition s q u ∧ X = emit s q u.high :: Y ∧\n        PairPath u R Y t",
+      "full_declaration": "private theorem path_first\n    {s t : State} {q : Nat} {R X : List Nat}\n    (hp : PairPath s (q :: R) X t) :\n    ∃ u : State, ∃ Y : List Nat,\n      Transition s q u ∧ X = emit s q u.high :: Y ∧\n        PairPath u R Y t := by\n  cases hp with\n  | cons he ht => exact ⟨_, _, he, rfl, ht⟩",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.path_first",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 6220,
+      "source_end_byte": 6516,
+      "header_identity": {
+        "git_blob": "5c54a1074c54040ab803260079de6430528ed9fe",
+        "bytes": 226,
+        "sha256": "24a6bcec7378b46a29ee55dd0db37f7ecb0d4a9413be7a81495867d980af4d71"
+      },
+      "declaration_identity": {
+        "git_blob": "7be622a6eb1b1e1fc2ca6655f166149a8942c533",
+        "bytes": 296,
+        "sha256": "6aa645f0d846f8e42bf2fe081f05f12c7b35b3df536c6c5f1c1833b14d974a00"
+      },
+      "index": 7
+    },
+    {
+      "name": "alias_emission_iff",
+      "private": true,
+      "source_start_utf16": 6430,
+      "source_end_utf16": 7823,
+      "full_header": "private theorem alias_emission_iff\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    {s t : State} {r : Nat}\n    (hs : AliasLedger d s) (he : Transition s r t) :\n    emit s r t.high = 2*d ↔ r = d ∨ r = d+9",
+      "full_declaration": "private theorem alias_emission_iff\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    {s t : State} {r : Nat}\n    (hs : AliasLedger d s) (he : Transition s r t) :\n    emit s r t.high = 2*d ↔ r = d ∨ r = d+9 := by\n  constructor\n  · intro hEmit\n    obtain ⟨ho, hl, hh, hdelay⟩ := hs\n    have hdn : s.delay.toNat = d - s.low + s.high := by\n      rw [hdelay] <;> rfl\n    have hvalue : (r+s.low)%10 + (d-s.low+s.high) = 2*d := by\n      simpa only [emit, ho, if_neg (by decide : ¬ (1 : Nat) = 0),\n        hdn] using hEmit\n    have hrBound := he.1\n    have htHigh := he.2.2.1\n    have hcarry := he.2.2.2.1\n    by_cases hSmall : r+s.low < 10\n    · have hmod : (r+s.low)%10 = r+s.low :=\n        Nat.mod_eq_of_lt hSmall\n      rw [hmod] at hvalue\n      have hrd : r ≤ d := by omega\n      have hdiv : (r+t.high)/10 = 0 :=\n        Nat.div_eq_of_lt_le (by omega) (by omega)\n      have hsh : s.high = 0 := by omega\n      exact Or.inl (by omega)\n    · have hdiv : (r+s.low)/10 = 1 :=\n        Nat.div_eq_of_lt_le (by omega) (by omega)\n      have hmod : (r+s.low)%10 = r+s.low-10 := by\n        rw [Nat.mod_def, hdiv]\n        omega\n      rw [hmod] at hvalue\n      have hrTen : 10 ≤ r := by omega\n      have hdivHigh : (r+t.high)/10 = 1 :=\n        Nat.div_eq_of_lt_le (by omega) (by omega)\n      have hsh : s.high = 1 := by omega\n      exact Or.inr (by omega)\n  · intro hr\n    exact (alias_transition d hd hD hs hr he).1",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.alias_emission_iff",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 6518,
+      "source_end_byte": 7932,
+      "header_identity": {
+        "git_blob": "80ed99bcee01547fcc5b01160fb2b050f75385be",
+        "bytes": 207,
+        "sha256": "3825cc3b59c7979487989b86309fde54eb31d93161dd3da7ce7a0c811ff35957"
+      },
+      "declaration_identity": {
+        "git_blob": "bed739a4db7ae87366d2f1664b97cba515e50592",
+        "bytes": 1414,
+        "sha256": "30612b044adb80b72ecbd904a0da4ea4b9b8778024034244ab6bb6deb761c911"
+      },
+      "index": 8
+    },
+    {
+      "name": "alias_prefix_path",
+      "private": true,
+      "source_start_utf16": 7825,
+      "source_end_utf16": 9088,
+      "full_header": "private theorem alias_prefix_path\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    (P R : List Nat) {s t : State} {X : List Nat}\n    (hp : PairPath s (P ++ R) X t)\n    (hs : AliasLedger d s)\n    (hLetters : ∀ r, r ∈ P → r = d ∨ r = d+9) :\n    ∃ u : State, ∃ Y : List Nat,\n      X = motifPower [2*d] P.length ++ Y ∧\n      PairPath s P (motifPower [2*d] P.length) u ∧\n      PairPath u R Y t ∧ AliasLedger d u",
+      "full_declaration": "private theorem alias_prefix_path\n    (d : Nat) (hd : 1 ≤ d) (hD : d ≤ 8)\n    (P R : List Nat) {s t : State} {X : List Nat}\n    (hp : PairPath s (P ++ R) X t)\n    (hs : AliasLedger d s)\n    (hLetters : ∀ r, r ∈ P → r = d ∨ r = d+9) :\n    ∃ u : State, ∃ Y : List Nat,\n      X = motifPower [2*d] P.length ++ Y ∧\n      PairPath s P (motifPower [2*d] P.length) u ∧\n      PairPath u R Y t ∧ AliasLedger d u := by\n  induction P generalizing s X with\n  | nil =>\n    refine ⟨s, X, ?_, ?_, ?_, hs⟩\n    · rfl\n    · exact PairPath.nil s\n    · simpa only [List.nil_append] using hp\n  | cons r rs ih =>\n    have hp' : PairPath s (r :: (rs ++ R)) X t := by\n      simpa only [List.cons_append] using hp\n    obtain ⟨v, Z, he, hX, ht⟩ := path_first hp'\n    have hr := hLetters r (List.Mem.head rs)\n    obtain ⟨hEmit, hNext⟩ := alias_transition d hd hD hs hr he\n    have hTail : ∀ z, z ∈ rs → z = d ∨ z = d+9 := by\n      intro z hz\n      exact hLetters z (List.Mem.tail r hz)\n    obtain ⟨u, Y, hZ, hPrefix, hResidual, hEnd⟩ :=\n      ih ht hNext hTail\n    refine ⟨u, Y, ?_, ?_, hResidual, hEnd⟩\n    · rw [hX, hZ, hEmit] <;> rfl\n    · have hPath := PairPath.cons he hPrefix\n      simpa only [hEmit, List.length_cons, motifPower,\n        List.cons_append, List.nil_append] using hPath",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.alias_prefix_path",
+      "kind": "theorem",
+      "visibility": "PRIVATE_SOURCE",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 7934,
+      "source_end_byte": 9252,
+      "header_identity": {
+        "git_blob": "20120342d650b908592fab449cae7fe4159e50e0",
+        "bytes": 423,
+        "sha256": "7ba7b3564a74bda4f88977982f3cb4e4aef19956a1c061328cc2ade834ad363e"
+      },
+      "declaration_identity": {
+        "git_blob": "43d9cc9fdbbc84feb92f3fe73fd2f29fbc2fd428",
+        "bytes": 1318,
+        "sha256": "4f9a727f745c1ea443fb82b984881a8b5df74e218111241cea3f7804a112d96d"
+      },
+      "index": 9
+    },
+    {
+      "name": "scalar_growth_alias_prefix",
+      "private": false,
+      "source_start_utf16": 9239,
+      "source_end_utf16": 11044,
+      "full_header": "theorem scalar_growth_alias_prefix\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hMotif : a.motif = [q])\n    (hGrowth : e.overflow = 1)\n    (P R : List Nat) (hRight : a.right = P ++ R)\n    (hLetters : ∀ r, r ∈ P →\n      r = q ∨ r = (if q = 6 then 15 else 3)) :\n    ∃ u : State, ∃ Y : List Nat,\n      e.outRight = motifPower [18-q] P.length ++ Y ∧\n      PairPath e.port P (motifPower [18-q] P.length) u ∧\n      PairPath u R Y e.finish ∧\n      u.overflow = 1 ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      u.delay = Int.ofNat ((if q = 6 then 6 else 3) - u.low + u.high)",
+      "full_declaration": "theorem scalar_growth_alias_prefix\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hMotif : a.motif = [q])\n    (hGrowth : e.overflow = 1)\n    (P R : List Nat) (hRight : a.right = P ++ R)\n    (hLetters : ∀ r, r ∈ P →\n      r = q ∨ r = (if q = 6 then 15 else 3)) :\n    ∃ u : State, ∃ Y : List Nat,\n      e.outRight = motifPower [18-q] P.length ++ Y ∧\n      PairPath e.port P (motifPower [18-q] P.length) u ∧\n      PairPath u R Y e.finish ∧\n      u.overflow = 1 ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      u.delay = Int.ofNat ((if q = 6 then 6 else 3) - u.low + u.high) := by\n  let d : Nat := if q = 6 then 6 else 3\n  have hd : 1 ≤ d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hD : d ≤ 8 := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hOpp : 18-q = 2*d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hPort := edge_scalar_port e q hq hMotif\n  have hLedger : AliasLedger d e.port := by\n    rw [hPort, hGrowth]\n    rcases hq with rfl | rfl <;>\n      dsimp only [d] <;> unfold AliasLedger scalarPort <;> decide\n  have hInput : ∀ r, r ∈ P → r = d ∨ r = d+9 := by\n    intro r hr\n    have h := hLetters r hr\n    rcases hq with rfl | rfl\n    · simpa only [d, if_pos rfl] using h\n    · have hn : ¬ (12 : Nat) = 6 := by decide\n      simp only [d, if_neg hn]\n      simp only [if_neg hn] at h\n      rcases h with h | h\n      · exact Or.inr h\n      · exact Or.inl h\n  have hp : PairPath e.port (P ++ R) e.outRight e.finish := by\n    simpa only [hRight] using e.suffix\n  obtain ⟨u, Y, hOutput, hPrefix, hResidual, hEnd⟩ :=\n    alias_prefix_path d hd hD P R hp hLedger hInput\n  refine ⟨u, Y, ?_, ?_, hResidual, hEnd.1, hEnd.2.1,\n    hEnd.2.2.1, hEnd.2.2.2⟩\n  · simpa only [hOpp] using hOutput\n  · simpa only [hOpp] using hPrefix",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.scalar_growth_alias_prefix",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 9403,
+      "source_end_byte": 11265,
+      "header_identity": {
+        "git_blob": "749072970de94614496ac06c807ebe4a2f4a3a5a",
+        "bytes": 612,
+        "sha256": "c8e81967f6050ccc03f23143d256f33302c3afd37b18f4031fc1e374c43a0fe7"
+      },
+      "declaration_identity": {
+        "git_blob": "6984607335f5ba7b53f43ba04c7d47ffbbe1f9c2",
+        "bytes": 1862,
+        "sha256": "0d4087f7caa720444efc1eb09316b150df40fec80eec2bbff1636f44b7c570a3"
+      },
+      "index": 10
+    },
+    {
+      "name": "scalar_growth_alias_first_exit",
+      "private": false,
+      "source_start_utf16": 11266,
+      "source_end_utf16": 13431,
+      "full_header": "theorem scalar_growth_alias_first_exit\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hMotif : a.motif = [q])\n    (hGrowth : e.overflow = 1)\n    (P : List Nat) (r : Nat) (R : List Nat)\n    (hRight : a.right = P ++ (r :: R))\n    (hLetters : ∀ z, z ∈ P →\n      z = q ∨ z = (if q = 6 then 15 else 3))\n    (hNotScalar : r ≠ q)\n    (hNotAlias : r ≠ (if q = 6 then 15 else 3)) :\n    ∃ u v : State, ∃ Y : List Nat,\n      e.outRight = motifPower [18-q] P.length ++\n        (emit u r v.high :: Y) ∧\n      PairPath e.port P (motifPower [18-q] P.length) u ∧\n      Transition u r v ∧ PairPath v R Y e.finish ∧\n      emit u r v.high ≠ 18-q ∧\n      u.overflow = 1 ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      u.delay = Int.ofNat ((if q = 6 then 6 else 3) - u.low + u.high)",
+      "full_declaration": "theorem scalar_growth_alias_first_exit\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hMotif : a.motif = [q])\n    (hGrowth : e.overflow = 1)\n    (P : List Nat) (r : Nat) (R : List Nat)\n    (hRight : a.right = P ++ (r :: R))\n    (hLetters : ∀ z, z ∈ P →\n      z = q ∨ z = (if q = 6 then 15 else 3))\n    (hNotScalar : r ≠ q)\n    (hNotAlias : r ≠ (if q = 6 then 15 else 3)) :\n    ∃ u v : State, ∃ Y : List Nat,\n      e.outRight = motifPower [18-q] P.length ++\n        (emit u r v.high :: Y) ∧\n      PairPath e.port P (motifPower [18-q] P.length) u ∧\n      Transition u r v ∧ PairPath v R Y e.finish ∧\n      emit u r v.high ≠ 18-q ∧\n      u.overflow = 1 ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      u.delay = Int.ofNat ((if q = 6 then 6 else 3) - u.low + u.high) := by\n  obtain ⟨u, Z, hOutput, hPrefix, hResidual, ho, hl, hh, hDelay⟩ :=\n    scalar_growth_alias_prefix e q hq hMotif hGrowth P (r :: R)\n      hRight hLetters\n  obtain ⟨v, Y, he, hZ, hTail⟩ := path_first hResidual\n  let d : Nat := if q = 6 then 6 else 3\n  have hd : 1 ≤ d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hD : d ≤ 8 := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hOpp : 18-q = 2*d := by\n    rcases hq with rfl | rfl <;> dsimp only [d] <;> decide\n  have hLedger : AliasLedger d u := ⟨ho, hl, hh, hDelay⟩\n  have hNot : ¬ (r = d ∨ r = d+9) := by\n    intro h\n    rcases hq with rfl | rfl\n    · simp only [d, if_pos rfl] at h\n      have h15 : r ≠ 15 := by\n        simpa only [if_pos rfl] using hNotAlias\n      rcases h with h | h\n      · exact hNotScalar h\n      · exact h15 h\n    · have hn : ¬ (12 : Nat) = 6 := by decide\n      simp only [d, if_neg hn] at h\n      have h3 : r ≠ 3 := by\n        simpa only [if_neg hn] using hNotAlias\n      rcases h with h | h\n      · exact h3 h\n      · exact hNotScalar h\n  have hDifferent : emit u r v.high ≠ 18-q := by\n    intro hEmit\n    have hEmit' : emit u r v.high = 2*d := by\n      simpa only [hOpp] using hEmit\n    exact hNot ((alias_emission_iff d hd hD hLedger he).mp hEmit')\n  refine ⟨u, v, Y, ?_, hPrefix, he, hTail, hDifferent,\n    ho, hl, hh, hDelay⟩\n  simpa only [hZ] using hOutput",
+      "module": "P196.OriginalMotifScalarAliasPrefix",
+      "namespace": "P196.OriginalMotifScalarAliasPrefix",
+      "qualified_name": "P196.OriginalMotifScalarAliasPrefix.scalar_growth_alias_first_exit",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "43a26c57350a8e77ffe3ff9156b3d1e1a6412263",
+        "bytes": 13929,
+        "sha256": "a8beafd4bb2ee5f95cb4cb8b6c1ba28c404b263569c0a183fad4e9691c88d65a"
+      },
+      "source_start_byte": 11487,
+      "source_end_byte": 13728,
+      "header_identity": {
+        "git_blob": "3f59059edc4148154add5bdca603eb48a8a58616",
+        "bytes": 814,
+        "sha256": "b2b41a8dd9beeb1529248c8d18298aa2a7adbd4c77e82fb8f0e790a0d4563c1b"
+      },
+      "declaration_identity": {
+        "git_blob": "8f5af471035c34bed8997d83bd0c2ee4d8f143b8",
+        "bytes": 2241,
+        "sha256": "fb76748560b048e2077483546973688bf2e79f4fb346a9c02a0a86b9b111e2bd"
+      },
+      "index": 11
+    }
+  ]
+}
