@@ -1,0 +1,616 @@
+{
+  "schema": "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "PREPARED_THREE_DISTINCT_SOURCE_REVIEWS_CLOSED_PENDING_ROOT_CONTROL",
+  "source_count": 3,
+  "sources": [
+    {
+      "module": "P196.Original196ModElevenHistoryClosure",
+      "source_identity": {
+        "bytes": 10193,
+        "sha256": "d84304979c9b9ad567832d38eb1f32d101750d3921fe1c5430723c1d6a9feede",
+        "git_blob": "b8cbeabbe2e037a3d2c899002acb4b447609b163"
+      },
+      "relative_source": "P196/Original196ModElevenHistoryClosure.lean",
+      "full_source_utf8": "import P196.Original196ModElevenHistoryDomain\n\n/-!\nForward closure of the exact original196 history domain.\nThe physical image guard uses the full coefficient value modulo11.\nEqual complete folded words are transported only through admissible\nsymmetric original sources. Every startup case is retained.\n-/\n\nnamespace Agent107.FoldedTransducer.ModElevenHistoryClosure\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Agent107.FoldedTransducer.FirstCountFourModEleven\nopen Agent107.FoldedTransducer.ModElevenHistoryDomain\n\n/-- Accepted numeric modular preservation transfers to the original\ncoefficient update through exact canonical representations. -/\ntheorem admissible_next_value_mod11_zero\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (hz : value q L % 11 = 0) :\n    value (nextColumns q L) (nextWidth q L) % 11 = 0 := by\n  obtain ⟨n, d, hn, hCan, hRep⟩ := valid_word_realizable q L\n    ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  have hValue := step_eq_word_value n d q L hCan hRep\n  obtain ⟨e, hNextCan, hNextRep⟩ := representation_next n d q L hCan hRep\n  have hNextValue := step_eq_word_value (Lychrel196.step n) e\n    (nextColumns q L) (nextWidth q L) hNextCan hNextRep\n  have hUpdate : Lychrel196.step (value q L) =\n      value (nextColumns q L) (nextWidth q L) :=\n    (congrArg Lychrel196.step hValue).symm.trans hNextValue\n  have hd : 11 ∣ value q L := Nat.dvd_of_mod_eq_zero hz\n  have hs : Lychrel196.step (value q L) % 11 = 0 :=\n    Nat.mod_eq_zero_of_dvd (AstraModular.step_preserves_dvd11 (value q L) hd)\n  exact (congrArg (fun n : Nat => n % 11) hUpdate).symm.trans hs\n\nprivate theorem foldPrefix_congr\n    (L : Nat) (q r : Nat → Nat) (h : ∀ i, i < L → q i = r i) :\n    foldPrefix L q = foldPrefix L r := by\n  have hf : (fun i : Fin (L / 2) => q i.val) =\n      (fun i : Fin (L / 2) => r i.val) := by\n    funext i\n    have hd := Nat.div_le_self L 2\n    exact h i.val (by have := i.isLt; omega)\n  have hp : List.ofFn (fun i : Fin (L / 2) => q i.val) =\n      List.ofFn (fun i : Fin (L / 2) => r i.val) :=\n    congrArg (fun f : Fin (L / 2) → Nat => List.ofFn f) hf\n  have hc : inputCenter L q = inputCenter L r := by\n    by_cases he : L % 2 = 0\n    · simp only [inputCenter, if_pos he]\n    · have hm := Nat.mod_lt L (by decide : 0 < 2)\n      have hd := Nat.mod_add_div L 2\n      have hi : L / 2 < L := by omega\n      have hh := congrArg (fun n : Nat => (some n : Option Nat)) (h (L / 2) hi)\n      simpa only [inputCenter, if_neg he] using hh\n  change (⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩ : Word) =\n    ⟨List.ofFn (fun i : Fin (L / 2) => r i.val), inputCenter L r⟩\n  rw [hp] <;> rw [hc]\n\n/-- A complete folded word determines the original width and every\ncoefficient inside that width when both sources are admissible. -/\nprivate theorem admissible_foldPrefix_injective\n    (L M : Nat) (q r : Nat → Nat) (hq : Admissible L q) (hr : Admissible M r)\n    (heq : foldPrefix L q = foldPrefix M r) :\n    L = M ∧ ∀ i, i < L → q i = r i := by\n  have hp := congrArg (fun w : Word => w.pairs.length) heq\n  change (List.ofFn (fun i : Fin (L / 2) => q i.val)).length =\n    (List.ofFn (fun i : Fin (M / 2) => r i.val)).length at hp\n  simp only [List.length_ofFn] at hp\n  have hc := congrArg Word.center heq\n  change inputCenter L q = inputCenter M r at hc\n  have hLm := Nat.mod_lt L (by decide : 0 < 2)\n  have hMm := Nat.mod_lt M (by decide : 0 < 2)\n  have hLd := Nat.mod_add_div L 2\n  have hMd := Nat.mod_add_div M 2\n  have hWidth : L = M := by\n    by_cases hL : L % 2 = 0\n    · by_cases hM : M % 2 = 0\n      · omega\n      · have hf : (none : Option Nat) = some (r (M / 2)) := by\n          simpa only [inputCenter, if_pos hL, if_neg hM] using hc\n        cases hf\n    · by_cases hM : M % 2 = 0\n      · have hf : (some (q (L / 2)) : Option Nat) = none := by\n          simpa only [inputCenter, if_neg hL, if_pos hM] using hc\n        cases hf\n      · omega\n  subst M\n  refine ⟨rfl, ?_⟩\n  have hLow : ∀ i, i < L / 2 → q i = r i := by\n    intro i hi\n    have hh := congrArg (fun w : Word => w.pairs.getD i 0) heq\n    change (List.ofFn (fun j : Fin (L / 2) => q j.val)).getD i 0 =\n      (List.ofFn (fun j : Fin (L / 2) => r j.val)).getD i 0 at hh\n    simpa only [List.getD_eq_getElem?_getD, List.getElem?_ofFn,\n      dif_pos hi, Option.getD_some] using hh\n  intro i hi\n  by_cases hLeft : i < L / 2\n  · exact hLow i hLeft\n  · by_cases hRight : L - 1 - i < L / 2\n    · exact (hq.2.2.2.1 i hi).trans\n        ((hLow (L - 1 - i) hRight).trans (hr.2.2.2.1 i hi).symm)\n    · have hIndex : i = L / 2 := by omega\n      have hOdd : L % 2 ≠ 0 := by omega\n      have hSome : (some (q (L / 2)) : Option Nat) = some (r (L / 2)) := by\n        simpa only [inputCenter, if_neg hOdd] using hc\n      have hCenter : q (L / 2) = r (L / 2) :=\n        congrArg (fun o : Option Nat => o.getD 0) hSome\n      simpa only [hIndex] using hCenter\n\nprivate theorem foldPrefix_step_congr\n    (L M : Nat) (q r : Nat → Nat) (hq : Admissible L q) (hr : Admissible M r)\n    (heq : foldPrefix L q = foldPrefix M r) :\n    foldPrefix (nextWidth q L) (nextColumns q L) =\n      foldPrefix (nextWidth r M) (nextColumns r M) := by\n  obtain ⟨hWidth, hCoeffs⟩ := admissible_foldPrefix_injective L M q r hq hr heq\n  subst M\n  have hCarry : carry q L = carry r L :=\n    carry_congr_upto q r L hCoeffs L (Nat.le_refl L)\n  have hNextWidth : nextWidth q L = nextWidth r L := by\n    simp only [nextWidth, hCarry]\n  have hNextCoeffs : ∀ i, i < nextWidth q L →\n      nextColumns q L i = nextColumns r L i := by\n    intro i hi\n    by_cases hz : carry q L = 0\n    · have hz' : carry r L = 0 := hCarry.symm.trans hz\n      have hiL : i < L := by\n        simpa only [nextWidth, if_pos hz] using hi\n      have hm : L - 1 - i < L := by omega\n      have hLeft := output_congr_upto q r L hCoeffs i hiL\n      have hRight := output_congr_upto q r L hCoeffs (L - 1 - i) hm\n      simp only [nextColumns, if_pos hz, if_pos hz', columnSum, reflected]\n      calc\n        output q i + output q (L - 1 - i) =\n            output r i + output q (L - 1 - i) := by rw [hLeft]\n        _ = output r i + output r (L - 1 - i) := by rw [hRight]\n    · have hz' : carry r L ≠ 0 := by\n        intro h\n        exact hz (hCarry.trans h)\n      have hLeft := extended_congr_upto q r L hCoeffs i\n      have hRight := extended_congr_upto q r L hCoeffs (L + 1 - 1 - i)\n      simp only [nextColumns, if_neg hz, if_neg hz', columnSum, reflected]\n      calc\n        extended q L i + extended q L (L + 1 - 1 - i) =\n            extended r L i + extended q L (L + 1 - 1 - i) := by rw [hLeft]\n        _ = extended r L i + extended r L (L + 1 - 1 - i) := by rw [hRight]\n  calc\n    foldPrefix (nextWidth q L) (nextColumns q L) =\n        foldPrefix (nextWidth q L) (nextColumns r L) :=\n      foldPrefix_congr (nextWidth q L) (nextColumns q L) (nextColumns r L) hNextCoeffs\n    _ = foldPrefix (nextWidth r L) (nextColumns r L) := by rw [hNextWidth]\n\nprivate theorem startup_exact (w : Word) (hw : w ∈ startup) :\n    ∃ i : Fin 6, foldPrefix (iterPairs seed196Columns 3 i.val).1\n      (iterPairs seed196Columns 3 i.val).2 = w := by\n  simp only [startup, List.mem_cons, List.not_mem_nil, or_false] at hw\n  rcases hw with h0 | h1 | h2 | h3 | h4 | h5\n  · subst w\n    exact ⟨⟨0, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨1, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨2, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨3, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨4, by decide⟩, by decide⟩\n  · subst w\n    exact ⟨⟨5, by decide⟩, by decide⟩\n\n/-- Exact physical-image membership is preserved for every admissible\nrepresentative of the same complete folded word. -/\ntheorem mod_eleven_image_forward_closed\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (hImage : ModElevenImage (foldPrefix L q)) :\n    ModElevenImage (foldPrefix (nextWidth q L) (nextColumns q L)) := by\n  obtain ⟨M, r, hAdmissible, hZero, hWord⟩ := hImage\n  have hNextAdmissible := NormalizationBridge.admissible_next r M hAdmissible\n  have hNextZero := admissible_next_value_mod11_zero M r hAdmissible hZero\n  obtain ⟨hWidth, hCoeffs⟩ := admissible_foldPrefix_injective\n    L (nextWidth r M) q (nextColumns r M) ha hNextAdmissible hWord.symm\n  have hValue : value q L = value (nextColumns r M) (nextWidth r M) := by\n    calc\n      value q L = value (nextColumns r M) L :=\n        value_congr q (nextColumns r M) L hCoeffs\n      _ = value (nextColumns r M) (nextWidth r M) := by rw [hWidth]\n  have hZeroQ : value q L % 11 = 0 :=\n    (congrArg (fun n : Nat => n % 11) hValue).trans hNextZero\n  exact ⟨L, q, ha, hZeroQ, rfl⟩\n\n/-- The exact original history domain is forward closed for all admissible\nsources. The original six startup words are handled explicitly. -/\ntheorem history_domain_forward_closed\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (hDomain : HistoryDomain (foldPrefix L q)) :\n    HistoryDomain (foldPrefix (nextWidth q L) (nextColumns q L)) := by\n  rcases hDomain with hStartup | hImage\n  · obtain ⟨i, hWord⟩ := startup_exact (foldPrefix L q) hStartup\n    have hSeed : Admissible 3 seed196Columns :=\n      NormalizationBridge.canonical_admissible\n        196 DecimalWidthGrowth.digits196 3 seed196_canonical\n    have hOriginal := CarryHistory.iterPairs_admissible seed196Columns 3 i.val hSeed\n    have hStep := foldPrefix_step_congr\n      (iterPairs seed196Columns 3 i.val).1 L\n      (iterPairs seed196Columns 3 i.val).2 q hOriginal ha hWord\n    have hNext := ModElevenHistoryDomain.literal_all_times (i.val + 1)\n    change HistoryDomain\n      (foldPrefix\n        (nextWidth (iterPairs seed196Columns 3 i.val).2\n          (iterPairs seed196Columns 3 i.val).1)\n        (nextColumns (iterPairs seed196Columns 3 i.val).2\n          (iterPairs seed196Columns 3 i.val).1)) at hNext\n    exact Eq.mp (congrArg HistoryDomain hStep) hNext\n  · exact Or.inr (mod_eleven_image_forward_closed L q ha hImage)\n\n#print axioms admissible_next_value_mod11_zero\n#print axioms mod_eleven_image_forward_closed\n#print axioms history_domain_forward_closed\n\nend Agent107.FoldedTransducer.ModElevenHistoryClosure\n",
+      "imports": [
+        "P196.Original196ModElevenHistoryDomain"
+      ],
+      "exact_ordered_audit_names": [
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+        "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed"
+      ],
+      "expected_audit_count": 3,
+      "expected_imported_audit_count": 3,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+          "qualified_name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+          "source_directive": "#print axioms admissible_next_value_mod11_zero"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+          "qualified_name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+          "source_directive": "#print axioms mod_eleven_image_forward_closed"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed",
+          "qualified_name": "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed",
+          "source_directive": "#print axioms history_domain_forward_closed"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms admissible_next_value_mod11_zero",
+        "#print axioms mod_eleven_image_forward_closed",
+        "#print axioms history_domain_forward_closed"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.Original196ModElevenHistoryClosure\n\n#print axioms Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero\n\n#print axioms Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed\n\n#print axioms Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed\n",
+      "imported_audit_source_identity": {
+        "bytes": 337,
+        "sha256": "b27432d64860badd98c2dc4c8a8440dd42e9c556364f579a28a19d8b05d18c1f",
+        "git_blob": "4b8003b06c0bc4232389195405ce762e9eb74bff"
+      },
+      "author_imported_audit_identity": {
+        "bytes": 338,
+        "sha256": "10edfc023403eb13a1610372c5b1338bd8078c54de698c0a1360b0870f940f04",
+        "git_blob": "6d56b8f7e370e20e6791c797a08423bd649d4bbb"
+      },
+      "audit_template_qualification": "Canonical imported audit constructed from all exact namespace-resolved public source directives; unchanged controller generation convention.",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "predecessor": {
+        "source": {
+          "bytes": 10093,
+          "sha256": "89ac4c292735809d2b97c3e249035d728e073a48e74dd7a9ad0e21b8569fb82d",
+          "git_blob": "52ceed2ef7176544137f200dccd9fd65c4dbc6e2"
+        },
+        "status": "CONSUMED_COMPILE_REJECTION",
+        "original_receipt": {
+          "bytes": 40998,
+          "sha256": "26ea4ed5783965dc6e6f16d9e84ec8231d1c373491404e4305a514ee4f4ec4ad",
+          "git_blob": "c9f389f7db8ccf4e6af3573deeb57908c108165c"
+        },
+        "exact_repair_delta": {
+          "bytes": 1745,
+          "sha256": "c0e80c65ea95260f18dc88c774e1a0044ea04f6f503b44334f38e5a1619b147a",
+          "git_blob": "6f2dd92be2d23aa8564db4e389711bf44118b919"
+        }
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_MEASURED_REPAIR_NATIVE_PENDING",
+        "original_complete_API": {
+          "bytes": 1402786,
+          "sha256": "115aa45d0ad40b4f6051bf4304166fb22df98cd22cd3ba03becb3874d99e989f",
+          "git_blob": "0fc3e0c0efb280506e85bd356cdd7ad137ae4594"
+        },
+        "mandatory_original_API_route": {
+          "bytes": 1706,
+          "sha256": "9537075eed76ed1e55a4cc64da560535dcc2bae74443430d71d4ca60335314eb",
+          "git_blob": "1284e35929aa55f818b91e6da67e9b0cdf072843"
+        },
+        "original_author": "6517696caec26119a85be99bd15569c8d2d133a2",
+        "original_author_INDEX": "110b46263321b46c188ecb7896aac28604c9b921",
+        "original_closed_Root_peer": "b598bd26c81f46805a8beb26f5daefaf06efcaa5",
+        "current_exact_delta": {
+          "bytes": 1745,
+          "sha256": "c0e80c65ea95260f18dc88c774e1a0044ea04f6f503b44334f38e5a1619b147a",
+          "git_blob": "6f2dd92be2d23aa8564db4e389711bf44118b919"
+        },
+        "current_PEER": {
+          "bytes": 3225,
+          "sha256": "bccb1cf4d2a735e63d3d2af23c7b3310c3c642da1458098e27d1cb48098b9c15",
+          "git_blob": "6bd18e9c5449219fe0fd3d4e837f9266715ffcd3",
+          "full_readback_exact": true
+        },
+        "current_complete_additive_API": {
+          "bytes": 195632,
+          "sha256": "c501d5eca304e6eff87bde5cda608b04f4397615dd9759bb04646efd161f0c1b",
+          "git_blob": "8731d75e9d86273125159d7c721b0359090f6f89",
+          "full_readback_exact": true
+        },
+        "current_peer_INDEX": {
+          "bytes": 2193,
+          "sha256": "556d94bd88331bacd9d8152b0b8a48511374d5ceec9dfdbb07004beb6bf4cc2c",
+          "git_blob": "1618541c02fb8cd57f006679b71aa3207da07599"
+        },
+        "current_CHECKS": {
+          "bytes": 6964,
+          "sha256": "621742dfde7e8e1495bd2e816faf0e14ad9b6d222734ca4bf8c894261d54ae3e",
+          "git_blob": "bb4f7f17987eee11ab38f12cd09271d1c5e467f6",
+          "full_readback_exact": true
+        },
+        "source_unchanged_since_peer": true,
+        "current_parent_receipt": {
+          "bytes": 77150,
+          "sha256": "304f7af15b009b3b5c89d555a8d58796f4c4b46c2098c128fa4c29941666b063",
+          "git_blob": "e54c8bae590c1fc51a758b833af62016b989a28c"
+        },
+        "current_parent_Root_adoption": {
+          "bytes": 20553,
+          "sha256": "765fe5dccd9a16ba310b0de232d71005c6f6f67b1d1d2651cee2633c310ccf96",
+          "git_blob": "d8c7d330a1d0df08f1d9ff63a17e85133ebe15d9"
+        },
+        "qualification": "Three original public audits, imports and statements are unchanged. Consumed52ce is excluded. Accepted9a retains its original three-gate receipt and its completed exact object transport/full physical readback. Transport adds no proof credit.",
+        "current_parent_transport_receipt": {
+          "bytes": 4784,
+          "sha256": "a568c55e11e1a6f1a235fa5c0b1e8fb10ff0a0adaddc1563c9d3b12fe7979c46",
+          "git_blob": "6ce9cc4122f50634c125345ef5e89ce256dd5979"
+        },
+        "current_parent_physical_readback": {
+          "bytes": 1630,
+          "sha256": "65b675e91c3bd123e2e09252696734a8417ae822a0a1a09094fc3b38354a0c7d",
+          "git_blob": "c651ca507d3bbdf3b4f7e298322b3ac22ef7818d"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.SubsetFibreInverse",
+      "source_identity": {
+        "bytes": 5981,
+        "sha256": "92864988b9241a74de9bb9bf1c98b0d815609a5293c638d971420cfb4908362e",
+        "git_blob": "e44b8bfe5361720837db4ebccad28e9d7ac8a2da"
+      },
+      "relative_source": "P196/OriginalCountObserver/SubsetFibreInverse.lean",
+      "full_source_utf8": "import Std\n\nnamespace P196.OriginalCountObserver.SubsetFibreInverse\n\nuniverse u v w\n\nabbrev Mask (State : Type u) := State → Prop\n\nstructure Fibre (State : Type u) (Clause : Type v) where\n  allowed : Mask State\n  hit : Clause → Mask State\n\nvariable {State : Type u} {Clause : Type v} {Letter : Type w}\n\ndef Holds (f : Fibre State Clause) (s : Mask State) : Prop :=\n  (∀ a, s a → f.allowed a) ∧ ∀ i, ∃ a, s a ∧ f.hit i a\n\ndef post (edge : Letter → State → State → Prop)\n    (letter : Letter) (s : Mask State) : Mask State :=\n  fun b => ∃ a, s a ∧ edge letter a b\n\ndef preAllowed (edge : Letter → State → State → Prop)\n    (letter : Letter) (allowed : Mask State) : Mask State :=\n  fun a => ∀ b, edge letter a b → allowed b\n\ndef preHit (edge : Letter → State → State → Prop)\n    (letter : Letter) (allowed clause : Mask State) : Mask State :=\n  fun a => preAllowed edge letter allowed a ∧\n    ∃ b, edge letter a b ∧ clause b\n\ndef inverse (edge : Letter → State → State → Prop)\n    (letter : Letter) (f : Fibre State Clause) : Fibre State Clause where\n  allowed := preAllowed edge letter f.allowed\n  hit := fun i => preHit edge letter f.allowed (f.hit i)\n\n/-- Exact one-letter inverse, with every hit witness restricted to allowed predecessors. -/\ntheorem inverse_fibre_exact (edge : Letter → State → State → Prop)\n    (letter : Letter) (f : Fibre State Clause) (s : Mask State) :\n    Holds (inverse edge letter f) s ↔ Holds f (post edge letter s) :=\n  Iff.intro\n    (fun h =>\n      And.intro\n        (fun b hb =>\n          Exists.elim hb (fun a ha => h.1 a ha.1 b ha.2))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.elim ha.2.2 (fun b hb =>\n              Exists.intro b\n                (And.intro (Exists.intro a (And.intro ha.1 hb.1)) hb.2)))))\n    (fun h =>\n      And.intro\n        (fun a ha b hab => h.1 b (Exists.intro a (And.intro ha hab)))\n        (fun i =>\n          Exists.elim (h.2 i) (fun b hb =>\n            Exists.elim hb.1 (fun a ha =>\n              Exists.intro a\n                (And.intro ha.1\n                  (And.intro\n                    (fun c hac => h.1 c (Exists.intro a (And.intro ha.1 hac)))\n                    (Exists.intro b (And.intro ha.2 hb.2))))))))\n\n/-- Allowed target states plus one singleton hit clause for each target member. -/\ndef exactFibre (target : Mask State) : Fibre State { b : State // target b } where\n  allowed := target\n  hit := fun i b => b = i.val\n\ntheorem exact_fibre_iff (target s : Mask State) :\n    Holds (exactFibre target) s ↔ ∀ b, s b ↔ target b :=\n  Iff.intro\n    (fun h b =>\n      Iff.intro\n        (fun hb => h.1 b hb)\n        (fun hb =>\n          Exists.elim (h.2 ⟨b, hb⟩) (fun a ha => by\n            have hab : a = b := ha.2\n            exact hab ▸ ha.1)))\n    (fun h =>\n      And.intro\n        (fun b hb => (h b).1 hb)\n        (fun i =>\n          Exists.intro i.val (And.intro ((h i.val).2 i.property) rfl)))\n\ntheorem inverse_target_exact (edge : Letter → State → State → Prop)\n    (letter : Letter) (target s : Mask State) :\n    Holds (inverse edge letter (exactFibre target)) s ↔\n      ∀ b, post edge letter s b ↔ target b :=\n  Iff.trans (inverse_fibre_exact edge letter (exactFibre target) s)\n    (exact_fibre_iff target (post edge letter s))\n\n/-- Forward reading order is the list order. -/\ndef postWord (edge : Letter → State → State → Prop) :\n    List Letter → Mask State → Mask State\n  | [], s => s\n  | letter :: rest, s => postWord edge rest (post edge letter s)\n\n/-- Backward constraints are composed in the corresponding reverse evaluation order. -/\ndef inverseWord (edge : Letter → State → State → Prop) :\n    List Letter → Fibre State Clause → Fibre State Clause\n  | [], f => f\n  | letter :: rest, f => inverse edge letter (inverseWord edge rest f)\n\ntheorem inverse_word_exact (edge : Letter → State → State → Prop)\n    (word : List Letter) (f : Fibre State Clause) (s : Mask State) :\n    Holds (inverseWord edge word f) s ↔ Holds f (postWord edge word s) := by\n  induction word generalizing s with\n  | nil => exact Iff.rfl\n  | cons letter rest ih =>\n      exact Iff.trans\n        (inverse_fibre_exact edge letter (inverseWord edge rest f) s)\n        (ih (post edge letter s))\n\ntheorem inverse_word_target_exact (edge : Letter → State → State → Prop)\n    (word : List Letter) (target s : Mask State) :\n    Holds (inverseWord edge word (exactFibre target)) s ↔\n      ∀ b, postWord edge word s b ↔ target b :=\n  Iff.trans (inverse_word_exact edge word (exactFibre target) s)\n    (exact_fibre_iff target (postWord edge word s))\n\n/-- Restriction is exact for a candidate already contained in the supplied reachable union. -/\ndef restrictFibre (f : Fibre State Clause) (reachable : Mask State) :\n    Fibre State Clause where\n  allowed := fun a => f.allowed a ∧ reachable a\n  hit := fun i a => f.hit i a ∧ reachable a\n\ntheorem restrict_fibre_exact (f : Fibre State Clause)\n    (reachable s : Mask State) (hSub : ∀ a, s a → reachable a) :\n    Holds (restrictFibre f reachable) s ↔ Holds f s :=\n  Iff.intro\n    (fun h =>\n      And.intro\n        (fun a ha => (h.1 a ha).1)\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.1 ha.2.1))))\n    (fun h =>\n      And.intro\n        (fun a ha => And.intro (h.1 a ha) (hSub a ha))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.1 (And.intro ha.2 (hSub a ha.1))))))\n\ntheorem empty_hit_impossible (f : Fibre State Clause) (i : Clause)\n    (hEmpty : ∀ a, ¬ f.hit i a) (s : Mask State) :\n    ¬ Holds f s :=\n  fun h => Exists.elim (h.2 i) (fun a ha => hEmpty a ha.2)\n\n#print axioms inverse_fibre_exact\n#print axioms inverse_target_exact\n#print axioms inverse_word_target_exact\n#print axioms restrict_fibre_exact\n#print axioms empty_hit_impossible\n\nend P196.OriginalCountObserver.SubsetFibreInverse\n",
+      "imports": [
+        "Std"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible"
+      ],
+      "expected_audit_count": 5,
+      "expected_imported_audit_count": 5,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+          "source_directive": "#print axioms inverse_fibre_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+          "source_directive": "#print axioms inverse_target_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+          "source_directive": "#print axioms inverse_word_target_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+          "source_directive": "#print axioms restrict_fibre_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+          "source_directive": "#print axioms empty_hit_impossible"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms inverse_fibre_exact",
+        "#print axioms inverse_target_exact",
+        "#print axioms inverse_word_target_exact",
+        "#print axioms restrict_fibre_exact",
+        "#print axioms empty_hit_impossible"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.SubsetFibreInverse\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible\n",
+      "imported_audit_source_identity": {
+        "bytes": 467,
+        "sha256": "e57bd00080ce307eec593be62b34364206c89879d56af957ccdcd9db81a834e1",
+        "git_blob": "a7ee728f8aa20ff5fd3a6f42e2926d3f15916ef9"
+      },
+      "audit_template_qualification": "Canonical imported audit text contains exactly the ordered public theorem audits and no type-check additions.",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "predecessor": {
+        "source": {
+          "bytes": 5924,
+          "sha256": "1f947e3fea1f55aa8209e7174065f8842e234ea44d136fe512bfec9ea1ae40b5",
+          "git_blob": "deaf0f982c6a23a923815689637f702f92b9ebf5"
+        },
+        "status": "CONSUMED_COMPILE_REJECTION",
+        "original_receipt": {
+          "bytes": 29866,
+          "sha256": "6e9e3408f3b0a45a0024cdc6bd71876f3efd6c4a8493d25a047245819a18a842",
+          "git_blob": "3e497c9f826cdf383ef85104d8acdb02d383a3b1"
+        },
+        "exact_repair_delta": {
+          "bytes": 2687,
+          "sha256": "8404e3a93669dc35e46baf21009a926e6b3f679bfc84be37ee2b5533ea544ac8",
+          "git_blob": "e74830843c97c674b007e86759f0d6799c88b0e8"
+        }
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 2,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_MEASURED_REPAIR_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 5229,
+          "sha256": "a022c91372aa3227e4a3f104a324ee7539225caa91cd93d6e955f3404d4b71ae",
+          "git_blob": "6a94f42a4f0d32a78e01caf4635cc2b7f2ba8f8b"
+        },
+        "complete_API": {
+          "bytes": 578968,
+          "sha256": "56652c4014c1973dedd2f30878410d77fce53a7fc745da27fabb6ee49acd66e6",
+          "git_blob": "bced1272bf54317121e952192e00982eb4dd4313"
+        },
+        "INDEX": {
+          "bytes": 5895,
+          "sha256": "af74a8aa057a2f2aad09b4abefc98c6b2626907f20e17b08161b59bf717b5b77",
+          "git_blob": "f206ef3790a243759f1feb9d583b2bbaf721cf53"
+        },
+        "DELTA": {
+          "bytes": 2687,
+          "sha256": "8404e3a93669dc35e46baf21009a926e6b3f679bfc84be37ee2b5533ea544ac8",
+          "git_blob": "e74830843c97c674b007e86759f0d6799c88b0e8"
+        },
+        "current_PEER": {
+          "bytes": 3340,
+          "sha256": "cb308521ea56d66c71b335d2e8ce12dd2ce0a2dcdda9698d2c5e4aa1bcf04a78",
+          "git_blob": "ae19345d621ca84e0c351b269003555f7d67b3c9"
+        },
+        "current_complete_additive_API": {
+          "bytes": 582978,
+          "sha256": "afb00db17cb24615b6bb5abda542915ad4afdab8e30e3e8549fa3566d00d5e8a",
+          "git_blob": "5f11f31c2d12276a225ef3d875bde3c8e3afe851"
+        },
+        "current_peer_INDEX": {
+          "bytes": 2383,
+          "sha256": "0287fc9f934efbf81e1d9553d99ec5fba2be9819fc30463cefb3c3b8ac75a6c6",
+          "git_blob": "bda74863f0b374087cba679c1c73aea063c6d95b"
+        },
+        "current_CHECKS": {
+          "bytes": 17991,
+          "sha256": "88a90905d90abf9ce8817531263ed9ab41012906fba48da10bd26f7b5b082645",
+          "git_blob": "cb91f881e5a96621e6dfe93ff0326bf421593157"
+        },
+        "reproduced_checks": 209,
+        "source_unchanged_since_peer": true,
+        "mandatory_history": {
+          "complete_original_api": {
+            "bytes": 529330,
+            "sha256": "a0a71078b03e3ba0c388f54412eb2522e18ac9788ca5752f4f6a303d329ea585",
+            "git_blob": "31a2559ba28b298d2832340c477b4e75039a88b9"
+          },
+          "static_peer": {
+            "bytes": 2989,
+            "sha256": "a4744edbe70c98fbfd24b36ad154c3dc6d0219bdeff1671c326857124fd51e6a",
+            "git_blob": "8806d608783a925e094fe8db6cc2c45fb16c2c41"
+          },
+          "complete_rejected_receipt": {
+            "bytes": 29866,
+            "sha256": "6e9e3408f3b0a45a0024cdc6bd71876f3efd6c4a8493d25a047245819a18a842",
+            "git_blob": "3e497c9f826cdf383ef85104d8acdb02d383a3b1"
+          }
+        },
+        "qualification": "One explicit equality span repairs the measured exact_fibre_iff elaboration failure. All18 headers,17 other declarations and five audits are literal; olddeaf0 is consumed and rejected."
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.SubsetFibrePrefixMatching",
+      "source_identity": {
+        "bytes": 10980,
+        "sha256": "fdd648e5c1a5679a4e560e9543a37a92397c2b46d893083c75ceeb37ad97d9b0",
+        "git_blob": "aa53a52fc6d4303d5159678e05e26d092df3f56d"
+      },
+      "relative_source": "P196/OriginalCountObserver/SubsetFibrePrefixMatching.lean",
+      "full_source_utf8": "import P196.OriginalCountObserver.SubsetFibreInverse\n\nnamespace P196.OriginalCountObserver.SubsetFibrePrefixMatching\n\nopen P196.OriginalCountObserver.SubsetFibreInverse\n\nuniverse u v w z\n\nvariable {State : Type u} {Clause : Type v} {Letter : Type w} {Index : Type z}\n\n/-- Incidence union: all candidate IDs whose mask meets the supplied state predicate. -/\ndef support (family : Index → Mask State) (clause : Mask State) : Mask Index :=\n  fun k => ∃ a, clause a ∧ family k a\n\n/-- Every positive clause is intersected at the same candidate index. -/\ndef matching (f : Fibre State Clause) (family : Index → Mask State) : Mask Index :=\n  fun k => (¬ support family (fun a => ¬ f.allowed a) k) ∧\n    ∀ i, support family (f.hit i) k\n\ntheorem matching_exact (f : Fibre State Clause) (family : Index → Mask State)\n    [DecidablePred f.allowed] (k : Index) :\n    matching f family k ↔ Holds f (family k) :=\n  Iff.intro\n    (fun h =>\n      And.intro\n        (fun a ha =>\n          if hAllowed : f.allowed a then hAllowed\n          else False.elim (h.1 (Exists.intro a (And.intro hAllowed ha))))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.2 ha.1))))\n    (fun h =>\n      And.intro\n        (fun hForbidden =>\n          Exists.elim hForbidden (fun a ha => ha.1 (h.1 a ha.2)))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.2 ha.1))))\n\n/-- All matching words are retained, including distinct words with equal reached masks. -/\ndef selectedWord (edge : Letter → State → State → Prop) (start : Mask State)\n    (words : Index → List Letter) (f : Fibre State Clause) (word : List Letter) : Prop :=\n  ∃ k, words k = word ∧\n    matching f (fun j => postWord edge (words j) start) k\n\ntheorem selected_word_exact (edge : Letter → State → State → Prop) (start : Mask State)\n    (words : Index → List Letter) (f : Fibre State Clause) [DecidablePred f.allowed]\n    (word : List Letter) :\n    selectedWord edge start words f word ↔\n      (∃ k, words k = word) ∧ Holds f (postWord edge word start) :=\n  Iff.intro\n    (fun h =>\n      Exists.elim h (fun k hk =>\n        And.intro (Exists.intro k hk.1)\n          (Eq.subst (motive := fun w => Holds f (postWord edge w start)) hk.1\n            ((matching_exact f (fun j => postWord edge (words j) start) k).1 hk.2))))\n    (fun h =>\n      Exists.elim h.1 (fun k hk =>\n        Exists.intro k\n          (And.intro hk\n            ((matching_exact f (fun j => postWord edge (words j) start) k).2\n              (Eq.subst (motive := fun w => Holds f (postWord edge w start))\n                hk.symm h.2)))))\n\ndef FirstAllowed (first : Letter → Prop) : List Letter → Prop\n  | [] => True\n  | a :: _ => first a\n\ndef oneWord (first : Letter → Prop) (i : { a : Letter // first a }) : List Letter :=\n  [i.val]\n\ndef twoWord (first : Letter → Prop)\n    (i : { a : Letter // first a } × Letter) : List Letter :=\n  [i.1.val, i.2]\n\n/-- The full admissible family at every positive length; no state-product closure is assumed. -/\ndef prefixWord (first : Letter → Prop) (n : Nat)\n    (i : { a : Letter // first a } × { tail : List Letter // tail.length = n }) :\n    List Letter :=\n  i.1.val :: i.2.val\n\ntheorem prefix_family_complete (first : Letter → Prop) (n : Nat)\n    (word : List Letter) :\n    (∃ i, prefixWord first n i = word) ↔\n      FirstAllowed first word ∧ word.length = Nat.succ n :=\n  Iff.intro\n    (fun h =>\n      Exists.elim h (fun i hi =>\n        Eq.subst\n          (motive := fun w => FirstAllowed first w ∧ w.length = Nat.succ n) hi\n          (And.intro i.1.property (congrArg Nat.succ i.2.property))))\n    (fun h => by\n      cases word with\n      | nil =>\n          have hLength : (0 : Nat) = Nat.succ n := h.2\n          exact Nat.noConfusion hLength\n      | cons a tail =>\n          exact Exists.intro (⟨a, h.1⟩, ⟨tail, Nat.succ.inj h.2⟩) rfl)\n\ntheorem one_prefix_complete (first : Letter → Prop) (word : List Letter) :\n    (∃ i, oneWord first i = word) ↔ FirstAllowed first word ∧ word.length = 1 :=\n  Iff.intro\n    (fun h =>\n      Exists.elim h (fun i hi =>\n        Eq.subst (motive := fun w => FirstAllowed first w ∧ w.length = 1) hi\n          (And.intro i.property rfl)))\n    (fun h => by\n      cases word with\n      | nil =>\n          have hLength : (0 : Nat) = 1 := h.2\n          exact Nat.noConfusion hLength\n      | cons a rest =>\n          cases rest with\n          | nil =>\n              exact Exists.intro ⟨a, h.1⟩ rfl\n          | cons b tail =>\n              have hLength : Nat.succ (Nat.succ tail.length) = Nat.succ 0 := h.2\n              exact Nat.noConfusion (Nat.succ.inj hLength))\n\ntheorem two_prefix_complete (first : Letter → Prop) (word : List Letter) :\n    (∃ i, twoWord first i = word) ↔ FirstAllowed first word ∧ word.length = 2 :=\n  Iff.intro\n    (fun h =>\n      Exists.elim h (fun i hi =>\n        Eq.subst (motive := fun w => FirstAllowed first w ∧ w.length = 2) hi\n          (And.intro i.1.property rfl)))\n    (fun h => by\n      cases word with\n      | nil =>\n          have hLength : (0 : Nat) = 2 := h.2\n          exact Nat.noConfusion hLength\n      | cons a rest =>\n          cases rest with\n          | nil =>\n              have hLength : Nat.succ 0 = Nat.succ (Nat.succ 0) := h.2\n              exact Nat.noConfusion (Nat.succ.inj hLength)\n          | cons b tail =>\n              cases tail with\n              | nil =>\n                  exact Exists.intro (⟨a, h.1⟩, b) rfl\n              | cons c rest =>\n                  have hLength :\n                      Nat.succ (Nat.succ (Nat.succ rest.length)) =\n                        Nat.succ (Nat.succ 0) := h.2\n                  exact Nat.noConfusion (Nat.succ.inj (Nat.succ.inj hLength)))\n\n/-- Exact one-letter terminal solver; no global reachable-product premise is needed. -/\ntheorem one_prefix_solver_exact (edge : Letter → State → State → Prop)\n    (start : Mask State) (first : Letter → Prop) (f : Fibre State Clause)\n    [DecidablePred f.allowed] (word : List Letter) :\n    selectedWord edge start (oneWord first) f word ↔\n      (FirstAllowed first word ∧ word.length = 1) ∧\n        Holds f (postWord edge word start) :=\n  Iff.intro\n    (fun h =>\n      let hs := (selected_word_exact edge start (oneWord first) f word).1 h\n      And.intro ((one_prefix_complete first word).1 hs.1) hs.2)\n    (fun h =>\n      (selected_word_exact edge start (oneWord first) f word).2\n        (And.intro ((one_prefix_complete first word).2 h.1) h.2))\n\n/-- Exact two-letter terminal solver on the full first-letter-by-second-letter family. -/\ntheorem two_prefix_solver_exact (edge : Letter → State → State → Prop)\n    (start : Mask State) (first : Letter → Prop) (f : Fibre State Clause)\n    [DecidablePred f.allowed] (word : List Letter) :\n    selectedWord edge start (twoWord first) f word ↔\n      (FirstAllowed first word ∧ word.length = 2) ∧\n        Holds f (postWord edge word start) :=\n  Iff.intro\n    (fun h =>\n      let hs := (selected_word_exact edge start (twoWord first) f word).1 h\n      And.intro ((two_prefix_complete first word).1 hs.1) hs.2)\n    (fun h =>\n      (selected_word_exact edge start (twoWord first) f word).2\n        (And.intro ((two_prefix_complete first word).2 h.1) h.2))\n\n/-- The same exact incidence solver applies to every complete positive-length prefix family. -/\ntheorem prefix_solver_exact (edge : Letter → State → State → Prop)\n    (start : Mask State) (first : Letter → Prop) (n : Nat) (f : Fibre State Clause)\n    [DecidablePred f.allowed] (word : List Letter) :\n    selectedWord edge start (prefixWord first n) f word ↔\n      (FirstAllowed first word ∧ word.length = Nat.succ n) ∧\n        Holds f (postWord edge word start) :=\n  Iff.intro\n    (fun h =>\n      let hs := (selected_word_exact edge start (prefixWord first n) f word).1 h\n      And.intro ((prefix_family_complete first n word).1 hs.1) hs.2)\n    (fun h =>\n      (selected_word_exact edge start (prefixWord first n) f word).2\n        (And.intro ((prefix_family_complete first n word).2 h.1) h.2))\n\ntheorem empty_matching_prunes (f : Fibre State Clause) (family : Index → Mask State)\n    [DecidablePred f.allowed] (hEmpty : ∀ k, ¬ matching f family k) :\n    ∀ k, ¬ Holds f (family k) :=\n  fun k h => hEmpty k ((matching_exact f family k).2 h)\n\n/-- A candidate-ID prefilter is exact if it retains every solution of the fibre. -/\ntheorem prefilter_exact (f : Fibre State Clause) (family : Index → Mask State)\n    [DecidablePred f.allowed] (keep : Mask Index)\n    (hNecessary : ∀ k, Holds f (family k) → keep k) (k : Index) :\n    (keep k ∧ matching f family k) ↔ Holds f (family k) :=\n  Iff.intro\n    (fun h => (matching_exact f family k).1 h.2)\n    (fun h => And.intro (hNecessary k h) ((matching_exact f family k).2 h))\n\n/-- Membership in both allowed echo blocks is necessary; neither block must be a singleton. -/\ntheorem two_echo_prefilter_exact (f : Fibre State Clause) (family : Index → Mask State)\n    [DecidablePred f.allowed] (left right : Index → State)\n    (hLeft : ∀ k, family k (left k)) (hRight : ∀ k, family k (right k)) (k : Index) :\n    ((f.allowed (left k) ∧ f.allowed (right k)) ∧ matching f family k) ↔\n      Holds f (family k) :=\n  prefilter_exact f family (fun j => f.allowed (left j) ∧ f.allowed (right j))\n    (fun j h => And.intro (h.1 (left j) (hLeft j)) (h.1 (right j) (hRight j))) k\n\ntheorem prefiltered_selected_word_exact\n    (edge : Letter → State → State → Prop) (start : Mask State)\n    (words : Index → List Letter) (f : Fibre State Clause) [DecidablePred f.allowed]\n    (keep : Mask Index)\n    (hNecessary : ∀ k, Holds f (postWord edge (words k) start) → keep k)\n    (word : List Letter) :\n    (∃ k, words k = word ∧ keep k ∧\n      matching f (fun j => postWord edge (words j) start) k) ↔\n      (∃ k, words k = word) ∧ Holds f (postWord edge word start) :=\n  Iff.intro\n    (fun h =>\n      Exists.elim h (fun k hk =>\n        And.intro (Exists.intro k hk.1)\n          (Eq.subst (motive := fun w => Holds f (postWord edge w start)) hk.1\n            ((prefilter_exact f (fun j => postWord edge (words j) start)\n              keep hNecessary k).1 hk.2))))\n    (fun h =>\n      Exists.elim h.1 (fun k hk =>\n        Exists.intro k\n          (And.intro hk\n            ((prefilter_exact f (fun j => postWord edge (words j) start)\n              keep hNecessary k).2\n              (Eq.subst (motive := fun w => Holds f (postWord edge w start))\n                hk.symm h.2)))))\n\n#print axioms matching_exact\n#print axioms selected_word_exact\n#print axioms one_prefix_solver_exact\n#print axioms two_prefix_solver_exact\n#print axioms prefix_solver_exact\n#print axioms empty_matching_prunes\n#print axioms prefilter_exact\n#print axioms two_echo_prefilter_exact\n#print axioms prefiltered_selected_word_exact\n\nend P196.OriginalCountObserver.SubsetFibrePrefixMatching\n",
+      "imports": [
+        "P196.OriginalCountObserver.SubsetFibreInverse"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact",
+        "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact"
+      ],
+      "expected_audit_count": 9,
+      "expected_imported_audit_count": 9,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact",
+          "source_directive": "#print axioms matching_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact",
+          "source_directive": "#print axioms selected_word_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact",
+          "source_directive": "#print axioms one_prefix_solver_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact",
+          "source_directive": "#print axioms two_prefix_solver_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact",
+          "source_directive": "#print axioms prefix_solver_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes",
+          "source_directive": "#print axioms empty_matching_prunes"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact",
+          "source_directive": "#print axioms prefilter_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact",
+          "source_directive": "#print axioms two_echo_prefilter_exact"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact",
+          "qualified_name": "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact",
+          "source_directive": "#print axioms prefiltered_selected_word_exact"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms matching_exact",
+        "#print axioms selected_word_exact",
+        "#print axioms one_prefix_solver_exact",
+        "#print axioms two_prefix_solver_exact",
+        "#print axioms prefix_solver_exact",
+        "#print axioms empty_matching_prunes",
+        "#print axioms prefilter_exact",
+        "#print axioms two_echo_prefilter_exact",
+        "#print axioms prefiltered_selected_word_exact"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.SubsetFibrePrefixMatching\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact\n",
+      "imported_audit_source_identity": {
+        "bytes": 870,
+        "sha256": "dd1a136e74b73ffd8972e6d6b69d96982de4b67323d7e029d7813b7bf4e738dc",
+        "git_blob": "074dc5066d6a364fc77b4cf73c3add5146be9e1e"
+      },
+      "audit_template_qualification": "Canonical imported audit text contains exactly the ordered public theorem audits and no type-check additions.",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 3,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_WHOLE_SOURCE_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 9633,
+          "sha256": "7bd37e5125de4fc82c4508b92eea2aafe41a9967e017fbd4fa90c3e10cbaf0aa",
+          "git_blob": "08582d4e55d9526800fce79fd3ebad0ebb03c8ce"
+        },
+        "complete_API": {
+          "role": "complete companion author API",
+          "bytes": 647099,
+          "sha256": "43ee352819f2fb01babd24bbe406806f6b74e1849bc4b02dc17b585b6129968e",
+          "git_blob": "aeae23f5d63e62227b35c3861d499dcc5420b35d"
+        },
+        "INDEX": {
+          "bytes": 8121,
+          "sha256": "ed8ab5f0f0b9b0ec2c005c626a612022cb2caf1d173031185fb616fad2cf35a9",
+          "git_blob": "4a9db55723f97e043635673dfc293cbc2a1b27e3"
+        },
+        "current_PEER": {
+          "bytes": 10401,
+          "sha256": "46be7a05d2ddefb2d119cd98b2003cecf147434d1da8f0ef69cee682c170c14d",
+          "git_blob": "f661b4ef317db8be85d484c501eea36797a0775b"
+        },
+        "current_complete_additive_API": {
+          "bytes": 249482,
+          "sha256": "1753675201d9715aa6346b9db6facc99a1e0a7aa2d6d4b3b32bfca48d890146e",
+          "git_blob": "fc904d50d46a896b20c1b138332c870f69ff3b72"
+        },
+        "current_peer_INDEX": {
+          "bytes": 3708,
+          "sha256": "72ea4f82aec5c426f3dd6c2f9fad3e2fc9ae8fb47a46c2559ef822433be066f8",
+          "git_blob": "d4006d448e198171da6bb291b5d141735e60624f"
+        },
+        "current_CHECKS": {
+          "bytes": 36753,
+          "sha256": "d52af98a4cec2f6cbeaaf5993e8f67be2af344198b02109151f6ff2f6537ef03",
+          "git_blob": "43998818fea6e07b3e448f32654ca979d79b1b3d"
+        },
+        "peer_checks": 428,
+        "peer_topics": 16,
+        "source_unchanged_since_peer": true,
+        "mandatory_bases": [
+          {
+            "role": "complete companion author API",
+            "bytes": 647099,
+            "sha256": "43ee352819f2fb01babd24bbe406806f6b74e1849bc4b02dc17b585b6129968e",
+            "git_blob": "aeae23f5d63e62227b35c3861d499dcc5420b35d"
+          },
+          {
+            "role": "complete current parent repair API",
+            "bytes": 578968,
+            "sha256": "56652c4014c1973dedd2f30878410d77fce53a7fc745da27fabb6ee49acd66e6",
+            "git_blob": "bced1272bf54317121e952192e00982eb4dd4313"
+          },
+          {
+            "role": "complete historical parent API",
+            "bytes": 529330,
+            "sha256": "a0a71078b03e3ba0c388f54412eb2522e18ac9788ca5752f4f6a303d329ea585",
+            "git_blob": "31a2559ba28b298d2832340c477b4e75039a88b9"
+          }
+        ],
+        "current_parent": {
+          "bytes": 5981,
+          "sha256": "92864988b9241a74de9bb9bf1c98b0d815609a5293c638d971420cfb4908362e",
+          "git_blob": "e44b8bfe5361720837db4ebccad28e9d7ac8a2da"
+        },
+        "qualification": "Unchanged companion has closed whole-source/API peer. Its sole selected parent is e44 at the same module, requiring same-run FULL PASS before local intent or any process. Olddeaf0 remains rejected history."
+      }
+    }
+  ],
+  "copied_context_count": 4,
+  "actual_selected_required_union": 4,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 7,
+  "accepted_closure_roots": [
+    "P196.Original196ModElevenHistoryDomain"
+  ],
+  "audit_vector": [
+    3,
+    5,
+    9
+  ],
+  "ordered_inline_audits": [
+    "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+    "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+    "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact"
+  ],
+  "ordered_imported_audits": [
+    "Agent107.FoldedTransducer.ModElevenHistoryClosure.admissible_next_value_mod11_zero",
+    "Agent107.FoldedTransducer.ModElevenHistoryClosure.mod_eleven_image_forward_closed",
+    "Agent107.FoldedTransducer.ModElevenHistoryClosure.history_domain_forward_closed",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact",
+    "P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact"
+  ],
+  "selected_target_dependencies": [
+    {
+      "consumer_index": 3,
+      "provider_index": 2,
+      "module": "P196.OriginalCountObserver.SubsetFibreInverse",
+      "source": {
+        "bytes": 5981,
+        "sha256": "92864988b9241a74de9bb9bf1c98b0d815609a5293c638d971420cfb4908362e",
+        "git_blob": "e44b8bfe5361720837db4ebccad28e9d7ac8a2da"
+      },
+      "required_status": "REQUIRE_FULL_PASS"
+    }
+  ],
+  "exact_project_imports": [
+    {
+      "target_index": 1,
+      "module": "P196.Original196ModElevenHistoryClosure",
+      "imports": [
+        "P196.Original196ModElevenHistoryDomain"
+      ]
+    },
+    {
+      "target_index": 2,
+      "module": "P196.OriginalCountObserver.SubsetFibreInverse",
+      "imports": [
+        "Std"
+      ]
+    },
+    {
+      "target_index": 3,
+      "module": "P196.OriginalCountObserver.SubsetFibrePrefixMatching",
+      "imports": [
+        "P196.OriginalCountObserver.SubsetFibreInverse"
+      ]
+    }
+  ],
+  "p196_impossibility_claims": 0,
+  "provider_catalog": {
+    "bytes": 126545,
+    "sha256": "f2be57e3f4290232572dceaad8a94458049b53ab6a1f01cc92081f5f46397d25",
+    "git_blob": "68acd8cab0f9b87b3ed32d3a9df09a4565aecf00"
+  },
+  "accepted_mod11_policy": {
+    "bytes": 11485,
+    "sha256": "747cd128339f29d6c06bc0e28d39de2d88cb2111b422a679194e62d8279cf18b",
+    "git_blob": "e4d9f36fd49c9af3f67dd02fcf06f72ecc2f9e34"
+  },
+  "accepted_history_evidence": {
+    "bytes": 115876,
+    "sha256": "9efd805c85e20289908b7ef9ff2b387d5a967506133ccbc2a016ba0908f3fd41",
+    "git_blob": "8f880d217c566ce939683f976db58643992d08df"
+  },
+  "inherited_provider_catalog_qualification": "Two literal legacy copies plus exact original1da8 and9a FULL PASS copies. All four exact object carriers are available; original proof qualification stays separate from later transport."
+}

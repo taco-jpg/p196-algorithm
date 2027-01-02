@@ -1,0 +1,11 @@
+import P196.OriginalCountObserver.DirectImage449CarryObstruction
+
+#print axioms Agent107.FoldedTransducer.DirectImage449CarryObstruction.seed_is_original196
+
+#print axioms Agent107.FoldedTransducer.DirectImage449CarryObstruction.two_original_rows
+
+#print axioms Agent107.FoldedTransducer.DirectImage449CarryObstruction.one_equal_counted_signature
+
+#print axioms Agent107.FoldedTransducer.DirectImage449CarryObstruction.terminal_is_original_bad
+
+#print axioms Agent107.FoldedTransducer.DirectImage449CarryObstruction.no_safe_direct_image449_signature_factor

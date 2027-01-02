@@ -1,0 +1,9 @@
+import P196.Original196ModElevenHistoryDomain
+
+#print axioms Agent107.FoldedTransducer.ModElevenHistoryDomain.canonical_after_six
+
+#print axioms Agent107.FoldedTransducer.ModElevenHistoryDomain.literal_after_six
+
+#print axioms Agent107.FoldedTransducer.ModElevenHistoryDomain.startup_checked
+
+#print axioms Agent107.FoldedTransducer.ModElevenHistoryDomain.literal_all_times

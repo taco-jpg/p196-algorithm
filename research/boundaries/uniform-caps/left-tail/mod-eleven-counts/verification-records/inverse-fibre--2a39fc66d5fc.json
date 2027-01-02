@@ -1,0 +1,123 @@
+{
+  "module": "P196.OriginalCountObserver.SubsetFibreInverse",
+  "source_identity": {
+    "bytes": 5924,
+    "sha256": "1f947e3fea1f55aa8209e7174065f8842e234ea44d136fe512bfec9ea1ae40b5",
+    "git_blob": "deaf0f982c6a23a923815689637f702f92b9ebf5"
+  },
+  "relative_source": "P196/OriginalCountObserver/SubsetFibreInverse.lean",
+  "full_source_utf8": "import Std\n\nnamespace P196.OriginalCountObserver.SubsetFibreInverse\n\nuniverse u v w\n\nabbrev Mask (State : Type u) := State → Prop\n\nstructure Fibre (State : Type u) (Clause : Type v) where\n  allowed : Mask State\n  hit : Clause → Mask State\n\nvariable {State : Type u} {Clause : Type v} {Letter : Type w}\n\ndef Holds (f : Fibre State Clause) (s : Mask State) : Prop :=\n  (∀ a, s a → f.allowed a) ∧ ∀ i, ∃ a, s a ∧ f.hit i a\n\ndef post (edge : Letter → State → State → Prop)\n    (letter : Letter) (s : Mask State) : Mask State :=\n  fun b => ∃ a, s a ∧ edge letter a b\n\ndef preAllowed (edge : Letter → State → State → Prop)\n    (letter : Letter) (allowed : Mask State) : Mask State :=\n  fun a => ∀ b, edge letter a b → allowed b\n\ndef preHit (edge : Letter → State → State → Prop)\n    (letter : Letter) (allowed clause : Mask State) : Mask State :=\n  fun a => preAllowed edge letter allowed a ∧\n    ∃ b, edge letter a b ∧ clause b\n\ndef inverse (edge : Letter → State → State → Prop)\n    (letter : Letter) (f : Fibre State Clause) : Fibre State Clause where\n  allowed := preAllowed edge letter f.allowed\n  hit := fun i => preHit edge letter f.allowed (f.hit i)\n\n/-- Exact one-letter inverse, with every hit witness restricted to allowed predecessors. -/\ntheorem inverse_fibre_exact (edge : Letter → State → State → Prop)\n    (letter : Letter) (f : Fibre State Clause) (s : Mask State) :\n    Holds (inverse edge letter f) s ↔ Holds f (post edge letter s) :=\n  Iff.intro\n    (fun h =>\n      And.intro\n        (fun b hb =>\n          Exists.elim hb (fun a ha => h.1 a ha.1 b ha.2))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.elim ha.2.2 (fun b hb =>\n              Exists.intro b\n                (And.intro (Exists.intro a (And.intro ha.1 hb.1)) hb.2)))))\n    (fun h =>\n      And.intro\n        (fun a ha b hab => h.1 b (Exists.intro a (And.intro ha hab)))\n        (fun i =>\n          Exists.elim (h.2 i) (fun b hb =>\n            Exists.elim hb.1 (fun a ha =>\n              Exists.intro a\n                (And.intro ha.1\n                  (And.intro\n                    (fun c hac => h.1 c (Exists.intro a (And.intro ha.1 hac)))\n                    (Exists.intro b (And.intro ha.2 hb.2))))))))\n\n/-- Allowed target states plus one singleton hit clause for each target member. -/\ndef exactFibre (target : Mask State) : Fibre State { b : State // target b } where\n  allowed := target\n  hit := fun i b => b = i.val\n\ntheorem exact_fibre_iff (target s : Mask State) :\n    Holds (exactFibre target) s ↔ ∀ b, s b ↔ target b :=\n  Iff.intro\n    (fun h b =>\n      Iff.intro\n        (fun hb => h.1 b hb)\n        (fun hb =>\n          Exists.elim (h.2 ⟨b, hb⟩) (fun a ha => ha.2 ▸ ha.1)))\n    (fun h =>\n      And.intro\n        (fun b hb => (h b).1 hb)\n        (fun i =>\n          Exists.intro i.val (And.intro ((h i.val).2 i.property) rfl)))\n\ntheorem inverse_target_exact (edge : Letter → State → State → Prop)\n    (letter : Letter) (target s : Mask State) :\n    Holds (inverse edge letter (exactFibre target)) s ↔\n      ∀ b, post edge letter s b ↔ target b :=\n  Iff.trans (inverse_fibre_exact edge letter (exactFibre target) s)\n    (exact_fibre_iff target (post edge letter s))\n\n/-- Forward reading order is the list order. -/\ndef postWord (edge : Letter → State → State → Prop) :\n    List Letter → Mask State → Mask State\n  | [], s => s\n  | letter :: rest, s => postWord edge rest (post edge letter s)\n\n/-- Backward constraints are composed in the corresponding reverse evaluation order. -/\ndef inverseWord (edge : Letter → State → State → Prop) :\n    List Letter → Fibre State Clause → Fibre State Clause\n  | [], f => f\n  | letter :: rest, f => inverse edge letter (inverseWord edge rest f)\n\ntheorem inverse_word_exact (edge : Letter → State → State → Prop)\n    (word : List Letter) (f : Fibre State Clause) (s : Mask State) :\n    Holds (inverseWord edge word f) s ↔ Holds f (postWord edge word s) := by\n  induction word generalizing s with\n  | nil => exact Iff.rfl\n  | cons letter rest ih =>\n      exact Iff.trans\n        (inverse_fibre_exact edge letter (inverseWord edge rest f) s)\n        (ih (post edge letter s))\n\ntheorem inverse_word_target_exact (edge : Letter → State → State → Prop)\n    (word : List Letter) (target s : Mask State) :\n    Holds (inverseWord edge word (exactFibre target)) s ↔\n      ∀ b, postWord edge word s b ↔ target b :=\n  Iff.trans (inverse_word_exact edge word (exactFibre target) s)\n    (exact_fibre_iff target (postWord edge word s))\n\n/-- Restriction is exact for a candidate already contained in the supplied reachable union. -/\ndef restrictFibre (f : Fibre State Clause) (reachable : Mask State) :\n    Fibre State Clause where\n  allowed := fun a => f.allowed a ∧ reachable a\n  hit := fun i a => f.hit i a ∧ reachable a\n\ntheorem restrict_fibre_exact (f : Fibre State Clause)\n    (reachable s : Mask State) (hSub : ∀ a, s a → reachable a) :\n    Holds (restrictFibre f reachable) s ↔ Holds f s :=\n  Iff.intro\n    (fun h =>\n      And.intro\n        (fun a ha => (h.1 a ha).1)\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.1 ha.2.1))))\n    (fun h =>\n      And.intro\n        (fun a ha => And.intro (h.1 a ha) (hSub a ha))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.1 (And.intro ha.2 (hSub a ha.1))))))\n\ntheorem empty_hit_impossible (f : Fibre State Clause) (i : Clause)\n    (hEmpty : ∀ a, ¬ f.hit i a) (s : Mask State) :\n    ¬ Holds f s :=\n  fun h => Exists.elim (h.2 i) (fun a ha => hEmpty a ha.2)\n\n#print axioms inverse_fibre_exact\n#print axioms inverse_target_exact\n#print axioms inverse_word_target_exact\n#print axioms restrict_fibre_exact\n#print axioms empty_hit_impossible\n\nend P196.OriginalCountObserver.SubsetFibreInverse\n",
+  "imports": [
+    "Std"
+  ],
+  "exact_ordered_audit_names": [
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible"
+  ],
+  "exact_ordered_imported_audit_names": [
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+    "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible"
+  ],
+  "expected_audit_count": 5,
+  "expected_imported_audit_count": 5,
+  "audit_bindings": [
+    {
+      "declaration_visibility": "public",
+      "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+      "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+      "source_directive": "#print axioms inverse_fibre_exact"
+    },
+    {
+      "declaration_visibility": "public",
+      "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+      "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+      "source_directive": "#print axioms inverse_target_exact"
+    },
+    {
+      "declaration_visibility": "public",
+      "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+      "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+      "source_directive": "#print axioms inverse_word_target_exact"
+    },
+    {
+      "declaration_visibility": "public",
+      "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+      "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+      "source_directive": "#print axioms restrict_fibre_exact"
+    },
+    {
+      "declaration_visibility": "public",
+      "user_qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+      "qualified_name": "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+      "source_directive": "#print axioms empty_hit_impossible"
+    }
+  ],
+  "literal_audit_directives": [
+    "#print axioms inverse_fibre_exact",
+    "#print axioms inverse_target_exact",
+    "#print axioms inverse_word_target_exact",
+    "#print axioms restrict_fibre_exact",
+    "#print axioms empty_hit_impossible"
+  ],
+  "imported_api_bindings": [],
+  "imported_type_check_names": [],
+  "imported_audit_source_utf8": "import P196.OriginalCountObserver.SubsetFibreInverse\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible\n",
+  "imported_audit_source_identity": {
+    "bytes": 467,
+    "sha256": "e57bd00080ce307eec593be62b34364206c89879d56af957ccdcd9db81a834e1",
+    "git_blob": "a7ee728f8aa20ff5fd3a6f42e2926d3f15916ef9"
+  },
+  "author_imported_audit_identity": {
+    "bytes": 467,
+    "sha256": "e57bd00080ce307eec593be62b34364206c89879d56af957ccdcd9db81a834e1",
+    "git_blob": "a7ee728f8aa20ff5fd3a6f42e2926d3f15916ef9"
+  },
+  "audit_template_qualification": "Literal complete author imported-audit template, five ordered public axiom audits and no additional imported type checks.",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+  "proof_claim": "Exact generic inverse-fibre equivalence for one letter and a whole word; exact target-mask representation; reachable-union restriction under the explicit subset premise; an empty required hit clause is unsatisfiable. These are the complete stated abstract contracts, with no instantiated original196 reachability or safety conclusion.",
+  "predecessor": null,
+  "original_catalog_sequence": null,
+  "full_topological_sequence": 2,
+  "native_entries_at_preparation": 0,
+  "entry_kind": "FRESH_SOURCE_REVIEWED_UNENTERED",
+  "source_review": {
+    "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+    "AUTHOR": {
+      "bytes": 8188,
+      "sha256": "59ade73df2e9a6e95e248835783b8b908a0b2190cf04ae7c063a94cdf23ad35a",
+      "git_blob": "ed68330cc2cd7db82f653633494065aa5d6a75d3"
+    },
+    "complete_API": {
+      "bytes": 529330,
+      "sha256": "a0a71078b03e3ba0c388f54412eb2522e18ac9788ca5752f4f6a303d329ea585",
+      "git_blob": "31a2559ba28b298d2832340c477b4e75039a88b9"
+    },
+    "author_INDEX": {
+      "bytes": 5612,
+      "sha256": "3cb8f906916b1dd1243ebec53f5187f79eb70db4894103ed00cb41ac5989ef8b",
+      "git_blob": "808d09100e3ceec1c17efe91eae63c12cee31ae7"
+    },
+    "PEER": {
+      "bytes": 2989,
+      "sha256": "a4744edbe70c98fbfd24b36ad154c3dc6d0219bdeff1671c326857124fd51e6a",
+      "git_blob": "8806d608783a925e094fe8db6cc2c45fb16c2c41"
+    },
+    "complete_peer_API": {
+      "bytes": 563127,
+      "sha256": "b49704758d173f53dbde996186498fdde5c0f7801a6fdbe0b741218f6af2a1bd",
+      "git_blob": "53c0039f3595114e8ca5ba874770da13cd981f8c"
+    },
+    "peer_INDEX": {
+      "bytes": 1033,
+      "sha256": "93a22989ca9598d2d295f7cb4088aa533f14be629f66af6fa2d3e1e9203c881b",
+      "git_blob": "c6b4e3ad74011d3b942efadab49525583e6cdf29"
+    },
+    "source_unchanged": true
+  }
+}

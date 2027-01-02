@@ -1,0 +1,1223 @@
+{
+  "schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+  "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+  "source": {
+    "bytes": 10648,
+    "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+    "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.CorrelatedPredecessors\n\n/-!\nEquality and finite-prefix certificates for the original weighted observer.\nA certificate lists exact reached layers only along the displayed words.\nIt does not assert that those layers form a globally closed DFA.\n\nThe existing subset enumeration repeats its initial mask. Therefore equality\nof complete decoded prefix observations is transported back to the selected\nDFA indices only after at least one input pair. Both fixed conflict switches\nhave nonempty pair words.\n-/\nnamespace P196.OriginalCountObserver.CorrelatedPredecessorEquality\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.CorrelatedPredecessors\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The complete prefix observation includes every live and terminal-extra\nnode, even when that node does not accept the displayed output center. -/\ndef prefixObservation {B P : Nat} (A : DFA B) (M : DFA P) (w : Word) :\n    (Node B P → Prop) × Option Nat :=\n  ((fun s => ∃ t, (machine A M).start t ∧\n    NFA.Path (machine A M) t w.pairs s), w.center)\n\nprivate theorem bool_eq_of_true_iff (a b : Bool)\n    (h : a = true ↔ b = true) : a = b := by\n  cases a <;> cases b\n  · rfl\n  · have he : false = true := h.mpr rfl\n    cases he\n  · have he : false = true := h.mp rfl\n    cases he\n  · rfl\n\nprivate theorem decoded_prefix_iff {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (i : Fin (machine A M).states.length) :\n    (machine A M).decodeMask\n      ((observer A M).run (observer A M).start w.pairs) i = true ↔\n      (prefixObservation A M w).1 ((machine A M).stateAt i) := by\n  classical\n  let T := machine A M\n  change T.decodeMask (T.determinize.run T.determinize.start w.pairs) i = true ↔\n    ∃ t, T.start t ∧ NFA.Path T t w.pairs (T.stateAt i)\n  rw [T.decode_run]\n  have hstart : T.decodeMask T.determinize.start = T.startMask := rfl\n  rw [hstart, T.runMask_path T.startMask w.pairs T.startMask_saturated i]\n  constructor\n  · rintro ⟨j, hj, hp⟩\n    exact ⟨T.stateAt j, of_decide_eq_true hj, hp⟩\n  · rintro ⟨t, ht, hp⟩\n    obtain ⟨j, hj⟩ := T.stateAt_surjective t\n    refine ⟨j, ?_, ?_⟩\n    · apply decide_eq_true\n      simpa only [hj] using ht\n    · simpa only [hj] using hp\n\nprivate theorem run_encoded {S : Type} (T : NFA S)\n    (u : Mask T.states.length) (xs : List Nat) :\n    T.determinize.run (T.encodeMask u) xs =\n      T.encodeMask (T.decodeMask (T.determinize.run (T.encodeMask u) xs)) := by\n  induction xs generalizing u with\n  | nil =>\n    rw [DFA.run_nil, T.decode_encodeMask]\n  | cons a xs ih =>\n    rw [DFA.run_cons]\n    exact ih (T.move (T.decodeMask (T.encodeMask u)) a)\n\nprivate theorem nonempty_run_encoded {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (hne : w.pairs ≠ []) :\n    (observer A M).run (observer A M).start w.pairs =\n      (machine A M).encodeMask ((machine A M).decodeMask\n        ((observer A M).run (observer A M).start w.pairs)) := by\n  let T := machine A M\n  change T.determinize.run T.determinize.start w.pairs =\n    T.encodeMask (T.decodeMask (T.determinize.run T.determinize.start w.pairs))\n  cases hw : w.pairs with\n  | nil => exact False.elim (hne hw)\n  | cons a xs =>\n    simpa only [hw, DFA.run_cons] using\n      (run_encoded T (T.move (T.decodeMask T.determinize.start) a) xs)\n\n/-- Complete prefix-set equality gives actual DFA state equality, not merely\nequality of the completed predecessor signature. -/\ntheorem observation_eq_of_prefix_eq {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (hv : v.pairs ≠ []) (hw : w.pairs ≠ [])\n    (he : prefixObservation A M v = prefixObservation A M w) :\n    observation (observer A M) v = observation (observer A M) w := by\n  let T := machine A M\n  have hs := congrArg Prod.fst he\n  have hc : v.center = w.center := congrArg Prod.snd he\n  have hm : T.decodeMask ((observer A M).run (observer A M).start v.pairs) =\n      T.decodeMask ((observer A M).run (observer A M).start w.pairs) := by\n    funext i\n    apply bool_eq_of_true_iff\n    constructor\n    · intro hi\n      have hp := (decoded_prefix_iff A M v i).mp hi\n      have ht := Eq.mp (congrFun hs (T.stateAt i)) hp\n      exact (decoded_prefix_iff A M w i).mpr ht\n    · intro hi\n      have hp := (decoded_prefix_iff A M w i).mp hi\n      have ht := Eq.mp (congrFun hs (T.stateAt i)).symm hp\n      exact (decoded_prefix_iff A M v i).mpr ht\n  apply Prod.ext\n  · exact (nonempty_run_encoded A M v hv).trans\n      ((congrArg T.encodeMask hm).trans (nonempty_run_encoded A M w hw).symm)\n  · exact hc\n\n/-- One exact layer update. No restriction on transitions from later,\nunlisted layers is asserted. -/\ndef LayerStep {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) (a : Nat) (v : List (Node B P)) : Prop :=\n  ∀ t, t ∈ v ↔ ∃ s, s ∈ u ∧ (machine A M).step s a t\n\ninductive LayerRun {B P : Nat} (A : DFA B) (M : DFA P) :\n    List (Node B P) → List Nat → List (Node B P) → Prop where\n  | nil (u : List (Node B P)) : LayerRun A M u [] u\n  | cons {u v z : List (Node B P)} {a : Nat} {xs : List Nat}\n      (move : LayerStep A M u a v) (tail : LayerRun A M v xs z) :\n      LayerRun A M u (a :: xs) z\n\ntheorem layerRun_path {B P : Nat} (A : DFA B) (M : DFA P)\n    {u v : List (Node B P)} {xs : List Nat}\n    (hr : LayerRun A M u xs v) :\n    ∀ t, t ∈ v ↔ ∃ s, s ∈ u ∧ NFA.Path (machine A M) s xs t := by\n  induction hr with\n  | nil u =>\n    intro t\n    constructor\n    · intro ht\n      exact ⟨t, ht, NFA.Path.nil t⟩\n    · rintro ⟨s, hs, hp⟩\n      have he := (NFA.path_nil_iff (machine A M) s t).mp hp\n      simpa only [he] using hs\n  | cons move tail ih =>\n    intro t\n    constructor\n    · intro ht\n      obtain ⟨b, hb, hp⟩ := (ih t).mp ht\n      obtain ⟨s, hs, he⟩ := (move b).mp hb\n      exact ⟨s, hs, NFA.Path.cons he hp⟩\n    · rintro ⟨s, hs, hp⟩\n      obtain ⟨b, he, ht⟩ := (NFA.path_cons_iff (machine A M) _ _ _ _).mp hp\n      exact (ih t).mpr ⟨b, (move b).mpr ⟨s, hs, he⟩, ht⟩\n\ndef InitialLayer {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) : Prop :=\n  ∀ s, s ∈ u ↔ (machine A M).start s\n\ndef PrefixCertificate {B P : Nat} (A : DFA B) (M : DFA P)\n    (xs : List Nat) (v : List (Node B P)) : Prop :=\n  ∃ u, InitialLayer A M u ∧ LayerRun A M u xs v\n\ntheorem prefixCertificate_path {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (v : List (Node B P))\n    (h : PrefixCertificate A M w.pairs v) :\n    ∀ s, s ∈ v ↔ (prefixObservation A M w).1 s := by\n  obtain ⟨u, hu, hr⟩ := h\n  intro s\n  constructor\n  · intro hs\n    obtain ⟨t, ht, hp⟩ := (layerRun_path A M hr s).mp hs\n    exact ⟨t, (hu t).mp ht, hp⟩\n  · rintro ⟨t, ht, hp⟩\n    exact (layerRun_path A M hr s).mpr ⟨t, (hu t).mpr ht, hp⟩\n\n/-- Two finite row certificates ending in the same exact layer give complete\nprefix equality. Unreachable states outside these paths need no bank index. -/\ntheorem prefix_eq_of_certificates {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center) :\n    prefixObservation A M v = prefixObservation A M w := by\n  apply Prod.ext\n  · funext s\n    exact propext ((prefixCertificate_path A M v out hv s).symm.trans\n      (prefixCertificate_path A M w out hw s))\n  · exact hc\n\ntheorem observation_eq_of_certificates {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    observation (observer A M) v = observation (observer A M) w :=\n  observation_eq_of_prefix_eq A M v w hvn hwn\n    (prefix_eq_of_certificates A M v w out hv hw hc)\n\n/-- This is the direction needed to transport a collision to a predicate.\nIt is deliberately distinct from the earlier signature-refinement theorem. -/\ndef FactorsThrough {T : Type} (P : Word → Prop) (f : Word → T) : Prop :=\n  ∀ v w, f v = f w → (P v ↔ P w)\n\n/-- Exact pair count remains an external observation coordinate. -/\ndef Counted {T : Type} (f : Word → T) (w : Word) : Nat × T :=\n  (w.pairs.length, f w)\n\ntheorem predicate_switch_of_certificates {B P : Nat}\n    (A : DFA B) (M : DFA P) (Q : Word → Prop)\n    (hQ : FactorsThrough Q (Counted (observation (observer A M))))\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center) (hn : v.pairs.length = w.pairs.length)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    Q v → Q w :=\n  (hQ v w (Prod.ext hn\n    (observation_eq_of_certificates A M v w out hv hw hc hvn hwn))).mp\n\n/-- Complete depth-two prefix certificates also give exact semantic S2\nequality. This does not assert that every S2 realizer identifies the words. -/\ntheorem depth_two_signature_eq_of_certificates {N : Nat} (A : DFA N)\n    (v w : Word) (out : List (Node N (machine A A).maskStates.length))\n    (hv : PrefixCertificate A (observer A A) v.pairs out)\n    (hw : PrefixCertificate A (observer A A) w.pairs out)\n    (hc : v.center = w.center)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    signature A 2 v = signature A 2 w := by\n  have h0 : Refines A (signature A 0) := by\n    intro x y hxy\n    exact hxy\n  have h1 := observer_refines_successor A A 0 h0\n  have h2 := observer_refines_successor A (observer A A) 1 h1\n  exact h2 v w\n    (observation_eq_of_certificates A (observer A A) v w out hv hw hc hvn hwn)\n\ntheorem signature_predicate_switch_of_certificates {N : Nat} (A : DFA N)\n    (Q : Word → Prop) (hQ : FactorsThrough Q (Counted (signature A 2)))\n    (v w : Word) (out : List (Node N (machine A A).maskStates.length))\n    (hv : PrefixCertificate A (observer A A) v.pairs out)\n    (hw : PrefixCertificate A (observer A A) w.pairs out)\n    (hc : v.center = w.center) (hn : v.pairs.length = w.pairs.length)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    Q v → Q w :=\n  (hQ v w (Prod.ext hn\n    (depth_two_signature_eq_of_certificates A v w out hv hw hc hvn hwn))).mp\n\n#print axioms observation_eq_of_prefix_eq\n#print axioms prefixCertificate_path\n#print axioms observation_eq_of_certificates\n#print axioms predicate_switch_of_certificates\n#print axioms depth_two_signature_eq_of_certificates\n#print axioms signature_predicate_switch_of_certificates\n\nend P196.OriginalCountObserver.CorrelatedPredecessorEquality\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+  "proof_claim": "Exact same-count correlated observation and predicate equality from complete finite-prefix certificates; no sparse global closure or concrete certificate witness is assumed.",
+  "expected_public_theorem_audits": 6,
+  "expected_imported_axiom_reports": 6,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 68146,
+    "sha256": "e8d081468c4d4978abb661d515ab7a1877a1eefb756ccbc36a6ba30d18e1eaa0",
+    "git_blob": "0e461c8bf4910bb674e12876e0570bc1e53500fe"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 110443,
+    "sha256": "ef802c7cc31fae321ae5e3e725197f1e4d828aa3f2f5fff609e11156a73be29f",
+    "git_blob": "9c3d358e4eb5c36d192ed98504bd97fbbecf8a74"
+  },
+  "source_commit": "63fc96f137a9ee4fa837b4d1bc541a48d05b684a",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "P196.OriginalCountObserver.CorrelatedPredecessors"
+  ],
+  "status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244/context/P196/OriginalCountObserver/CorrelatedPredecessorEquality.olean",
+        "P196/OriginalCountObserver/CorrelatedPredecessorEquality.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244/context",
+      "pid": 2333,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.4702039840000225,
+      "stdout": "'P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path' depends on axioms: [propext,\n Quot.sound]\n'P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 898,
+        "sha256": "f8e3ab36ddf7bdc8cb009c2cf80e176c394f31a24c5930b939a35a8b764dbc32",
+        "git_blob": "d8fcb6855742d4b57158a9f7bffa306c590cb3d3"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "entry_kind": "UNCHANGED_ORIGINAL_ZERO_ENTRY_FIRST_CONTINUATION",
+  "root_original_binding_exists": true,
+  "root_current_binding_exists": true,
+  "intended_continuation_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+  "original_zero_entry_adoption": {
+    "bytes": 5116,
+    "sha256": "0fbee8aa48fe31ed516116579eb887b14565ce17c8d8a0c0b8af246b70bd5d2b",
+    "git_blob": "8b79ae6b5f812c7c529e2172da5e01f8d90091df"
+  },
+  "original_run_id": "53160735309",
+  "original_run_source_native_entries": 0,
+  "maximum_total_selected_source_native_entries": 1,
+  "recursive_continuation": false,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+  "original_entry": {
+    "commit": "4567b10ead04edfa70f62dfee75d85d49f17d89e",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+    "binding_identity": {
+      "bytes": 15336,
+      "sha256": "50baad13ec79398e4a9c5c59becea9147fd13f6519a497490364f15607bf0e48",
+      "git_blob": "c19696a8b8d55c42d515bcd056d28b4238ee05ce"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_ACTUAL17_ZERO_ENTRY_CONTINUATION_FILE_V1",
+      "status": "ROOT_CREATE_ONLY_ZERO_ENTRY_CONTINUATION_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53166572244",
+      "run_attempt": 1,
+      "head": "63fc96f137a9ee4fa837b4d1bc541a48d05b684a",
+      "workflow_id": 476891586,
+      "workflow_path": ".github/workflows/original196-correlated-parent-repair-equality-continuation-current12-artifact-only.yml",
+      "job_id": 164638862245,
+      "job_name": "Original196 repaired parent and held equality continuation current12",
+      "owner_anchor": 8211901373,
+      "claim_marker": "ORIGINAL196_CORRELATED_PARENT_REPAIR_EQUALITY_CONTINUATION_CURRENT12_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 110443,
+        "sha256": "ef802c7cc31fae321ae5e3e725197f1e4d828aa3f2f5fff609e11156a73be29f",
+        "git_blob": "9c3d358e4eb5c36d192ed98504bd97fbbecf8a74"
+      },
+      "controller": {
+        "bytes": 249622,
+        "sha256": "ad09ffb51304a62d27abe2b8398e842e350fe368dfce9d6083e06eab80883368",
+        "git_blob": "d23e43e712cd4af4d21f58380641962ac81f2721"
+      },
+      "source_catalog": {
+        "bytes": 68146,
+        "sha256": "e8d081468c4d4978abb661d515ab7a1877a1eefb756ccbc36a6ba30d18e1eaa0",
+        "git_blob": "0e461c8bf4910bb674e12876e0570bc1e53500fe"
+      },
+      "provider_catalog": {
+        "bytes": 163524,
+        "sha256": "663262d0a35093ed6583378ff1cae18e4c67e55d4621606a49ae1f93568bf5e1",
+        "git_blob": "e2517575c90840867691a02be380547a4b147d83"
+      },
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "source": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "ordered_audits": [
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Exact same-count correlated observation and predicate equality from complete finite-prefix certificates; no sparse global closure or concrete certificate witness is assumed.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18411534443,
+      "initial_context_artifact": 18412293880,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "PLANNED_EARLIER_FRESH_TARGET",
+          "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+          "source": {
+            "bytes": 26819,
+            "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+            "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+          },
+          "target_index": 1,
+          "ordered_audits": [
+            "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer"
+          ],
+          "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+          "required_status": "REQUIRE_FULL_PASS",
+          "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "358afe43829f10bb0a64179c2eb3875e44a39f61"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+      "maximum_total_selected_source_native_entries": 1,
+      "original_run_authority": {
+        "run_id": "53160735309",
+        "run_attempt": 1,
+        "head": "e218b90ab69c51bb6c71b3feb2716908f6959c33",
+        "job_id": 164620486901,
+        "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+        "binding_identity": {
+          "bytes": 10746,
+          "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+          "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+        },
+        "binding_commit": "977df88f0f5a67a496edcbba0813cd36a4fa1269",
+        "binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "summary_record": {
+          "container": {
+            "bytes": 30910,
+            "sha256": "a9d7a421af18e2ed5b9577f60d236661f3a7ff162cb2f477d32013df0897b74d",
+            "git_blob": "be37e00e19f54ae5c977bc3758fc3d3ba1f1f497"
+          },
+          "json_pointer": "/targets/1",
+          "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"
+        },
+        "evidence": {
+          "original_manifest": {
+            "bytes": 49831,
+            "sha256": "e424ee36dbf02b19748c51ade075460e6e4201fd5dab476bd0bb6a165a43c863",
+            "git_blob": "ef6ce31b03d72fa6e8d565e84f669beec294c1ba"
+          },
+          "original_controller": {
+            "bytes": 137719,
+            "sha256": "eccd5bd7ddc8b76501a67a28b4238dbf313eb4d43b32654b9ebce32fed2bb494",
+            "git_blob": "35322ff0787a9a20c2c52b0f6f2dbe4233f51163"
+          },
+          "original_source_catalog": {
+            "bytes": 61898,
+            "sha256": "47a4bfe8f577747dac09bc1906bef2cb4fa0c722b200182ba181353391173e3f",
+            "git_blob": "fb509af52dcf6ce6f792265fb2c24e1b9ba9192e"
+          },
+          "original_provider_catalog": {
+            "bytes": 163524,
+            "sha256": "663262d0a35093ed6583378ff1cae18e4c67e55d4621606a49ae1f93568bf5e1",
+            "git_blob": "e2517575c90840867691a02be380547a4b147d83"
+          },
+          "terminal_summary": {
+            "bytes": 30910,
+            "sha256": "a9d7a421af18e2ed5b9577f60d236661f3a7ff162cb2f477d32013df0897b74d",
+            "git_blob": "be37e00e19f54ae5c977bc3758fc3d3ba1f1f497"
+          },
+          "adoption": {
+            "bytes": 5116,
+            "sha256": "0fbee8aa48fe31ed516116579eb887b14565ce17c8d8a0c0b8af246b70bd5d2b",
+            "git_blob": "8b79ae6b5f812c7c529e2172da5e01f8d90091df"
+          },
+          "terminal_metadata": {
+            "bytes": 68933,
+            "sha256": "7ea7a85a9e675ae6e9d0d8510eb627283386976ac4aa99b383dc960741566eb8",
+            "git_blob": "06f0a19b16f7046cd26d66ae635dcf0b586297b3"
+          },
+          "original_admission_custody": {
+            "bytes": 42641,
+            "sha256": "883dee457f180a461fbbfe1ab06046658a5ec75e60d10e9eabdec6b6e0f298db",
+            "git_blob": "ebaa2112154894300e45f985d743dba0f93ca15c"
+          },
+          "original_parent_custody": {
+            "bytes": 73454,
+            "sha256": "5358cc2396fffbce22ac975f8b29e4d9405891413c0ef4bdb04b7eeca343141a",
+            "git_blob": "f82c35173e2c1afa95e5bd6d94a50da872292e47"
+          },
+          "original_child_custody": {
+            "bytes": 77213,
+            "sha256": "d1336c455ca1055878b09fa9a1d90d1ae2810979aed31cfb9359ddd49a3f9fd0",
+            "git_blob": "9823c8ed373cbf86eb49fe645597615bedcf2aa7"
+          },
+          "frame_index": {
+            "bytes": 28634,
+            "sha256": "e45b44cd3185f3db460720996096314db4890deb7a771199e46d172160fe1945",
+            "git_blob": "456a9ff5e98c800f7d2471571909bb3a68c4f628"
+          },
+          "original_entered_parent_receipt": {
+            "bytes": 55439,
+            "sha256": "68bc1672008e8287868e1b74047e6b0ba9304c61860519b57ad20b18252c4e74",
+            "git_blob": "5015d0f94d8723d2111a889f8c32510b2128658e"
+          },
+          "original_binding": {
+            "bytes": 10746,
+            "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+            "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+          },
+          "selected_parent_delta": {
+            "bytes": 1580,
+            "sha256": "7332dea7c5779224f778196cf158f06a9486eb7354a116ac10139155ce57ebe4",
+            "git_blob": "ee9fad301cdb524f1f95a153982fbc3b09ec4f79"
+          }
+        },
+        "original_native_entries": 0,
+        "status": "UNENTERED_BLOCKED"
+      },
+      "recursive_continuation": false,
+      "original_global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+      "continuation_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/4574ec3d8d3a86efc5210b19c3714c761f57d780.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+          "content_identity": {
+            "bytes": 15336,
+            "sha256": "50baad13ec79398e4a9c5c59becea9147fd13f6519a497490364f15607bf0e48",
+            "git_blob": "c19696a8b8d55c42d515bcd056d28b4238ee05ce"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "4567b10ead04edfa70f62dfee75d85d49f17d89e"
+        }
+      },
+      "commit": "4567b10ead04edfa70f62dfee75d85d49f17d89e",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "schema": "FFBA_ROOT_CREATE_FILE_ACTUAL17_CONTINUATION_READBACK_V1",
+    "original_run_authority": {
+      "schema": "FFBA_PRESERVED_ACTUAL17_BLOCKED_ZERO_ENTRY_AUTHORITY_V1",
+      "source": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "ordered_audits": [
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+      ],
+      "original_run_id": "53160735309",
+      "original_job_id": 164620486901,
+      "original_head": "e218b90ab69c51bb6c71b3feb2716908f6959c33",
+      "original_binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+      "original_binding_identity": {
+        "bytes": 10746,
+        "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+        "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+      },
+      "original_binding_commit": "977df88f0f5a67a496edcbba0813cd36a4fa1269",
+      "original_binding": {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": "taco-jpg/p196-algorithm",
+        "branch": "main",
+        "run_id": "53160735309",
+        "run_attempt": 1,
+        "head": "e218b90ab69c51bb6c71b3feb2716908f6959c33",
+        "workflow_id": 476843155,
+        "workflow_path": ".github/workflows/original196-correlated-predecessors-equality-two-source-current12-artifact-only.yml",
+        "job_id": 164620486901,
+        "job_name": "Original196 correlated observers two-source current12 artifact-only",
+        "owner_anchor": 8211901373,
+        "claim_marker": "ORIGINAL196_CORRELATED_PREDECESSORS_EQUALITY_TWO_SOURCE_CURRENT12_ARTIFACT_ONLY_HOSTED_RESERVED",
+        "manifest": {
+          "bytes": 49831,
+          "sha256": "e424ee36dbf02b19748c51ade075460e6e4201fd5dab476bd0bb6a165a43c863",
+          "git_blob": "ef6ce31b03d72fa6e8d565e84f669beec294c1ba"
+        },
+        "controller": {
+          "bytes": 137719,
+          "sha256": "eccd5bd7ddc8b76501a67a28b4238dbf313eb4d43b32654b9ebce32fed2bb494",
+          "git_blob": "35322ff0787a9a20c2c52b0f6f2dbe4233f51163"
+        },
+        "source_catalog": {
+          "bytes": 61898,
+          "sha256": "47a4bfe8f577747dac09bc1906bef2cb4fa0c722b200182ba181353391173e3f",
+          "git_blob": "fb509af52dcf6ce6f792265fb2c24e1b9ba9192e"
+        },
+        "provider_catalog": {
+          "bytes": 163524,
+          "sha256": "663262d0a35093ed6583378ff1cae18e4c67e55d4621606a49ae1f93568bf5e1",
+          "git_blob": "e2517575c90840867691a02be380547a4b147d83"
+        },
+        "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+        "source": {
+          "bytes": 10648,
+          "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+          "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+        },
+        "ordered_audits": [
+          "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+          "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+          "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+          "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+          "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+          "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+        ],
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+        "proof_claim": "Exact same-count correlated observation and predicate equality from complete finite-prefix certificates; no sparse global closure or concrete certificate witness is assumed.",
+        "max_original_compiler_entries": 1,
+        "probe_artifact": 18410586355,
+        "initial_context_artifact": 18409634986,
+        "direct_project_dependency_plan": [
+          {
+            "kind": "PLANNED_EARLIER_FRESH_TARGET",
+            "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+            "source": {
+              "bytes": 26783,
+              "sha256": "b122bbce7330af8dafc8b3f77165a65349b09d78c43390bbc8dfbe55d18890d5",
+              "git_blob": "358afe43829f10bb0a64179c2eb3875e44a39f61"
+            },
+            "target_index": 1,
+            "ordered_audits": [
+              "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+              "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer"
+            ],
+            "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+            "required_status": "REQUIRE_FULL_PASS",
+            "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+          }
+        ],
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": [
+          "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+          "fa94213c3d10530f50330b157349c529443bee13",
+          "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+          "6ab2122ed38cae13d168bf7dceae145031444ab2",
+          "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+          "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+          "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+          "332ee5edce5b6a054738fc04c453872647254d3a",
+          "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+          "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+          "7698d0102016762e108876bf461522e678d01196",
+          "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+          "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+          "9670e96b77b167c676142e515e626a68fd6b5786",
+          "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+          "bcdf157c85229fc2f93a9371c5d486a067c04837",
+          "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+          "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+          "737a86354873ae494fc0e5ee69defa255f7d1359",
+          "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+          "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+          "b6801715aaa302bda2ee833019933f91a83f0810",
+          "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+          "aaac7deb63d005a9235316c82f2adcf680439c60",
+          "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+          "c16149178a2a264ba17b444c96318e295481724e",
+          "6e00d0a1bd535bd72147559d2204b67092647eba",
+          "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+          "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+          "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+          "eca14304955da1a39155a9e24ccc9684818708a3",
+          "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+          "edcce14e0af076c2d5d8c876a9251729c6516537",
+          "d94580f2fe56d20132962fc08a72745f004ffe13",
+          "6fed135d1314f574562b7ccf6e09a63568a85221",
+          "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+          "3a45701c54ebb8201a4501f3983a273109fb53cd",
+          "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+          "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+          "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+          "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+          "6893e564a826aae08160435adfd2130a7749592d",
+          "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+          "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+          "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+          "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+          "4443e48af386eb948f5a6e3596f19b62d08392ff",
+          "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+          "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+          "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+          "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+          "6fec82011646e3f36fb2736223d71f4885a35d3a",
+          "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+          "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+          "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+          "12d241d49009082da68ddba379f77fc3619f8815",
+          "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+          "a335a1750fbddf2290e806f30ce25993c86c6fba",
+          "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+          "976e2a254bce51bed7458ce1b19d361be5be35d3",
+          "eda288f1cf28904757933e589eddf70b394b3e1c",
+          "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+          "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+          "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+          "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+          "798722ed5828721f3a38bc7a512e04758ad6189e",
+          "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+          "a374e33c8388147f47f32129a546e54163b4c873",
+          "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+          "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+          "2e86b5f3502cae346edf047b015b4e2142486c10",
+          "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+          "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+          "a19644906bf08a267956e5a8df2dbac809db615c",
+          "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+          "0abe849e07db2c64a6d00143376e28ca54f1e756",
+          "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+          "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+          "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+          "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+          "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+          "782e258924b989674cfe9332626598c2c1c4a127",
+          "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+          "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+          "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+          "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+          "f428557eb582dfdbc6925dd60b281e16791852d4",
+          "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+          "db9991b7f5898cd3869e6697e744ae22635cd38c",
+          "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+          "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+          "eb39640d04a0918135fbc1d82389f1fba92dd109",
+          "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+          "89e95cff67fb524738997c174733d2666ea25b79",
+          "0eb4271719492802d0a05c5959af91a69dd622fb",
+          "98144c761168f883ca7e32da6e266153fd18fa22",
+          "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+          "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+          "39bb799a00da6c113ebffb1054a754d23b058c5d",
+          "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+          "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+          "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+          "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+          "d789dc2bdbbac5519006679c2927121971c64155",
+          "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+          "967a4bef1173586b5349f590443d64dd1c1464d3",
+          "2005d037b228ef846acfcfee73f7d4f341829b48",
+          "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+          "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+          "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+          "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+          "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+          "108f198d498187e01db13d67bf91decf2c48dd23",
+          "bae048b057b3655f308d70a3a2714025bee2b5f5",
+          "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+          "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+          "32a001ea3bd0359a9048f374b4a99787d29f9026",
+          "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+          "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+          "e73756bf350397a471c4c2c1646daddc21aa0edb",
+          "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+          "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+          "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+          "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+          "9a24550d2de2a7721d012966a395d3d244a88d6b",
+          "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+          "da9eff3b22736311c3ce335633a875bfdb211e65",
+          "1da8e621ef4539a14761c2170cda665835745d38",
+          "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b"
+        ],
+        "prior_http403_not_resolved_or_retried": true,
+        "root_create_only_file_required": true,
+        "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json"
+      },
+      "original_create_file_arguments": {
+        "repository_full_name": "taco-jpg/p196-algorithm",
+        "branch": "main",
+        "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+        "message": "P196: reserve exact original196 correlated predecessor/equality two-source target 2 for run53160735309 attempt1",
+        "content": "{\n  \"schema\": \"FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2\",\n  \"status\": \"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"main\",\n  \"run_id\": \"53160735309\",\n  \"run_attempt\": 1,\n  \"head\": \"e218b90ab69c51bb6c71b3feb2716908f6959c33\",\n  \"workflow_id\": 476843155,\n  \"workflow_path\": \".github/workflows/original196-correlated-predecessors-equality-two-source-current12-artifact-only.yml\",\n  \"job_id\": 164620486901,\n  \"job_name\": \"Original196 correlated observers two-source current12 artifact-only\",\n  \"owner_anchor\": 8211901373,\n  \"claim_marker\": \"ORIGINAL196_CORRELATED_PREDECESSORS_EQUALITY_TWO_SOURCE_CURRENT12_ARTIFACT_ONLY_HOSTED_RESERVED\",\n  \"manifest\": {\n    \"bytes\": 49831,\n    \"sha256\": \"e424ee36dbf02b19748c51ade075460e6e4201fd5dab476bd0bb6a165a43c863\",\n    \"git_blob\": \"ef6ce31b03d72fa6e8d565e84f669beec294c1ba\"\n  },\n  \"controller\": {\n    \"bytes\": 137719,\n    \"sha256\": \"eccd5bd7ddc8b76501a67a28b4238dbf313eb4d43b32654b9ebce32fed2bb494\",\n    \"git_blob\": \"35322ff0787a9a20c2c52b0f6f2dbe4233f51163\"\n  },\n  \"source_catalog\": {\n    \"bytes\": 61898,\n    \"sha256\": \"47a4bfe8f577747dac09bc1906bef2cb4fa0c722b200182ba181353391173e3f\",\n    \"git_blob\": \"fb509af52dcf6ce6f792265fb2c24e1b9ba9192e\"\n  },\n  \"provider_catalog\": {\n    \"bytes\": 163524,\n    \"sha256\": \"663262d0a35093ed6583378ff1cae18e4c67e55d4621606a49ae1f93568bf5e1\",\n    \"git_blob\": \"e2517575c90840867691a02be380547a4b147d83\"\n  },\n  \"module\": \"P196.OriginalCountObserver.CorrelatedPredecessorEquality\",\n  \"source\": {\n    \"bytes\": 10648,\n    \"sha256\": \"23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3\",\n    \"git_blob\": \"4574ec3d8d3a86efc5210b19c3714c761f57d780\"\n  },\n  \"ordered_audits\": [\n    \"P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq\",\n    \"P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path\",\n    \"P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates\",\n    \"P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates\",\n    \"P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates\",\n    \"P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates\"\n  ],\n  \"verification_scope\": \"FRESH_REVIEWED_ORIGINAL196_MATHEMATICS\",\n  \"proof_claim\": \"Exact same-count correlated observation and predicate equality from complete finite-prefix certificates; no sparse global closure or concrete certificate witness is assumed.\",\n  \"max_original_compiler_entries\": 1,\n  \"probe_artifact\": 18410586355,\n  \"initial_context_artifact\": 18409634986,\n  \"direct_project_dependency_plan\": [\n    {\n      \"kind\": \"PLANNED_EARLIER_FRESH_TARGET\",\n      \"module\": \"P196.OriginalCountObserver.CorrelatedPredecessors\",\n      \"source\": {\n        \"bytes\": 26783,\n        \"sha256\": \"b122bbce7330af8dafc8b3f77165a65349b09d78c43390bbc8dfbe55d18890d5\",\n        \"git_blob\": \"358afe43829f10bb0a64179c2eb3875e44a39f61\"\n      },\n      \"target_index\": 1,\n      \"ordered_audits\": [\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer\",\n        \"P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer\"\n      ],\n      \"verification_scope\": \"FRESH_REVIEWED_ORIGINAL196_MATHEMATICS\",\n      \"required_status\": \"REQUIRE_FULL_PASS\",\n      \"object_resolution\": \"CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY\"\n    }\n  ],\n  \"fresh_dependency_policy\": \"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN\",\n  \"excluded_prior_sources\": [\n    \"ff757ba480beff4a76ad03a2d6b368e235f6de9e\",\n    \"fa94213c3d10530f50330b157349c529443bee13\",\n    \"47b6f6b82d4592663ee8cc3f77b71cac7a3880d3\",\n    \"6ab2122ed38cae13d168bf7dceae145031444ab2\",\n    \"8fb982b7b529e596c9efcbb042e1ebdc06c38f2a\",\n    \"fe56594243e8da4d78bed368abf4e62a2c21c65b\",\n    \"819d42ea27ccca785917dab9d58b7ce9973a7a41\",\n    \"332ee5edce5b6a054738fc04c453872647254d3a\",\n    \"dbe843ed77be6b1cf5a6aa39140c39296903728d\",\n    \"14f2f968569289ecee9c3d7423af3b1202bdf4fe\",\n    \"7698d0102016762e108876bf461522e678d01196\",\n    \"b4308dea1e8d7f2cb9670c5a7fd265fa1108179b\",\n    \"73569257c839bbec34b0392efc60f2dc3aa2ffc9\",\n    \"9670e96b77b167c676142e515e626a68fd6b5786\",\n    \"eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a\",\n    \"bcdf157c85229fc2f93a9371c5d486a067c04837\",\n    \"4244ed58705cab7c03e24a925dfb15fed7eb4abb\",\n    \"e2e5036fcf38e72a14695630be909e2f9d610c3c\",\n    \"737a86354873ae494fc0e5ee69defa255f7d1359\",\n    \"d9a5d7fac25cf2d4aebade2faa835c77773fa02a\",\n    \"304395ef5adab529319ebdc8ffaa0dccfe9497ea\",\n    \"b6801715aaa302bda2ee833019933f91a83f0810\",\n    \"6d2f8ab57a4ade820b9c3834fbdb592385b6d021\",\n    \"aaac7deb63d005a9235316c82f2adcf680439c60\",\n    \"dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3\",\n    \"c16149178a2a264ba17b444c96318e295481724e\",\n    \"6e00d0a1bd535bd72147559d2204b67092647eba\",\n    \"eb4d972dfdb2f22741bf7ad45c9206db0a9c860b\",\n    \"47a59a2b37cc479eb0ec30cf37f416baad8759e7\",\n    \"dfd49c523e2e5d0107f48fcbcd4050a67768ba7f\",\n    \"eca14304955da1a39155a9e24ccc9684818708a3\",\n    \"4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c\",\n    \"edcce14e0af076c2d5d8c876a9251729c6516537\",\n    \"d94580f2fe56d20132962fc08a72745f004ffe13\",\n    \"6fed135d1314f574562b7ccf6e09a63568a85221\",\n    \"5110fb8ccc79ad18f9d7c4007be689e5e12021e2\",\n    \"3a45701c54ebb8201a4501f3983a273109fb53cd\",\n    \"b4e956ef58b3f8b66156ba3dfb539782f4efdc1a\",\n    \"5e2690f4d5ac765f84b5578a0d911d3c63446b63\",\n    \"e33c5eae38a767f07dbd76def9d70eb6f9bba27a\",\n    \"9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25\",\n    \"6893e564a826aae08160435adfd2130a7749592d\",\n    \"2cffb794c905141f3e024d8eb01f609cd78bfebb\",\n    \"9eefec72cefb59ca0534f13de3f5c9e8bef6f370\",\n    \"147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d\",\n    \"655218248ad33ec242e6a6f0cc72a6d23299c80c\",\n    \"4443e48af386eb948f5a6e3596f19b62d08392ff\",\n    \"7da21f9d993fc67bafc394900485cd9b4d4ad5a8\",\n    \"125d21dbedb34c9d374cc6467b3356550a6fbfa9\",\n    \"afdf35ebdf45c94d29092524c9004a8cb8564aa6\",\n    \"ac572f0702bf1c8f493ee6e390a96b5261d9134b\",\n    \"6fec82011646e3f36fb2736223d71f4885a35d3a\",\n    \"c34f4431e20b6fd8317e84627e6cb54fd2835b16\",\n    \"e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0\",\n    \"6215c4ecd3827f5098d7760004873120e2dc1b5f\",\n    \"12d241d49009082da68ddba379f77fc3619f8815\",\n    \"d8e103ea84dc14469ed4da6e7e3c9b411d525930\",\n    \"a335a1750fbddf2290e806f30ce25993c86c6fba\",\n    \"fc758e0917bd09ebc663a9e4c98ffd59c744b717\",\n    \"976e2a254bce51bed7458ce1b19d361be5be35d3\",\n    \"eda288f1cf28904757933e589eddf70b394b3e1c\",\n    \"b91d4bd5bd5048472b83c27d15ff5de813f6dd21\",\n    \"b4a587b62b82d7d9be2a5722b186f88a88a0a709\",\n    \"887c3fdae0863a22aeff4f4e41b19fc2b456e048\",\n    \"7ae489486ab705da3a8ddc2c6649c19d976b81bb\",\n    \"798722ed5828721f3a38bc7a512e04758ad6189e\",\n    \"a86b89a9be75d3c620624b26d973d9fb963d2d40\",\n    \"a374e33c8388147f47f32129a546e54163b4c873\",\n    \"3dbe89ab07367ea3c55847ff4ea8734701437a5d\",\n    \"80fbbf89fed554fe03c393066c3ccd897e66b9bf\",\n    \"2e86b5f3502cae346edf047b015b4e2142486c10\",\n    \"6e8571eaacb2bfce33a9d62ea94c3b50c970e591\",\n    \"ca8e01f13bafeb6153f5aa2045a540ed6bb4c977\",\n    \"a19644906bf08a267956e5a8df2dbac809db615c\",\n    \"611f364930a4b8b319cbba1a44d47bf9cc68a246\",\n    \"0abe849e07db2c64a6d00143376e28ca54f1e756\",\n    \"18213be9fe89f5fa504f82cda65dc20b7deefa74\",\n    \"76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d\",\n    \"f493f640ff10c43a87e3fde5edd769f46df2f35c\",\n    \"896b0be0900cd9a17aa0764c73b23d8c14a330e0\",\n    \"b242d60be936dd26116f250e40fdfb49a1bcb58b\",\n    \"782e258924b989674cfe9332626598c2c1c4a127\",\n    \"a3197e4a9a57fd55daa0bdf69f124b1f0edea88b\",\n    \"29cc2b34c1ddad556d3caef3fb08fd9c606c43d6\",\n    \"cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874\",\n    \"983a109f248b29c2a413f43c7f82ce6d494dc65c\",\n    \"f428557eb582dfdbc6925dd60b281e16791852d4\",\n    \"f4da57dd3f157386d559979369b7f1ec22c5ba13\",\n    \"db9991b7f5898cd3869e6697e744ae22635cd38c\",\n    \"b7fa539eaaad1e67d0dfd500c713b48029038e6a\",\n    \"3667aec4de29253410bc98892ee6e2a26e7dd7e7\",\n    \"eb39640d04a0918135fbc1d82389f1fba92dd109\",\n    \"f6f0e25e69a4c00faef20b25cbc2997270bf0a37\",\n    \"89e95cff67fb524738997c174733d2666ea25b79\",\n    \"0eb4271719492802d0a05c5959af91a69dd622fb\",\n    \"98144c761168f883ca7e32da6e266153fd18fa22\",\n    \"ec1fe3f57f184ee91e675a67507b5f4646e52309\",\n    \"62732d4dc2747c7e706d85d4aedfa82963fabb49\",\n    \"39bb799a00da6c113ebffb1054a754d23b058c5d\",\n    \"e26605e4a6c4a81b7fbfea31b56ca80252861ad8\",\n    \"d507f7a1e13c9d7fb59714e99ba0b05ea2999c70\",\n    \"82ec308d5a8e45e74486e22dfa674fcbba7b15e9\",\n    \"4dee19e50d833bfd96ce5d23646a37465c659c4e\",\n    \"d789dc2bdbbac5519006679c2927121971c64155\",\n    \"5e2514f514845c401c01a59118ed5ff14c3d8d89\",\n    \"967a4bef1173586b5349f590443d64dd1c1464d3\",\n    \"2005d037b228ef846acfcfee73f7d4f341829b48\",\n    \"f8c9f4a6f6dc608a5df609099ae41438cf03322a\",\n    \"9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a\",\n    \"63c62139734f4a57aaf8603ff912e3fc17e3ec13\",\n    \"fef79df9be0408a4ab27ca94cd7c70deb785cfd8\",\n    \"bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7\",\n    \"108f198d498187e01db13d67bf91decf2c48dd23\",\n    \"bae048b057b3655f308d70a3a2714025bee2b5f5\",\n    \"5672a02bac9dea8ea9fe4846911528f4b3a2b061\",\n    \"0c4b6526071993436dc4ce8a02ecd40369d16b7a\",\n    \"32a001ea3bd0359a9048f374b4a99787d29f9026\",\n    \"f59fc1765be6c0044d8ab6d819de33277d1dd780\",\n    \"e4e5c850e31995ac2998284429e5b4d3ce8bd53a\",\n    \"e73756bf350397a471c4c2c1646daddc21aa0edb\",\n    \"b3f4f43713dab0b9855c15be8c1a9e39f71d5881\",\n    \"55015bb61c0e4da67908e27eaa22d0f9727e49b1\",\n    \"a4931074a18c17680e1f7e5f7ffc569292c3e70c\",\n    \"b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f\",\n    \"9a24550d2de2a7721d012966a395d3d244a88d6b\",\n    \"f45d1b6ca5cabe9b817a59caeab27f319796bee2\",\n    \"da9eff3b22736311c3ce335633a875bfdb211e65\",\n    \"1da8e621ef4539a14761c2170cda665835745d38\",\n    \"eda26e97646a6d1f77c2c2c3af0a0022a7d1461b\"\n  ],\n  \"prior_http403_not_resolved_or_retried\": true,\n  \"root_create_only_file_required\": true,\n  \"global_entry_path\": \"research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json\"\n}\n"
+      },
+      "original_create_file_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "commit_sha": "977df88f0f5a67a496edcbba0813cd36a4fa1269"
+        },
+        "isError": false
+      },
+      "original_single_added_file_commit": {
+        "sha": "977df88f0f5a67a496edcbba0813cd36a4fa1269",
+        "parents": [
+          "17ce7929d52f262de2c376b757c66fd426af59e1"
+        ],
+        "file": {
+          "filename": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+          "status": "added",
+          "sha": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+        }
+      },
+      "original_commit_verification_provenance": {
+        "kind": "ORIGINAL_COMPLETE_CREATE_FILE_COMMIT_CAPTURE",
+        "container": {
+          "bytes": 77213,
+          "sha256": "d1336c455ca1055878b09fa9a1d90d1ae2810979aed31cfb9359ddd49a3f9fd0",
+          "git_blob": "9823c8ed373cbf86eb49fe645597615bedcf2aa7"
+        },
+        "original_create_file_success_container": {
+          "bytes": 77213,
+          "sha256": "d1336c455ca1055878b09fa9a1d90d1ae2810979aed31cfb9359ddd49a3f9fd0",
+          "git_blob": "9823c8ed373cbf86eb49fe645597615bedcf2aa7"
+        }
+      },
+      "original_owner_admission": {
+        "schema": "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1",
+        "repository": "taco-jpg/p196-algorithm",
+        "run_id": "53160735309",
+        "run_attempt": 1,
+        "head": "e218b90ab69c51bb6c71b3feb2716908f6959c33",
+        "manifest": {
+          "bytes": 49831,
+          "sha256": "e424ee36dbf02b19748c51ade075460e6e4201fd5dab476bd0bb6a165a43c863",
+          "git_blob": "ef6ce31b03d72fa6e8d565e84f669beec294c1ba"
+        },
+        "entries": [
+          {
+            "source_git_blob": "358afe43829f10bb0a64179c2eb3875e44a39f61",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/358afe43829f10bb0a64179c2eb3875e44a39f61.json",
+              "content_identity": {
+                "bytes": 10037,
+                "sha256": "52af7eedffc78e67f0731bd55558bd099e24f2adb923f274e5e8c85f5ec102ba",
+                "git_blob": "edaecbbbcb27d9784fb7235aebeb362510d5254b"
+              },
+              "sha_argument_supplied": false
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+            "response": {
+              "commit_sha": "17ce7929d52f262de2c376b757c66fd426af59e1"
+            }
+          },
+          {
+            "source_git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4574ec3d8d3a86efc5210b19c3714c761f57d780.json",
+              "content_identity": {
+                "bytes": 10746,
+                "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+                "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+              },
+              "sha_argument_supplied": false
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+            "response": {
+              "commit_sha": "977df88f0f5a67a496edcbba0813cd36a4fa1269"
+            }
+          }
+        ]
+      },
+      "original_summary_record": {
+        "container": {
+          "bytes": 30910,
+          "sha256": "a9d7a421af18e2ed5b9577f60d236661f3a7ff162cb2f477d32013df0897b74d",
+          "git_blob": "be37e00e19f54ae5c977bc3758fc3d3ba1f1f497"
+        },
+        "json_pointer": "/targets/1",
+        "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"
+      },
+      "original_summary_row": {
+        "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+        "source": {
+          "bytes": 10648,
+          "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+          "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+        },
+        "status": "UNENTERED_BLOCKED",
+        "verification_status": null,
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+        "proof_claim": "Exact same-count correlated observation and predicate equality from complete finite-prefix certificates; no sparse global closure or concrete certificate witness is assumed.",
+        "expected_public_theorem_audits": 6,
+        "expected_imported_axiom_reports": 6,
+        "expected_existing_api_type_checks": [],
+        "invocations": 0,
+        "record_path": "targets/target002.json",
+        "blocked_by": [
+          "P196.OriginalCountObserver.CorrelatedPredecessors"
+        ],
+        "original_entry": null
+      },
+      "original_native_entries": 0,
+      "zero_entry_evidence": {
+        "original_manifest": {
+          "bytes": 49831,
+          "sha256": "e424ee36dbf02b19748c51ade075460e6e4201fd5dab476bd0bb6a165a43c863",
+          "git_blob": "ef6ce31b03d72fa6e8d565e84f669beec294c1ba"
+        },
+        "original_controller": {
+          "bytes": 137719,
+          "sha256": "eccd5bd7ddc8b76501a67a28b4238dbf313eb4d43b32654b9ebce32fed2bb494",
+          "git_blob": "35322ff0787a9a20c2c52b0f6f2dbe4233f51163"
+        },
+        "original_source_catalog": {
+          "bytes": 61898,
+          "sha256": "47a4bfe8f577747dac09bc1906bef2cb4fa0c722b200182ba181353391173e3f",
+          "git_blob": "fb509af52dcf6ce6f792265fb2c24e1b9ba9192e"
+        },
+        "original_provider_catalog": {
+          "bytes": 163524,
+          "sha256": "663262d0a35093ed6583378ff1cae18e4c67e55d4621606a49ae1f93568bf5e1",
+          "git_blob": "e2517575c90840867691a02be380547a4b147d83"
+        },
+        "terminal_summary": {
+          "bytes": 30910,
+          "sha256": "a9d7a421af18e2ed5b9577f60d236661f3a7ff162cb2f477d32013df0897b74d",
+          "git_blob": "be37e00e19f54ae5c977bc3758fc3d3ba1f1f497"
+        },
+        "adoption": {
+          "bytes": 5116,
+          "sha256": "0fbee8aa48fe31ed516116579eb887b14565ce17c8d8a0c0b8af246b70bd5d2b",
+          "git_blob": "8b79ae6b5f812c7c529e2172da5e01f8d90091df"
+        },
+        "terminal_metadata": {
+          "bytes": 68933,
+          "sha256": "7ea7a85a9e675ae6e9d0d8510eb627283386976ac4aa99b383dc960741566eb8",
+          "git_blob": "06f0a19b16f7046cd26d66ae635dcf0b586297b3"
+        },
+        "original_admission_custody": {
+          "bytes": 42641,
+          "sha256": "883dee457f180a461fbbfe1ab06046658a5ec75e60d10e9eabdec6b6e0f298db",
+          "git_blob": "ebaa2112154894300e45f985d743dba0f93ca15c"
+        },
+        "original_parent_custody": {
+          "bytes": 73454,
+          "sha256": "5358cc2396fffbce22ac975f8b29e4d9405891413c0ef4bdb04b7eeca343141a",
+          "git_blob": "f82c35173e2c1afa95e5bd6d94a50da872292e47"
+        },
+        "original_child_custody": {
+          "bytes": 77213,
+          "sha256": "d1336c455ca1055878b09fa9a1d90d1ae2810979aed31cfb9359ddd49a3f9fd0",
+          "git_blob": "9823c8ed373cbf86eb49fe645597615bedcf2aa7"
+        },
+        "frame_index": {
+          "bytes": 28634,
+          "sha256": "e45b44cd3185f3db460720996096314db4890deb7a771199e46d172160fe1945",
+          "git_blob": "456a9ff5e98c800f7d2471571909bb3a68c4f628"
+        },
+        "original_entered_parent_receipt": {
+          "bytes": 55439,
+          "sha256": "68bc1672008e8287868e1b74047e6b0ba9304c61860519b57ad20b18252c4e74",
+          "git_blob": "5015d0f94d8723d2111a889f8c32510b2128658e"
+        },
+        "original_binding": {
+          "bytes": 10746,
+          "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+          "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+        },
+        "selected_parent_delta": {
+          "bytes": 1580,
+          "sha256": "7332dea7c5779224f778196cf158f06a9486eb7354a116ac10139155ce57ebe4",
+          "git_blob": "ee9fad301cdb524f1f95a153982fbc3b09ec4f79"
+        }
+      },
+      "zero_entry_control_flow": "EXACT_PINNED_BLOCKER_BRANCH_SKIPS_SOLE_CHECK_TARGET_CALL_AND_NEVER_OVERWRITES_ENTERED_OUTCOMES",
+      "original_binding_run_id_preserved_as_string": true,
+      "original_failure_status_preserved": true,
+      "current_dependency_plan": [
+        {
+          "kind": "PLANNED_EARLIER_FRESH_TARGET",
+          "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+          "source": {
+            "bytes": 26819,
+            "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+            "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+          },
+          "target_index": 1,
+          "ordered_audits": [
+            "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+            "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer"
+          ],
+          "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+          "required_status": "REQUIRE_FULL_PASS",
+          "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+        }
+      ],
+      "recursive_continuation": false
+    },
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "PLANNED_EARLIER_FRESH_TARGET",
+        "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+        "source": {
+          "bytes": 26819,
+          "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+          "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+        },
+        "target_index": 1,
+        "ordered_audits": [
+          "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+          "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer"
+        ],
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+        "required_status": "REQUIRE_FULL_PASS",
+        "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY",
+        "object": {
+          "bytes": 931088,
+          "sha256": "c59aaed2944132a58a389156927e7d9ae913b85f7dd2ca2c38eb4f9a09b8f30a",
+          "git_blob": "3b423b99f20914948c500779ee4a817144b742b6"
+        },
+        "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+        "original_binding_commit": "79ce72ef46e3f1667ae9544f73d2a547236fa991",
+        "final_local_receipt": {
+          "bytes": 64346,
+          "sha256": "7869c1b4f7107ac7f12f4a4f9a03755e3551446c5b270d1ac510d84c37f5ca66",
+          "git_blob": "5c42677dbe629f1243390df9a643399abea0a1cd"
+        },
+        "compile_carrier": {
+          "artifact_id": 18411689045,
+          "artifact_name": "original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244-target001-compile",
+          "run": "53166572244",
+          "head": "63fc96f137a9ee4fa837b4d1bc541a48d05b684a",
+          "outer_archive": {
+            "bytes": 333433,
+            "sha256": "f57d564f38a6bc26bd066e292688c42a0aca081c3f5f223e27bcfa56d7643c0f"
+          },
+          "package": {
+            "bytes": 333271,
+            "sha256": "44f9372c47cd484372ef18cc585ba395258744ba321e291a21e90c6c1f18b078",
+            "git_blob": "e472558f71a269a4ffa3075199a740b81791e646"
+          },
+          "package_member": "target001-compile.tar.gz",
+          "transport": {
+            "label": "target001-compile",
+            "artifact_name": "original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244-target001-compile",
+            "package": {
+              "bytes": 333271,
+              "sha256": "44f9372c47cd484372ef18cc585ba395258744ba321e291a21e90c6c1f18b078",
+              "git_blob": "e472558f71a269a4ffa3075199a740b81791e646"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 1.7222045030000004,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 4070,
+                  "sha256": "6630b46fd17267a3410fc4dd4428b7a92b4ead27120e2f0bd3dc736a13440783",
+                  "git_blob": "f0a608c660f34cb4bc95f15997ea2595ed035faa"
+                },
+                "published_identity": {
+                  "bytes": 3522,
+                  "sha256": "e9668d8b8974d511e0b67e3d1ea54d0634f7f23a7cd284f14fca1832ec2d5ee8",
+                  "git_blob": "2b320d350febd4d8e12aef61160b282bd4522ff5"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-compile.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "44dc2d25ef26696971314d617f946f19770e1d37ce1ddd6067ae12e2f5a65748",
+                  "git_blob": "cf3b31b65d44edd9292b81176d0bc658e2936eb1"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "44dc2d25ef26696971314d617f946f19770e1d37ce1ddd6067ae12e2f5a65748",
+                  "git_blob": "cf3b31b65d44edd9292b81176d0bc658e2936eb1"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-compile.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        },
+        "final_carrier": {
+          "artifact_id": 18411539628,
+          "artifact_name": "original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244-target001-result",
+          "run": "53166572244",
+          "head": "63fc96f137a9ee4fa837b4d1bc541a48d05b684a",
+          "outer_archive": {
+            "bytes": 16273,
+            "sha256": "7ff7ce07c2f48e4292de75667fa19d05bfa6513887d59357ebbde32efb4646d5"
+          },
+          "package": {
+            "bytes": 16113,
+            "sha256": "d7b2caaac188c7a0dafb6048bcfadd2e7ce8daa316237c6fb8ef286792c35ad0",
+            "git_blob": "73fa8157bf4cda2bdeec803087f73baf40e6a911"
+          },
+          "package_member": "target001-result.tar.gz",
+          "transport": {
+            "label": "target001-result",
+            "artifact_name": "original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244-target001-result",
+            "package": {
+              "bytes": 16113,
+              "sha256": "d7b2caaac188c7a0dafb6048bcfadd2e7ce8daa316237c6fb8ef286792c35ad0",
+              "git_blob": "73fa8157bf4cda2bdeec803087f73baf40e6a911"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 1.5183124630000293,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 4050,
+                  "sha256": "74cb5edf5a56d59ed53657feb861132b04f1db373785a70650ba7935fd3e5dc6",
+                  "git_blob": "98b730c157af88b1b84f48410b85d1ef43589f3f"
+                },
+                "published_identity": {
+                  "bytes": 3510,
+                  "sha256": "99163b4fed774b0df99aa3e7696150153f99b37a74e949c1bf83b6b84a96b52b",
+                  "git_blob": "1dcc52800a85cf4169a349581526e7b2420b1414"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-result.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "c32d72ef3fc9d7b07d457e6125790b377447be41a632655f4b873ceefcd33725",
+                  "git_blob": "bc15e27099070ce24ae43c9960d709f9ef4d11b0"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "c32d72ef3fc9d7b07d457e6125790b377447be41a632655f4b873ceefcd33725",
+                  "git_blob": "bc15e27099070ce24ae43c9960d709f9ef4d11b0"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-result.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        }
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true,
+    "readback_schema": "FFBA_ACTUAL17_ZERO_ENTRY_CONTINUATION_READBACK_V1",
+    "original_run_source_invocations": 0,
+    "maximum_total_selected_source_native_entries": 1,
+    "recursive_continuation": false
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_CONTINUATION_CREATE_FILE_RESPONSE_PRESERVING_ORIGINAL_ZERO_ENTRY_AUTHORITY",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "continuation_authority_revalidations": {
+    "compile": {
+      "source": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "original_binding": {
+        "bytes": 10746,
+        "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+        "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+      },
+      "original_binding_commit": "977df88f0f5a67a496edcbba0813cd36a4fa1269",
+      "zero_entry_adoption": {
+        "bytes": 5116,
+        "sha256": "0fbee8aa48fe31ed516116579eb887b14565ce17c8d8a0c0b8af246b70bd5d2b",
+        "git_blob": "8b79ae6b5f812c7c529e2172da5e01f8d90091df"
+      },
+      "continuation_binding": {
+        "bytes": 15336,
+        "sha256": "50baad13ec79398e4a9c5c59becea9147fd13f6519a497490364f15607bf0e48",
+        "git_blob": "c19696a8b8d55c42d515bcd056d28b4238ee05ce"
+      },
+      "continuation_commit": "4567b10ead04edfa70f62dfee75d85d49f17d89e",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53166572244",
+      "current_head": "63fc96f137a9ee4fa837b4d1bc541a48d05b684a",
+      "native_stage_label": "target002-compile",
+      "process_not_created_before_this_guard": true
+    }
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+      "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+      "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+      "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+      "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+      "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+    ]
+  },
+  "source_after": {
+    "bytes": 10648,
+    "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+    "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 215656,
+        "sha256": "27f40fc565dffc730b296ad568378b9c5a296b4028aabd62c5b900e195e5e0e1",
+        "git_blob": "40a98f2de2c4d7cf2ad7f5116a29da50b0eb6428"
+      },
+      "path": "/home/runner/work/_temp/original196-correlated-parent-repair-equality-continuation-current12-artifact-only-53166572244/quarantine/4574ec3d8d3a86efc5210b19c3714c761f57d780/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 215656,
+    "sha256": "27f40fc565dffc730b296ad568378b9c5a296b4028aabd62c5b900e195e5e0e1",
+    "git_blob": "40a98f2de2c4d7cf2ad7f5116a29da50b0eb6428"
+  }
+}

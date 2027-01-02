@@ -1,0 +1,19 @@
+function makeHistoryFibreBudget(controller,mod11Policy){
+ const immutable=17+Object.keys(mod11Policy.pins).length;
+ if(immutable!==31)throw Error("Original evidence GET count differs");
+ const count=(n,processes)=>({entered:n,project_processes:processes,controller_artifacts:3+2*n,total_artifacts:4+2*n,normal_GETs:31+4+7+3*n+(3+2*n),conservative_GETs:31+4+83+3*n+3*(3+2*n)});
+ const masks=[];for(let mask=0;mask<8;mask++){const passed=[],statuses=[],entered=[];for(let i=0;i<3;i++){if(i===2&&!passed[1]){passed.push(false);statuses.push("UNENTERED_BLOCKED");continue;}entered.push(i+1);passed.push(Boolean(mask&(1<<i)));statuses.push(passed[i]?"FULL_PASS":"ENTERED_REJECTED");}masks.push({mask,statuses,entered_indices:entered,...count(entered.length,3*entered.length)});}
+ const stages=[];for(let code=0;code<64;code++){const digits=[code%4,Math.floor(code/4)%4,Math.floor(code/16)%4],statuses=[],entered=[];let processes=0;for(let i=0;i<3;i++){if(i===2&&digits[1]!==3){statuses.push("UNENTERED_BLOCKED");continue;}entered.push(i+1);statuses.push(["COMPILE_REJECTED","CHECKER_REJECTED","IMPORTED_AUDIT_REJECTED","FULL_PASS"][digits[i]]);processes+=Math.min(3,digits[i]+1);}stages.push({code,stage_digits:digits,statuses,entered_indices:entered,...count(entered.length,processes)});}
+ const limits={per_process_seconds:1200,address_space_bytes:8589934592,threads:1,cohort_budget_seconds:19800,job_timeout_seconds:21600,artifact_controller_cap:15,artifact_total_cap:16,request_cap:750,entry_request_reserve:150,binding_wait_seconds:600,binding_max_polls:20,response_bytes:8388608};
+ if(stages.some(v=>v.controller_artifacts>15||v.total_artifacts>16||v.conservative_GETs+150>750||v.project_processes>9))throw Error("Hard bound exceeded");
+ return{schema:"ORIGINAL196_HISTORY_FIBRE_PREFIX_THREE_MINIMAL4_FINITE_BUDGET_V1",controller,source_count:3,selected_edges:[{consumer_index:3,provider_index:2}],copy_count:4,archive_donors:0,limits,
+ immutable_GETs:{source_catalog:1,provider_catalog:1,legacy_copy_authorities:4,standard_catalog:1,nonproject_probe_sources:2,copied_sources:4,copied_payloads:4,accepted_mod11_full_original_texts:14,accepted_history_inline_fulltexts:5,accepted_history_extra_GETs:0,total:31,qualification:"The five complete history proof/transport texts are inline in the pinned provider catalog. All14 mod11 original texts are independently pinned and cached; repeat validation adds no GETs."},
+ actual_run_metadata_GETs:{run:1,activation_commit:1,preflight_live_owner:1,actual_jobs:1,total:4},
+ binding_wait_GETs:{normal_owner:1,normal_contents:3,normal_creation_commits:3,normal_total:7,maximum_owner:20,maximum_contents:60,maximum_creation_commits:3,maximum_total:83},
+ entered_target_GETs:{per_target_live_owner:1,per_target_binding_contents:1,per_target_creation_commit:1,maximum_total:9},
+ artifacts:{probe:1,context:1,compile_per_target:1,result_per_target:1,final:1,controller_maximum:9,fallback:1,total_maximum:10,normal_metadata_GETs:9,maximum_metadata_GETs:27,upload_retries:0},
+ normal_all_PASS_GETs:60,conservative_all_entered_GETs:154,maximum_project_processes:9,probe_processes:2,private_probe_no_project_credit:true,maximum_target_reserve_seconds:5260,final_preservation_reserve_seconds:1010,entry_cutoff_seconds_after_actual_job_start:13530,
+ transport_payloads:{foundation_compressed_bytes:4623361,foundation_expected_raw_bytes:13922984,foundation_decoding_limit:13922985,largest_RAW_GIT_bytes:1004760,conservative_largest_base64_JSON_response_bytes:6374064,maximum_JSON_response_bytes:8388608},
+ outcome_masks:masks,stage_patterns:stages,cutoff_prefixes:Array.from({length:4},(_,n)=>({unentered:3-n,...count(n,3*n)})),
+ qualification:"All8 masks and64 stage patterns retain sole edge3<-2. Target3 has no local intent or process unless target2 passes compile, same-object official checker and imported audits. All hard limits and denial/preservation/authority gates remain unchanged."};
+}

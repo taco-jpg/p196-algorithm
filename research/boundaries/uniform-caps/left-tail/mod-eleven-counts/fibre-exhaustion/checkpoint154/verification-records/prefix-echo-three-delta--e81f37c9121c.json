@@ -1,0 +1,64 @@
+{
+  "schema": "EXACT_TERMINAL_ECHO_PREFILTER_DELTA_V1",
+  "basis": {
+    "bytes": 13782,
+    "sha256": "beb570d21cc0aad89e0ef9eb14dfd665f3405adc5b77186b16aa4ab5476425ef",
+    "git_blob": "2ae9000b714eeb63c5af550169105f5360e8f64a"
+  },
+  "current": {
+    "bytes": 13956,
+    "sha256": "35f834b2fb5b9d87852db7ab4857e6f13d8b16f143e761232aaaba1ef3c51d73",
+    "git_blob": "7464c2f10b154c0b1278b7386c7e76ab8e6b2ea3"
+  },
+  "spans": [
+    {
+      "label": "complete finite-family mass9 and residue11 incidence buckets",
+      "before": "const family={words,masks,width,incidence};terminalFamilies.set(r,family);return family;",
+      "after": "const echoBuckets=new Map();\n for(let i=0;i<masks.length;i++){\n  const a=masks[i].filter(u=>u>=echo[3]&&u<echo[3]+9),b=masks[i].filter(u=>u>=echo[4]&&u<echo[4]+11);\n  if(a.length!==1||b.length!==1)throw Error(\"TERMINAL_DETERMINISTIC_ECHO_CARDINALITY\");\n  const k=(a[0]-echo[3])*11+(b[0]-echo[4]);\n  if(!echoBuckets.has(k))echoBuckets.set(k,[]);echoBuckets.get(k).push(i);\n }\n const family={words,masks,width,incidence,echoBuckets};terminalFamilies.set(r,family);return family;",
+      "before_identity": {
+        "bytes": 88,
+        "sha256": "25cefa5485ae1a1849f84a5a5ffe7122d6e23156505dc0a179bc7e19fba6b8e7",
+        "git_blob": "de909020e4bd4ab211b182dc0e637201d02371f9"
+      },
+      "after_identity": {
+        "bytes": 476,
+        "sha256": "9b46a0d4f762cd4e5f7997078e1472e33a0a5a61ad1dad0b168d36894261b8cc",
+        "git_blob": "51f82a055c19fa99f7f0cd462726127808fd2543"
+      }
+    },
+    {
+      "label": "shared-prefix-ID exact terminal filtering",
+      "before": "function terminalSolve(r,C,qs){\n terminalCalls++;const F=terminalFamily(r),bits=new Uint32Array(F.width);bits.fill(0xffffffff);\n if(F.words.length%32)bits[F.width-1]=(2**(F.words.length%32)-1)>>>0;\n for(const[u,I]of F.incidence)if(!C.has(u)){let any=false;for(let i=0;i<F.width;i++){bits[i]&=~I[i];any=any||bits[i]!==0;}if(!any)return [];}\n for(const q of qs){const hit=new Uint32Array(F.width);for(const u of q){const I=F.incidence.get(u);if(I)for(let i=0;i<F.width;i++)hit[i]|=I[i];}\n  let any=false;for(let i=0;i<F.width;i++){bits[i]&=hit[i];any=any||bits[i]!==0;}if(!any)return [];\n }\n const out=[];for(let i=0;i<F.words.length;i++)if(bits[i>>>5]&(1<<(i&31))){out.push(F.words[i]);terminalWordsTested++;}return out;\n}",
+      "after": "function terminalSolve(r,C,qs){\n terminalCalls++;const F=terminalFamily(r),out=[],mass=[],residue=[];\n for(let a=0;a<9;a++)if(C.has(echo[3]+a))mass.push(a);\n for(let b=0;b<11;b++)if(C.has(echo[4]+b))residue.push(b);\n for(const a of mass)for(const b of residue)for(const i of F.echoBuckets.get(a*11+b)||[]){\n  const mask=F.masks[i];if(!mask.every(u=>C.has(u)))continue;\n  const set=new Set(mask);if(!qs.every(q=>q.some(u=>set.has(u))))continue;\n  out.push(F.words[i]);terminalWordsTested++;\n }\n return out;\n}",
+      "before_identity": {
+        "bytes": 721,
+        "sha256": "d36be0745c63294aa280f1fc4dd65a8f144fcc2ebc52da84d681cf8889526eaa",
+        "git_blob": "cf604abb1d20dcedc4f8ee1f7b7b4912b4bcc40b"
+      },
+      "after_identity": {
+        "bytes": 507,
+        "sha256": "d9fa830bbce86a204e239f14fe5371379795cf1e4978e3a6c375bd6ef871250f",
+        "git_blob": "f77bd5a62755708ddbad43a942cc76f496ae2467"
+      }
+    },
+    {
+      "label": "complete terminal prefix family through length three",
+      "before": "if(r<=2){const words=terminalSolve(r,C,qs);",
+      "after": "if(r<=3){const words=terminalSolve(r,C,qs);",
+      "before_identity": {
+        "bytes": 43,
+        "sha256": "28af63b32086a19e540f864954318b7bbcd074906a65da6961a698acc3fc72be",
+        "git_blob": "5c176c38949f2bf2ad246d2ecb706ed334361e60"
+      },
+      "after_identity": {
+        "bytes": 43,
+        "sha256": "114975bb30b41f670b256d2b18a80c6efc5de3351e895a6c5af7fc75f7559dcf",
+        "git_blob": "6c87b628ed2af3d9af365594f6426d8b76e36d59"
+      }
+    }
+  ],
+  "forward": true,
+  "inverse": true,
+  "semantics": "All complete valid prefixes through length3 remain enumerated. Each retained prefix is keyed by its actual deterministic mass9/residue11 members, both checked singleton on the exact NFA mask. Candidate IDs are the union of buckets whose two actual members lie in allowed. The complete original subset and hit-clause predicates are then tested on that same prefix mask. No singleton premise on allowed is assumed. Old complete memo results remain valid.",
+  "lean_companion": "B581 exact prefix-incidence theorem in preparation; this code is computational evidence only."
+}
