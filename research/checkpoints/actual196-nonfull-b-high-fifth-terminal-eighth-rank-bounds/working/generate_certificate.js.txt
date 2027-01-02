@@ -1,0 +1,15 @@
+function buildTerminalEight(roots){
+ const module="P196.Actual196NongrowthAdjacency.NonfullBHighFifthTerminalEighthRankBounds";
+ const rows=roots.map(word=>({word,key:word.reduce((n,d)=>19*n+d,1)})).sort((a,b)=>a.key-b.key);
+ function tree(xs,d=0){if(!xs.length)return ".empty";const i=Math.floor(xs.length/2),r=xs[i],pad=" ".repeat(d+2);return "(.node "+r.key+" ["+r.word.join(",")+"] 0\n"+pad+tree(xs.slice(0,i),d+2)+"\n"+pad+tree(xs.slice(i+1),d+2)+")";}
+ const specs=[{name:"two_nine_small_eighth_paths_bound",c:2,a:9,values:[0,1,2,3,4,5,6,7],guard:"small : b≤7",arg:"small"},{name:"three_nine_small_eighth_paths_bound",c:3,a:9,values:[0,1,2,3,4,5,6],guard:"small : b≤6",arg:"small"},{name:"four_one_small_eighth_paths_bound",c:4,a:1,values:[0,1,2,3,4,5,6,7,8],guard:"small : b≤8",arg:"small"},{name:"four_two_large_eighth_paths_bound",c:4,a:2,values:[11,12,13,14,15,16,17,18],guard:"range : 11≤b ∧ b≤18",arg:"range"}];
+ let source="import P196.Agent104P620Witness.FastRowsBase\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nComplete rank-zero certificates for thirty-two exact eighth-column prefixes.\nThe other forty-four capped diagnostic prefixes are not included.\n-/\nnamespace "+module+"\n\nopen SevenColumn SevenColumn.Certificate\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4096\nset_option maxHeartbeats 2000000\n\nprivate def rankTree : RankTree :=\n  "+tree(rows)+"\n\nprivate theorem all_rows_checked : CheckedRows rankTree (fastLongPred 8) := by\n  unfold CheckedRows\n  decide\n\n";
+ let audit="import "+module+"\n\nopen SevenColumn SevenColumn.Certificate\nset_option autoImplicit false\n\n";
+ for(const s of specs){const word="[1,6,9,11,9,"+s.c+","+s.a+",b]",raw="\n    (n b : Nat) (q : List Nat)\n    ("+s.guard+")\n    (path : BackPath (LongEdge 8) n "+word+" q) : n≤0";
+ source+="private theorem "+s.name+"_initials :\n    (["+s.values.join(",")+"] : List Nat).all\n      (fun b => checkInitial rankTree 0 "+word+") = true := by\n  decide\n\n";
+ source+="theorem "+s.name+raw+" := by\n  have member : b ∈ (["+s.values.join(",")+"] : List Nat) := by\n    simp only [List.mem_cons,List.mem_singleton]\n    omega\n  have selected := List.all_eq_true.mp "+s.name+"_initials b member\n  exact checked_long_path_bound (checkedRows_fast_to_long all_rows_checked) path selected\n\n";
+ audit+="example"+raw+" :=\n  @"+module+"."+s.name+" n b q "+s.arg+" path\n\n#check "+module+"."+s.name+"\n#print axioms "+module+"."+s.name+"\n\n";
+ s.raw_type=raw;s.arguments=["n","b","q",s.arg,"path"];}
+ source+="end "+module+"\n\n"+specs.map(s=>"#print axioms "+module+"."+s.name).join("\n")+"\n";
+ return {module,source,audit,rows,public:specs.map(s=>({name:module+"."+s.name,raw_type:s.raw_type,arguments:s.arguments}))};
+}

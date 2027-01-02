@@ -1,0 +1,43 @@
+function verifyNextPureIntake(F,I){
+ const hm={exports:{}};new Function("module",F["verification/HashHelpers.js.txt"])(hm);const cache=new Map(),H=s=>{if(!cache.has(s))cache.set(s,hm.exports.H(s));return cache.get(s);};
+ const pm={exports:{}};new Function("module",F["verification/SourceParser.js.txt"])(pm);const A=pm.exports,checks=[],ck=(id,ok)=>checks.push({id,ok:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),J=p=>JSON.parse(F[p]);
+ for(const x of I.files)ck("whole:"+x.path,eq(H(F[x.path]),x.pin));
+ const M=J("MANIFEST.json"),P=J("PLAN.json"),G=J("IMPORT_GRAPH.json"),API=J("FULL_API.json"),oldM=J("references/OriginalIntake/MANIFEST.json"),oldP=J("references/OriginalIntake/PLAN.json"),roles=J("PROVIDER_ROLES.json");
+ const selected=new Set(I.provider_modules),keys=new Set(M.providers.flatMap(x=>[x.source.git_blob,x.object.git_blob]));
+ ck("exact-three-new-targets",M.targets.length===3&&eq(M.targets.map(x=>x.module),I.target_order));
+ ck("exact-five-original-provider-rows",M.providers.length===5&&eq(M.providers,oldM.providers.filter(x=>selected.has(x.module))));
+ ck("exact-original-acceptance-rows",eq(J("ORIGINAL_ACCEPTED_PROVIDERS.json"),J("references/OriginalIntake/ORIGINAL_ACCEPTED_PROVIDERS.json").filter(x=>selected.has(x.module))));
+ ck("exact-original-provider-roles",eq(roles,J("references/OriginalIntake/PROVIDER_ROLES.json").filter(x=>selected.has(x.module))));
+ ck("exact-runtime-and-standard-axiom-policy",eq(M.runtime,oldM.runtime)&&eq(M.allowed_axioms,oldM.allowed_axioms));
+ ck("exact-ten-role-sum",keys.size===10&&P.provider_count===5&&P.selected_raw_bytes===1633457&&P.maximum_restored_raw_bytes===1633457&&M.providers.reduce((n,x)=>n+x.source.bytes+x.object.bytes,0)===1633457);
+ ck("literal-selected-raw-recipes",eq(P.raw_files,Object.fromEntries(Object.entries(oldP.raw_files).filter(([k])=>keys.has(k)))));
+ const archives={};for(const [k,v]of Object.entries(oldP.archives)){const members=Object.fromEntries(Object.entries(v.members).filter(([,p])=>keys.has(p.git_blob)));if(Object.keys(members).length)archives[k]={...v,members};}
+ ck("literal-selected-archive-members-and-authorities",eq(P.archives,archives));
+ ck("native-plan-schema-compatible",P.schema==="p196-existing-accepted-input-transports-v1"&&F["references/OriginalNativeEngine.py.txt"].includes('assert plan["schema"] == "p196-existing-accepted-input-transports-v1"'));
+ ck("original-engine-byte-member-limits",P.maximum_restored_raw_bytes<=176*1024**2&&Object.keys(P.raw_files).length<=400&&Object.values(P.raw_files).every(x=>x.pin.bytes<=16*1024**2));
+ ck("no-budget-copy-or-provider-execution",P.accepted_provider_builds===0&&P.accepted_provider_replays===0&&P.native_execution===false&&P.activation===false&&P.budget_transfer===false&&P.budget_reset===false&&M.accepted_provider_builds===0&&M.accepted_provider_replays===0&&M.preparation_only&&!M.activation_performed);
+ const all=new Set([...M.providers,...M.targets].map(x=>x.module)),edges=new Map([...M.providers,...M.targets].map(x=>[x.module,x.imports.filter(y=>y.startsWith("P196."))]));
+ ck("exact-import-closure",Array.from(edges.values()).every(xs=>xs.every(x=>all.has(x))));
+ let cycle=false;const gray=new Set(),black=new Set();function dfs(n){if(gray.has(n)){cycle=true;return;}if(black.has(n))return;gray.add(n);for(const p of edges.get(n)||[])dfs(p);gray.delete(n);black.add(n);}for(const x of all)dfs(x);
+ ck("no-project-import-cycle",!cycle&&G.cycles.length===0&&G.missing_modules.length===0);
+ ck("data-graph-provider-and-target-sets",eq(G.provider_modules,M.providers.map(x=>x.module))&&eq(G.target_order,M.targets.map(x=>x.module))&&G.counts.raw_roles===10&&G.counts.raw_bytes===1633457);
+ for(const p of M.providers){const raw=F["suppliers/"+p.module.replaceAll(".","/")+".lean.txt"];ck("whole-original-supplier:"+p.module,eq(H(raw),p.source));ck("literal-provider-imports:"+p.module,eq([...raw.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]),p.imports));}
+ let callers=0,types=0;for(let i=0;i<M.targets.length;i++){const t=M.targets[i],s=F[t.source_path],a=F[t.audit_path],decl=A.declarations(s),pub=decl.filter(x=>!x.private&&x.kind==="theorem"),mask=A.mask(s),amask=A.mask(a);
+ ck("source-pin:"+t.module,eq(H(s),t.source));ck("audit-pin:"+t.module,eq(H(a),t.audit));
+ ck("pure-original-checker-import:"+t.module,eq(t.imports,["P196.Agent104P620Witness.FastRowsBase"])&&eq([...s.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]),t.imports));
+ ck("full-source-only-status:"+t.module,t.source_status==="SOURCE_ONLY_UNCOMPILED"&&t.native_receipt===null&&t.object===null);
+ ck("source-peer-closed:"+t.module,t.source_api_review.status==="SOURCE_API_REVIEW_CLOSED_NATIVE_PENDING"&&t.source_api_review.failed===0);
+ ck("no-unjustified-source-command:"+t.module,!/\b(sorry|admit|axiom|unsafe|native_decide|sorryAx)\b/.test(mask+"\n"+amask));
+ ck("full-public-set:"+t.module,eq(t.endpoints.map(x=>x.name),pub.map(x=>x.owner)));
+ ck("full-private-and-public-bodies:"+t.module,eq(API.targets[i].all_source_declarations,decl)&&API.targets[i].full_audit===a);
+ for(let j=0;j<pub.length;j++){const e=t.endpoints[j],d=pub[j];types++;callers+=e.arguments.length;
+ ck("literal-full-type-and-proof:"+e.name,e.raw_type===d.raw_type&&e.whole_declaration===d.whole_declaration&&eq(e.arguments,A.binders(d.raw_type).args));
+ ck("full-imported-audit:"+e.name,a.replace(/\s+/g," ").includes(("example"+e.raw_type+" :=").replace(/\s+/g," "))&&(a.includes("@"+e.name+" "+e.arguments.join(" "))||(a.includes("open "+t.module)&&a.includes(e.name.split(".").pop()+" "+e.arguments.join(" ")))));
+ ck("ordered-axiom-query:"+e.name,s.includes("#print axioms "+e.name)&&a.includes("#print axioms "+e.name)&&a.includes("#check "+e.name));}
+ ck("current-rank-driver:"+t.module,s.includes("CheckedRows rankTree (fastLongPred 7)")&&s.includes("checkedRows_fast_to_long all_rows_checked")&&s.includes("checked_long_path_bound"));}
+ ck("seven-full-types-thirty-one-callers",types===7&&callers===31&&API.public_type_count===7&&API.public_caller_positions===31);
+ ck("peer-seven-bound",eq(H(F["references/SevenRankPeer.json"]),M.targets[0].source_api_review.pin)&&J("references/SevenRankPeer.json").passed===73);
+ ck("peer-second-bound",eq(H(F["references/SecondRankPeer.json"]),M.targets[1].source_api_review.pin)&&J("references/SecondRankPeer.json").verification.passed===112);
+ ck("peer-terminal-bound",eq(H(F["references/TerminalRankPeer.json"]),M.targets[2].source_api_review.pin)&&J("references/TerminalRankPeer.json").verification.passed===109);
+ return {schema:"p196-next-pure-three-data-verification-v1",status:"DATA_ONLY_SOURCE_PEERED_NATIVE_NOT_RUN",passed:checks.filter(x=>x.ok).length,failed:checks.filter(x=>!x.ok).length,checks,providers:5,raw_roles:10,raw_bytes:1633457,public_types:7,public_callers:31,native_execution:0,provider_payload_fetch:0,provider_execution:0,claim_creation:0,activation:0};
+}
