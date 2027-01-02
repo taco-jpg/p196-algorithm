@@ -1,0 +1,13 @@
+function renderZeroPaddingSyntheticFixture(B,H){
+ const J=k=>JSON.parse(B[k].text),m=J("manifest"),c=J("catalog"),p=J("providers"),meta=J("control_metadata"),ids=c.sources.map(t=>t.source_identity.git_blob),clone=x=>JSON.parse(JSON.stringify(x)),ck=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(n);};
+ const render=Function(B.renderer.text+";return renderZeroPaddingTwoAuthority;")();
+ const frozen=clone(m);frozen.status="ROOT_FROZEN_FOR_ONE_EXECUTION";frozen.review_evidence.current_distinct_control_review={git_blob:"1".repeat(40),bytes:1,sha256:"1".repeat(64),fixture_only:true};frozen.review_evidence.Root_freeze_review={git_blob:"2".repeat(40),bytes:1,sha256:"2".repeat(64),fixture_only:true};
+ const mt=JSON.stringify(frozen,null,2)+"\n",mid=H(mt),run={id:900001,run_attempt:1,status:"in_progress",event:"push",head_branch:"main",repository:{full_name:m.repository},path:m.workflow_path,workflow_id:900002,head_sha:"3".repeat(40)},jobs={total_count:1,jobs:[{id:900003,run_id:900001,status:"in_progress",name:m.workflow_job_name,head_sha:"3".repeat(40)}]};
+ const artifact=(id,suffix)=>({id,expired:false,workflow_run:{id:run.id,head_sha:run.head_sha},name:meta.stem+"-"+run.id+"-"+suffix});
+ const input={prepared_manifest:m,manifest:frozen,manifest_utf8:mt,manifest_identity:mid,catalog:c,catalog_utf8:B.catalog.text,providers:p,provider_catalog_utf8:B.providers.text,run,jobs,probe:artifact(900004,"audit-probe"),context:artifact(900005,"initial-context-metadata")};
+ const first=render(input,H);ck("actual renderer two files/no actions",[first.files.length,first.repository_mutations_performed,first.native_processes_performed],[2,0,0]);
+ input.original_successes=first.files.map((f,i)=>{const commit=String(i+4).repeat(40);return{source_git_blob:ids[i],tool:"mcp__codex_apps__github_create_file",arguments:{repository_full_name:m.repository,branch:"main",path:f.path,message:"SYNTHETIC STATIC FIXTURE ONLY",content:f.content_utf8},original_response:{isError:false,structuredContent:{commit_sha:commit}},full_creation_commit:{sha:commit,parents:[{sha:"8".repeat(40)}],files:[{filename:f.path,status:"added",sha:f.content_identity.git_blob}]}};});
+ const output=render(input,H),admission=output.admission;
+
+ return {schema:"P196_ZERO_STOCK_PADDING_TWO_CURRENT28_SYNTHETIC_RENDERER_FIXTURE_V1",synthetic:true,qualification:"No actual source entries, run, admission, activation or repository mutation.",prepared_manifest:B.manifest.identity,catalog:B.catalog.identity,providers:B.providers.identity,renderer:B.renderer.identity,frozen_manifest_utf8:mt,frozen_manifest_identity:mid,run,jobs,probe:input.probe,context:input.context,original_successes:input.original_successes,output};
+}

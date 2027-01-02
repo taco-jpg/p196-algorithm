@@ -1,0 +1,951 @@
+{
+  "schema": "P196_ZERO_STOCK_PADDING_TWO_CURRENT28_SELECTION_INPUT_V1",
+  "targets": [
+    {
+      "module": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn",
+      "relative_source": "P196/OriginalCountObserver/QuietGapNoFixedPaddingReturn.lean",
+      "source_identity": {
+        "bytes": 11208,
+        "sha256": "745e915b6d9716170651687da7ad345ddd3218fbd21c83535c55c4246c552d3d",
+        "git_blob": "11f6fbdeec44c08355439b76902144ae1b8926fa"
+      },
+      "full_source_utf8": "import Lean.Elab.Command\nimport P196.OriginalCountObserver.QuietGapCompleteCaps\n\n/-!\nCentral-zero persistence in the unchanged original folded-word update.\nThis proves a finite-time obstruction to returning from any of the complete\nforty-five nine-stock caps to another such cap before the zero stock is\nconsumed. It is not an inverse-history cutoff or a literal196 safety theorem.\nAuthoring-time status: no compiler, official checker or imported driver has run.\nLater exact verification records determine the qualification of these bytes.\n-/\nnamespace P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\n\nopen Lean Elab\nopen Lean.Elab.Command (modifyScope)\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.QuietGapCompleteCaps\nopen P196.OriginalCountObserver.FirstHit89QuietGapFamily\nopen P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 3000000\n\nelab \"use_zero_stock_inverse \" ids:ident* : command => do\n  for id in ids do\n    let nm := Lean.mkPrivateNameCore\n      `P196.OriginalCountObserver.QuietGapInverseStock\n      (`P196.OriginalCountObserver.QuietGapInverseStock ++ id.getId)\n    let _ ← Lean.getConstInfo nm\n    modifyScope fun scope =>\n      { scope with openDecls := OpenDecl.explicit id.getId nm :: scope.openDecls }\n\nuse_zero_stock_inverse ready_pair_path path_end_shape port_bounds\n\n/-- A genuine central zero stock, including its true input center. -/\ndef ZeroStock (w : Word) (k : Nat) : Prop :=\n  (∃ front : List Nat, w.pairs = front ++ List.replicate k 0) ∧\n    (w.center = none ∨ w.center = some 0)\n\n/-- Iteration of the original folded-word update, with no alternate dynamics. -/\ndef forward : Nat → Word → Word\n  | 0, w => w\n  | n+1, w => forward n (stepWord w)\n\nprivate theorem path_split_input {s t : State} {ys : List Nat}\n    (front back : List Nat) (hp : PairPath s (front ++ back) ys t) :\n    ∃ outFront outBack u, ys = outFront ++ outBack ∧\n      PairPath s front outFront u ∧ PairPath u back outBack t := by\n  induction front generalizing s ys with\n  | nil => exact ⟨[],ys,s,rfl,PairPath.nil s,hp⟩\n  | cons q front ih =>\n    rw [List.cons_append] at hp\n    cases hp with\n    | @cons s u t q xs ys he hrest =>\n      obtain ⟨a,b,v,heq,ha,hb⟩ := ih hrest\n      refine ⟨emit s q u.high :: a,b,v,?_,PairPath.cons he ha,hb⟩\n      simp only [heq,List.cons_append]\n\nprivate theorem zero_low {s t : State}\n    (he : Transition s 0 t) (hl : s.low ≤ 1) : t.low = 0 := by\n  have h := congrArg State.low he.2.2.2.2\n  change t.low = (0 + s.low) / 10 at h\n  omega\n\nprivate theorem zero_clean {s t : State}\n    (he : Transition s 0 t) (hh : t.high = 0) :\n    t.overflow = 0 ∨ t.delay = 0 := by\n  by_cases hg : s.overflow = 0\n  · left\n    have h := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at h\n    exact h.trans hg\n  · right\n    have h := congrArg State.delay he.2.2.2.2\n    change t.delay =\n      (if s.overflow = 0 then -1 else Int.ofNat ((0 + t.high) % 10)) at h\n    simpa [hg,hh] using h\n\nprivate theorem zero_input_high (n : Nat) {s t : State}\n    {ys : List Nat} {c : Option Nat}\n    (hp : PairPath s (List.replicate n 0) ys t)\n    (hl : s.low = 0) (ht : Terminal t c)\n    (hc : c = none ∨ c = some 0) : s.high = 0 := by\n  cases n with\n  | zero =>\n    simp only [List.replicate_zero] at hp\n    cases hp\n    rcases hc with rfl | rfl\n    · have h : s.low = s.high := ht.2\n      exact h.symm.trans hl\n    · have h : (0 + s.low) / 10 = s.high := ht.2.2.2\n      simpa [hl] using h.symm\n  | succ n =>\n    simp only [List.replicate_succ] at hp\n    cases hp with\n    | @cons s u t q xs ys he hrest =>\n      have hh := he.2.2.1\n      have h := he.2.2.2.1\n      change (0 + u.high) / 10 = s.high at h\n      omega\n\nprivate theorem clean_zero_path (n : Nat) {s t : State}\n    {ys : List Nat} {c : Option Nat}\n    (hp : PairPath s (List.replicate n 0) ys t)\n    (hl : s.low = 0) (hd : s.overflow = 0 ∨ s.delay = 0)\n    (ht : Terminal t c) (hc : c = none ∨ c = some 0) :\n    ys = List.replicate n 0 ∧ t.low = 0 ∧\n      (t.overflow = 0 ∨ t.delay = 0) := by\n  induction n generalizing s ys with\n  | zero =>\n    simp only [List.replicate_zero] at hp\n    cases hp\n    exact ⟨rfl,hl,hd⟩\n  | succ n ih =>\n    simp only [List.replicate_succ] at hp\n    cases hp with\n    | @cons s u t q xs ys he hrest =>\n      have hul : u.low = 0 := zero_low he (by omega)\n      have huh : u.high = 0 := zero_input_high n hrest hul ht hc\n      have hud : u.overflow = 0 ∨ u.delay = 0 := zero_clean he huh\n      have hout : emit s 0 u.high = 0 := by\n        rcases hd with hg | hd\n        · simp [emit,hg,hl,huh]\n        · simp [emit,hl,huh,hd]\n      obtain ⟨hy,htl,htd⟩ := ih hrest hul hud\n      refine ⟨?_,htl,htd⟩\n      simpa only [List.replicate_succ,hout,hy]\n\nprivate theorem clean_finish {t : State} {c : Option Nat}\n    (hl : t.low = 0) (hd : t.overflow = 0 ∨ t.delay = 0)\n    (hc : c = none ∨ c = some 0) :\n    ((terminalExtra t c).toList = [] ∨ (terminalExtra t c).toList = [0]) ∧\n      (terminalCenter t c = none ∨ terminalCenter t c = some 0) := by\n  by_cases hg : t.overflow = 0\n  · rcases hc with rfl | rfl <;>\n      simp [terminalExtra,terminalCenter,hg,hl]\n  · have hdelay : t.delay = 0 := hd.resolve_left hg\n    rcases hc with rfl | rfl <;>\n      simp [terminalExtra,terminalCenter,hg,hl,hdelay]\n\nprivate theorem zero_snoc (n : Nat) :\n    List.replicate n 0 ++ [0] = 0 :: List.replicate n 0 := by\n  rw [← List.replicate_succ',List.replicate_succ]\n\n/-- Every original step loses at most one central zero pair.\nBoth original overflow choices and both true centers remain present. -/\ntheorem zero_stock_step (w : Word) (n : Nat)\n    (hr : Ready w) (hz : ZeroStock w (n+1)) :\n    ZeroStock (stepWord w) n := by\n  obtain ⟨⟨front,hpairs⟩,hc⟩ := hz\n  obtain ⟨b,ys,t,hb,hpath,ht,hstep⟩ := ready_pair_path w hr\n  rw [hpairs] at hpath\n  obtain ⟨a,back,s,hys,hfront,htail⟩ :=\n    path_split_input front (List.replicate (n+1) 0) hpath\n  have hsl : s.low ≤ 1 := by\n    by_cases hf : front = []\n    · subst front\n      cases hfront\n      change 0 ≤ 1\n      decide\n    · exact (port_bounds\n        (path_end_shape hfront hb (by change 0 ≤ 1; decide) hf)).2\n  simp only [List.replicate_succ] at htail\n  cases htail with\n  | @cons s u t q xs zs he hrest =>\n    have hul : u.low = 0 := zero_low he hsl\n    have huh : u.high = 0 := zero_input_high n hrest hul ht hc\n    have hud : u.overflow = 0 ∨ u.delay = 0 := zero_clean he huh\n    obtain ⟨hrestOut,htl,htd⟩ := clean_zero_path n hrest hul hud ht hc\n    obtain ⟨hextra,hcenter⟩ := clean_finish htl htd hc\n    have hp : (stepWord w).pairs =\n        (a ++ (emit s 0 u.high :: List.replicate n 0)) ++\n          (terminalExtra t w.center).toList := by\n      have h := congrArg Word.pairs hstep\n      change (stepWord w).pairs = ys ++\n        (terminalExtra t w.center).toList at h\n      simpa only [hys,hrestOut] using h\n    have hcc : (stepWord w).center =\n        terminalCenter t w.center := congrArg Word.center hstep\n    refine ⟨?_,?_⟩\n    · rcases hextra with he0 | he0\n      · refine ⟨a ++ [emit s 0 u.high],?_⟩\n        rw [hp,he0]\n        simp only [List.append_nil,List.append_assoc,List.singleton_append]\n      · refine ⟨a ++ [emit s 0 u.high,0],?_⟩\n        rw [hp,he0]\n        simp only [List.append_assoc,List.cons_append,List.nil_append,zero_snoc]\n    · rcases hcenter with hn | hn\n      · exact Or.inl (hcc.trans hn)\n      · exact Or.inr (hcc.trans hn)\n\nprivate theorem zero_stock_forward (n k : Nat) (w : Word)\n    (hr : Ready w) (hz : ZeroStock w (n+k)) :\n    ZeroStock (forward n w) k := by\n  induction n generalizing w with\n  | zero => simpa only [forward,Nat.zero_add] using hz\n  | succ n ih =>\n    have hz' : ZeroStock w ((n+k)+1) := by\n      have he : n.succ + k = (n+k)+1 := by omega\n      simpa only [he] using hz\n    have hs := zero_stock_step w (n+k) hr hz'\n    have hready : Ready (stepWord w) :=\n      P196.OriginalArithmeticGuard.ready_foldPrefix\n        (NormalizationBridge.admissible_next _ _ (ready_admissible hr))\n    exact ih (stepWord w) hready hs\n\nprivate theorem zero_stock_last (w : Word) (n : Nat)\n    (hz : ZeroStock w (n+1)) : w.pairs.getLast? = some 0 := by\n  obtain ⟨⟨front,hp⟩,_⟩ := hz\n  rw [hp,List.replicate_succ',← List.append_assoc,List.getLast?_concat]\n\nprivate theorem cap_last_checked :\n    ∀ cap ∈ overflowNineCaps, cap.getLast? = some 9 := by\n  decide\n\nprivate theorem nine_word_last (cap : List Nat) (j : Nat)\n    (hc : cap ∈ overflowNineCaps) :\n    (cap ++ List.replicate j 9).getLast? = some 9 := by\n  cases j with\n  | zero => simpa only [List.replicate_zero,List.append_nil] using cap_last_checked cap hc\n  | succ j =>\n    rw [List.replicate_succ',← List.append_assoc,List.getLast?_concat]\n\nprivate theorem family_zero_stock (k : Nat) : ZeroStock (family k) k := by\n  exact ⟨⟨[8,8,1,3,2,0,0,0,2,3,1,8,8],rfl⟩,Or.inr rfl⟩\n\n/-- A positive nine-stock cap cannot return to any of the forty-five cap\nlanguages in a fixed number of original steps before its zero stock is\nconsumed. In particular, no constant-time padding-translation cycle can hold\nfor all sufficiently large padding. No all-depth ancestry exclusion follows. -/\ntheorem nine_caps_no_return_before_contact\n    (d k j : Nat) (hk : d < k)\n    (cap target : List Nat)\n    (hc : cap ∈ overflowNineCaps) (htarget : target ∈ overflowNineCaps) :\n    forward (d+1) ⟨cap ++ List.replicate k 9,none⟩ ≠\n      ⟨target ++ List.replicate j 9,none⟩ := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    have hmember :\n        (⟨cap ++ List.replicate (k+1) 9,none⟩ : Word) ∈ parents (k+1) := by\n      unfold parents\n      exact List.mem_append.mpr (Or.inr (List.mem_append.mpr\n        (Or.inr (List.mem_map.mpr ⟨cap,hc,rfl⟩))))\n    have hfirst := (family_parents_exact k\n      ⟨cap ++ List.replicate (k+1) 9,none⟩).mpr hmember\n    let r := k - d\n    have hcount : d + (r+1) = k+1 := by dsimp [r]; omega\n    have hzero : ZeroStock (family (k+1)) (d+(r+1)) := by\n      rw [hcount]\n      exact family_zero_stock (k+1)\n    have hready : Ready (family (k+1)) :=\n      (history_ready 10 _ (family_history_ten (k+1))).1\n    have hz := zero_stock_forward d (r+1) (family (k+1)) hready hzero\n    have hlast0 := zero_stock_last (forward d (family (k+1))) r hz\n    have hlast9 := nine_word_last target j htarget\n    intro he\n    change forward d (stepWord ⟨cap ++ List.replicate (k+1) 9,none⟩) =\n      ⟨target ++ List.replicate j 9,none⟩ at he\n    rw [hfirst.2] at he\n    have h := congrArg (fun w : Word => w.pairs.getLast?) he\n    change (forward d (family (k+1))).pairs.getLast? =\n      (target ++ List.replicate j 9).getLast? at h\n    have hfalse : (some 0 : Option Nat) = some 9 :=\n      hlast0.symm.trans (h.trans hlast9)\n    cases hfalse\n\n#print axioms zero_stock_step\n#print axioms nine_caps_no_return_before_contact\n\nend P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\n",
+      "imports": [
+        "Lean.Elab.Command",
+        "P196.OriginalCountObserver.QuietGapCompleteCaps"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.zero_stock_step",
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.nine_caps_no_return_before_contact"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.zero_stock_step",
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.nine_caps_no_return_before_contact"
+      ],
+      "expected_audit_count": 2,
+      "expected_imported_audit_count": 2,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.zero_stock_step",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.zero_stock_step",
+          "source_directive": "#print axioms zero_stock_step",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.zero_stock_step",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.zero_stock_step",
+          "literal_typed_driver": {
+            "bytes": 1464,
+            "sha256": "a1438a4afc91c249f70b9721ae8ecc61293a748b184d4007681beab8c84cdade",
+            "git_blob": "ef18f64f9cca88fb06fdc6fac03540f04ccc39fe"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.nine_caps_no_return_before_contact",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.nine_caps_no_return_before_contact",
+          "source_directive": "#print axioms nine_caps_no_return_before_contact",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.nine_caps_no_return_before_contact",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.nine_caps_no_return_before_contact",
+          "literal_typed_driver": {
+            "bytes": 1464,
+            "sha256": "a1438a4afc91c249f70b9721ae8ecc61293a748b184d4007681beab8c84cdade",
+            "git_blob": "ef18f64f9cca88fb06fdc6fac03540f04ccc39fe"
+          }
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms zero_stock_step",
+        "#print axioms nine_caps_no_return_before_contact"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.ZeroStock",
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.forward",
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.zero_stock_step",
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.nine_caps_no_return_before_contact"
+      ],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\n\nnamespace P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit\nopen Agent107.FoldedTransducer (Word)\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.QuietGapCompleteCaps\nopen P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\nset_option autoImplicit false\n\nexample : Word → Nat → Prop :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.ZeroStock\n\nexample : Nat → Word → Word :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.forward\n\ntheorem zero_stock_step (w : Word) (n : Nat)\n    (hr : Ready w) (hz : ZeroStock w (n+1)) :\n    ZeroStock (stepWord w) n :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.zero_stock_step w n hr hz\n\ntheorem nine_caps_no_return_before_contact\n    (d k j : Nat) (hk : d < k)\n    (cap target : List Nat)\n    (hc : cap ∈ overflowNineCaps) (htarget : target ∈ overflowNineCaps) :\n    forward (d+1) ⟨cap ++ List.replicate k 9,none⟩ ≠\n      ⟨target ++ List.replicate j 9,none⟩ :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.nine_caps_no_return_before_contact\n    d k j hk cap target hc htarget\n\n#print axioms P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.zero_stock_step\n#print axioms P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.nine_caps_no_return_before_contact\n\nend P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit\n",
+      "imported_audit_source_identity": {
+        "bytes": 1464,
+        "sha256": "a1438a4afc91c249f70b9721ae8ecc61293a748b184d4007681beab8c84cdade",
+        "git_blob": "ef18f64f9cca88fb06fdc6fac03540f04ccc39fe"
+      },
+      "audit_template_qualification": "LITERAL_REVIEWED_TWO_ANONYMOUS_DEFINITION_ASSERTIONS_TWO_NAMED_FULL_TYPES_AND_TWO_FULLY_QUALIFIED_AUDITS",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL_STEPWORD_ZERO_STOCK_NO_RETURN_BEFORE_CONTACT",
+      "proof_claim": "d < k → cap ∈ overflowNineCaps → target ∈ overflowNineCaps → forward (d+1) ⟨cap ++ replicate k 9,none⟩ ≠ ⟨target ++ replicate j 9,none⟩",
+      "predecessor": {
+        "schema": "P196_ZERO_STOCK_CONSUMED_ORIGINAL_FAILURE_V1",
+        "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+        "source": {
+          "bytes": 11214,
+          "sha256": "afa0d3d149e5f4fe4be53d97bfc5fd1d90352ac7463c5eae4676ed5156dc441e",
+          "git_blob": "cadb9a7538955e6bcd71ab9bcd374d26ff736902"
+        },
+        "receipt": {
+          "bytes": 40354,
+          "sha256": "b4c6408400aa2b32335904dafff25c78db788bfa1facab5874030503785c6282",
+          "git_blob": "20cce65c60b9a655ae2c3d60e15e712850d87144"
+        },
+        "summary": {
+          "bytes": 39004,
+          "sha256": "a64f11f207f8d64fab9b18e85fc7a47e5bd42165648cc4345c429d1e5a2e1490",
+          "git_blob": "c6eeab91122e93f2c6372df4a0fb35a1f367a433"
+        },
+        "stdout": {
+          "bytes": 639,
+          "sha256": "0fb9b25ef9813c4c23ccf89bb60e2f7a447d33de070176e2e72cc41ca7d8e3c0",
+          "git_blob": "3933644d36e8262be36f70708e92d32dcb2915c5"
+        },
+        "Root_disposition": {
+          "bytes": 2994,
+          "sha256": "3a2b885cd6e2e77e176526b964311867d1851c0fb0268f58c049c71e93e6453f",
+          "git_blob": "0ce3dfdde5644ef7104adfe5944c580bd31221e6"
+        },
+        "actual": {
+          "run": 53347623722,
+          "job": 165214456559,
+          "head": "ed72f967d601859e6ed6805388830e4eaf06af60",
+          "attempt": 1
+        },
+        "source_entry_binding": {
+          "bytes": 13745,
+          "sha256": "e7e435000a2a146796dedee5e000c0e8a3cf3076576d6965ce63340b5ca9635a",
+          "git_blob": "1a0f725dcda84434adf15ca3802a202bf3798ec1"
+        },
+        "source_creation_commit": "f9c7d9f2edbb893e19807a7de5ad4fda5b9055ab",
+        "global_binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/cadb9a7538955e6bcd71ab9bcd374d26ff736902.json",
+        "frozen_manifest": {
+          "bytes": 75219,
+          "sha256": "0e003b71bbe5dd9709e0c68d4d1d1df264a1280f0adc36ae265e9bdecd238ace",
+          "git_blob": "5994ac892f86b8222de414bb5e3bdd90fce484bf"
+        },
+        "controller": {
+          "bytes": 1210740,
+          "sha256": "9a4d2fb0b8aba275b771e7b4a9b681fdc01ec42f07b9164ca3cf830d6069ec2f",
+          "git_blob": "9c89eabdc4b71e7491e819e9458ebe12dc7f0a50"
+        },
+        "compile": {
+          "invocations": 1,
+          "exit_code": 1,
+          "elapsed_seconds": 0.827193230000006,
+          "wall_timeout": false
+        },
+        "official_checker_invocations": 0,
+        "imported_driver_invocations": 0,
+        "accepted_objects": 0,
+        "original_binding_held": true,
+        "original_endpoint_status": "CLOSED_NEVER_RECALL",
+        "current_source": {
+          "bytes": 11208,
+          "sha256": "745e915b6d9716170651687da7ad345ddd3218fbd21c83535c55c4246c552d3d",
+          "git_blob": "11f6fbdeec44c08355439b76902144ae1b8926fa"
+        },
+        "repair_delta": {
+          "bytes": 1105,
+          "sha256": "4e819ea4803fcb24a8625180aac645e7c1efd22b069bca9035ea27d1164da301",
+          "git_blob": "c5fdb009f695c0f3e4613e9fd98a4acf7110e78a"
+        },
+        "scope": "Fresh source repair only. Old source retains its consumed one-entry authority; no retry or continuation."
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "data_only": false,
+      "full_imported_type_assertions": [
+        {
+          "name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.ZeroStock",
+          "header": "example : Word → Nat → Prop",
+          "command": "example : Word → Nat → Prop :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.ZeroStock",
+          "kind": "COMPLETE_ANONYMOUS_DEFINITION_TYPE_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 31,
+            "sha256": "722c152b94ae32a2a7db9fa61994ebad76d39646e9e5dc589b556869fc35c3ca",
+            "git_blob": "0eccc75a62df8925c2dd69d64865ef7827b5bc96"
+          },
+          "command_identity": {
+            "bytes": 102,
+            "sha256": "fef0de7e1b3cd16c73ccb30b82a1254ce0223eb4e4a71b78015375a597ef1ff5",
+            "git_blob": "410f373b78f6116d6a0c14040c1f09e4c029812f"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.forward",
+          "header": "example : Nat → Word → Word",
+          "command": "example : Nat → Word → Word :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.forward",
+          "kind": "COMPLETE_ANONYMOUS_DEFINITION_TYPE_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 31,
+            "sha256": "d52678b6d3ed0190ab82f285de78b677c7d224d51b413e5e9b4b904631c4879c",
+            "git_blob": "debc2fd9a7a17fb1fcc58aa45601978dfad969f9"
+          },
+          "command_identity": {
+            "bytes": 100,
+            "sha256": "b59c40e8cf0fad31e65950ba08591aae8d629858c184d7ca666b0d47da9d921d",
+            "git_blob": "9d994f6ecea668501657b7b3966c02d1f2103fd7"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.zero_stock_step",
+          "header": "theorem zero_stock_step (w : Word) (n : Nat)\n    (hr : Ready w) (hz : ZeroStock w (n+1)) :\n    ZeroStock (stepWord w) n",
+          "command": "theorem zero_stock_step (w : Word) (n : Nat)\n    (hr : Ready w) (hz : ZeroStock w (n+1)) :\n    ZeroStock (stepWord w) n :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.zero_stock_step w n hr hz",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 119,
+            "sha256": "db75ee77249d9d7bbec8f752ef070d1d12aa07c164c42b1086a84cf945a0e3f3",
+            "git_blob": "1ad030ba6b4834115909b1b2c9a1d1fb7273d6b9"
+          },
+          "command_identity": {
+            "bytes": 206,
+            "sha256": "59231effba568c864f15387e0f85002660dfc58b54bfd3686a00a2af7e00cbc8",
+            "git_blob": "c16d67956390b031532a9b03bc19a1c44a5ae8ce"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturnAudit.nine_caps_no_return_before_contact",
+          "header": "theorem nine_caps_no_return_before_contact\n    (d k j : Nat) (hk : d < k)\n    (cap target : List Nat)\n    (hc : cap ∈ overflowNineCaps) (htarget : target ∈ overflowNineCaps) :\n    forward (d+1) ⟨cap ++ List.replicate k 9,none⟩ ≠\n      ⟨target ++ List.replicate j 9,none⟩",
+          "command": "theorem nine_caps_no_return_before_contact\n    (d k j : Nat) (hk : d < k)\n    (cap target : List Nat)\n    (hc : cap ∈ overflowNineCaps) (htarget : target ∈ overflowNineCaps) :\n    forward (d+1) ⟨cap ++ List.replicate k 9,none⟩ ≠\n      ⟨target ++ List.replicate j 9,none⟩ :=\n  P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn.nine_caps_no_return_before_contact\n    d k j hk cap target hc htarget",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 284,
+            "sha256": "8746b2a656c96bf6472e7bbbe715c6352deeff34337e91a92443d02b536b9d06",
+            "git_blob": "192052a78fea2a4f2a9d1f75d6b2d46c95bf71f4"
+          },
+          "command_identity": {
+            "bytes": 415,
+            "sha256": "01ffb3273efd6506611656835be5b74ecbe22e8495992917bee15db07a0b89b4",
+            "git_blob": "a588d9089ca170392ff92def2bec9a96af3c3ed6"
+          }
+        }
+      ],
+      "literal_diagnostic_directives": [],
+      "ordered_diagnostic_names": [],
+      "source_review": {
+        "source": {
+          "bytes": 11208,
+          "sha256": "745e915b6d9716170651687da7ad345ddd3218fbd21c83535c55c4246c552d3d",
+          "git_blob": "11f6fbdeec44c08355439b76902144ae1b8926fa"
+        },
+        "driver": {
+          "bytes": 1464,
+          "sha256": "a1438a4afc91c249f70b9721ae8ecc61293a748b184d4007681beab8c84cdade",
+          "git_blob": "ef18f64f9cca88fb06fdc6fac03540f04ccc39fe"
+        },
+        "status": "CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING",
+        "peer": {
+          "bytes": 5895,
+          "sha256": "5db9d25f0d7b09f50e04c15c05de5cfefa2d630cee0d2c79bdd943006eeb12e6",
+          "git_blob": "b79c947f4e912f50640e25ed23962260141432aa"
+        },
+        "complete_peer_API": {
+          "bytes": 563042,
+          "sha256": "f20aae88895c93a4227053929fe03e1dd98d653b180e2a74c3410c3f82aac97c",
+          "git_blob": "a0d345f7dfde8719226de4c9289d798f57f4e59c"
+        },
+        "peer_INDEX": {
+          "bytes": 2319,
+          "sha256": "ec0542be4651a6577a730fbd2d14ba202c4279d43aded129305395e9b398979c",
+          "git_blob": "f34327866f8ac0f4f8c95d0ea17c63627415294a"
+        },
+        "AUTHOR": {
+          "bytes": 2733,
+          "sha256": "bda2e141daa05e04113a0dd47f0811c402bf43e7a5c483947a12b8ac39859c62",
+          "git_blob": "b677157e62f09254038de8ddc162ba2fb4eec901"
+        },
+        "complete_source_API": {
+          "bytes": 467040,
+          "sha256": "53b7f855dfd4fbf71d0cc6b62ef5c6b6adbe0a48d4b044a7d73eee930d2bfbf0",
+          "git_blob": "3092c6058eb872fe25a60a5c968c84cf37181889"
+        },
+        "source_INDEX": {
+          "bytes": 2116,
+          "sha256": "aba886a3196c17ebcd0f93b5fbb9a39463980bd5fefe4d01973b1bb64edd83c2",
+          "git_blob": "6c4bc3de4b15281e2c9b5423dcd8e0dc6764fb50"
+        },
+        "mandatory_defining_owner_bank": {
+          "input": "19fc91ddce2a00e2eb54a1b72b1f6e9250980ebd",
+          "complete_api": "0946ab2f8f4567896b0ff0de7ca7bafc8733c992",
+          "route": "923768635e521a686ad7f0ff6bf3203e44bf97a8",
+          "purpose": "Full defining owners only. NineOutputPortGrammar is not imported or installed by this source."
+        },
+        "native_entries_at_preparation": 0,
+        "prior_whole_peer": {
+          "peer": "1f86b8b2323d87af1cbeb189f3734b45eb0dc0c8",
+          "api": "400509f6acc0b5543b1152d7b3e9ae4a4e0a3bd7",
+          "index": "d9fca70d3fb338ed96830975ea8ffbfbc6db5b1d"
+        },
+        "exact_repair_delta": {
+          "bytes": 1105,
+          "sha256": "4e819ea4803fcb24a8625180aac645e7c1efd22b069bca9035ea27d1164da301",
+          "git_blob": "c5fdb009f695c0f3e4613e9fd98a4acf7110e78a"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.QuietGapPaddingCommutation",
+      "relative_source": "P196/OriginalCountObserver/QuietGapPaddingCommutation.lean",
+      "source_identity": {
+        "bytes": 8862,
+        "sha256": "b79bb921871bb5b13042d607342f2c9055ad1793e91d83b0e1835d4a6b264b32",
+        "git_blob": "0008ae42ae60fce0a9dece3dfa03f6c7ef06cc9f"
+      },
+      "full_source_utf8": "import Lean.Elab.Command\nimport P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\n\n/-!\nExact padding commutation for the original folded-word update.\nThe existing central zero stock is a hypothesis, including its true center.\nThe diagonal recurrence is a derived identity for the quiet-gap family;\nit is not an alternate definition of the literal196 orbit or a safety claim.\nThe post-split formula still uses the unchanged original forward dynamics.\nAuthoring-time status: no compiler, official checker or imported driver has run.\nLater exact verification records determine the qualification of these bytes.\n-/\nnamespace P196.OriginalCountObserver.QuietGapPaddingCommutation\n\nopen Lean Elab\nopen Lean.Elab.Command (modifyScope)\nopen OverflowCarryNormalization\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\nopen P196.OriginalCountObserver.FirstHit89QuietGapFamily\nopen P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 3000000\n\nelab \"use_padding_inverse \" ids:ident* : command => do\n  for id in ids do\n    let nm := Lean.mkPrivateNameCore\n      `P196.OriginalCountObserver.QuietGapInverseStock\n      (`P196.OriginalCountObserver.QuietGapInverseStock ++ id.getId)\n    let _ ← Lean.getConstInfo nm\n    modifyScope fun scope =>\n      { scope with openDecls := OpenDecl.explicit id.getId nm :: scope.openDecls }\n\nelab \"use_padding_stock \" ids:ident* : command => do\n  for id in ids do\n    let nm := Lean.mkPrivateNameCore\n      `P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\n      (`P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn ++ id.getId)\n    let _ ← Lean.getConstInfo nm\n    modifyScope fun scope =>\n      { scope with openDecls := OpenDecl.explicit id.getId nm :: scope.openDecls }\n\nelab \"use_padding_family \" ids:ident* : command => do\n  for id in ids do\n    let nm := Lean.mkPrivateNameCore\n      `P196.OriginalCountObserver.FirstHit89QuietGapFamily\n      (`P196.OriginalCountObserver.FirstHit89QuietGapFamily ++ id.getId)\n    let _ ← Lean.getConstInfo nm\n    modifyScope fun scope =>\n      { scope with openDecls := OpenDecl.explicit id.getId nm :: scope.openDecls }\n\nuse_padding_inverse ready_pair_path path_end_shape port_bounds path_overflow\nuse_padding_stock path_split_input zero_low zero_input_high family_zero_stock\nuse_padding_family quiet padded_path_semantics\n\n/-- Insert genuine zero pairs immediately before the unchanged true center. -/\ndef padZero (w : Word) (k : Nat) : Word :=\n  ⟨w.pairs ++ List.replicate k 0, w.center⟩\n\n/-- The original orbit of the member whose initial padding equals its clock. -/\ndef diagonal (n : Nat) : Word := forward n (family n)\n\nprivate theorem stock_terminal_quiet (w : Word) (b : Nat)\n    (ys : List Nat) (t : State) (hb : b ≤ 1)\n    (hp : PairPath (initial b) w.pairs ys t)\n    (ht : Terminal t w.center) (hz : ZeroStock w 1) :\n    t = quiet b := by\n  obtain ⟨⟨front,hpairs⟩,hc⟩ := hz\n  rw [hpairs] at hp\n  obtain ⟨a,back,s,hys,hfront,htail⟩ :=\n    path_split_input front (List.replicate 1 0) hp\n  have hsl : s.low ≤ 1 := by\n    by_cases hf : front = []\n    · subst front\n      cases hfront\n      change 0 ≤ 1\n      decide\n    · exact (port_bounds\n        (path_end_shape hfront hb (by change 0 ≤ 1; decide) hf)).2\n  have hbs : s.overflow = b := (path_overflow hfront).symm\n  simp only [List.replicate_succ,List.replicate_zero] at htail\n  cases htail with\n  | @cons s u t q xs zs he hrest =>\n    cases hrest\n    have hul : u.low = 0 := zero_low he hsl\n    have huh : u.high = 0 :=\n      zero_input_high 0 (PairPath.nil u) hul ht hc\n    have hdiv : s.low / 10 = 0 := by omega\n    calc\n      u = nextState s 0 u.high := he.2.2.2.2\n      _ = quiet b := by\n        simp [nextState,quiet,hbs,huh,hdiv]\n\n/-- Padding commutes with one original step whenever a genuine central zero\npair is already present. No observer quotient or alternate update is used. -/\ntheorem step_pad_zero (w : Word) (k : Nat)\n    (hr : Ready w) (hz : ZeroStock w 1) :\n    stepWord (padZero w k) = padZero (stepWord w) k := by\n  obtain ⟨b,ys,t,hb,hpath,ht,hstep⟩ := ready_pair_path w hr\n  have hquiet := stock_terminal_quiet w b ys t hb hpath ht hz\n  rw [hquiet] at hpath ht hstep\n  have hextra :\n      terminalExtra (quiet b) w.center = none ∨\n      terminalExtra (quiet b) w.center = some 0 := by\n    have hc := hz.2\n    by_cases hg : b = 0\n    · rcases hc with hc | hc <;>\n        simp [terminalExtra,quiet,hg,hc]\n    · rcases hc with hc | hc <;>\n        simp [terminalExtra,quiet,hg,hc]\n  have hpadded := padded_path_semantics b hb w.pairs ys w.center k\n    hpath ht hextra\n  calc\n    stepWord (padZero w k) =\n        ⟨(ys ++ (terminalExtra (quiet b) w.center).toList) ++\n          List.replicate k 0, terminalCenter (quiet b) w.center⟩ :=\n      hpadded.2\n    _ = padZero (stepWord w) k := by rw [hstep]; rfl\n\nprivate theorem stock_one (w : Word) (n : Nat)\n    (hz : ZeroStock w (n+1)) : ZeroStock w 1 := by\n  obtain ⟨⟨front,hpairs⟩,hc⟩ := hz\n  refine ⟨⟨front ++ List.replicate n 0,?_⟩,hc⟩\n  change w.pairs = (front ++ List.replicate n 0) ++ [0]\n  rw [hpairs,List.replicate_succ',List.append_assoc]\n\n/-- Every available zero pair pays for one use of the original commutation\nlaw. The same original word and true center are retained throughout. -/\ntheorem forward_pad_zero (n k : Nat) (w : Word)\n    (hr : Ready w) (hz : ZeroStock w n) :\n    forward n (padZero w k) = padZero (forward n w) k := by\n  induction n generalizing w with\n  | zero => rfl\n  | succ n ih =>\n    change forward n (stepWord (padZero w k)) =\n      padZero (forward n (stepWord w)) k\n    rw [step_pad_zero w k hr (stock_one w n hz)]\n    have hready : Ready (stepWord w) :=\n      P196.OriginalArithmeticGuard.ready_foldPrefix\n        (NormalizationBridge.admissible_next _ _ (ready_admissible hr))\n    exact ih (stepWord w) hready (zero_stock_step w n hr hz)\n\nprivate theorem family_pad (d k : Nat) :\n    family (d+k) = padZero (family d) k := by\n  change (⟨[8,8,1,3,2,0,0,0,2,3,1,8,8] ++ List.replicate (d+k) 0,\n      some 0⟩ : Word) =\n    ⟨([8,8,1,3,2,0,0,0,2,3,1,8,8] ++ List.replicate d 0) ++\n      List.replicate k 0, some 0⟩\n  rw [← List.replicate_append_replicate (n := d) (m := k) (a := 0),\n    List.append_assoc]\n\n/-- The exact diagonal identity at the padding-index clock d. -/\ntheorem family_diagonal_padding (d k : Nat) :\n    forward d (family (d+k)) = padZero (forward d (family d)) k := by\n  rw [family_pad d k]\n  exact forward_pad_zero d k (family d)\n    (history_ready 10 _ (family_history_ten d)).1 (family_zero_stock d)\n\nprivate theorem forward_succ_last (n : Nat) (w : Word) :\n    forward (n+1) w = stepWord (forward n w) := by\n  induction n generalizing w with\n  | zero => rfl\n  | succ n ih => exact ih (stepWord w)\n\nprivate theorem forward_add (n m : Nat) (w : Word) :\n    forward (n+m) w = forward m (forward n w) := by\n  induction n generalizing w with\n  | zero => simp only [Nat.zero_add,forward]\n  | succ n ih =>\n    rw [Nat.succ_add]\n    change forward (n+m) (stepWord w) = forward m (forward n (stepWord w))\n    exact ih (stepWord w)\n\ntheorem diagonal_zero : diagonal 0 = family 0 := rfl\n\n/-- A closed recurrence for the exact padding-index diagonal. Its transition\nis the original stepWord after insertion of one genuine central zero pair. -/\ntheorem diagonal_succ (n : Nat) :\n    diagonal (n+1) = stepWord (padZero (diagonal n) 1) := by\n  unfold diagonal\n  rw [forward_succ_last n (family (n+1)),family_diagonal_padding n 1]\n\n/-- At and before the k-step algebraic split, the same original orbit is the\ncurrent diagonal word with its exact remaining padding. Physical contact is\nnot asserted: the diagonal word may itself retain additional central zeros. -/\ntheorem family_before_split (r k : Nat) (hrk : r ≤ k) :\n    forward r (family k) = padZero (diagonal r) (k-r) := by\n  have hs : r + (k-r) = k := Nat.add_sub_of_le hrk\n  simpa only [hs,diagonal] using family_diagonal_padding r (k-r)\n\n/-- At and after the k-step algebraic split, the same original orbit is the\nordinary forward orbit of its diagonal word. This does not assert safety,\nphysical contact, or closure of that orbit. -/\ntheorem family_after_split (r k : Nat) (hkr : k ≤ r) :\n    forward r (family k) = forward (r-k) (diagonal k) := by\n  have hs : k + (r-k) = r := Nat.add_sub_of_le hkr\n  simpa only [hs,diagonal] using forward_add k (r-k) (family k)\n\n#print axioms step_pad_zero\n#print axioms forward_pad_zero\n#print axioms family_diagonal_padding\n#print axioms diagonal_zero\n#print axioms diagonal_succ\n#print axioms family_before_split\n#print axioms family_after_split\n\nend P196.OriginalCountObserver.QuietGapPaddingCommutation\n",
+      "imports": [
+        "Lean.Elab.Command",
+        "P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.step_pad_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.forward_pad_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_diagonal_padding",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_succ",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_before_split",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_after_split"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.step_pad_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.forward_pad_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_diagonal_padding",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_succ",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_before_split",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_after_split"
+      ],
+      "expected_audit_count": 7,
+      "expected_imported_audit_count": 7,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.step_pad_zero",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.step_pad_zero",
+          "source_directive": "#print axioms step_pad_zero",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapPaddingCommutation.step_pad_zero",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.step_pad_zero",
+          "literal_typed_driver": {
+            "bytes": 2621,
+            "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+            "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.forward_pad_zero",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.forward_pad_zero",
+          "source_directive": "#print axioms forward_pad_zero",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapPaddingCommutation.forward_pad_zero",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.forward_pad_zero",
+          "literal_typed_driver": {
+            "bytes": 2621,
+            "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+            "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_diagonal_padding",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_diagonal_padding",
+          "source_directive": "#print axioms family_diagonal_padding",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapPaddingCommutation.family_diagonal_padding",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_diagonal_padding",
+          "literal_typed_driver": {
+            "bytes": 2621,
+            "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+            "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_zero",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_zero",
+          "source_directive": "#print axioms diagonal_zero",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_zero",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_zero",
+          "literal_typed_driver": {
+            "bytes": 2621,
+            "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+            "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_succ",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_succ",
+          "source_directive": "#print axioms diagonal_succ",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_succ",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_succ",
+          "literal_typed_driver": {
+            "bytes": 2621,
+            "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+            "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_before_split",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_before_split",
+          "source_directive": "#print axioms family_before_split",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapPaddingCommutation.family_before_split",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_before_split",
+          "literal_typed_driver": {
+            "bytes": 2621,
+            "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+            "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_after_split",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.family_after_split",
+          "source_directive": "#print axioms family_after_split",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapPaddingCommutation.family_after_split",
+          "imported_wrapper_qualified_name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_after_split",
+          "literal_typed_driver": {
+            "bytes": 2621,
+            "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+            "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+          }
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms step_pad_zero",
+        "#print axioms forward_pad_zero",
+        "#print axioms family_diagonal_padding",
+        "#print axioms diagonal_zero",
+        "#print axioms diagonal_succ",
+        "#print axioms family_before_split",
+        "#print axioms family_after_split"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.padZero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.step_pad_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.forward_pad_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_diagonal_padding",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_zero",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_succ",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_before_split",
+        "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_after_split"
+      ],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.QuietGapPaddingCommutation\n\nnamespace P196.OriginalCountObserver.QuietGapPaddingCommutationAudit\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.QuietGapNoFixedPaddingReturn\nopen P196.OriginalCountObserver.FirstHit89QuietGapFamily\nopen P196.OriginalCountObserver.QuietGapPaddingCommutation\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 3000000\n\nexample : Word → Nat → Word := padZero\nexample : Nat → Word := diagonal\n\ntheorem step_pad_zero (w : Word) (k : Nat)\n    (hr : Ready w) (hz : ZeroStock w 1) :\n    stepWord (padZero w k) = padZero (stepWord w) k :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.step_pad_zero w k hr hz\n\ntheorem forward_pad_zero (n k : Nat) (w : Word)\n    (hr : Ready w) (hz : ZeroStock w n) :\n    forward n (padZero w k) = padZero (forward n w) k :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.forward_pad_zero n k w hr hz\n\ntheorem family_diagonal_padding (d k : Nat) :\n    forward d (family (d+k)) = padZero (forward d (family d)) k :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.family_diagonal_padding d k\n\ntheorem diagonal_zero : diagonal 0 = family 0 :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_zero\n\ntheorem diagonal_succ (n : Nat) :\n    diagonal (n+1) = stepWord (padZero (diagonal n) 1) :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_succ n\n\ntheorem family_before_split (r k : Nat) (hrk : r ≤ k) :\n    forward r (family k) = padZero (diagonal r) (k-r) :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.family_before_split r k hrk\n\ntheorem family_after_split (r k : Nat) (hkr : k ≤ r) :\n    forward r (family k) = forward (r-k) (diagonal k) :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.family_after_split r k hkr\n\n#print axioms P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.step_pad_zero\n#print axioms P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.forward_pad_zero\n#print axioms P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_diagonal_padding\n#print axioms P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_zero\n#print axioms P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_succ\n#print axioms P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_before_split\n#print axioms P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_after_split\n\nend P196.OriginalCountObserver.QuietGapPaddingCommutationAudit\n",
+      "imported_audit_source_identity": {
+        "bytes": 2621,
+        "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+        "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+      },
+      "audit_template_qualification": "LITERAL_REVIEWED_TWO_ANONYMOUS_DEFINITION_ASSERTIONS_SEVEN_NAMED_FULL_TYPES_AND_SEVEN_FULLY_QUALIFIED_AUDITS",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL_STEPWORD_PADDING_COMMUTATION_AND_DIAGONAL_SPLIT",
+      "proof_claim": [
+        "SAME-terminal one-step padZero commutation with Ready and genuine ZeroStock 1",
+        "iteration commutation consuming one available zero pair per original step",
+        "exact quiet-family diagonal identity and original-step recurrence",
+        "exact before/after k-step algebraic split"
+      ],
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 2,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "data_only": false,
+      "full_imported_type_assertions": [
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.padZero",
+          "header": "example : Word → Nat → Word",
+          "command": "example : Word → Nat → Word := padZero",
+          "kind": "COMPLETE_ANONYMOUS_DEFINITION_TYPE_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 31,
+            "sha256": "41d48a93bae70d8516c5eb839207c9ee3c899088cc6370e21278344f6eb1c85f",
+            "git_blob": "ad75d8bf4f0c10e68123b725b899dc7dbddb82ef"
+          },
+          "command_identity": {
+            "bytes": 42,
+            "sha256": "715c989771d7645a3fc742029543a250b21cc74cf2b043a2f3b9302fed72490a",
+            "git_blob": "078e4e4cd2b6cc82e1624bc04c811d257a097450"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal",
+          "header": "example : Nat → Word",
+          "command": "example : Nat → Word := diagonal",
+          "kind": "COMPLETE_ANONYMOUS_DEFINITION_TYPE_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 22,
+            "sha256": "e80eef52c0c9adca88a2b0022c6e781b156a1ca1ae4d5226aa9ed24a5c3719ed",
+            "git_blob": "66dba24c42b9b5c847c8fa4c9c6e4c5ff3e21363"
+          },
+          "command_identity": {
+            "bytes": 34,
+            "sha256": "997712373a8983ef208a4a9f6568664e48f40a7aa353f3a28430803bac15cee8",
+            "git_blob": "e126ea78428ef7555ebeed7e4d5a12b9fca521f4"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.step_pad_zero",
+          "header": "theorem step_pad_zero (w : Word) (k : Nat)\n    (hr : Ready w) (hz : ZeroStock w 1) :\n    stepWord (padZero w k) = padZero (stepWord w) k",
+          "command": "theorem step_pad_zero (w : Word) (k : Nat)\n    (hr : Ready w) (hz : ZeroStock w 1) :\n    stepWord (padZero w k) = padZero (stepWord w) k :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.step_pad_zero w k hr hz",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 136,
+            "sha256": "9a93b5dd87ff4485bd43af4f9bcff82438a8e399ef4527f90c774ab876623b1a",
+            "git_blob": "93fc92db87313f5b1d57cea0ab975a39c60de72d"
+          },
+          "command_identity": {
+            "bytes": 219,
+            "sha256": "e5e1202b93e947cc10a9da0cb98e22ef3b8703f7544f249cef11adbfcd99376a",
+            "git_blob": "c2c88270351ba08abd25f20c8bacbfc0ee965a20"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.forward_pad_zero",
+          "header": "theorem forward_pad_zero (n k : Nat) (w : Word)\n    (hr : Ready w) (hz : ZeroStock w n) :\n    forward n (padZero w k) = padZero (forward n w) k",
+          "command": "theorem forward_pad_zero (n k : Nat) (w : Word)\n    (hr : Ready w) (hz : ZeroStock w n) :\n    forward n (padZero w k) = padZero (forward n w) k :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.forward_pad_zero n k w hr hz",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 143,
+            "sha256": "d26344f55af4ce3823ab220ce25c71422f09353f26b2dd78544e655008011032",
+            "git_blob": "61937be4e2272fb78fdaf6c6bf14e7d03e5b7b0d"
+          },
+          "command_identity": {
+            "bytes": 231,
+            "sha256": "6f755d8939f32f2816ac0f10b71702242d2e53ad347b5ba2b1147e44394b23a0",
+            "git_blob": "abd0f069db98bcc7d5f35d1dd9babfe17960415d"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_diagonal_padding",
+          "header": "theorem family_diagonal_padding (d k : Nat) :\n    forward d (family (d+k)) = padZero (forward d (family d)) k",
+          "command": "theorem family_diagonal_padding (d k : Nat) :\n    forward d (family (d+k)) = padZero (forward d (family d)) k :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.family_diagonal_padding d k",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 109,
+            "sha256": "b6e5c5fa0eb8c0c9cf96304866880c6ddf7d5a2712eeecc929bb22b0c85b4488",
+            "git_blob": "a64b8f96d2e5730980629e9d459df8de30c39146"
+          },
+          "command_identity": {
+            "bytes": 196,
+            "sha256": "174445c132b13e749eb140338e31b046e92152b225b1d28644d83417f3749774",
+            "git_blob": "271fd0aa28207a6b0667b869244ddc77aff81212"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_zero",
+          "header": "theorem diagonal_zero : diagonal 0 = family 0",
+          "command": "theorem diagonal_zero : diagonal 0 = family 0 :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_zero",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 45,
+            "sha256": "308c5625cb2b07823d96584c4e00ae2f60bf73d7adfaed1836dfa2d29016440d",
+            "git_blob": "b523ca89be1277164a6947efef14926bd00a93a2"
+          },
+          "command_identity": {
+            "bytes": 118,
+            "sha256": "14e7fd3b5c7e886e0a48bc6eb735f3598fd0f8548e550dee3516af7ebbf9fe9e",
+            "git_blob": "c4083971eaab58c36b09f636f0c658f3c4ae199b"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.diagonal_succ",
+          "header": "theorem diagonal_succ (n : Nat) :\n    diagonal (n+1) = stepWord (padZero (diagonal n) 1)",
+          "command": "theorem diagonal_succ (n : Nat) :\n    diagonal (n+1) = stepWord (padZero (diagonal n) 1) :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.diagonal_succ n",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 88,
+            "sha256": "4281fc3b36e4a12c9a4f9eb9ef71591a97a4b4775aed726a596feb2b2a67432d",
+            "git_blob": "d213c4b9484faa4b080bdccdb3cf7cebcf993ffb"
+          },
+          "command_identity": {
+            "bytes": 163,
+            "sha256": "f642010014c55d4c7ce2ee44f1de2d88c45f2f8e6e90f380d115480368381d68",
+            "git_blob": "38b9195d604373b15df0a33ca26ce99ea187afdf"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_before_split",
+          "header": "theorem family_before_split (r k : Nat) (hrk : r ≤ k) :\n    forward r (family k) = padZero (diagonal r) (k-r)",
+          "command": "theorem family_before_split (r k : Nat) (hrk : r ≤ k) :\n    forward r (family k) = padZero (diagonal r) (k-r) :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.family_before_split r k hrk",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 111,
+            "sha256": "4fc60c59e67b0a841934f9a8bdf1cb99efc363de37000d7e17cab6b894286918",
+            "git_blob": "e43bf21b8ff487b9cc7373c52b0aa43fea97fa01"
+          },
+          "command_identity": {
+            "bytes": 198,
+            "sha256": "2b2c52be7cb212eff8fec1265a9363b8cbd01995fef4132ebfd3c25f480aa2ac",
+            "git_blob": "aed23e658d9a6ec935c02eabbd5bcf122628cae7"
+          }
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapPaddingCommutationAudit.family_after_split",
+          "header": "theorem family_after_split (r k : Nat) (hkr : k ≤ r) :\n    forward r (family k) = forward (r-k) (diagonal k)",
+          "command": "theorem family_after_split (r k : Nat) (hkr : k ≤ r) :\n    forward r (family k) = forward (r-k) (diagonal k) :=\n  P196.OriginalCountObserver.QuietGapPaddingCommutation.family_after_split r k hkr",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER",
+          "header_identity": {
+            "bytes": 110,
+            "sha256": "aa5cf74851506cda2f4491df475f61b05b376de726d02680793d9a541f5f41a9",
+            "git_blob": "fa405678063710ec36a0d1a490079f4e096b5550"
+          },
+          "command_identity": {
+            "bytes": 196,
+            "sha256": "f228dbc9cbf18a33538697b1d4b747e4d79f170b0eb1fa40803d6ae00a5bd4fe",
+            "git_blob": "c081a56d9f0d44aacd966233c5d6ae7ea92e06d8"
+          }
+        }
+      ],
+      "literal_diagnostic_directives": [],
+      "ordered_diagnostic_names": [],
+      "source_review": {
+        "source": {
+          "bytes": 8862,
+          "sha256": "b79bb921871bb5b13042d607342f2c9055ad1793e91d83b0e1835d4a6b264b32",
+          "git_blob": "0008ae42ae60fce0a9dece3dfa03f6c7ef06cc9f"
+        },
+        "driver": {
+          "bytes": 2621,
+          "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+          "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+        },
+        "status": "CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING",
+        "peer": {
+          "bytes": 18181,
+          "sha256": "17e3044baa7b3b12338503b431123797caba6c0065b461d622aefa20f589703f",
+          "git_blob": "80cb5c0618ca5197360ec17bdc1dcbae53d3a07e"
+        },
+        "complete_peer_API": {
+          "bytes": 263844,
+          "sha256": "105073b78ecf87bf99f20c4718848a03dc7b7fdd8f6d75bbf140cc3fbd8cda76",
+          "git_blob": "9d30db006889bf82e81fb57aa9488434ed9d8898"
+        },
+        "peer_INDEX": {
+          "bytes": 2047,
+          "sha256": "829851cb3548e606f271efcb5e882a7a7d3719898cedc5857382de7c76cb03e2",
+          "git_blob": "deb65bc79762a1a918b6390b01dc9d6a8fe251a8"
+        },
+        "AUTHOR": {
+          "bytes": 12420,
+          "sha256": "ec95a8553dd8cb0cddf35f94d339a826a2407295ee7b2ccb10d5cc32b368b3dc",
+          "git_blob": "f0998fe1b69b76a6644199a1afcb7cbd8c293c56"
+        },
+        "complete_source_API": {
+          "bytes": 200574,
+          "sha256": "be068f91680c2a11b804fc8148da85162ac9079fead6dca5c4676e43ec29cc89",
+          "git_blob": "7f645cf0b944c9be0b55c80a74e16a8a443bc6ed"
+        },
+        "source_INDEX": {
+          "bytes": 2429,
+          "sha256": "c4f5a51bb9135fa49537ccb295e4ddb81ba2df1b2f25c9a0fc369062c5d37100",
+          "git_blob": "b27e94f60491b1d4f1692ca4e34520f3fabdc08d"
+        },
+        "mandatory_defining_owner_bank": {
+          "input": "19fc91ddce2a00e2eb54a1b72b1f6e9250980ebd",
+          "complete_api": "0946ab2f8f4567896b0ff0de7ca7bafc8733c992",
+          "route": "923768635e521a686ad7f0ff6bf3203e44bf97a8",
+          "purpose": "Full defining owners only. NineOutputPortGrammar is not imported or installed by this source."
+        },
+        "native_entries_at_preparation": 0
+      }
+    }
+  ],
+  "source_review": {
+    "status": "ZERO_STOCK_PADDING_TWO_CURRENT28_DISTINCT_SOURCE_API_REVIEWS_CLOSED_NATIVE_PENDING",
+    "selected_source_ids": [
+      "11f6fbdeec44c08355439b76902144ae1b8926fa",
+      "0008ae42ae60fce0a9dece3dfa03f6c7ef06cc9f"
+    ],
+    "rows": [
+      {
+        "source": {
+          "bytes": 11208,
+          "sha256": "745e915b6d9716170651687da7ad345ddd3218fbd21c83535c55c4246c552d3d",
+          "git_blob": "11f6fbdeec44c08355439b76902144ae1b8926fa"
+        },
+        "driver": {
+          "bytes": 1464,
+          "sha256": "a1438a4afc91c249f70b9721ae8ecc61293a748b184d4007681beab8c84cdade",
+          "git_blob": "ef18f64f9cca88fb06fdc6fac03540f04ccc39fe"
+        },
+        "status": "CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING",
+        "peer": {
+          "bytes": 5895,
+          "sha256": "5db9d25f0d7b09f50e04c15c05de5cfefa2d630cee0d2c79bdd943006eeb12e6",
+          "git_blob": "b79c947f4e912f50640e25ed23962260141432aa"
+        },
+        "complete_peer_API": {
+          "bytes": 563042,
+          "sha256": "f20aae88895c93a4227053929fe03e1dd98d653b180e2a74c3410c3f82aac97c",
+          "git_blob": "a0d345f7dfde8719226de4c9289d798f57f4e59c"
+        },
+        "peer_INDEX": {
+          "bytes": 2319,
+          "sha256": "ec0542be4651a6577a730fbd2d14ba202c4279d43aded129305395e9b398979c",
+          "git_blob": "f34327866f8ac0f4f8c95d0ea17c63627415294a"
+        },
+        "AUTHOR": {
+          "bytes": 2733,
+          "sha256": "bda2e141daa05e04113a0dd47f0811c402bf43e7a5c483947a12b8ac39859c62",
+          "git_blob": "b677157e62f09254038de8ddc162ba2fb4eec901"
+        },
+        "complete_source_API": {
+          "bytes": 467040,
+          "sha256": "53b7f855dfd4fbf71d0cc6b62ef5c6b6adbe0a48d4b044a7d73eee930d2bfbf0",
+          "git_blob": "3092c6058eb872fe25a60a5c968c84cf37181889"
+        },
+        "source_INDEX": {
+          "bytes": 2116,
+          "sha256": "aba886a3196c17ebcd0f93b5fbb9a39463980bd5fefe4d01973b1bb64edd83c2",
+          "git_blob": "6c4bc3de4b15281e2c9b5423dcd8e0dc6764fb50"
+        },
+        "mandatory_defining_owner_bank": {
+          "input": "19fc91ddce2a00e2eb54a1b72b1f6e9250980ebd",
+          "complete_api": "0946ab2f8f4567896b0ff0de7ca7bafc8733c992",
+          "route": "923768635e521a686ad7f0ff6bf3203e44bf97a8",
+          "purpose": "Full defining owners only. NineOutputPortGrammar is not imported or installed by this source."
+        },
+        "native_entries_at_preparation": 0,
+        "prior_whole_peer": {
+          "peer": "1f86b8b2323d87af1cbeb189f3734b45eb0dc0c8",
+          "api": "400509f6acc0b5543b1152d7b3e9ae4a4e0a3bd7",
+          "index": "d9fca70d3fb338ed96830975ea8ffbfbc6db5b1d"
+        },
+        "exact_repair_delta": {
+          "bytes": 1105,
+          "sha256": "4e819ea4803fcb24a8625180aac645e7c1efd22b069bca9035ea27d1164da301",
+          "git_blob": "c5fdb009f695c0f3e4613e9fd98a4acf7110e78a"
+        }
+      },
+      {
+        "source": {
+          "bytes": 8862,
+          "sha256": "b79bb921871bb5b13042d607342f2c9055ad1793e91d83b0e1835d4a6b264b32",
+          "git_blob": "0008ae42ae60fce0a9dece3dfa03f6c7ef06cc9f"
+        },
+        "driver": {
+          "bytes": 2621,
+          "sha256": "26f63524d1dbe585b73dfd2336a4fdb31f4208059c355fc72760cf5da9539ad3",
+          "git_blob": "d99f1941f6f2163b54b578cf3c0c7b80a3de7b5a"
+        },
+        "status": "CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING",
+        "peer": {
+          "bytes": 18181,
+          "sha256": "17e3044baa7b3b12338503b431123797caba6c0065b461d622aefa20f589703f",
+          "git_blob": "80cb5c0618ca5197360ec17bdc1dcbae53d3a07e"
+        },
+        "complete_peer_API": {
+          "bytes": 263844,
+          "sha256": "105073b78ecf87bf99f20c4718848a03dc7b7fdd8f6d75bbf140cc3fbd8cda76",
+          "git_blob": "9d30db006889bf82e81fb57aa9488434ed9d8898"
+        },
+        "peer_INDEX": {
+          "bytes": 2047,
+          "sha256": "829851cb3548e606f271efcb5e882a7a7d3719898cedc5857382de7c76cb03e2",
+          "git_blob": "deb65bc79762a1a918b6390b01dc9d6a8fe251a8"
+        },
+        "AUTHOR": {
+          "bytes": 12420,
+          "sha256": "ec95a8553dd8cb0cddf35f94d339a826a2407295ee7b2ccb10d5cc32b368b3dc",
+          "git_blob": "f0998fe1b69b76a6644199a1afcb7cbd8c293c56"
+        },
+        "complete_source_API": {
+          "bytes": 200574,
+          "sha256": "be068f91680c2a11b804fc8148da85162ac9079fead6dca5c4676e43ec29cc89",
+          "git_blob": "7f645cf0b944c9be0b55c80a74e16a8a443bc6ed"
+        },
+        "source_INDEX": {
+          "bytes": 2429,
+          "sha256": "c4f5a51bb9135fa49537ccb295e4ddb81ba2df1b2f25c9a0fc369062c5d37100",
+          "git_blob": "b27e94f60491b1d4f1692ca4e34520f3fabdc08d"
+        },
+        "mandatory_defining_owner_bank": {
+          "input": "19fc91ddce2a00e2eb54a1b72b1f6e9250980ebd",
+          "complete_api": "0946ab2f8f4567896b0ff0de7ca7bafc8733c992",
+          "route": "923768635e521a686ad7f0ff6bf3203e44bf97a8",
+          "purpose": "Full defining owners only. NineOutputPortGrammar is not imported or installed by this source."
+        },
+        "native_entries_at_preparation": 0
+      }
+    ],
+    "parent_qualification": {
+      "exact_copied_union": 28,
+      "historical_original32": {
+        "bytes": 90686,
+        "sha256": "33245353331e5662139455ac5c493143023f9bc2598fe150dd03adb05f0c30d9",
+        "git_blob": "05656700bce0b19fd0e3e84049370c7f7e73ff54"
+      },
+      "accepted_cap_original": {
+        "bytes": 64777,
+        "sha256": "3262de05ef286a347eb8318322e4f1e75ea5f123fbdc8516538747bf9e130c06",
+        "git_blob": "683d5095f12f99d5506214aff6f98748b50b663d"
+      },
+      "accepted_cap_adoption": {
+        "bytes": 14895,
+        "sha256": "9f9f324f51c6ab2673a272c73be9a7aa8d53ed04e3d3cde9b2db7eed0fea3576",
+        "git_blob": "2495ac0de1a1bb2739ce282ada62bacaf299458f"
+      },
+      "accepted_cap_physical": {
+        "bytes": 3649,
+        "sha256": "04bc7bde32c4b9c5e813df53aaf51842d47d34ff432aa9ceecec6d6c038380a2",
+        "git_blob": "a13ebed903fe8b4909894febf65085b020162aa0"
+      },
+      "cap_copy_helper_API": {
+        "bytes": 4695,
+        "sha256": "c9546130832aa7cc5b90a98d6e41defbf22d7c8c3b3192a02e8e640808d49ad6",
+        "git_blob": "2f4cdeaa1750b915edef9ee1c596126b636c6c41"
+      },
+      "same_run": "Target two imports selected repaired target one. Exact SAME-run FULL PASS, receipt/object and both artifact guards apply; no copied ZeroStock object exists.",
+      "selected_required_union": 19,
+      "retained_unused": 9
+    },
+    "original_owners_preserved": true,
+    "original_failure": {
+      "schema": "P196_ZERO_STOCK_CONSUMED_ORIGINAL_FAILURE_V1",
+      "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+      "source": {
+        "bytes": 11214,
+        "sha256": "afa0d3d149e5f4fe4be53d97bfc5fd1d90352ac7463c5eae4676ed5156dc441e",
+        "git_blob": "cadb9a7538955e6bcd71ab9bcd374d26ff736902"
+      },
+      "receipt": {
+        "bytes": 40354,
+        "sha256": "b4c6408400aa2b32335904dafff25c78db788bfa1facab5874030503785c6282",
+        "git_blob": "20cce65c60b9a655ae2c3d60e15e712850d87144"
+      },
+      "summary": {
+        "bytes": 39004,
+        "sha256": "a64f11f207f8d64fab9b18e85fc7a47e5bd42165648cc4345c429d1e5a2e1490",
+        "git_blob": "c6eeab91122e93f2c6372df4a0fb35a1f367a433"
+      },
+      "stdout": {
+        "bytes": 639,
+        "sha256": "0fb9b25ef9813c4c23ccf89bb60e2f7a447d33de070176e2e72cc41ca7d8e3c0",
+        "git_blob": "3933644d36e8262be36f70708e92d32dcb2915c5"
+      },
+      "Root_disposition": {
+        "bytes": 2994,
+        "sha256": "3a2b885cd6e2e77e176526b964311867d1851c0fb0268f58c049c71e93e6453f",
+        "git_blob": "0ce3dfdde5644ef7104adfe5944c580bd31221e6"
+      },
+      "actual": {
+        "run": 53347623722,
+        "job": 165214456559,
+        "head": "ed72f967d601859e6ed6805388830e4eaf06af60",
+        "attempt": 1
+      },
+      "source_entry_binding": {
+        "bytes": 13745,
+        "sha256": "e7e435000a2a146796dedee5e000c0e8a3cf3076576d6965ce63340b5ca9635a",
+        "git_blob": "1a0f725dcda84434adf15ca3802a202bf3798ec1"
+      },
+      "source_creation_commit": "f9c7d9f2edbb893e19807a7de5ad4fda5b9055ab",
+      "global_binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/cadb9a7538955e6bcd71ab9bcd374d26ff736902.json",
+      "frozen_manifest": {
+        "bytes": 75219,
+        "sha256": "0e003b71bbe5dd9709e0c68d4d1d1df264a1280f0adc36ae265e9bdecd238ace",
+        "git_blob": "5994ac892f86b8222de414bb5e3bdd90fce484bf"
+      },
+      "controller": {
+        "bytes": 1210740,
+        "sha256": "9a4d2fb0b8aba275b771e7b4a9b681fdc01ec42f07b9164ca3cf830d6069ec2f",
+        "git_blob": "9c89eabdc4b71e7491e819e9458ebe12dc7f0a50"
+      },
+      "compile": {
+        "invocations": 1,
+        "exit_code": 1,
+        "elapsed_seconds": 0.827193230000006,
+        "wall_timeout": false
+      },
+      "official_checker_invocations": 0,
+      "imported_driver_invocations": 0,
+      "accepted_objects": 0,
+      "original_binding_held": true,
+      "original_endpoint_status": "CLOSED_NEVER_RECALL",
+      "current_source": {
+        "bytes": 11208,
+        "sha256": "745e915b6d9716170651687da7ad345ddd3218fbd21c83535c55c4246c552d3d",
+        "git_blob": "11f6fbdeec44c08355439b76902144ae1b8926fa"
+      },
+      "repair_delta": {
+        "bytes": 1105,
+        "sha256": "4e819ea4803fcb24a8625180aac645e7c1efd22b069bca9035ea27d1164da301",
+        "git_blob": "c5fdb009f695c0f3e4613e9fd98a4acf7110e78a"
+      },
+      "scope": "Fresh source repair only. Old source retains its consumed one-entry authority; no retry or continuation."
+    },
+    "scope": "Original stepWord zero-stock persistence and finite pre-contact cap obstruction, exact padding commutation, diagonal recurrence and before/after algebraic split. No physical-contact-at-clock assertion, post-split safety, all-time inverse-history cutoff, literal196 membership or global safety."
+  },
+  "original_failure": {
+    "schema": "P196_ZERO_STOCK_CONSUMED_ORIGINAL_FAILURE_V1",
+    "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+    "source": {
+      "bytes": 11214,
+      "sha256": "afa0d3d149e5f4fe4be53d97bfc5fd1d90352ac7463c5eae4676ed5156dc441e",
+      "git_blob": "cadb9a7538955e6bcd71ab9bcd374d26ff736902"
+    },
+    "receipt": {
+      "bytes": 40354,
+      "sha256": "b4c6408400aa2b32335904dafff25c78db788bfa1facab5874030503785c6282",
+      "git_blob": "20cce65c60b9a655ae2c3d60e15e712850d87144"
+    },
+    "summary": {
+      "bytes": 39004,
+      "sha256": "a64f11f207f8d64fab9b18e85fc7a47e5bd42165648cc4345c429d1e5a2e1490",
+      "git_blob": "c6eeab91122e93f2c6372df4a0fb35a1f367a433"
+    },
+    "stdout": {
+      "bytes": 639,
+      "sha256": "0fb9b25ef9813c4c23ccf89bb60e2f7a447d33de070176e2e72cc41ca7d8e3c0",
+      "git_blob": "3933644d36e8262be36f70708e92d32dcb2915c5"
+    },
+    "Root_disposition": {
+      "bytes": 2994,
+      "sha256": "3a2b885cd6e2e77e176526b964311867d1851c0fb0268f58c049c71e93e6453f",
+      "git_blob": "0ce3dfdde5644ef7104adfe5944c580bd31221e6"
+    },
+    "actual": {
+      "run": 53347623722,
+      "job": 165214456559,
+      "head": "ed72f967d601859e6ed6805388830e4eaf06af60",
+      "attempt": 1
+    },
+    "source_entry_binding": {
+      "bytes": 13745,
+      "sha256": "e7e435000a2a146796dedee5e000c0e8a3cf3076576d6965ce63340b5ca9635a",
+      "git_blob": "1a0f725dcda84434adf15ca3802a202bf3798ec1"
+    },
+    "source_creation_commit": "f9c7d9f2edbb893e19807a7de5ad4fda5b9055ab",
+    "global_binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/cadb9a7538955e6bcd71ab9bcd374d26ff736902.json",
+    "frozen_manifest": {
+      "bytes": 75219,
+      "sha256": "0e003b71bbe5dd9709e0c68d4d1d1df264a1280f0adc36ae265e9bdecd238ace",
+      "git_blob": "5994ac892f86b8222de414bb5e3bdd90fce484bf"
+    },
+    "controller": {
+      "bytes": 1210740,
+      "sha256": "9a4d2fb0b8aba275b771e7b4a9b681fdc01ec42f07b9164ca3cf830d6069ec2f",
+      "git_blob": "9c89eabdc4b71e7491e819e9458ebe12dc7f0a50"
+    },
+    "compile": {
+      "invocations": 1,
+      "exit_code": 1,
+      "elapsed_seconds": 0.827193230000006,
+      "wall_timeout": false
+    },
+    "official_checker_invocations": 0,
+    "imported_driver_invocations": 0,
+    "accepted_objects": 0,
+    "original_binding_held": true,
+    "original_endpoint_status": "CLOSED_NEVER_RECALL",
+    "current_source": {
+      "bytes": 11208,
+      "sha256": "745e915b6d9716170651687da7ad345ddd3218fbd21c83535c55c4246c552d3d",
+      "git_blob": "11f6fbdeec44c08355439b76902144ae1b8926fa"
+    },
+    "repair_delta": {
+      "bytes": 1105,
+      "sha256": "4e819ea4803fcb24a8625180aac645e7c1efd22b069bca9035ea27d1164da301",
+      "git_blob": "c5fdb009f695c0f3e4613e9fd98a4acf7110e78a"
+    },
+    "scope": "Fresh source repair only. Old source retains its consumed one-entry authority; no retry or continuation."
+  },
+  "scope": "Original stepWord zero-stock persistence and finite pre-contact cap obstruction, exact padding commutation, diagonal recurrence and before/after algebraic split. No physical-contact-at-clock assertion, post-split safety, all-time inverse-history cutoff, literal196 membership or global safety."
+}
