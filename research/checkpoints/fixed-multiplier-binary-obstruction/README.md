@@ -130,6 +130,20 @@ zero gaps) motivated this obstruction; that separate local identity is
 not needed for the result here. The all-width binary-99 special case was
 also previously proved in the two-ends research lane using exact lag-two
 borrow normalization. The current argument generalizes to every positive
-fixed integer multiplier. The accompanying checker supplies finite literal
-sanity examples only. This proof is analytic, not a kernel-checked Lean
-theorem.
+fixed integer multiplier. The accompanying checker supplies finite literal sanity examples only.
+
+## Lean 4.19.0 verification
+
+`FixedMultiplierBinary.lean` formalizes the all-parameter theorem against the
+repository's original `Lychrel196.step`, `DecimalDigits.Canonical`, and
+reversal arithmetic. It defines `Binary` by genuine canonical decimal digits
+bounded by 1, and `Class c n` by equality to \(cB\) with such a positive binary
+word. The theorem `FixedMultiplierBinary.no_three_edges` is the exact
+four-state statement above, and `FixedMultiplierBinary.not_closed` is the
+corollary that no nonempty such fixed-scalar class is forward closed.
+
+The exact source compiled with `warningAsError` in Lean 4.19.0 and passed
+independent official Lean kernel replay. Both endpoints report only
+`propext`, `Classical.choice`, and `Quot.sound`. No `sorry`, `admit`, or
+`native_decide` occurs in the proof. Immutable source blob:
+`f2f21e73a23762b4da5e36114cb0a944a9fe3b90`.
