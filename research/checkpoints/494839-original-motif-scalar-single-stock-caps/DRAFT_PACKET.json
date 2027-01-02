@@ -1,0 +1,80 @@
+{
+  "schema": "P196_SOURCE_ONLY_COMPLETE_PRIMARY_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifScalarSingleStockCaps",
+    "source": {
+      "git_blob": "498e95fa4800759563761c3528e144f425347053",
+      "bytes": 7755,
+      "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+    },
+    "driver": {
+      "git_blob": "40333be3a04c0c9833528a979b96e337f6ce76b0",
+      "bytes": 1861,
+      "sha256": "88bd5d4ab6238c9e957be01b7953139de3d830e41bbf4f049ed706182c30cc54"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarSingleStockDigits\nimport P196.OriginalMotifDecimalWidth\n\n/-!\nExact ordinary caps at a scalar-core one-stock growth seam.\nThe overflow bit determines the CURRENT numeric width through DecimalWidth.\nThe cap digits come from SingleStockDigits at that same complete Word.\nBoth imported adapters are source-only pending native qualification.\nAll right/center data remain inside the supplied complete MotifEdge.\nNo all-S cap-cycle search or next-numeric-step growth identification is used.\n-/\nnamespace P196.OriginalMotifScalarSingleStockCaps\n\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifScalarSingleStockDigits\nopen P196.OriginalMotifDecimalWidth\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem two_digits_residue (z a b : Nat)\n    (h0 : z % 10 = a) (h1 : (z / 10) % 10 = b) :\n    z % 100 = a + 10 * b := by\n  omega\n\nprivate theorem two_digits_at (n i a b : Nat)\n    (h0 : (n / 10^i) % 10 = a)\n    (h1 : (n / 10^(i+1)) % 10 = b) :\n    (n / 10^i) % 100 = a + 10 * b := by\n  have hd : n / 10^i / 10 = n / 10^(i+1) := by\n    rw [Nat.div_div_eq_div_mul, Nat.pow_succ]\n  exact two_digits_residue (n / 10^i) a b h0 (by rw [hd]; exact h1)\n\nprivate theorem truncated_cap_pair (n B : Nat) (hB : 0 < B) :\n    (n % (100 * B)) / B = (n / B) % 100 := by\n  have hpos : 0 < 100 * B := by omega\n  have hx : n % (100 * B) < 100 * B := Nat.mod_lt _ hpos\n  have hsmall : (n % (100 * B)) / B < 100 :=\n    (Nat.div_lt_iff_lt_mul hB).mpr hx\n  have hv : n = n % (100 * B) + B * (100 * (n / (100 * B))) := by\n    simpa only [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using\n      (Nat.mod_add_div n (100 * B)).symm\n  have hd : n / B = (n % (100 * B)) / B + 100 * (n / (100 * B)) := by\n    calc\n      n / B = (n % (100 * B) + B * (100 * (n / (100 * B)))) / B :=\n        congrArg (fun v : Nat => v / B) hv\n      _ = _ := Nat.add_mul_div_left _ _ hB\n  rw [hd, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hsmall]\n\nprivate theorem cap_power (S : Nat) (hS : 2 ≤ S) :\n    10^S = 100 * 10^(S-2) := by\n  have hs : S = (S-2)+2 := by omega\n  calc\n    10^S = 10^((S-2)+2) := congrArg (fun j : Nat => 10^j) hs\n    _ = 10^(S-2) * 10^2 := Nat.pow_add _ _ _\n    _ = 100 * 10^(S-2) := by\n      rw [show 10^2 = (100 : Nat) from by decide, Nat.mul_comm]\n\nprivate theorem cap67_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 67) :\n    6 * (100 * B) < 9 * x ∧\n    3 * B ≤ 9 * x - 6 * (100 * B) ∧\n    9 * x - 6 * (100 * B) < 12 * B := by\n  have hlo : 67 * B ≤ x :=\n    (Nat.le_div_iff_mul_le hB).mp (by simpa only [hx] using Nat.le_refl 67)\n  have hhi : x < 68 * B :=\n    (Nat.div_lt_iff_lt_mul hB).mp (by simpa only [hx] using (by decide : 67 < 68))\n  omega\n\nprivate theorem cap32_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 32) :\n    9 * x < 3 * (100 * B) ∧\n    3 * B < 3 * (100 * B) - 9 * x ∧\n    3 * (100 * B) - 9 * x ≤ 12 * B := by\n  have hlo : 32 * B ≤ x :=\n    (Nat.le_div_iff_mul_le hB).mp (by simpa only [hx] using Nat.le_refl 32)\n  have hhi : x < 33 * B :=\n    (Nat.div_lt_iff_lt_mul hB).mp (by simpa only [hx] using (by decide : 32 < 33))\n  omega\n\n/-- Both caps refer to the current normalized scalar-core value. -/\ntheorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) := by\n  let w := (scalarCore f).word k\n  let n := V w\n  let N := width w\n  let W := decimalLength n\n  let S := A.length + 3\n  change W = N+1 ∧ S ≤ W ∧\n    ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n        (n / 10^(W-S)) % 100 = 56) ∨\n     (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n        (n / 10^(W-S)) % 100 = 43))\n  have hW : W = N+1 := by\n    simpa only [hoverflow] using motif_edge_value_decimalLength e k\n  have hroom : S ≤ N+1 := by\n    dsimp only [S, N, w, width, fullCoefficients, Frame.word, scalarCore]\n    rw [hleft]\n    simp only [List.length_append, List.length_reverse, List.length_cons,\n      List.length_nil, Nat.add_zero]\n    omega\n  have hS : 2 ≤ S := by dsimp only [S]; omega\n  have hlow : S-2 = A.length+1 := by dsimp only [S]; omega\n  have hhigh : W-S = N-A.length-2 := by dsimp only [S] at *; omega\n  have hhighNext : (W-S)+1 = N-A.length-1 := by\n    dsimp only [S] at *\n    omega\n  have hp : 10^S = 100 * 10^(S-2) := cap_power S hS\n  have hB : 0 < 10^(S-2) := Nat.pow_pos (by decide : 0 < (10 : Nat))\n  have hlift : ∀ d : Nat, (n / 10^(A.length+1)) % 100 = d →\n      (n % 10^S) / 10^(S-2) = d := by\n    intro d hd\n    rw [hp, truncated_cap_pair n (10^(S-2)) hB, hlow]\n    exact hd\n  obtain ⟨h0, h1, h2, h3⟩ := scalar_core_single_stock_boundary_digits\n    f A r q k hcase hleft hm (motif_edge_sound e k).1\n  refine ⟨hW, by omega, ?_⟩\n  rcases hcase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩\n  · left\n    refine ⟨rfl, hlift 67 ?_, ?_⟩\n    · exact two_digits_at n (A.length+1) 7 6 h0\n        (by simpa only [Nat.add_assoc] using h1)\n    · exact two_digits_at n (W-S) 6 5\n        (by simpa only [hhigh] using h2)\n        (by simpa only [hhighNext] using h3)\n  · right\n    refine ⟨rfl, hlift 32 ?_, ?_⟩\n    · exact two_digits_at n (A.length+1) 2 3 h0\n        (by simpa only [Nat.add_assoc] using h1)\n    · exact two_digits_at n (W-S) 3 4\n        (by simpa only [hhigh] using h2)\n        (by simpa only [hhighNext] using h3)\n\n/-- Quantitative signed distance of the low cap from its scalar reference. -/\ntheorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) := by\n  let n := V ((scalarCore f).word k)\n  let S := A.length + 3\n  let H := 10^S\n  let B := 10^(S-2)\n  let x := n % H\n  change (q = 6 ∧ 6 * H < 9 * x ∧\n      3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n    (q = 12 ∧ 9 * x < 3 * H ∧\n      3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)\n  have hS : 2 ≤ S := by dsimp only [S]; omega\n  have hp : H = 100 * B := cap_power S hS\n  have hB : 0 < B := Nat.pow_pos (by decide : 0 < (10 : Nat))\n  obtain ⟨_, _, hcap⟩ := scalar_core_single_stock_growth_caps\n    f b e A r q k hcase hleft hm hoverflow\n  rcases hcap with ⟨hq, hx, _⟩ | ⟨hq, hx, _⟩\n  · left\n    refine ⟨hq, ?_⟩\n    simpa only [hp] using cap67_bounds B x hB hx\n  · right\n    refine ⟨hq, ?_⟩\n    simpa only [hp] using cap32_bounds B x hB hx\n\nend P196.OriginalMotifScalarSingleStockCaps\n\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n",
+  "full_driver_utf8": "import P196.OriginalMotifScalarSingleStockCaps\n\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifScalarCoreProjection\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n\nexample : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n",
+  "full_public_types": [
+    {
+      "name": "scalar_core_single_stock_growth_caps",
+      "header": "theorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))",
+      "type": "∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))"
+    },
+    {
+      "name": "scalar_core_single_stock_growth_cap_sign_bounds",
+      "header": "theorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)",
+      "type": "∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)"
+    }
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+    "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds"
+  ],
+  "pending_parents": [
+    {
+      "module": "P196.OriginalMotifScalarSingleStockDigits",
+      "source": {
+        "git_blob": "f5a8015e3cfed7f0ac7cdce41d2618ff26e940e3",
+        "bytes": 13738,
+        "sha256": "b6d0c749ffcec7cf56db84a2412dfde49b179a5bef22519b7da18e8838abfe4d"
+      },
+      "API": {
+        "git_blob": "54e337a5950ceb417a874875d48720264e209619",
+        "bytes": 68906,
+        "sha256": "93c547276b08643c01a6a9490e7cd9d17a9ab8b5b607a828e05b62d9b163c6bf"
+      },
+      "peer": "bb702f5d5e616141950870f440925bfccb7b8cdf"
+    },
+    {
+      "module": "P196.OriginalMotifDecimalWidth",
+      "source": {
+        "git_blob": "1962a661de5d6403ce3a3c8f8b95d523757a2185",
+        "bytes": 2578,
+        "sha256": "6b7fd4ffe1f56bb9f91950a354a0509e1ac261f28e1703859aa9dd56687993d6"
+      },
+      "API": {
+        "git_blob": "dc1c5fb100f565ec11e3e3b121a86779191b59ca",
+        "bytes": 87392,
+        "sha256": "2c19375ca8177e39183549f205bc404ce77f3eebf068a845eb338ae1229a1c97"
+      },
+      "peer": "9de67cd72f4d0a7e10baeb0d8207e5655f2e8cf2"
+    }
+  ],
+  "quantitative_endpoint_check": {
+    "q6": "x=67B+t, 0<=t<B gives 9x-6H=3B+9t, so 3B<=distance<12B.",
+    "q12": "x=32B+t, 0<=t<B gives 3H-9x=12B-9t, so 3B<distance<=12B.",
+    "padded_reverse_high_cap": "Deferred; no external padded-reversal import."
+  },
+  "phase_scope": "W is the current value's decimal width, proved N+1 from the supplied current edge's overflow. No next-numeric-step growth label is identified.",
+  "counts": {
+    "private_declarations": 6,
+    "public_types": 2,
+    "axiom_audits": 2
+  },
+  "source_compiler_invocations": 0,
+  "native_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0
+}
