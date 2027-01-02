@@ -1,0 +1,1681 @@
+{
+  "schema": "P196_ORIGINAL_SCALAR_CONTACT_CENTER_COMPLETE_API_V1",
+  "status": "COMPLETE_SOURCE_TYPE_API_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifScalarContactCenterExclusion",
+    "namespace": "P196.OriginalMotifScalarContactCenterExclusion",
+    "source": {
+      "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+      "bytes": 10201,
+      "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+    },
+    "driver": {
+      "git_blob": "1c46332a54ecbc637517396944b614732a1ebe8f",
+      "bytes": 3105,
+      "sha256": "9d118f13cb93d4e3e66867b7df93f8d154764c66ae5b78d227bc73be99435c1d"
+    },
+    "full_source_utf8": "import P196.OriginalMotifScalarMinimumOneContact\n\n/-! SOURCE_ONLY_UNCOMPILED. Two extreme empty-residual center contacts force\na forbidden next-phase prefix on a supplied complete scalar return.\nOriginal paths, target positive stock, wrap endpoint and true centers remain.\nNo complete-return exclusion or original196 ancestry is asserted. -/\nnamespace P196.OriginalMotifScalarContactCenterExclusion\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifScalarRightBirthSign\nopen P196.OriginalMotifScalarRightStockPositive\nopen P196.OriginalMotifScalarTwoPrefixObstruction\nopen P196.OriginalMotifScalarMinimumOneContact\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem frontStock_pos_head\n    {q : Nat} {xs : List Nat} (h : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R := by\n  cases xs with\n  | nil =>\n    change 0 < 0 at h\n    omega\n  | cons r rs =>\n    by_cases he : r = q\n    · subst r\n      exact ⟨rs, rfl⟩\n    · have hz : frontStock q (r :: rs) = 0 := by\n        simp only [frontStock, if_neg he]\n      omega\n\nprivate theorem two_output_layout\n    (q x y g : Nat) (zs extra R : List Nat)\n    (h : (x :: y :: zs) ++ extra =\n      motifPower [q] g ++ (q :: R)) :\n    x = q ∧ (y ≠ q → g = 0) := by\n  constructor\n  · cases g <;>\n      simp only [motifPower, List.cons_append, List.nil_append] at h <;>\n      exact (List.cons.inj h).1\n  · intro hne\n    cases g with\n    | zero => rfl\n    | succ n =>\n      have hhead : ∃ W : List Nat,\n          motifPower [q] n ++ (q :: R) = q :: W := by\n        cases n with\n        | zero => exact ⟨R, rfl⟩\n        | succ m =>\n          refine ⟨motifPower [q] m ++ (q :: R), ?_⟩\n          simp only [motifPower, List.cons_append, List.nil_append]\n      obtain ⟨W, hW⟩ := hhead\n      have hh : x :: y :: (zs ++ extra) = q :: q :: W := by\n        simpa only [motifPower, List.cons_append, List.nil_append, hW] using h\n      exact False.elim (hne (List.cons.inj (List.cons.inj hh).2).1)\nprivate theorem empty_path_data\n    (s t : State) (Y : List Nat) (h : PairPath s [] Y t) :\n    Y = [] ∧ t = s := by\n  cases h\n  exact ⟨rfl, rfl⟩\n\ntheorem returned_scalar_no_empty_extreme_contact\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)) : False := by\n  obtain ⟨hY, hFinish⟩ := empty_path_data u (e j hj).finish Y hTail\n  have hLayout := (returning_cycle_rigid_left p f e hreturn j hj).2.2.2.2\n  have hPositive := returned_scalar_right_stock_pos\n    p hp f e hreturn hinitial hNonzero (j+1) (by omega)\n  have hExcluded := returned_scalar_no_two_prefix\n    p hp f e hreturn hinitial hNonzero (j+1) (by omega)\n  rcases hExtreme with ⟨hSix, hState, hCenter⟩ | ⟨hTwelve, hState, hCenter⟩\n  · subst q\n    have hTarget : (f (j+1)).motif = [12] := by\n      simpa only using edge_scalar_target (e j hj) 6 (Or.inl rfl) hMotif\n    have hWord : (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList = [12,7] := by\n      rw [hOutput, hY, hFinish, hState, hCenter]\n      rfl\n    have hEq : [12,7] =\n        motifPower [12] (e j hj).rightAdded ++ (f (j+1)).right := by\n      simpa only [hWord, hTarget] using hLayout\n    have hPos : 0 < frontStock 12 (f (j+1)).right := by\n      simpa [hTarget] using hPositive\n    obtain ⟨B, hB⟩ := frontStock_pos_head hPos\n    have hTwo : (12 :: 7 :: ([] : List Nat)) ++ [] =\n        motifPower [12] (e j hj).rightAdded ++ (12 :: B) := by\n      simpa only [List.append_nil, hB] using hEq\n    have hGain : (e j hj).rightAdded = 0 :=\n      (two_output_layout 12 12 7 (e j hj).rightAdded [] [] B hTwo).2 (by decide)\n    have hR : (f (j+1)).right = [12,7] := by\n      simpa only [hGain, motifPower, List.nil_append] using hEq.symm\n    exact hExcluded (Or.inr ⟨hTarget, 7, [], Or.inl rfl, hR⟩)\n  · subst q\n    have hTarget : (f (j+1)).motif = [6] := by\n      simpa only using edge_scalar_target (e j hj) 12 (Or.inr rfl) hMotif\n    have hWord : (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList = [6,11] := by\n      rw [hOutput, hY, hFinish, hState, hCenter]\n      rfl\n    have hEq : [6,11] =\n        motifPower [6] (e j hj).rightAdded ++ (f (j+1)).right := by\n      simpa only [hWord, hTarget] using hLayout\n    have hPos : 0 < frontStock 6 (f (j+1)).right := by\n      simpa [hTarget] using hPositive\n    obtain ⟨B, hB⟩ := frontStock_pos_head hPos\n    have hTwo : (6 :: 11 :: ([] : List Nat)) ++ [] =\n        motifPower [6] (e j hj).rightAdded ++ (6 :: B) := by\n      simpa only [List.append_nil, hB] using hEq\n    have hGain : (e j hj).rightAdded = 0 :=\n      (two_output_layout 6 6 11 (e j hj).rightAdded [] [] B hTwo).2 (by decide)\n    have hR : (f (j+1)).right = [6,11] := by\n      simpa only [hGain, motifPower, List.nil_append] using hEq.symm\n    exact hExcluded (Or.inl ⟨hTarget, 11, [], Or.inr rfl, hR⟩)\n\ntheorem returned_scalar_minimum_one_contact_strict_centers\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1) :\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6))) := by\n  obtain ⟨j, hj, q, u, Y, R, hq, hMotif, hGrowth, hRight, hOutput,\n    hPrefix, hTail, hNonreset, hStock, hRest⟩ :=\n    returned_scalar_minimum_one_contact p hp f e hreturn hinitial hNonzero hAttained\n  refine ⟨j, hj, q, u, Y, R, hq, hMotif, hGrowth, hRight, hOutput,\n    hPrefix, hTail, hNonreset, hStock, ?_⟩\n  rcases hRest with ⟨hSix, hState, hSign, hRemaining⟩ |\n    ⟨hTwelve, hState, hSign, hRemaining⟩\n  · apply Or.inl\n    refine ⟨hSix, hState, hSign, ?_⟩\n    rcases hRemaining with hNonempty | hEmpty\n    · exact Or.inl hNonempty\n    · obtain ⟨c, hR, hCenter, hEven, hLower, hUpper⟩ := hEmpty\n      have hNot : c ≠ 10 := by\n        intro hc\n        have hRightNil : (f j).right = [q] := by\n          simpa only [hR] using hRight\n        have hTailNil : PairPath u [] Y (e j hj).finish := by\n          simpa only [hR] using hTail\n        apply returned_scalar_no_empty_extreme_contact\n          p hp f e hreturn hinitial hNonzero j hj q hMotif u Y\n          hRightNil hOutput hTailNil\n        exact Or.inl ⟨hSix, hState, by simpa only [hc] using hCenter⟩\n      exact Or.inr ⟨c, hR, hCenter, hEven, by omega, hUpper⟩\n  · apply Or.inr\n    refine ⟨hTwelve, hState, hSign, ?_⟩\n    rcases hRemaining with hNonempty | hEmpty\n    · exact Or.inl hNonempty\n    · obtain ⟨c, hR, hCenter, hEven, hUpper⟩ := hEmpty\n      have hNot : c ≠ 8 := by\n        intro hc\n        have hRightNil : (f j).right = [q] := by\n          simpa only [hR] using hRight\n        have hTailNil : PairPath u [] Y (e j hj).finish := by\n          simpa only [hR] using hTail\n        apply returned_scalar_no_empty_extreme_contact\n          p hp f e hreturn hinitial hNonzero j hj q hMotif u Y\n          hRightNil hOutput hTailNil\n        exact Or.inr ⟨hTwelve, hState, by simpa only [hc] using hCenter⟩\n      exact Or.inr ⟨c, hR, hCenter, hEven, by omega⟩\n\n#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact\n#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers\n\nend P196.OriginalMotifScalarContactCenterExclusion\n",
+    "full_driver_utf8": "import P196.OriginalMotifScalarContactCenterExclusion\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifScalarRightBirthSign\nopen P196.OriginalMotifScalarRightStockPositive\nopen P196.OriginalMotifScalarTwoPrefixObstruction\nopen P196.OriginalMotifScalarMinimumOneContact\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)),\n    False :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1),\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6))) :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers\n\n#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact\n#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "f76f4953754ef2d23fd27d6bc781761da9dd6dad",
+      "bytes": 30279,
+      "sha256": "9986f6e849ff9e0da28966d9a716b2a1affa74d3137e4a44e1bb5e51538852eb"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "name": "edge_scalar_target",
+      "private": true,
+      "source_start_utf16": 954,
+      "source_end_utf16": 1838,
+      "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+      "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]",
+      "index": 0,
+      "module": "P196.OriginalMotifScalarContactCenterExclusion",
+      "namespace": "P196.OriginalMotifScalarContactCenterExclusion",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.edge_scalar_target",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_byte": 954,
+      "source_end_byte": 1844,
+      "header_identity": {
+        "git_blob": "9ed0e4f6e137233c404842039095f6efcaef8130",
+        "bytes": 152,
+        "sha256": "75f0e9f4e11266a6b5957a1f09a32027935ba08f9ba5254382ca440d39d770ae"
+      },
+      "declaration_identity": {
+        "git_blob": "f538e387ab9bad7e5f3b1687ae0c0b688fd1928d",
+        "bytes": 890,
+        "sha256": "969656f87f7f591b77cf00d514d65e258fa9cf277d2f5be6ac9ee2b3c67f4a9b"
+      }
+    },
+    {
+      "name": "frontStock_pos_head",
+      "private": true,
+      "source_start_utf16": 1840,
+      "source_end_utf16": 2210,
+      "full_header": "private theorem frontStock_pos_head\n    {q : Nat} {xs : List Nat} (h : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R",
+      "full_declaration": "private theorem frontStock_pos_head\n    {q : Nat} {xs : List Nat} (h : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R := by\n  cases xs with\n  | nil =>\n    change 0 < 0 at h\n    omega\n  | cons r rs =>\n    by_cases he : r = q\n    · subst r\n      exact ⟨rs, rfl⟩\n    · have hz : frontStock q (r :: rs) = 0 := by\n        simp only [frontStock, if_neg he]\n      omega",
+      "index": 1,
+      "module": "P196.OriginalMotifScalarContactCenterExclusion",
+      "namespace": "P196.OriginalMotifScalarContactCenterExclusion",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.frontStock_pos_head",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_byte": 1846,
+      "source_end_byte": 2224,
+      "header_identity": {
+        "git_blob": "3449c3910e7729466d93420bfcd5b6215319b1c4",
+        "bytes": 127,
+        "sha256": "87f9dab569513193279b980317d8834b177c2609828434d89981cf357f6aabba"
+      },
+      "declaration_identity": {
+        "git_blob": "8ca6f551229c13db9afb8b70712885c371ec0d84",
+        "bytes": 378,
+        "sha256": "bd60c853fef59d69d682f679e25ec4788026df889db87ae2737bb923ccc6ca76"
+      }
+    },
+    {
+      "name": "two_output_layout",
+      "private": true,
+      "source_start_utf16": 2212,
+      "source_end_utf16": 3116,
+      "full_header": "private theorem two_output_layout\n    (q x y g : Nat) (zs extra R : List Nat)\n    (h : (x :: y :: zs) ++ extra =\n      motifPower [q] g ++ (q :: R)) :\n    x = q ∧ (y ≠ q → g = 0)",
+      "full_declaration": "private theorem two_output_layout\n    (q x y g : Nat) (zs extra R : List Nat)\n    (h : (x :: y :: zs) ++ extra =\n      motifPower [q] g ++ (q :: R)) :\n    x = q ∧ (y ≠ q → g = 0) := by\n  constructor\n  · cases g <;>\n      simp only [motifPower, List.cons_append, List.nil_append] at h <;>\n      exact (List.cons.inj h).1\n  · intro hne\n    cases g with\n    | zero => rfl\n    | succ n =>\n      have hhead : ∃ W : List Nat,\n          motifPower [q] n ++ (q :: R) = q :: W := by\n        cases n with\n        | zero => exact ⟨R, rfl⟩\n        | succ m =>\n          refine ⟨motifPower [q] m ++ (q :: R), ?_⟩\n          simp only [motifPower, List.cons_append, List.nil_append]\n      obtain ⟨W, hW⟩ := hhead\n      have hh : x :: y :: (zs ++ extra) = q :: q :: W := by\n        simpa only [motifPower, List.cons_append, List.nil_append, hW] using h\n      exact False.elim (hne (List.cons.inj (List.cons.inj hh).2).1)",
+      "index": 2,
+      "module": "P196.OriginalMotifScalarContactCenterExclusion",
+      "namespace": "P196.OriginalMotifScalarContactCenterExclusion",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.two_output_layout",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_byte": 2226,
+      "source_end_byte": 3152,
+      "header_identity": {
+        "git_blob": "ec16a2b303136986fead739d9c1a567f3af8942d",
+        "bytes": 184,
+        "sha256": "d3f7c2676d7ebe1a7fb1071aaf5be4d336b39e20945e78664f64ce724a5706b7"
+      },
+      "declaration_identity": {
+        "git_blob": "3d3cce3feebd71978b96615edc285485c7b610dc",
+        "bytes": 926,
+        "sha256": "5eb82d9c77d9500f24437483be8eef5deb2b46e45776a4463bfcd88c998c58fb"
+      }
+    },
+    {
+      "name": "empty_path_data",
+      "private": true,
+      "source_start_utf16": 3117,
+      "source_end_utf16": 3261,
+      "full_header": "private theorem empty_path_data\n    (s t : State) (Y : List Nat) (h : PairPath s [] Y t) :\n    Y = [] ∧ t = s",
+      "full_declaration": "private theorem empty_path_data\n    (s t : State) (Y : List Nat) (h : PairPath s [] Y t) :\n    Y = [] ∧ t = s := by\n  cases h\n  exact ⟨rfl, rfl⟩",
+      "index": 3,
+      "module": "P196.OriginalMotifScalarContactCenterExclusion",
+      "namespace": "P196.OriginalMotifScalarContactCenterExclusion",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.empty_path_data",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_byte": 3153,
+      "source_end_byte": 3303,
+      "header_identity": {
+        "git_blob": "a7663fab6153d34e990fd14a0b2f0fcd33b6cede",
+        "bytes": 111,
+        "sha256": "40bb8bad08cf528a948fa6f6d18ec1315df334518b445ab638f813eac8344461"
+      },
+      "declaration_identity": {
+        "git_blob": "48330903b21d34d77be93f6b8e8467594bcd43cd",
+        "bytes": 150,
+        "sha256": "7f46ea9fa7fd71181c6e96e02c14010dec62e22904b5bba78c0954b91acee055"
+      }
+    },
+    {
+      "name": "returned_scalar_no_empty_extreme_contact",
+      "private": false,
+      "source_start_utf16": 3263,
+      "source_end_utf16": 6487,
+      "full_header": "theorem returned_scalar_no_empty_extreme_contact\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)) : False",
+      "full_declaration": "theorem returned_scalar_no_empty_extreme_contact\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)) : False := by\n  obtain ⟨hY, hFinish⟩ := empty_path_data u (e j hj).finish Y hTail\n  have hLayout := (returning_cycle_rigid_left p f e hreturn j hj).2.2.2.2\n  have hPositive := returned_scalar_right_stock_pos\n    p hp f e hreturn hinitial hNonzero (j+1) (by omega)\n  have hExcluded := returned_scalar_no_two_prefix\n    p hp f e hreturn hinitial hNonzero (j+1) (by omega)\n  rcases hExtreme with ⟨hSix, hState, hCenter⟩ | ⟨hTwelve, hState, hCenter⟩\n  · subst q\n    have hTarget : (f (j+1)).motif = [12] := by\n      simpa only using edge_scalar_target (e j hj) 6 (Or.inl rfl) hMotif\n    have hWord : (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList = [12,7] := by\n      rw [hOutput, hY, hFinish, hState, hCenter]\n      rfl\n    have hEq : [12,7] =\n        motifPower [12] (e j hj).rightAdded ++ (f (j+1)).right := by\n      simpa only [hWord, hTarget] using hLayout\n    have hPos : 0 < frontStock 12 (f (j+1)).right := by\n      simpa [hTarget] using hPositive\n    obtain ⟨B, hB⟩ := frontStock_pos_head hPos\n    have hTwo : (12 :: 7 :: ([] : List Nat)) ++ [] =\n        motifPower [12] (e j hj).rightAdded ++ (12 :: B) := by\n      simpa only [List.append_nil, hB] using hEq\n    have hGain : (e j hj).rightAdded = 0 :=\n      (two_output_layout 12 12 7 (e j hj).rightAdded [] [] B hTwo).2 (by decide)\n    have hR : (f (j+1)).right = [12,7] := by\n      simpa only [hGain, motifPower, List.nil_append] using hEq.symm\n    exact hExcluded (Or.inr ⟨hTarget, 7, [], Or.inl rfl, hR⟩)\n  · subst q\n    have hTarget : (f (j+1)).motif = [6] := by\n      simpa only using edge_scalar_target (e j hj) 12 (Or.inr rfl) hMotif\n    have hWord : (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList = [6,11] := by\n      rw [hOutput, hY, hFinish, hState, hCenter]\n      rfl\n    have hEq : [6,11] =\n        motifPower [6] (e j hj).rightAdded ++ (f (j+1)).right := by\n      simpa only [hWord, hTarget] using hLayout\n    have hPos : 0 < frontStock 6 (f (j+1)).right := by\n      simpa [hTarget] using hPositive\n    obtain ⟨B, hB⟩ := frontStock_pos_head hPos\n    have hTwo : (6 :: 11 :: ([] : List Nat)) ++ [] =\n        motifPower [6] (e j hj).rightAdded ++ (6 :: B) := by\n      simpa only [List.append_nil, hB] using hEq\n    have hGain : (e j hj).rightAdded = 0 :=\n      (two_output_layout 6 6 11 (e j hj).rightAdded [] [] B hTwo).2 (by decide)\n    have hR : (f (j+1)).right = [6,11] := by\n      simpa only [hGain, motifPower, List.nil_append] using hEq.symm\n    exact hExcluded (Or.inl ⟨hTarget, 11, [], Or.inr rfl, hR⟩)",
+      "index": 4,
+      "module": "P196.OriginalMotifScalarContactCenterExclusion",
+      "namespace": "P196.OriginalMotifScalarContactCenterExclusion",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_byte": 3305,
+      "source_end_byte": 6587,
+      "header_identity": {
+        "git_blob": "32f3d71034c0c82f9a56b7040ba98999a5ece848",
+        "bytes": 712,
+        "sha256": "6415898a36d257d421217b7f25ddbcdf90a0498851796945a6646df0b1f52e5a"
+      },
+      "declaration_identity": {
+        "git_blob": "98e4199240752826ed94abd620539d63b30953f2",
+        "bytes": 3282,
+        "sha256": "f1bf85f908ea8f7efbd9b50759311b21e234ed7dfe76cc46afdf3bc99d3b0424"
+      }
+    },
+    {
+      "name": "returned_scalar_minimum_one_contact_strict_centers",
+      "private": false,
+      "source_start_utf16": 6489,
+      "source_end_utf16": 9645,
+      "full_header": "theorem returned_scalar_minimum_one_contact_strict_centers\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1) :\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6)))",
+      "full_declaration": "theorem returned_scalar_minimum_one_contact_strict_centers\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1) :\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6))) := by\n  obtain ⟨j, hj, q, u, Y, R, hq, hMotif, hGrowth, hRight, hOutput,\n    hPrefix, hTail, hNonreset, hStock, hRest⟩ :=\n    returned_scalar_minimum_one_contact p hp f e hreturn hinitial hNonzero hAttained\n  refine ⟨j, hj, q, u, Y, R, hq, hMotif, hGrowth, hRight, hOutput,\n    hPrefix, hTail, hNonreset, hStock, ?_⟩\n  rcases hRest with ⟨hSix, hState, hSign, hRemaining⟩ |\n    ⟨hTwelve, hState, hSign, hRemaining⟩\n  · apply Or.inl\n    refine ⟨hSix, hState, hSign, ?_⟩\n    rcases hRemaining with hNonempty | hEmpty\n    · exact Or.inl hNonempty\n    · obtain ⟨c, hR, hCenter, hEven, hLower, hUpper⟩ := hEmpty\n      have hNot : c ≠ 10 := by\n        intro hc\n        have hRightNil : (f j).right = [q] := by\n          simpa only [hR] using hRight\n        have hTailNil : PairPath u [] Y (e j hj).finish := by\n          simpa only [hR] using hTail\n        apply returned_scalar_no_empty_extreme_contact\n          p hp f e hreturn hinitial hNonzero j hj q hMotif u Y\n          hRightNil hOutput hTailNil\n        exact Or.inl ⟨hSix, hState, by simpa only [hc] using hCenter⟩\n      exact Or.inr ⟨c, hR, hCenter, hEven, by omega, hUpper⟩\n  · apply Or.inr\n    refine ⟨hTwelve, hState, hSign, ?_⟩\n    rcases hRemaining with hNonempty | hEmpty\n    · exact Or.inl hNonempty\n    · obtain ⟨c, hR, hCenter, hEven, hUpper⟩ := hEmpty\n      have hNot : c ≠ 8 := by\n        intro hc\n        have hRightNil : (f j).right = [q] := by\n          simpa only [hR] using hRight\n        have hTailNil : PairPath u [] Y (e j hj).finish := by\n          simpa only [hR] using hTail\n        apply returned_scalar_no_empty_extreme_contact\n          p hp f e hreturn hinitial hNonzero j hj q hMotif u Y\n          hRightNil hOutput hTailNil\n        exact Or.inr ⟨hTwelve, hState, by simpa only [hc] using hCenter⟩\n      exact Or.inr ⟨c, hR, hCenter, hEven, by omega⟩",
+      "index": 5,
+      "module": "P196.OriginalMotifScalarContactCenterExclusion",
+      "namespace": "P196.OriginalMotifScalarContactCenterExclusion",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_byte": 6589,
+      "source_end_byte": 9933,
+      "header_identity": {
+        "git_blob": "245470b02f1c2f801832a44798e022113146210b",
+        "bytes": 1455,
+        "sha256": "e12047dbecb97e45f25144e311b7ea2d649a107d7ded50ea2c78af1f65822f2b"
+      },
+      "declaration_identity": {
+        "git_blob": "135ba35b3b336afedf1251f3ceea2dce871231c4",
+        "bytes": 3344,
+        "sha256": "3d687aa8ed27e3df49e1bea89bc728159e326b762ce0fb983f5e5aeb2804d898"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "returned_scalar_no_empty_extreme_contact",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_utf16": 3263,
+      "source_end_utf16": 3947,
+      "source_start_byte": 3305,
+      "source_end_byte": 4017,
+      "complete_source_type": "theorem returned_scalar_no_empty_extreme_contact\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)) : False",
+      "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)),\n    False",
+      "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)),\n    False :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+      "driver_start_utf16": 608,
+      "driver_end_utf16": 1348,
+      "type_identity": {
+        "git_blob": "0e8369ee51f39c0fee32ea773f11f394c17394b7",
+        "bytes": 666,
+        "sha256": "2bb81f175d8c06be97c143a1a97870071e40893dd32d22b7cdcdb55ae3e6916e"
+      },
+      "example_identity": {
+        "git_blob": "a07e7d98f9f35c05797d9d419cd8aacf0f852d86",
+        "bytes": 770,
+        "sha256": "0a5238ff5ba6a3f8fa078544bc664e1ccb6f617692dee144100648c458b1d9e6"
+      },
+      "axiom_audit": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact"
+    },
+    {
+      "index": 1,
+      "name": "returned_scalar_minimum_one_contact_strict_centers",
+      "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers",
+      "source": {
+        "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+        "bytes": 10201,
+        "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+      },
+      "source_start_utf16": 6489,
+      "source_end_utf16": 7814,
+      "source_start_byte": 6589,
+      "source_end_byte": 8044,
+      "complete_source_type": "theorem returned_scalar_minimum_one_contact_strict_centers\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1) :\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6)))",
+      "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1),\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6)))",
+      "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1),\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6))) :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers",
+      "driver_start_utf16": 1350,
+      "driver_end_utf16": 2727,
+      "type_identity": {
+        "git_blob": "7239156c10f39b32d22a81f5c2ba653f5c880134",
+        "bytes": 1395,
+        "sha256": "56e889823c762231986779ba4d3ececdf2615f7db8b0cb221356efcc6b93dc36"
+      },
+      "example_identity": {
+        "git_blob": "2b5c26223c6d40358d87c556d9fd3eda070a9f8c",
+        "bytes": 1509,
+        "sha256": "5c0499364d4e9ed8a32b345f8ab6edd011e322156bd6d9317c2c3828030138b8"
+      },
+      "axiom_audit": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "71fb55fdc0df1c892a30355800da04324343aa47",
+    "bytes": 13303,
+    "sha256": "1db299b660bad6be9cd6e478fce56e20299298e01afa76b08629a2b1ef344298"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "1c46332a54ecbc637517396944b614732a1ebe8f",
+      "bytes": 3105,
+      "sha256": "9d118f13cb93d4e3e66867b7df93f8d154764c66ae5b78d227bc73be99435c1d"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifScalarContactCenterExclusion\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifScalarRightBirthSign\nopen P196.OriginalMotifScalarRightStockPositive\nopen P196.OriginalMotifScalarTwoPrefixObstruction\nopen P196.OriginalMotifScalarMinimumOneContact\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)),\n    False :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1),\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6))) :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers\n\n#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact\n#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers\n",
+    "types": [
+      {
+        "index": 0,
+        "name": "returned_scalar_no_empty_extreme_contact",
+        "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+        "source": {
+          "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+          "bytes": 10201,
+          "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+        },
+        "source_start_utf16": 3263,
+        "source_end_utf16": 3947,
+        "source_start_byte": 3305,
+        "source_end_byte": 4017,
+        "complete_source_type": "theorem returned_scalar_no_empty_extreme_contact\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)) : False",
+        "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)),\n    False",
+        "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (j : Nat) (hj : j < p) (q : Nat)\n    (hMotif : (f j).motif = [q])\n    (u : State) (Y : List Nat)\n    (hRight : (f j).right = [q])\n    (hOutput : (e j hj).outRight = [18-q] ++ Y)\n    (hTail : PairPath u [] Y (e j hj).finish)\n    (hExtreme :\n      (q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        (f j).center = some 10) ∨\n      (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        (f j).center = some 8)),\n    False :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+        "driver_start_utf16": 608,
+        "driver_end_utf16": 1348,
+        "type_identity": {
+          "git_blob": "0e8369ee51f39c0fee32ea773f11f394c17394b7",
+          "bytes": 666,
+          "sha256": "2bb81f175d8c06be97c143a1a97870071e40893dd32d22b7cdcdb55ae3e6916e"
+        },
+        "example_identity": {
+          "git_blob": "a07e7d98f9f35c05797d9d419cd8aacf0f852d86",
+          "bytes": 770,
+          "sha256": "0a5238ff5ba6a3f8fa078544bc664e1ccb6f617692dee144100648c458b1d9e6"
+        },
+        "axiom_audit": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact"
+      },
+      {
+        "index": 1,
+        "name": "returned_scalar_minimum_one_contact_strict_centers",
+        "qualified_name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers",
+        "source": {
+          "git_blob": "01054ca4f0a7026f5f0d158951a28aa0842e0534",
+          "bytes": 10201,
+          "sha256": "f6fde3e2f1016eb02d104f5bd43ba83ca881d0208cf1d9e6b001230cfe0ec377"
+        },
+        "source_start_utf16": 6489,
+        "source_end_utf16": 7814,
+        "source_start_byte": 6589,
+        "source_end_byte": 8044,
+        "complete_source_type": "theorem returned_scalar_minimum_one_contact_strict_centers\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1) :\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6)))",
+        "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1),\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6)))",
+        "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1),\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 12 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 6))) :=\n  @P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers",
+        "driver_start_utf16": 1350,
+        "driver_end_utf16": 2727,
+        "type_identity": {
+          "git_blob": "7239156c10f39b32d22a81f5c2ba653f5c880134",
+          "bytes": 1395,
+          "sha256": "56e889823c762231986779ba4d3ececdf2615f7db8b0cb221356efcc6b93dc36"
+        },
+        "example_identity": {
+          "git_blob": "2b5c26223c6d40358d87c556d9fd3eda070a9f8c",
+          "bytes": 1509,
+          "sha256": "5c0499364d4e9ed8a32b345f8ab6edd011e322156bd6d9317c2c3828030138b8"
+        },
+        "axiom_audit": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers"
+      }
+    ],
+    "audits": [
+      "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+      "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+    "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+    "#print axioms P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "e954396958cb4adfcdfa995c7152d52d532f7ad5",
+      "bytes": 192907,
+      "sha256": "ec3d21c7083a59a2517e92304a6380908e7d7497bf4a8534b56747457fd19e1a"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[27]",
+        "provider_index": 27,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Transition",
+      "qualified_name": "Agent107.FoldedTransducer.Transition",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1052,
+      "source_end_utf16": 1222,
+      "source_start_byte": 1060,
+      "source_end_byte": 1244,
+      "full_header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high",
+      "header_identity": {
+        "git_blob": "dc187b2e831b277bd258c0163e989ce1ebaa9e37",
+        "bytes": 55,
+        "sha256": "81e8962b3a197dcfe323fb31e12bb497e42888be164d88aa76cb56a90416db68"
+      },
+      "declaration_identity": {
+        "git_blob": "ac5c35f5ea56345839bf12febd2bfb310fedae04",
+        "bytes": 184,
+        "sha256": "c92bdcc9184ac282632faa3f50d0411b75ea45ca60298208761146064dd7df54"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[27]",
+        "provider_index": 27,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "source_start_byte": 1693,
+      "source_end_byte": 1842,
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[27]",
+        "provider_index": 27,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[106]",
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[106]",
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[106]",
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "kind": "inductive",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "source_start_byte": 657,
+      "source_end_byte": 938,
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[100]",
+        "provider_index": 100,
+        "module": "P196.OriginalForwardImage.TransducerLists",
+        "source": {
+          "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+          "bytes": 11120,
+          "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+        },
+        "object": {
+          "bytes": 470864,
+          "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+          "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifGeometricValue",
+      "namespace": "P196.OriginalMotifGeometricValue",
+      "name": "centralDefect",
+      "qualified_name": "P196.OriginalMotifGeometricValue.centralDefect",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
+      },
+      "source_start_utf16": 1260,
+      "source_end_utf16": 1507,
+      "source_start_byte": 1260,
+      "source_end_byte": 1515,
+      "full_header": "def centralDefect (f : Frame) : Int",
+      "full_declaration": "def centralDefect (f : Frame) : Int :=\n  coefficientValue f.motif +\n    ((10 : Int) ^ f.motif.length - 1) *\n      (V (⟨f.right, f.center⟩ : Word) : Int) -\n    (10 : Int) ^ width (⟨f.right, f.center⟩ : Word) *\n      coefficientValue f.motif.reverse",
+      "header_identity": {
+        "git_blob": "1dc744757c19a3a7756726c76ac08e77123efb71",
+        "bytes": 35,
+        "sha256": "82242a4c4f913f45bce4a601c40031734a26dec555c0d9b34a3469d45ba1e704"
+      },
+      "declaration_identity": {
+        "git_blob": "b374bbd6fd88592e21cd3bf412a21471a2b16f7b",
+        "bytes": 255,
+        "sha256": "7acb1d35aca3cd9aff9c17e7cd1dc9cf8dd3000c11d2088c857610a7f388df02"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[140]",
+        "provider_index": 140,
+        "module": "P196.OriginalMotifGeometricValue",
+        "source": {
+          "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+          "bytes": 16028,
+          "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
+        },
+        "object": {
+          "bytes": 610392,
+          "git_blob": "370196b72cecf1e5675361ebc8ff6fcdb5e2e48d",
+          "sha256": "b5866edd94e8ada9b3633deb6831a4a41fbe619781b071c7e791b9b97800d007"
+        },
+        "source_API": {
+          "git_blob": "2c5538e05a5211d5c4e78c2127fb14335c0397b0",
+          "bytes": 168960,
+          "sha256": "4c0eadbb5c20ca5c8733c91c1fcd63e136fc067caa68c3f5d3e0c2ca43a8114c"
+        },
+        "source_peer": {
+          "git_blob": "88562daa3571642fcee421cebdbdd73189de8bf6",
+          "bytes": 4374,
+          "sha256": "ca4d8b014579483b1e7bb97acee0bff8d2b547e217c0e1eba63d5dddb3374f3e"
+        }
+      }
+    },
+    {
+      "name": "frontStock",
+      "private": false,
+      "source_start_utf16": 6426,
+      "source_end_utf16": 6535,
+      "full_header": "def frontStock (q : Nat) : List Nat → Nat",
+      "full_declaration": "def frontStock (q : Nat) : List Nat → Nat\n  | [] => 0\n  | r :: rs => if r = q then frontStock q rs + 1 else 0",
+      "index": 8,
+      "module": "P196.OriginalMotifScalarRightBirthSign",
+      "namespace": "P196.OriginalMotifScalarRightBirthSign",
+      "qualified_name": "P196.OriginalMotifScalarRightBirthSign.frontStock",
+      "source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "kind": "def",
+      "visibility": "PUBLIC",
+      "source_start_byte": 6489,
+      "source_end_byte": 6600,
+      "header_identity": {
+        "git_blob": "aa4ba0d3b566286c5574c6ff1319832871d1ad36",
+        "bytes": 43,
+        "sha256": "d2b8f6edd8000bd00154c0fdbc5206f40a8a5e5c7b61a35cde01f31fbb92923e"
+      },
+      "declaration_identity": {
+        "git_blob": "fb53edf67e6bcfe5327c9e50ae84378138a97106",
+        "bytes": 111,
+        "sha256": "19db1215cb3ea040c3d0f06b8035452262ad6d821708e17381ab4e6ce08c9bf5"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[186]",
+        "provider_index": 186,
+        "module": "P196.OriginalMotifScalarRightBirthSign",
+        "source": {
+          "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+          "bytes": 25396,
+          "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+        },
+        "object": {
+          "bytes": 1645824,
+          "git_blob": "3760022c4061c438b4b48d128cec7f4ebd9b6053",
+          "sha256": "16e5eae0f2edd0b44e6e8f6b02020373187189bce62c955ce8db28081f275467"
+        },
+        "source_API": {
+          "git_blob": "732fbdda00dc94f9ec99d28af44893286f082af8",
+          "bytes": 171804,
+          "sha256": "578d6a69a8ab751186bc61e4d3dae59208e507ddde3e3e7ee69a4cce955b0414"
+        },
+        "source_peer": {
+          "git_blob": "f0b74ac85464870ade887abaee7ca580d26f6bd0",
+          "bytes": 10080,
+          "sha256": "cfa12a7f8c9e1978a2102d4e4b952b593c504d01646be25c626d02ee417a8608"
+        }
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "edge_motif_length",
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 881,
+      "source_end_utf16": 1111,
+      "source_start_byte": 881,
+      "source_end_byte": 1111,
+      "full_header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length",
+      "full_declaration": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega",
+      "header_identity": {
+        "git_blob": "a45eb66f222e0fa966b8be81004751a1db991f63",
+        "bytes": 97,
+        "sha256": "c98de08769488c22f1a1c932f9dd5c62e0eab8c688c3028fe7284df6678be5c9"
+      },
+      "declaration_identity": {
+        "git_blob": "603cae1226788939229df786fbf364f8c827462c",
+        "bytes": 230,
+        "sha256": "36b239f15039f3be44e49028445ea175fc0d61bd5c811a00f4df80710c982adb"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[118]",
+        "provider_index": 118,
+        "module": "P196.OriginalMotifCycleBudget",
+        "source": {
+          "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+          "bytes": 6155,
+          "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+        },
+        "object": {
+          "bytes": 421912,
+          "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+          "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+        },
+        "source_API": {
+          "git_blob": "ba488bfb84b7e79a4040c99a4a0ece7892e0dab4",
+          "bytes": 139244,
+          "sha256": "bd23c8c027343d52fbda43fa45c47dd531216a3eb3a90a848a1aaae505d0122a"
+        },
+        "source_peer": {
+          "git_blob": "54c7c45340a7f9875dd6a08a50dbb0b8452f382d",
+          "bytes": 3638,
+          "sha256": "09a02bdd0a4838c9f1c898f3e9d91b9456f246ac1319bffd354b55677b555a28"
+        }
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "returning_cycle_rigid_left",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 1634,
+      "source_end_utf16": 3675,
+      "source_start_byte": 1634,
+      "source_end_byte": 3721,
+      "full_header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right",
+      "full_declaration": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  change (f p).left.length = (f 0).left.length at hr\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩",
+      "header_identity": {
+        "git_blob": "19debee43d07060c42ed2f7808df3dcc619d9abb",
+        "bytes": 522,
+        "sha256": "bb0b86f840b05af679a6e980829a4379c46e969226ea4233d2ce980918005a57"
+      },
+      "declaration_identity": {
+        "git_blob": "f90b3afc8e01a35b4993946e217ab0e9d6f492a7",
+        "bytes": 2087,
+        "sha256": "fa6284e61b0b2a9fcda69b0cb0f5ae42a4e2d5c1ad57c195ecff56612d5f6918"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[118]",
+        "provider_index": 118,
+        "module": "P196.OriginalMotifCycleBudget",
+        "source": {
+          "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+          "bytes": 6155,
+          "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+        },
+        "object": {
+          "bytes": 421912,
+          "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+          "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+        },
+        "source_API": {
+          "git_blob": "ba488bfb84b7e79a4040c99a4a0ece7892e0dab4",
+          "bytes": 139244,
+          "sha256": "bd23c8c027343d52fbda43fa45c47dd531216a3eb3a90a848a1aaae505d0122a"
+        },
+        "source_peer": {
+          "git_blob": "54c7c45340a7f9875dd6a08a50dbb0b8452f382d",
+          "bytes": 3638,
+          "sha256": "09a02bdd0a4838c9f1c898f3e9d91b9456f246ac1319bffd354b55677b555a28"
+        }
+      }
+    },
+    {
+      "name": "minCharge",
+      "private": false,
+      "source_start_utf16": 829,
+      "source_end_utf16": 927,
+      "full_header": "def minCharge : List Nat → Nat",
+      "full_declaration": "def minCharge : List Nat → Nat\n  | [] => 0\n  | q :: qs => (if 10 ≤ q then 2 else 0) + minCharge qs",
+      "module": "P196.OriginalMotifCarryBudget",
+      "namespace": "P196.OriginalMotifCarryBudget",
+      "qualified_name": "P196.OriginalMotifCarryBudget.minCharge",
+      "kind": "def",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+        "bytes": 6970,
+        "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+      },
+      "source_start_byte": 829,
+      "source_end_byte": 931,
+      "header_identity": {
+        "git_blob": "2141f5ffcf8c469ff610581dbb8f19a19af6acc0",
+        "bytes": 32,
+        "sha256": "ea4c1801d5b2fd87269727bae6d685f695cfb5e36dd868dfa8c3ec0b3eef172e"
+      },
+      "declaration_identity": {
+        "git_blob": "757ebb2aad1ea500ac1d7d348df21812a5cba663",
+        "bytes": 102,
+        "sha256": "d8549bbedfcf694bf406040375a6991a432bbf03f761c499eda13ec34099d33f"
+      },
+      "index": 11,
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[125]",
+        "provider_index": 125,
+        "module": "P196.OriginalMotifCarryBudget",
+        "source": {
+          "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+          "bytes": 6970,
+          "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+        },
+        "object": {
+          "bytes": 621344,
+          "git_blob": "4efd5f1120d7ec1728523204fc24911034fe5c2f",
+          "sha256": "663e16986f17829eba992d2c70e5c5d8a78c2502b3712c4d744809affea70688"
+        },
+        "source_API": {
+          "git_blob": "ca63980cc740342708747e6a46e5ae9783130759",
+          "bytes": 129145,
+          "sha256": "0f9c580bf610ff1666be86244b8bb1fc404224caf3a6598e33998c50958d0a8c"
+        },
+        "source_peer": {
+          "git_blob": "4d6e995b1c48930298265c5b930417c9bab55584",
+          "bytes": 8661,
+          "sha256": "47db655654ce1f7f81f484cc3c9f4a1f03dbf8c70fde752eb07b4d869e511d87"
+        }
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifCarryBudget",
+      "namespace": "P196.OriginalMotifCarryBudget",
+      "name": "motif_edge_charge_no_nine",
+      "qualified_name": "P196.OriginalMotifCarryBudget.motif_edge_charge_no_nine",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+        "bytes": 6970,
+        "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+      },
+      "source_start_utf16": 3863,
+      "source_end_utf16": 4183,
+      "source_start_byte": 3979,
+      "source_end_byte": 4305,
+      "full_header": "theorem motif_edge_charge_no_nine {a b : Frame} (e : MotifEdge a b)\n    (h : 9 ∉ a.motif) :\n    b.motif.sum + 9 * minCharge a.motif = 2 * a.motif.sum",
+      "full_declaration": "theorem motif_edge_charge_no_nine {a b : Frame} (e : MotifEdge a b)\n    (h : 9 ∉ a.motif) :\n    b.motif.sum + 9 * minCharge a.motif = 2 * a.motif.sum := by\n  obtain ⟨c, hm, hl, hu⟩ := motif_edge_charge e\n  have he := charge_bounds_equal_of_no_nine a.motif h\n  have hc : c = minCharge a.motif := by omega\n  rwa [hc] at hm",
+      "header_identity": {
+        "git_blob": "29be417e50195e509be40e711f7748940f12ad3a",
+        "bytes": 151,
+        "sha256": "90bcd4c58387f34b2a0c2591ebeeefb11280ee63129ed65369eeb3c9c97ca408"
+      },
+      "declaration_identity": {
+        "git_blob": "2b8c92c3970e334d48180634fa0b5850150813ac",
+        "bytes": 326,
+        "sha256": "865ff68cf9007c7c49c2854ea96546f9293e2fdc85f2025a8db22b5ecd8d4699"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[125]",
+        "provider_index": 125,
+        "module": "P196.OriginalMotifCarryBudget",
+        "source": {
+          "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+          "bytes": 6970,
+          "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+        },
+        "object": {
+          "bytes": 621344,
+          "git_blob": "4efd5f1120d7ec1728523204fc24911034fe5c2f",
+          "sha256": "663e16986f17829eba992d2c70e5c5d8a78c2502b3712c4d744809affea70688"
+        },
+        "source_API": {
+          "git_blob": "ca63980cc740342708747e6a46e5ae9783130759",
+          "bytes": 129145,
+          "sha256": "0f9c580bf610ff1666be86244b8bb1fc404224caf3a6598e33998c50958d0a8c"
+        },
+        "source_peer": {
+          "git_blob": "4d6e995b1c48930298265c5b930417c9bab55584",
+          "bytes": 8661,
+          "sha256": "47db655654ce1f7f81f484cc3c9f4a1f03dbf8c70fde752eb07b4d869e511d87"
+        }
+      }
+    },
+    {
+      "name": "returned_scalar_right_stock_pos",
+      "private": false,
+      "source_start_utf16": 5604,
+      "source_end_utf16": 9961,
+      "full_header": "theorem returned_scalar_right_stock_pos\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∀ j, j ≤ p →\n      0 < frontStock ((f j).motif.getD 0 0) (f j).right",
+      "full_declaration": "theorem returned_scalar_right_stock_pos\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∀ j, j ≤ p →\n      0 < frontStock ((f j).motif.getD 0 0) (f j).right := by\n  let q : Nat → Nat := fun j => (f j).motif.getD 0 0\n  let K : Nat → Nat := fun j => frontStock (q j) (f j).right\n  have hm : ∀ j, j ≤ p →\n      (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact fun _ => hinitial\n    | succ j ih =>\n      intro hj\n      rcases ih (by omega) with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j (by omega))\n          6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j (by omega))\n          12 (Or.inr rfl) h12)\n  have hq : ∀ j, j ≤ p → q j = 6 ∨ q j = 12 := by\n    intro j hj\n    change (f j).motif.getD 0 0 = 6 ∨ (f j).motif.getD 0 0 = 12\n    rcases hm j hj with hh | hh\n    · rw [hh]\n      exact Or.inl rfl\n    · rw [hh]\n      exact Or.inr rfl\n  have hmq : ∀ j, j ≤ p → (f j).motif = [q j] := by\n    intro j hj\n    change (f j).motif = [(f j).motif.getD 0 0]\n    rcases hm j hj with hh | hh <;> rw [hh] <;> rfl\n  have hnext : ∀ j, j < p → q (j+1) = 18-q j := by\n    intro j hj\n    have hs := edge_scalar_target (e j hj) (q j)\n      (hq j (by omega)) (hmq j (by omega))\n    have he := congrArg (fun B : List Nat => B.getD 0 0) hs\n    exact he\n  have hphase_nonzero : ∀ j, j ≤ p → centralDefect (f j) ≠ 0 := by\n    intro j hj hz\n    let F : Nat → Frame := fun r => f (j+r)\n    let E : ∀ r, r < p-j → MotifEdge (F r) (F (r+1)) := by\n      intro r hr\n      dsimp only [F]\n      simpa only [Nat.add_assoc] using e (j+r) (by omega)\n    have hne : (F 0).motif ≠ [] := by\n      change (f (j+0)).motif ≠ []\n      rw [Nat.add_zero, hmq j hj]\n      intro hnil\n      cases hnil\n    have hz0 : centralDefect (F 0) = 0 := by\n      simpa only [F, Nat.add_zero] using hz\n    have hend := (zero_defect_path (p-j) F E hne hz0).1\n      (p-j) (Nat.le_refl _)\n    have hindex : j + (p-j) = p := by omega\n    have hfinal : centralDefect (f p) = 0 := by\n      simpa only [F, hindex] using hend\n    exact hNonzero (by simpa only [hreturn] using hfinal)\n  have hKreturn : K p = K 0 := by\n    have hright := congrArg Frame.right hreturn\n    have hqreturn : q p = q 0 :=\n      congrArg (fun a : Frame => a.motif.getD 0 0) hreturn\n    change frontStock (q p) (f p).right = frontStock (q 0) (f 0).right\n    rw [hqreturn, hright]\n  have hne : (f 0).motif ≠ [] := by\n    rw [hmq 0 (by omega)]\n    intro hnil\n    cases hnil\n  have hzero_step : ∀ j, ∀ hj : j < p, K j = 0 →\n      (e j hj).rightAdded = 0 ∧ K (j+1) = 0 := by\n    intro j hj hz\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have htarget := edge_scalar_target (e j hj) (q j)\n      (hq j (by omega)) (hmq j (by omega))\n    have hlayout :\n        (e j hj).outRight ++\n            (terminalExtra (e j hj).finish (f j).center).toList =\n          motifPower [18-q j] (e j hj).rightAdded ++ (f (j+1)).right := by\n      simpa only [htarget] using hrigid.2.2.2.2\n    have hlocal := scalar_zero_right_stock_absorbs (e j hj) (q j)\n      (hq j (by omega)) (hmq j (by omega)) hlayout\n      (hphase_nonzero j (by omega)) hz\n    refine ⟨hlocal.1, ?_⟩\n    simpa only [K, hnext j hj] using hlocal.2\n  have hforward_zero : ∀ d a, a+d ≤ p → K a = 0 → K (a+d) = 0 := by\n    intro d\n    induction d with\n    | zero =>\n      intro a ha hz\n      simpa only [Nat.add_zero] using hz\n    | succ d ih =>\n      intro a ha hz\n      have hprev : K (a+d) = 0 := ih a (by omega) hz\n      have hnextzero := (hzero_step (a+d) (by omega) hprev).2\n      have hi : a + (d+1) = (a+d)+1 := by omega\n      simpa only [hi] using hnextzero\n  obtain ⟨j, hj, hstrict⟩ :=\n    returned_right_resource_increases p hp f e hreturn hne K hKreturn\n  intro r hr\n  change 0 < K r\n  by_cases hz : K r = 0\n  · have hend : K p = 0 := by\n      have hh := hforward_zero (p-r) r (by omega) hz\n      have hi : r + (p-r) = p := by omega\n      simpa only [hi] using hh\n    have hzero : K 0 = 0 := by\n      simpa only [hKreturn] using hend\n    have hjzero : K j = 0 := by\n      have hh := hforward_zero j 0 (by omega) hzero\n      simpa only [Nat.zero_add] using hh\n    have hstep := hzero_step j hj hjzero\n    omega\n  · omega",
+      "module": "P196.OriginalMotifScalarRightStockPositive",
+      "namespace": "P196.OriginalMotifScalarRightStockPositive",
+      "qualified_name": "P196.OriginalMotifScalarRightStockPositive.returned_scalar_right_stock_pos",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "7b09e6de0c1345e2875261e4153e08d626ede6e2",
+        "bytes": 10341,
+        "sha256": "0bbdbddc41d12a761a6db231ebb8346b5422388df157b83a2ce972c908a1f596"
+      },
+      "source_start_byte": 5658,
+      "source_end_byte": 10113,
+      "header_identity": {
+        "git_blob": "6729cd235aa07cded7ee7d614035ea17f075b0ed",
+        "bytes": 347,
+        "sha256": "4d4c0ed8b9d9ea4f929ec98cead5a9272ee8e51c8939df088b63d9eb5ee99c73"
+      },
+      "declaration_identity": {
+        "git_blob": "0dc770902ffbab40b662cf1b7147b0ea24258d15",
+        "bytes": 4455,
+        "sha256": "925d5ac9de7ca9a9f71becb8c446c63ad30471206c315e745002c0127144d17c"
+      },
+      "index": 13,
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL195",
+        "authority": {
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+        },
+        "path": "providers[191]",
+        "provider_index": 191,
+        "module": "P196.OriginalMotifScalarRightStockPositive",
+        "source": {
+          "git_blob": "7b09e6de0c1345e2875261e4153e08d626ede6e2",
+          "bytes": 10341,
+          "sha256": "0bbdbddc41d12a761a6db231ebb8346b5422388df157b83a2ce972c908a1f596"
+        },
+        "object": {
+          "bytes": 583200,
+          "git_blob": "8ba08aed3593a2e13678e1b15bca3a011ffbd6dd",
+          "sha256": "6cfd8bdc9cfa84b1800b33a20f113c045e52a35cec1c5e8560b98144d8417d82"
+        },
+        "source_API": {
+          "git_blob": "2b827bd0767ef677d62dd68e06f3545e66ecd24f",
+          "bytes": 107450,
+          "sha256": "73d6e33b45ef50bbe6b33a7e920249ec62e8760afca3ae1511204a92237b0f48"
+        },
+        "source_peer": {
+          "git_blob": "f5c6d7e334a86bebc8a21033aa4098f5337dbe73",
+          "bytes": 4865,
+          "sha256": "08d63a3ba78ed2a51bb3d9db23e333a7f617407b691265077efe26ee0cc5c334"
+        }
+      }
+    },
+    {
+      "name": "ScalarTwoPrefix",
+      "private": false,
+      "source_start_utf16": 11959,
+      "source_end_utf16": 12188,
+      "full_header": "def ScalarTwoPrefix (a : Frame) : Prop",
+      "full_declaration": "def ScalarTwoPrefix (a : Frame) : Prop :=\n  (a.motif = [6] ∧ ∃ r : Nat, ∃ R : List Nat,\n    (r = 10 ∨ r = 11) ∧ a.right = 6 :: r :: R) ∨\n  (a.motif = [12] ∧ ∃ r : Nat, ∃ R : List Nat,\n    (r = 7 ∨ r = 8) ∧ a.right = 12 :: r :: R)",
+      "module": "P196.OriginalMotifScalarTwoPrefixObstruction",
+      "namespace": "P196.OriginalMotifScalarTwoPrefixObstruction",
+      "qualified_name": "P196.OriginalMotifScalarTwoPrefixObstruction.ScalarTwoPrefix",
+      "kind": "def",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "86dda912dbaba1bce65862cd6bda4451515cbeef",
+        "bytes": 16554,
+        "sha256": "574ab8c83ae252c58ce6e522fc2ccbb8b76a64b7c11391a9e92cc840c7df939c"
+      },
+      "source_start_byte": 12124,
+      "source_end_byte": 12375,
+      "header_identity": {
+        "git_blob": "bdbd3033a769fe00284d27930e8524213af71126",
+        "bytes": 38,
+        "sha256": "bc2a751fd306ee075255ce39ed1941bd04e33103df2b7029adbb398923a93c5d"
+      },
+      "declaration_identity": {
+        "git_blob": "ade7b5bb2ebff86ee49c128da7e1327bb64b40b4",
+        "bytes": 251,
+        "sha256": "0c17bdc8a357531f6b0170d3d2bdd66b6ce828c2693e30bbff133d0e28f21250"
+      },
+      "current_qualification": {
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "module": "P196.OriginalMotifScalarTwoPrefixObstruction",
+        "source": {
+          "git_blob": "86dda912dbaba1bce65862cd6bda4451515cbeef",
+          "bytes": 16554,
+          "sha256": "574ab8c83ae252c58ce6e522fc2ccbb8b76a64b7c11391a9e92cc840c7df939c"
+        },
+        "driver": {
+          "git_blob": "f59eae67552280e69e6b06cd8b05cde0f940b557",
+          "bytes": 1420,
+          "sha256": "3006da05a2f3349cd8b74d7e673631cf2cbfa77aeef55e63dff1c22bb177df76"
+        },
+        "API": {
+          "git_blob": "1dc10a5ec29410cdcdafaa8b75a8d28998a26d71",
+          "bytes": 140083,
+          "sha256": "a01fa0faeff0a49031082b20fc080a4034cf745f2c8e3b62ffd861289c6d10be"
+        },
+        "peer": {
+          "git_blob": "57c04c7f957daf771982ffa95fa00962644f1f97",
+          "bytes": 3885,
+          "sha256": "87c8fb853517ee583e3b94a5f620b0aba8aef5ff6de50f1ca21639b2ec537d6e"
+        },
+        "closure": {
+          "git_blob": "5577bbeb7e01cc4e9b7db793880ba8e4b55eb596",
+          "bytes": 710666,
+          "sha256": "3726819082b09f5fde2c0ea1edc0bd607bbcbf3a31cfb57f4904c30d89fe2e54"
+        },
+        "object": null
+      },
+      "index": 14
+    },
+    {
+      "name": "returned_scalar_no_two_prefix",
+      "private": false,
+      "source_start_utf16": 14066,
+      "source_end_utf16": 15982,
+      "full_header": "theorem returned_scalar_no_two_prefix\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∀ j, j ≤ p → ¬ ScalarTwoPrefix (f j)",
+      "full_declaration": "theorem returned_scalar_no_two_prefix\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∀ j, j ≤ p → ¬ ScalarTwoPrefix (f j) := by\n  have hpositive :=\n    returned_scalar_right_stock_pos p hp f e hreturn hinitial hNonzero\n  have hstep : ∀ j, ∀ hj : j < p, ScalarTwoPrefix (f j) →\n      (e j hj).rightAdded = 0 ∧ ScalarTwoPrefix (f (j+1)) := by\n    intro j hj hpre\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hlocal := scalar_two_prefix_step (e j hj) hpre\n      hrigid.2.2.2.2 (hpositive (j+1) (by omega))\n    exact ⟨hlocal.2.1, hlocal.2.2⟩\n  have hforward : ∀ d a, a+d ≤ p → ScalarTwoPrefix (f a) →\n      ScalarTwoPrefix (f (a+d)) := by\n    intro d\n    induction d with\n    | zero =>\n      intro a ha hpre\n      simpa only [Nat.add_zero] using hpre\n    | succ d ih =>\n      intro a ha hpre\n      have hprev := ih a (by omega) hpre\n      have hnext := (hstep (a+d) (by omega) hprev).2\n      have hi : a + (d+1) = (a+d)+1 := by omega\n      simpa only [hi] using hnext\n  have hne : (f 0).motif ≠ [] := by\n    rcases hinitial with h6 | h12\n    · rw [h6]\n      intro hnil\n      cases hnil\n    · rw [h12]\n      intro hnil\n      cases hnil\n  obtain ⟨g, hg, hgain⟩ :=\n    returned_right_resource_increases p hp f e hreturn hne\n      (fun _ => 0) rfl\n  intro r hr hpre\n  have hend : ScalarTwoPrefix (f p) := by\n    have hh := hforward (p-r) r (by omega) hpre\n    have hi : r + (p-r) = p := by omega\n    simpa only [hi] using hh\n  have hzero : ScalarTwoPrefix (f 0) := by\n    simpa only [hreturn] using hend\n  have hat : ScalarTwoPrefix (f g) := by\n    have hh := hforward g 0 (by omega) hzero\n    simpa only [Nat.zero_add] using hh\n  have hnogain := (hstep g hg hat).1\n  change 0 < (e g hg).rightAdded + 0 at hgain\n  omega",
+      "module": "P196.OriginalMotifScalarTwoPrefixObstruction",
+      "namespace": "P196.OriginalMotifScalarTwoPrefixObstruction",
+      "qualified_name": "P196.OriginalMotifScalarTwoPrefixObstruction.returned_scalar_no_two_prefix",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "86dda912dbaba1bce65862cd6bda4451515cbeef",
+        "bytes": 16554,
+        "sha256": "574ab8c83ae252c58ce6e522fc2ccbb8b76a64b7c11391a9e92cc840c7df939c"
+      },
+      "source_start_byte": 14295,
+      "source_end_byte": 16256,
+      "header_identity": {
+        "git_blob": "5840ea973833f9d3e034bad47f38f9889c6f9196",
+        "bytes": 314,
+        "sha256": "4fba79ffee3c23b197f3ee0e0270feff0860a49a345574fc1201dafb0e1c1599"
+      },
+      "declaration_identity": {
+        "git_blob": "4b3f96a83e05cd5caeb87c9b2890e19af4caa0e2",
+        "bytes": 1961,
+        "sha256": "ac132b44a08387eac0c869bab795f7c6495c488ea91efabcd3f47373c6e8de05"
+      },
+      "current_qualification": {
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "module": "P196.OriginalMotifScalarTwoPrefixObstruction",
+        "source": {
+          "git_blob": "86dda912dbaba1bce65862cd6bda4451515cbeef",
+          "bytes": 16554,
+          "sha256": "574ab8c83ae252c58ce6e522fc2ccbb8b76a64b7c11391a9e92cc840c7df939c"
+        },
+        "driver": {
+          "git_blob": "f59eae67552280e69e6b06cd8b05cde0f940b557",
+          "bytes": 1420,
+          "sha256": "3006da05a2f3349cd8b74d7e673631cf2cbfa77aeef55e63dff1c22bb177df76"
+        },
+        "API": {
+          "git_blob": "1dc10a5ec29410cdcdafaa8b75a8d28998a26d71",
+          "bytes": 140083,
+          "sha256": "a01fa0faeff0a49031082b20fc080a4034cf745f2c8e3b62ffd861289c6d10be"
+        },
+        "peer": {
+          "git_blob": "57c04c7f957daf771982ffa95fa00962644f1f97",
+          "bytes": 3885,
+          "sha256": "87c8fb853517ee583e3b94a5f620b0aba8aef5ff6de50f1ca21639b2ec537d6e"
+        },
+        "closure": {
+          "git_blob": "5577bbeb7e01cc4e9b7db793880ba8e4b55eb596",
+          "bytes": 710666,
+          "sha256": "3726819082b09f5fde2c0ea1edc0bd607bbcbf3a31cfb57f4904c30d89fe2e54"
+        },
+        "object": null
+      },
+      "index": 15
+    },
+    {
+      "name": "returned_scalar_minimum_one_contact",
+      "private": false,
+      "source_start_utf16": 939,
+      "source_end_utf16": 4470,
+      "full_header": "theorem returned_scalar_minimum_one_contact\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1) :\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8)))",
+      "full_declaration": "theorem returned_scalar_minimum_one_contact\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0)\n    (hAttained : ∃ r : Nat, r ≤ p ∧\n      frontStock ((f r).motif.getD 0 0) (f r).right = 1) :\n    ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State,\n      ∃ Y R : List Nat,\n      (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n      (e j hj).overflow = 1 ∧ (f j).right = q :: R ∧\n      (e j hj).outRight = [18-q] ++ Y ∧\n      PairPath (e j hj).port [q] [18-q] u ∧\n      PairPath u R Y (e j hj).finish ∧\n      u.high ≠ (e j hj).port.high ∧\n    frontStock q (f j).right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect (f j) ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r = 9 ∨ 12 ≤ r) ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect (f j) < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ (r ≤ 6 ∨ r = 9)) ∨\n         ∃ c : Nat, R = [] ∧ (f j).center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8))) := by\n  obtain ⟨m, hmPos, hMinimum, j, hj, q, u, Y, hq,\n    hMotif, hStock, hGrowth, hRight, hOutput,\n    hPrefix, hSuffix, hNonreset⟩ :=\n    returned_scalar_minimum_stock_nonreset p hp f e hreturn hinitial hNonzero\n  obtain ⟨r, hr, hAt⟩ := hAttained\n  have hmLe : m ≤ 1 := by\n    have h := hMinimum r hr\n    simpa only [hAt] using h\n  have hmOne : m = 1 := by omega\n  subst m\n  let R : List Nat := (f j).right.drop 1\n  have hHead : (f j).right = q :: R := by\n    simpa only [motifPower, List.append_nil, List.cons_append,\n      List.nil_append] using hRight\n  have hOut : (e j hj).outRight = [18-q] ++ Y := by\n    simpa only [motifPower, List.append_nil] using hOutput\n  have hPre : PairPath (e j hj).port [q] [18-q] u := by\n    simpa only [motifPower, List.append_nil] using hPrefix\n  have hTail : PairPath u R Y (e j hj).finish := hSuffix\n  have hAnchor := scalar_single_stock_nonreset_anchor\n    (e j hj) q hq hMotif hGrowth R hHead u Y hPre hTail hNonreset\n  have hExcluded := returned_scalar_no_two_prefix\n    p hp f e hreturn hinitial hNonzero j (by omega)\n  refine ⟨j, hj, q, u, Y, R, hq, hMotif, hGrowth,\n    hHead, hOut, hPre, hTail, hNonreset, hStock, ?_⟩\n  rcases hAnchor.2 with\n    ⟨hSix, hState, hSign, hRest⟩ | ⟨hTwelve, hState, hSign, hRest⟩\n  · apply Or.inl\n    refine ⟨hSix, hState, hSign, ?_⟩\n    rcases hRest with hNonempty | hEmpty\n    · obtain ⟨a, rs, v, hR, hTransition, hLower, hUpper⟩ := hNonempty\n      have hNot : ¬ (a = 10 ∨ a = 11) := by\n        intro hBad\n        apply hExcluded\n        apply Or.inl\n        refine ⟨?_, a, rs, hBad, ?_⟩\n        · simpa only [hSix] using hMotif\n        · simpa only [hSix, hR] using hHead\n      exact Or.inl ⟨a, rs, v, hR, hTransition, by omega, hUpper⟩\n    · exact Or.inr hEmpty\n  · apply Or.inr\n    refine ⟨hTwelve, hState, hSign, ?_⟩\n    rcases hRest with hNonempty | hEmpty\n    · obtain ⟨a, rs, v, hR, hTransition, hUpper⟩ := hNonempty\n      have hNot : ¬ (a = 7 ∨ a = 8) := by\n        intro hBad\n        apply hExcluded\n        apply Or.inr\n        refine ⟨?_, a, rs, hBad, ?_⟩\n        · simpa only [hTwelve] using hMotif\n        · simpa only [hTwelve, hR] using hHead\n      exact Or.inl ⟨a, rs, v, hR, hTransition, by omega⟩\n    · exact Or.inr hEmpty",
+      "module": "P196.OriginalMotifScalarMinimumOneContact",
+      "namespace": "P196.OriginalMotifScalarMinimumOneContact",
+      "qualified_name": "P196.OriginalMotifScalarMinimumOneContact.returned_scalar_minimum_one_contact",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "170d61f501ec9358c394a22717d11a2c05441719",
+        "bytes": 4811,
+        "sha256": "236397c8c70e40400f83da9c9e3f80c6e9b1a90b1e0fe6135bcc0944185564e4"
+      },
+      "source_start_byte": 939,
+      "source_end_byte": 4670,
+      "header_identity": {
+        "git_blob": "a67ffb43b4dfc30dbdeb6d5a04b8c502519e2dbd",
+        "bytes": 1440,
+        "sha256": "33fa229bb588cb2d6f9f03032afec79bc8d39967c7048d5611b64b6234e74f73"
+      },
+      "declaration_identity": {
+        "git_blob": "313ae4d7ba74e0362cc0bb6201785953dea06176",
+        "bytes": 3731,
+        "sha256": "cbb62aa1fe5d242392060412df60923d5e13533fb6a9ad153094748b85ae0743"
+      },
+      "index": 16,
+      "current_qualification": {
+        "module": "P196.OriginalMotifScalarMinimumOneContact",
+        "source": {
+          "git_blob": "170d61f501ec9358c394a22717d11a2c05441719",
+          "bytes": 4811,
+          "sha256": "236397c8c70e40400f83da9c9e3f80c6e9b1a90b1e0fe6135bcc0944185564e4"
+        },
+        "driver": {
+          "git_blob": "f3043493b0bd10ad6f11d3235c27dd21d16ad0ea",
+          "bytes": 2160,
+          "sha256": "e28a9f02b3a0903b8556625d5497b82db4da85f98c97ab7186950a7be4eb67e7"
+        },
+        "API": {
+          "git_blob": "244b5eaef845e5af361dfa437bbd331886928da2",
+          "bytes": 86756,
+          "sha256": "2d073490b1002f95b1eb330ba69decb82729f5d63a6711fb48c31c49d07173f0"
+        },
+        "peer": {
+          "git_blob": "6f18034345d1c07e6f380d07f7f5a7e07ae7fb83",
+          "bytes": 9946,
+          "sha256": "5a1cd4a046721aee58087f0d6c05085826d89da31c990eebfa79307c05dfd321"
+        },
+        "closure": {
+          "git_blob": "5522d18b00838c20b22653901b4c8f74a7d46aaa",
+          "bytes": 818805,
+          "sha256": "584a68237c702da254bdd55e2d2824dde3652eedbdb6c9945e24d54e973a56e6"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "object": null
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "f74b851daf8666c20ef75430353a7e16117274bd",
+      "bytes": 851443,
+      "sha256": "6f4cc4011646124996de77c8e5061d86b95f92709a7b4df20a3edb7c945344d5"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "git_blob": "89b2c897b605d1f12a926a4f83fae8b3ae19b6ff",
+    "bytes": 832161,
+    "sha256": "3c21e5d78d7dfaf8ebb914c7854c4fa65b17eed3780cc6efe5272e13679bdbe3"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+      "bytes": 922424,
+      "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+    },
+    "current": {
+      "git_blob": "8d49f36a94befa61ec1b9ee963a1f650aff904fb",
+      "bytes": 57393,
+      "sha256": "123080fdab87d26fde888e0cb2f1ffe9bbd32c546f2e61cc936376ead706ee8b"
+    },
+    "adoption": {
+      "git_blob": "8165ae6057d58b97b9396f20ee3917bb332d1dcc",
+      "bytes": 106731,
+      "sha256": "b9e779448ed44ba629f2a54e85ac6828eba22bf1a7505d6167086f75f4b275ca"
+    },
+    "ratification": {
+      "git_blob": "f2335638e6efdea803cab5cdc39f8da62b1a8e40",
+      "bytes": 24306,
+      "sha256": "5c2ffc639f418692bb8504ed77d9b82f14a322dc83a526d6fd79597b4813a99d"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "411610bdb05e4d3991f7014761157c84dfa16ae8",
+    "bytes": 291375,
+    "sha256": "637eaf70f729e2240b5906d6b3d5760cd6e852641508c6c48e1d12e83f921c07"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "driver": {
+        "git_blob": "12595008b0a4c6cea6c1428755853e732e381ae4",
+        "bytes": 1297,
+        "sha256": "e610c6414245cf794300702f3c012e2768178272816ef035072b13c091ad3e0e"
+      },
+      "API": {
+        "git_blob": "f47de91b4e4b0cdf1f1d402f387a2a46e7f7fcff",
+        "bytes": 212897,
+        "sha256": "45f1776e0939de6eea19ab89e93eb2aa1c18a3020b61f7ddcf2921944f1db4ae"
+      },
+      "peer": {
+        "git_blob": "8f455fdcf76c29ce72d7641987bd7368e1931ba6",
+        "bytes": 6591,
+        "sha256": "df20012c996cc487d5760a9fce083a2dacd2739ec452ddf1c2413dabe4655f6b"
+      },
+      "closure": {
+        "git_blob": "048e35d8ed575fac17e0cf4892301f17425d0bad",
+        "bytes": 767709,
+        "sha256": "26a6a3b9f34015b0292fd1bc668742999599b2f5257942f966d5bfc839be6c90"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+    },
+    {
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "driver": {
+        "git_blob": "62dc05489af977ca20ebc46eb8dd8e8e0845c3bb",
+        "bytes": 1409,
+        "sha256": "4f3b3bd2de3b181de1a4577d8f55a02547f603c81a0ef0b2e7a4272cc9c51df8"
+      },
+      "API": {
+        "git_blob": "acd7869de60fa3fa68b3ab688e3ff88e1f9f8bf5",
+        "bytes": 145642,
+        "sha256": "16001ef3d832b52531392916a2ba13968c45ee82d6c00bd03e08c295f4a27766"
+      },
+      "peer": {
+        "git_blob": "94dfbc260b9145bf4397fa4f0ef49100b69eaef2",
+        "bytes": 3915,
+        "sha256": "07f6341c9bcdfa0480e82f6c2eb1d658740c802f675e4b7165f558f7c33806a9"
+      },
+      "closure": {
+        "git_blob": "8dbcce1b41397f1a411a5a9a5302c81b474b31ea",
+        "bytes": 504024,
+        "sha256": "3f5290366013d9d59b141fb6c7af175ca6c1219898ec31db3ad717bb33f55dc7"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+    },
+    {
+      "module": "P196.OriginalMotifScalarTwoPrefixObstruction",
+      "source": {
+        "git_blob": "86dda912dbaba1bce65862cd6bda4451515cbeef",
+        "bytes": 16554,
+        "sha256": "574ab8c83ae252c58ce6e522fc2ccbb8b76a64b7c11391a9e92cc840c7df939c"
+      },
+      "driver": {
+        "git_blob": "f59eae67552280e69e6b06cd8b05cde0f940b557",
+        "bytes": 1420,
+        "sha256": "3006da05a2f3349cd8b74d7e673631cf2cbfa77aeef55e63dff1c22bb177df76"
+      },
+      "API": {
+        "git_blob": "1dc10a5ec29410cdcdafaa8b75a8d28998a26d71",
+        "bytes": 140083,
+        "sha256": "a01fa0faeff0a49031082b20fc080a4034cf745f2c8e3b62ffd861289c6d10be"
+      },
+      "peer": {
+        "git_blob": "57c04c7f957daf771982ffa95fa00962644f1f97",
+        "bytes": 3885,
+        "sha256": "87c8fb853517ee583e3b94a5f620b0aba8aef5ff6de50f1ca21639b2ec537d6e"
+      },
+      "closure": {
+        "git_blob": "5577bbeb7e01cc4e9b7db793880ba8e4b55eb596",
+        "bytes": 710666,
+        "sha256": "3726819082b09f5fde2c0ea1edc0bd607bbcbf3a31cfb57f4904c30d89fe2e54"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+    },
+    {
+      "module": "P196.OriginalMotifScalarMinimumOneContact",
+      "source": {
+        "git_blob": "170d61f501ec9358c394a22717d11a2c05441719",
+        "bytes": 4811,
+        "sha256": "236397c8c70e40400f83da9c9e3f80c6e9b1a90b1e0fe6135bcc0944185564e4"
+      },
+      "driver": {
+        "git_blob": "f3043493b0bd10ad6f11d3235c27dd21d16ad0ea",
+        "bytes": 2160,
+        "sha256": "e28a9f02b3a0903b8556625d5497b82db4da85f98c97ab7186950a7be4eb67e7"
+      },
+      "API": {
+        "git_blob": "244b5eaef845e5af361dfa437bbd331886928da2",
+        "bytes": 86756,
+        "sha256": "2d073490b1002f95b1eb330ba69decb82729f5d63a6711fb48c31c49d07173f0"
+      },
+      "peer": {
+        "git_blob": "6f18034345d1c07e6f380d07f7f5a7e07ae7fb83",
+        "bytes": 9946,
+        "sha256": "5a1cd4a046721aee58087f0d6c05085826d89da31c990eebfa79307c05dfd321"
+      },
+      "closure": {
+        "git_blob": "5522d18b00838c20b22653901b4c8f74a7d46aaa",
+        "bytes": 818805,
+        "sha256": "584a68237c702da254bdd55e2d2824dde3652eedbdb6c9945e24d54e973a56e6"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "cc985f99f1b415f95f05ef1d0d6fa04013735273",
+    "bytes": 43714,
+    "sha256": "066f2817e58266891b3398a681fe8de85d2ed752f5c86f6d0d4383e52cc1c49d"
+  },
+  "literal_reuse": {
+    "git_blob": "5808b636513b164d3dfdf8bf5c72e35da3220e35",
+    "bytes": 25098,
+    "sha256": "eea269d9500bb4c6f1f1ef80eb187b3ddb1f3cfb38dcad77664c9bebc747c7fe"
+  },
+  "source_packet": {
+    "git_blob": "5ff0b3c1979c5b335fe320e3c27d1fa2991899dd",
+    "bytes": 23235,
+    "sha256": "c7e7a76ccc84b08ead7928d26f93cac16ccb5180dd4716c883a801448ec2055b"
+  },
+  "WORK": {
+    "git_blob": "3d86de678fd63d08989ef33e13fd2cedddf13e08",
+    "bytes": 6207,
+    "sha256": "849e8651225283d3b18e252fdd94fcf25326daa44f1ca7cbdff28b3292d5ba79"
+  },
+  "authorship": {
+    "source": "Root",
+    "complete_driver": "Root",
+    "metadata_and_distinct_review": "semantic_review",
+    "literal_private_donors": "Three exact local adapters from reviewed TwoPrefix86dda, with full source extents and qualification retained; no private imported theorem."
+  },
+  "mathematical_scope": [
+    "Both the local contradiction and final existential retain a supplied positive complete original Frame return, scalar6/12 initial motif and nonzero initial defect. No actual196 attachment or existence statement is introduced.",
+    "The complete edge_scalar_target, frontStock_pos_head and two_output_layout declarations are identical to the reviewed TwoPrefix source. The scalar target uses the original length and no-nine carry-charge laws.",
+    "The new helper quantifies both full States and output independently. Original PairPath.nil yields Y=[] and finish=u without dependent elimination on a projected output.",
+    "The complete original terminalExtra definition at cut(1,0,1,7,true),center10 gives7; at cut(1,1,0,2,true),center8 gives11. Together with the supplied outRight and empty tail these yield the exact full output suffixes[12,7] and[6,11].",
+    "The original rigid-left result gives the complete right layout without bridge. Positive target stock supplies its literal leading scalar. The second unequal output coefficient forces rightAdded=0, hence the entire target right cap is the displayed two-letter list.",
+    "The TwoPrefix theorem is used at j+1≤p. Its own public scope includes p, so j=p−1 requires no invented edge beyond the return and no modular-index substitution.",
+    "The original Contact witness, both original PairPaths, growth/nonreset data, stock1, defect signs and all nonempty residual alternatives are preserved. Excluding c=10 or c=8 together with evenness yields respectively c≥12 or c≤6.",
+    "All source bytes and full imported types remain Root-authored and uncompiled. Contact, MinimumStockReset, NonresetAnchor and TwoPrefix remain distinct reviewed pending suppliers; actual195 qualifies the other42 imports. Neither a complete-return exclusion nor the unrestricted196 problem is claimed."
+  ],
+  "proof_interfaces": [
+    {
+      "name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_no_empty_extreme_contact",
+      "scope": "Supplied complete nonzero scalar return, exact suffix and extreme original cut/center imply False using the complete next-phase right cap and TwoPrefix at j+1≤p."
+    },
+    {
+      "name": "P196.OriginalMotifScalarContactCenterExclusion.returned_scalar_minimum_one_contact_strict_centers",
+      "scope": "The exact existing Contact witness is preserved, sharpening only its empty six-center bound to≥12 and empty twelve-center bound to≤6. All nonempty residual alternatives remain literal."
+    }
+  ],
+  "open_obligations": [
+    "Actual original Lean source and both full imported type/axiom audits remain pending.",
+    "The four reviewed source-only parents require their own exact native qualification.",
+    "Other contact classes remain open; no complete scalar-return exclusion or original196 witness is supplied."
+  ],
+  "counts": {
+    "declarations": 6,
+    "private_declarations": 4,
+    "public_declarations": 2,
+    "structures": 0,
+    "structure_fields": 0,
+    "full_public_types": 2,
+    "axiom_audits": 2,
+    "project_contracts": 17,
+    "whole_project_suppliers": 10,
+    "SDK_contracts": 21,
+    "whole_SDK_sources": 7,
+    "generated_SDK_bindings": 5,
+    "literal_private_donors": 3,
+    "direct_public_uses": 6,
+    "qualified_parents": 42,
+    "pending_parents": 4,
+    "own": 1,
+    "closure_modules": 47,
+    "source_bytes": 10201,
+    "driver_bytes": 3105
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "52515c27e3d7470b02141b9d55b21db84bda9c48",
+      "bytes": 13277,
+      "sha256": "f1f5941d05067ab6fd5c9ceb2f1bf15807a45b328eb8fcc9257f755c5f3c8364"
+    },
+    "inputs": {
+      "git_blob": "7f0c2cb32fa3597ea90b2e0edf367b269617b274",
+      "bytes": 4240993,
+      "sha256": "aa5e91c235362b95ad7601265977aaff9e6646e4fd7ee8a0d4aa6bb8bc545e56"
+    },
+    "hash_helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "checks": {
+      "git_blob": "891915f5df713dbabc1d3d30e3a72770442b54b2",
+      "bytes": 137020,
+      "sha256": "7b8248e10a8c0746da0b9a5b6bb1b11580ec73384dbb03c90d5573c2351a77b0"
+    },
+    "comparisons": 1337,
+    "findings": []
+  },
+  "whole_body_review": {
+    "git_blob": "6845d7ace724c384faea3baf188d15f8cf8fc6b9",
+    "bytes": 7742,
+    "sha256": "cd9b3be534d0323b489322295c2f28ab608625d040c56d958355d76457c2f42a"
+  },
+  "distinct_peer": "PENDING_FINAL_CURRENT_API_JOIN",
+  "assembly_history": {
+    "reviewer_and_Omega_assembly_record": {
+      "git_blob": "389085cdb325ecfef29f2e5a073fb7108d848e26",
+      "bytes": 15620,
+      "sha256": "6bfcdc03033e4c0a9ad5546eed1320339b90f7c8edf425d9a42c222f7da5013c"
+    },
+    "complete_SDK_before_after": {
+      "git_blob": "d4fef64cdd3a7b4978ccb4a236ca6bf6ccdff2a8",
+      "bytes": 1717123,
+      "sha256": "427ea31f107cc118de0e54d42e41b13b60b1bbb1827bb3121407124bb21378f9"
+    },
+    "scope": "Complete existing official Omega boundary added to the fresh metadata packet; all source/driver/contract texts literal."
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

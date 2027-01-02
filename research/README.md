@@ -138,3 +138,15 @@ The [authoritative backlog](../docs/OPEN_PROBLEMS.md#fifth-archival-intake-earli
 ## Eight-bulk inward carry and finite-rank history
 
 The [inward alternating-carry archive](obstructions/eight-bulk/inward-alternating-carry/README.md) and [finite-rank family archive](obstructions/eight-bulk/finite-rank-parent-families/README.md) preserve the fixed Checkpoint12 source history, including failed attempts, repaired original runs, pending bridges and the withdrawn exclusion. These are literal historical research archives; no active Lean or current native admission is added.
+
+## Original first-hit, scalar-return, and observer archives
+
+The frozen original interval `d044830bb7f2f13ccb4d6e7464d893defe43b9ec` through `c5618937904040b9c93fa60519789bd2e1f90ee3` is preserved by five separate subject guides:
+
+- [Original first-hit and terminal-carry history](orbit196/first-hit/terminal-carry/README.md)
+- [Motif certificates and supplied scalar returns](automata/closed-safe-dfa/arithmetic-guard/motif-certificates/README.md)
+- [Mod-eleven counts, H10 fibres, and Stage33 support](boundaries/uniform-caps/left-tail/mod-eleven-counts/README.md)
+- [Full depth-two signature and collision history](boundaries/uniform-caps/left-tail/fixed-depth-two-base/README.md)
+- [Vertical-stack literal transitions and prebadge causality](automata/closed-safe-dfa/vertical-stack-causality/README.md)
+
+The guides distinguish supplied-return conditions, particular signature obstructions, source-only candidates, original verification outcomes, and shared custody controls. Their exact provenance retains original author and version identities. The placement adds no active Lean module, current original-owner grant, or new mathematical acceptance.

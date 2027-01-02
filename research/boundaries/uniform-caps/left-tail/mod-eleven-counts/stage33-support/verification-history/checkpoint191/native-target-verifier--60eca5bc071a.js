@@ -1,0 +1,21 @@
+function verifyNativeTarget(d,row,m,binding,creation,artifacts,run,head,id){
+ const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v,eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b)),checks=[],check=(name,test)=>{if(!test)throw Error(name);checks.push(name);};
+ check("exact source bytes",d.exact_source_utf8===row.full_source_utf8&&eq(id(d.exact_source_utf8),row.source_identity)&&eq(d.source,row.source_identity)&&eq(d.source_after,d.source));
+ check("module/import contract",d.module===row.module&&eq(d.imports,row.imports));
+ check("FULL PASS final native result",d.status==="PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"&&d.verification_status===d.status&&d.transport_status==="ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED");
+ check("one compiler and no accepted replay",d.invocations===1&&d.accepted_provider_compiles===0&&d.accepted_provider_replays===0);
+ check("exact three native stages",eq(Object.keys(d.stages).sort(),["compile","official_checker","imported_axiom_audit"].sort()));
+ for(const [name,s]of Object.entries(d.stages)){check(name+" actual process",s.process_created===true&&s.status==="COLLECTED");check(name+" successful bounded exit",s.exit_code===0&&s.wall_timeout===false&&s.elapsed_seconds<=m.limits.per_process_seconds);check(name+" exact stdout",eq(id(s.stdout),s.stdout_identity));check(name+" exact stderr",eq(id(s.stderr),s.stderr_identity));check(name+" no recovered errors",!/\bsorryAx\b|error:|\badmit\b/.test(s.stdout+s.stderr));}
+ check("official same-module replay",d.stages.official_checker.stdout.trim()==="replaying "+d.module);
+ check("exact complete imported driver",d.imported_audit_source_utf8===row.imported_audit_source_utf8&&eq(id(d.imported_audit_source_utf8),row.imported_audit_source_identity));
+ for(const [name,names]of [["inline_axiom_audit",row.exact_ordered_audit_names],["imported_axiom_audit",row.exact_ordered_imported_audit_names]]){const a=d[name];check(name+" exact ordered names",a.passed===true&&eq(a.reports.map(r=>r.name),names));check(name+" allowed axioms",a.reports.every(r=>r.axioms.every(x=>m.allowed_axioms.includes(x))));}
+ check("exact audit counts",d.inline_axiom_audit.reports.length===row.expected_audit_count&&d.imported_axiom_audit.reports.length===row.expected_imported_audit_count);
+ check("exact imported type contract",d.imported_api_type_checks.passed===true&&eq(d.imported_api_type_checks.names,row.imported_type_check_names));
+ check("runtime unchanged",eq(d.runtime_integrity_before,d.runtime_integrity_after)&&d.runtime_integrity_before.status==="EXACT");
+ check("pinned runtime and standard objects",d.runtime_integrity_before.lean_sha256===m.runtime.lean_binary_sha256&&eq(d.runtime_integrity_before.standard_catalog,m.standard_object_catalog));
+ check("exact original Root binding",d.root_original_binding_validated===true&&d.original_entry.readback_complete===true&&eq(d.original_entry.binding,binding)&&d.original_entry.commit===creation.original_response.structuredContent.commit_sha);
+ check("exclusive local intent before compiler",d.local_exclusive_intent_created===true&&d.original_entry.local_status==="EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN"&&d.source_entry_claim_created_by_runner===false);
+ check("same object and providers",d.provider_source_objects_unchanged===true&&d.object_versions.length===1&&eq(d.object_versions[0].identity,d.object));
+ for(const carrier of [d.compile_carrier,d.final_carrier]){const a=artifacts.find(x=>x.id===carrier.artifact_id);check("actual immutable artifact "+carrier.artifact_id,!!a&&!a.expired&&a.name===carrier.artifact_name&&a.workflow_run.id===run&&a.workflow_run.head_sha===head&&a.size_in_bytes===carrier.outer_archive.bytes);if(a.digest)check("artifact digest "+carrier.artifact_id,a.digest==="sha256:"+carrier.outer_archive.sha256);}
+ return {checks,check_count:checks.length,source:d.source,module:d.module,object:d.object,inline_audits:d.inline_axiom_audit.reports.length,imported_audits:d.imported_axiom_audit.reports.length,stage_seconds:Object.fromEntries(Object.entries(d.stages).map(([k,v])=>[k,v.elapsed_seconds]))};
+}

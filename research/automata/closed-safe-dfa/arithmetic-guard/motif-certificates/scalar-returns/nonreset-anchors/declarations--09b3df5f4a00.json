@@ -1,0 +1,671 @@
+{
+  "schema": "complete-Lean-declaration-extents-v1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarNonresetAnchor",
+    "source": {
+      "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+      "bytes": 18045,
+      "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarRightBirthSign\n\n/-!\nAn actual one-stock nonreset cut of a complete scalar edge has a fixed\noriginal State, a bounded first residual coefficient or true-center\nalternative, and the corresponding strict central-defect sign.\nNo productive-gain hypothesis is added and no alias is inferred.\nThe complete edge and both original suffix PairPaths remain explicit.\n\nFifteen value/carry/scalar helpers are copied literally from the admitted\nScalarRightBirthSign source6e1. The head-transition helper is literal\nStockPositive7b09 reuse. This is a local interface for the minimum-one\nnormalization, not a returned-cycle existence or exclusion result.\nSOURCE_ONLY_UNCOMPILED. No compiler, grid, native or ref action.\n-/\nnamespace P196.OriginalMotifScalarNonresetAnchor\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCarryBudget\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifZeroDefectCommutation\nopen P196.OriginalMotifRightPadding\nopen P196.OriginalMotifScalarRightBirthSign\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 6000000\n\nprivate def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs\n\nprivate theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]\n\nprivate theorem V_eq_listValue (w : Word) :\n    V w = listValue (fullCoefficients w) :=\n  value_list (fullCoefficients w)\n\nprivate def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs\n\nprivate theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)\n\nprivate theorem path_terminal_high\n    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :\n    ∀ c : Option Nat, Terminal t c →\n      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high := by\n  induction hp with\n  | nil s =>\n      intro c hc\n      cases c with\n      | none => exact hc.2\n      | some v => exact hc.2.2.2\n  | @cons s t u q xs ys he ht ih =>\n      intro c hc\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      have htail := ih c hc\n      calc\n        endCarry s.low (fullCoefficients (⟨q :: xs, c⟩ : Word)) =\n            endCarry ((q + s.low) / 10)\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by\n          simp only [fullCoefficients, List.cons_append, List.reverse_cons,\n            List.append_assoc, endCarry]\n        _ = endCarry t.low\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by rw [hl]\n        _ = endCarry\n              (endCarry t.low (fullCoefficients (⟨xs, c⟩ : Word))) [q] :=\n          end_append t.low (fullCoefficients (⟨xs, c⟩ : Word)) [q]\n        _ = endCarry t.high [q] := by rw [htail]\n        _ = s.high := he.2.2.2.1\n\nprivate theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega\n\nprivate def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl\n\nprivate theorem six_defect_formula (a : Frame) (hm : a.motif = [6]) :\n    centralDefect a =\n      6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega\n\nprivate theorem twelve_defect_formula (a : Frame) (hm : a.motif = [12]) :\n    centralDefect a =\n      12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega\n\nprivate theorem suffix_quotient {s t : State} {R X : List Nat}\n    (hp : PairPath s R X t) (c : Option Nat) (hc : Terminal t c) :\n    (V (⟨R,c⟩ : Word) + s.low) / 10 ^ width (⟨R,c⟩ : Word) = s.high := by\n  have h := path_terminal_high hp c hc\n  rw [endCarry_value, ← V_eq_listValue] at h\n  exact h\n\nprivate theorem six_cut_positive (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [6]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 0) (hh : s.high = 1) :\n    0 < centralDefect a := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh, Nat.add_zero] at hq\n  have hd := Nat.mod_add_div (V (⟨a.right,a.center⟩ : Word))\n    (10 ^ width (⟨a.right,a.center⟩ : Word))\n  rw [hq, Nat.mul_one] at hd\n  have hle : 10 ^ width (⟨a.right,a.center⟩ : Word) ≤\n      V (⟨a.right,a.center⟩ : Word) := by omega\n  have hcast :\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) ≤\n        (V (⟨a.right,a.center⟩ : Word) : Int) := Int.ofNat_le.mpr hle\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  have hT : (0 : Int) ≤\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) := by omega\n  rw [six_defect_formula a hm]\n  omega\n\nprivate theorem twelve_cut_negative (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [12]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 1) (hh : s.high = 0) :\n    centralDefect a < 0 := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh] at hq\n  have hpow : 0 < 10 ^ width (⟨a.right,a.center⟩ : Word) :=\n    Nat.pow_pos (by decide)\n  have hlt := Nat.lt_of_div_eq_zero hpow hq\n  have hcast :\n      Int.ofNat (V (⟨a.right,a.center⟩ : Word) + 1) <\n        Int.ofNat (10 ^ width (⟨a.right,a.center⟩ : Word)) :=\n    Int.ofNat_lt.mpr hlt\n  simp only [Int.ofNat_eq_coe, Int.ofNat_add] at hcast\n  change (V (⟨a.right,a.center⟩ : Word) : Int) + 1 <\n    ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) at hcast\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  rw [twelve_defect_formula a hm]\n  omega\n\nprivate theorem empty_path_end {s t : State} {ys : List Nat}\n    (hp : PairPath s [] ys t) : t = s := by\n  cases hp\n  rfl\n\nprivate theorem singleton_path_transition {s t : State}\n    {q : Nat} {ys : List Nat} (hp : PairPath s [q] ys t) :\n    Transition s q t := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    exact he\n\nprivate theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩\n\nprivate theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hGrowth : e.overflow = 1) :\n    e.port = scalarPort 1 q := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  rw [hGrowth] at ho\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  exact (scalar_loop_state hp hq hl ho).1\n\nprivate theorem stock_head_defect (a : Frame) (q : Nat) (R : List Nat)\n    (hm : a.motif = [q]) (hR : a.right = q :: R) :\n    centralDefect a =\n      10 * centralDefect (⟨a.left, [q], R, a.center⟩ : Frame) := by\n  let b : Frame := ⟨a.left, [q], R, a.center⟩\n  have h := centralDefect_rightPad b\n  have hb : rightPad b = a := by\n    change (⟨a.left, [q], q :: R, a.center⟩ : Frame) = a\n    rw [← hm, ← hR]\n  change centralDefect (rightPad b) =\n    (10 : Int)^1 * centralDefect b at h\n  have hten : (10 : Int)^1 = 10 := by decide\n  rw [hb, hten] at h\n  exact h\n\n/-- Exact original cut state and residual alternatives, without a productive-gain premise. -/\ntheorem scalar_single_stock_nonreset_anchor\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12)\n    (hm : a.motif = [q]) (hGrowth : e.overflow = 1)\n    (R : List Nat) (hR : a.right = q :: R)\n    (u : State) (Y : List Nat)\n    (hPre : PairPath e.port [q] [18-q] u)\n    (hTail : PairPath u R Y e.finish)\n    (hNonreset : u.high ≠ e.port.high) :\n    frontStock q a.right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect a ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect a < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8))) := by\n  have hs := edge_scalar_port e q hq hm hGrowth\n  have he := singleton_path_transition hPre\n  have huBound := he.2.2.1\n  rcases hq with rfl | rfl\n  · have hpHigh : e.port.high = 0 := by\n      rw [hs] <;> decide\n    have huHigh : u.high = 1 := by omega\n    have hState : u = (⟨1, 0, 1, 7, true⟩ : State) := by\n      calc\n        u = nextState e.port 6 u.high := he.2.2.2.2\n        _ = (⟨1, 0, 1, 7, true⟩ : State) := by\n          rw [hs, huHigh] <;> decide\n    have huLow : u.low = 0 := by simpa only [hState]\n    have hCore : 0 <\n        centralDefect (⟨a.left, [6], R, a.center⟩ : Frame) :=\n      six_cut_positive _ rfl hTail e.terminal huLow huHigh\n    have hDefect := stock_head_defect a 6 R hm hR\n    have hSign : 0 < centralDefect a := by omega\n    have hResidual :\n        (∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n        ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18 := by\n      cases hRs : R with\n      | nil =>\n        have ht : PairPath u [] Y e.finish := by\n          simpa only [hRs] using hTail\n        have hend := empty_path_end ht\n        have hc : Terminal u a.center := by\n          simpa only [hend] using e.terminal\n        cases hCenter : a.center with\n        | none =>\n          have hc0 : Terminal u none := by\n            simpa only [hCenter] using hc\n          have hbad := hc0.2\n          change u.low = u.high at hbad\n          omega\n        | some c =>\n          have hc1 : Terminal u (some c) := by\n            simpa only [hCenter] using hc\n          have hquot : c / 10 = 1 := by\n            simpa only [huLow, huHigh, Nat.add_zero] using hc1.2.2.2\n          have hLower : 10 ≤ c := by omega\n          exact Or.inr ⟨c, hRs, hCenter, hc1.2.2.1, hLower, hc1.2.1⟩\n      | cons r rs =>\n        have ht : PairPath u (r :: rs) Y e.finish := by\n          simpa only [hRs] using hTail\n        obtain ⟨v, hv⟩ := head_transition ht\n        have hquot := hv.2.2.2.1\n        have hvHigh := hv.2.2.1\n        have hLower : 9 ≤ r := by omega\n        exact Or.inl ⟨r, rs, v, hRs, hv, hLower, hv.1⟩\n    have hStock : frontStock 6 a.right = 1 := by\n      rw [hR]\n      rcases hResidual with ⟨r, rs, v, hRs, hv, hlo, hhi⟩ |\n        ⟨c, hRs, hCenter, heven, hlo, hhi⟩\n      · rw [hRs]\n        have hne : r ≠ 6 := by omega\n        simp only [frontStock, if_pos rfl, ite_true, if_neg hne]\n      · rw [hRs]\n        simp only [frontStock, if_pos rfl, ite_true]\n    exact ⟨hStock, Or.inl ⟨rfl, hState, hSign, hResidual⟩⟩\n  · have hpHigh : e.port.high = 1 := by\n      rw [hs] <;> decide\n    have huHigh : u.high = 0 := by omega\n    have hState : u = (⟨1, 1, 0, 2, true⟩ : State) := by\n      calc\n        u = nextState e.port 12 u.high := he.2.2.2.2\n        _ = (⟨1, 1, 0, 2, true⟩ : State) := by\n          rw [hs, huHigh] <;> decide\n    have huLow : u.low = 1 := by simpa only [hState]\n    have hCore :\n        centralDefect (⟨a.left, [12], R, a.center⟩ : Frame) < 0 :=\n      twelve_cut_negative _ rfl hTail e.terminal huLow huHigh\n    have hDefect := stock_head_defect a 12 R hm hR\n    have hSign : centralDefect a < 0 := by omega\n    have hResidual :\n        (∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n        ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8 := by\n      cases hRs : R with\n      | nil =>\n        have ht : PairPath u [] Y e.finish := by\n          simpa only [hRs] using hTail\n        have hend := empty_path_end ht\n        have hc : Terminal u a.center := by\n          simpa only [hend] using e.terminal\n        cases hCenter : a.center with\n        | none =>\n          have hc0 : Terminal u none := by\n            simpa only [hCenter] using hc\n          have hbad := hc0.2\n          change u.low = u.high at hbad\n          omega\n        | some c =>\n          have hc1 : Terminal u (some c) := by\n            simpa only [hCenter] using hc\n          have hquot : (c + 1) / 10 = 0 := by\n            simpa only [huLow, huHigh] using hc1.2.2.2\n          have hUpper : c ≤ 8 := by omega\n          exact Or.inr ⟨c, hRs, hCenter, hc1.2.2.1, hUpper⟩\n      | cons r rs =>\n        have ht : PairPath u (r :: rs) Y e.finish := by\n          simpa only [hRs] using hTail\n        obtain ⟨v, hv⟩ := head_transition ht\n        have hquot := hv.2.2.2.1\n        have hvHigh := hv.2.2.1\n        have hUpper : r ≤ 9 := by omega\n        exact Or.inl ⟨r, rs, v, hRs, hv, hUpper⟩\n    have hStock : frontStock 12 a.right = 1 := by\n      rw [hR]\n      rcases hResidual with ⟨r, rs, v, hRs, hv, hhi⟩ |\n        ⟨c, hRs, hCenter, heven, hhi⟩\n      · rw [hRs]\n        have hne : r ≠ 12 := by omega\n        simp only [frontStock, if_pos rfl, ite_true, if_neg hne]\n      · rw [hRs]\n        simp only [frontStock, if_pos rfl, ite_true]\n    exact ⟨hStock, Or.inr ⟨rfl, hState, hSign, hResidual⟩⟩\n\n#print axioms P196.OriginalMotifScalarNonresetAnchor.scalar_single_stock_nonreset_anchor\n\nend P196.OriginalMotifScalarNonresetAnchor\n",
+  "declarations": [
+    {
+      "name": "listValue",
+      "private": true,
+      "source_start_utf16": 1325,
+      "source_end_utf16": 1412,
+      "full_header": "private def listValue : List Nat → Nat",
+      "full_declaration": "private def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs",
+      "index": 0,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.listValue",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 1325,
+      "source_end_byte": 1414,
+      "header_identity": {
+        "git_blob": "0fbb211e84b17f69de385db74ad42a76bbb78eb5",
+        "bytes": 40,
+        "sha256": "88e9a91899bbf347af158e5e0f31596fee56d2decfd211f5e564eb91a42c215d"
+      },
+      "declaration_identity": {
+        "git_blob": "5392c669bb2186c7ab17c61ffbabea2974f05369",
+        "bytes": 89,
+        "sha256": "94b5cd8da0c540a651f2f3a5342d323fa82954c074c53ca7d708e8123f6c342c"
+      }
+    },
+    {
+      "name": "value_list",
+      "private": true,
+      "source_start_utf16": 1414,
+      "source_end_utf16": 1717,
+      "full_header": "private theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs",
+      "full_declaration": "private theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]",
+      "index": 1,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.value_list",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 1416,
+      "source_end_byte": 1719,
+      "header_identity": {
+        "git_blob": "dee9e63f6d2ef3e3d55fdf77b64c03b5753c5b25",
+        "bytes": 102,
+        "sha256": "c1349f044be7cf5674e1e204978f70fc96aac2957f93a23308684113316b8452"
+      },
+      "declaration_identity": {
+        "git_blob": "237e984b873eeb262eba665f0b1fb196d4bed565",
+        "bytes": 303,
+        "sha256": "f92df242165702077e129c077bed0c7456bf521c752b89b50733fe9dd295a8c8"
+      }
+    },
+    {
+      "name": "V_eq_listValue",
+      "private": true,
+      "source_start_utf16": 1719,
+      "source_end_utf16": 1840,
+      "full_header": "private theorem V_eq_listValue (w : Word) :\n    V w = listValue (fullCoefficients w)",
+      "full_declaration": "private theorem V_eq_listValue (w : Word) :\n    V w = listValue (fullCoefficients w) :=\n  value_list (fullCoefficients w)",
+      "index": 2,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.V_eq_listValue",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 1721,
+      "source_end_byte": 1842,
+      "header_identity": {
+        "git_blob": "81e4cc164575dcc2f3cd818f217d79c174db756d",
+        "bytes": 84,
+        "sha256": "d58b42e9ca42bde61359f66596f041e38462b79c7e464bbabd0e622be819ab60"
+      },
+      "declaration_identity": {
+        "git_blob": "03c6fd5793f31bf45ee0ace613e94d43e384ffd6",
+        "bytes": 121,
+        "sha256": "4fcf20eacb249c7be712405dc778671c64da345b663f6ea2fb766da33ca75928"
+      }
+    },
+    {
+      "name": "endCarry",
+      "private": true,
+      "source_start_utf16": 1842,
+      "source_end_utf16": 1945,
+      "full_header": "private def endCarry : Nat → List Nat → Nat",
+      "full_declaration": "private def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs",
+      "index": 3,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.endCarry",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 1844,
+      "source_end_byte": 1951,
+      "header_identity": {
+        "git_blob": "ba2cae6fc6f82dff9194e4d822ef158f1079dd5c",
+        "bytes": 47,
+        "sha256": "58d93fcda52f1ea960052b37cbd0507481bf5a0fe5a3a3967cc1b905a67310d3"
+      },
+      "declaration_identity": {
+        "git_blob": "34f1e7d10137b7612f776f5215d3a4bd971c8d36",
+        "bytes": 107,
+        "sha256": "161fd35567e3c3608f4a1c7edc59a645285019fe2e3c86aa1feca3231cd5b7ed"
+      }
+    },
+    {
+      "name": "end_append",
+      "private": true,
+      "source_start_utf16": 1947,
+      "source_end_utf16": 2206,
+      "full_header": "private theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys",
+      "full_declaration": "private theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)",
+      "index": 4,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.end_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 1953,
+      "source_end_byte": 2212,
+      "header_identity": {
+        "git_blob": "7cd544d1a4fb19d336e7fa4f7ee4196f42f2bdcd",
+        "bytes": 113,
+        "sha256": "c9248afb7f155893f0f16fb87a7047b8da7e764f64129586bed8290e17d60790"
+      },
+      "declaration_identity": {
+        "git_blob": "27c6d00f65767f178b44a033ffb9fe6e905a4be4",
+        "bytes": 259,
+        "sha256": "7cb1b3d89306c1dd1c21f93cf32a357d857e68aaa9405319c3eac8c2f6bda080"
+      }
+    },
+    {
+      "name": "path_terminal_high",
+      "private": true,
+      "source_start_utf16": 2208,
+      "source_end_utf16": 3343,
+      "full_header": "private theorem path_terminal_high\n    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :\n    ∀ c : Option Nat, Terminal t c →\n      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high",
+      "full_declaration": "private theorem path_terminal_high\n    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :\n    ∀ c : Option Nat, Terminal t c →\n      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high := by\n  induction hp with\n  | nil s =>\n      intro c hc\n      cases c with\n      | none => exact hc.2\n      | some v => exact hc.2.2.2\n  | @cons s t u q xs ys he ht ih =>\n      intro c hc\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      have htail := ih c hc\n      calc\n        endCarry s.low (fullCoefficients (⟨q :: xs, c⟩ : Word)) =\n            endCarry ((q + s.low) / 10)\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by\n          simp only [fullCoefficients, List.cons_append, List.reverse_cons,\n            List.append_assoc, endCarry]\n        _ = endCarry t.low\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by rw [hl]\n        _ = endCarry\n              (endCarry t.low (fullCoefficients (⟨xs, c⟩ : Word))) [q] :=\n          end_append t.low (fullCoefficients (⟨xs, c⟩ : Word)) [q]\n        _ = endCarry t.high [q] := by rw [htail]\n        _ = s.high := he.2.2.2.1",
+      "index": 5,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.path_terminal_high",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 2214,
+      "source_end_byte": 3377,
+      "header_identity": {
+        "git_blob": "db4da72a2e3d3444b108083009d4fe4eda55378b",
+        "bytes": 205,
+        "sha256": "b42460791bc280fe1e4ba1b31c85030fa9d04791693d20d90be5071a9a1d3fe1"
+      },
+      "declaration_identity": {
+        "git_blob": "bb5f8e15b9693faa16d42e8e549b318f5bd3076a",
+        "bytes": 1163,
+        "sha256": "96db7880eb643478dc010596d09cf965bfc931e572c9d89baccfdabf62e4c16d"
+      }
+    },
+    {
+      "name": "endCarry_value",
+      "private": true,
+      "source_start_utf16": 3345,
+      "source_end_utf16": 4249,
+      "full_header": "private theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length",
+      "full_declaration": "private theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega",
+      "index": 6,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.endCarry_value",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 3379,
+      "source_end_byte": 4283,
+      "header_identity": {
+        "git_blob": "d77a487333721b3384d6be7168c191ff52d29e43",
+        "bytes": 114,
+        "sha256": "860ae0c796fc28c22cdf20cc56a215b6ff6ceb8354f7bb0ab030829e7f526915"
+      },
+      "declaration_identity": {
+        "git_blob": "c3d2d4ed42d3a00fda37d1c2f59acf3aca8229f6",
+        "bytes": 904,
+        "sha256": "9f407d50d290ff6ff8da176ce9d637cd48e72033184c651727c4f950dfdf08f2"
+      }
+    },
+    {
+      "name": "scalarPort",
+      "private": true,
+      "source_start_utf16": 4251,
+      "source_end_utf16": 4401,
+      "full_header": "private def scalarPort (h q : Nat) : State",
+      "full_declaration": "private def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩",
+      "index": 7,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.scalarPort",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 4285,
+      "source_end_byte": 4443,
+      "header_identity": {
+        "git_blob": "a8dd99178fd471644f4cf9c7c96bff698b6cd06f",
+        "bytes": 42,
+        "sha256": "ec7a9459a2eaaa1257b626d1724bc31ff5dc51614443b3a059b08ccb951033ac"
+      },
+      "declaration_identity": {
+        "git_blob": "b94de3482cdaa1f35154822289cd40a1c1b66072",
+        "bytes": 158,
+        "sha256": "09abe215f3d5da147e03d2c13348851f9b99b86a955ffd253f096d28412d4e46"
+      }
+    },
+    {
+      "name": "path_overflow",
+      "private": true,
+      "source_start_utf16": 4403,
+      "source_end_utf16": 4726,
+      "full_header": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow",
+      "full_declaration": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext",
+      "index": 8,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.path_overflow",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 4445,
+      "source_end_byte": 4768,
+      "header_identity": {
+        "git_blob": "e97761f38f9b8bf7e5009f4df3c6adc38fa3c3da",
+        "bytes": 122,
+        "sha256": "e9970c2103951b6aa47ef0852d5e9698708c02c23ef2d9ab30f8cb05f7a921ba"
+      },
+      "declaration_identity": {
+        "git_blob": "2fc44a4fb25a8dfc63f4082d5392d31ff7c22e54",
+        "bytes": 323,
+        "sha256": "f9679d66143c98ffaf2015cbfad598db0f5cb9a0b88541ff1965e0ce22a25169"
+      }
+    },
+    {
+      "name": "scalar_loop_state",
+      "private": true,
+      "source_start_utf16": 4728,
+      "source_end_utf16": 6283,
+      "full_header": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q]",
+      "full_declaration": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl",
+      "index": 9,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.scalar_loop_state",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 4770,
+      "source_end_byte": 6346,
+      "header_identity": {
+        "git_blob": "1b960498b54e38f07a92517974317077347f31cc",
+        "bytes": 229,
+        "sha256": "f9ff3e7629aa778a5cc5b6cbf4b584500eb5b4024065ca37a57e7c4ca84f2c1c"
+      },
+      "declaration_identity": {
+        "git_blob": "d6aa2cbc546e9967d20f0f326d78b4e129531068",
+        "bytes": 1576,
+        "sha256": "ffd5a976d3b5815737161997e3988b55ba77267db85e46c2a4403ca7dc932b8e"
+      }
+    },
+    {
+      "name": "six_defect_formula",
+      "private": true,
+      "source_start_utf16": 6285,
+      "source_end_utf16": 7051,
+      "full_header": "private theorem six_defect_formula (a : Frame) (hm : a.motif = [6]) :\n    centralDefect a =\n      6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)",
+      "full_declaration": "private theorem six_defect_formula (a : Frame) (hm : a.motif = [6]) :\n    centralDefect a =\n      6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega",
+      "index": 10,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.six_defect_formula",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 6348,
+      "source_end_byte": 7154,
+      "header_identity": {
+        "git_blob": "e2e66389f2514cf52efad87591311d72ff4aad10",
+        "bytes": 222,
+        "sha256": "67ea2331bf1d40c164ca1082386b9ab4f2d27dca255d443c28032f1afea93cb0"
+      },
+      "declaration_identity": {
+        "git_blob": "788cb09eaa7ae45c11b5237d97d4454c7974c239",
+        "bytes": 806,
+        "sha256": "ed6eef00b263225ae2b9f0ee9354bb0ce82ccfcea717bc84646ee600b65bb6d6"
+      }
+    },
+    {
+      "name": "twelve_defect_formula",
+      "private": true,
+      "source_start_utf16": 7053,
+      "source_end_utf16": 7833,
+      "full_header": "private theorem twelve_defect_formula (a : Frame) (hm : a.motif = [12]) :\n    centralDefect a =\n      12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)",
+      "full_declaration": "private theorem twelve_defect_formula (a : Frame) (hm : a.motif = [12]) :\n    centralDefect a =\n      12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega",
+      "index": 11,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.twelve_defect_formula",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 7156,
+      "source_end_byte": 7976,
+      "header_identity": {
+        "git_blob": "dc06e7e422b2135c39ce894630ce46cbaa846a78",
+        "bytes": 228,
+        "sha256": "2f09b961903effa590c81b93a5ae033a0ced3ea333183b0d8deb8d2f8ae7b8ca"
+      },
+      "declaration_identity": {
+        "git_blob": "49c397d212c35fe1b663875cf441652d9c26c77b",
+        "bytes": 820,
+        "sha256": "3936f7d1e93e978f56701d0ff32c7e1909c2e09a97c64033c75722cd76cb521d"
+      }
+    },
+    {
+      "name": "suffix_quotient",
+      "private": true,
+      "source_start_utf16": 7835,
+      "source_end_utf16": 8132,
+      "full_header": "private theorem suffix_quotient {s t : State} {R X : List Nat}\n    (hp : PairPath s R X t) (c : Option Nat) (hc : Terminal t c) :\n    (V (⟨R,c⟩ : Word) + s.low) / 10 ^ width (⟨R,c⟩ : Word) = s.high",
+      "full_declaration": "private theorem suffix_quotient {s t : State} {R X : List Nat}\n    (hp : PairPath s R X t) (c : Option Nat) (hc : Terminal t c) :\n    (V (⟨R,c⟩ : Word) + s.low) / 10 ^ width (⟨R,c⟩ : Word) = s.high := by\n  have h := path_terminal_high hp c hc\n  rw [endCarry_value, ← V_eq_listValue] at h\n  exact h",
+      "index": 12,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.suffix_quotient",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 7978,
+      "source_end_byte": 8285,
+      "header_identity": {
+        "git_blob": "0cdea747da630a232bff2732a825196003ce72b3",
+        "bytes": 205,
+        "sha256": "a1e139360d29f99e095a75bf30c6aa94c786ce7c207c824171e5ebabcdc4b5d9"
+      },
+      "declaration_identity": {
+        "git_blob": "f23ecd41feea415dd6149648e3adbb635174de16",
+        "bytes": 307,
+        "sha256": "5a4583c9bbe241f43a19c14f4c5517fefa313089a331746f86c72412f083b069"
+      }
+    },
+    {
+      "name": "six_cut_positive",
+      "private": true,
+      "source_start_utf16": 8134,
+      "source_end_utf16": 9037,
+      "full_header": "private theorem six_cut_positive (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [6]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 0) (hh : s.high = 1) :\n    0 < centralDefect a",
+      "full_declaration": "private theorem six_cut_positive (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [6]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 0) (hh : s.high = 1) :\n    0 < centralDefect a := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh, Nat.add_zero] at hq\n  have hd := Nat.mod_add_div (V (⟨a.right,a.center⟩ : Word))\n    (10 ^ width (⟨a.right,a.center⟩ : Word))\n  rw [hq, Nat.mul_one] at hd\n  have hle : 10 ^ width (⟨a.right,a.center⟩ : Word) ≤\n      V (⟨a.right,a.center⟩ : Word) := by omega\n  have hcast :\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) ≤\n        (V (⟨a.right,a.center⟩ : Word) : Int) := Int.ofNat_le.mpr hle\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  have hT : (0 : Int) ≤\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) := by omega\n  rw [six_defect_formula a hm]\n  omega",
+      "index": 13,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.six_cut_positive",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 8287,
+      "source_end_byte": 9230,
+      "header_identity": {
+        "git_blob": "b233e49c8b87749a1b5f35ab700f75cb2338eeb5",
+        "bytes": 224,
+        "sha256": "8ec057c769714c77c38fd66801ece5d91810915fe9b2250bf09d690f4faf7c5b"
+      },
+      "declaration_identity": {
+        "git_blob": "0114ae6e96147579e768ac931a4685223ac666e3",
+        "bytes": 943,
+        "sha256": "d69cc3500026833a338333b13b9e6c5a32c2e62325db9128629f98d91476ea01"
+      }
+    },
+    {
+      "name": "twelve_cut_negative",
+      "private": true,
+      "source_start_utf16": 9039,
+      "source_end_utf16": 9917,
+      "full_header": "private theorem twelve_cut_negative (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [12]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 1) (hh : s.high = 0) :\n    centralDefect a < 0",
+      "full_declaration": "private theorem twelve_cut_negative (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [12]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 1) (hh : s.high = 0) :\n    centralDefect a < 0 := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh] at hq\n  have hpow : 0 < 10 ^ width (⟨a.right,a.center⟩ : Word) :=\n    Nat.pow_pos (by decide)\n  have hlt := Nat.lt_of_div_eq_zero hpow hq\n  have hcast :\n      Int.ofNat (V (⟨a.right,a.center⟩ : Word) + 1) <\n        Int.ofNat (10 ^ width (⟨a.right,a.center⟩ : Word)) :=\n    Int.ofNat_lt.mpr hlt\n  simp only [Int.ofNat_eq_coe, Int.ofNat_add] at hcast\n  change (V (⟨a.right,a.center⟩ : Word) : Int) + 1 <\n    ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) at hcast\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  rw [twelve_defect_formula a hm]\n  omega",
+      "index": 14,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.twelve_cut_negative",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 9232,
+      "source_end_byte": 10136,
+      "header_identity": {
+        "git_blob": "8bf1dc80fce165ffd3036d0b226b4c52b742fcd0",
+        "bytes": 228,
+        "sha256": "9ab8e937531838b8ccf19f1823e3448d53d86742f41abc7e5620ef6cb2d7db12"
+      },
+      "declaration_identity": {
+        "git_blob": "4a9d70af52012ecdbfccdd8d9f757f16b1cbff3f",
+        "bytes": 904,
+        "sha256": "bdac10c6fecfc4725f752f602c6d32a5443b7b761dd2ba4169adad71fc3e7ead"
+      }
+    },
+    {
+      "name": "empty_path_end",
+      "private": true,
+      "source_start_utf16": 9919,
+      "source_end_utf16": 10040,
+      "full_header": "private theorem empty_path_end {s t : State} {ys : List Nat}\n    (hp : PairPath s [] ys t) : t = s",
+      "full_declaration": "private theorem empty_path_end {s t : State} {ys : List Nat}\n    (hp : PairPath s [] ys t) : t = s := by\n  cases hp\n  rfl",
+      "index": 15,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.empty_path_end",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 10138,
+      "source_end_byte": 10259,
+      "header_identity": {
+        "git_blob": "993a11fc36ed9a246aa76ea58096e258afa8021a",
+        "bytes": 98,
+        "sha256": "fabdd40c862b041a8104cab22da95cd8dfaf5626e93000118ffb92711b63bfe2"
+      },
+      "declaration_identity": {
+        "git_blob": "5753a482cd24435d5985c00688144a3883573772",
+        "bytes": 121,
+        "sha256": "f068a0db68ab51e395d0e40614432cad12b5502e4a8025a00f645b205d9f2c29"
+      }
+    },
+    {
+      "name": "singleton_path_transition",
+      "private": true,
+      "source_start_utf16": 10042,
+      "source_end_utf16": 10243,
+      "full_header": "private theorem singleton_path_transition {s t : State}\n    {q : Nat} {ys : List Nat} (hp : PairPath s [q] ys t) :\n    Transition s q t",
+      "full_declaration": "private theorem singleton_path_transition {s t : State}\n    {q : Nat} {ys : List Nat} (hp : PairPath s [q] ys t) :\n    Transition s q t := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    exact he",
+      "index": 16,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.singleton_path_transition",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 10261,
+      "source_end_byte": 10462,
+      "header_identity": {
+        "git_blob": "68dcc04475524db346f3118b24830d49e7883d7d",
+        "bytes": 135,
+        "sha256": "5bf4450c011efad0cf5faaf52b08f63dc6f2a7ed57666189ce100c901d2229e5"
+      },
+      "declaration_identity": {
+        "git_blob": "e30ad772ff664c9255e05d4254ff4b41af666a08",
+        "bytes": 201,
+        "sha256": "141643c688407a5d79e89a1662a54bdd51115f9f67bd0e2f7d3736c7848e7238"
+      }
+    },
+    {
+      "name": "head_transition",
+      "private": true,
+      "source_start_utf16": 10245,
+      "source_end_utf16": 10450,
+      "full_header": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u",
+      "full_declaration": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩",
+      "index": 17,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.head_transition",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 10464,
+      "source_end_byte": 10675,
+      "header_identity": {
+        "git_blob": "5bcc9e4622b95ba5ab44a31acb8f055f703da750",
+        "bytes": 153,
+        "sha256": "5a80540fe3a50262aedf6a017ceb430a0bf146d9f70f986a2017cb5b51f7d6da"
+      },
+      "declaration_identity": {
+        "git_blob": "3d63cfd19a57e036572192b853a1fd64ef87df18",
+        "bytes": 211,
+        "sha256": "63cdd97fd36e728d08a45df730637e7c0a355fe20065b53dd323c6dfbbbf80c1"
+      }
+    },
+    {
+      "name": "edge_scalar_port",
+      "private": true,
+      "source_start_utf16": 10452,
+      "source_end_utf16": 10968,
+      "full_header": "private theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hGrowth : e.overflow = 1) :\n    e.port = scalarPort 1 q",
+      "full_declaration": "private theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hGrowth : e.overflow = 1) :\n    e.port = scalarPort 1 q := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  rw [hGrowth] at ho\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  exact (scalar_loop_state hp hq hl ho).1",
+      "index": 18,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.edge_scalar_port",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 10677,
+      "source_end_byte": 11199,
+      "header_identity": {
+        "git_blob": "ab6e5c1346f6f8d4c4d821d4a98a9f3f5d2a970a",
+        "bytes": 186,
+        "sha256": "c6e09e2fd4d0142e284f8c49e74e93430e3a456f61d44dbd7ae020ba3a6eeb82"
+      },
+      "declaration_identity": {
+        "git_blob": "70fe8df5d940b7fe115cc4d21e38cf928a1f383a",
+        "bytes": 522,
+        "sha256": "b12ce8b322757a35f657a6bd683605974a9aa03abe49fad2636b00a539bf4193"
+      }
+    },
+    {
+      "name": "stock_head_defect",
+      "private": true,
+      "source_start_utf16": 10970,
+      "source_end_utf16": 11528,
+      "full_header": "private theorem stock_head_defect (a : Frame) (q : Nat) (R : List Nat)\n    (hm : a.motif = [q]) (hR : a.right = q :: R) :\n    centralDefect a =\n      10 * centralDefect (⟨a.left, [q], R, a.center⟩ : Frame)",
+      "full_declaration": "private theorem stock_head_defect (a : Frame) (q : Nat) (R : List Nat)\n    (hm : a.motif = [q]) (hR : a.right = q :: R) :\n    centralDefect a =\n      10 * centralDefect (⟨a.left, [q], R, a.center⟩ : Frame) := by\n  let b : Frame := ⟨a.left, [q], R, a.center⟩\n  have h := centralDefect_rightPad b\n  have hb : rightPad b = a := by\n    change (⟨a.left, [q], q :: R, a.center⟩ : Frame) = a\n    rw [← hm, ← hR]\n  change centralDefect (rightPad b) =\n    (10 : Int)^1 * centralDefect b at h\n  have hten : (10 : Int)^1 = 10 := by decide\n  rw [hb, hten] at h\n  exact h",
+      "index": 19,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.stock_head_defect",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 11201,
+      "source_end_byte": 11775,
+      "header_identity": {
+        "git_blob": "c4cb1daa1d0b82b686bb693792cab2353b356600",
+        "bytes": 209,
+        "sha256": "0f262682d31e0f86503cc952a00495a6deb8106252329b3c6262440b10221879"
+      },
+      "declaration_identity": {
+        "git_blob": "7044a1a1058e1ed699a7e0d02c2a81b0f57464aa",
+        "bytes": 574,
+        "sha256": "6cbcd486f6de9954485f1631e1953243cda82e051cdce3d8713ca15707c11107"
+      }
+    },
+    {
+      "name": "scalar_single_stock_nonreset_anchor",
+      "private": false,
+      "source_start_utf16": 11624,
+      "source_end_utf16": 17425,
+      "full_header": "theorem scalar_single_stock_nonreset_anchor\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12)\n    (hm : a.motif = [q]) (hGrowth : e.overflow = 1)\n    (R : List Nat) (hR : a.right = q :: R)\n    (u : State) (Y : List Nat)\n    (hPre : PairPath e.port [q] [18-q] u)\n    (hTail : PairPath u R Y e.finish)\n    (hNonreset : u.high ≠ e.port.high) :\n    frontStock q a.right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect a ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect a < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8)))",
+      "full_declaration": "theorem scalar_single_stock_nonreset_anchor\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12)\n    (hm : a.motif = [q]) (hGrowth : e.overflow = 1)\n    (R : List Nat) (hR : a.right = q :: R)\n    (u : State) (Y : List Nat)\n    (hPre : PairPath e.port [q] [18-q] u)\n    (hTail : PairPath u R Y e.finish)\n    (hNonreset : u.high ≠ e.port.high) :\n    frontStock q a.right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect a ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect a < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8))) := by\n  have hs := edge_scalar_port e q hq hm hGrowth\n  have he := singleton_path_transition hPre\n  have huBound := he.2.2.1\n  rcases hq with rfl | rfl\n  · have hpHigh : e.port.high = 0 := by\n      rw [hs] <;> decide\n    have huHigh : u.high = 1 := by omega\n    have hState : u = (⟨1, 0, 1, 7, true⟩ : State) := by\n      calc\n        u = nextState e.port 6 u.high := he.2.2.2.2\n        _ = (⟨1, 0, 1, 7, true⟩ : State) := by\n          rw [hs, huHigh] <;> decide\n    have huLow : u.low = 0 := by simpa only [hState]\n    have hCore : 0 <\n        centralDefect (⟨a.left, [6], R, a.center⟩ : Frame) :=\n      six_cut_positive _ rfl hTail e.terminal huLow huHigh\n    have hDefect := stock_head_defect a 6 R hm hR\n    have hSign : 0 < centralDefect a := by omega\n    have hResidual :\n        (∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n        ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18 := by\n      cases hRs : R with\n      | nil =>\n        have ht : PairPath u [] Y e.finish := by\n          simpa only [hRs] using hTail\n        have hend := empty_path_end ht\n        have hc : Terminal u a.center := by\n          simpa only [hend] using e.terminal\n        cases hCenter : a.center with\n        | none =>\n          have hc0 : Terminal u none := by\n            simpa only [hCenter] using hc\n          have hbad := hc0.2\n          change u.low = u.high at hbad\n          omega\n        | some c =>\n          have hc1 : Terminal u (some c) := by\n            simpa only [hCenter] using hc\n          have hquot : c / 10 = 1 := by\n            simpa only [huLow, huHigh, Nat.add_zero] using hc1.2.2.2\n          have hLower : 10 ≤ c := by omega\n          exact Or.inr ⟨c, hRs, hCenter, hc1.2.2.1, hLower, hc1.2.1⟩\n      | cons r rs =>\n        have ht : PairPath u (r :: rs) Y e.finish := by\n          simpa only [hRs] using hTail\n        obtain ⟨v, hv⟩ := head_transition ht\n        have hquot := hv.2.2.2.1\n        have hvHigh := hv.2.2.1\n        have hLower : 9 ≤ r := by omega\n        exact Or.inl ⟨r, rs, v, hRs, hv, hLower, hv.1⟩\n    have hStock : frontStock 6 a.right = 1 := by\n      rw [hR]\n      rcases hResidual with ⟨r, rs, v, hRs, hv, hlo, hhi⟩ |\n        ⟨c, hRs, hCenter, heven, hlo, hhi⟩\n      · rw [hRs]\n        have hne : r ≠ 6 := by omega\n        simp only [frontStock, if_pos rfl, ite_true, if_neg hne]\n      · rw [hRs]\n        simp only [frontStock, if_pos rfl, ite_true]\n    exact ⟨hStock, Or.inl ⟨rfl, hState, hSign, hResidual⟩⟩\n  · have hpHigh : e.port.high = 1 := by\n      rw [hs] <;> decide\n    have huHigh : u.high = 0 := by omega\n    have hState : u = (⟨1, 1, 0, 2, true⟩ : State) := by\n      calc\n        u = nextState e.port 12 u.high := he.2.2.2.2\n        _ = (⟨1, 1, 0, 2, true⟩ : State) := by\n          rw [hs, huHigh] <;> decide\n    have huLow : u.low = 1 := by simpa only [hState]\n    have hCore :\n        centralDefect (⟨a.left, [12], R, a.center⟩ : Frame) < 0 :=\n      twelve_cut_negative _ rfl hTail e.terminal huLow huHigh\n    have hDefect := stock_head_defect a 12 R hm hR\n    have hSign : centralDefect a < 0 := by omega\n    have hResidual :\n        (∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n        ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8 := by\n      cases hRs : R with\n      | nil =>\n        have ht : PairPath u [] Y e.finish := by\n          simpa only [hRs] using hTail\n        have hend := empty_path_end ht\n        have hc : Terminal u a.center := by\n          simpa only [hend] using e.terminal\n        cases hCenter : a.center with\n        | none =>\n          have hc0 : Terminal u none := by\n            simpa only [hCenter] using hc\n          have hbad := hc0.2\n          change u.low = u.high at hbad\n          omega\n        | some c =>\n          have hc1 : Terminal u (some c) := by\n            simpa only [hCenter] using hc\n          have hquot : (c + 1) / 10 = 0 := by\n            simpa only [huLow, huHigh] using hc1.2.2.2\n          have hUpper : c ≤ 8 := by omega\n          exact Or.inr ⟨c, hRs, hCenter, hc1.2.2.1, hUpper⟩\n      | cons r rs =>\n        have ht : PairPath u (r :: rs) Y e.finish := by\n          simpa only [hRs] using hTail\n        obtain ⟨v, hv⟩ := head_transition ht\n        have hquot := hv.2.2.2.1\n        have hvHigh := hv.2.2.1\n        have hUpper : r ≤ 9 := by omega\n        exact Or.inl ⟨r, rs, v, hRs, hv, hUpper⟩\n    have hStock : frontStock 12 a.right = 1 := by\n      rw [hR]\n      rcases hResidual with ⟨r, rs, v, hRs, hv, hhi⟩ |\n        ⟨c, hRs, hCenter, heven, hhi⟩\n      · rw [hRs]\n        have hne : r ≠ 12 := by omega\n        simp only [frontStock, if_pos rfl, ite_true, if_neg hne]\n      · rw [hRs]\n        simp only [frontStock, if_pos rfl, ite_true]\n    exact ⟨hStock, Or.inr ⟨rfl, hState, hSign, hResidual⟩⟩",
+      "index": 20,
+      "module": "P196.OriginalMotifScalarNonresetAnchor",
+      "namespace": "P196.OriginalMotifScalarNonresetAnchor",
+      "qualified_name": "P196.OriginalMotifScalarNonresetAnchor.scalar_single_stock_nonreset_anchor",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c102939a922236f76aabd3906d6cb5fc5ded2a79",
+        "bytes": 18045,
+        "sha256": "a4e25137adfc0e60f9cafcf345881e25e423c472cf63c1342b386361e9e356ab"
+      },
+      "source_start_byte": 11871,
+      "source_end_byte": 17910,
+      "header_identity": {
+        "git_blob": "904b78c99abae02e202b856c03917b25c5e02504",
+        "bytes": 1028,
+        "sha256": "fe75dde822e4d8192fc26d0774f00dcf3e963d148af0fdf9b9cd9cb74d997039"
+      },
+      "declaration_identity": {
+        "git_blob": "c3eddcddfd0399c33ccc71b0d5ff3132a4be4a76",
+        "bytes": 6039,
+        "sha256": "922117a6c31258233b971595abf02e00071d9af988090ef5831147d271ed0365"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 21,
+    "private": 20,
+    "public": 1
+  },
+  "status": "SOURCE_ONLY_UNCOMPILED"
+}
