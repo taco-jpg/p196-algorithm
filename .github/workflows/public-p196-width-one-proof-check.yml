@@ -1,0 +1,89 @@
+name: Width-one proof-script native check
+on:
+  push:
+    branches:
+      - organization/physical-reorganization-checkpoint-35
+    paths:
+      - .github/workflows/public-p196-width-one-proof-check.yml
+      - .github/public-p196-width-one-proof-check/**
+permissions:
+  contents: read
+concurrency:
+  group: p196-width-one-proof-check-d44af9f22ed261b64b24d85731acc32a6f280d29
+  cancel-in-progress: false
+jobs:
+  width-one:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out immutable bounded controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: width-one-controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/public-p196-width-one-proof-check/
+      - name: Check out exact repaired source and its sole parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d44af9f22ed261b64b24d85731acc32a6f280d29
+          path: width-one-source
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/P196/Foundations/LychrelDigitSums.lean
+            /lean/P196/Automata/BoundaryTransducers/ScalarClock/ScalarClock.lean
+            /lean/P196/Boundaries/SevenStep/ScalarWholeWord/ActualScalar.lean
+            /lean/P196/Boundaries/SevenStep/ScalarHierarchy/ScalarOrbit.lean
+            /lean/P196/Boundaries/SevenStep/ScalarHierarchy/WidthOne.lean
+            /lean/lean-toolchain
+            /lean/lakefile.toml
+            /lean/lake-manifest.json
+      - name: Authenticate controls and run literal36 plus separate28 before fresh five-module replay
+        id: native
+        timeout-minutes: 350
+        run: |
+          set -euo pipefail
+          driver="$GITHUB_WORKSPACE/width-one-controls/.github/public-p196-width-one-proof-check/width_one_native.py"
+          printf '%s  %s\n' 'a8dc533453fed686473a49b69482ccf14bd7fc5eac5f7f7d07770c32f54c731f' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --repo "$GITHUB_WORKSPACE/width-one-source" --evidence "$RUNNER_TEMP/p196-width-one-evidence" --manifest-sha256 cdf9d5595222186f77ce8f18fa3337d9ac612a2eb5b32aaa3a62954158e64c52 --root-sha256 1413edabbb4851b655743b30fbdefd6656d381f49f0696a53424c0f01ef82b9c
+      - name: Retain all successful fresh object and trace bytes
+        if: success()
+        timeout-minutes: 6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-width-one-objects-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-width-one-runtime/canonical-objects
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+      - name: Retain complete receipts and streams for every outcome
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-width-one-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-width-one-evidence
+            ${{ runner.temp }}/p196-width-one-runtime/diagnostic-census.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+      - name: Print complete bounded selected diagnostics
+        if: always()
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          ulimit -v 524288
+          ulimit -t 90
+          ulimit -s 65536
+          exporter="$GITHUB_WORKSPACE/width-one-controls/.github/public-p196-width-one-proof-check/export_diagnostics.py"
+          printf '%s  %s\n' 'aac14372808f08e5829f324eb5a1ab17aafc403af502b28d7d01ec3da812ee3c' "$exporter" | sha256sum --check --strict
+          python3 -I -B "$exporter" "$RUNNER_TEMP/p196-width-one-evidence"
