@@ -1,0 +1,279 @@
+q) := by rw [and_comm, iff_self_and]\n\n/-! ## or -/\n\ntheorem Or.imp (f : a → c) (g : b → d) (h : a ∨ b) : c ∨ d := h.elim (inl ∘ f) (inr ∘ g)\ntheorem Or.imp_left (f : a → b) : a ∨ c → b ∨ c := .imp f id\ntheorem Or.imp_right (f : b → c) : a ∨ b → a ∨ c := .imp id f\n\ntheorem or_assoc : (a ∨ b) ∨ c ↔ a ∨ (b ∨ c) :=\n  Iff.intro (.rec (.imp_right .inl) (.inr ∘ .inr))\n            (.rec (.inl ∘ .inl) (.imp_left .inr))\ninstance : Std.Associative Or := ⟨fun _ _ _ => propext or_assoc⟩\n\n@[simp] theorem or_self_left  : a ∨ (a ∨ b) ↔ a ∨ b := by rw [←propext or_assoc, or_self]\n@[simp] theorem or_self_right : (a ∨ b) ∨ b ↔ a ∨ b := by rw [ propext or_assoc, or_self]\n\ntheorem or_iff_right_of_imp (ha : a → b) : (a ∨ b) ↔ b := Iff.intro (Or.rec ha id) .inr\ntheorem or_iff_left_of_imp  (hb : b → a) : (a ∨ b) ↔ a  := Iff.intro (Or.rec id hb) .inl\n\n@[simp] theorem or_iff_left_iff_imp  : (a ∨ b ↔ a) ↔ (b → a) := Iff.intro (·.mp ∘ Or.inr) or_iff_left_of_imp\n@[simp] theorem or_iff_right_iff_imp : (a ∨ b ↔ b) ↔ (a → b) := by rw [or_comm, or_iff_left_iff_imp]\n\n@[simp] theorem iff_self_or {a b : Prop} : (a ↔ a ∨ b) ↔ (b → a) :=\n  propext (@Iff.comm _ a) ▸ @or_iff_left_iff_imp a b\n@[simp] theorem iff_or_self {a b : Prop} : (b ↔ a ∨ b) ↔ (a → b) :=\n  propext (@Iff.comm _ b) ▸ @or_iff_right_iff_imp a b\n\n/-# Bool -/\n\n@[simp] theorem Bool.or_false (b : Bool) : (b || false) = b  := by cases b <;> rfl\n@[simp] theorem Bool.or_true (b : Bool) : (b || true) = true := by cases b <;> rfl\n@[simp] theorem Bool.false_or (b : Bool) : (false || b) = b  := by cases b <;> rfl\ninstance : Std.LawfulIdentity (· || ·) false where\n  left_id := Bool.false_or\n  right_id := Bool.or_false\n@[simp] theorem Bool.true_or (b : Bool) : (true || b) = true := by cases b <;> rfl\n@[simp] theorem Bool.or_self (b : Bool) : (b || b) = b       := by cases b <;> rfl\ninstance : Std.IdempotentOp (· || ·) := ⟨Bool.or_self⟩\n@[simp] theorem Bool.or_eq_true (a b : Bool) : ((a || b) = true) = (a = true ∨ b = true) := by\n  cases a <;> cases b <;> decide\n\n@[simp] theorem Bool.and_false (b : Bool) : (b && false) = false := by cases b <;> rfl\n@[simp] theorem Bool.and_true (b : Bool) : (b && true) = b       := by cases b <;> rfl\n@[simp] theorem Bool.false_and (b : Bool) : (false && b) = false := by cases b <;> rfl\n@[simp] theorem Bool.true_and (b : Bool) : (true && b) = b       := by cases b <;> rfl\ninstance : Std.LawfulIdentity (· && ·) true where\n  left_id := Bool.true_and\n  right_id := Bool.and_true\n@[simp] theorem Bool.and_self (b : Bool) : (b && b) = b          := by cases b <;> rfl\ninstance : Std.IdempotentOp (· && ·) := ⟨Bool.and_self⟩\n@[simp] theorem Bool.and_eq_true (a b : Bool) : ((a && b) = true) = (a = true ∧ b = true) := by\n  cases a <;> cases b <;> decide\n\ntheorem Bool.and_assoc (a b c : Bool) : (a && b && c) = (a && (b && c)) := by\n  cases a <;> cases b <;> cases c <;> decide\ninstance : Std.Associative (· && ·) := ⟨Bool.and_assoc⟩\ntheorem Bool.or_assoc (a b c : Bool) : (a || b || c) = (a || (b || c)) := by\n  cases a <;> cases b <;> cases c <;> decide\ninstance : Std.Associative (· || ·) := ⟨Bool.or_assoc⟩\n\n@[simp] theorem Bool.not_not (b : Bool) : (!!b) = b := by cases b <;> rfl\n@[simp] theorem Bool.not_true  : (!true) = false := by decide\n@[simp] theorem Bool.not_false : (!false) = true := by decide\n@[simp] theorem beq_true  (b : Bool) : (b == true)  =  b := by cases b <;> rfl\n@[simp] theorem beq_false (b : Bool) : (b == false) = !b := by cases b <;> rfl\n\n\n/--\nWe move `!` from the left hand side of an equality to the right hand side.\nThis helps confluence, and also helps combining pairs of `!`s.\n-/\n@[simp] theorem Bool.not_eq_eq_eq_not {a b : Bool} : ((!a) = b) ↔ (a = !b) := by\n  cases a <;> cases b <;> simp\n\n@[simp] theorem Bool.not_eq_not {a b : Bool} : ¬a = !b ↔ a = b := by\n  cases a <;> cases b <;> simp\ntheorem Bool.not_not_eq {a b : Bool} : ¬(!a) = b ↔ a = b := by simp\n\ntheorem Bool.not_eq_true'  (b : Bool) : ((!b) = true) = (b = false) := by simp\ntheorem Bool.not_eq_false' (b : Bool) : ((!b) = false) = (b = true) := by simp\n\n@[simp] theorem Bool.not_eq_true (b : Bool) : (¬(b = true)) = (b = false) := by cases b <;> decide\n@[simp] theorem Bool.not_eq_false (b : Bool) : (¬(b = false)) = (b = true) := by cases b <;> decide\n\n@[simp] theorem decide_eq_true_eq [Decidable p] : (decide p = true) = p :=\n  propext <| Iff.intro of_decide_eq_true decide_eq_true\n@[simp] theorem decide_eq_false_iff_not {_ : Decidable p} : (decide p = false) ↔ ¬p :=\n  ⟨of_decide_eq_false, decide_eq_false⟩\n\n@[simp] theorem decide_not [g : Decidable p] [h : Decidable (Not p)] : decide (Not p) = !(decide p) := by\n  cases g <;> (rename_i gp; simp [gp])\ntheorem not_decide_eq_true [h : Decidable p] : ((!decide p) = true) = ¬ p := by simp\n\n@[simp] theorem heq_eq_eq (a b : α) : HEq a b = (a = b) := propext <| Iff.intro eq_of_heq heq_of_eq\n\n@[simp] theorem cond_true (a b : α) : cond true a b = a := rfl\n@[simp] theorem cond_false (a b : α) : cond false a b = b := rfl\n\n@[simp] theorem beq_self_eq_true [BEq α] [LawfulBEq α] (a : α) : (a == a) = true := LawfulBEq.rfl\ntheorem beq_self_eq_true' [DecidableEq α] (a : α) : (a == a) = true := by simp\n\n@[simp] theorem bne_self_eq_false [BEq α] [LawfulBEq α] (a : α) : (a != a) = false := by simp [bne]\ntheorem bne_self_eq_false' [DecidableEq α] (a : α) : (a != a) = false := by simp\n\nset_option linter.missingDocs false in\n@[deprecated decide_false (since := \"2024-11-05\")] abbrev decide_False := decide_false\nset_option linter.missingDocs false in\n@[deprecated decide_true  (since := \"2024-11-05\")] abbrev decide_True  := decide_true\n\n@[simp] theorem bne_iff_ne [BEq α] [LawfulBEq α] {a b : α} : a != b ↔ a ≠ b := by\n  simp [bne]; rw [← beq_iff_eq (a := a) (b := b)]; simp [-beq_iff_eq]\n\n/-\nAdded for critical pair for `¬((a != b) = true)`\n\n1. `(a != b) = false` via `Bool.not_eq_true`\n2. `¬(a ≠ b)` via `bne_iff_ne`\n\nThese will both normalize to `a = b` with the first via `bne_eq_false_iff_eq`.\n-/\n@[simp] theorem beq_eq_false_iff_ne [BEq α] [LawfulBEq α] {a b : α} : (a == b) = false ↔ a ≠ b := by\n  rw [ne_eq, ← beq_iff_eq (a := a) (b := b)]\n  cases a == b <;> decide\n\n@[simp] theorem bne_eq_false_iff_eq [BEq α] [LawfulBEq α] {a b : α} : (a != b) = false ↔ a = b := by\n  rw [bne, ← beq_iff_eq (a := a) (b := b)]\n  cases a == b <;> decide\n\ntheorem Bool.beq_to_eq (a b : Bool) : (a == b) = (a = b) := by simp\ntheorem Bool.not_beq_to_not_eq (a b : Bool) : (!(a == b)) = ¬(a = b) := by simp\n\n/- # Nat -/\n\n@[simp] theorem Nat.le_zero_eq (a : Nat) : (a ≤ 0) = (a = 0) :=\n  propext ⟨fun h => Nat.le_antisymm h (Nat.zero_le ..), fun h => by rw [h]; decide⟩\n",
+      "source": {
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1",
+        "bytes": 17555,
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833"
+      },
+      "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/SimpLemmas.lean"
+    }
+  ],
+  "generated_declaration_bindings": [
+    {
+      "name": "List.cons",
+      "owner": "List",
+      "contract_index": 0,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive List (α : Type u)",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "List.nil",
+      "owner": "List",
+      "contract_index": 0,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive List (α : Type u)",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "List.cons.inj",
+      "owner": "List",
+      "contract_index": 0,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive List (α : Type u)",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Nat.succ",
+      "owner": "Nat",
+      "contract_index": 1,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Nat",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Int.ofNat",
+      "owner": "Int",
+      "contract_index": 2,
+      "source": {
+        "git_blob": "7969ed1c88b60c8b8d9b7d4e1b2143315b757376",
+        "bytes": 11534,
+        "sha256": "8cc835d832fd6ac1ab06ab109eb6e530dfa3f73fad985163bed50f34e9eef57d"
+      },
+      "owner_header": "inductive Int : Type",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Option.none",
+      "owner": "Option",
+      "contract_index": 3,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Option (α : Type u)",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Option.some",
+      "owner": "Option",
+      "contract_index": 3,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Option (α : Type u)",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Or.inl",
+      "owner": "Or",
+      "contract_index": 5,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Or (a b : Prop) : Prop",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Or.inr",
+      "owner": "Or",
+      "contract_index": 5,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Or (a b : Prop) : Prop",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Eq.refl",
+      "owner": "Eq",
+      "contract_index": 8,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Eq : α → α → Prop",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "And.intro",
+      "owner": "And",
+      "contract_index": 6,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "@[pp_using_anonymous_constructor]\nstructure And (a b : Prop) : Prop",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Exists.intro",
+      "owner": "Exists",
+      "contract_index": 7,
+      "source": {
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      },
+      "owner_header": "inductive Exists {α : Sort u} (p : α → Prop) : Prop",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Bool.false",
+      "owner": "Bool",
+      "contract_index": 4,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Bool : Type",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Bool.true",
+      "owner": "Bool",
+      "contract_index": 4,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "inductive Bool : Type",
+      "scope": "Generated constructor or injection from the complete exact official owner declaration."
+    },
+    {
+      "name": "Iff.intro",
+      "owner": "Iff",
+      "contract_index": 42,
+      "source": {
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      },
+      "owner_header": "structure Iff (a b : Prop) : Prop",
+      "scope": "Generated constructor or projection from the exact complete official owner declaration."
+    },
+    {
+      "name": "Iff.mp",
+      "owner": "Iff",
+      "contract_index": 42,
+      "source": {
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      },
+      "owner_header": "structure Iff (a b : Prop) : Prop",
+      "scope": "Generated constructor or projection from the exact complete official owner declaration."
+    },
+    {
+      "name": "Iff.mpr",
+      "owner": "Iff",
+      "contract_index": 42,
+      "source": {
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      },
+      "owner_header": "structure Iff (a b : Prop) : Prop",
+      "scope": "Generated constructor or projection from the exact complete official owner declaration."
+    },
+    {
+      "name": "Fin.mk",
+      "owner": "Fin",
+      "contract_index": 47,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "@[pp_using_anonymous_constructor]\nstructure Fin (n : Nat)",
+      "scope": "Generated constructor or projection from the exact complete official owner declaration."
+    },
+    {
+      "name": "Fin.val",
+      "owner": "Fin",
+      "contract_index": 47,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "@[pp_using_anonymous_constructor]\nstructure Fin (n : Nat)",
+      "scope": "Generated constructor or projection from the exact complete official owner declaration."
+    },
+    {
+      "name": "Fin.isLt",
+      "owner": "Fin",
+      "contract_index": 47,
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "owner_header": "@[pp_using_anonymous_constructor]\nstructure Fin (n : Nat)",
+      "scope": "Generated constructor or projection from the exact complete official owner declaration."
+    }
+  ],
+  "counts": {
+    "contracts": 48,
+    "whole_sources": 9,
+    "generated_bindings": 20
+  },
+  "default_import_route": "Qualified project providers import Std; all official supplier texts are fixed to Lean v4.19.0.",
+  "scope": "Exact retained complete Minimal SDK contracts plus the word-shift append associativity and Iff/Fin defining interfaces. Whole official Lean4.19 sources and all leading attributes retained.",
+  "execution": {
+    "compiler_invocations": 0
+  },
+  "history": {
+    "retained_complete_SDK": {
+      "git_blob": "65433cd4e198db47158c638428e7e0c8668333bc",
+      "bytes": 723916,
+      "sha256": "b0cc843a11b166dca0fa2b8bbe61f9b5f75665bc8a471dfe8d7babf20ac17b64"
+    },
+    "new_names": [
+      "List.append_assoc",
+      "Iff",
+      "Iff.symm",
+      "Iff.trans",
+      "Iff.refl",
+      "Iff.rfl",
+      "Fin"
+    ],
+    "parser_note": "Iff and Fin declaration ends are fixed at their complete structure fields before separate notation/attribute commands; generic SDK scanning is not used for those boundaries."
+  }
+}
