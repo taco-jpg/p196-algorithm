@@ -247,3 +247,12 @@ Read [run22.md](run22.md). Run21 drift is compensated with a three-pair nonunifo
 - [run22_check.js](run22_check.js): 0c8a20d6b69d889f2981a3384eb2c7f4265ee1d9, remote readback blob a4ef213f950a4860bffcdbaddeba5c198a4c4b0a; exact source independently reexecuted. Seven local identities/exclusions and two selected original BigInt groups PASS. No expanded finite seed grid or Lean execution. Serotine AGENT_LIMIT; Issue506 open, root evidence explicitly UNRESOLVED.
 
 Next: preserve compensated pump but jointly redesign exterior a8..a11 and signed mask/paired totals so the reflected cap admits an actual G path, while maintaining source digit split and positive retention. Then enforce actual true-center closure, full growing predecessor and eventual forward macro with additional rank, width and quotient growth. Do not increase stock length with unchanged 0072 cap. No existence proof.
+
+
+## Run 23 continuation (2027-01-02)
+
+Read [run23.md](run23.md). Entire four-coordinate cap repair a8..a11 with arbitrary e9,e11 and reflected bits is excluded while retaining Run22's compensated pump and fixed neighboring coefficients. Exact local binary retention on BOTH orientations of seven neighboring overlap bonds, physical three-lane split intervals and recentered G yield 21176 ->354 ->255 ->25 local configurations; all25 have exact high/low fixed port sets for every k>=1 and every reflected cap kills them. No seed-width grid. New reflected 9+0 gate forces reverse carry Br8=0, hence a8>=3 and equality needs Br9=0. General paired cap totals contribute P8-P9+P10-P11 mod11 after reflection, independently of digit splits. This suggests changing neighboring exterior coefficients/mask or paired totals, not repeating the four-coordinate repair.
+- [Derivation](run23.md): 5c4b555754109d272765c315ef3c025f996719a5.
+- [Executed local certificate](run23_cap_check.js): 29dd84ef1a42f940cb09271cf5dc4c301f6b0de6, exact readback blob 86da608d0ba9906ddec404195a6117ab165ebfd4 reexecuted PASS. No new original integer trajectory or Lean execution. Serotine AGENT_LIMIT; Issue506 still unresolved.
+
+Next: move the asymmetric exterior a6=9 jointly with a7 and paired mask/totals, using exact two-direction overlap retention and the cap charge equation before signed digit realization. Require actual true-center closure and ultimately a forward rank-growing return; no existence proof.
