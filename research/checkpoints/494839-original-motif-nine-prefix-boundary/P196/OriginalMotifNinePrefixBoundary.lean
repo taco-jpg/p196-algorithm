@@ -143,6 +143,8 @@ theorem motif_nine_growth_prefix_last {a b : Frame}
   exact preserving_nine_growth_prefix_last e.overflow e.port
     a.left e.outLeft e.prefixPath hloop hgrowth
 
+#print axioms P196.OriginalMotifNinePrefixBoundary.NinePrefixTransition
+#print axioms P196.OriginalMotifNinePrefixBoundary.NinePrefixAcyclic
 #print axioms P196.OriginalMotifNinePrefixBoundary.preserving_nine_growth_prefix_last
 #print axioms P196.OriginalMotifNinePrefixBoundary.motif_nine_growth_prefix_last
 

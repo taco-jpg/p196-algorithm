@@ -81,6 +81,7 @@ function buildP53Boundary(oldSource,data) {
       "The prior prefix-only acyclicity candidate is refuted by the existing P53 data.\nThe final theorem supplies its missing current-PairPath projection; this file\ndoes not import or replay the old full MultiwallRecharge/Valid theorem suite.")
     .replace("/-- This is only the formal statement of the open all-size prefix obligation. -/",
       "/-- The prior prefix-only candidate, refuted below by the existing P53 witness. -/")
+    .replace("#print axioms P196.OriginalMotifNinePrefixBoundary.preserving_nine_growth_prefix_last", "#print axioms P196.OriginalMotifNinePrefixBoundary.NinePrefixTransition\n#print axioms P196.OriginalMotifNinePrefixBoundary.NinePrefixAcyclic\n#print axioms P196.OriginalMotifNinePrefixBoundary.preserving_nine_growth_prefix_last")
     .replace("end P196.OriginalMotifNinePrefixBoundary",block+"\nend P196.OriginalMotifNinePrefixBoundary");
   return {source,rows,cuts,traces};
 }
