@@ -1,0 +1,56 @@
+function reviewNative(F,H){const checks=[];const ok=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const pin=(p,v)=>{const got=H(F[p]);ok("whole input "+p,eq(got,v),got);};const fun=(text,name)=>{const at=text.indexOf("def "+name+"(");if(at<0)return null;const suffix=text.slice(at);const next=suffix.slice(1).search(/^def /m);return(next<0?suffix:suffix.slice(0,next+1)).trimEnd();};const C={ok,eq,pin,fun,M:JSON.parse(F["MANIFEST.json"]),R:JSON.parse(F["templates/CURRENT_CONTROL_REVIEW_TEMPLATE.json"]),T:JSON.parse(F["templates/ACTIVATION_TEMPLATE.json"]),E:F["run_exact.py"],O:F["references/OriginalEc5Controller.py.txt"],S:F["HOSTED_RUNNER.py"],W:F["workflow/PROPOSED_WORKFLOW.yml.txt"]};(function(F,H,C){
+const {ok,eq,pin,fun}=C,M=C.M,T=C.T,E=C.E,O=C.O;
+for(const[path,p]of Object.entries(C.R.prepared_inputs))pin(path,p);
+pin("HOSTED_RUNNER.py",C.R.runner_pin);pin("workflow/PROPOSED_WORKFLOW.yml.txt",C.R.workflow_pin);
+const delta=JSON.parse(F["ENGINE_EXACT_DELTA.json"]);pin("references/OriginalEc5Controller.py.txt",delta.baseline);pin("run_exact.py",delta.successor);
+let changed=O;for(const f of delta.frames){const count=changed.split(f.before).length-1;ok("unique engine frame "+f.label,count===1);if(count===1)changed=changed.replace(f.before,f.after);}
+ok("seven exhaustive engine changes",delta.frames.length===7&&changed===E);
+let inverse=E;for(const f of [...delta.frames].reverse())inverse=inverse.replace(f.after,f.before);ok("exact inverse restores original ec5",inverse===O);
+for(const n of Array.from(O.matchAll(/^def ([A-Za-z0-9_]+)\(/gm),m=>m[1]).filter(n=>!["run_target","main"].includes(n)))ok("unchanged original function "+n,fun(O,n)===fun(E,n));
+ok("default same-object checker",E.includes('("replay", [str(checker), "-v", module])')&&!E.includes('"--trust"'));
+ok("original strict flags",E.includes('FLAGS = ["-j1", "-DautoImplicit=false", "-DElab.async=false", "-DwarningAsError=true"]'));
+ok("original runtime descriptor",eq(M.runtime,JSON.parse(F["references/Original136Manifest.json"]).runtime));
+ok("three permitted axioms",eq(M.allowed_axioms,["propext","Classical.choice","Quot.sound"]));
+ok("exact three unchanged providers",M.providers.length===3&&eq(M.providers,JSON.parse(F["ACCEPTED_PROVIDER_IDENTITIES.json"]).providers));
+ok("no provider compile or replay",M.accepted_provider_builds===0&&M.accepted_provider_replays===0);
+const plan=JSON.parse(F["PLAN.json"]);ok("six raw roles, original bytes",Object.keys(plan.raw_files).length===6&&Object.values(plan.raw_files).reduce((s,r)=>s+r.pin.bytes,0)===15910192);
+for(const p of M.providers)for(const role of["source","object"])ok(p.module+" "+role+" original recipe",eq(plan.raw_files[p[role].git_blob]?.pin,p[role])&&plan.raw_files[p[role].git_blob]?.recipe.kind==="archive_member");
+ok("exact two target order",eq(M.targets.map(t=>t.module),T.target_order)&&M.targets.length===2);
+for(const t of M.targets){
+pin(t.source_path,t.source);pin(t.audit_path,t.audit);
+for(const role of["compile","audit"]){const raw=F[role==="compile"?t.source_path:t.audit_path];ok(t.module+" "+role+" literal queries",eq(Array.from(raw.matchAll(/^#(?:check|print axioms)\s+[^\n]+$/gm),x=>x[0]),t.literal_query_commands[role]));ok(t.module+" "+role+" endpoint queries",t.endpoints.every(e=>t.ordered_queries[role].some(q=>q[0]==="axioms"&&q[1]===e.name)));}
+for(const e of t.endpoints)ok("full imported example "+e.name,F[t.source_path].includes("theorem "+e.name.split(".").at(-1)+e.raw_type+" := by")&&F[t.audit_path].includes("example"+e.raw_type+" :="));
+ok(t.module+" proof command check",![F[t.source_path],F[t.audit_path]].some(x=>/\b(?:sorry|admit|native_decide|axiom)\b/.test(x.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,""))));
+}
+ok("guard exactly two total queries",M.targets[0].ordered_queries.compile.length===1&&M.targets[0].ordered_queries.audit.length===1);
+const k=M.targets[1];ok("ordinary K2 control scope retained",k.endpoints.length===3&&k.endpoints[2].raw_type.includes("Palindrome (orbit 1793 5)"));
+let old=F["references/OriginalK2Audit.lean.txt"];for(const f of JSON.parse(F["K2_AUDIT_EXACT_DELTA.json"]).frames)old=old.replace(f.before,f.after);ok("exact one-space audit successor",old===F[k.audit_path]&&H(old).bytes===H(F["references/OriginalK2Audit.lean.txt"]).bytes-1);
+})(F,H,C);
+(function(F,H,C){
+const{ok,eq,pin}=C,A=JSON.parse(F["PRIOR_ATTEMPT_ACCOUNTING.json"]);
+ok("four old receipts and seven consumed records",A.original_attempts.length===4&&A.preserved_consumed_records.length===7);
+let total=0;for(const r of A.original_attempts){const path="references/accounting/"+r.run+"/Receipt.public.json";pin(path,r.receipt.pin);const j=JSON.parse(F[path]);ok("original receipt charge and status "+r.run,j.current_runner_charge_ns===r.whole_charge_ns&&j.status===r.expected_status&&eq(j.accepted_modules,r.expected_accepted));total+=j.current_runner_charge_ns;}
+for(let i=0;i<A.preserved_consumed_records.length;i++)pin("references/accounting/consumed/"+(i+1)+".json",A.preserved_consumed_records[i].pin);
+ok("unchanged measured cumulative charge",total===492462930320&&A.prior_total_charge_ns===total);
+ok("unknown bootstrap retains unknown actual cost",A.original_bootstrap.exact_actual_cost_ns===null&&A.unmeasured_bootstrap_reserve_ns===120000000000);
+ok("retained cumulative envelope",A.cumulative_cap_ns===750000000000&&A.cumulative_cap_ns-total-A.unmeasured_bootstrap_reserve_ns===137537069680&&A.remaining_before_new_bootstrap_ns===137537069680);
+ok("no refund reset or old target selection",["refund","reset","c2_selected","old_gap_selected","accepted_interior_selected","old_claim_reuse"].every(k=>A[k]===false));
+})(F,H,C);
+(function(F,H,C){
+const{ok,fun}=C,S=C.S,E=C.E,W=C.W,Pth=JSON.parse(F["PREPARATION_PATH_CONTRACT.json"]);
+const main=fun(S,"main"),owner=fun(S,"validate_owner_authorization"),cleanup=fun(S,"stop_engine_group"),entry=fun(S,"validate_prepared_inputs");
+ok("origin deadline before authority validation",main.indexOf("signal.setitimer(signal.ITIMER_REAL, (remaining_ns(started)-FINAL_RESERVE_NS)/10**9)")<main.indexOf("validate_activation(activation")&&main.includes('started = boot["started_monotonic_ns"]'));
+ok("engine process group and inherited children",main.includes("start_new_session=True")&&!fun(E,"command").includes("start_new_session")&&!fun(E,"command").includes("setsid"));
+ok("bounded whole engine group termination",cleanup.includes("os.killpg(process.pid, signal.SIGTERM)")&&cleanup.includes("os.killpg(process.pid, signal.SIGKILL)")&&cleanup.includes("process.wait(timeout=2)"));
+ok("cleanup errors retain final charge",main.includes("except BaseException as cleanup_error:")&&main.indexOf('observed["current_runner_charge_ns"] = charged')>main.indexOf("except BaseException as cleanup_error:"));
+ok("absolute bootstrap timer",W.includes("signal.setitimer(signal.ITIMER_REAL,max(0.001,(started+bootstrap_budget_ns-time.monotonic_ns())/10**9))"));
+ok("fixed actual authenticated owner and workflow",owner.includes('os.environ.get("GITHUB_ACTOR_ID") == "128518157"')&&owner.includes('os.environ.get("GITHUB_REPOSITORY_ID") == "1417407400"')&&owner.includes('os.environ.get("GITHUB_WORKFLOW_SHA") == os.environ["GITHUB_SHA"]')&&owner.includes('os.environ.get("GITHUB_JOB") == "verify"'));
+ok("actual parent single commit three additions",owner.includes('event["before"] == prep')&&owner.includes('len(commits) == 1')&&owner.includes('len(files) == 3')&&owner.includes('row["status"] == "added"'));
+ok("fresh claims with single creation history",owner.includes('fetch_authority(raw_base + prep + "/" + claim_path, 65536, absent=True) is None')&&owner.includes('len(history) == 1 and history[0]["sha"] == head'));
+ok("no synthetic Serotine authority",owner.includes('"task" not in activation')&&owner.includes('claim["serotine_identity_or_fence_claimed"] is False'));
+ok("complete distinct input and workflow review",entry.includes('review["result"] == "PASS"')&&entry.includes('review["native_authorization"] is False')&&entry.includes('review["workflow_pin"] == pin_bytes(workflow_raw)'));
+ok("ten exact paths and profile-root review",Pth.routes.length===10&&Pth.routes.at(-1).repository_path===Pth.profile+"/CURRENT_CONTROL_REVIEW.json"&&W.includes('packet+"/CURRENT_CONTROL_REVIEW.json"'));
+ok("unique activation-only main trigger",W.includes("branches:\n      - main")&&W.includes(Pth.activation_added_paths[0])&&!W.includes("workflow_dispatch:"));
+ok("read-only permissions and shared serial concurrency",W.includes("actions: read\n  contents: read")&&W.includes("group: p196-owner-native-verification-v1\n  cancel-in-progress: false"));
+ok("complete evidence even on failure",W.includes("if: always()")&&W.includes("${{ runner.temp }}/p196-root95-evidence")&&W.includes("${{ runner.temp }}/p196-zero-four-k2-control"));
+})(F,H,C);const failed=checks.filter(c=>!c.pass);return{schema:"p196-root95-distinct-minimal-native-control-review-v1",status:failed.length?"FAILED":"PASS",passed:checks.length-failed.length,failed:failed.length,checks,native:false,qualification:"Static independent review. Actual isolated Python test evidence is bound separately; neither is a theorem admission."};}
