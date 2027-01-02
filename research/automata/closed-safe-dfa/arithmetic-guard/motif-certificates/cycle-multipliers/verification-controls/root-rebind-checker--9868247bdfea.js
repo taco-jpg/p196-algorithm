@@ -1,0 +1,16 @@
+
+function reviewMultiplierParentRebind(A,old,C,oldC,L,oldL,parent,peer,pins,H){
+ const checks=[],findings=[];const ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)findings.push({check:name});};const eq=(n,a,b)=>ck(n,H.equal(a,b));
+ for(const k of ["subject","complete_declarations","own_declarations","public_types","full_type_packet","complete_public_type_driver","ordered_axiom_audits","source_axiom_commands","standard_library_contracts","current_authority","whole_addition","literal_reuse","source_packet","mathematical_scope","counts"])eq("retained complete field "+k,A[k],old[k]);
+ eq("prior distinct whole peer",A.historical_whole_source_type_peer,pins.priorPeer);eq("original API",A.historical_API,pins.priorAPI);
+ eq("current contracts pin",A.used_defining_contracts.document,pins.contracts);eq("current closure pin",A.dependency_closure.document,pins.closure);
+ eq("contract table",A.direct_defining_contracts,C.contracts);eq("contract count",C.contracts.length,oldC.contracts.length);
+ for(let i=0;i<C.contracts.length;i++){const x=C.contracts[i],y=oldC.contracts[i];for(const k of ["qualified_name","module","name","full_header","full_declaration","header_identity","declaration_identity","source_start_utf16","source_end_utf16","source_start_byte","source_end_byte"])eq("literal used contract "+i+" "+k,x[k],y[k]);if(x.module==="P196.OriginalMotifCycleCarry"){eq("current used contract owner "+i,x.source,parent.subject.source);eq("current used contract API "+i,x.qualification.API,pins.parentAPI);eq("current used contract peer "+i,x.qualification.peer,pins.parentPeer);}else eq("retained complete other contract "+i,x,y);}
+ eq("supplier count",C.whole_suppliers.length,oldC.whole_suppliers.length);
+ for(let i=0;i<C.whole_suppliers.length;i++){const x=C.whole_suppliers[i],y=oldC.whole_suppliers[i];if(x.module==="P196.OriginalMotifCycleCarry"){eq("whole repaired supplier",x.full_source_utf8,parent.subject.full_source_utf8);eq("whole repaired supplier identity",H.textPin(x.full_source_utf8),x.source);eq("whole repaired supplier pin",x.source,parent.subject.source);}else eq("unchanged complete supplier "+i,x,y);}
+ eq("closure module count",L.nodes.length,oldL.nodes.length);
+ for(let i=0;i<L.nodes.length;i++){const x=L.nodes[i],y=oldL.nodes[i];if(x.module==="P196.OriginalMotifCycleCarry"){eq("closure parent source",x.source,parent.subject.source);eq("closure parent API",x.API,pins.parentAPI);eq("closure parent peer",x.peer,pins.parentPeer);ck("pending parent has no inferred object",!x.object);eq("parent imports literal",x.imports,y.imports);}else eq("retained complete closure node "+i,x,y);}
+ eq("new parent binding",A.measured_parent_rebind.source,parent.subject.source);eq("new parent peer",A.measured_parent_rebind.peer,pins.parentPeer);eq("new parent API",A.measured_parent_rebind.API,pins.parentAPI);
+ eq("exact closed parent peer source",peer.subject.source,parent.subject.source);eq("exact closed parent peer API",peer.subject.API,pins.parentAPI);ck("parent peer closed",peer.status==="COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING"&&peer.findings.length===0);
+ return{comparisons:checks.length,checks,findings};
+}

@@ -1,0 +1,1652 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_AND_IMPORTED_TYPE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifCapLossSeparation",
+    "namespace": "P196.OriginalMotifCapLossSeparation",
+    "source": {
+      "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+      "bytes": 7578,
+      "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+    },
+    "driver": {
+      "git_blob": "15a06d3da3f49c78b515e8cfe974b8434971dd16",
+      "bytes": 1643,
+      "sha256": "9ddaea8ab998456aa769d7cb8f613ef5517a7de11ca46ece805a87827d20c4f9"
+    },
+    "full_source_utf8": "import P196.OriginalMotifCertificate\n\n/-!\nThe motif/high-column and original outer-potential predicates are distinct.\nA nonempty original motif loop forces a nonempty retained left cap. The\nactual outer column is therefore a cap column, independent of copy count.\n\nThe complete nonconstant edge below extends the exact [6,12] -> [14,4]\nloop from admitted OriginalMotifPortBalance.nonconstant_pair_loop by an\noriginal prefix, empty suffix, and the original terminal/true-center rule.\nIts all-exponent correctness is supplied by motif_edge_sound, not a new\ncarry-path induction. The folded_head adapter is literal from admitted\nOriginalMotifPositiveReturn. No outer-potential step or telescope is\nreproved. This is a complete single edge, not a returned cycle or an\nactual196-entry counterexample. The residual single-lap gain question\nremains open.\n-/\nnamespace P196.OriginalMotifCapLossSeparation\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem path_preserves_started {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) : s.started = true → t.started = true := by\n  induction hp with\n  | nil s => exact fun h => h\n  | cons he ht ih =>\n      intro _\n      apply ih\n      have h := congrArg State.started he.2.2.2.2\n      simpa only [nextState] using h\n\nprivate theorem nonempty_loop_started {s : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys s) (hne : xs ≠ []) : s.started = true := by\n  cases hp with\n  | nil => exact False.elim (hne rfl)\n  | cons he ht =>\n      apply path_preserves_started ht\n      have h := congrArg State.started he.2.2.2.2\n      simpa only [nextState] using h\n\nprivate theorem empty_path_end {s t : State} {ys : List Nat}\n    (hp : PairPath s [] ys t) : t = s := by\n  cases hp\n  rfl\n\n/-- A positive-length loop cannot begin at the original unstarted port. -/\ntheorem motif_edge_left_nonempty {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) : a.left ≠ [] := by\n  intro hleft\n  have hp := e.prefixPath\n  rw [hleft] at hp\n  have hend := empty_path_end hp\n  have hstarted := nonempty_loop_started e.loop hm\n  rw [hend] at hstarted\n  change false = true at hstarted\n  cases hstarted\n\n/-- The original outer coefficient belongs to the retained left cap,\nnot to a copy-count-dependent position inside the motif. -/\ntheorem motif_edge_head_from_left {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) (k : Nat) :\n    columns (a.word k) 0 = a.left.getD 0 0 := by\n  cases hleft : a.left with\n  | nil => exact False.elim (motif_edge_left_nonempty e hm hleft)\n  | cons x xs =>\n      simp [columns, fullCoefficients, Frame.word, hleft]\n\nprivate theorem folded_head (q : Nat → Nat) (L : Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0 := by\n  by_cases hsingle : L = 1\n  · subst L\n    rfl\n  · have hhalf : 0 < L / 2 := by omega\n    have hpairs :\n        0 < (List.ofFn (fun i : Fin (L / 2) => q i.val)).length := by\n      simpa only [List.length_ofFn] using hhalf\n    simp only [columns, fullCoefficients, foldPrefix, List.append_assoc,\n      List.getD_eq_getElem?_getD, List.getElem?_append_left hpairs,\n      List.getElem?_ofFn, dif_pos hhalf, Option.getD_some]\n\nprivate def tightInput : Frame := ⟨[2,10], [6,12], [], some 0⟩\n\nprivate def tightOutput : Frame := ⟨[5,0], [14,4], [], some 2⟩\n\nprivate def tightPort : State := ⟨0, 1, 0, -1, true⟩\n\nprivate def tightMiddle : State := ⟨0, 0, 1, -1, true⟩\n\nprivate def tightEdge : MotifEdge tightInput tightOutput := by\n  have h2 : Transition (initial 0) 2 tightMiddle := by decide\n  have h10 : Transition tightMiddle 10 tightPort := by decide\n  have h6 : Transition tightPort 6 tightMiddle := by decide\n  have h12 : Transition tightMiddle 12 tightPort := by decide\n  have he2 : emit (initial 0) 2 tightMiddle.high = 5 := by decide\n  have he10 : emit tightMiddle 10 tightPort.high = 0 := by decide\n  have he6 : emit tightPort 6 tightMiddle.high = 14 := by decide\n  have he12 : emit tightMiddle 12 tightPort.high = 4 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil tightPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil tightPort))\n  have hp : PairPath (initial 0) [2,10] [5,0] tightPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath tightPort [6,12] [14,4] tightPort := by\n    simpa only [he6, he12] using hlRaw\n  exact {\n    overflow := 0\n    port := tightPort\n    finish := tightPort\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := []\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := PairPath.nil tightPort\n    terminal := by decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := rfl\n    center_layout := rfl\n  }\n\n/-- Exact full caps, terminal state, true centers, and the original update\nfor every exponent. A motif column of twelve coexists with zero loss in\nthe original lower-potential inequality. No phase return or actual196\nentry is asserted. -/\ntheorem high_motif_tight_original_edge :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [], some 2⟩ : Frame) ∧\n      e.overflow = 0 ∧ e.added = 0 ∧\n      ∀ k : Nat,\n        let q := columns (a.word k)\n        let L := width (a.word k)\n        Admissible L q ∧\n        stepWord (a.word k) = b.word k ∧\n        carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n        nextWidth q L = L ∧ 12 ∈ a.motif ∧\n        lowerPotential (nextColumns q L 0) + 1 + 4*L =\n          lowerPotential (q 0) + 4*nextWidth q L := by\n  refine ⟨tightInput, tightOutput, tightEdge, rfl, rfl, rfl, rfl, ?_⟩\n  intro k\n  let q := columns (tightInput.word k)\n  let L := width (tightInput.word k)\n  change Admissible L q ∧\n    stepWord (tightInput.word k) = tightOutput.word k ∧\n    carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n    nextWidth q L = L ∧ 12 ∈ tightInput.motif ∧\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L\n  have hs := motif_edge_sound tightEdge k\n  have ha : Admissible L q := ready_admissible hs.1\n  have hstep := hs.2\n  change stepWord (tightInput.word k) = tightOutput.word (k + 0) at hstep\n  rw [Nat.add_zero] at hstep\n  have hhead : q 0 = 2 := rfl\n  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hlast\n  have hc : carry q L = 0 := by\n    rw [hhead] at hlast\n    omega\n  have hw : nextWidth q L = L := by simp [nextWidth, hc]\n  have hnpos : 0 < nextWidth q L :=\n    (NormalizationBridge.admissible_next q L ha).1\n  have hnext := congrArg (fun w : Word => columns w 0) hstep\n  change columns (foldPrefix (nextWidth q L) (nextColumns q L)) 0 = 5 at hnext\n  rw [folded_head _ _ hnpos] at hnext\n  refine ⟨ha, hstep, hc, hhead, hnext, hw, by decide, ?_⟩\n  rw [hnext, hhead, hw]\n  rfl\n\n#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty\n#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left\n#print axioms P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge\n\nend P196.OriginalMotifCapLossSeparation\n",
+    "full_driver_utf8": "import P196.OriginalMotifCapLossSeparation\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []),\n    a.left ≠ [] :=\n  P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) (k : Nat),\n    columns (a.word k) 0 = a.left.getD 0 0 :=\n  P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left\n\nexample : ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [], some 2⟩ : Frame) ∧\n      e.overflow = 0 ∧ e.added = 0 ∧\n      ∀ k : Nat,\n        let q := columns (a.word k)\n        let L := width (a.word k)\n        Admissible L q ∧\n        stepWord (a.word k) = b.word k ∧\n        carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n        nextWidth q L = L ∧ 12 ∈ a.motif ∧\n        lowerPotential (nextColumns q L 0) + 1 + 4*L =\n          lowerPotential (q 0) + 4*nextWidth q L :=\n  P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge\n\n#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty\n#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left\n#print axioms P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge\n"
+  },
+  "complete_declarations": {
+    "git_blob": "a9691fd29d4aa50c87b87fe4c6cad8153e1a5d5f",
+    "bytes": 21299,
+    "sha256": "6f8b36ad36b86ad9721edec307de1f73cfbce60db60e2ec6ab43c5dd7b9bf7ff"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "path_preserves_started",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.path_preserves_started",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 1257,
+      "source_end_utf16": 1589,
+      "full_header": "private theorem path_preserves_started {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) : s.started = true → t.started = true",
+      "full_declaration": "private theorem path_preserves_started {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) : s.started = true → t.started = true := by\n  induction hp with\n  | nil s => exact fun h => h\n  | cons he ht ih =>\n      intro _\n      apply ih\n      have h := congrArg State.started he.2.2.2.2\n      simpa only [nextState] using h",
+      "header_identity": {
+        "git_blob": "e5d64b9af9db030114ca1e1eea7c227e290a4b80",
+        "bytes": 141,
+        "sha256": "2dd0733af6aa6d0127f47ceb279b5f2ab7f5c3f860986a11c018347b491ab63c"
+      },
+      "declaration_identity": {
+        "git_blob": "dfa465488bdb2b5a24b4696cb4be56687b66bf78",
+        "bytes": 334,
+        "sha256": "b74dd8ae0b0362ec9a2963dd459d97dc8d475cf1666f8970b2f151e6313c233d"
+      },
+      "source_start_byte": 1257,
+      "source_end_byte": 1591
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "nonempty_loop_started",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.nonempty_loop_started",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 1591,
+      "source_end_utf16": 1927,
+      "full_header": "private theorem nonempty_loop_started {s : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys s) (hne : xs ≠ []) : s.started = true",
+      "full_declaration": "private theorem nonempty_loop_started {s : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys s) (hne : xs ≠ []) : s.started = true := by\n  cases hp with\n  | nil => exact False.elim (hne rfl)\n  | cons he ht =>\n      apply path_preserves_started ht\n      have h := congrArg State.started he.2.2.2.2\n      simpa only [nextState] using h",
+      "header_identity": {
+        "git_blob": "f7a5a9ad3c91600439b43db6f77f375e9cf7bfcb",
+        "bytes": 135,
+        "sha256": "9f988221943dbca406fee3886fd815cf41592f5727bc0e3a565a57f6386e58bd"
+      },
+      "declaration_identity": {
+        "git_blob": "90b2b27cb055705984cb760b415a3490ebb506bd",
+        "bytes": 338,
+        "sha256": "a042e173300935d569d843e128e5236075df218eee2d96023a35b54e16c4ecf9"
+      },
+      "source_start_byte": 1593,
+      "source_end_byte": 1931
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "empty_path_end",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.empty_path_end",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 1929,
+      "source_end_utf16": 2050,
+      "full_header": "private theorem empty_path_end {s t : State} {ys : List Nat}\n    (hp : PairPath s [] ys t) : t = s",
+      "full_declaration": "private theorem empty_path_end {s t : State} {ys : List Nat}\n    (hp : PairPath s [] ys t) : t = s := by\n  cases hp\n  rfl",
+      "header_identity": {
+        "git_blob": "993a11fc36ed9a246aa76ea58096e258afa8021a",
+        "bytes": 98,
+        "sha256": "fabdd40c862b041a8104cab22da95cd8dfaf5626e93000118ffb92711b63bfe2"
+      },
+      "declaration_identity": {
+        "git_blob": "5753a482cd24435d5985c00688144a3883573772",
+        "bytes": 121,
+        "sha256": "f068a0db68ab51e395d0e40614432cad12b5502e4a8025a00f645b205d9f2c29"
+      },
+      "source_start_byte": 1933,
+      "source_end_byte": 2054
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "motif_edge_left_nonempty",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 2127,
+      "source_end_utf16": 2455,
+      "full_header": "theorem motif_edge_left_nonempty {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) : a.left ≠ []",
+      "full_declaration": "theorem motif_edge_left_nonempty {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) : a.left ≠ [] := by\n  intro hleft\n  have hp := e.prefixPath\n  rw [hleft] at hp\n  have hend := empty_path_end hp\n  have hstarted := nonempty_loop_started e.loop hm\n  rw [hend] at hstarted\n  change false = true at hstarted\n  cases hstarted",
+      "header_identity": {
+        "git_blob": "8d55ddc2946663060c49319a5ee924383f843bdd",
+        "bytes": 108,
+        "sha256": "bedc452c244d7fa1bd7ec3750435c7843450349c336749497fe29bdf73b77290"
+      },
+      "declaration_identity": {
+        "git_blob": "11c4effd94a22f345c9db20f27d27917a3feb0da",
+        "bytes": 332,
+        "sha256": "502d7eb0a12ad9db025ff851e5db748807d7ce067ec0cd5fd55570cfcae48cf1"
+      },
+      "source_start_byte": 2131,
+      "source_end_byte": 2463
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "motif_edge_head_from_left",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 2586,
+      "source_end_utf16": 2907,
+      "full_header": "theorem motif_edge_head_from_left {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) (k : Nat) :\n    columns (a.word k) 0 = a.left.getD 0 0",
+      "full_declaration": "theorem motif_edge_head_from_left {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) (k : Nat) :\n    columns (a.word k) 0 = a.left.getD 0 0 := by\n  cases hleft : a.left with\n  | nil => exact False.elim (motif_edge_left_nonempty e hm hleft)\n  | cons x xs =>\n      simp [columns, fullCoefficients, Frame.word, hleft]",
+      "header_identity": {
+        "git_blob": "ad7cd0ceebef9c9ebdc7516bf910216fa46526cc",
+        "bytes": 148,
+        "sha256": "8e04e60774a0006cd9effbb77ca5379b9bdba69b1ca8b0178eac34258cebd02e"
+      },
+      "declaration_identity": {
+        "git_blob": "f83cb3a4283adbc3d0dc4a56adcc947af856c034",
+        "bytes": 323,
+        "sha256": "9ad8b403807f3fa8e5310ba6666ef812ef034f41c669cdbef000b40eb9dd7f23"
+      },
+      "source_start_byte": 2594,
+      "source_end_byte": 2917
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "folded_head",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.folded_head",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 2909,
+      "source_end_utf16": 3442,
+      "full_header": "private theorem folded_head (q : Nat → Nat) (L : Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0",
+      "full_declaration": "private theorem folded_head (q : Nat → Nat) (L : Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0 := by\n  by_cases hsingle : L = 1\n  · subst L\n    rfl\n  · have hhalf : 0 < L / 2 := by omega\n    have hpairs :\n        0 < (List.ofFn (fun i : Fin (L / 2) => q i.val)).length := by\n      simpa only [List.length_ofFn] using hhalf\n    simp only [columns, fullCoefficients, foldPrefix, List.append_assoc,\n      List.getD_eq_getElem?_getD, List.getElem?_append_left hpairs,\n      List.getElem?_ofFn, dif_pos hhalf, Option.getD_some]",
+      "header_identity": {
+        "git_blob": "4d124ba541256473f48f2123283792ade6bda42d",
+        "bytes": 107,
+        "sha256": "55f22f20622df2caea5808eb800494e7803f2ba389498fd4a11c84ca6c76b3f0"
+      },
+      "declaration_identity": {
+        "git_blob": "1a861cb38893aeb26deb3a6c8250242eaf265a94",
+        "bytes": 537,
+        "sha256": "2ff275b63f1a073245bec3866fcf51212acaccd9861e099833f9b43d5adf30b5"
+      },
+      "source_start_byte": 2919,
+      "source_end_byte": 3456
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "tightInput",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.tightInput",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 3444,
+      "source_end_utf16": 3506,
+      "full_header": "private def tightInput : Frame",
+      "full_declaration": "private def tightInput : Frame := ⟨[2,10], [6,12], [], some 0⟩",
+      "header_identity": {
+        "git_blob": "e2b1be44eea6a61ef12c76e71a6e46c6936ccd13",
+        "bytes": 30,
+        "sha256": "b2a31ff7ea9763e3e49aeff20af85e599750b96e4172b7bd1f6cdcb81d22193a"
+      },
+      "declaration_identity": {
+        "git_blob": "1f1fe99f9d91941681806d2b7d6545bb2a87c046",
+        "bytes": 66,
+        "sha256": "80db91b5ce01ff4c7d50a329307e064bbf97657ab03c3675ef42e372abec563f"
+      },
+      "source_start_byte": 3458,
+      "source_end_byte": 3524
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "tightOutput",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.tightOutput",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 3508,
+      "source_end_utf16": 3570,
+      "full_header": "private def tightOutput : Frame",
+      "full_declaration": "private def tightOutput : Frame := ⟨[5,0], [14,4], [], some 2⟩",
+      "header_identity": {
+        "git_blob": "826e9599885a823fa5fc845efd24e3b648afeb9d",
+        "bytes": 31,
+        "sha256": "fb15cd33ae0eb674835a69f83981704a726e8b7b95012ef500b9adee63ce6629"
+      },
+      "declaration_identity": {
+        "git_blob": "c46b7ff618ff2c9ad535cc18228b6de99786c357",
+        "bytes": 66,
+        "sha256": "8a810304f61deb9477553c7ede55bd24536b0ac8470dc3154cc540285a1ac156"
+      },
+      "source_start_byte": 3526,
+      "source_end_byte": 3592
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "tightPort",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.tightPort",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 3572,
+      "source_end_utf16": 3624,
+      "full_header": "private def tightPort : State",
+      "full_declaration": "private def tightPort : State := ⟨0, 1, 0, -1, true⟩",
+      "header_identity": {
+        "git_blob": "3f6a06264e693fc67bed3d95481f4af3ac1d5639",
+        "bytes": 29,
+        "sha256": "f99906ead2b947f61e7521d192b690cf0a412b504429a8e57e51d98d9775aa1a"
+      },
+      "declaration_identity": {
+        "git_blob": "82ceb1067c59ae28408ab946a05c52f31f91f63c",
+        "bytes": 56,
+        "sha256": "8c2e3f571555f6587ebb7fcbb214147575d7a4ad5c7acd07dd23cfc4f7f35890"
+      },
+      "source_start_byte": 3594,
+      "source_end_byte": 3650
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "tightMiddle",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.tightMiddle",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 3626,
+      "source_end_utf16": 3680,
+      "full_header": "private def tightMiddle : State",
+      "full_declaration": "private def tightMiddle : State := ⟨0, 0, 1, -1, true⟩",
+      "header_identity": {
+        "git_blob": "5515732b655e11728deaa59cb82a2a590c035f34",
+        "bytes": 31,
+        "sha256": "71726916928c18534aed21fc33ab43a71d6fa3673e94350b787fe054e478ab90"
+      },
+      "declaration_identity": {
+        "git_blob": "686b22b40431c1dfbcac8d1b34b413b9eed97b4d",
+        "bytes": 58,
+        "sha256": "80db01ee8178798327b79369ed5b1a77534f1dec689ab46186aa777f3680f054"
+      },
+      "source_start_byte": 3652,
+      "source_end_byte": 3710
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "tightEdge",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.tightEdge",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 3682,
+      "source_end_utf16": 5070,
+      "full_header": "private def tightEdge : MotifEdge tightInput tightOutput",
+      "full_declaration": "private def tightEdge : MotifEdge tightInput tightOutput := by\n  have h2 : Transition (initial 0) 2 tightMiddle := by decide\n  have h10 : Transition tightMiddle 10 tightPort := by decide\n  have h6 : Transition tightPort 6 tightMiddle := by decide\n  have h12 : Transition tightMiddle 12 tightPort := by decide\n  have he2 : emit (initial 0) 2 tightMiddle.high = 5 := by decide\n  have he10 : emit tightMiddle 10 tightPort.high = 0 := by decide\n  have he6 : emit tightPort 6 tightMiddle.high = 14 := by decide\n  have he12 : emit tightMiddle 12 tightPort.high = 4 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil tightPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil tightPort))\n  have hp : PairPath (initial 0) [2,10] [5,0] tightPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath tightPort [6,12] [14,4] tightPort := by\n    simpa only [he6, he12] using hlRaw\n  exact {\n    overflow := 0\n    port := tightPort\n    finish := tightPort\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := []\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := PairPath.nil tightPort\n    terminal := by decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := rfl\n    center_layout := rfl\n  }",
+      "header_identity": {
+        "git_blob": "f47aaf88f72100b3873325a0a08ab9a6aafe6be6",
+        "bytes": 56,
+        "sha256": "b52fe87005aa290b6343b5d48d296db551ccfb11266fedfa1bcc0dbe568b7838"
+      },
+      "declaration_identity": {
+        "git_blob": "936a5ef05ca5bb7279b272c4d29f9ab6cb3dabca",
+        "bytes": 1388,
+        "sha256": "2edc85d564b1e02e23423ba214c3da8f016ee4e77af1ac94caa507df0f04c9b0"
+      },
+      "source_start_byte": 3712,
+      "source_end_byte": 5100
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCapLossSeparation",
+      "namespace": "P196.OriginalMotifCapLossSeparation",
+      "name": "high_motif_tight_original_edge",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 5311,
+      "source_end_utf16": 7213,
+      "full_header": "theorem high_motif_tight_original_edge :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [], some 2⟩ : Frame) ∧\n      e.overflow = 0 ∧ e.added = 0 ∧\n      ∀ k : Nat,\n        let q := columns (a.word k)\n        let L := width (a.word k)\n        Admissible L q ∧\n        stepWord (a.word k) = b.word k ∧\n        carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n        nextWidth q L = L ∧ 12 ∈ a.motif ∧\n        lowerPotential (nextColumns q L 0) + 1 + 4*L =\n          lowerPotential (q 0) + 4*nextWidth q L",
+      "full_declaration": "theorem high_motif_tight_original_edge :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [], some 2⟩ : Frame) ∧\n      e.overflow = 0 ∧ e.added = 0 ∧\n      ∀ k : Nat,\n        let q := columns (a.word k)\n        let L := width (a.word k)\n        Admissible L q ∧\n        stepWord (a.word k) = b.word k ∧\n        carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n        nextWidth q L = L ∧ 12 ∈ a.motif ∧\n        lowerPotential (nextColumns q L 0) + 1 + 4*L =\n          lowerPotential (q 0) + 4*nextWidth q L := by\n  refine ⟨tightInput, tightOutput, tightEdge, rfl, rfl, rfl, rfl, ?_⟩\n  intro k\n  let q := columns (tightInput.word k)\n  let L := width (tightInput.word k)\n  change Admissible L q ∧\n    stepWord (tightInput.word k) = tightOutput.word k ∧\n    carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n    nextWidth q L = L ∧ 12 ∈ tightInput.motif ∧\n    lowerPotential (nextColumns q L 0) + 1 + 4*L =\n      lowerPotential (q 0) + 4*nextWidth q L\n  have hs := motif_edge_sound tightEdge k\n  have ha : Admissible L q := ready_admissible hs.1\n  have hstep := hs.2\n  change stepWord (tightInput.word k) = tightOutput.word (k + 0) at hstep\n  rw [Nat.add_zero] at hstep\n  have hhead : q 0 = 2 := rfl\n  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hlast := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hlast\n  have hc : carry q L = 0 := by\n    rw [hhead] at hlast\n    omega\n  have hw : nextWidth q L = L := by simp [nextWidth, hc]\n  have hnpos : 0 < nextWidth q L :=\n    (NormalizationBridge.admissible_next q L ha).1\n  have hnext := congrArg (fun w : Word => columns w 0) hstep\n  change columns (foldPrefix (nextWidth q L) (nextColumns q L)) 0 = 5 at hnext\n  rw [folded_head _ _ hnpos] at hnext\n  refine ⟨ha, hstep, hc, hhead, hnext, hw, by decide, ?_⟩\n  rw [hnext, hhead, hw]\n  rfl",
+      "header_identity": {
+        "git_blob": "68adbf9e7953e295545df2b6d08568fecee4277a",
+        "bytes": 613,
+        "sha256": "f0634a8a697f6d4fcc070736205e235535db6c8fa03da36714b8ce6c639dc829"
+      },
+      "declaration_identity": {
+        "git_blob": "dc35671b9f4cd2685fcc3d21cd2e6ba730e8d23e",
+        "bytes": 1962,
+        "sha256": "d824cb4681e2a8721a09d56b70ab09499bf47b63e8ffa447e30375bb711cad41"
+      },
+      "source_start_byte": 5341,
+      "source_end_byte": 7303
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "motif_edge_left_nonempty",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 2127,
+      "source_end_utf16": 2455,
+      "complete_source_type": "theorem motif_edge_left_nonempty {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) : a.left ≠ []",
+      "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []),\n    a.left ≠ []",
+      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []),\n    a.left ≠ [] :=\n  P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty",
+      "type_identity": {
+        "git_blob": "71f2a17866e613b059d298ea3eca9d78a5c724c5",
+        "bytes": 82,
+        "sha256": "86344e6ae1702b37f85448c48c8999d052c2e930416f03ae4bb848973b7d35ce"
+      },
+      "example_identity": {
+        "git_blob": "06aa164932ec4a2f8f05efa9d80a3c71712ef3b2",
+        "bytes": 158,
+        "sha256": "bf60dd77fef538cd9803a733745eea37e2680b2b9f3a04f37b382ac856bcfbe7"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty"
+    },
+    {
+      "index": 1,
+      "name": "motif_edge_head_from_left",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 2586,
+      "source_end_utf16": 2907,
+      "complete_source_type": "theorem motif_edge_head_from_left {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) (k : Nat) :\n    columns (a.word k) 0 = a.left.getD 0 0",
+      "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) (k : Nat),\n    columns (a.word k) 0 = a.left.getD 0 0",
+      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif ≠ []) (k : Nat),\n    columns (a.word k) 0 = a.left.getD 0 0 :=\n  P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left",
+      "type_identity": {
+        "git_blob": "1ea67928d11c962a81f4e2d0cf3b6a618e96df94",
+        "bytes": 117,
+        "sha256": "d6a9cf9f49b8a98a08a66ed659bd331462c607e5d7686bf567bd17160de0ff06"
+      },
+      "example_identity": {
+        "git_blob": "5fd824c10025783f631296a2e42bc2325810e00b",
+        "bytes": 194,
+        "sha256": "0bf4b9762e248415346bf35a87b0a5c0690de708418207bc523463c4b174999c"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left"
+    },
+    {
+      "index": 2,
+      "name": "high_motif_tight_original_edge",
+      "qualified_name": "P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge",
+      "source": {
+        "git_blob": "cf357d439b51d3861beb021ea5582d254699a1b5",
+        "bytes": 7578,
+        "sha256": "acfd6a1703064d7c1aa14f9a47da8a69e02da61c1576e33f9d58cdf8bc71ed9f"
+      },
+      "source_start_utf16": 5311,
+      "source_end_utf16": 7213,
+      "complete_source_type": "theorem high_motif_tight_original_edge :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [], some 2⟩ : Frame) ∧\n      e.overflow = 0 ∧ e.added = 0 ∧\n      ∀ k : Nat,\n        let q := columns (a.word k)\n        let L := width (a.word k)\n        Admissible L q ∧\n        stepWord (a.word k) = b.word k ∧\n        carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n        nextWidth q L = L ∧ 12 ∈ a.motif ∧\n        lowerPotential (nextColumns q L 0) + 1 + 4*L =\n          lowerPotential (q 0) + 4*nextWidth q L",
+      "complete_imported_type": "∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [], some 2⟩ : Frame) ∧\n      e.overflow = 0 ∧ e.added = 0 ∧\n      ∀ k : Nat,\n        let q := columns (a.word k)\n        let L := width (a.word k)\n        Admissible L q ∧\n        stepWord (a.word k) = b.word k ∧\n        carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n        nextWidth q L = L ∧ 12 ∈ a.motif ∧\n        lowerPotential (nextColumns q L 0) + 1 + 4*L =\n          lowerPotential (q 0) + 4*nextWidth q L",
+      "complete_imported_example": "example : ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [], some 2⟩ : Frame) ∧\n      e.overflow = 0 ∧ e.added = 0 ∧\n      ∀ k : Nat,\n        let q := columns (a.word k)\n        let L := width (a.word k)\n        Admissible L q ∧\n        stepWord (a.word k) = b.word k ∧\n        carry q L = 0 ∧ q 0 = 2 ∧ nextColumns q L 0 = 5 ∧\n        nextWidth q L = L ∧ 12 ∈ a.motif ∧\n        lowerPotential (nextColumns q L 0) + 1 + 4*L =\n          lowerPotential (q 0) + 4*nextWidth q L :=\n  P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge",
+      "type_identity": {
+        "git_blob": "546dbb84dff09b11e8d1860532c6f245fb24f83b",
+        "bytes": 568,
+        "sha256": "6648efbf2e576ffba00397c3f35cad76ffbead1edba04fd4c453a21f7732d2ab"
+      },
+      "example_identity": {
+        "git_blob": "45538f3230f90169549aad3babc5b89404c99b31",
+        "bytes": 650,
+        "sha256": "1ec405bf4360101848501019ac8777111a7f986713a33aaf19beb92a2d8cfec8"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "48075108212bbf5cad85104de097cb30fa171caf",
+    "bytes": 8337,
+    "sha256": "d21504a246d4cc1318355fafa9fc84068e35a4bd5e679e0b63d685c8da84f53f"
+  },
+  "complete_public_type_driver": {
+    "git_blob": "15a06d3da3f49c78b515e8cfe974b8434971dd16",
+    "bytes": 1643,
+    "sha256": "9ddaea8ab998456aa769d7cb8f613ef5517a7de11ca46ece805a87827d20c4f9"
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty",
+    "P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left",
+    "P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_left_nonempty",
+    "#print axioms P196.OriginalMotifCapLossSeparation.motif_edge_head_from_left",
+    "#print axioms P196.OriginalMotifCapLossSeparation.high_motif_tight_original_edge"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "26c29213a8a1f21f019f56b618a1e54791a4c319",
+      "bytes": 310967,
+      "sha256": "a03a554ce2ad52c6040b5b83736da5c617416e6443fe1995c039ecb3038482af"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "carry",
+      "qualified_name": "DecimalDigits.carry",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18949,
+      "source_end_utf16": 19033,
+      "full_header": "def carry (q : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+      "header_identity": {
+        "git_blob": "d3ae2ccad37017257895dea0cac4a5d10ff9d7e5",
+        "bytes": 41,
+        "sha256": "4226819349f727a8ddc8d708be069df7be555dd1b822c1c310fdb104e637a8a7"
+      },
+      "declaration_identity": {
+        "git_blob": "79b61aacd4bc1e72097f7b275b462e2c080798f9",
+        "bytes": 88,
+        "sha256": "e9fe66a0d122d0d399626b367d4d0f66b32b4619488351b915f8661934abbf73"
+      },
+      "source_start_byte": 19237,
+      "source_end_byte": 19325,
+      "usage": "Exact current130-qualified original carry definition."
+    },
+    {
+      "index": 1,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "carry_bounded",
+      "qualified_name": "DecimalDigits.carry_bounded",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 19791,
+      "source_end_utf16": 20096,
+      "full_header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1",
+      "full_declaration": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega",
+      "header_identity": {
+        "git_blob": "4974dac5d762deb33d1c270d760db9b6568f2ac5",
+        "bytes": 129,
+        "sha256": "07992b917d65645bd07d096137ecd4459e64493aa7ca011ecb4f269089384aaa"
+      },
+      "declaration_identity": {
+        "git_blob": "0b5e60d22043a50ba0390c4b968de78c09038459",
+        "bytes": 321,
+        "sha256": "a1a3c10b1a49eafb9d5c7cde743f30dff4710bd32a96ffc098f2ecfe729d53d0"
+      },
+      "source_start_byte": 20103,
+      "source_end_byte": 20424,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 2,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "folded_carry_transition",
+      "qualified_name": "FoldedDecimal.folded_carry_transition",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 46751,
+      "source_end_utf16": 47083,
+      "full_header": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10",
+      "full_declaration": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]",
+      "header_identity": {
+        "git_blob": "1bde83d70f5015c4a0fa0dd6296a1e312578b188",
+        "bytes": 228,
+        "sha256": "62a5abee7d2f408e4cd9ebfef7bd1ede66557a8cf896f70676d7ded9a2981386"
+      },
+      "declaration_identity": {
+        "git_blob": "3e4961d29e3c3905ab7a9acdbfadee0018872fbd",
+        "bytes": 344,
+        "sha256": "f2a3b52f8fa2282d7023391ee56d6df27b170722fdec0e6c63ad8a7ca6ee9819"
+      },
+      "source_start_byte": 47637,
+      "source_end_byte": 47981,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 3,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "nextWidth",
+      "qualified_name": "FoldedDecimal.nextWidth",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 57804,
+      "source_end_utf16": 57889,
+      "full_header": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat",
+      "full_declaration": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1",
+      "header_identity": {
+        "git_blob": "8b85e54d6e4a99a8bedbd5cc6950b2d56ae409a6",
+        "bytes": 47,
+        "sha256": "9c152faff574c29c75899a1023b4cf742e3b350a58e7a91adba25ce4e270a3ce"
+      },
+      "declaration_identity": {
+        "git_blob": "b76530540cc26738f19f144b6595375813c37ed0",
+        "bytes": 87,
+        "sha256": "b43f94029d0dda27bcc4551097a4df56445c5e1a2580ac3dcabeaec0263f1e86"
+      },
+      "source_start_byte": 58932,
+      "source_end_byte": 59019,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 4,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "nextColumns",
+      "qualified_name": "FoldedDecimal.nextColumns",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 42857,
+      "source_end_utf16": 43008,
+      "full_header": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i",
+      "header_identity": {
+        "git_blob": "d379668495c3ae7f900ba935a61dc6baac74ebce",
+        "bytes": 59,
+        "sha256": "9e3fc111f4b3f47a0567dd7622813624a362cc006b6f0a7c88f2412262a3c5d3"
+      },
+      "declaration_identity": {
+        "git_blob": "552c68d6c383953b0d03c9d0623ae95312afd96a",
+        "bytes": 153,
+        "sha256": "8b16f5902ee8a3fb3e66066da482b5be654317ffa6c8a281d1fa818969522be6"
+      },
+      "source_start_byte": 43686,
+      "source_end_byte": 43839,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 5,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58203,
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      "source_start_byte": 59153,
+      "source_end_byte": 59359,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 6,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalWidthGrowth",
+      "name": "lowerPotential",
+      "qualified_name": "DecimalWidthGrowth.lowerPotential",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 150555,
+      "source_end_utf16": 150665,
+      "full_header": "def lowerPotential : Nat → Nat",
+      "full_declaration": "def lowerPotential : Nat → Nat\n  | 1 => 4\n  | 2 => 3\n  | 3 | 4 | 5 => 2\n  | 6 | 7 | 8 | 9 | 10 => 1\n  | _ => 0",
+      "header_identity": {
+        "git_blob": "e76e62d917bda3520cd736a51391194dd327b9cc",
+        "bytes": 32,
+        "sha256": "89a8cd7233b9cba63c1c6639b56c6d3c44fad581a70959ad3d71c340ff3903e8"
+      },
+      "declaration_identity": {
+        "git_blob": "1c1e5138a2d73ff5bd3f95ac80121f6b83814a8a",
+        "bytes": 112,
+        "sha256": "9cfcd079db75a00c70f62cf0068ae30acf506d1612026b4ce79d50e786ab8d5a"
+      },
+      "source_start_byte": 154786,
+      "source_end_byte": 154898,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 7,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "NormalizationBridge",
+      "name": "admissible_next",
+      "qualified_name": "NormalizationBridge.admissible_next",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 96248,
+      "source_end_utf16": 96595,
+      "full_header": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L)",
+      "full_declaration": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'",
+      "header_identity": {
+        "git_blob": "d4fbc09176671313c62796588dbb86a4bcc56988",
+        "bytes": 124,
+        "sha256": "5bb824df70b0e2c66cf30ae5dfa627181399dfcf1d0e94e9e8bd73fc3ec92eb6"
+      },
+      "declaration_identity": {
+        "git_blob": "42cf587067e53382ac1a314eb7942c9b0e6b66c6",
+        "bytes": 357,
+        "sha256": "f2e08faf207f65485fd4b195812632cc8336b4d4f88f5725218fc3defe13fbb1"
+      },
+      "source_start_byte": 99195,
+      "source_end_byte": 99552,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 8,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 9,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "initial",
+      "qualified_name": "Agent107.FoldedTransducer.initial",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 681,
+      "source_end_utf16": 757,
+      "full_header": "def initial (h : Nat) : State",
+      "full_declaration": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩",
+      "header_identity": {
+        "git_blob": "3f2c37f9b2b9341ac43406f36530277f4cec9d2f",
+        "bytes": 29,
+        "sha256": "2c11dd76fef18781be0ea5c0ed0b05b25b3f0678f1c44cb9b6455cd700aa5138"
+      },
+      "declaration_identity": {
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578",
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115"
+      },
+      "source_start_byte": 681,
+      "source_end_byte": 761,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 10,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "nextState",
+      "qualified_name": "Agent107.FoldedTransducer.nextState",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 759,
+      "source_end_utf16": 910,
+      "full_header": "def nextState (s : State) (q b : Nat) : State",
+      "full_declaration": "def nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩",
+      "header_identity": {
+        "git_blob": "66fec2f6b607872c79d6dfe99d1d520cdc5fac9f",
+        "bytes": 45,
+        "sha256": "145656e81dab3caee29ff4442d1101e850ae174ca73500904811f1a6be4cf923"
+      },
+      "declaration_identity": {
+        "git_blob": "1f51f5845dbf85b784a5e2dafc253bcebb32457f",
+        "bytes": 155,
+        "sha256": "6e52a875e440fb657d07e5ecfb41e1d27aa622003b9db85ac54afaaae2ccb564"
+      },
+      "source_start_byte": 763,
+      "source_end_byte": 918,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 11,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "emit",
+      "qualified_name": "Agent107.FoldedTransducer.emit",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 912,
+      "source_end_utf16": 1050,
+      "full_header": "def emit (s : State) (q b : Nat) : Nat",
+      "full_declaration": "def emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat",
+      "header_identity": {
+        "git_blob": "92e6ef3f7d97252d64b74a1beaa1186dd83a1b59",
+        "bytes": 38,
+        "sha256": "e7b9ea1ea22eeb9f23c7b72f51eeb6157df7a05fbc76456182ef44aff494ce88"
+      },
+      "declaration_identity": {
+        "git_blob": "c7f15c42cac3b48dbe612d365481de5762e92f1c",
+        "bytes": 138,
+        "sha256": "1f1e8fad139f0486cb1a1cc22413fb1769791f6965981f07d7ab2e00dd9c8527"
+      },
+      "source_start_byte": 920,
+      "source_end_byte": 1058,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 12,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Transition",
+      "qualified_name": "Agent107.FoldedTransducer.Transition",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1052,
+      "source_end_utf16": 1340,
+      "full_header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high\n\ninstance (s : State) (q : Nat) (t : State) : Decidable (Transition s q t) := by\n  unfold Transition\n  infer_instance",
+      "header_identity": {
+        "git_blob": "dc187b2e831b277bd258c0163e989ce1ebaa9e37",
+        "bytes": 55,
+        "sha256": "81e8962b3a197dcfe323fb31e12bb497e42888be164d88aa76cb56a90416db68"
+      },
+      "declaration_identity": {
+        "git_blob": "3b0926bbd90c152b067b3d271f5917ca4b07e6da",
+        "bytes": 302,
+        "sha256": "0d031563a996165223593be38e7b1890acc1786ae72c1ec2e9573700a804a40a"
+      },
+      "source_start_byte": 1060,
+      "source_end_byte": 1362,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 13,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Terminal",
+      "qualified_name": "Agent107.FoldedTransducer.Terminal",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1342,
+      "source_end_utf16": 1659,
+      "full_header": "def Terminal (s : State) (c : Option Nat) : Prop",
+      "full_declaration": "def Terminal (s : State) (c : Option Nat) : Prop :=\n  (s.started = true ∨ 0 < c.getD 0) ∧\n    match c with\n    | none => s.low = s.high\n    | some v => v ≤ 18 ∧ v % 2 = 0 ∧ (v + s.low) / 10 = s.high\n\ninstance (s : State) (c : Option Nat) : Decidable (Terminal s c) := by\n  unfold Terminal\n  cases c <;> infer_instance",
+      "header_identity": {
+        "git_blob": "ce592b01d8d1c90c8579d10e418342265c5ef724",
+        "bytes": 48,
+        "sha256": "e0ab10e33d9a0f37fa8c33c7fa1eab994a92dd854c9f9e3918c86c583dc4b784"
+      },
+      "declaration_identity": {
+        "git_blob": "a7e21d3b3e7c6c38e458678d4a8af8c24ab7f1f5",
+        "bytes": 327,
+        "sha256": "0ef5138682efb21c9ec92c9ba7a0979977f9b9e5a257141ead1ce6d072286f80"
+      },
+      "source_start_byte": 1364,
+      "source_end_byte": 1691,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 14,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "source_start_byte": 1693,
+      "source_end_byte": 1842,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 15,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalCenter",
+      "qualified_name": "Agent107.FoldedTransducer.terminalCenter",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1812,
+      "source_end_utf16": 2020,
+      "full_header": "def terminalCenter (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalCenter (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then c.map (fun v => 2 * ((v + s.low) % 10))\n  else match c with\n    | none => some (2 * s.delay.toNat)\n    | some _ => none",
+      "header_identity": {
+        "git_blob": "389c7f11d79d39e9e10407b433e0c2dca540709b",
+        "bytes": 60,
+        "sha256": "179a219ca7f7a749b72aca3ec34af9d6c644aa8451194fac196d01695a577325"
+      },
+      "declaration_identity": {
+        "git_blob": "3cde8eee2d6cafaef13c1553dc99b7eecd52d233",
+        "bytes": 208,
+        "sha256": "ff027a87985ba7e34ecfe054eebf11a4f17bd53bab077a9b5fac59cda40c5216"
+      },
+      "source_start_byte": 1844,
+      "source_end_byte": 2052,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 16,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "source_start_byte": 2581,
+      "source_end_byte": 2671,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 17,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "foldPrefix",
+      "qualified_name": "Agent107.FoldedTransducer.foldPrefix",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2615,
+      "source_end_utf16": 2729,
+      "full_header": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word",
+      "full_declaration": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩",
+      "header_identity": {
+        "git_blob": "ac48c153cc785e38dcb4763ab80ec926dea4b48f",
+        "bytes": 49,
+        "sha256": "77b466e3ffa2e2955b67a7b935128900ad2145186c45712a5471c7b1ab8b7a6a"
+      },
+      "declaration_identity": {
+        "git_blob": "bec0f7fff79321a83148a4064dc199a547e2eeb4",
+        "bytes": 120,
+        "sha256": "afe7b150cea2ec18e7b3547cf5d48b0a5be5803aacec841cfba0acff37cc4b85"
+      },
+      "source_start_byte": 2673,
+      "source_end_byte": 2793,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 18,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "inputCenter",
+      "qualified_name": "Agent107.FoldedTransducer.inputCenter",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2022,
+      "source_end_utf16": 2126,
+      "full_header": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat",
+      "full_declaration": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat :=\n  if L % 2 = 0 then none else some (q (L / 2))",
+      "header_identity": {
+        "git_blob": "17a16a7da771485b5141b6f3f42ef24fb5a4c8ef",
+        "bytes": 56,
+        "sha256": "57c0b117b4f3f5362a08a99342ccf7bcd896e000d9a3cdfba5c50cd2ada5e2f7"
+      },
+      "declaration_identity": {
+        "git_blob": "ee0abd4866af9892d63b887d6359e60be88bada1",
+        "bytes": 106,
+        "sha256": "1e8d30b1da8fdae79408063122cede119b96e7153d9c426bb2d58ee6410df4f9"
+      },
+      "source_start_byte": 2054,
+      "source_end_byte": 2160,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 19,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "fullCoefficients",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 582,
+      "source_end_utf16": 675,
+      "full_header": "def fullCoefficients (w : Word) : List Nat",
+      "full_declaration": "def fullCoefficients (w : Word) : List Nat :=\n  w.pairs ++ w.center.toList ++ w.pairs.reverse",
+      "header_identity": {
+        "git_blob": "b1de365e908b447e350d5862fea10c5f79a758a4",
+        "bytes": 42,
+        "sha256": "b848b3ffad478cbd755fb6167d5641d9843c3065076d577dd14f93dff58956cb"
+      },
+      "declaration_identity": {
+        "git_blob": "08ba708cd5d5455714844ff18e603b078b8e23ad",
+        "bytes": 93,
+        "sha256": "6114df9096b2aa3a8796a6d181906f4fbfb36011c0821799d5cfb4fafbc643fc"
+      },
+      "source_start_byte": 582,
+      "source_end_byte": 675,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 20,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "width",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 677,
+      "source_end_utf16": 734,
+      "full_header": "def width (w : Word) : Nat",
+      "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+        "bytes": 57,
+        "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+      },
+      "source_start_byte": 677,
+      "source_end_byte": 734,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 21,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "columns",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 736,
+      "source_end_utf16": 809,
+      "full_header": "def columns (w : Word) (i : Nat) : Nat",
+      "full_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0",
+      "header_identity": {
+        "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+        "bytes": 38,
+        "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+      },
+      "declaration_identity": {
+        "git_blob": "43c86e6bd8e036786c2329543e6f10ca8553a7d4",
+        "bytes": 73,
+        "sha256": "85f942197c94842a4ca83c6eb4c3f8a0470199cadff3b45f98469e440f19c852"
+      },
+      "source_start_byte": 736,
+      "source_end_byte": 809,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 22,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "Ready",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 892,
+      "source_end_utf16": 1286,
+      "full_header": "def Ready (w : Word) : Prop",
+      "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w\n\ninstance (w : Word) : Decidable (Ready w) := by\n  unfold Ready\n  infer_instance",
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "f004773a315c026b3312c319646eb459d75e4d11",
+        "bytes": 414,
+        "sha256": "1538893b370e84da35a37d6be81d77d3ac15e7c7bdef1d8c688c0621fd8979d8"
+      },
+      "source_start_byte": 892,
+      "source_end_byte": 1306,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 23,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "ready_admissible",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_admissible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 1288,
+      "source_end_utf16": 1565,
+      "full_header": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w)",
+      "full_declaration": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w) := by\n  rcases h with ⟨hwidth, hhead, hbound, hsym, hcenter, _⟩\n  exact ⟨hwidth, hhead,\n    fun i hi => hbound ⟨i, hi⟩,\n    fun i hi => hsym ⟨i, hi⟩,\n    fun i hi he => hcenter ⟨i, hi⟩ he⟩",
+      "header_identity": {
+        "git_blob": "992e8d39de00f25ebcca636d70afed88729dea98",
+        "bytes": 88,
+        "sha256": "982684f243cb60e157f9fdb5527d093dce2bccf3767a52bfd872a7088b115414"
+      },
+      "declaration_identity": {
+        "git_blob": "1ca4d44ddcd02c3a559e1627d57bb7a8d838c236",
+        "bytes": 297,
+        "sha256": "9127b081c779a98a1e8356a0fcd1d2c49a1144ff202c5f2778c4cd1308873fd2"
+      },
+      "source_start_byte": 1308,
+      "source_end_byte": 1605,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 24,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "stepWord",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 1752,
+      "source_end_utf16": 1872,
+      "full_header": "def stepWord (w : Word) : Word",
+      "full_declaration": "def stepWord (w : Word) : Word :=\n  foldPrefix (nextWidth (columns w) (width w))\n    (nextColumns (columns w) (width w))",
+      "header_identity": {
+        "git_blob": "64916a3ca3ac62f8de04c4a4c0c10cd0c7ebadea",
+        "bytes": 30,
+        "sha256": "8844c1044634e1b0023595ad53759c3ff9c7dc3000ebafc6ffc959200ac4ef3b"
+      },
+      "declaration_identity": {
+        "git_blob": "d5e03822284b3639063c1035f0a7700e6214a62f",
+        "bytes": 120,
+        "sha256": "052eb2a3e212924c0289c1794d48177fbafb722d7c6e8a2c3a74b38aeedfa522"
+      },
+      "source_start_byte": 1792,
+      "source_end_byte": 1912,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 25,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "kind": "inductive",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "source_start_byte": 657,
+      "source_end_byte": 938,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 26,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 27,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 28,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame.word",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1622,
+      "source_end_utf16": 1732,
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "source_start_byte": 1624,
+      "source_end_byte": 1738,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 29,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "usage": "Exact current130-qualified defining contract."
+    },
+    {
+      "index": 30,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motif_edge_sound",
+      "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 6728,
+      "source_end_utf16": 9195,
+      "full_header": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added)",
+      "full_declaration": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added) := by\n  have hp := path_append\n    (path_append e.prefixPath (loop_power e.loop (k + 1))) e.suffix\n  have hs := pairPath_semantics e.overflow e.start_valid\n    ((a.left ++ motifPower a.motif (k + 1)) ++ a.right)\n    ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight)\n    e.finish a.center hp e.terminal\n  refine ⟨hs.1, hs.2.trans ?_⟩\n  have hout :\n      ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n          (terminalExtra e.finish a.center).toList =\n        (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n    calc\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((e.bridge ++ motifPower e.outMotif (k + 1)) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [e.left_layout]\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((motifPower b.motif (k + 1) ++ e.bridge) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [← commute_power e.bridge_layout (k + 1)]\n      _ = (b.left ++\n          (motifPower b.motif e.leftAdded ++ motifPower b.motif (k + 1))) ++\n          (e.bridge ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif (e.leftAdded + (k + 1))) ++\n          (motifPower b.motif e.rightAdded ++ b.right) := by\n              rw [← motifPower_add, e.right_layout]\n      _ = (b.left ++\n          (motifPower b.motif (e.leftAdded + (k + 1)) ++\n            motifPower b.motif e.rightAdded)) ++ b.right := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif\n          ((e.leftAdded + (k + 1)) + e.rightAdded)) ++ b.right := by\n              rw [← motifPower_add]\n      _ = (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n              rw [show (e.leftAdded + (k + 1)) + e.rightAdded =\n                (k + e.added) + 1 by\n                  have hsplit := e.added_split\n                  omega]\n  change\n    (⟨((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n        (terminalExtra e.finish a.center).toList,\n      terminalCenter e.finish a.center⟩ : Word) = b.word (k + e.added)\n  unfold Frame.word\n  rw [hout, e.center_layout]",
+      "header_identity": {
+        "git_blob": "458255349b1b9b32d8953f9e4bdd3a036c708424",
+        "bytes": 138,
+        "sha256": "8fc459574deddf31efc2741ee2ee3acaea774d9daf1a73867209b5c1924a7115"
+      },
+      "declaration_identity": {
+        "git_blob": "fc7bf45a6a045cb1ec5c260cbe3468873eb1b826",
+        "bytes": 2483,
+        "sha256": "2744187971c07fb12bbb84c554de8e6f346bab5482cf2505998212addfa36a07"
+      },
+      "source_start_byte": 6784,
+      "source_end_byte": 9267,
+      "usage": "Exact current130-qualified defining contract."
+    }
+  ],
+  "standard_library_contracts": {
+    "git_blob": "0790898c77efbc9ed9eda6bd24c48ca78b9f2afd",
+    "bytes": 641126,
+    "sha256": "666e4333021fee284239915c702d1c6e4f5d1605c8ffdbec97ed32a2df01322c"
+  },
+  "dependency_closure": {
+    "git_blob": "af0794ee07df8ca98a634affcc3f678a2216a4a8",
+    "bytes": 57632,
+    "sha256": "774b1898b805bae25da68c05bba995ec9472f0cb6ffbf65de6736639db09bf61"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+      "bytes": 553218,
+      "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+    },
+    "context": {
+      "git_blob": "eca464bfff873c60241b538fc6f35a5fc5ed3de9",
+      "bytes": 52103,
+      "sha256": "28f1b5392df25150d5ed9aa516b71945b5e5215b52e18df0c32838b0836c9796"
+    },
+    "adoption": {
+      "git_blob": "18824a3472d6f46ea179a80c35663500ea47acee",
+      "bytes": 22204,
+      "sha256": "1adbadc1c7a391d15690dae59f4f89e034fe54380f16716f7602b1f70e70040c"
+    }
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifCertificate",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "object": {
+        "bytes": 638824,
+        "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+        "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+      },
+      "API": {
+        "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+        "bytes": 46066,
+        "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+      },
+      "peer": {
+        "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+        "bytes": 6506,
+        "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+          "bytes": 553218,
+          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "980cf0c3275e34b180764066e3b26eb2d562531d",
+    "bytes": 29792,
+    "sha256": "2be8fc9a2b431dc6117422a75c5cbcfe705373a4e1ce3cd0ac10992f6db3ef47"
+  },
+  "literal_reuse": {
+    "git_blob": "4858fa6a858b1fe424280ea51f70b1be3e69c4e9",
+    "bytes": 3961,
+    "sha256": "8cc1cf6b7116d90fd95bc264649b7a6810fec7839729eb7c8777c33818d92d6e"
+  },
+  "source_packet": {
+    "git_blob": "ed4b75efdd97ff7fa9de9ddeabdf321996cb8295",
+    "bytes": 13189,
+    "sha256": "bced2e7aba0c460baf1b7799e5ec990a9a5b582f472a47ca8d703bf5ce9b2f81"
+  },
+  "mathematical_scope": {
+    "structural": "A nonempty motif loop forces nonempty left cap; the actual outer column equals its first cap coefficient for every exponent.",
+    "witness": "Complete original edge [2,10] ++ [6,12]^(k+1), center0 -> [5,0] ++ [14,4]^(k+1), center2, overflow0, added0. Original admissibility and nextColumns/nextWidth are retained; lower-potential slack is zero.",
+    "obstruction": "A high motif coefficient alone cannot supply a strict outer-potential step.",
+    "not_claimed": [
+      "returned-cycle counterexample",
+      "actual196 numeric entry",
+      "single-lap gain divisibility",
+      "a finite certificate witness",
+      "an all-period exclusion"
+    ]
+  },
+  "counts": {
+    "own_declarations": 12,
+    "private_declarations": 9,
+    "public_types": 3,
+    "ordered_axiom_audits": 3,
+    "structures": 0,
+    "project_contracts": 31,
+    "whole_defining_suppliers": 5,
+    "SDK_contracts": 12,
+    "whole_SDK_sources": 7,
+    "qualified_project_parents": 13,
+    "pending_project_parents": 0,
+    "project_modules": 14
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "caa0eeb020068f07755e68f72dcfc0dff7da9cf7",
+      "bytes": 6333,
+      "sha256": "797ebaed3eee7b32ecca95055e336dbeb9f7831bf7e4b62384c8a5f0c3014aba"
+    },
+    "inputs": {
+      "git_blob": "436eb003791715dab268845de9412e74351c4558",
+      "bytes": 2278,
+      "sha256": "9832c0cc009b2807e3b978be81b30243367a57536c6e487ab2a45a1c62f459f7"
+    },
+    "results": {
+      "git_blob": "5ea441363572b612d07a1d564a74d13ffdca51b7",
+      "bytes": 304,
+      "sha256": "3834a33372e551f8b3f8ff7ccd1a5a2e2f0ed13b515349fb9387e2ff122a3e28"
+    },
+    "comparisons": 534,
+    "findings": [],
+    "checker_only_history": {
+      "git_blob": "fcbd1abe8b1708de1c6110ac57b848611e812f06",
+      "bytes": 14615,
+      "sha256": "f1cdd30a66e7006dfb5852e285060829a8454d82e0f52f11eb56100979b5c15b"
+    }
+  },
+  "distinct_peer": {
+    "status": "PENDING_ROOT_ASSIGNMENT",
+    "not_native_credit": true
+  },
+  "WORK": {
+    "git_blob": "e53ed80cc3ffeb0f03d2e654fccb0397bd2d83aa",
+    "bytes": 2685,
+    "sha256": "a19a0d73e0d37ff6bd0a22f714436e0ff2cad886b602e2f448e57edaead3051d"
+  },
+  "ownership_issue": 8284679507,
+  "result_issue": {
+    "git_blob": "2374aa61dbc80890877fe7f2fbb9d15a48ead1bf",
+    "bytes": 3196,
+    "sha256": "6de5b019c5db7241181b054316d85ede1de7f0293b425b602af6ac9d9a7fcfe0"
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

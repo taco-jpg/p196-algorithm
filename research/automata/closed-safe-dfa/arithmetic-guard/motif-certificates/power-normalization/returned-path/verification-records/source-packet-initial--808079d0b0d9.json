@@ -1,0 +1,170 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_POWER_NORMAL_FORM_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifPowerNormalForm",
+    "source": {
+      "git_blob": "b521f24a0473b21c137bc219f514757fa0c6d92a",
+      "bytes": 12971,
+      "sha256": "b2dc8be3d001e7c31f18136ea8dbfea7f2f62d837d45f38012188f5a31d70f98"
+    },
+    "driver": {
+      "git_blob": "8b30fe263c6ce90c329515ef6e3681339e0f4434",
+      "bytes": 2727,
+      "sha256": "fc4aadad89fee3bb2c26a8b10551652ca2729de5567032852612ef5c6b9a9735"
+    }
+  },
+  "source_utf8": "import P196.OriginalMotifPowerReduction\nimport P196.OriginalMotifCycleBudget\nimport P196.OriginalMotifBaseSafety\n\n/-!\nExact-word normalization of a finite returned original motif path.\n\nThe local arbitrary-power loop and edge reduction belongs to the external\nOriginalMotifPowerReduction attachment. Canonical fixed-length prefixes\nfollow the reviewed SquareCycle selection pattern. Safety uses the\nalready established positive-power invariance, not a new monitor proof.\nEvery proper-power reduction keeps the same path length, original caps,\ntrue center, port and finish. Its initial motif becomes strictly shorter.\nNat strong induction supplies a nonempty final motif with no proper\npositive-power representation. No original path or numeric entry exists\nby this theorem alone.\n\nSOURCE_ONLY_UNCOMPILED. No compiler or native evaluation was performed.\n-/\nnamespace P196.OriginalMotifPowerNormalForm\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifSquare\nopen P196.OriginalMotifPowerReduction\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifBaseSafety\nopen P196.OriginalArithmeticGuard.CurrentBadComplement\n  (noBadDFA noBadDFA_accepts)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem power_take_root (B : List Nat) (r : Nat)\n    (hr : 0 < r) :\n    (motifPower B r).take B.length = B := by\n  cases r with\n  | zero => omega\n  | succ r =>\n    change (B ++ motifPower B r).take B.length = B\n    exact List.take_left\n\nprivate theorem power_nonempty (B : List Nat) (hne : B ≠ [])\n    (r : Nat) (hr : 0 < r) :\n    motifPower B r ≠ [] := by\n  cases r with\n  | zero => omega\n  | succ r =>\n    change B ++ motifPower B r ≠ []\n    intro h\n    have hlen := congrArg List.length h\n    simp only [List.length_append, List.length_nil] at hlen\n    have hpos := List.length_pos_iff.mpr hne\n    omega\n\nprivate theorem proper_power_longer (B : List Nat) (hne : B ≠ [])\n    (r : Nat) (hr : 1 < r) :\n    B.length < (motifPower B r).length := by\n  cases r with\n  | zero => omega\n  | succ r =>\n    cases r with\n    | zero => omega\n    | succ r =>\n      change B.length < (B ++ (B ++ motifPower B r)).length\n      simp only [List.length_append]\n      have hpos := List.length_pos_iff.mpr hne\n      omega\n\n/-- Exact original base-safety transport for every positive root exponent.\nThis composes the external whole-word equality with the established\npositive-power bad-pattern invariance. -/\ntheorem power_frame_accepts_iff\n    (a : Frame) (B : List Nat) (r k : Nat)\n    (hr : 0 < r) (hB : a.motif = motifPower B r) :\n    noBadDFA.accepts ((halfFrame a B).word k) ↔\n      noBadDFA.accepts (a.word 0) := by\n  have he : (halfFrame a B).word (r*(0+1)-1) = a.word 0 :=\n    power_word_reparam a B r 0 hr hB\n  have hbad : FiniteBad ((halfFrame a B).word k) ↔\n      FiniteBad (a.word 0) := by\n    calc\n      FiniteBad ((halfFrame a B).word k) ↔\n          FiniteBad ((halfFrame a B).word 0) :=\n        frame_finiteBad_iff_base (halfFrame a B) k\n      _ ↔ FiniteBad ((halfFrame a B).word (r*(0+1)-1)) :=\n        (frame_finiteBad_iff_base (halfFrame a B) (r*(0+1)-1)).symm\n      _ ↔ FiniteBad (a.word 0) := by rw [he]\n  rw [noBadDFA_accepts, noBadDFA_accepts, hbad]\n\n/-- The fixed initial root length chooses the same literal prefix at\nrepeated complete frames. No later compatible root is assumed. -/\nprivate theorem returning_cycle_canonical_power\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 0 < r)\n    (hB : (f 0).motif = motifPower B r)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif = motifPower ((f j).motif.take B.length) r ∧\n      ((f j).motif.take B.length).length = B.length ∧\n      (f j).motif ≠ [] := by\n  have hBpos := List.length_pos_iff.mpr hne\n  revert hj\n  induction j with\n  | zero =>\n    intro hj\n    have hroot : (f 0).motif.take B.length = B := by\n      rw [hB]\n      exact power_take_root B r hr\n    have hnonempty : (f 0).motif ≠ [] := by\n      rw [hB]\n      exact power_nonempty B hne r hr\n    rw [hroot]\n    exact ⟨hB, rfl, hnonempty⟩\n  | succ j ih =>\n    intro hj\n    have hlt : j < t := by omega\n    have hs := ih (by omega)\n    have hrootne : (f j).motif.take B.length ≠ [] := by\n      apply List.length_pos_iff.mp\n      rw [hs.2.1]\n      exact hBpos\n    have htarget : (f (j+1)).motif ≠ [] := by\n      apply List.length_pos_iff.mp\n      rw [edge_motif_length (e j hlt)]\n      exact List.length_pos_iff.mpr hs.2.2\n    have hrigid := returning_cycle_rigid_left t f e hreturn j hlt\n    obtain ⟨X, hX, d, hadd, hport, hfinish⟩ :=\n      power_edge_root (e j hlt) ((f j).motif.take B.length)\n        hrootne r hr hs.1 hrigid.2.1 (hrigid.2.2.1 htarget)\n    have hXL : X.length = B.length := by\n      have hlen := edge_motif_length d\n      change X.length = ((f j).motif.take B.length).length at hlen\n      exact hlen.trans hs.2.1\n    have hroot : (f (j+1)).motif.take B.length = X := by\n      rw [hX, ← hXL]\n      exact power_take_root X r hr\n    rw [hroot]\n    exact ⟨hX, hXL, htarget⟩\n\n/-- One proper-power reduction of a returned original path. The positive\nperiod remains t, complete caps and true center remain literal, and the\ninitial root is exactly B. Every phase word has the exact parameter\ntransport r*(k+1)-1; original port and finish are retained. -/\ntheorem returning_cycle_proper_power_reduction\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 1 < r)\n    (hB : (f 0).motif = motifPower B r) :\n    ∃ (g : Nat → Frame)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif = B ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).added = r * (e j hj).added ∧\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (∀ j, j ≤ t → ∀ k,\n        (g j).word (r*(k+1)-1) = (f j).word k) ∧\n      (g 0).motif.length < (f 0).motif.length := by\n  classical\n  have hrpos : 0 < r := by omega\n  let g : Nat → Frame :=\n    fun j => halfFrame (f j) ((f j).motif.take B.length)\n  have hshape := returning_cycle_canonical_power\n    t f e hreturn B hne r hrpos hB\n  have he : ∀ j (hj : j < t),\n      ∃ d : MotifEdge (g j) (g (j+1)),\n        d.added = r * (e j hj).added ∧\n        d.port = (e j hj).port ∧ d.finish = (e j hj).finish := by\n    intro j hj\n    have hs := hshape j (by omega)\n    have htarget := hshape (j+1) (by omega)\n    have hrootne : (f j).motif.take B.length ≠ [] := by\n      apply List.length_pos_iff.mp\n      rw [hs.2.1]\n      exact List.length_pos_iff.mpr hne\n    have hrigid := returning_cycle_rigid_left t f e hreturn j hj\n    obtain ⟨X, hX, d, hadd, hport, hfinish⟩ :=\n      power_edge_root (e j hj) ((f j).motif.take B.length)\n        hrootne r hrpos hs.1 hrigid.2.1\n        (hrigid.2.2.1 htarget.2.2)\n    have hXL : X.length = B.length := by\n      have hlen := edge_motif_length d\n      change X.length = ((f j).motif.take B.length).length at hlen\n      exact hlen.trans hs.2.1\n    have hroot : (f (j+1)).motif.take B.length = X := by\n      rw [hX, ← hXL]\n      exact power_take_root X r hrpos\n    subst X\n    exact ⟨d, hadd, hport, hfinish⟩\n  let d : ∀ j, j < t → MotifEdge (g j) (g (j+1)) :=\n    fun j hj => Classical.choose (he j hj)\n  have hd : ∀ j (hj : j < t),\n      (d j hj).added = r * (e j hj).added ∧\n      (d j hj).port = (e j hj).port ∧\n      (d j hj).finish = (e j hj).finish :=\n    fun j hj => Classical.choose_spec (he j hj)\n  have hroot0 : (g 0).motif = B := by\n    change (f 0).motif.take B.length = B\n    rw [hB]\n    exact power_take_root B r hrpos\n  refine ⟨g, d, ?_, ?_, hroot0, ?_, hd, ?_, ?_⟩\n  · exact congrArg\n      (fun a : Frame => halfFrame a (a.motif.take B.length)) hreturn\n  · intro j hj\n    exact (power_frame_accepts_iff (f j)\n      ((f j).motif.take B.length) r 0 hrpos\n      (hshape j (by omega)).1).mpr (hsafe j hj)\n  · intro j\n    exact ⟨rfl, rfl, rfl⟩\n  · intro j hj k\n    exact power_word_reparam (f j)\n      ((f j).motif.take B.length) r k hrpos (hshape j hj).1\n  · rw [hroot0, hB]\n    exact proper_power_longer B hne r hr\n\nprivate def NormalResult\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1))) (w : Word) : Prop :=\n  ∃ (g : Nat → Frame) (k' : Nat)\n    (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n    g t = g 0 ∧\n    (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n    (g 0).motif ≠ [] ∧\n    w = (g 0).word k' ∧\n    (∀ j, (g j).left = (f j).left ∧\n      (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n    (∀ j (hj : j < t),\n      (d j hj).port = (e j hj).port ∧\n      (d j hj).finish = (e j hj).finish) ∧\n    (g 0).motif.length ≤ (f 0).motif.length ∧\n    (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (g 0).motif ≠ motifPower B r)\n\nprivate theorem normal_exists (t : Nat) (ht : 0 < t) (w : Word) :\n    ∀ m : Nat, ∀ (f : Nat → Frame)\n      (e : ∀ j, j < t → MotifEdge (f j) (f (j+1))) (k : Nat),\n      f t = f 0 →\n      (∀ j, j < t → noBadDFA.accepts ((f j).word 0)) →\n      (f 0).motif ≠ [] →\n      w = (f 0).word k →\n      (f 0).motif.length = m →\n      NormalResult t f e w := by\n  classical\n  intro m\n  refine Nat.strongRecOn m ?_\n  intro n ih f e k hreturn hsafe hne hentry hlength\n  by_cases hp : ∃ (B : List Nat) (r : Nat),\n      B ≠ [] ∧ 1 < r ∧ (f 0).motif = motifPower B r\n  · obtain ⟨B, r, hBne, hr, hB⟩ := hp\n    obtain ⟨g, d, hgreturn, hgsafe, hgroot, hgcaps,\n      hgedges, hgwords, hgshorter⟩ :=\n      returning_cycle_proper_power_reduction\n        t ht f e hreturn hsafe B hBne r hr hB\n    have hgne : (g 0).motif ≠ [] := by\n      rw [hgroot]\n      exact hBne\n    have hgentry : w = (g 0).word (r*(k+1)-1) :=\n      hentry.trans (hgwords 0 (Nat.zero_le t) k).symm\n    have hsmall : (g 0).motif.length < n := by\n      rw [← hlength]\n      exact hgshorter\n    obtain ⟨u, k', d', hureturn, husafe, hune, huentry,\n      hucaps, huedges, hulength, hunopower⟩ :=\n      ih (g 0).motif.length hsmall g d (r*(k+1)-1)\n        hgreturn hgsafe hgne hgentry rfl\n    refine ⟨u, k', d', hureturn, husafe, hune, huentry,\n      ?_, ?_, ?_, hunopower⟩\n    · intro j\n      exact ⟨(hucaps j).1.trans (hgcaps j).1,\n        (hucaps j).2.1.trans (hgcaps j).2.1,\n        (hucaps j).2.2.trans (hgcaps j).2.2⟩\n    · intro j hj\n      exact ⟨(huedges j hj).1.trans (hgedges j hj).2.1,\n        (huedges j hj).2.trans (hgedges j hj).2.2⟩\n    · exact Nat.le_trans hulength (Nat.le_of_lt hgshorter)\n  · refine ⟨f, k, e, hreturn, hsafe, hne, hentry,\n      ?_, ?_, Nat.le_refl _, ?_⟩\n    · intro j\n      exact ⟨rfl, rfl, rfl⟩\n    · intro j hj\n      exact ⟨rfl, rfl⟩\n    · intro B r hBne hr hB\n      exact hp ⟨B, r, hBne, hr, hB⟩\n\n/-- A supplied positive returned original path has a base-safe normal\nform with the SAME complete entry word and the SAME period. Its nonempty\ninitial motif is not a proper positive power. The theorem preserves all\noriginal caps, true centers, ports and finish states, and never increases\ninitial motif length. It does not assert that an original path occurs. -/\ntheorem returning_cycle_no_proper_power_normal_form\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (hne : (f 0).motif ≠ []) (w : Word) (k : Nat)\n    (hentry : w = (f 0).word k) :\n    ∃ (g : Nat → Frame) (k' : Nat)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif ≠ [] ∧\n      w = (g 0).word k' ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (g 0).motif.length ≤ (f 0).motif.length ∧\n      (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n        (g 0).motif ≠ motifPower B r) := by\n  exact normal_exists t ht w (f 0).motif.length\n    f e k hreturn hsafe hne hentry rfl\n\n#print axioms P196.OriginalMotifPowerNormalForm.power_frame_accepts_iff\n#print axioms P196.OriginalMotifPowerNormalForm.returning_cycle_proper_power_reduction\n#print axioms P196.OriginalMotifPowerNormalForm.returning_cycle_no_proper_power_normal_form\n\nend P196.OriginalMotifPowerNormalForm\n",
+  "driver_utf8": "import P196.OriginalMotifPowerNormalForm\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifSquare\nopen P196.OriginalArithmeticGuard.CurrentBadComplement (noBadDFA)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (a : Frame) (B : List Nat) (r k : Nat)\n    (hr : 0 < r) (hB : a.motif = motifPower B r),\n    noBadDFA.accepts ((halfFrame a B).word k) ↔\n      noBadDFA.accepts (a.word 0) :=\n  @P196.OriginalMotifPowerNormalForm.power_frame_accepts_iff\n\nexample : ∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 1 < r)\n    (hB : (f 0).motif = motifPower B r),\n    ∃ (g : Nat → Frame)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif = B ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).added = r * (e j hj).added ∧\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (∀ j, j ≤ t → ∀ k,\n        (g j).word (r*(k+1)-1) = (f j).word k) ∧\n      (g 0).motif.length < (f 0).motif.length :=\n  @P196.OriginalMotifPowerNormalForm.returning_cycle_proper_power_reduction\n\nexample : ∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (hne : (f 0).motif ≠ []) (w : Word) (k : Nat)\n    (hentry : w = (f 0).word k),\n    ∃ (g : Nat → Frame) (k' : Nat)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif ≠ [] ∧\n      w = (g 0).word k' ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (g 0).motif.length ≤ (f 0).motif.length ∧\n      (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n        (g 0).motif ≠ motifPower B r) :=\n  @P196.OriginalMotifPowerNormalForm.returning_cycle_no_proper_power_normal_form\n\n#print axioms P196.OriginalMotifPowerNormalForm.power_frame_accepts_iff\n#print axioms P196.OriginalMotifPowerNormalForm.returning_cycle_proper_power_reduction\n#print axioms P196.OriginalMotifPowerNormalForm.returning_cycle_no_proper_power_normal_form\n",
+  "complete_addition": {
+    "git_blob": "d426466121f82ce54a7b3a7ccdaf2ed1568aaf43",
+    "bytes": 49961,
+    "sha256": "e80e8184e5e2f70763c49b47c02d31bb5d946698e1988474a6b9cf282de25348"
+  },
+  "own_declarations": [
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.power_take_root",
+      "private": true,
+      "full_header": "private theorem power_take_root (B : List Nat) (r : Nat)\n    (hr : 0 < r) :\n    (motifPower B r).take B.length = B"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.power_nonempty",
+      "private": true,
+      "full_header": "private theorem power_nonempty (B : List Nat) (hne : B ≠ [])\n    (r : Nat) (hr : 0 < r) :\n    motifPower B r ≠ []"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.proper_power_longer",
+      "private": true,
+      "full_header": "private theorem proper_power_longer (B : List Nat) (hne : B ≠ [])\n    (r : Nat) (hr : 1 < r) :\n    B.length < (motifPower B r).length"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.power_frame_accepts_iff",
+      "private": false,
+      "full_header": "theorem power_frame_accepts_iff\n    (a : Frame) (B : List Nat) (r k : Nat)\n    (hr : 0 < r) (hB : a.motif = motifPower B r) :\n    noBadDFA.accepts ((halfFrame a B).word k) ↔\n      noBadDFA.accepts (a.word 0)"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.returning_cycle_canonical_power",
+      "private": true,
+      "full_header": "private theorem returning_cycle_canonical_power\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 0 < r)\n    (hB : (f 0).motif = motifPower B r)\n    (j : Nat) (hj : j ≤ t) :\n    (f j).motif = motifPower ((f j).motif.take B.length) r ∧\n      ((f j).motif.take B.length).length = B.length ∧\n      (f j).motif ≠ []"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.returning_cycle_proper_power_reduction",
+      "private": false,
+      "full_header": "theorem returning_cycle_proper_power_reduction\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 1 < r)\n    (hB : (f 0).motif = motifPower B r) :\n    ∃ (g : Nat → Frame)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif = B ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).added = r * (e j hj).added ∧\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (∀ j, j ≤ t → ∀ k,\n        (g j).word (r*(k+1)-1) = (f j).word k) ∧\n      (g 0).motif.length < (f 0).motif.length"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.NormalResult",
+      "private": true,
+      "full_header": "private def NormalResult\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1))) (w : Word) : Prop"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.normal_exists",
+      "private": true,
+      "full_header": "private theorem normal_exists (t : Nat) (ht : 0 < t) (w : Word) :\n    ∀ m : Nat, ∀ (f : Nat → Frame)\n      (e : ∀ j, j < t → MotifEdge (f j) (f (j+1))) (k : Nat),\n      f t = f 0 →\n      (∀ j, j < t → noBadDFA.accepts ((f j).word 0)) →\n      (f 0).motif ≠ [] →\n      w = (f 0).word k →\n      (f 0).motif.length = m →\n      NormalResult t f e w"
+    },
+    {
+      "name": "P196.OriginalMotifPowerNormalForm.returning_cycle_no_proper_power_normal_form",
+      "private": false,
+      "full_header": "theorem returning_cycle_no_proper_power_normal_form\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (hne : (f 0).motif ≠ []) (w : Word) (k : Nat)\n    (hentry : w = (f 0).word k) :\n    ∃ (g : Nat → Frame) (k' : Nat)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif ≠ [] ∧\n      w = (g 0).word k' ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (g 0).motif.length ≤ (f 0).motif.length ∧\n      (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n        (g 0).motif ≠ motifPower B r)"
+    }
+  ],
+  "public_types": [
+    {
+      "qualified_name": "P196.OriginalMotifPowerNormalForm.power_frame_accepts_iff",
+      "complete_type": "∀ (a : Frame) (B : List Nat) (r k : Nat)\n    (hr : 0 < r) (hB : a.motif = motifPower B r),\n    noBadDFA.accepts ((halfFrame a B).word k) ↔\n      noBadDFA.accepts (a.word 0)"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifPowerNormalForm.returning_cycle_proper_power_reduction",
+      "complete_type": "∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 1 < r)\n    (hB : (f 0).motif = motifPower B r),\n    ∃ (g : Nat → Frame)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif = B ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).added = r * (e j hj).added ∧\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (∀ j, j ≤ t → ∀ k,\n        (g j).word (r*(k+1)-1) = (f j).word k) ∧\n      (g 0).motif.length < (f 0).motif.length"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifPowerNormalForm.returning_cycle_no_proper_power_normal_form",
+      "complete_type": "∀ (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))\n    (hne : (f 0).motif ≠ []) (w : Word) (k : Nat)\n    (hentry : w = (f 0).word k),\n    ∃ (g : Nat → Frame) (k' : Nat)\n      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),\n      g t = g 0 ∧\n      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧\n      (g 0).motif ≠ [] ∧\n      w = (g 0).word k' ∧\n      (∀ j, (g j).left = (f j).left ∧\n        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧\n      (∀ j (hj : j < t),\n        (d j hj).port = (e j hj).port ∧\n        (d j hj).finish = (e j hj).finish) ∧\n      (g 0).motif.length ≤ (f 0).motif.length ∧\n      (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n        (g 0).motif ≠ motifPower B r)"
+    }
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifPowerNormalForm.power_frame_accepts_iff",
+    "P196.OriginalMotifPowerNormalForm.returning_cycle_proper_power_reduction",
+    "P196.OriginalMotifPowerNormalForm.returning_cycle_no_proper_power_normal_form"
+  ],
+  "counts": {
+    "declarations": 9,
+    "private_declarations": 6,
+    "public_types": 3,
+    "ordered_audits": 3
+  },
+  "local_power_supplier": {
+    "source": {
+      "git_blob": "8ce262f98e1a4c2b36ef204c7c92cfc897a73369",
+      "bytes": 14895,
+      "sha256": "62b7758e261adacadb98de2866ada166ae506da16a545fc6dfd4aafa2d5ddddf"
+    },
+    "draft_driver": {
+      "git_blob": "55a176c93b7f960376dece49df5adb194e56a759",
+      "bytes": 1633,
+      "sha256": "643d29c557f1df8a6f2d065d4f62e67eb26888163849b50b6efee745a3d12d29"
+    },
+    "README": {
+      "git_blob": "d36d640fbe1c814ae57d4922d8ab200509e58ff7",
+      "bytes": 2584,
+      "sha256": "9f52349f18447463f675917b56f5cd2a5276f7596f72c3f0aadde3a174497bfa"
+    },
+    "ownership_comment": 8284695847,
+    "qualification": "External source-only attachment. Two by_contra leaves at lines176/195 were reported for exact compatibility correction before any native entry. Public local power contracts are consumed unchanged; no local carry proof is copied."
+  },
+  "source_reuse": {
+    "SquareCycle": {
+      "source": {
+        "git_blob": "5e0830328ffd282822a219b879b866cd89fde941",
+        "bytes": 10045,
+        "sha256": "bc3045027e944588d294005f9d508f12c5212a6c37c94f5c2ae46919765f1647"
+      },
+      "API": {
+        "git_blob": "54e73478cc27f225238d9b9c8cdf3757b8c8a6ef",
+        "bytes": 130558,
+        "sha256": "9f03ac415a635524eee9ba17bdb74c5784660ef5e970ccbb424155332248f5c7"
+      },
+      "peer": {
+        "git_blob": "327e3e8b166ff223bd4a96ea0ffe59e2c85b6f49",
+        "bytes": 7827,
+        "sha256": "abd43dcf7f253975d44fd2d2615f0152e008d1e54058df3d1450e8bb0dd28616"
+      },
+      "role": "Reviewed canonical selection pattern only; this source does not import or reprove its square-specific endpoints."
+    },
+    "SquareSafety": {
+      "source": {
+        "git_blob": "ae93e15ca8e3a924083d3f782eab13b2cbb52a8f",
+        "bytes": 1991,
+        "sha256": "bb74263a0bffcb2f7ec0657363e1eff2f0a26270e82f74a380a57300f07065de"
+      },
+      "role": "Safety adapter composition pattern adapted to the external arbitrary-power word formula; original BaseSafety invariance is used directly."
+    }
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+      "bytes": 553218,
+      "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+    },
+    "context": {
+      "git_blob": "eca464bfff873c60241b538fc6f35a5fc5ed3de9",
+      "bytes": 52103,
+      "sha256": "28f1b5392df25150d5ed9aa516b71945b5e5215b52e18df0c32838b0836c9796"
+    },
+    "held_ratification": {
+      "git_blob": "a122a846821cbac40dee3a4d528451ca5f51e2c4",
+      "bytes": 1904,
+      "sha256": "61c0bbd5b808e11aa2ce9c4e18ea111d9beb1cbb98430f616bb75c42aa49c542"
+    }
+  },
+  "ownership_reply": 8284918547,
+  "mathematical_scope": "A positive finite returned original Frame/MotifEdge path with base safety, nonempty initial motif and an exact complete entry Word has a returned safe path with the SAME period and entry Word, identical left/right caps, true centers, ports and finish, no larger initial motif length, and no nonempty proper positive-power representation of its initial motif. Each proper-power step strictly decreases initial motif length. No original path, actual196 occurrence or certificate witness is supplied.",
+  "execution": {
+    "native_invocations": 0,
+    "source_compiler_invocations": 0,
+    "imported_driver_invocations": 0,
+    "provider_recompilations": 0,
+    "original_endpoint_requests": 0,
+    "ref_mutations": 0
+  }
+}

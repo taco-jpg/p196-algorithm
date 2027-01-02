@@ -1,0 +1,57 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_CYCLE_MULTIPLIER_SOURCE_PACKET_V1",
+  "module": "P196.OriginalMotifCycleMultiplier",
+  "author": "FrontierAudit",
+  "source": {
+    "git_blob": "e9845263b4fb63f28bc68bd6476865db13f84e1f",
+    "bytes": 6362,
+    "sha256": "edb37f00ca0d261d077f588a793ed941561bb6a11bb2ff8d977ab3ee66039d9c"
+  },
+  "driver": {
+    "git_blob": "8ee6a8ed3a2d4f3cd970d94837eff2b63b1ed343",
+    "bytes": 1210,
+    "sha256": "079cda4b4c16cd223f0466bd8d1c07608129ef1632ce309297ae8852464398ae"
+  },
+  "full_source_utf8": "import P196.OriginalMotifCycleCarry\n\n/-!\nThe finite overflow multiplier cannot equal the decimal copy scale.\nModulo five separates positive copy gain; a positive path separates zero gain.\nThe returned-cycle consequence keeps the complete original Frames, both caps,\ntrue centers, full MotifEdges, and exact overflow/gain projections.\nThis proves a zero-trace equivalence, not a sign law or cycle-existence claim.\nSOURCE_ONLY_UNCOMPILED. No source, kernel, native, or grid execution.\n-/\nnamespace P196.OriginalMotifCycleMultiplier\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCarryCoefficient\nopen P196.OriginalMotifCycleCarry\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem overflow_product_ge_one (h : Nat → Nat) (p : Nat) :\n    (1 : Int) ≤ overflowProduct h p := by\n  induction p with\n  | zero =>\n      change (1 : Int) ≤ 1\n      decide\n  | succ p ih =>\n      change 1 ≤ ((if h p = 0 then 2 else 11 : Nat) : Int) *\n        overflowProduct h p\n      by_cases hz : h p = 0\n      · rw [if_pos hz]\n        change 1 ≤ (2 : Int) * overflowProduct h p\n        omega\n      · rw [if_neg hz]\n        change 1 ≤ (11 : Int) * overflowProduct h p\n        omega\n\nprivate theorem overflow_product_gt_one (h : Nat → Nat)\n    (p : Nat) (hp : 0 < p) :\n    (1 : Int) < overflowProduct h p := by\n  cases p with\n  | zero => omega\n  | succ p =>\n      have hprev := overflow_product_ge_one h p\n      change 1 < ((if h p = 0 then 2 else 11 : Nat) : Int) *\n        overflowProduct h p\n      by_cases hz : h p = 0\n      · rw [if_pos hz]\n        change 1 < (2 : Int) * overflowProduct h p\n        omega\n      · rw [if_neg hz]\n        change 1 < (11 : Int) * overflowProduct h p\n        omega\n\nprivate theorem overflow_product_mod_five_ne_zero (h : Nat → Nat)\n    (p : Nat) :\n    overflowProduct h p % 5 ≠ 0 := by\n  induction p with\n  | zero =>\n      change (1 : Int) % 5 ≠ 0\n      decide\n  | succ p ih =>\n      intro hz\n      have hlo : (0 : Int) ≤ overflowProduct h p % 5 :=\n        Int.emod_nonneg _ (by decide)\n      have hhi : overflowProduct h p % 5 < (5 : Int) :=\n        Int.emod_lt_of_pos _ (by decide)\n      change (((if h p = 0 then 2 else 11 : Nat) : Int) *\n        overflowProduct h p) % 5 = 0 at hz\n      by_cases hzero : h p = 0\n      · rw [if_pos hzero] at hz\n        change ((2 : Int) * overflowProduct h p) % 5 = 0 at hz\n        rw [Int.mul_emod] at hz\n        change (2 * (overflowProduct h p % 5)) % 5 = 0 at hz\n        omega\n      · rw [if_neg hzero] at hz\n        change ((11 : Int) * overflowProduct h p) % 5 = 0 at hz\n        rw [Int.mul_emod] at hz\n        change (1 * (overflowProduct h p % 5)) % 5 = 0 at hz\n        omega\n\nprivate theorem ten_power_mod_five (m : Nat) (hm : 0 < m) :\n    (10 : Int) ^ m % 5 = 0 := by\n  cases m with\n  | zero => omega\n  | succ m =>\n      rw [Int.pow_succ, Int.mul_emod]\n      change (((10 : Int) ^ m % 5) * 0) % 5 = 0\n      rw [Int.mul_zero]\n      rfl\n\n/-- Every positive overflow schedule has a multiplier different from every\ndecimal motif-copy scale, including the zero-gain scale one. -/\ntheorem overflow_product_ne_decimal_scale\n    (h : Nat → Nat) (p m G : Nat) (hp : 0 < p) (hm : 0 < m) :\n    overflowProduct h p ≠ ((10 : Int) ^ m) ^ G := by\n  intro heq\n  cases G with\n  | zero =>\n      rw [Int.pow_zero] at heq\n      have hgt := overflow_product_gt_one h p hp\n      omega\n  | succ G =>\n      have hbase := ten_power_mod_five m hm\n      have hscale : (((10 : Int) ^ m) ^ (G + 1)) % 5 = 0 := by\n        rw [Int.pow_succ, Int.mul_emod, hbase, Int.mul_zero]\n        rfl\n      apply overflow_product_mod_five_ne_zero h p\n      rw [heq]\n      exact hscale\n\nprivate theorem ten_power_gt_one (m : Nat) (hm : 0 < m) :\n    (1 : Int) < 10 ^ m := by\n  cases m with\n  | zero => omega\n  | succ m =>\n      have hpow : (0 : Int) < 10 ^ m := Int.pow_pos (by decide)\n      rw [Int.pow_succ]\n      omega\n\n/-- On a positive complete original Frame return with a nonempty motif,\nzero aggregate carry trace is equivalent to zero initial central defect.\nNo individual-probe sign or cancellation hypothesis is supplied. -/\ntheorem returned_cycle_trace_zero_iff_defect_zero\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []) :\n    weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p = 0 ↔\n      centralDefect (f 0) = 0 := by\n  constructor\n  · intro hz\n    let T : Int := 10 ^ (f 0).motif.length\n    have hm : 0 < (f 0).motif.length :=\n      List.length_pos_iff.mpr hnonempty\n    have hT : 1 < T := ten_power_gt_one (f 0).motif.length hm\n    have hfactor : overflowProduct h p - T ^ budgetSum g p ≠ 0 := by\n      intro hzero\n      exact overflow_product_ne_decimal_scale h p (f 0).motif.length\n        (budgetSum g p) hp hm (Int.eq_of_sub_eq_zero hzero)\n    have ht := returned_cycle_carry_trace p f e hreturn h g hh hg\n    dsimp only at ht\n    rw [hz] at ht\n    simp only [Int.mul_zero] at ht\n    have hbase :\n        (10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1)) = 0 :=\n      (Int.mul_eq_zero.mp ht.symm).resolve_left hfactor\n    have hscale :\n        0 < (10 : Int) ^ (f 0).left.length * T * T *\n          ((T - 1) * (T - 1)) := by\n      apply Int.mul_pos\n      · apply Int.mul_pos\n        · exact Int.mul_pos (Int.pow_pos (by decide)) (by omega)\n        · omega\n      · exact Int.mul_pos (by omega) (by omega)\n    have hproduct :\n        centralDefect (f 0) *\n          ((10 : Int) ^ (f 0).left.length * T * T *\n            ((T - 1) * (T - 1))) = 0 := by\n      simpa only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using hbase\n    exact (Int.mul_eq_zero.mp hproduct).resolve_right (Int.ne_of_gt hscale)\n  · intro hz\n    exact zero_defect_returned_cycle_trace p f e hreturn h g hh hg\n      hnonempty hz\n\n#print axioms P196.OriginalMotifCycleMultiplier.overflow_product_ne_decimal_scale\n#print axioms P196.OriginalMotifCycleMultiplier.returned_cycle_trace_zero_iff_defect_zero\n\nend P196.OriginalMotifCycleMultiplier\n",
+  "full_driver_utf8": "import P196.OriginalMotifCycleMultiplier\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCarryCoefficient\nopen P196.OriginalMotifCycleCarry\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (h : Nat → Nat) (p m G : Nat) (hp : 0 < p) (hm : 0 < m),\n    overflowProduct h p ≠ ((10 : Int) ^ m) ^ G :=\n  P196.OriginalMotifCycleMultiplier.overflow_product_ne_decimal_scale\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hp : 0 < p)\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ []),\n    weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p = 0 ↔\n      centralDefect (f 0) = 0 :=\n  P196.OriginalMotifCycleMultiplier.returned_cycle_trace_zero_iff_defect_zero\n\n#print axioms P196.OriginalMotifCycleMultiplier.overflow_product_ne_decimal_scale\n#print axioms P196.OriginalMotifCycleMultiplier.returned_cycle_trace_zero_iff_defect_zero\n",
+  "public_types": 2,
+  "ordered_audits": 2,
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "direct_parent": {
+    "source": {
+      "git_blob": "b86107d9973586866da04b33fc557b425ef576a0",
+      "bytes": 13955,
+      "sha256": "e5757d41e0f94bb9f0d998fa2d97c5e0efa6e43385c76c6828f7cd409a856110"
+    },
+    "driver": {
+      "git_blob": "a7b763c1e3ee9411b56b0cc3c16930adbdcf8e93",
+      "bytes": 2523,
+      "sha256": "8e69095e64364fbf53b90334ce73b072ed35c3bee588dcd5dda2a07b802218a4"
+    },
+    "API": {
+      "git_blob": "d05bc082ca63ee58926bf0f7b7c634f2ce9faece",
+      "bytes": 89931,
+      "sha256": "5f5ac4fabdd36597c9a023e1dc59c38a9166c41f6d262f5b2135fefacd636676"
+    },
+    "peer": {
+      "git_blob": "a440f9af1023ccddec2ec9fb884cc3c769b01d5f",
+      "bytes": 2867,
+      "sha256": "587f70754a8e49281917a4059e1c629c081db0aeb4c016041b4f22be8f9bc20e"
+    },
+    "current143_qualification": {
+      "git_blob": "501fdaf9985b64426825b0d9525a94b3163db0e4",
+      "bytes": 24833,
+      "sha256": "79e9038554d5ff445d3871dbd7e1c4df47bcdb89f9d015d443aaef4ab0f07809"
+    }
+  },
+  "scope": [
+    "Generic finite overflow product differs from the positive-length decimal copy scale; zero total gain is handled separately.",
+    "Exact same complete returned original edge path gives weightedCarryTrace=0 iff initial centralDefect=0.",
+    "No signed multiplier bound, actual196 entry, local-probe vanishing, or cycle existence is asserted."
+  ],
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_type_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0
+}

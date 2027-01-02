@@ -1,0 +1,200 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_CYCLE_CARRY_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifCycleCarry",
+  "source": {
+    "git_blob": "b86107d9973586866da04b33fc557b425ef576a0",
+    "bytes": 13955,
+    "sha256": "e5757d41e0f94bb9f0d998fa2d97c5e0efa6e43385c76c6828f7cd409a856110"
+  },
+  "driver": {
+    "git_blob": "a7b763c1e3ee9411b56b0cc3c16930adbdcf8e93",
+    "bytes": 2523,
+    "sha256": "8e69095e64364fbf53b90334ce73b072ed35c3bee588dcd5dda2a07b802218a4"
+  },
+  "full_source_utf8": "import P196.OriginalMotifCarryCoefficient\n\n/-!\nExact finite returned-path restriction on the original reflected-carry trace.\nEvery edge is the unchanged full MotifEdge, including both caps, all ports,\nthe terminal rule, the true center, and the exact copy gain.\nOnly the complete Frame return is assumed; no repeated control schedule,\nactual196 occurrence, safety certificate, or vanishing correction is inferred.\nThe trace is the existing three-value probe of the FULL original carry word.\nA right-cap-only decomposition or a uniform sign law is not assumed.\nSOURCE_ONLY_UNCOMPILED. No source, kernel, native, or grid execution.\n-/\nnamespace P196.OriginalMotifCycleCarry\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCarryCoefficient\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Actual overflow selects the original numeric multiplier, at every step. -/\ndef overflowProduct (h : Nat → Nat) : Nat → Int\n  | 0 => 1\n  | n + 1 =>\n      ((if h n = 0 then 2 else 11 : Nat) : Int) * overflowProduct h n\n\n/-- The complete positional carry correction, with its actual accumulated\ncopy shift and all later overflow multipliers retained recursively. -/\ndef weightedCarryTrace (T : Int) (f : Nat → Frame)\n    (h g : Nat → Nat) : Nat → Int\n  | 0 => 0\n  | n + 1 =>\n      ((if h n = 0 then 2 else 11 : Nat) : Int) *\n        weightedCarryTrace T f h g n +\n      ((if h n = 0 then 1 else 10 : Nat) : Int) *\n        T ^ budgetSum g n * quadraticProbe T (reflectedCarryValue (f n))\n\n/- Literal elementary Int-power adapter from the GeometricValue source;\nthe original private constant is not imported. -/\nprivate theorem int_pow_add (a : Int) (m n : Nat) :\n    a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => simp only [Nat.add_zero, Int.pow_zero, Int.mul_one]\n  | succ n ih =>\n      rw [Nat.add_succ, Int.pow_succ, ih, Int.pow_succ, Int.mul_assoc]\n\nprivate theorem scaled_edge {a b : Frame} (e : MotifEdge a b) (n : Nat) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ ((n + e.added) + 1) * T * ((T - 1) * (T - 1)) +\n      99 * (T - 1) *\n        (D * T ^ n * quadraticProbe T (reflectedCarryValue a)) =\n      F * ((10 : Int) ^ a.left.length * centralDefect a *\n        T ^ (n + 1) * T * ((T - 1) * (T - 1))) := by\n  let T : Int := 10 ^ a.motif.length\n  let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n  let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n  have he := motif_edge_middle_transport e\n  change (10 : Int) ^ b.left.length * centralDefect b *\n      T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n    99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n      F * ((10 : Int) ^ a.left.length * centralDefect a *\n        T * T * ((T - 1) * (T - 1))) at he\n  have hx := congrArg (fun z : Int => T ^ n * z) he\n  dsimp only at hx\n  have hb : T ^ ((n + e.added) + 1) = T ^ n * T ^ (e.added + 1) := by\n    rw [Nat.add_assoc, int_pow_add]\n  have ha : T ^ (n + 1) = T ^ n * T := Int.pow_succ T n\n  change (10 : Int) ^ b.left.length * centralDefect b *\n      T ^ ((n + e.added) + 1) * T * ((T - 1) * (T - 1)) +\n    99 * (T - 1) *\n      (D * T ^ n * quadraticProbe T (reflectedCarryValue a)) =\n    F * ((10 : Int) ^ a.left.length * centralDefect a *\n      T ^ (n + 1) * T * ((T - 1) * (T - 1)))\n  rw [hb, ha]\n  simpa only [Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm,\n    Int.mul_one, Int.one_mul] using hx\n\n/-- A complete returned Frame imposes this exact finite carry equation.\nAll finite caps and true centers remain inside the supplied Frames and\noriginal reflectedCarryValue. The weighted correction is not discarded. -/\ntheorem returned_cycle_carry_trace\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    let T : Int := 10 ^ (f 0).motif.length\n    let G : Nat := budgetSum g p\n    99 * (T - 1) * weightedCarryTrace T f h g p =\n      (overflowProduct h p - T ^ G) *\n        ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1))) := by\n  let T : Int := 10 ^ (f 0).motif.length\n  let G : Nat := budgetSum g p\n  let S : Nat → Int := fun j =>\n    (10 : Int) ^ (f j).left.length * centralDefect (f j) *\n      T ^ (budgetSum g j + 1) * T * ((T - 1) * (T - 1))\n  let B : Int :=\n    (10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n      T * T * ((T - 1) * (T - 1))\n  have hlen : ∀ j, j ≤ p → (f j).motif.length = (f 0).motif.length := by\n    intro j\n    induction j with\n    | zero => intro _; rfl\n    | succ j ih =>\n        intro hj\n        exact (edge_motif_length (e j (by omega))).trans (ih (by omega))\n  have hstep (j : Nat) (hj : j < p) :\n      S (j + 1) +\n        99 * (T - 1) *\n          (((if h j = 0 then 1 else 10 : Nat) : Int) *\n            T ^ budgetSum g j *\n              quadraticProbe T (reflectedCarryValue (f j))) =\n        ((if h j = 0 then 2 else 11 : Nat) : Int) * S j := by\n    have he := scaled_edge (e j hj) (budgetSum g j)\n    dsimp only at he\n    rw [hlen j (by omega), ← hg j hj, ← hh j hj] at he\n    simpa only [S, budgetSum] using he\n  have hfinite : ∀ n, n ≤ p →\n      S n + 99 * (T - 1) * weightedCarryTrace T f h g n =\n        overflowProduct h n * S 0 := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        simp only [weightedCarryTrace, overflowProduct, Int.mul_zero,\n          Int.add_zero, Int.one_mul]\n    | succ n ih =>\n        intro hn\n        have hs := hstep n (by omega)\n        have hp := ih (by omega)\n        let F : Int := (if h n = 0 then 2 else 11 : Nat)\n        let C : Int :=\n          ((if h n = 0 then 1 else 10 : Nat) : Int) *\n            T ^ budgetSum g n *\n              quadraticProbe T (reflectedCarryValue (f n))\n        change S (n + 1) +\n          99 * (T - 1) * (F * weightedCarryTrace T f h g n + C) =\n            (F * overflowProduct h n) * S 0\n        calc\n          _ = (S (n + 1) + 99 * (T - 1) * C) +\n                F * (99 * (T - 1) * weightedCarryTrace T f h g n) := by\n                  simp only [Int.mul_add, Int.mul_assoc, Int.mul_left_comm,\n                    Int.mul_comm, Int.add_assoc, Int.add_left_comm, Int.add_comm]\n          _ = F * S n +\n                F * (99 * (T - 1) * weightedCarryTrace T f h g n) := by\n                  rw [hs]\n          _ = F * (S n + 99 * (T - 1) * weightedCarryTrace T f h g n) := by\n                  rw [Int.mul_add]\n          _ = F * (overflowProduct h n * S 0) := by rw [hp]\n          _ = (F * overflowProduct h n) * S 0 := (Int.mul_assoc _ _ _).symm\n  have hs0 : S 0 = B := by\n    simp only [S, B, budgetSum, Nat.zero_add, Int.pow_succ, Int.pow_zero,\n      Int.one_mul]\n  have hsp : S p = T ^ G * B := by\n    change (10 : Int) ^ (f p).left.length * centralDefect (f p) *\n      T ^ (G + 1) * T * ((T - 1) * (T - 1)) = T ^ G * B\n    rw [hreturn, Int.pow_succ]\n    simp only [B, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n  have hf := hfinite p (Nat.le_refl p)\n  rw [hsp, hs0] at hf\n  change 99 * (T - 1) * weightedCarryTrace T f h g p =\n    (overflowProduct h p - T ^ G) * B\n  rw [Int.sub_mul]\n  omega\n\nprivate theorem motif_scale_gt_one (a : Frame) (ha : a.motif ≠ []) :\n    (1 : Int) < 10 ^ a.motif.length := by\n  cases hm : a.motif.length with\n  | zero =>\n      have hz : a.motif = [] := List.length_eq_zero_iff.mp hm\n      exact False.elim (ha hz)\n  | succ n =>\n      have hp : (0 : Int) < 10 ^ n := Int.pow_pos (by decide)\n      rw [Int.pow_succ]\n      omega\n\n/-- Zero defect on a complete nonempty-motif return requires exact weighted\ncancellation of the full positional carry probes. No local probe is assumed zero. -/\ntheorem zero_defect_returned_cycle_trace\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0) :\n    weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p = 0 := by\n  have hx := returned_cycle_carry_trace p f e hreturn h g hh hg\n  dsimp only at hx\n  rw [hzero] at hx\n  simp only [Int.mul_zero, Int.zero_mul] at hx\n  have hT := motif_scale_gt_one (f 0) hnonempty\n  have hc : (0 : Int) < 99 * ((10 : Int) ^ (f 0).motif.length - 1) :=\n    Int.mul_pos (by decide) (by omega)\n  rcases Int.mul_eq_zero.mp hx with hz | hz\n  · omega\n  · exact hz\n\nprivate theorem multipliers_pos (h : Nat) :\n    (0 : Int) < ((if h = 0 then 2 else 11 : Nat) : Int) ∧\n      (0 : Int) < ((if h = 0 then 1 else 10 : Nat) : Int) := by\n  by_cases hz : h = 0\n  · simpa only [if_pos hz] using\n      (show (0 : Int) < 2 ∧ (0 : Int) < 1 from by decide)\n  · simpa only [if_neg hz] using\n      (show (0 : Int) < 11 ∧ (0 : Int) < 10 from by decide)\n\nprivate theorem trace_nonneg (T : Int) (f : Nat → Frame) (h g : Nat → Nat)\n    (hT : 0 < T) :\n    ∀ n, (∀ j, j < n → 0 ≤ quadraticProbe T (reflectedCarryValue (f j))) →\n      0 ≤ weightedCarryTrace T f h g n := by\n  intro n\n  induction n with\n  | zero =>\n      intro _\n      change (0 : Int) ≤ 0\n      omega\n  | succ n ih =>\n      intro hC\n      have hp := ih (fun j hj => hC j (by omega))\n      have hF := multipliers_pos (h n)\n      have hpower : 0 < T ^ budgetSum g n := Int.pow_pos hT\n      have ha : 0 ≤\n          ((if h n = 0 then 2 else 11 : Nat) : Int) *\n            weightedCarryTrace T f h g n :=\n        Int.mul_nonneg (by omega) hp\n      have hd : 0 <\n          ((if h n = 0 then 1 else 10 : Nat) : Int) * T ^ budgetSum g n :=\n        Int.mul_pos hF.2 hpower\n      have hb : 0 ≤\n          (((if h n = 0 then 1 else 10 : Nat) : Int) * T ^ budgetSum g n) *\n            quadraticProbe T (reflectedCarryValue (f n)) :=\n        Int.mul_nonneg (by omega) (hC n (by omega))\n      change 0 ≤\n        ((if h n = 0 then 2 else 11 : Nat) : Int) *\n          weightedCarryTrace T f h g n +\n        ((if h n = 0 then 1 else 10 : Nat) : Int) *\n          T ^ budgetSum g n * quadraticProbe T (reflectedCarryValue (f n))\n      omega\n\nprivate theorem trace_pos (T : Int) (f : Nat → Frame) (h g : Nat → Nat)\n    (hT : 0 < T) :\n    ∀ n, (∀ j, j < n → 0 ≤ quadraticProbe T (reflectedCarryValue (f j))) →\n      (∃ j, j < n ∧ 0 < quadraticProbe T (reflectedCarryValue (f j))) →\n      0 < weightedCarryTrace T f h g n := by\n  intro n\n  induction n with\n  | zero =>\n      intro _ hp\n      rcases hp with ⟨j, hj, _⟩\n      omega\n  | succ n ih =>\n      intro hC hp\n      have hprefix : ∀ j, j < n →\n          0 ≤ quadraticProbe T (reflectedCarryValue (f j)) :=\n        fun j hj => hC j (by omega)\n      have hW := trace_nonneg T f h g hT n hprefix\n      have hF := multipliers_pos (h n)\n      have hpower : 0 < T ^ budgetSum g n := Int.pow_pos hT\n      have hd : 0 <\n          ((if h n = 0 then 1 else 10 : Nat) : Int) * T ^ budgetSum g n :=\n        Int.mul_pos hF.2 hpower\n      have hlocal : 0 ≤\n          (((if h n = 0 then 1 else 10 : Nat) : Int) * T ^ budgetSum g n) *\n            quadraticProbe T (reflectedCarryValue (f n)) :=\n        Int.mul_nonneg (by omega) (hC n (by omega))\n      rcases hp with ⟨j, hj, hjpos⟩\n      change 0 <\n        ((if h n = 0 then 2 else 11 : Nat) : Int) *\n          weightedCarryTrace T f h g n +\n        ((if h n = 0 then 1 else 10 : Nat) : Int) *\n          T ^ budgetSum g n * quadraticProbe T (reflectedCarryValue (f n))\n      by_cases hlast : j = n\n      · rw [hlast] at hjpos\n        have hterm := Int.mul_pos hd hjpos\n        have hprior : 0 ≤\n            ((if h n = 0 then 2 else 11 : Nat) : Int) *\n              weightedCarryTrace T f h g n :=\n          Int.mul_nonneg (by omega) hW\n        omega\n      · have hprior := ih hprefix ⟨j, by omega, hjpos⟩\n        have hterm := Int.mul_pos hF.1 hprior\n        omega\n\n/-- A zero-defect complete return cannot have a positive carry probe with\nall probes nonnegative. A positive probe forces a negative probe elsewhere.\nThe existence of a positive probe is explicit, not supplied by this theorem. -/\ntheorem zero_defect_return_requires_negative_probe\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0)\n    (hpositive : ∃ j, j < p ∧\n      0 < quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j))) :\n    ∃ j, j < p ∧\n      quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j)) < 0 := by\n  classical\n  apply Classical.byContradiction\n  intro hnone\n  let T : Int := 10 ^ (f 0).motif.length\n  have hC : ∀ j, j < p → 0 ≤ quadraticProbe T (reflectedCarryValue (f j)) := by\n    intro j hj\n    by_cases hz : 0 ≤ quadraticProbe T (reflectedCarryValue (f j))\n    · exact hz\n    · have hn : quadraticProbe T (reflectedCarryValue (f j)) < 0 := by omega\n      exact False.elim (hnone ⟨j, hj, hn⟩)\n  have hT : 0 < T := Int.pow_pos (by decide)\n  have hp := trace_pos T f h g hT p hC hpositive\n  have hz := zero_defect_returned_cycle_trace p f e hreturn h g hh hg\n    hnonempty hzero\n  omega\n\n#print axioms P196.OriginalMotifCycleCarry.returned_cycle_carry_trace\n#print axioms P196.OriginalMotifCycleCarry.zero_defect_returned_cycle_trace\n#print axioms P196.OriginalMotifCycleCarry.zero_defect_return_requires_negative_probe\n\nend P196.OriginalMotifCycleCarry\n",
+  "full_driver_utf8": "import P196.OriginalMotifCycleCarry\n\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCarryCoefficient\nopen P196.OriginalMotifCycleCarry\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (h : Nat → Nat),\n    Nat → Int :=\n  P196.OriginalMotifCycleCarry.overflowProduct\n\nexample : ∀ (T : Int) (f : Nat → Frame)\n    (h g : Nat → Nat),\n    Nat → Int :=\n  P196.OriginalMotifCycleCarry.weightedCarryTrace\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n    let T : Int := 10 ^ (f 0).motif.length\n    let G : Nat := budgetSum g p\n    99 * (T - 1) * weightedCarryTrace T f h g p =\n      (overflowProduct h p - T ^ G) *\n        ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1))) :=\n  P196.OriginalMotifCycleCarry.returned_cycle_carry_trace\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0),\n    weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p = 0 :=\n  P196.OriginalMotifCycleCarry.zero_defect_returned_cycle_trace\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0)\n    (hpositive : ∃ j, j < p ∧\n      0 < quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j))),\n    ∃ j, j < p ∧\n      quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j)) < 0 :=\n  P196.OriginalMotifCycleCarry.zero_defect_return_requires_negative_probe\n\n#print axioms P196.OriginalMotifCycleCarry.returned_cycle_carry_trace\n#print axioms P196.OriginalMotifCycleCarry.zero_defect_returned_cycle_trace\n#print axioms P196.OriginalMotifCycleCarry.zero_defect_return_requires_negative_probe\n",
+  "public_types": [
+    {
+      "index": 0,
+      "name": "overflowProduct",
+      "qualified_name": "P196.OriginalMotifCycleCarry.overflowProduct",
+      "source": {
+        "git_blob": "b86107d9973586866da04b33fc557b425ef576a0",
+        "bytes": 13955,
+        "sha256": "e5757d41e0f94bb9f0d998fa2d97c5e0efa6e43385c76c6828f7cd409a856110"
+      },
+      "source_start_utf16": 1022,
+      "source_end_utf16": 1163,
+      "complete_source_type": "def overflowProduct (h : Nat → Nat) : Nat → Int",
+      "complete_imported_type": "∀ (h : Nat → Nat),\n    Nat → Int",
+      "complete_imported_example": "example : ∀ (h : Nat → Nat),\n    Nat → Int :=\n  P196.OriginalMotifCycleCarry.overflowProduct",
+      "type_identity": {
+        "git_blob": "584f8c33550ccc80c9f60d109797fd38ae35d17f",
+        "bytes": 38,
+        "sha256": "8ef82f0256f4e33bb58686901c44809f2ef101c3ec16469566fc3ab1ab19645b"
+      },
+      "example_identity": {
+        "git_blob": "8b360cfe3c43e659162b199a459e8fa93bc83065",
+        "bytes": 98,
+        "sha256": "5b38055f7c9a030ff3e17fccea7e31736ce8813da13442916f6b1714d94d0f15"
+      },
+      "axiom_audit": null
+    },
+    {
+      "index": 1,
+      "name": "weightedCarryTrace",
+      "qualified_name": "P196.OriginalMotifCycleCarry.weightedCarryTrace",
+      "source": {
+        "git_blob": "b86107d9973586866da04b33fc557b425ef576a0",
+        "bytes": 13955,
+        "sha256": "e5757d41e0f94bb9f0d998fa2d97c5e0efa6e43385c76c6828f7cd409a856110"
+      },
+      "source_start_utf16": 1310,
+      "source_end_utf16": 1630,
+      "complete_source_type": "def weightedCarryTrace (T : Int) (f : Nat → Frame)\n    (h g : Nat → Nat) : Nat → Int",
+      "complete_imported_type": "∀ (T : Int) (f : Nat → Frame)\n    (h g : Nat → Nat),\n    Nat → Int",
+      "complete_imported_example": "example : ∀ (T : Int) (f : Nat → Frame)\n    (h g : Nat → Nat),\n    Nat → Int :=\n  P196.OriginalMotifCycleCarry.weightedCarryTrace",
+      "type_identity": {
+        "git_blob": "5d715bf9cb2e3de2929ff479021a511e64da7a8a",
+        "bytes": 74,
+        "sha256": "37ca48c3601b456eef57bca88cd9b9a3b8f5fa0719173574035cddbe041fa2a4"
+      },
+      "example_identity": {
+        "git_blob": "27aeb7b0f3e31fa889770bbd4ff9ff1d09b7d01b",
+        "bytes": 137,
+        "sha256": "b372e3e08556ab350ba4c00228e32db6335ca242e2ea4d0e1448a40207a41204"
+      },
+      "axiom_audit": null
+    },
+    {
+      "index": 2,
+      "name": "returned_cycle_carry_trace",
+      "qualified_name": "P196.OriginalMotifCycleCarry.returned_cycle_carry_trace",
+      "source": {
+        "git_blob": "b86107d9973586866da04b33fc557b425ef576a0",
+        "bytes": 13955,
+        "sha256": "e5757d41e0f94bb9f0d998fa2d97c5e0efa6e43385c76c6828f7cd409a856110"
+      },
+      "source_start_utf16": 3905,
+      "source_end_utf16": 7457,
+      "complete_source_type": "theorem returned_cycle_carry_trace\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    let T : Int := 10 ^ (f 0).motif.length\n    let G : Nat := budgetSum g p\n    99 * (T - 1) * weightedCarryTrace T f h g p =\n      (overflowProduct h p - T ^ G) *\n        ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1)))",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n    let T : Int := 10 ^ (f 0).motif.length\n    let G : Nat := budgetSum g p\n    99 * (T - 1) * weightedCarryTrace T f h g p =\n      (overflowProduct h p - T ^ G) *\n        ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1)))",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added),\n    let T : Int := 10 ^ (f 0).motif.length\n    let G : Nat := budgetSum g p\n    99 * (T - 1) * weightedCarryTrace T f h g p =\n      (overflowProduct h p - T ^ G) *\n        ((10 : Int) ^ (f 0).left.length * centralDefect (f 0) *\n          T * T * ((T - 1) * (T - 1))) :=\n  P196.OriginalMotifCycleCarry.returned_cycle_carry_trace",
+      "type_identity": {
+        "git_blob": "d1614addc753a09686cd2d62e0544da47cd09745",
+        "bytes": 513,
+        "sha256": "fd60e20d95aae43b347ad218ab542ed0db9622e46a480b08abdc8250c51d2df3"
+      },
+      "example_identity": {
+        "git_blob": "9953274186a252f63282ae89e3307d961c3cd774",
+        "bytes": 584,
+        "sha256": "0d0a13b7434f433f162b8f999674af9f377271e7d716e8e0dc512c16f800e2ea"
+      },
+      "axiom_audit": "P196.OriginalMotifCycleCarry.returned_cycle_carry_trace"
+    },
+    {
+      "index": 3,
+      "name": "zero_defect_returned_cycle_trace",
+      "qualified_name": "P196.OriginalMotifCycleCarry.zero_defect_returned_cycle_trace",
+      "source": {
+        "git_blob": "b86107d9973586866da04b33fc557b425ef576a0",
+        "bytes": 13955,
+        "sha256": "e5757d41e0f94bb9f0d998fa2d97c5e0efa6e43385c76c6828f7cd409a856110"
+      },
+      "source_start_utf16": 7982,
+      "source_end_utf16": 8779,
+      "complete_source_type": "theorem zero_defect_returned_cycle_trace\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0) :\n    weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p = 0",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0),\n    weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p = 0",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0),\n    weightedCarryTrace ((10 : Int) ^ (f 0).motif.length) f h g p = 0 :=\n  P196.OriginalMotifCycleCarry.zero_defect_returned_cycle_trace",
+      "type_identity": {
+        "git_blob": "17471f78a5d914e1ea206fcc0094a816017e842d",
+        "bytes": 390,
+        "sha256": "c6c05f91727c01dd6252f61846cc48d0c3798ad297b648ffd25ace039bd496e7"
+      },
+      "example_identity": {
+        "git_blob": "d50eb62ee81ed9f38f72aded8a6fb657043c614d",
+        "bytes": 467,
+        "sha256": "2adac8f0ca7b9a030cc8849ebe7d2d7ab2db633eb086956332b5e580fe6ef2cd"
+      },
+      "axiom_audit": "P196.OriginalMotifCycleCarry.zero_defect_returned_cycle_trace"
+    },
+    {
+      "index": 4,
+      "name": "zero_defect_return_requires_negative_probe",
+      "qualified_name": "P196.OriginalMotifCycleCarry.zero_defect_return_requires_negative_probe",
+      "source": {
+        "git_blob": "b86107d9973586866da04b33fc557b425ef576a0",
+        "bytes": 13955,
+        "sha256": "e5757d41e0f94bb9f0d998fa2d97c5e0efa6e43385c76c6828f7cd409a856110"
+      },
+      "source_start_utf16": 12324,
+      "source_end_utf16": 13517,
+      "complete_source_type": "theorem zero_defect_return_requires_negative_probe\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0)\n    (hpositive : ∃ j, j < p ∧\n      0 < quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j))) :\n    ∃ j, j < p ∧\n      quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j)) < 0",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0)\n    (hpositive : ∃ j, j < p ∧\n      0 < quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j))),\n    ∃ j, j < p ∧\n      quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j)) < 0",
+      "complete_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hnonempty : (f 0).motif ≠ [])\n    (hzero : centralDefect (f 0) = 0)\n    (hpositive : ∃ j, j < p ∧\n      0 < quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j))),\n    ∃ j, j < p ∧\n      quadraticProbe ((10 : Int) ^ (f 0).motif.length)\n        (reflectedCarryValue (f j)) < 0 :=\n  P196.OriginalMotifCycleCarry.zero_defect_return_requires_negative_probe",
+      "type_identity": {
+        "git_blob": "7875a6a47d4f95af239e4a90963be9f4f8032789",
+        "bytes": 567,
+        "sha256": "ae5110b424c592f4576fe78967f96a1fbbac3bb9597a2b534c5b1e580e051a3d"
+      },
+      "example_identity": {
+        "git_blob": "bdd5e90c9f928314a6eae3726c2ef381762d6120",
+        "bytes": 654,
+        "sha256": "85cccabd7b79dc89b6e879b896ef32d44726a2f2bb566deca4462abeb963eb20"
+      },
+      "axiom_audit": "P196.OriginalMotifCycleCarry.zero_defect_return_requires_negative_probe"
+    }
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifCycleCarry.returned_cycle_carry_trace",
+    "P196.OriginalMotifCycleCarry.zero_defect_returned_cycle_trace",
+    "P196.OriginalMotifCycleCarry.zero_defect_return_requires_negative_probe"
+  ],
+  "counts": {
+    "declarations": 11,
+    "private": 6,
+    "types": 5,
+    "audits": 3
+  },
+  "parent": {
+    "module": "P196.OriginalMotifCarryCoefficient",
+    "source": {
+      "git_blob": "0e0ab8585a90600ea84a9fc096feb22448d26a0a",
+      "bytes": 14955,
+      "sha256": "ffc63eceffef6807efb615cbbb39a9948eadc8961b3fb5f06481807889b554a6"
+    },
+    "driver": {
+      "git_blob": "29b95ffe8c8eb9000d716cbcb3e101f8b555e0df",
+      "bytes": 3700,
+      "sha256": "30c78904d60bf9f09038118ac6cda09f0347d628c9fac906bcda4f0eb2e47e79"
+    },
+    "API": {
+      "git_blob": "c542d3aec4eef33b7fc0c98f9b78719d4adbb6cb",
+      "bytes": 160424,
+      "sha256": "ec8c16cfa763588dbb89e1e63ea28676c295c5882fa2269dfd67d46e345afebf"
+    },
+    "peer": {
+      "git_blob": "f5d6c246cb5e086a672dbf862ad955c8ea17f675",
+      "status": "PARENT_REPORTED_CLOSED_SOURCE_TYPE_PEER_NATIVE_PENDING"
+    }
+  },
+  "scope": [
+    "Exact original finite MotifEdge path with complete Frame return, all declared overflow and gain fields retained.",
+    "Finite inhomogeneous positional-carry telescope; the correction is explicitly retained.",
+    "For a nonempty initial motif and zero central defect, weighted full-carry probes must cancel.",
+    "A positive probe on such a path requires a negative probe elsewhere; positivity existence is not asserted."
+  ],
+  "open_obligations": [
+    "A right-cap-only decomposition or a returned-cycle uniform sign law is not proved.",
+    "No actual196 entry, repeat existence, repeated control schedule, or certificate exclusion is asserted."
+  ],
+  "execution": {
+    "Lean": 0,
+    "native": 0,
+    "source": 0,
+    "grid": 0,
+    "original_endpoints": 0,
+    "ref_mutations": 0
+  }
+}
