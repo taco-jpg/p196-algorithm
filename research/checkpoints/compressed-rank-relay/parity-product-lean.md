@@ -29,3 +29,7 @@ with both sources and their shared endpoint nonpalindromic, including b=2. This 
 `SmallerEvenParityBridge.lean` exact SHA `4511688ba531d14eb90fbd65cac944bfbb2070e4` independently passed strict Lean 4.19 and official kernel replay (exit 0). Both endpoints (`smaller_even_bridge`, `smaller_even_connected`) use only `propext, Quot.sound`.
 
 The two identities compose to a genuine fixed-width rank exchange: for a even>b odd≥3 with a≥b+3, the divided sources K(a,b)/11 and K(a−1,b+1)/11 share their second literal iterate through the intermediary K(a−1,b). If a=b+1 they are the same product by symmetry. The total digit width is fixed in this exchange. We do not infer an edge between the *undivided* products, nor an iterative unbounded connection.
+
+## Direct composition of the two actual paths
+
+The exact composed theorem `divided_rank_swap` is now independently replayed in `DividedParityRankSwap.lean` (source SHA `24a0a1d905ac960d13685c27532035da4cfe0dc8`). Strict Lean 4.19 and the official kernel checker both returned exit 0, with only `propext, Quot.sound`. For every nontrivial swap (a even, b odd≥3, a≥b+3), it proves the two actual divided source expressions, literal equality of their two-step original iterates, their original `SafeComponent.Connected` relation, and nonpalindromicity of all five source/intermediate/common states. This formalizes the fixed-width composition stated above without assuming covariance under multiplication by eleven.
