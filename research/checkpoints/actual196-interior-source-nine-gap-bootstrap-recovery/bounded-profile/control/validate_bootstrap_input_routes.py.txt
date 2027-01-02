@@ -1,0 +1,37 @@
+def validate_bootstrap_input_routes(activation, script_path):
+    base = script_path.parent
+    bootstrap = unique_json((base / "BOOTSTRAP.json").read_bytes())
+    require(bootstrap.get("status") == "BOOTSTRAP_EXACT_FILES_READY" and
+            bootstrap.get("native_started") is False and
+            type(bootstrap.get("elapsed_ns")) is int and bootstrap["elapsed_ns"] > 0,
+            "Current bootstrap has not completed its exact prepared-file downloads")
+    routes = [
+        (PACKET+"/HOSTED_RUNNER.py", "HOSTED_RUNNER.py", activation["approved_runner_sha256"], None),
+        (PACKET+"/activations/"+ACTIVATION_KEY+".json", "ACTIVATION.json", None, None),
+        (".github/workflows/p196-owner-manager-first-pair-source-seven-compatible.yml",
+         "WORKFLOW.yml", activation["approved_workflow_sha256"], None),
+        (PACKET+"/ACCEPTED_PROVIDER_IDENTITIES_201.json", "ACCEPTED_PROVIDER_IDENTITIES_201.json",
+         PHYSICAL_CUSTODY[1], PHYSICAL_CUSTODY[0]),
+        (PACKET+"/CLOSED_ACCEPTED_OBJECT_MANIFEST.json", "CLOSED_ACCEPTED_OBJECT_MANIFEST.json",
+         activation["closed_manifest_pin"][1], activation["closed_manifest_pin"][0]),
+        (PACKET+"/CURRENT_CONTROL_REVIEW.json", "CURRENT_CONTROL_REVIEW.json",
+         activation["current_control_review_pin"][1], activation["current_control_review_pin"][0]),
+        (PACKET+"/IMPORTED_AUDIT_REVIEW.json", "IMPORTED_AUDIT_REVIEW.json",
+         IMPORTED_AUDIT_REVIEW_PIN[1], IMPORTED_AUDIT_REVIEW_PIN[0])]
+    require(isinstance(bootstrap.get("downloads"), list) and len(bootstrap["downloads"]) == len(routes),
+            "Current bootstrap downloaded a different prepared-file set")
+    result = []
+    for (repository_path, filename, expected_sha, expected_bytes), row in zip(routes, bootstrap["downloads"]):
+        path = base / filename
+        require(path.is_file() and path.stat().st_size <= 2*CHUNK, "Missing bounded prepared bootstrap file")
+        raw = path.read_bytes()
+        require((expected_sha is None or sha_bytes(raw) == expected_sha) and
+                (expected_bytes is None or len(raw) == expected_bytes) and
+                row["url"] == "https://raw.githubusercontent.com/" + REPOSITORY + "/" +
+                os.environ["GITHUB_SHA"] + "/" + repository_path and
+                row["bytes"] == len(raw) and row["sha256"] == sha_bytes(raw),
+                "Workflow download path, actual staged bytes or approved pin changed")
+        result.append({"repository_path": repository_path, "staged_filename": filename,
+                       "bytes": len(raw), "sha256": sha_bytes(raw), "git_blob": git_blob_sha1(raw)})
+    return result
+

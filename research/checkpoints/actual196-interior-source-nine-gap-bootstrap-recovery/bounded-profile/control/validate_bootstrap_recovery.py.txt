@@ -1,0 +1,163 @@
+def validate_bootstrap_recovery(activation, head, prep, fetch_authority):
+    b = BOOTSTRAP_RECOVERY
+    require(b["ready"] is True and activation.get("bootstrap_recovery") == b and
+            b["original_run"] == 53229931283 and b["original_job"] == 164840368888 and
+            b["original_head"] == "0066b81b5aeac1d39e2a64ae17a255939d5eb7dd" and
+            b["original_attempt"] == 1 and b["maximum_bootstrap_recoveries"] == 1 and
+            b["actual_bootstrap_charge_ns"] is None and
+            b["unmeasured_reserve_ns"] == UNMEASURED_BOOTSTRAP_RESERVE_NS == 120000000000 and
+            b["measured_prior_charge_ns"] == CARRIED_PRIOR_CHARGE_NS == 352528259581 and
+            b["cumulative_cap_ns"] == RUNNER_BUDGET_NS == 750000000000 and
+            b["remaining_before_current_bootstrap_ns"] ==
+            RUNNER_BUDGET_NS-CARRIED_PRIOR_CHARGE_NS-UNMEASURED_BOOTSTRAP_RESERVE_NS ==
+            277471740419 and b["refund"] is False and b["c2_selected"] is False and
+            b["original_gap_maximum_continuations"] == GAP_UNRUN_CONTINUATION["maximum_continuations_for_this_source"] == 1,
+            "BOOTSTRAP_RECOVERY_NOT_READY")
+    require(b["recovery_claim_path"] ==
+            "research/checkpoints/owner-native-verification/bootstrap-recoveries/53229931283.json" and
+            b["source_order"] == [t["module"] for t in TARGETS],
+            "BOOTSTRAP_RECOVERY_KEY_OR_SOURCES")
+    raw_base = "https://raw.githubusercontent.com/" + REPOSITORY + "/"
+    api = "https://api.github.com/repos/" + REPOSITORY
+    def read_pinned(location):
+        p = location["pin"]
+        require(re.fullmatch(r"[0-9a-f]{40}", location["commit"]) and
+                re.fullmatch(r"[A-Za-z0-9_./-]+", location["path"]) and ".." not in location["path"] and
+                type(p["bytes"]) is int and 0 < p["bytes"] <= 2*CHUNK,
+                "BOOTSTRAP_EVIDENCE_LOCATOR")
+        raw = fetch_authority(raw_base + location["commit"] + "/" + location["path"], 2*CHUNK)
+        require(len(raw) == p["bytes"] and sha_bytes(raw) == p["sha256"] and
+                git_blob_sha1(raw) == p["git_blob"], "BOOTSTRAP_EVIDENCE_PIN")
+        return raw, unique_json(raw)
+    boot_raw, boot = read_pinned(b["bootstrap"])
+    _, result = read_pinned(b["data_result"])
+    _, index = read_pinned(b["member_index"])
+    _, inputs = read_pinned(b["input_binding"])
+    old_activation_raw, old_activation = read_pinned(b["original_activation"])
+    selection = b["selection"]
+    require(selection["run"] == b["original_run"] and selection["job"] == b["original_job"] and
+            selection["head"] == b["original_head"] and selection["attempt"] == 1 and
+            selection["artifact_id"] == 18437104814 and selection["archive_bytes"] == 1036499 and
+            selection["archive_sha256"] == "9d3a694860cda479876eb0ee23fcfbb8062ddb5a4a296f001cfc4c8dcc5feb76" and
+            selection["original_files"] == 6 and
+            selection["activation_pin"] == b["original_activation"]["pin"],
+            "BOOTSTRAP_ORIGINAL_SELECTION")
+    original = unique_json(fetch_authority(api + "/actions/runs/" + str(b["original_run"]), 2*CHUNK))
+    require(original["id"] == b["original_run"] and original["head_sha"] == b["original_head"] and
+            original["run_attempt"] == 1 and original["status"] == "completed" and
+            original["conclusion"] == "failure" and original["event"] == "push" and
+            original["repository"]["full_name"] == REPOSITORY and
+            original["repository"]["id"] == 1417407400,
+            "BOOTSTRAP_ORIGINAL_RUN")
+    require(result["status"] == "PASS_ORIGINAL_DATA_RECOVERY_NOT_NATIVE_ACCEPTANCE" and
+            result["selection"] == index["selection"] == inputs["selection"] == selection and
+            result["authority"]["mode"] == "DATA_ONLY" and
+            result["authority"]["run_id"] == str(b["data_recovery_run"]) and
+            result["authority"]["attempt"] == 1 and result["archive_api_requests"] == 1 and
+            result["signed_delivery_requests"] in (0, 1) and
+            all(result[k] == 0 for k in ("native_invocations", "provider_invocations",
+                "source_claim_mutations", "repository_mutations", "original_job_log_requests")),
+            "BOOTSTRAP_DATA_ZERO_EXECUTION")
+    require(result["archive"]["bytes"] == selection["archive_bytes"] and
+            result["archive"]["sha256"] == selection["archive_sha256"] and
+            result["archive"]["original_files"] == 6 and
+            result["original_archive_written"] is False and
+            index["file_count"] == 6 and index["raw_archive_published"] is False and
+            index["archive_contents_executed"] is False,
+            "BOOTSTRAP_ARCHIVE_OR_MEMBERS")
+    facts = result["facts"]
+    bp = {"bytes": len(boot_raw), "sha256": sha_bytes(boot_raw), "git_blob": git_blob_sha1(boot_raw)}
+    require(facts["status"] == "ORIGINAL_FAILED_BOOTSTRAP_ZERO_NATIVE" and
+            facts["bootstrap_pin"] == bp and facts["bootstrap_actual_elapsed_ns"] is None and
+            facts["original_native_receipt_present"] is False and facts["original_files"] == 6 and
+            facts["completed_downloads"] == 5 and facts["refund"] is False and
+            all(facts[k] == 0 for k in ("native_invocations", "provider_invocations", "source_admissions")),
+            "BOOTSTRAP_FACTS_OR_COST")
+    require(boot.get("status") == "FAILED_BOOTSTRAP_NO_NATIVE" and
+            boot.get("native_started") is False and boot.get("error_type") == "HTTPError" and
+            boot.get("error") == "HTTP Error 404: Not Found" and "elapsed_ns" not in boot and
+            type(boot.get("started_monotonic_ns")) is int and boot["started_monotonic_ns"] > 0 and
+            type(boot.get("started_unix_ns")) is int and type(boot.get("ended_unix_ns")) is int and
+            boot["ended_unix_ns"] > boot["started_unix_ns"] > 0,
+            "BOOTSTRAP_ORIGINAL_FAILURE")
+    expected = inputs["original_input_files"]
+    require(inputs["all_five_bodies_checked_whole"] is True and
+            inputs["bootstrap"] == bp and len(expected) == 5 and
+            all(inputs[k] == 0 for k in ("native_invocations", "provider_invocations", "source_admissions")),
+            "BOOTSTRAP_FIVE_INPUTS")
+    require([r["path"] for r in expected] == ["control/HOSTED_RUNNER.py", "control/ACTIVATION.json",
+            "control/WORKFLOW.yml", "control/ACCEPTED_PROVIDER_IDENTITIES_201.json",
+            "control/CLOSED_ACCEPTED_OBJECT_MANIFEST.json"] and
+            expected[0]["pin"] == selection["runner_pin"] and
+            expected[1]["pin"] == selection["activation_pin"] and
+            expected[2]["pin"]["sha256"] == selection["workflow_sha256"] and
+            [expected[3]["pin"]["bytes"], expected[3]["pin"]["sha256"]] == list(PHYSICAL_CUSTODY) and
+            expected[3]["pin"]["git_blob"] == PHYSICAL_CUSTODY_GIT and
+            [expected[4]["pin"]["bytes"], expected[4]["pin"]["sha256"]] == old_activation["closed_manifest_pin"],
+            "BOOTSTRAP_INPUT_ORDER_OR_PINS")
+    inventory = {r["path"]: r for r in index["files"]}
+    require(len(index["files"]) == len(inventory) == 6 and
+            set(inventory) == {r["path"] for r in expected} | {"control/BOOTSTRAP.json"} and
+            all(inventory["control/BOOTSTRAP.json"][k] == bp[k] for k in bp),
+            "BOOTSTRAP_MEMBER_INVENTORY")
+    require(isinstance(boot.get("downloads"), list) and len(boot["downloads"]) == 5,
+            "BOOTSTRAP_DOWNLOAD_COUNT")
+    for row, downloaded in zip(expected, boot["downloads"]):
+        require(all(inventory[row["path"]][k] == row["pin"][k] for k in ("bytes", "sha256", "git_blob")) and
+                downloaded["url"] == raw_base + b["original_head"] + "/" + row["repository_path"] and
+                downloaded["bytes"] == row["pin"]["bytes"] and
+                downloaded["sha256"] == row["pin"]["sha256"],
+                "BOOTSTRAP_DOWNLOAD_BINDING")
+    require(old_activation["target_order"] == b["source_order"] and
+            old_activation["approved_runner_sha256"] == selection["runner_pin"]["sha256"] and
+            old_activation["approved_workflow_sha256"] == selection["workflow_sha256"] and
+            old_activation["prior_attempt_accounting"] == PRIOR_ATTEMPT_ACCOUNTING and
+            old_activation["gap_unrun_continuation"] == GAP_UNRUN_CONTINUATION and
+            old_activation["limits"] == LIMITS and old_activation["runner_budget_seconds"] == 750 and
+            old_activation["maximum_new_targets"] == 2,
+            "BOOTSTRAP_ORIGINAL_ACTIVATION")
+    records = b["bootstrap_consumed_records"]
+    require(len(records) == 2 and old_activation["owner_authorization"]["claim_paths"] ==
+            [r["path"] for r in records] and
+            [r["path"] for r in records] == [
+                "research/checkpoints/owner-native-verification/claims/" + TARGETS[0]["source_pin"][1] + ".json",
+                GAP_UNRUN_CONTINUATION["continuation_claim_path"]] and
+            b["preserved_consumed_record_count"] == len(PRIOR_ATTEMPT_ACCOUNTING["preserved_c2_records"] +
+            PRIOR_ATTEMPT_ACCOUNTING["preserved_fresh_pair_records"] + records) == 6,
+            "BOOTSTRAP_SIX_CONSUMED_RECORDS")
+    for target, record in zip(TARGETS, records):
+        require(record["commit"] == record["creation_head"] == b["original_head"],
+                "BOOTSTRAP_CLAIM_CREATION_HEAD")
+        raw, claim = read_pinned(record)
+        current = fetch_authority(raw_base + prep + "/" + record["path"], 65536)
+        current_head = fetch_authority(raw_base + head + "/" + record["path"], 65536)
+        history = unique_json(fetch_authority(api + "/commits?sha=" + head +
+                                             "&path=" + record["path"] + "&per_page=2", 2*CHUNK))
+        require(raw == current == current_head and isinstance(history, list) and
+                len(history) == 1 and history[0]["sha"] == b["original_head"],
+                "BOOTSTRAP_CLAIM_HISTORY")
+        require(claim["activation"] == {"bytes": len(old_activation_raw),
+                "sha256": sha_bytes(old_activation_raw), "git_blob_sha1": git_blob_sha1(old_activation_raw)} and
+                claim["schema"] == "p196-github-owner-consumed-source-attempt-v1" and
+                claim["status"] == "CONSUMED_FOR_ONE_NATIVE_ATTEMPT" and
+                claim["activation_id"] == old_activation["activation_id"] and
+                claim["bootstrap_failure_refunds_attempt"] is False and
+                claim["contract"]["module"] == target["module"] and
+                claim["contract"]["source_pin"] == target["source_pin"] and
+                claim["contract"]["source_git_sha1"] == target["source_git_sha1"] and
+                claim["contract"]["audit_pin"] == target["audit_pin"] and
+                claim["contract"]["audit_git_sha1"] == target["audit_git_sha1"] and
+                claim["contract"]["target_order"] == b["source_order"] and
+                claim["contract"]["gap_unrun_continuation"] == GAP_UNRUN_CONTINUATION,
+                "BOOTSTRAP_CLAIM_CONTRACT")
+    return {"status": "EXACT_ZERO_NATIVE_BOOTSTRAP_RECOVERY_EVIDENCE",
+            "original_run": b["original_run"], "original_head": b["original_head"],
+            "bootstrap": b["bootstrap"], "data_result": b["data_result"],
+            "selection": selection, "preserved_consumed_records":
+            PRIOR_ATTEMPT_ACCOUNTING["preserved_c2_records"] + PRIOR_ATTEMPT_ACCOUNTING["preserved_fresh_pair_records"] + records,
+            "original_native_invocations": 0, "original_provider_invocations": 0,
+            "original_actual_elapsed_ns": None, "unmeasured_reserve_ns": UNMEASURED_BOOTSTRAP_RESERVE_NS,
+            "measured_prior_charge_ns": CARRIED_PRIOR_CHARGE_NS,
+            "remaining_before_current_bootstrap_ns": b["remaining_before_current_bootstrap_ns"],
+            "refund": False, "c2_selected": False, "new_gap_continuation": False}
+
