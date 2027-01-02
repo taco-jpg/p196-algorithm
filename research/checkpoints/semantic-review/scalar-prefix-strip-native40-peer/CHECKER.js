@@ -1,0 +1,54 @@
+function checkStrip40DistinctReview(I,V,B,H) {
+  const checks=[], eq=(name,a,b)=>checks.push({name,ok:H.equal(a,b)}), ok=(name,b)=>checks.push({name,ok:!!b});
+  const A=JSON.parse(B[V.API.git_blob]),D=I.docs,T=D.TYPES,ds=H.contractDeclarations(I.source.raw),os=H.contractDeclarations(I.old_source.raw);
+  eq("current API whole identity",H.textPin(B[V.API.git_blob]),V.API);
+  eq("API current subject",A.subject.source,I.source.pin);eq("API driver",A.subject.driver,I.driver.pin);
+  eq("API complete source",A.subject.full_source_utf8,I.source.raw);eq("API complete driver",A.subject.full_driver_utf8,I.driver.raw);
+  eq("current whole declaration rows",A.own_declarations,D.DECLARATIONS.declarations);
+  eq("API declaration locator",A.complete_declarations.document,I.document_pins.DECLARATIONS);
+  eq("API complete types",A.public_types,T.types);eq("API driver types",A.complete_public_type_driver.types,T.types);
+  eq("API driver whole text",A.complete_public_type_driver.full_driver_utf8,I.driver.raw);
+  eq("API driver identity",A.complete_public_type_driver.source,I.driver.pin);
+  eq("API type document",A.full_type_packet,I.document_pins.TYPES);
+  eq("API project document",A.used_defining_contracts.document,I.document_pins.CONTRACTS);
+  eq("API direct complete contracts",A.direct_defining_contracts,D.CONTRACTS.contracts);
+  eq("API SDK document",A.standard_library_contracts.document,I.document_pins.SDK);
+  for(const [k,key] of [["CLOSURE","dependency_closure"],["QUALIFICATION","current_qualification"],["REUSE","literal_reuse"],["ADDITION","whole_addition"],["SOURCE_PACKET","source_packet"],["WORK","WORK"]])eq("API document "+k,A[key],I.document_pins[k]);
+  eq("API current208 authority",A.current_authority,I.authority);
+  eq("API source inverse",A.source_inverse,I.Root_inverse.pin);
+  eq("API complete source inverse",A.complete_source_inverse,V.sourceInverse);
+  eq("API previous whole peer",A.distinct_peer.historical_whole_source_type_API_peer,I.old_peer.pin);
+  eq("API original source consumed",A.history.old_source_consumed_rejected,true);
+  eq("API exact source diagnostic",A.history.actual_Native40_stdout,I.diagnostic.pin);
+  eq("API fresh invocations",A.history.fresh_source_invocations,0);
+  const P=JSON.parse(I.providers.raw).providers;
+  eq("provider count remains208",P.length,208);ok("current source has no admitted row",!P.some(p=>H.equal(p.source,I.source.pin)));
+  eq("closure exact41 suppliers",D.CLOSURE.counts,{qualified_parents:41,pending_parents:0,own:1,total:42});
+  eq("exact changed declarations",ds.filter((d,i)=>d.full_declaration!==os[i].full_declaration).map(d=>d.name),["scalar_growth_prefix_strip","scalar_growth_single_stock_boundary"]);
+  for(let i=0;i<ds.length;i++)eq("full public/private header "+ds[i].name,ds[i].full_header,os[i].full_header);
+  for(const t of T.types){const d=ds.find(d=>d.name===t.name);eq("header converted to complete type "+t.name,H.typeFromHeader(d.full_header),t.complete_imported_type);eq("actual whole imported example "+t.name,I.driver.raw.slice(t.driver_start_utf16,t.driver_end_utf16),t.complete_imported_example);ok("direct named imported proof "+t.name,t.complete_imported_example.trimEnd().endsWith("@"+t.qualified_name));eq("type current source "+t.name,t.source,I.source.pin);}
+  const audits=s=>s.split(/\r?\n/).filter(l=>l.startsWith("#print axioms ")).map(l=>l.slice(14));
+  eq("source order",audits(I.source.raw),T.ordered_axiom_audits);eq("driver order",audits(I.driver.raw),T.ordered_axiom_audits);eq("API order",A.ordered_axiom_audits,T.ordered_axiom_audits);eq("API imported audit order",A.complete_public_type_driver.audits,T.ordered_axiom_audits);eq("public names equal audited names",T.types.map(t=>t.qualified_name),T.ordered_axiom_audits);
+  const inv=JSON.parse(B[V.sourceInverse.git_blob]);eq("complete inverse identity",H.textPin(B[V.sourceInverse.git_blob]),V.sourceInverse);eq("complete inverse original",inv.full_before_utf8,I.old_source.raw);eq("complete inverse current",inv.full_after_utf8,I.source.raw);
+  let f=I.old_source.raw,b=I.source.raw;
+  for(const r of [...inv.regions].sort((x,y)=>y.before_start_utf16-x.before_start_utf16))f=f.slice(0,r.before_start_utf16)+r.after+f.slice(r.before_start_utf16+r.before.length);
+  for(const r of [...inv.regions].sort((x,y)=>y.after_start_utf16-x.after_start_utf16))b=b.slice(0,r.after_start_utf16)+r.before+b.slice(r.after_start_utf16+r.after.length);
+  eq("whole four-region forward reconstruction",f,I.source.raw);eq("whole four-region backward reconstruction",b,I.old_source.raw);
+  eq("exact error lines",Array.from(I.diagnostic.raw.matchAll(/\.lean:(\d+):\d+: error:/g),m=>Number(m[1])),[324,513,546,565]);
+  eq("goal and hypothesis normalization sites",(I.source.raw.match(/simp only \[List.length_append, List.length_cons, List.length_nil\] at hh ⊢/g)||[]).length,2);
+  eq("both arithmetic applications retain actual facts",(I.source.raw.match(/exact arithmetic r u.low v.low hInputBound huLow hvLow hLow hem hr/g)||[]).length,2);
+  const meta=JSON.parse(B[V.metadataInverse.git_blob]);eq("whole metadata inverse identity",H.textPin(B[V.metadataInverse.git_blob]),V.metadataInverse);eq("ten component inverses",meta.documents.length,10);
+  for(const row of meta.documents){eq("before metadata hash "+row.name,H.textPin(row.full_before_utf8),row.before);eq("after metadata hash "+row.name,H.textPin(row.full_after_utf8),row.after);eq("before full metadata "+row.name,JSON.parse(row.full_before_utf8),I.old_docs[row.name]);eq("after full metadata "+row.name,JSON.parse(row.full_after_utf8),D[row.name]);eq("after metadata selection "+row.name,row.after,I.document_pins[row.name]);}
+  const ai=JSON.parse(B[V.APIInverse.git_blob]);eq("whole API inverse identity",H.textPin(B[V.APIInverse.git_blob]),V.APIInverse);eq("old whole API hash",H.textPin(ai.full_before_utf8),I.old_API.pin);eq("old whole API text",ai.full_before_utf8,I.old_API.raw);eq("new whole API hash",H.textPin(ai.full_after_utf8),V.API);eq("new whole API text",ai.full_after_utf8,B[V.API.git_blob]);
+  for(const w of D.CONTRACTS.whole_sources)eq("full project owner "+w.module,H.textPin(w.full_source_utf8),w.source);
+  for(const w of D.SDK.whole_sources)eq("full SDK owner "+(w.path||w.source.git_blob),H.textPin(w.full_source_utf8),w.source);
+  eq("five generated SDK bindings",D.SDK.generated_declaration_bindings.length,5);eq("Nat.succ exact reviewed owner index",D.SDK.generated_declaration_bindings[3].contract_index,13);eq("SDK current adjunct pin",A.SDK_locator_qualification,H.textPin(B[V.SDKAdjunct.git_blob]));
+  const index=JSON.parse(B[V.index.git_blob]),map=JSON.parse(B[V.map.git_blob]),append=JSON.parse(B[V.append.git_blob]);
+  eq("author current index subject",index.subject.source,I.source.pin);eq("author index API",index.subject.API,V.API);eq("author delivery43 main",map.placements.length,43);eq("author delivery1 append",append.placements.length,1);
+  for(const [role,pin] of Object.entries(V))if(pin&&pin.git_blob&&B[pin.git_blob]!==undefined)eq("review whole document "+role,H.textPin(B[pin.git_blob]),pin);
+  const placements=[...map.placements,...append.placements];eq("no duplicate paths",new Set(placements.map(p=>p.path)).size,placements.length);
+  for(const row of placements)eq("author full payload "+row.path,H.textPin(B[row.git_blob]),{git_blob:row.git_blob,bytes:row.bytes,sha256:row.sha256});
+  eq("static checker exact",A.static_checks.checker,V.authorChecker);eq("static result exact",A.static_checks.checks,V.authorChecks);eq("static exact809",A.static_checks.comparisons,809);
+  eq("zero source invocations",A.source_compiler_invocations,0);eq("zero imported type invocations",A.imported_driver_invocations,0);
+  return {schema:"P196_STRIP40_DISTINCT_COMPLETE_JOIN_V1",subject:{module:I.subject.module,source:I.source.pin,driver:I.driver.pin,API:V.API},comparisons:checks.length,checks,findings:checks.filter(x=>!x.ok),source_compiler_invocations:0,imported_driver_invocations:0};
+}
