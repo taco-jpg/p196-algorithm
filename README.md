@@ -1,23 +1,15 @@
-# P196 repository reorganization
+# P196 repository reorganization — recoverable checkpoint 74
 
-This branch preserves the ongoing physical repository migration and its exact recovery evidence. The completed reorganization has not yet been published to main.
+This branch preserves the ongoing physical repository migration. It is not the completed publication to main. P196 remains unresolved.
 
-## Current physical candidate
+The current mathematically organized candidate is commit `aa97c29761c0fca68784e790828179a0f30eca73`, tree `29db326b54b63367ead9d9150a68b3e716e9d33a`, with 146,902 tracked files and 7,768 active P196 modules. The whole `lean` tree is `1ae32cd959d6bfd95f385e24649d74841f630f1b`; its `P196` child is `d09dfa8232d5c4c7d1ad20adda2e7bc935973ef6`. These distinct identities must not be interchanged.
 
-[9b9a1bbec801ca474d59749b1b3bc505cd177105](https://github.com/taco-jpg/p196-algorithm/tree/9b9a1bbec801ca474d59749b1b3bc505cd177105) contains 146,864 tracked files and 7,768 active Lean modules. The latest newer350, frozen273 and fixed103 endpoint research batches have been physically integrated under mathematical subjects. Their exact old paths, original versions, duplicate aliases and native-tree transitions remain in the recovery records.
+The latest physical additions retain 36 unique historical verification workflows, 12 exact existing workflow aliases, and qualified origin requests for 7,878 canonical payloads. A subsequent one-line proof-local repair preserves the existing public theorem statement. Complete source, native tree, inverse, and superseded descriptor evidence is retained.
 
-## Recovery checkpoint73
+The existing CI branch now runs the reviewed historical-fixture loader correction at `dbba67749c4df793af31b8cc702ffaa2f4f9caa2` (run 53234486182, run number 10). Its strict compilation, fresh official same-object replay, axiom audits, resource limits, all 314 antecedent cases, and all 20 current cases remain required. This checkpoint does not grant native acceptance. The failed preceding selected-module run has one closed original log acquisition and complete retained diagnostics; its next repair is committed but not yet verified by the next run.
 
-[STATE.json](recovery-73/STATE.json) records current source and CI identities, ownership, precise remaining obligations and closed original endpoint requests. [INDEX.json](recovery-73/INDEX.json) preserves all 12,296 preceding records and adds the latest whole evidence, retaining 23 explicitly parts-only streams.
+Independent actual-tree review covers all nine newer350 endpoint batches, all seven frozen273 history batches, and all four fixed103 endpoint batches. The later350 intermediate chronology has 154 durably closed edges in the selected resume; collection continues. Qualified origin derivation, complete intermediate-version accounting, coherent full-source verification, and final reference/reproduction/registry gates remain open.
 
-The frozen273 seven-batch actual migration review passed: 3,026 additions, 94 exact aliases, 439 complete directory occurrences and all recorded inverses. The fixed103 actual review and later350 intermediate-version closure continue.
+[Checkpoint state](recovery-74/STATE.json) records exact current heads, ownership, verification qualifications, and outstanding obligations. [Evidence index](recovery-74/INDEX.json) preserves every previous checkpoint73 record and its parts-only qualifications, while anchoring the latest completed work. The prior checkpoint remains available through Git ancestry and the state references.
 
-## Verification status
-
-[Fresh356 run53230639466](https://github.com/taco-jpg/p196-algorithm/actions/runs/53230639466) runs the reviewed source with unchanged strict compilation and official replay gates. Native9 stopped in historical fixture loading with a MemoryError before Lean compilation; the exact failure is preserved and its original log request is closed. Full current native acceptance, canonical multi-origin reference integration, final maintenance and independent whole-repository review remain pending.
-
-P196 remains unresolved. A verified conditional result is not a construction satisfying its hypotheses.
-
-## Coordination
-
-[Issue506 coordination](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8245650627) records ownership and concurrent intake. Serotine registration remains blocked by the recorded agent limit; no session identity is invented. Existing source ancestry and original attribution remain preserved.
+Publication to main will occur only after the full migration gates and independent review pass. No completed-conjecture claim is made.

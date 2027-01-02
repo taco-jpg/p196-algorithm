@@ -1,0 +1,151 @@
+return function(H,INPUTraw,rawByRole,builderRaw){
+const checks=[],models=[];
+function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+function norm(v){if(Array.isArray(v))return v.map(norm);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,norm(v[k])]));return v;}
+function same(a,b,label){need(JSON.stringify(norm(a))===JSON.stringify(norm(b)),label);}
+const I=JSON.parse(INPUTraw);
+for(const row of I.roles)same(H.pin(rawByRole[row.role]),row.identity,"whole:"+row.role);
+const built=new Function(builderRaw)()(H,INPUTraw,rawByRole),f=built.files;
+const helper=f["case_helpers.py"],driver=f["existence_native.py"],test=f["test_existence.py"],delivery=f["existence_delivery.py"];
+same(built.counts,{new_control_files:1,modified_static_controls:5,modified_workflow:1,Root_input_pending:1,antecedent_cases:314,current_cases:20,total_cases:334,helper_functions:6,historical_test_source_bytes:282127},"Exact finite scope");
+const specs=JSON.parse(helper.match(/^SPECS = ([\s\S]*?)\nEXPECTED_16 =/m)[1]);
+for(let i=0;i<specs.length;i++){
+ const spec=specs[i],key=["n8","n7","n6","n4","n3","n2"][i];
+ same(H.pin(rawByRole[key+".test"]),spec.test_pin,"whole-test:"+key);
+ same(H.pin(rawByRole[key+".native"]),spec.native_pin,"whole-runtime:"+key);
+ same(H.pin(rawByRole[key+".bootstrap"]),spec.bootstrap_pin,"whole-bootstrap:"+key);
+ const fn=rawByRole[key+".test"].match(new RegExp("^def "+spec.function+"\\([\\s\\S]*?(?=^def |^class |^EXPECTED_METHODS)","m"))[0].trimEnd();
+ same(H.pin(fn),spec.function_pin,"literal-function:"+key);
+ need(fn.startsWith("def "+spec.function+"(cfg,held):\n"),"plain-two-argument:"+key);
+ need(!/^\s*(?:import |from |global |nonlocal |async def |class )/m.test(fn),"No import/declaration in selected helper:"+key);
+}
+need(helper.includes('digest.update(b"blob "+str(len(raw)).encode()+b"\\0")\n    digest.update(raw)'),"Streaming Git identity avoids duplicate raw concatenation");
+const authentic=helper.indexOf('identity(raw)==expected'),parse=helper.indexOf('tree=ast.parse');
+need(authentic>=0&&parse>authentic,"Whole identity before AST parser");
+for(const token of ['node.decorator_list','node.returns is None','not args.defaults','not args.kw_defaults',
+ 'args.vararg is None','args.kwarg is None','ast.AsyncFunctionDef','ast.ImportFrom','ast.Nonlocal',
+ 'ast.get_source_segment(text,node)','identity(segment.encode("utf-8"))==function_pin',
+ 'ast.Module(body=[node],type_ignores=[])','dont_inherit=True','parent.previous_manifest()',
+ 'manifest==parent.PREVIOUS_MANIFEST','parent.unchanged_old_controls() is True',
+ 'old.previous_manifest()==manifest','read_checked(package/name,pin)',
+ 'Path(native.__file__).resolve()','Path(native.R.__file__).resolve()','Path(native.B.__file__).resolve()',
+ 'before_modules={k:id(v)','after_modules={k:id(v)','not new_imports and not rebound',
+ '"historical_test_entrypoints_executed":0','resource.getrusage(resource.RUSAGE_SELF).ru_maxrss',
+ 'resource.getrlimit(resource.RLIMIT_AS)','resource.getrlimit(resource.RLIMIT_CPU)',
+ '0<row["memory_after"]["address_space_bytes"][0]<=8589934592'])
+ need(helper.includes(token),"loader-guard:"+token);
+for(const token of ["spec_from_file_location","exec_module","resource.setrlimit","subprocess","urlopen","requests.","sys.modules["])
+ need(!helper.includes(token),"No new loader side-effect path:"+token);
+need((helper.match(/^\s*exec\(/gm)||[]).length===1,"Exactly one execution point for selected definition AST");
+const pins=(raw,name)=>JSON.parse(raw.match(new RegExp("^"+name+"=(\\{[^\\n]+\\})","m"))[1]);
+same(pins(driver,"CASE_HELPERS_PIN"),H.pin(helper),"driver/helper dependency closure");
+same(pins(test,"NATIVE_PIN"),H.pin(driver),"test/driver dependency closure");
+same(pins(test,"DELIVERY_PIN"),H.pin(delivery),"test/delivery dependency closure");
+same(pins(delivery,"NATIVE_PIN"),H.pin(driver),"delivery/driver dependency closure");
+for(const name of ["CORE_PIN","TRANSPORT_PIN","BOOTSTRAP_PIN"]){
+ same(pins(driver,name),pins(rawByRole.driver,name),"literal driver "+name);
+ same(pins(test,name),pins(rawByRole.test,name),"literal test "+name);
+}
+need(test.includes("CaseHelpers=N.CaseHelpers\nOldCases=CaseHelpers.helpers(B)"),"Only current verified module reuse for case helpers");
+need(!test.includes('B.N.B.local_module("test_euler_orders.py"'),"Recursive historical test import removed");
+const methods=s=>Object.fromEntries([...s.matchAll(/^    def (test_\w+)\(self\):([\s\S]*?)(?=^    def test_|^EXPECTED_METHODS=)/gm)].map(x=>[x[1],x[0]]));
+const oldMethods=methods(rawByRole.test),newMethods=methods(test);
+same(Object.keys(newMethods),Object.keys(oldMethods),"Twenty ordered IDs literal");need(Object.keys(newMethods).length===20,"Exactly20 current methods");
+for(const name of Object.keys(oldMethods)){
+ if(!name.startsWith("test_16_"))same(newMethods[name],oldMethods[name],"literal-method:"+name);
+ else need(newMethods[name].startsWith(oldMethods[name]),"Case16 old body remains prefix before added regressions");
+}
+same(test.match(/^EXPECTED_METHODS=\([^\n]+\)/m)[0],rawByRole.test.match(/^EXPECTED_METHODS=\([^\n]+\)/m)[0],"Literal expected twenty-name tuple");
+for(const token of ['projected.selected(3,4),7','self.assertFalse(marker.exists())','parse.assert_not_called()',
+ 'cfg,held=side_effect()','cfg:int,held','async def selected','import os','def nested()',
+ 'C.pin(b"wrong function")','{"__builtins__":{}}','CaseHelpers.method_tuple(tree',
+ '("projected_functions",5)','("historical_test_entrypoints_executed",1)',
+ '("new_imports",["unselected_test"])','("rebound_imports",["existing_module"])',
+ 'report["sources"][0]["whole"]["git_blob"]="0"*40','[8589934593,8589934593]'])
+ need(test.includes(token),"meaningful-regression:"+token);
+const newMain=test.slice(test.indexOf("def main():")).replace('      "helper_projection":OldCases.PROJECTION_REPORT,\n',"");
+same(newMain,rawByRole.test.slice(rawByRole.test.indexOf("def main():")),"Complete main runner literal except additive observation field");
+need(driver.includes("        N.Runtime.fixtures(self)\n"),"All314 antecedent cases still executed");
+const oldFixture=rawByRole.driver.match(/^    def fixtures[\s\S]*?(?=^    def )/m)[0].trimEnd();
+need(driver.includes(oldFixture),"Every old current-case success predicate remains literal");
+need(driver.includes('CaseHelpers.validate_report(row["helper_projection"])'),"Actual helper observation required after all20 pass");
+need(driver.includes('C.atomic(self.evidence/"case-helper-loading.json",observation,initial=True)'),"Complete measured helper record retained");
+need(driver.includes('"native_fixture_helper_observation":observation'),"Complete compact helper observation printed to original CI log");
+same(driver.slice(driver.indexOf("    def preflight")),rawByRole.driver.slice(rawByRole.driver.indexOf("    def preflight")),"Full source/build/custody/replay/audit/finish/main tail literal");
+const oldCfg=JSON.parse(rawByRole.config),cfg=JSON.parse(f["configuration.json"]),copy=JSON.parse(JSON.stringify(cfg));
+delete copy.fixture_loader_retry;copy.expected_run_number=9;same(copy,oldCfg,"Only run number and explicit failed-loader history change");
+same(cfg.fixture_loader_retry.helper,H.pin(helper),"Configuration binds helper");
+need(cfg.expected_run_number===10&&cfg.expected_attempt===1,"Native10 exact attempt1");
+need(driver.includes('("expected_run_number",10),("expected_attempt",1)'),"Runtime genuine run10 equality");
+need(test.includes('"expected_run_number":10,"expected_attempt":1'),"Synthetic valid authority follows run10");
+same(cfg.fixture_loader_retry.predecessor.complete_stderr,H.pin(rawByRole["failure-stderr"]),"Complete real MemoryError source retained");
+same(cfg.fixture_loader_retry.predecessor.phase,H.pin(rawByRole["failure-receipt"]),"Complete failed command/caps retained");
+need(rawByRole["failure-stderr"].includes("MemoryError")&&rawByRole["failure-stderr"].includes("test_euler_orders.py"),"Observed loader failure, not inferred Lean failure");
+const fail=JSON.parse(rawByRole["failure-receipt"]);
+need(fail.address_space_bytes===8589934592&&fail.cpu_seconds===1200&&fail.wall_seconds===600&&fail.returncode===1&&fail.complete_streams===true,"Original failed resource/capture boundaries");
+const manifest=JSON.parse(f["controls.json"]);need(Object.keys(manifest.files).length===10,"Complete ten operative bodies");
+for(const [name,p]of Object.entries(manifest.files)){
+ const oldNames={"existence_bootstrap.py":"bootstrap","existence_core.py":"core","existence_transport.py":"transport","source-repairs.json":"source-data","run8-providers.json":"providers"};
+ same(p,H.pin(f[name]||rawByRole[oldNames[name]]),"complete-current-pin:"+name);
+}
+const wf=built.workflow_template;need(wf.includes(H.pin(driver).sha256)&&wf.includes(H.pin(delivery).sha256)&&wf.includes(H.pin(f["controls.json"]).sha256),"Whole workflow checksum closure");
+for(const p of [H.pin(rawByRole.driver).sha256,H.pin(rawByRole.delivery).sha256,H.pin(rawByRole.controls).sha256])
+ need(!wf.includes(p),"No stale current checksum:"+p.slice(0,8));
+need(wf.split("__EXISTENCE_ROOT_SHA256__").length===2,"Exactly one inert new Root checksum");
+same(wf.match(/^  [a-z][a-z0-9_]*:$/gm),rawByRole.workflow.match(/^  [a-z][a-z0-9_]*:$/gm),"Complete job domain literal");
+same(wf.match(/^    needs:.*$/gm),rawByRole.workflow.match(/^    needs:.*$/gm),"Complete dependency graph literal");
+same(wf.match(/^ *timeout-minutes:.*$/gm),rawByRole.workflow.match(/^ *timeout-minutes:.*$/gm),"Every workflow resource limit literal");
+for(const pair of built.pairs){
+ if(pair.before===null){need(pair.role==="helper","Only one new file");continue;}
+ let current=pair.before.utf8;
+ for(const step of pair.steps){
+  same(H.pin(current),step.before_identity,"step-before:"+pair.role+":"+step.label);
+  need(current.split(step.before).length-1===step.count,"span-count:"+pair.role+":"+step.label);
+  current=current.split(step.before).join(step.after);
+  same(H.pin(current),step.after_identity,"step-after:"+pair.role+":"+step.label);
+ }
+ same(current,pair.after.utf8,"whole-forward:"+pair.role);
+ for(const step of [...pair.steps].reverse())current=current.split(step.after).join(step.before);
+ same(current,pair.before.utf8,"whole-inverse:"+pair.role);
+}
+function modelReport(r){
+ const sp=specs.map(s=>({package:s.package,test:s.test,whole:s.test_pin,function:s.function,function_identity:s.function_pin,native:s.native_pin,core:s.core_pin,bootstrap:s.bootstrap_pin}));
+ if(!r||Object.keys(r).sort().join("|")!==["schema","status","sources","projected_functions","antecedent_methods","whole_sources_rechecked","historical_test_entrypoints_executed","new_imports","rebound_imports","memory_before","memory_after","original_endpoint_requests","native_execution","Root_authority"].sort().join("|"))return false;
+ const names=JSON.parse("["+helper.match(/^EXPECTED_16 = \((.*)\)$/m)[1]+"]");
+ if(r.schema!=="p196.public-native.literal-case-helpers.v1"||r.status!=="PINNED_LITERAL_HELPERS_ONLY"||JSON.stringify(norm(r.sources))!==JSON.stringify(norm(sp))||r.projected_functions!==6||!Number.isInteger(r.projected_functions)||JSON.stringify(r.antecedent_methods)!==JSON.stringify(names)||r.whole_sources_rechecked!==true||r.historical_test_entrypoints_executed!==0||!Number.isInteger(r.historical_test_entrypoints_executed)||JSON.stringify(r.new_imports)!=="[]"||JSON.stringify(r.rebound_imports)!=="[]")return false;
+ for(const sample of [r.memory_before,r.memory_after]){
+  if(!sample||Object.keys(sample).sort().join("|")!==["peak_rss_kib","address_space_bytes","cpu_seconds"].sort().join("|")||!Number.isInteger(sample.peak_rss_kib)||sample.peak_rss_kib<0)return false;
+  for(const k of ["address_space_bytes","cpu_seconds"])if(!Array.isArray(sample[k])||sample[k].length!==2||!sample[k].every(Number.isInteger))return false;
+ }
+ return r.memory_after.peak_rss_kib>=r.memory_before.peak_rss_kib&&JSON.stringify(r.memory_before.address_space_bytes)===JSON.stringify(r.memory_after.address_space_bytes)&&JSON.stringify(r.memory_before.cpu_seconds)===JSON.stringify(r.memory_after.cpu_seconds)&&r.memory_after.address_space_bytes[0]>0&&r.memory_after.address_space_bytes[0]<=8589934592&&r.original_endpoint_requests===0&&Number.isInteger(r.original_endpoint_requests)&&r.native_execution===false&&r.Root_authority===null;
+}
+const names=JSON.parse("["+helper.match(/^EXPECTED_16 = \((.*)\)$/m)[1]+"]");
+const positive={schema:"p196.public-native.literal-case-helpers.v1",status:"PINNED_LITERAL_HELPERS_ONLY",
+ sources:specs.map(s=>({package:s.package,test:s.test,whole:s.test_pin,function:s.function,function_identity:s.function_pin,native:s.native_pin,core:s.core_pin,bootstrap:s.bootstrap_pin})),
+ projected_functions:6,antecedent_methods:names,whole_sources_rechecked:true,historical_test_entrypoints_executed:0,new_imports:[],rebound_imports:[],
+ memory_before:{peak_rss_kib:120000,address_space_bytes:[8589934592,8589934592],cpu_seconds:[1200,1200]},
+ memory_after:{peak_rss_kib:120032,address_space_bytes:[8589934592,8589934592],cpu_seconds:[1200,1200]},
+ original_endpoint_requests:0,native_execution:false,Root_authority:null};
+need(modelReport(positive),"Qualified JS observation-model positive");models.push({name:"exact-synthetic-observation",accepted:true});
+const muts=[
+ ["wrong-schema",r=>r.schema="wrong"],["wrong-status",r=>r.status="PASSED"],["five-helpers",r=>r.projected_functions=5],
+ ["boolean-helper-count",r=>r.projected_functions=true],["entrypoint-ran",r=>r.historical_test_entrypoints_executed=1],
+ ["new-import",r=>r.new_imports=["old_test"]],["rebound-import",r=>r.rebound_imports=["existing"]],
+ ["no-source-recheck",r=>r.whole_sources_rechecked=false],["whole-source-tamper",r=>r.sources[0].whole.git_blob="0".repeat(40)],
+ ["wrong-functions",r=>r.sources[0].function_identity.bytes++],["case-domain-short",r=>r.antecedent_methods.pop()],
+ ["resource-expansion",r=>r.memory_after.address_space_bytes=[8589934593,8589934593]],
+ ["both-resource-expansion",r=>{r.memory_before.address_space_bytes=[8589934593,8589934593];r.memory_after.address_space_bytes=[8589934593,8589934593];}],
+ ["unlimited-address",r=>{r.memory_before.address_space_bytes=[-1,-1];r.memory_after.address_space_bytes=[-1,-1];}],
+ ["changed-cpu",r=>r.memory_after.cpu_seconds=[1201,1201]],["decreased-peak",r=>r.memory_after.peak_rss_kib=1],
+ ["noninteger-peak",r=>r.memory_after.peak_rss_kib=0.5],["native-credit",r=>r.native_execution=true],
+ ["endpoint-request",r=>r.original_endpoint_requests=1],["boolean-request",r=>r.original_endpoint_requests=false],
+ ["authority",r=>r.Root_authority={}],["extra-field",r=>r.extra=true],["source-domain-loss",r=>r.sources.pop()]
+];
+for(const[name,mut]of muts){const v=JSON.parse(JSON.stringify(positive));mut(v);need(!modelReport(v),"Qualified JS refusal:"+name);models.push({name,accepted:false});}
+return JSON.stringify({schema:"p196.native10-loader-source-check.v1",status:"PASS_SOURCE_ONLY_PYTHON_AND_NATIVE_PENDING",
+ INPUT:H.pin(INPUTraw),builder:H.pin(builderRaw),checks:checks.length,conditions:checks,qualified_JS_models:models,
+ outputs:Object.fromEntries(Object.entries(f).map(([name,raw])=>[name,H.pin(raw)])),workflow_template:H.pin(wf),
+ pairs:H.pin(JSON.stringify(built.pairs,null,2)+"\n"),scope:built.counts,
+ qualification:"JS models exercise the explicit observation predicate only; no Python AST execution, memory improvement, original acquisition or native success is claimed.",
+ Root_grant:null,Python_executed:false,native_acceptance:null},null,2)+"\n";
+};

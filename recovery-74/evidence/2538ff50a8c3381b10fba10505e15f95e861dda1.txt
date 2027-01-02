@@ -1,0 +1,60 @@
+"use strict";
+const INPUT_PIN={"bytes":2177,"sha256":"c49156e7b6ac2624374f82c0c38b1cb39558e1345eab5a6b49acaff494accc21","git_blob":"fb31ab19b696901f0d163ec01137cff9b7eb6ae5"};
+return function build(H,INPUTraw,rawByRole){
+ const need=(v,s)=>{if(!v)throw Error(s);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ need(same(H.pin(INPUTraw),INPUT_PIN),"Exact Root selected request inputs");
+ const I=JSON.parse(INPUTraw),P={};need(same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"Exact role domain");
+ for(const[k,p]of Object.entries(I.roles)){need(same(H.pin(rawByRole[k]),p),"Whole input "+k);P[k]=JSON.parse(rawByRole[k]);}
+ const canonical=new Map(),qualified=new Map(),qualificationSet=new Map();let occurrences=0,duplicateQualifiedOccurrences=0,conditions=0;
+ function check(v,s){conditions++;need(v,s);}
+ function safe(p){return typeof p==="string"&&p.length<=4096&&!p.startsWith("/")&&!/[\\\\\\u0000-\\u001f\\u007f]/.test(p)&&p.split("/").every(x=>x&&x!=="."&&x!==".."&&x.length<=255);}
+ function typed(t){return t&&t.type==="blob"&&["100644","100755"].includes(t.mode)&&/^[0-9a-f]{40}$/.test(t.git_blob)&&Number.isSafeInteger(t.bytes)&&t.bytes>=0;}
+ function eqTuple(a,b){return a&&b&&a.mode===b.mode&&a.type===b.type&&a.git_blob===b.git_blob&&(b.bytes===undefined||a.bytes===b.bytes);}
+ function add(path,t,commit,source){
+  check(safe(path)&&safe(source)&&typed(t)&&/^[0-9a-f]{40}$/.test(commit),"Safe exact request tuple");
+  occurrences++;
+  let row=canonical.get(path);
+  if(!row){row={path,blob:t.git_blob,mode:t.mode,bytes:t.bytes,reference_policy:"historical",immutable_evidence:true,origins:[]};canonical.set(path,row);}
+  check(row.blob===t.git_blob&&row.mode===t.mode&&row.bytes===t.bytes,"One immutable canonical tuple");
+  const key=commit+"\\0"+source,prior=qualified.get(key);
+  if(prior){check(prior.path===path&&prior.blob===t.git_blob&&prior.mode===t.mode&&prior.bytes===t.bytes,"Qualified origin has one canonical destination");duplicateQualifiedOccurrences++;return;}
+  qualified.set(key,{path,blob:t.git_blob,mode:t.mode,bytes:t.bytes});
+  row.origins.push({source_commit:commit,source_path:source,source_blob:t.git_blob,source_mode:t.mode,bytes:t.bytes,reference_policy:"historical"});
+ }
+ const ledger=P["version273-ledger"];
+ check(ledger.before==="23c01a3b854b2f5e6848c1cd439881b99a288723"&&ledger.after===I.intervals.subject350.before&&ledger.versions.length===3451,"Exact complete273 version domain");
+ for(const tag of ["subject273","subject350","subject103"]){
+  const p=P[tag+"-proposal"];
+  const f=tag==="subject273"?null:new Map(P["endpoint"+tag.slice(7)+"-forward"].map(x=>[x.path,x]));
+  check(p.contents.length===({subject273:3120,subject350:3455,subject103:1453})[tag],"Exact typed content population");
+  check(p.occurrences.length===({subject273:3430,subject350:3820,subject103:1578})[tag],"Exact preserved path-version population");
+  const seen=new Set();
+  for(const o of p.occurrences){
+   const c=p.contents[o.content_index];
+   check(c&&c.index===o.content_index&&eqTuple(o.tuple,c.tuple)&&o.proposed_path===c.proposed_path&&o.original_path.startsWith("research/"),"Literal proposal occurrence join");
+   seen.add(o.content_index);
+   qualificationSet.set(c.subject+"\\0"+c.qualification,{subject:c.subject,qualification:c.qualification});
+   if(tag==="subject273"){
+    const v=ledger.versions[o.original_version_index];
+    check(v&&v.index===o.original_version_index&&v.path===o.original_path&&eqTuple(o.tuple,{mode:v.tuple[0],type:v.tuple[1],git_blob:v.tuple[2],bytes:v.tuple[3]})&&same(o.chronology,v.occurrences),"Complete original path-version chronology");
+    for(const event of o.chronology)add(c.proposed_path,c.tuple,event.commit,o.original_path);
+   }else{
+    const op=f.get(o.original_path);
+    check(op&&["before","after"].includes(o.side)&&op.operation===o.original_operation&&eqTuple(o.tuple,op[o.side]),"Exact endpoint before/after source tuple");
+    add(c.proposed_path,c.tuple,I.intervals[tag][o.side],o.original_path);
+   }
+  }
+  check(seen.size===p.contents.length,"Every typed proposal content has an exact origin");
+ }
+ const workflow=P["workflow-subject-placement"];
+ check(workflow.unique_contents===48&&workflow.observed_origins===52&&workflow.new_payload_paths===36&&workflow.existing_exact_payload_aliases===12,"Exact workflow source-version domain");
+ for(const w of workflow.routes){
+  check(w.mode==="100644"&&w.identity.bytes>=0&&w.origins.length>0,"Exact whole historical workflow identity");
+  const t={mode:w.mode,type:"blob",git_blob:w.identity.git_blob,bytes:w.identity.bytes};
+  for(const o of w.origins){check(o.source_blob===t.git_blob&&o.source_mode===t.mode&&o.bytes===t.bytes&&o.reference_policy==="historical","Literal workflow origin");add(w.canonical_path,t,o.source_commit,o.source_path);}
+ }
+ const rows=[...canonical.values()].sort((a,b)=>a.path.localeCompare(b.path));
+ for(const r of rows)r.origins.sort((a,b)=>a.source_commit.localeCompare(b.source_commit)||a.source_path.localeCompare(b.source_path));
+ const result={schema:"p196.historical-origin-requests.v1",INPUT:INPUT_PIN,source_inputs:I.roles,physical_source_before_workflow_placement:I.physical_source,counts:{canonical_payloads:rows.length,qualified_origins:qualified.size,source_occurrences:occurrences,duplicate_qualified_occurrences:duplicateQualifiedOccurrences,conditions},historical_origin_requests:rows,subject_qualifications:[...qualificationSet.values()].sort((a,b)=>a.subject.localeCompare(b.subject)||a.qualification.localeCompare(b.qualification)),workflow_subject_placement:I.roles["workflow-subject-placement"],scope:"The complete frozen273 research versions plus newer350/fixed103 endpoint research versions and48 historical workflow source identities. Later intermediate versions remain a separate intake obligation.",derivation:"Requests deliberately omit SHA256. Before insertion into the authoritative physical migration manifest, derive complete historical_origins from stable canonical bytes, verify every selected source commit/path tuple, preserve existing singular origins and relocation chains literally, and reject qualified-source conflicts.",operative_historical_origins:null,full_registry_reference_reproduction_acceptance:null,live_workflow_changes:0,main_updated:false};
+ return JSON.stringify(result,null,2)+"\n";
+};

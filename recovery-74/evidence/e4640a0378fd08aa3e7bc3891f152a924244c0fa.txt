@@ -1,0 +1,60 @@
+"use strict";
+const P={"physical_actual":{"bytes":208194,"sha256":"c3ece8c79f05aaf93963ea3833bde9715c2eb3f3378be5dc79ed22d8c587b076","git_blob":"75fae2bf77048deabe747ce7f20b7bfb281f5e36"},"linear_actual":{"bytes":208870,"sha256":"841a41a35bef2246a611860878d83c93537e2b9f40d442971f82e611eaed9cc4","git_blob":"0bcab4b20dc1d08a5b3a8e336bf6158559a8a38e"},"selected_actual":{"bytes":9119,"sha256":"3bae2d14a60a0c069daedec236c6090a532e3633db8580477a6c7f4adcf6f0c1","git_blob":"19d4e824928a27b4bf1acb2b60245efc4230d775"},"extension":{"bytes":2351,"sha256":"093c342970530849560660459bb0673c7210aaa3ac1bef299458b2ba9a9f7930","git_blob":"f2516fe7831f3df244a665498836130d231d75fe"},"physical_work":{"bytes":305418,"sha256":"5b4de3ce88451383fb197eecad872757273652a7b5812361309228ad3dfd4712","git_blob":"26cd084830aa3f32e72aab1e35f7b83671124754"},"linear_work":{"bytes":305418,"sha256":"a4e2400bc72806daaf1d88417314d7db7c4f2d5531ef284c3562dfbdb7c98651","git_blob":"0340fbef48db9a7d02f45882401be3cee714731a"}};
+const INPUT_PIN={"bytes":1560,"sha256":"811682ca80d45c84ce957d2194b3f5fbf75a58398f753abadab9d3bfe58e14d1","git_blob":"8aa6d2c22c721157b5245ce8fbaa33460716cd86"};
+return function correctDescriptors(H,T,inputRaw,r){
+"use strict";
+const J=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x)),checks=[],need=(v,m)=>{if(!v)throw Error("FRESH12_DESCRIPTOR:"+m);checks.push(m);};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+need(same(H.pin(inputRaw),INPUT_PIN),"Exact correction INPUT");
+const input=JSON.parse(inputRaw);need(same(input.roles,Object.entries(P).map(([role,identity])=>({role,identity})))&&same(Object.keys(r),Object.keys(P)),"Exact bounded correction role order");
+for(const[k,p]of Object.entries(P))need(typeof r[k]==="string"&&same(H.pin(r[k]),p),"Whole selected correction input "+k);
+const oldPhysical=JSON.parse(r.physical_actual),oldLinear=JSON.parse(r.linear_actual),oldSelected=JSON.parse(r.selected_actual),oldExtension=JSON.parse(r.extension),edges=[];
+function native(x,label){need(x&&typeof x.complete_provider_utf8==="string"&&same(H.pin(x.complete_provider_utf8),x.identity),"Whole original native provider "+label);const p=JSON.parse(x.complete_provider_utf8);need(same(p,x.parsed)&&p.truncated===false&&T(H,p.tree).sha===p.sha,"Complete parsed and typed native provider "+label);return p;}
+function derive(a,w,label){
+ need(a.target.tree===w.expected_tree&&a.source.tree===w.base.tree&&a.target.files===w.expected_files&&same(a.source,w.base)&&a.target.files===a.source.files,"Unchanged actual repository source target and count "+label);
+ need(same(a.counts,{A:0,M:1,D:0,R:0})&&a.operations.length===1&&a.operations[0].operation==="M"&&a.native_acceptance===null&&a.Lean_executed===false,"One original source repair and no execution claim "+label);
+ const root=native(a.complete_after_directory_providers[""],label+" root"),lean=native(a.complete_after_directory_providers.lean,label+" lean"),p196=native(a.complete_after_directory_providers["lean/P196"],label+" P196");
+ need(root.sha===a.target.tree&&root.sha===w.directories[""].after_sha,"Complete root equals unchanged actual commit tree "+label);
+ const le=root.tree.filter(x=>x.path==="lean"),pe=lean.tree.filter(x=>x.path==="P196");
+ need(le.length===1&&le[0].mode==="040000"&&le[0].type==="tree"&&le[0].sha===lean.sha&&lean.sha===w.directories.lean.after_sha,"Exact whole root-to-lean edge "+label);
+ need(pe.length===1&&pe[0].mode==="040000"&&pe[0].type==="tree"&&pe[0].sha===p196.sha&&p196.sha===w.directories["lean/P196"].after_sha,"Exact whole lean-to-P196 edge "+label);
+ need(a.target.active_Lean===p196.sha&&a.target.active_Lean!==lean.sha,"Exact supplied descriptor-only P196/lean mismatch "+label);
+ const entry={scope:label,commit:a.target.commit,tree:root.sha,whole_lean_tree:lean.sha,p196_tree:p196.sha,root_provider:a.complete_after_directory_providers[""].identity,lean_provider:a.complete_after_directory_providers.lean.identity,p196_provider:a.complete_after_directory_providers["lean/P196"].identity};
+ edges.push(entry);return entry;
+}
+const physicalEdge=derive(oldPhysical,JSON.parse(r.physical_work),"physical99"),linearEdge=derive(oldLinear,JSON.parse(r.linear_work),"isolated-linear");
+need(physicalEdge.whole_lean_tree==="1ae32cd959d6bfd95f385e24649d74841f630f1b"&&linearEdge.whole_lean_tree==="eaa521cbe9e8279e93bdca412bbd2aebfa760692","Two exact authenticated whole Lean roots");
+need(oldSelected.target.tree===oldLinear.target.tree&&same(oldSelected.linear_source,oldLinear.target)&&same(oldSelected.physical_source,oldPhysical.target)&&same(oldSelected.linear_actual,P.linear_actual)&&same(oldSelected.physical_actual,P.physical_actual),"Original selected projection metadata joins");
+const selectedCommit=JSON.parse(oldSelected.complete_selected_commit_provider.complete_provider_utf8);
+need(same(H.pin(oldSelected.complete_selected_commit_provider.complete_provider_utf8),oldSelected.complete_selected_commit_provider.identity)&&same(selectedCommit,oldSelected.complete_selected_commit_provider.parsed)&&selectedCommit.sha===oldSelected.target.commit&&selectedCommit.tree.sha===linearEdge.tree&&same(selectedCommit.parents.map(x=>x.sha),["b4bd74103b6895f1ec8efd5d01a647c7313f2562"]),"Selected projection commit and original sole-baseline parent unchanged");
+need(oldSelected.target.lean_tree===linearEdge.p196_tree&&oldSelected.target.active_modules===7758,"Exact selected projection mistaken child descriptor");
+need(oldExtension.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"&&oldExtension.metadata.sequence===99&&same(oldExtension.physical_adoption,P.physical_actual)&&same(oldExtension.metadata.target_descriptor,oldPhysical.target),"Only existing Root-selected physical99 metadata is corrected");
+const correction={kind:"WHOLE_LEAN_TREE_DISTINCT_FROM_P196_CHILD",real_commit_tree_source_bytes_changed:false,new_source_selection:false,new_native_or_execution_authority:false,scope:"Descriptor-only correction explicitly requested by Root; original actual native providers and physical selection remain literal.",native_acceptance:null};
+const physical=clone(oldPhysical),linear=clone(oldLinear),selected=clone(oldSelected),extension=clone(oldExtension);
+for(const[a,e,prior]of [[physical,physicalEdge,P.physical_actual],[linear,linearEdge,P.linear_actual]]){a.target.active_Lean=e.whole_lean_tree;a.target.lean_tree=e.whole_lean_tree;a.target.p196_tree=e.p196_tree;a.supersedes=prior;a.descriptor_correction=clone(correction);}
+const files={physical_actual:J(physical),linear_actual:J(linear)};
+selected.target.lean_tree=linearEdge.whole_lean_tree;selected.target.p196_tree=linearEdge.p196_tree;selected.linear_source=clone(linear.target);selected.physical_source=clone(physical.target);selected.linear_actual=H.pin(files.linear_actual);selected.physical_actual=H.pin(files.physical_actual);selected.supersedes=P.selected_actual;selected.descriptor_correction=clone(correction);
+files.selected_actual=J(selected);
+extension.physical_adoption=H.pin(files.physical_actual);extension.metadata.target_descriptor=clone(physical.target);extension.supersedes=P.extension;extension.descriptor_correction=clone(correction);files.extension=J(extension);
+function pair(role,b,a){
+ need(J(JSON.parse(b))===b&&J(JSON.parse(a))===a,"Exact canonical whole JSON formatting "+role);
+ const before=JSON.parse(b),after=JSON.parse(a),field=(k,v)=>"  "+JSON.stringify(k)+": "+JSON.stringify(v,null,2).replace(/\n/g,"\n  "),spans=[];
+ function add(left,right,label){const i=b.indexOf(left);need(i>=0&&b.indexOf(left,i+1)<0,"One finite descriptor field "+role+" "+label);spans.push({utf16_offset:i,offset:H.utf8(b.slice(0,i)).length,before:left,after:right,label});}
+ const oldKeys=Object.keys(before),newKeys=Object.keys(after).filter(k=>!Object.hasOwn(before,k)),last=oldKeys[oldKeys.length-1];
+ for(const k of oldKeys)if(k!==last&&!same(before[k],after[k]))add(field(k,before[k]),field(k,after[k]),k);
+ const left=field(last,before[last]),right=[field(last,after[last]),...newKeys.map(k=>field(k,after[k]))].join(",\n");
+ if(left!==right)add(left,right,"last field and explicit supersedes");
+ spans.sort((x,y)=>x.utf16_offset-y.utf16_offset);let at=0,shift=0,backAt=0,out="",back="";
+ for(const s of spans){need(s.utf16_offset>=at&&b.slice(s.utf16_offset,s.utf16_offset+s.before.length)===s.before,"Disjoint whole metadata preimage "+role);out+=b.slice(at,s.utf16_offset)+s.after;at=s.utf16_offset+s.before.length;const j=s.utf16_offset+shift;need(j>=backAt&&a.slice(j,j+s.after.length)===s.after,"Disjoint whole metadata afterimage "+role);back+=a.slice(backAt,j)+s.before;backAt=j+s.after.length;shift+=s.after.length-s.before.length;}
+ out+=b.slice(at);back+=a.slice(backAt);need(out===a&&back===b,"Complete exact metadata forward and inverse "+role);
+ return{role,before:{identity:H.pin(b),utf8:b},after:{identity:H.pin(a),utf8:a},spans};
+}
+const pairs=Object.keys(files).map(role=>pair(role,r[role],files[role]));
+for(const[before,after,label]of [[oldPhysical,physical,"physical"],[oldLinear,linear,"linear"]]){
+ const restored=clone(after);restored.target=clone(before.target);delete restored.supersedes;delete restored.descriptor_correction;
+ need(same(restored,before),"All actual providers, operations, parent, work and original source fields literal "+label);
+}
+const sr=clone(selected);for(const k of ["target","linear_source","physical_source","linear_actual","physical_actual"])sr[k]=clone(oldSelected[k]);delete sr.supersedes;delete sr.descriptor_correction;need(same(sr,oldSelected),"All other selected projection fields and native commit providers literal");
+const er=clone(extension);er.physical_adoption=clone(oldExtension.physical_adoption);er.metadata.target_descriptor=clone(oldExtension.metadata.target_descriptor);delete er.supersedes;delete er.descriptor_correction;need(same(er,oldExtension),"All source/target/operations and Root selection fields otherwise literal");
+return{schema:"p196.fresh12.whole-lean-descriptor-correction.v1",status:"EXACT_METADATA_CORRECTION_SOURCE_ONLY",INPUT:H.pin(inputRaw),inputs:P,files,output_identities:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,H.pin(v)])),pairs,authenticated_edges:edges,checks,real_native_tree_mutations:0,source_mutations:0,ref_writes:0,original_endpoint_requests:0,Root_new_grant:null,Python_executed:false,Lean_executed:false,native_acceptance:null};
+};
