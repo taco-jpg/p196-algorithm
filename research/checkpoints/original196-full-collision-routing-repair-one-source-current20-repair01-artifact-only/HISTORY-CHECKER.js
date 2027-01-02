@@ -1,0 +1,5 @@
+function evaluateHistory(input) {
+const {receipt:old,adoption,pred,excluded,target,pin}=input,failed=old.stages.compile;
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+return {source_identity:eq(old.source,pred.source),excluded:excluded.includes(old.source.git_blob),not_selected:old.source.git_blob!==target,status:old.status==="COMPILE_OR_INLINE_AUDIT_REJECTED",invocations:old.invocations===1,only_compile:eq(Object.keys(old.stages),["compile"]),collected:failed.status==="COLLECTED",process:failed.process_created===true,timeout:failed.wall_timeout===true,exit:failed.exit_code===-9,elapsed:failed.elapsed_seconds===1200.0291354600001,stdout:failed.stdout==="",stderr:failed.stderr==="",no_object:old.object==null,no_versions:eq(old.object_versions||[],[]),receipt:eq(adoption.rejected[0].receipt,pin),no_emitted_object:adoption.rejected[0].object_emitted===false,consumed_path:old.original_entry.binding_path===pred.consumed_current_entry_path,global_path:old.original_entry.binding.original_global_entry_path===pred.original_global_entry_path};
+}
