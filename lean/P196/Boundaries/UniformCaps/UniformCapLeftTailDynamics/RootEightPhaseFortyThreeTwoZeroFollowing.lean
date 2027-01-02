@@ -92,6 +92,7 @@ theorem early_two_zero_following
     (B C N L : List Nat) (hN : bounded N) (hL : bounded L)
     (hsrc : EarlyTwoSources B C N L) (hzero : L.headD 0=0) :
     EarlyTwoSources B C N L ∧ exitCarry L.tail.reverse 0=1 := by
+  have _ := hN
   have hsave := hsrc
   obtain ⟨h40,h42,hBne,hCne,hNne,hLne,hBC,hNL,hClo,hChi,
     hLfour,hLr,a,P,n,D,hCword,hNword,hP,hD,hCexit,hn,hDword,
