@@ -1,0 +1,80 @@
+name: P196 exact original 53219270295 DATA recovery
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/actual196-interior-c2-unrun-continuation/artifact-recovery/ACTIVATE.json
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: p196-original-artifact-18432598263-data-recovery-v1
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check fixed DATA program and offline tests, then recover original artifact
+        timeout-minutes: 4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,runpy,sys,urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def need(ok):
+              if not ok:
+                  raise RuntimeError("RECOVERY_BOOTSTRAP_REJECTED")
+          try:
+              need(os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm")
+              need(os.environ["GITHUB_REF_NAME"]=="main" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+              need(os.environ["GITHUB_EVENT_NAME"]=="push")
+              need(re.fullmatch("[0-9a-f]{40}",os.environ["GITHUB_SHA"]) is not None)
+              root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-original532192-data-recovery-program"
+              root.mkdir(exist_ok=False)
+              specs=[["recover_original_artifact.py",{"bytes":40714,"sha256":"a7fa6aa9c3e429487cda1deb4aa33345ececd0f2e83273e304a86435fb96cb74","git_blob":"58ae3e2def96d7293ad4d1fe2227e323630ba895"}],["test_recovery.py",{"bytes":10095,"sha256":"2d13bda728aef091970f45f78119a34bc0585585d23e0cafa3431783f5849cc2","git_blob":"9c9e0cbde947c61a41af54e6b3417a9b2f3d46ce"}]]
+              opener=urllib.request.build_opener(NoRedirect)
+              for name,pin in specs:
+                  request=urllib.request.Request(
+                      "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+pin["git_blob"],
+                      headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                               "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},
+                      method="GET")
+                  with opener.open(request,timeout=30) as response:
+                      body=response.read(160001)
+                  need(len(body)<=160000)
+                  envelope=json.loads(body)
+                  need(envelope["sha"]==pin["git_blob"] and envelope["size"]==pin["bytes"] and
+                       envelope["encoding"]=="base64")
+                  data=base64.b64decode("".join(envelope["content"].split()),validate=True)
+                  need(len(data)==pin["bytes"] and hashlib.sha256(data).hexdigest()==pin["sha256"])
+                  need(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==pin["git_blob"])
+                  with (root/name).open("xb") as output:
+                      output.write(data)
+              program=root/"recover_original_artifact.py"
+              test=root/"test_recovery.py"
+              sys.argv=[str(test),str(program)]
+              try:
+                  runpy.run_path(str(test),run_name="__main__")
+              except SystemExit as result:
+                  need(result.code==0)
+              os.execv(sys.executable,[sys.executable,"-u",str(program)])
+          except BaseException:
+              print("P196_ORIGINAL532192_BOOTSTRAP_FAILED_NO_NATIVE",flush=True)
+              raise SystemExit(1) from None
+          PY
+      - name: Preserve only filtered original DATA
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-original532192-filtered-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original532192-data-recovery-public
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
