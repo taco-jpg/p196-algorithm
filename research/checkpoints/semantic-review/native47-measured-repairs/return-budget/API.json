@@ -1,0 +1,3544 @@
+{
+  "schema": "P196_NATIVE47_MEASURED_REPAIR_FULL_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_MEASURED_REPAIR",
+  "subject": {
+    "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+    "source": {
+      "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+      "bytes": 4885,
+      "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+    },
+    "driver": {
+      "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+      "bytes": 952,
+      "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+    }
+  },
+  "full_source_utf8": "\nimport P196.OriginalMotifScalarBoundaryLift\nimport P196.OriginalMotifWidthBudget\n\n/-! SOURCE_ONLY_UNCOMPILED. Arbitrary fixed-width legal scalar cap\nreturn, without a motif certificate or an actual196 entry. Lift a\nlength-three middle, compare the SAME canonical packed digit witnesses\nat the returned caps, then reuse qualified three-column saturation and\ntight-width budget. No new carry graph or finite enumeration. -/\nnamespace P196.OriginalMotifScalarBoundaryReturnBudget\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifWidthBudget P196.Agent4.WholeWord\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t := by\n  induction t with\n  | zero => exact Nat.le_refl L\n  | succ t ih =>\n    simp only [grownMiddle]\n    omega\n\n/-- The period of a supplied full legal cap return satisfies the exact\noriginal width bounds. Saturation requires divisibility by eight.\nThere is no safety, primitive-motif, or actual196 hypothesis. -/\ntheorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega\n\n/-- In particular two-clock legal cap returns cannot exist, and a\nsix-clock return has exactly two growth clocks. -/\ntheorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n\n#print axioms scalar_legal_return_width_budget\n#print axioms scalar_legal_short_return_budget\nend P196.OriginalMotifScalarBoundaryReturnBudget\n",
+  "complete_declarations": {
+    "git_blob": "06a1750bb5515b4e7da8117ca8fb50dc6e6c6bf4",
+    "bytes": 14700,
+    "sha256": "7fe3f27f6805626b48572d47173f2ac090e17a09c5d4ab474d7ac1697c2d87d1"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "middle_ge",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.middle_ge",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+        "bytes": 4885,
+        "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+      },
+      "source_start_utf16": 729,
+      "source_end_utf16": 922,
+      "source_start_byte": 729,
+      "source_end_byte": 926,
+      "full_header": "private theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t",
+      "full_declaration": "private theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t := by\n  induction t with\n  | zero => exact Nat.le_refl L\n  | succ t ih =>\n    simp only [grownMiddle]\n    omega",
+      "header_identity": {
+        "git_blob": "b40f360a3c52fc93c96ed014f2f372d3d52d1788",
+        "bytes": 85,
+        "sha256": "9f3bd4163992960f2836a5da445c1881689813d30aa7054fb91e16d73873ebc6"
+      },
+      "declaration_identity": {
+        "git_blob": "9f250df8a1f850a2981bfc5fc51f0f25af903ae6",
+        "bytes": 197,
+        "sha256": "8591cfc9e3af01f577af357adb31d68d5bdb4294118f5fd63173fecc83bb8243"
+      },
+      "current_qualification": {
+        "status": "SOURCE_ONLY_UNCOMPILED_MEASURED_REPAIR",
+        "source": {
+          "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+          "bytes": 4885,
+          "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_return_width_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+        "bytes": 4885,
+        "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+      },
+      "source_start_utf16": 1126,
+      "source_end_utf16": 3737,
+      "source_start_byte": 1130,
+      "source_end_byte": 3795,
+      "full_header": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "full_declaration": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega",
+      "header_identity": {
+        "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+        "bytes": 320,
+        "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+      },
+      "declaration_identity": {
+        "git_blob": "d62ed5f50012308c75c1fc9838f53bc965990ac6",
+        "bytes": 2665,
+        "sha256": "6353169eded13225e84dd6a9b2f0b8b5764601e02a505e8797d08e96859c704e"
+      },
+      "current_qualification": {
+        "status": "SOURCE_ONLY_UNCOMPILED_MEASURED_REPAIR",
+        "source": {
+          "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+          "bytes": 4885,
+          "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_short_return_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+        "bytes": 4885,
+        "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+      },
+      "source_start_utf16": 3856,
+      "source_end_utf16": 4653,
+      "source_start_byte": 3914,
+      "source_end_byte": 4740,
+      "full_header": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "full_declaration": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega",
+      "header_identity": {
+        "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+        "bytes": 325,
+        "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+      },
+      "declaration_identity": {
+        "git_blob": "a986b3caeda5714d165ebbbac44c612b2c5446ff",
+        "bytes": 826,
+        "sha256": "4be860dd1acf31c6faea1c6bc3dd88623a8be58c7fc6de124a5930c4bf9ae464"
+      },
+      "current_qualification": {
+        "status": "SOURCE_ONLY_UNCOMPILED_MEASURED_REPAIR",
+        "source": {
+          "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+          "bytes": 4885,
+          "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+        }
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "scalar_legal_return_width_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "source": {
+        "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+        "bytes": 4885,
+        "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+      },
+      "complete_source_type": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "complete_imported_example": "#check (scalar_legal_return_width_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0))",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 1126,
+      "source_end_utf16": 1432,
+      "source_start_byte": 1130,
+      "source_end_byte": 1450,
+      "driver_start_utf16": 139,
+      "driver_end_utf16": 427,
+      "driver_start_byte": 139,
+      "driver_end_byte": 453,
+      "source_type_identity": {
+        "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+        "bytes": 320,
+        "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+      },
+      "type_identity": {
+        "git_blob": "316f7b3f62a87b6f250283c2f56102c091bf10fd",
+        "bytes": 270,
+        "sha256": "0f6ad021665ad73f8862c33ed78130f4df0dbe7f538cdd10d4de1d77c421c8cb"
+      },
+      "example_identity": {
+        "git_blob": "aaebbee4fa707b7b3d36801cb73dbfc63a056dd1",
+        "bytes": 314,
+        "sha256": "ccd0d2f4fa81cb05274f83d08ff477b2888b2e66134f37404552ebd88eef89d8"
+      },
+      "axiom_audit": "#print axioms scalar_legal_return_width_budget",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget"
+    },
+    {
+      "index": 1,
+      "name": "scalar_legal_short_return_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "source": {
+        "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+        "bytes": 4885,
+        "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+      },
+      "complete_source_type": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5)",
+      "complete_imported_example": "#check (scalar_legal_short_return_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5))",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 3856,
+      "source_end_utf16": 4167,
+      "source_start_byte": 3914,
+      "source_end_byte": 4239,
+      "driver_start_utf16": 428,
+      "driver_end_utf16": 715,
+      "driver_start_byte": 454,
+      "driver_end_byte": 767,
+      "source_type_identity": {
+        "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+        "bytes": 325,
+        "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+      },
+      "type_identity": {
+        "git_blob": "9532de7c067901eba23d4acd6738b30d8df1da1a",
+        "bytes": 269,
+        "sha256": "c610b3212310e830b65a436e445a9820ce701d258555eb85a3636d148235d196"
+      },
+      "example_identity": {
+        "git_blob": "e02f02c05fc586cd19e876bb1fd4c02433130407",
+        "bytes": 313,
+        "sha256": "51d1623c51425938a0ead646747e2c871ac9542b97086f2a1dddfe3ab8aa5165"
+      },
+      "axiom_audit": "#print axioms scalar_legal_short_return_budget",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "5226d5268a7939b5fcb4526102db3494f7be2fd3",
+    "bytes": 8299,
+    "sha256": "64eefc2735a9d56a8ca21b039e74210c086f7c522e2d895f28a2bfa7df9dca86"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+      "bytes": 952,
+      "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifScalarBoundaryReturnBudget\nopen P196.OriginalMotifScalarBoundaryLift P196.OriginalMotifScalarBoundaryReturnBudget\n#check (scalar_legal_return_width_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0))\n#check (scalar_legal_short_return_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5))\n#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget\n#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget\n",
+    "types": [
+      {
+        "index": 0,
+        "name": "scalar_legal_return_width_budget",
+        "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+        "source": {
+          "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+          "bytes": 4885,
+          "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+        },
+        "complete_source_type": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+        "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+        "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+        "complete_imported_example": "#check (scalar_legal_return_width_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0))",
+        "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+        "source_start_utf16": 1126,
+        "source_end_utf16": 1432,
+        "source_start_byte": 1130,
+        "source_end_byte": 1450,
+        "driver_start_utf16": 139,
+        "driver_end_utf16": 427,
+        "driver_start_byte": 139,
+        "driver_end_byte": 453,
+        "source_type_identity": {
+          "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+          "bytes": 320,
+          "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+        },
+        "type_identity": {
+          "git_blob": "316f7b3f62a87b6f250283c2f56102c091bf10fd",
+          "bytes": 270,
+          "sha256": "0f6ad021665ad73f8862c33ed78130f4df0dbe7f538cdd10d4de1d77c421c8cb"
+        },
+        "example_identity": {
+          "git_blob": "aaebbee4fa707b7b3d36801cb73dbfc63a056dd1",
+          "bytes": 314,
+          "sha256": "ccd0d2f4fa81cb05274f83d08ff477b2888b2e66134f37404552ebd88eef89d8"
+        },
+        "axiom_audit": "#print axioms scalar_legal_return_width_budget",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget"
+      },
+      {
+        "index": 1,
+        "name": "scalar_legal_short_return_budget",
+        "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+        "source": {
+          "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+          "bytes": 4885,
+          "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+        },
+        "complete_source_type": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+        "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+        "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5)",
+        "complete_imported_example": "#check (scalar_legal_short_return_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5))",
+        "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+        "source_start_utf16": 3856,
+        "source_end_utf16": 4167,
+        "source_start_byte": 3914,
+        "source_end_byte": 4239,
+        "driver_start_utf16": 428,
+        "driver_end_utf16": 715,
+        "driver_start_byte": 454,
+        "driver_end_byte": 767,
+        "source_type_identity": {
+          "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+          "bytes": 325,
+          "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+        },
+        "type_identity": {
+          "git_blob": "9532de7c067901eba23d4acd6738b30d8df1da1a",
+          "bytes": 269,
+          "sha256": "c610b3212310e830b65a436e445a9820ce701d258555eb85a3636d148235d196"
+        },
+        "example_identity": {
+          "git_blob": "e02f02c05fc586cd19e876bb1fd4c02433130407",
+          "bytes": 313,
+          "sha256": "51d1623c51425938a0ead646747e2c871ac9542b97086f2a1dddfe3ab8aa5165"
+        },
+        "axiom_audit": "#print axioms scalar_legal_short_return_budget",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+      }
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+  ],
+  "source_axiom_commands": [
+    "scalar_legal_return_width_budget",
+    "scalar_legal_short_return_budget"
+  ],
+  "driver_axiom_commands": [
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "5baab9c1a4519842395602372755e076fabf709b",
+      "bytes": 315245,
+      "sha256": "d45d8f82bb296de85b4667f9676d320cb0cfc19d7acdbe46edacc2b2e5b4272a"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "LegalScalarBoundary",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 6923,
+      "source_end_utf16": 7242,
+      "source_start_byte": 6975,
+      "source_end_byte": 7328,
+      "full_header": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop",
+      "full_declaration": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop :=\n  let c : Nat := if d=6 then 1 else 0\n  x<10^S ∧ 10^(S-1)≤y ∧ y<10^S ∧\n  x'<10^S ∧ 10^(S-1)≤y' ∧ y'<10^S ∧\n  (d=3 ∨ d=6) ∧ d'=9-d ∧ g≤1 ∧\n  x'+c*10^S=x+liftBlockReverse S y ∧\n  (g=0 → y+liftBlockReverse S x+c=y') ∧\n  (g=1 → y+liftBlockReverse S x+c=10*y'+d')",
+      "header_identity": {
+        "git_blob": "d9fef839a55597e291a29939d0925f2b7359453c",
+        "bytes": 57,
+        "sha256": "6e66d453026e45c0078fcb839ddba272f70a1b37123508891cf39e3b3238730a"
+      },
+      "declaration_identity": {
+        "git_blob": "fa7b7eea96e9a92ab162784a7c89e8445b3bc2c0",
+        "bytes": 353,
+        "sha256": "1968b04ea47d2235bc6f5b435e110a183ec565c65517af056fc0179f11669bf4"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "grownMiddle",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 9984,
+      "source_end_utf16": 10081,
+      "source_start_byte": 10091,
+      "source_end_byte": 10192,
+      "full_header": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat",
+      "full_declaration": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat\n  | 0 => L\n  | t+1 => grownMiddle g L t+g t",
+      "header_identity": {
+        "git_blob": "ed1fba2eb86f9c98d0a1adbd4996e1ba237a1aee",
+        "bytes": 57,
+        "sha256": "cabb5cb7d1087512213cc1f3d28a25b5f4482dc54fe9277387d10bbd9d7b77a5"
+      },
+      "declaration_identity": {
+        "git_blob": "185e315a47b0baea32ab1b164b4a3039ccf02716",
+        "bytes": 101,
+        "sha256": "1cb8268b69fb650acd48dcc104a5d2a4510e80a8482532c30e2ecb244d2306d8"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPacked",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 3748,
+      "source_end_utf16": 3827,
+      "source_start_byte": 3766,
+      "source_end_byte": 3845,
+      "full_header": "def scalarPacked (S L x y d : Nat) : Nat",
+      "full_declaration": "def scalarPacked (S L x y d : Nat) : Nat :=\n  x+10^S*(d*scalarRepunit L+10^L*y)",
+      "header_identity": {
+        "git_blob": "b2fec5d6fd924c16681d2da52f12a427bcc1c120",
+        "bytes": 40,
+        "sha256": "d809ac441401f3bd92e9a5e76e31b47f9427ba168c16a9a275b12ba1e3839e8a"
+      },
+      "declaration_identity": {
+        "git_blob": "205121ab9730d3333cbc550548c0fba1c704d558",
+        "bytes": 79,
+        "sha256": "2de55498a30aeb1cb24b28c316d3baa1cb7f08ccf1ad7e05383709653badfcc3"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPackedDigits",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13038,
+      "source_end_utf16": 13121,
+      "source_start_byte": 13199,
+      "source_end_byte": 13284,
+      "full_header": "def scalarPackedDigits (S L x y d : Nat) : Nat → Nat",
+      "full_declaration": "def scalarPackedDigits (S L x y d : Nat) : Nat → Nat :=\n  glued (bd x) (bd y) S L d",
+      "header_identity": {
+        "git_blob": "7901e9f3746fe4de355f6d86e586a40985d5f77f",
+        "bytes": 54,
+        "sha256": "12a15b4ba2868926022fc704ac474a47d75e73f0f078dbdad109271e5145f326"
+      },
+      "declaration_identity": {
+        "git_blob": "f7cd03a44baeff3483acd1c2af57d7a4e3373521",
+        "bytes": 85,
+        "sha256": "6b69e35212f154976a81f79181eee9fb2fd3f1375a927ff80daa034b770366b8"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_canonical",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13123,
+      "source_end_utf16": 13823,
+      "source_start_byte": 13286,
+      "source_end_byte": 14003,
+      "full_header": "theorem scalar_packed_canonical (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Canonical (scalarPacked S L x y d) (scalarPackedDigits S L x y d) (S+L+S)",
+      "full_declaration": "theorem scalar_packed_canonical (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Canonical (scalarPacked S L x y d) (scalarPackedDigits S L x y d) (S+L+S) := by\n  refine ⟨by omega, ?_, ?_, ?_⟩\n  · intro i hi\n    simp only [scalarPackedDigits,glued]\n    split\n    · exact bd_bounded _ _\n    · split\n      · exact hd\n      · exact bd_bounded _ _\n  · have h1 : ¬ S+L+S-1<S := by omega\n    have h2 : ¬ S+L+S-1<S+L := by omega\n    simp only [scalarPackedDigits,glued,if_neg h1,if_neg h2]\n    rw [show S+L+S-1-(S+L)=S-1 by omega]\n    exact bd_top y S hS hyl hyu\n  · unfold scalarPackedDigits\n    rw [glued_value,bd_value x S hx,bd_value y S hyu] <;> rfl",
+      "header_identity": {
+        "git_blob": "25d28916891ee02946e92ea79eb883f580f23111",
+        "bytes": 211,
+        "sha256": "fb0cc97eebc7b728cf8f0cc6b9c0096dc1f21d39412e10ad72da4ed7b0fb2ded"
+      },
+      "declaration_identity": {
+        "git_blob": "953f656b59f0caf716da62789e6ded4db726179a",
+        "bytes": 717,
+        "sha256": "e3a0855e431172c875644922d8cb1dd050812fcb7c251b374b99eb1825064f57"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_legal_path_orbit",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 10083,
+      "source_end_utf16": 10559,
+      "source_start_byte": 10194,
+      "source_end_byte": 10676,
+      "full_header": "theorem scalar_legal_path_orbit (S L : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) :\n    ∀ t, Lychrel196.orbit (scalarPacked S L (x 0) (y 0) (d 0)) t =\n      scalarPacked S (grownMiddle g L t) (x t) (y t) (d t)",
+      "full_declaration": "theorem scalar_legal_path_orbit (S L : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) :\n    ∀ t, Lychrel196.orbit (scalarPacked S L (x 0) (y 0) (d 0)) t =\n      scalarPacked S (grownMiddle g L t) (x t) (y t) (d t) := by\n  intro t\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [Lychrel196.orbit,ih]\n    exact scalar_packed_step S (grownMiddle g L t) _ _ _ _ _ _ _ hS (h t)",
+      "header_identity": {
+        "git_blob": "f9cf9fa3f3d99215c7d717471046c445336aacb9",
+        "bytes": 311,
+        "sha256": "a0a5fb5c28c0044f9babbb3d04c9e1ca08ab89a8f00438318df952a6a06d2070"
+      },
+      "declaration_identity": {
+        "git_blob": "9487e4928753baed27fb9217e36c5c839ad01c50",
+        "bytes": 482,
+        "sha256": "9ec5dc4d110136ae33538a00755c8975260e99e7475801e9f74c6b8743f38a30"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_outer_column",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13975,
+      "source_end_utf16": 14919,
+      "source_start_byte": 14155,
+      "source_end_byte": 15111,
+      "full_header": "theorem scalar_packed_outer_column (S L L' x y d i : Nat)\n    (hL : 3≤L) (hL' : 3≤L') (hi : i<3) :\n    columnSum (scalarPackedDigits S L x y d) (S+L+S) i =\n      columnSum (scalarPackedDigits S L' x y d) (S+L'+S) i",
+      "full_declaration": "theorem scalar_packed_outer_column (S L L' x y d i : Nat)\n    (hL : 3≤L) (hL' : 3≤L') (hi : i<3) :\n    columnSum (scalarPackedDigits S L x y d) (S+L+S) i =\n      columnSum (scalarPackedDigits S L' x y d) (S+L'+S) i := by\n  unfold columnSum reflected scalarPackedDigits\n  by_cases h : i<S\n  · have h0 : ¬ S+L+S-1-i<S := by omega\n    have h1 : ¬ S+L+S-1-i<S+L := by omega\n    have h0' : ¬ S+L'+S-1-i<S := by omega\n    have h1' : ¬ S+L'+S-1-i<S+L' := by omega\n    simp only [glued,if_pos h,if_neg h0,if_neg h1,if_neg h0',if_neg h1']\n    rw [show S+L+S-1-i-(S+L)=S-1-i by omega,\n      show S+L'+S-1-i-(S+L')=S-1-i by omega]\n  · have h0 : i<S+L := by omega\n    have h0' : i<S+L' := by omega\n    have h1 : ¬ S+L+S-1-i<S := by omega\n    have h1' : ¬ S+L'+S-1-i<S := by omega\n    have h2 : S+L+S-1-i<S+L := by omega\n    have h2' : S+L'+S-1-i<S+L' := by omega\n    simp only [glued,if_neg h,if_pos h0,if_pos h0',if_neg h1,if_neg h1',if_pos h2,if_pos h2']",
+      "header_identity": {
+        "git_blob": "f2356af155f8bed22f96193de0d11d9fc80d3f11",
+        "bytes": 218,
+        "sha256": "46db297a2f1614e6c8427f4c1d65b619a8c59d2152479129d4665bf52810b632"
+      },
+      "declaration_identity": {
+        "git_blob": "0921d47473f2fe1988184bf24b0ddc69856af269",
+        "bytes": 956,
+        "sha256": "1d6882103096b2eb13f68a849588d89c239dcb24cbf3d4934b87895d952cc633"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "Canonical",
+      "qualified_name": "DecimalDigits.Canonical",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 33488,
+      "source_end_utf16": 33612,
+      "source_start_byte": 34120,
+      "source_end_byte": 34258,
+      "full_header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop",
+      "full_declaration": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+      "header_identity": {
+        "git_blob": "1c5427bc279d3d2118d6fe56b407390a8306ee05",
+        "bytes": 58,
+        "sha256": "39168b23097163133321d4fddec07313d78a81e3ed9b198f31671c5698412934"
+      },
+      "declaration_identity": {
+        "git_blob": "9cb3e5954ce6ad3ef4fa9084a5c07e6ad92e5f59",
+        "bytes": 138,
+        "sha256": "cc04182c070eda50c62529bbf7eca0ce52b35cdcd086929ea52c030d37fd4fba"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value",
+      "qualified_name": "DecimalDigits.value",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18506,
+      "source_end_utf16": 18592,
+      "source_start_byte": 18786,
+      "source_end_byte": 18876,
+      "full_header": "def value (d : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L",
+      "header_identity": {
+        "git_blob": "50f44d138e90995e13020651b043bf1bf2a5cb86",
+        "bytes": 41,
+        "sha256": "5b3dcfad5aa752e289fce1d95eac417119370562df5009d05b304ca85425a666"
+      },
+      "declaration_identity": {
+        "git_blob": "fc22783e581a73978457b0d915679a285ad7828f",
+        "bytes": 90,
+        "sha256": "a303ac5a28464a33400136bd37a87d73da5287a4c47751fe13fd165bc4a8e662"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value_injective",
+      "qualified_name": "DecimalDigits.value_injective",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 27574,
+      "source_end_utf16": 28292,
+      "source_start_byte": 28061,
+      "source_end_byte": 28797,
+      "full_header": "theorem value_injective (a b : Nat → Nat) (L : Nat)\n    (ha : ∀ i, i < L → a i ≤ 9) (hb : ∀ i, i < L → b i ≤ 9)\n    (heq : value a L = value b L) : ∀ i, i < L → a i = b i",
+      "full_declaration": "theorem value_injective (a b : Nat → Nat) (L : Nat)\n    (ha : ∀ i, i < L → a i ≤ 9) (hb : ∀ i, i < L → b i ≤ 9)\n    (heq : value a L = value b L) : ∀ i, i < L → a i = b i := by\n  induction L generalizing a b with\n  | zero => intro i hi; omega\n  | succ L ih =>\n    have ha0 := ha 0 (by omega)\n    have hb0 := hb 0 (by omega)\n    rw [value_shift, value_shift] at heq\n    have hz : a 0 = b 0 := by omega\n    have ht : value (fun i => a (i + 1)) L = value (fun i => b (i + 1)) L := by omega\n    intro i hi\n    cases i with\n    | zero => exact hz\n    | succ i =>\n      apply ih (fun j => a (j + 1)) (fun j => b (j + 1))\n        (fun j hj => ha (j + 1) (by omega))\n        (fun j hj => hb (j + 1) (by omega)) ht i (by omega)",
+      "header_identity": {
+        "git_blob": "40fcc1be4c46cdce2da24546953f8fcfd960ba36",
+        "bytes": 188,
+        "sha256": "b9f7e2bbc8efe933abb6456f1d02e49328f5c2d9b17ec4606314375edc3761fd"
+      },
+      "declaration_identity": {
+        "git_blob": "ab4c633eef3ca8a564f30581d572a142beb3359e",
+        "bytes": 736,
+        "sha256": "161a72a94f01ecb572c5dde656f979c0895ac3079cedbd77c90a37febe7a3042"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "columnSum",
+      "qualified_name": "DecimalDigits.columnSum",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18785,
+      "source_end_utf16": 18867,
+      "source_start_byte": 19071,
+      "source_end_byte": 19155,
+      "full_header": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",
+      "header_identity": {
+        "git_blob": "1c42105deb13ebbd3d3ae18b2e32f97688780fcb",
+        "bytes": 57,
+        "sha256": "81c106a97b6c95593dde9a4e6e5559eb2f7170fcb6f19e0c6fb7edd038ebf550"
+      },
+      "declaration_identity": {
+        "git_blob": "21da88d7d212917acb2992847203d1b3cc8c6038",
+        "bytes": 84,
+        "sha256": "a2598e356205cd8361d51ff893a350f6071f4b19a01c913d4341ab469a581f59"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "reflected",
+      "qualified_name": "DecimalDigits.reflected",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18650,
+      "source_end_utf16": 18724,
+      "source_start_byte": 18934,
+      "source_end_byte": 19010,
+      "full_header": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d (L - 1 - i)",
+      "header_identity": {
+        "git_blob": "d86bd612f792d18ac1d43c12e60150927732ef49",
+        "bytes": 57,
+        "sha256": "a25784738f39078d6e7a65afbb59fa1412ca60187cc1d6582956ec9c5dbab393"
+      },
+      "declaration_identity": {
+        "git_blob": "846b673d306c7cf41ee98980582b7e14ad801223",
+        "bytes": 76,
+        "sha256": "ec2cb3c2ffbad9d02de7f57aa52822daa6166ab28e3815e5beb35c843921c02f"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "orbit",
+      "qualified_name": "Lychrel196.orbit",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5540,
+      "source_end_utf16": 5612,
+      "source_start_byte": 5554,
+      "source_end_byte": 5628,
+      "full_header": "def orbit (n : Nat) : Nat → Nat",
+      "full_declaration": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)",
+      "header_identity": {
+        "git_blob": "6593b7203ff7c085a12dc3f068ca597951cdd3d3",
+        "bytes": 33,
+        "sha256": "8906d6198794b2549e40e25488c07c352882a752b4e1abee178151c441116106"
+      },
+      "declaration_identity": {
+        "git_blob": "657c9760efa496eb19b3069b4ee7175e4ce4525b",
+        "bytes": 74,
+        "sha256": "b1da6b6f2893c687eddbcae5e90a607866374ff5554e3d2df478c116e8f62ee8"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58203,
+      "source_start_byte": 59153,
+      "source_end_byte": 59359,
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "OverflowCarryNormalization",
+      "name": "iterPairs",
+      "qualified_name": "OverflowCarryNormalization.iterPairs",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 89106,
+      "source_end_utf16": 89286,
+      "source_start_byte": 91731,
+      "source_end_byte": 91918,
+      "full_header": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)",
+      "full_declaration": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)",
+      "header_identity": {
+        "git_blob": "a66f263a8ee5b0c58913b74f0b452591edc225e1",
+        "bytes": 72,
+        "sha256": "57f79ed5a4f22d915955b8e5048e6356b478d1ee71d71122ce9f434be48d3eb5"
+      },
+      "declaration_identity": {
+        "git_blob": "13e69088a650cd715d32647cab62d1082d0f6064",
+        "bytes": 187,
+        "sha256": "85dd5ebeaf4f7878def7f24f04bdab785f717d21c789988162a3596547c5f2dc"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "OverflowCarryNormalization",
+      "name": "iterPairs_representation",
+      "qualified_name": "OverflowCarryNormalization.iterPairs_representation",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 89359,
+      "source_end_utf16": 89903,
+      "source_start_byte": 91991,
+      "source_end_byte": 92565,
+      "full_header": "theorem iterPairs_representation (n : Nat) (d q : Nat → Nat) (L k : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (orbit n k) e (iterPairs q L k).1 ∧\n      (∀ i, i < (iterPairs q L k).1 →\n        columnSum e (iterPairs q L k).1 i = (iterPairs q L k).2 i)",
+      "full_declaration": "theorem iterPairs_representation (n : Nat) (d q : Nat → Nat) (L k : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (orbit n k) e (iterPairs q L k).1 ∧\n      (∀ i, i < (iterPairs q L k).1 →\n        columnSum e (iterPairs q L k).1 i = (iterPairs q L k).2 i) := by\n  induction k with\n  | zero => exact ⟨d,hcan,hrep⟩\n  | succ k ih =>\n    obtain ⟨e,he,hr⟩ := ih\n    obtain ⟨f,hf,hfr⟩ := representation_next (orbit n k) e\n      (iterPairs q L k).2 (iterPairs q L k).1 he hr\n    exact ⟨f,hf,hfr⟩",
+      "header_identity": {
+        "git_blob": "c854818356a972bc4a0ac74d9a0792101189344c",
+        "bytes": 325,
+        "sha256": "f9fff4dbf61901b3ed51c63d43f340be99e5be189fad409b5ce68d3d9e9e91d6"
+      },
+      "declaration_identity": {
+        "git_blob": "ab1053585919e49b94dee68405c72bf82e5b3429",
+        "bytes": 574,
+        "sha256": "1e6e59a353df0a9b8a8a192234a83cb6d728f2498f863a6c83d2dd2173b68647"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 16,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "NormalizationBridge",
+      "name": "canonical_admissible",
+      "qualified_name": "NormalizationBridge.canonical_admissible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 95503,
+      "source_end_utf16": 95868,
+      "source_start_byte": 98417,
+      "source_end_byte": 98792,
+      "full_header": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L)",
+      "full_declaration": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by\n  refine ⟨hc.1, ?_, columnSum_bounded d L hc.2.1, columnSum_symmetric d L, ?_⟩\n  · have hl := hc.2.2.1\n    simp only [columnSum, reflected, Nat.sub_zero]\n    omega\n  · intro i hi heq\n    simp only [columnSum, reflected, ← heq]\n    omega",
+      "header_identity": {
+        "git_blob": "bc3895058b5394d3a2e8a87bd9b1bab587bf8fbd",
+        "bytes": 124,
+        "sha256": "36ec7916c1f10d73b3dd649b0332196bf86d8fc748b12975184e164a4f5e6079"
+      },
+      "declaration_identity": {
+        "git_blob": "a587dbe536bf19ba005a7e64e519bde396fb5123",
+        "bytes": 375,
+        "sha256": "a77b8db3d2e0436cb5d857f1e9838cf526ac11ba294050cfa18b67b128ccfa7b"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 17,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalQuantitativeMass",
+      "name": "decimalLength_of_canonical",
+      "qualified_name": "DecimalQuantitativeMass.decimalLength_of_canonical",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 207003,
+      "source_end_utf16": 207203,
+      "source_start_byte": 212511,
+      "source_end_byte": 212715,
+      "full_header": "theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L",
+      "full_declaration": "theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)",
+      "header_identity": {
+        "git_blob": "a5ccd9842be4ac6ac297bee3a1c9be5c0d5ec1cc",
+        "bytes": 121,
+        "sha256": "8f649c68c33464c1618ecaefb87cfee46af20e6a962476dc797716983d38679c"
+      },
+      "declaration_identity": {
+        "git_blob": "78f09cc20ed1a79af497a5e89141a637b10d988a",
+        "bytes": 204,
+        "sha256": "a9ff42a67311440df2d470addaa699943543a75358f0d79cde70c425a240369e"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 3,
+        "path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 18,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "prefix3",
+      "qualified_name": "P196.Agent4.WholeWord.prefix3",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 210,
+      "source_end_utf16": 263,
+      "source_start_byte": 210,
+      "source_end_byte": 269,
+      "full_header": "def prefix3 (q : Nat → Nat) : Prefix",
+      "full_declaration": "def prefix3 (q : Nat → Nat) : Prefix := ⟨q 0,q 1,q 2⟩",
+      "header_identity": {
+        "git_blob": "cce276539de9fdbdffd88521fdee7ee3883ca272",
+        "bytes": 38,
+        "sha256": "fc6ccd96f1cede593140352da9013552d531584f1dc3b098984a95893f2e423b"
+      },
+      "declaration_identity": {
+        "git_blob": "6951e5b5cff1041bc886e3249a423d2df543e34c",
+        "bytes": 59,
+        "sha256": "20b4fc5c2263112545223707eeb49d9be46117839fabaa4e4821f02bc718ed01"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.SaturatedProfile.WholeWordBridge",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 113,
+        "path": [
+          "providers",
+          113
+        ],
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        }
+      }
+    },
+    {
+      "index": 19,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "actual_saturated_prefix_return",
+      "qualified_name": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 3982,
+      "source_end_utf16": 5289,
+      "source_start_byte": 4022,
+      "source_end_byte": 5345,
+      "full_header": "theorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0",
+      "full_declaration": "theorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0 := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  have hv : ∀ i < n, Valid (s i) := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i < n, e i ≤ 1 := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hs : ∀ i < n, (advance (s i) (e i)).1 = s (i+1) := by\n    intro i hi\n    exact congrArg Prod.fst (iterPairs_prefix_evolution q L i ha hL)\n  have hg : (fun i => (advance (s i) (e i)).2) = overflowAt q L := by\n    funext i\n    exact congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n  have hclose : s n = s 0 := by simpa [s,iterPairs] using hreturn\n  have hid := actual_width_overflow_identity q L n ha\n  apply saturated_closed_prefix_period s e n hv he hs hclose\n  rw [hg]\n  omega",
+      "header_identity": {
+        "git_blob": "c715b9e64c07878fbc7104e8700b86de24ec077a",
+        "bytes": 218,
+        "sha256": "6792b1666b1d90f2a7197000e50070ec00579c322560c92f130b092dc6782a2a"
+      },
+      "declaration_identity": {
+        "git_blob": "02b274eb0659bec64b251447062e024820ce5248",
+        "bytes": 1323,
+        "sha256": "70773e6f81e5782740c5962304b1edc067924182a86c6ec575b5c7b25b663a1d"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.SaturatedProfile.WholeWordBridge",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 113,
+        "path": [
+          "providers",
+          113
+        ],
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        }
+      }
+    },
+    {
+      "index": 20,
+      "module": "P196.OriginalMotifWidthBudget",
+      "namespace": "P196.OriginalMotifWidthBudget",
+      "name": "actual_closed_prefix_width_tight_bounds",
+      "qualified_name": "P196.OriginalMotifWidthBudget.actual_closed_prefix_width_tight_bounds",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "source_start_utf16": 1334,
+      "source_end_utf16": 1861,
+      "source_start_byte": 1334,
+      "source_end_byte": 1875,
+      "full_header": "theorem actual_closed_prefix_width_tight_bounds\n    (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L t).2 = prefix3 q) :\n    2 * (iterPairs q L t).1 ≤ 2 * L + t ∧\n      t + 4 * L ≤ 4 * (iterPairs q L t).1",
+      "full_declaration": "theorem actual_closed_prefix_width_tight_bounds\n    (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L t).2 = prefix3 q) :\n    2 * (iterPairs q L t).1 ≤ 2 * L + t ∧\n      t + 4 * L ≤ 4 * (iterPairs q L t).1 := by\n  have hbudget := actual_closed_prefix_width_bounds q L t ha hL hreturn\n  have hhead : (iterPairs q L t).2 0 = q 0 :=\n    congrArg Prefix.a hreturn\n  have hpotential := iterPairs_lower_potential q L t ha\n  rw [hhead] at hpotential\n  exact ⟨hbudget.1, by omega⟩",
+      "header_identity": {
+        "git_blob": "5f37c54760fc4f85d1afa44ec90adaecfcda76e7",
+        "bytes": 270,
+        "sha256": "e18440c124d5fb817185546125f8b1f0c698e8a751899213a743465e74a29d2e"
+      },
+      "declaration_identity": {
+        "git_blob": "6acb495cba1c5bb8c081a04f709a35cb24500874",
+        "bytes": 541,
+        "sha256": "c24da5c7a2eee4c61ddaa5e00b598aff30bf47d239a69d5a13108881b00214c5"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifWidthBudget",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 122,
+        "path": [
+          "providers",
+          122
+        ],
+        "source": {
+          "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+          "bytes": 9996,
+          "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+        },
+        "object": {
+          "bytes": 426472,
+          "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+          "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+        }
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "91e4ca25436a910b40e85826e28e3d2aa664662d",
+      "bytes": 509495,
+      "sha256": "bfcbbd3474a88cc5bcb96be46682ce9d2f24090378450e5385489ccd5814b02a"
+    },
+    "release": "Lean v4.19.0",
+    "counts": {
+      "contracts": 50,
+      "whole_sources": 6,
+      "generated_bindings": 9
+    },
+    "complete_contracts": [
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "add_left_cancel",
+        "qualified_name": "Nat.add_left_cancel",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 6066,
+        "source_end_utf16": 6245,
+        "source_start_byte": 6190,
+        "source_end_byte": 6371,
+        "full_header": "protected theorem add_left_cancel {n m k : Nat} : n + m = n + k → m = k",
+        "full_declaration": "protected theorem add_left_cancel {n m k : Nat} : n + m = n + k → m = k := by\n  induction n with\n  | zero => simp\n  | succ n ih => simp [succ_add, succ.injEq]; intro h; apply ih h",
+        "header_identity": {
+          "git_blob": "edae38640ab497639eb0392aa04966baa5b93ba4",
+          "bytes": 73,
+          "sha256": "f8c6509286f9bae280d142e629df7bcf2a5f0de7048bc64fc63f7b9255ea3b45"
+        },
+        "declaration_identity": {
+          "git_blob": "20a405f2b5df22642f0eba305094979f1b7e135f",
+          "bytes": 181,
+          "sha256": "6e373dab85a1ea453b66c8a2de4af2a1e9eb8955c74c5aa92755feeca51ed123"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 0,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "add_mul_mod_self_left",
+        "qualified_name": "Nat.add_mul_mod_self_left",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 15398,
+        "source_end_utf16": 15629,
+        "source_start_byte": 15733,
+        "source_end_byte": 15966,
+        "full_header": "@[simp] theorem add_mul_mod_self_left (x y z : Nat) : (x + y * z) % y = x % y",
+        "full_declaration": "@[simp] theorem add_mul_mod_self_left (x y z : Nat) : (x + y * z) % y = x % y := by\n  match z with\n  | 0 => rw [Nat.mul_zero, Nat.add_zero]\n  | succ z => rw [mul_succ, ← Nat.add_assoc, add_mod_right, add_mul_mod_self_left (z := z)]",
+        "header_identity": {
+          "git_blob": "ff15557c4325b4a1d5fd93b91328bf73cb2e2c7f",
+          "bytes": 77,
+          "sha256": "9f49d8551c11079acb91cb171f13e06b641d89aaaec075928751e60f0b0b0cca"
+        },
+        "declaration_identity": {
+          "git_blob": "e2de013d5958edb6532f6ec19ff24bf188adb7c8",
+          "bytes": 233,
+          "sha256": "b8ee42a0afc8e1968ddd891ee2d1bdaa3a854a407eb978d0067510b484895f73"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 1,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "add_right_cancel",
+        "qualified_name": "Nat.add_right_cancel",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 6247,
+        "source_end_utf16": 6406,
+        "source_start_byte": 6373,
+        "source_end_byte": 6532,
+        "full_header": "protected theorem add_right_cancel {n m k : Nat} (h : n + m = k + m) : n = k",
+        "full_declaration": "protected theorem add_right_cancel {n m k : Nat} (h : n + m = k + m) : n = k := by\n  rw [Nat.add_comm n m, Nat.add_comm k m] at h\n  apply Nat.add_left_cancel h",
+        "header_identity": {
+          "git_blob": "de27ca060b3e5d7cca45474be225548777df8dee",
+          "bytes": 76,
+          "sha256": "5aaf9f7db69dcd3e9241ad4e5b8ac8cc9cc66ff353d203e1995ed0889c749e2b"
+        },
+        "declaration_identity": {
+          "git_blob": "6bb4832c0c12217179aaf5943387fc4b7047e808",
+          "bytes": 159,
+          "sha256": "a03d0ccf0b7412c58b8879ec8520f2c836b4bbce274cccbc8a366f1ae07b9dac"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 2,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "add_succ",
+        "qualified_name": "Nat.add_succ",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 4966,
+        "source_end_utf16": 5031,
+        "source_start_byte": 5064,
+        "source_end_byte": 5129,
+        "full_header": "theorem add_succ (n m : Nat) : n + succ m = succ (n + m)",
+        "full_declaration": "theorem add_succ (n m : Nat) : n + succ m = succ (n + m) :=\n  rfl",
+        "header_identity": {
+          "git_blob": "f700209ecd82c96a2ed809ab0079c9f624434fd4",
+          "bytes": 56,
+          "sha256": "792cf6e0b4e125f6e152cf425a34ed03962fe42db9be5f546d9de3de17f29f15"
+        },
+        "declaration_identity": {
+          "git_blob": "2efa5cd859e6be1e817d31f43282e3326a640d49",
+          "bytes": 65,
+          "sha256": "557ff829f96430186abb945828bfdc535f9a428749db4a0e9518d6e6f2eb5038"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 3,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Core",
+        "namespace": "Nat",
+        "name": "Nat.add_zero",
+        "qualified_name": "Nat.add_zero",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 27963,
+        "source_end_utf16": 28030,
+        "source_start_byte": 28735,
+        "source_end_byte": 28802,
+        "full_header": "@[simp] protected theorem Nat.add_zero (n : Nat) : n + 0 = n",
+        "full_declaration": "@[simp] protected theorem Nat.add_zero (n : Nat) : n + 0 = n := rfl",
+        "header_identity": {
+          "git_blob": "6aec69a98bf135ceb67f85db8bcbc696558d29ec",
+          "bytes": 60,
+          "sha256": "352722d1d4a04f9e374b3bf2092c77d16a6972b5c61480f637d46b06b55775f3"
+        },
+        "declaration_identity": {
+          "git_blob": "401b5e6fbadb5c9d380cfa91fe6f5a05ac28c084",
+          "bytes": 67,
+          "sha256": "67713fa90c5e3d17073900cf0be3ffb39a7c0a85f1c10bdd1a4bd32de8508a3e"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "index": 4,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "div_div_eq_div_mul",
+        "qualified_name": "Nat.div_div_eq_div_mul",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 13277,
+        "source_end_utf16": 13978,
+        "source_start_byte": 13598,
+        "source_end_byte": 14301,
+        "full_header": "protected theorem div_div_eq_div_mul (m n k : Nat) : m / n / k = m / (n * k)",
+        "full_declaration": "protected theorem div_div_eq_div_mul (m n k : Nat) : m / n / k = m / (n * k) := by\n  cases eq_zero_or_pos k with\n  | inl k0 => rw [k0, Nat.mul_zero, Nat.div_zero, Nat.div_zero] | inr kpos => ?_\n  cases eq_zero_or_pos n with\n  | inl n0 => rw [n0, Nat.zero_mul, Nat.div_zero, Nat.zero_div] | inr npos => ?_\n\n  apply Nat.le_antisymm\n\n  apply (le_div_iff_mul_le (Nat.mul_pos npos kpos)).2\n  rw [Nat.mul_comm n k, ← Nat.mul_assoc]\n  apply (le_div_iff_mul_le npos).1\n  apply (le_div_iff_mul_le kpos).1\n  (apply Nat.le_refl)\n\n  apply (le_div_iff_mul_le kpos).2\n  apply (le_div_iff_mul_le npos).2\n  rw [Nat.mul_assoc, Nat.mul_comm n k]\n  apply (le_div_iff_mul_le (Nat.mul_pos kpos npos)).1\n  apply Nat.le_refl",
+        "header_identity": {
+          "git_blob": "14f6bfebef2825d3ff5bbc5e836330c73006178e",
+          "bytes": 76,
+          "sha256": "552d4c291b51bcb87521d0c49eb14597372afd0133be4add11edddee82151ee7"
+        },
+        "declaration_identity": {
+          "git_blob": "ebe97ca8118b1fa7e19ef0280443df345e3d8eca",
+          "bytes": 703,
+          "sha256": "0800b77ca07e69dd1dd2afa8b62e2dbe4077f65d301612114268371b8ea99abe"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 5,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "div_lt_iff_lt_mul",
+        "qualified_name": "Nat.div_lt_iff_lt_mul",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 14127,
+        "source_end_utf16": 14269,
+        "source_start_byte": 14454,
+        "source_end_byte": 14602,
+        "full_header": "theorem div_lt_iff_lt_mul (Hk : 0 < k) : x / k < y ↔ x < y * k",
+        "full_declaration": "theorem div_lt_iff_lt_mul (Hk : 0 < k) : x / k < y ↔ x < y * k := by\n  rw [← Nat.not_le, ← Nat.not_le]; exact not_congr (le_div_iff_mul_le Hk)",
+        "header_identity": {
+          "git_blob": "fc9ce81d78c7bb339fb4a336e5a27fcda391739c",
+          "bytes": 64,
+          "sha256": "566da2025fe60ecdc4b582501cae1d785fd4f25375a31b9a37a00080cc2b2ccc"
+        },
+        "declaration_identity": {
+          "git_blob": "f903457ce46f2336fdc1d7e33155583b5a1e6cb5",
+          "bytes": 148,
+          "sha256": "a4b2c031e5ed01e7703ee8b50f435a6932b96d4751e8fa962b920f7542df4809"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 6,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "div_one",
+        "qualified_name": "Nat.div_one",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 12356,
+        "source_end_utf16": 12494,
+        "source_start_byte": 12665,
+        "source_end_byte": 12803,
+        "full_header": "@[simp] protected theorem div_one (n : Nat) : n / 1 = n",
+        "full_declaration": "@[simp] protected theorem div_one (n : Nat) : n / 1 = n := by\n  have := mod_add_div n 1\n  rwa [mod_one, Nat.zero_add, Nat.one_mul] at this",
+        "header_identity": {
+          "git_blob": "b5ea7487e72e9a23fafe446d2d3b233ae0a70aff",
+          "bytes": 55,
+          "sha256": "1e3608221c09e50a30189c9ba98da1f8df42ab3672b4601dddbadf948ce13613"
+        },
+        "declaration_identity": {
+          "git_blob": "7cf66f2d9c7e57d1e5764a609f9df58e0d69859d",
+          "bytes": 138,
+          "sha256": "15ad052a3e45d9123e781c102a187855c7bdb88f5d4610c70cfc5d03b897d690"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 7,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "eq_of_mul_eq_mul_left",
+        "qualified_name": "Nat.eq_of_mul_eq_mul_left",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 28783,
+        "source_end_utf16": 29017,
+        "source_start_byte": 29888,
+        "source_end_byte": 30122,
+        "full_header": "protected theorem eq_of_mul_eq_mul_left {m k n : Nat} (hn : 0 < n) (h : n * m = n * k) : m = k",
+        "full_declaration": "protected theorem eq_of_mul_eq_mul_left {m k n : Nat} (hn : 0 < n) (h : n * m = n * k) : m = k :=\n  Nat.le_antisymm (Nat.le_of_mul_le_mul_left (Nat.le_of_eq h) hn)\n                  (Nat.le_of_mul_le_mul_left (Nat.le_of_eq h.symm) hn)",
+        "header_identity": {
+          "git_blob": "628e188b0870bd29884ec7658bbca84683339257",
+          "bytes": 94,
+          "sha256": "77a9de45e2e82e64cb9f64d5e5825d59ed0596afb910721935c4d5254cb7f1bd"
+        },
+        "declaration_identity": {
+          "git_blob": "a17767ac9a7c006bd3d6d86f227d6690fa8db0bd",
+          "bytes": 234,
+          "sha256": "d6ad1ee78e37474ca628792ae9d1cdc994e3bf063a8837488afcba1f57d334d8"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 8,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "le_div_iff_mul_le",
+        "qualified_name": "Nat.le_div_iff_mul_le",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 12716,
+        "source_end_utf16": 13275,
+        "source_start_byte": 13025,
+        "source_end_byte": 13596,
+        "full_header": "theorem le_div_iff_mul_le (k0 : 0 < k) : x ≤ y / k ↔ x * k ≤ y",
+        "full_declaration": "theorem le_div_iff_mul_le (k0 : 0 < k) : x ≤ y / k ↔ x * k ≤ y := by\n  induction y, k using mod.inductionOn generalizing x with\n    (rw [div_eq]; simp [h]; cases x with | zero => simp [zero_le] | succ x => ?_)\n  | base y k h =>\n    simp only [add_one, succ_mul, false_iff, Nat.not_le, Nat.succ_ne_zero]\n    refine Nat.lt_of_lt_of_le ?_ (Nat.le_add_left ..)\n    exact Nat.not_le.1 fun h' => h ⟨k0, h'⟩\n  | ind y k h IH =>\n    rw [Nat.add_le_add_iff_right, IH k0, succ_mul,\n        ← Nat.add_sub_cancel (x*k) k, Nat.sub_le_sub_iff_right h.2, Nat.add_sub_cancel]",
+        "header_identity": {
+          "git_blob": "5795ce473281ea6ff45cc6f8e0e69b50cb498687",
+          "bytes": 68,
+          "sha256": "5182961cc1f1d554f2c1f4ab20476280cb8c92c21cb6f817d8d34817f1b0a856"
+        },
+        "declaration_identity": {
+          "git_blob": "2a900ef5110cb268a006d66f4f2d51eedde94299",
+          "bytes": 571,
+          "sha256": "a118045c5e23d66e10f71e3d23c1e8917dcaf60b36f7be94eff4e46c10600381"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 9,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "Nat",
+        "name": "Nat.le_of_lt_succ",
+        "qualified_name": "Nat.le_of_lt_succ",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 70644,
+        "source_end_utf16": 70736,
+        "source_start_byte": 72239,
+        "source_end_byte": 72333,
+        "full_header": "theorem Nat.le_of_lt_succ {m n : Nat} : LT.lt m (succ n) → LE.le m n",
+        "full_declaration": "theorem Nat.le_of_lt_succ {m n : Nat} : LT.lt m (succ n) → LE.le m n :=\n  le_of_succ_le_succ",
+        "header_identity": {
+          "git_blob": "6db8d9de771c25d1b0404c59db0e04e9012403d9",
+          "bytes": 70,
+          "sha256": "b6e860095523d15d8283d586c2744ca51b3201a574af359dba9555c30f384f07"
+        },
+        "declaration_identity": {
+          "git_blob": "12b4516490a29f12705239ca1d69032d27c2dec1",
+          "bytes": 94,
+          "sha256": "2560f3fc562ff8c8960a97e2865adf3e880b076d4f1875f202ef520cc154f572"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 10,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "lt_of_lt_of_le",
+        "qualified_name": "Nat.lt_of_lt_of_le",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 11092,
+        "source_end_utf16": 11180,
+        "source_start_byte": 11321,
+        "source_end_byte": 11415,
+        "full_header": "protected theorem lt_of_lt_of_le {n m k : Nat} : n < m → m ≤ k → n < k",
+        "full_declaration": "protected theorem lt_of_lt_of_le {n m k : Nat} : n < m → m ≤ k → n < k :=\n  Nat.le_trans",
+        "header_identity": {
+          "git_blob": "485db139545536faf23c923870db6d6517805c9f",
+          "bytes": 76,
+          "sha256": "61170f45ada2bda38ec094dde8e66904df14cbe9e9a7ab0fb7db440283a91567"
+        },
+        "declaration_identity": {
+          "git_blob": "f5ef3d5be940590d3f63d3c799f5d5dc94300253",
+          "bytes": 94,
+          "sha256": "3710bbde619bc1f372b88c24db4c68be0c18042d6cac79de4f4bee1d776a4e79"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 11,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "mod_add_div",
+        "qualified_name": "Nat.mod_add_div",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 11790,
+        "source_end_utf16": 12037,
+        "source_start_byte": 12097,
+        "source_end_byte": 12346,
+        "full_header": "theorem mod_add_div (m k : Nat) : m % k + k * (m / k) = m",
+        "full_declaration": "theorem mod_add_div (m k : Nat) : m % k + k * (m / k) = m := by\n  induction m, k using mod.inductionOn with rw [div_eq, mod_eq]\n  | base x y h => simp [h]\n  | ind x y h IH => simp [h]; rw [Nat.mul_succ, ← Nat.add_assoc, IH, Nat.sub_add_cancel h.2]",
+        "header_identity": {
+          "git_blob": "0e1a311d98a83a5e8daf100807b759ffe359c920",
+          "bytes": 57,
+          "sha256": "ef1e7ce66d476e90179d43ca84c89f83074b18ebc988c2c8a8dee4bca103e6ec"
+        },
+        "declaration_identity": {
+          "git_blob": "ea67c4b4cea622714e1d4e7667d32655836e19f5",
+          "bytes": 249,
+          "sha256": "66a13b7236d254613032d67ec4fbc43ae15f4882ba1e45721fc2a1bdd5f1837f"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 12,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Lemmas",
+        "namespace": "Nat",
+        "name": "mod_add_mod",
+        "qualified_name": "Nat.mod_add_mod",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "source_start_utf16": 23827,
+        "source_end_utf16": 24015,
+        "source_start_byte": 24523,
+        "source_end_byte": 24711,
+        "full_header": "@[simp] theorem mod_add_mod (m n k : Nat) : (m % n + k) % n = (m + k) % n",
+        "full_declaration": "@[simp] theorem mod_add_mod (m n k : Nat) : (m % n + k) % n = (m + k) % n := by\n  have := (add_mul_mod_self_left (m % n + k) n (m / n)).symm\n  rwa [Nat.add_right_comm, mod_add_div] at this",
+        "header_identity": {
+          "git_blob": "0e9556f69492c0eeab042503aad74e7defff1fe3",
+          "bytes": 73,
+          "sha256": "fbf28732dc52ca3b6a06ed1422e69fc05078b059fa4ff8d07cdfd86975800dba"
+        },
+        "declaration_identity": {
+          "git_blob": "9fd5199abaf1c85093ba477b30e68514e0a62efa",
+          "bytes": 188,
+          "sha256": "7a37a6f6fc924cca23ead45759a47d836355aea41bfbd61292ebd60872c7d1dc"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "index": 13,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "mod_eq_of_lt",
+        "qualified_name": "Nat.mod_eq_of_lt",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 8724,
+        "source_end_utf16": 8963,
+        "source_start_byte": 8899,
+        "source_end_byte": 9157,
+        "full_header": "theorem mod_eq_of_lt {a b : Nat} (h : a < b) : a % b = a",
+        "full_declaration": "theorem mod_eq_of_lt {a b : Nat} (h : a < b) : a % b = a :=\n  have : (if 0 < b ∧ b ≤ a then (a - b) % b else a) = a :=\n    have h' : ¬(0 < b ∧ b ≤ a) := fun ⟨_, h₁⟩ => absurd h₁ (Nat.not_le_of_gt h)\n    if_neg h'\n  (mod_eq a b).symm ▸ this",
+        "header_identity": {
+          "git_blob": "7981e1f9ab737c8ca61c0ff0f307456175383ab5",
+          "bytes": 56,
+          "sha256": "88412f6b4c8167da0e0694cf5a0ee75bc535e575aef4acd9a849d56e8a7a6909"
+        },
+        "declaration_identity": {
+          "git_blob": "bf9aef67823a85b424dc0aa5c7889f3a57db2e6c",
+          "bytes": 258,
+          "sha256": "6e09d0dab7ba93a725313e1659d899de15c880d92a0273624137d3438fdd8e4d"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 14,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "mod_lt",
+        "qualified_name": "Nat.mod_lt",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 9541,
+        "source_end_utf16": 10049,
+        "source_start_byte": 9759,
+        "source_end_byte": 10313,
+        "full_header": "theorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y",
+        "full_declaration": "theorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y := by\n  induction x, y using mod.inductionOn with\n  | base x y h₁ =>\n    intro h₂\n    have h₁ : ¬ 0 < y ∨ ¬ y ≤ x := Decidable.not_and_iff_or_not.mp h₁\n    match h₁ with\n    | Or.inl h₁ => exact absurd h₂ h₁\n    | Or.inr h₁ =>\n      have hgt : y > x := gt_of_not_le h₁\n      have heq : x % y = x := mod_eq_of_lt hgt\n      rw [← heq] at hgt\n      exact hgt\n  | ind x y h h₂ =>\n    intro h₃\n    have ⟨_, h₁⟩ := h\n    rw [mod_eq_sub_mod h₁]\n    exact h₂ h₃",
+        "header_identity": {
+          "git_blob": "cf4d849bf2472938e865e46e06db7968c9800cae",
+          "bytes": 56,
+          "sha256": "4d09b0a8b6c57ca7b1bd9ac0b7c4fa51fbbd255560723f9884571af9320bcc1f"
+        },
+        "declaration_identity": {
+          "git_blob": "803a0b4401554b7f943590aa0a7eea573bb58bfd",
+          "bytes": 554,
+          "sha256": "6cf3329d23a486ad6e4e19ab4d93cc03721f868922f7ffb37dcc9e1e585ff2f0"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 15,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_add",
+        "qualified_name": "Nat.mul_add",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 8239,
+        "source_end_utf16": 8336,
+        "source_start_byte": 8407,
+        "source_end_byte": 8504,
+        "full_header": "protected theorem mul_add (n m k : Nat) : n * (m + k) = n * m + n * k",
+        "full_declaration": "protected theorem mul_add (n m k : Nat) : n * (m + k) = n * m + n * k :=\n  Nat.left_distrib n m k",
+        "header_identity": {
+          "git_blob": "12f25f3c6ed77c2f978a2b02e9083e4475f7b1ce",
+          "bytes": 69,
+          "sha256": "4f860881ff17efac62abc3e012068e0b4acd52c03a84dfc1781ea7c16c809c7a"
+        },
+        "declaration_identity": {
+          "git_blob": "8ae1f2849acb6dd9837b515eb765b10ae8b6c843",
+          "bytes": 97,
+          "sha256": "b1a3a9ff6da9ac92febcd016745677ad4cb493839ad55407b3b5e9a8f4908109"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 16,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_assoc",
+        "qualified_name": "Nat.mul_assoc",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 8438,
+        "source_end_utf16": 8612,
+        "source_start_byte": 8606,
+        "source_end_byte": 8782,
+        "full_header": "protected theorem mul_assoc : ∀ (n m k : Nat), (n * m) * k = n * (m * k)",
+        "full_declaration": "protected theorem mul_assoc : ∀ (n m k : Nat), (n * m) * k = n * (m * k)\n  | _, _, 0      => rfl\n  | n, m, succ k => by simp [mul_succ, Nat.mul_assoc n m k, Nat.left_distrib]",
+        "header_identity": {
+          "git_blob": "51a45a3e18d3028909f72b3c7cd2d8c6c63b238e",
+          "bytes": 74,
+          "sha256": "639e7953971b8d46cd75bfddd7df8f244859fd09d8d6f6136cc34c960b4bac5f"
+        },
+        "declaration_identity": {
+          "git_blob": "cc83402ce5990c2474c57fc582d0495e6f5bfd56",
+          "bytes": 176,
+          "sha256": "6c1cf2957052c29be7be0190c90d6ffcfc125fb31da14a49ef1cc4fcf791958d"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 17,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_comm",
+        "qualified_name": "Nat.mul_comm",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 7271,
+        "source_end_utf16": 7488,
+        "source_start_byte": 7413,
+        "source_end_byte": 7642,
+        "full_header": "protected theorem mul_comm : ∀ (n m : Nat), n * m = m * n",
+        "full_declaration": "protected theorem mul_comm : ∀ (n m : Nat), n * m = m * n\n  | n, 0      => (Nat.zero_mul n).symm ▸ (Nat.mul_zero n).symm ▸ rfl\n  | n, succ m => (mul_succ n m).symm ▸ (succ_mul m n).symm ▸ (Nat.mul_comm n m).symm ▸ rfl",
+        "header_identity": {
+          "git_blob": "02f8a9cd41c1eb0c77225bc1128dfff61b148ed6",
+          "bytes": 59,
+          "sha256": "f8c57aa05ba3cb5ba49202bb32990473baa282fb725fec3e4eb262f98218679e"
+        },
+        "declaration_identity": {
+          "git_blob": "dc77cb5cff86df8e61ab14b9c9ba43fcc1d5c4c3",
+          "bytes": 229,
+          "sha256": "90dbc70777a8641be7dcb171c76559364f8479738818156f550f4b8d59639077"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 18,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_le_mul_left",
+        "qualified_name": "Nat.mul_le_mul_left",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 26966,
+        "source_end_utf16": 27173,
+        "source_start_byte": 27977,
+        "source_end_byte": 28196,
+        "full_header": "theorem mul_le_mul_left {n m : Nat} (k : Nat) (h : n ≤ m) : k * n ≤ k * m",
+        "full_declaration": "theorem mul_le_mul_left {n m : Nat} (k : Nat) (h : n ≤ m) : k * n ≤ k * m :=\n  match le.dest h with\n  | ⟨l, hl⟩ =>\n    have : k * n + k * l = k * m := Nat.left_distrib k n l ▸ hl.symm ▸ rfl\n    le.intro this",
+        "header_identity": {
+          "git_blob": "fab33b370c1be9f6a0369a2b8227ca9cebd15d47",
+          "bytes": 77,
+          "sha256": "264e74715b7564b713ed34a30c4554edf6b5af1e721a1e3d6586dc472a977f0c"
+        },
+        "declaration_identity": {
+          "git_blob": "1a070dcc87e4c5e23ca55cd06e2d7cef36a2d8a8",
+          "bytes": 219,
+          "sha256": "fb17c3d41c20b3ded436356f230fb86f01f65470e895de79a30a98edeaa6c0e9"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 19,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_le_mul_right",
+        "qualified_name": "Nat.mul_le_mul_right",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 27175,
+        "source_end_utf16": 27312,
+        "source_start_byte": 28198,
+        "source_end_byte": 28343,
+        "full_header": "theorem mul_le_mul_right {n m : Nat} (k : Nat) (h : n ≤ m) : n * k ≤ m * k",
+        "full_declaration": "theorem mul_le_mul_right {n m : Nat} (k : Nat) (h : n ≤ m) : n * k ≤ m * k :=\n  Nat.mul_comm k m ▸ Nat.mul_comm k n ▸ mul_le_mul_left k h",
+        "header_identity": {
+          "git_blob": "35bda6a3388da142c75e031b0f247f2b31798951",
+          "bytes": 78,
+          "sha256": "7652875054047a56e5afd323b658d19407cca9191367bb2155ce932e7a8acac3"
+        },
+        "declaration_identity": {
+          "git_blob": "0a9ffe830849210cb31ca7726115e8f754b58ecf",
+          "bytes": 145,
+          "sha256": "6032e299e7fa1a4fc22aa62eb4ed3f0e4665ff891ee4df754bffad0d25492439"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 20,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_one",
+        "qualified_name": "Nat.mul_one",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 7554,
+        "source_end_utf16": 7630,
+        "source_start_byte": 7715,
+        "source_end_byte": 7793,
+        "full_header": "@[simp] protected theorem mul_one : ∀ (n : Nat), n * 1 = n",
+        "full_declaration": "@[simp] protected theorem mul_one : ∀ (n : Nat), n * 1 = n :=\n  Nat.zero_add",
+        "header_identity": {
+          "git_blob": "c8e519f6fcc88749a6c425d8381818d5f66efb4c",
+          "bytes": 60,
+          "sha256": "809420f647799362369473a552e3566db4e3e76f375e3f442380c1b1c18f13c1"
+        },
+        "declaration_identity": {
+          "git_blob": "d5c778aefd3caf14b5157521fd1a13c60c6a45a6",
+          "bytes": 78,
+          "sha256": "a419f73676023a3ca9fb8236ac688896963da9523eb997448fc90a98a0b91f95"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 21,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_pos",
+        "qualified_name": "Nat.mul_pos",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 27861,
+        "source_end_utf16": 28022,
+        "source_start_byte": 28936,
+        "source_end_byte": 29099,
+        "full_header": "protected theorem mul_pos {n m : Nat} (ha : n > 0) (hb : m > 0) : n * m > 0",
+        "full_declaration": "protected theorem mul_pos {n m : Nat} (ha : n > 0) (hb : m > 0) : n * m > 0 :=\n  have h : 0 * m < n * m := Nat.mul_lt_mul_of_pos_right ha hb\n  Nat.zero_mul m ▸ h",
+        "header_identity": {
+          "git_blob": "6f08f06c0e0d22c1d2939eb12ca6091a853073b4",
+          "bytes": 75,
+          "sha256": "5657623d1a968df93773de6766362b197f3bea7bee22b1893943e9b92cef5878"
+        },
+        "declaration_identity": {
+          "git_blob": "c471c9905af45c9676bac474c39685962785fb7e",
+          "bytes": 163,
+          "sha256": "6bac21b42d489cdbb710fc343cf2217ae443d09b774e0c6c5a9791b0f763f549"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 22,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "mul_zero",
+        "qualified_name": "Nat.mul_zero",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 6674,
+        "source_end_utf16": 6739,
+        "source_start_byte": 6810,
+        "source_end_byte": 6875,
+        "full_header": "@[simp] protected theorem mul_zero (n : Nat) : n * 0 = 0",
+        "full_declaration": "@[simp] protected theorem mul_zero (n : Nat) : n * 0 = 0 :=\n  rfl",
+        "header_identity": {
+          "git_blob": "774320b590f9d493da6c04aa2742d550acc292c8",
+          "bytes": 56,
+          "sha256": "d0bd5fbce3dbed6e70d28d44c63c5b9c0f6487c4c4c47f802c59631e2649b5f9"
+        },
+        "declaration_identity": {
+          "git_blob": "f766414794a075addd8390762de9aa2d307c0f75",
+          "bytes": 65,
+          "sha256": "86c41303172eabd9b8a56d432ab2e5b0c9f8e9b46edac0d0c81f86b96cc8c0eb"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 23,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "one_mul",
+        "qualified_name": "Nat.one_mul",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 7632,
+        "source_end_utf16": 7725,
+        "source_start_byte": 7795,
+        "source_end_byte": 7890,
+        "full_header": "@[simp] protected theorem one_mul (n : Nat) : 1 * n = n",
+        "full_declaration": "@[simp] protected theorem one_mul (n : Nat) : 1 * n = n :=\n  Nat.mul_comm n 1 ▸ Nat.mul_one n",
+        "header_identity": {
+          "git_blob": "a7a9ea7f4fc338dec5137c04d89a4c0b9ea39cde",
+          "bytes": 55,
+          "sha256": "4d499d5c3488c8d696aabdb6c788a74d97c9ecad17c2abefcb27962e28704140"
+        },
+        "declaration_identity": {
+          "git_blob": "438952718d593e53314b9b56c2c58688e70d5a44",
+          "bytes": 95,
+          "sha256": "450e9b3a65b51e1f0da1d00f0b2f8459277d58494fd722d1233201073de55383"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 24,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Lemmas",
+        "namespace": "Nat",
+        "name": "pow_add",
+        "qualified_name": "Nat.pow_add",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "source_start_utf16": 25613,
+        "source_end_utf16": 25846,
+        "source_start_byte": 26313,
+        "source_end_byte": 26546,
+        "full_header": "protected theorem pow_add (a m n : Nat) : a ^ (m + n) = a ^ m * a ^ n",
+        "full_declaration": "protected theorem pow_add (a m n : Nat) : a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => rw [Nat.add_zero, Nat.pow_zero, Nat.mul_one]\n  | succ _ ih => rw [Nat.add_succ, Nat.pow_succ, Nat.pow_succ, ih, Nat.mul_assoc]",
+        "header_identity": {
+          "git_blob": "2a25a40b2926f92c1c09b5bab57f91724942b832",
+          "bytes": 69,
+          "sha256": "990448738eda6b862152187fa9aecf61510386fc7281d01dda2b51b099d41d2e"
+        },
+        "declaration_identity": {
+          "git_blob": "a95311c297ce9fcbbde4a435a3133cfa7edc9886",
+          "bytes": 233,
+          "sha256": "ffc13f6734f065769e7746bdc28b972d890ee7cff3c6a4ab8fb4fd22b8e7a873"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "index": 25,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "pow_pos",
+        "qualified_name": "Nat.pow_pos",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 30419,
+        "source_end_utf16": 30552,
+        "source_start_byte": 31548,
+        "source_end_byte": 31681,
+        "full_header": "protected theorem pow_pos (h : 0 < a) : 0 < a^n",
+        "full_declaration": "protected theorem pow_pos (h : 0 < a) : 0 < a^n :=\n  match n with\n  | 0 => Nat.zero_lt_one\n  | _ + 1 => Nat.mul_pos (Nat.pow_pos h) h",
+        "header_identity": {
+          "git_blob": "5b9d12e6f7f63a57b12ed85b83370e003df128da",
+          "bytes": 47,
+          "sha256": "e2fac1a091cf1cad7211c7e68f5e93c475cdb597edea4fad2e69b8b0c9993534"
+        },
+        "declaration_identity": {
+          "git_blob": "59ecb680aa9feda9ebf246c3f1b84af6b7fdf014",
+          "bytes": 133,
+          "sha256": "83650be861ff94bdb952e4743f22c31f51284da8c675d4372062ea5483bfc500"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 26,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "pow_succ",
+        "qualified_name": "Nat.pow_succ",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 29213,
+        "source_end_utf16": 29283,
+        "source_start_byte": 30318,
+        "source_end_byte": 30388,
+        "full_header": "protected theorem pow_succ (n m : Nat) : n^(succ m) = n^m * n",
+        "full_declaration": "protected theorem pow_succ (n m : Nat) : n^(succ m) = n^m * n :=\n  rfl",
+        "header_identity": {
+          "git_blob": "6da1d9d4fadd2147ff3da24bc2312b5fe08c5dc9",
+          "bytes": 61,
+          "sha256": "c0d40c721fb8052be6fb9258eef1a1a55eff7ae10e24d3368bcb750e7ca6a12a"
+        },
+        "declaration_identity": {
+          "git_blob": "d972feb9d72c7dab8ba4adbc49e102ce8ceed405",
+          "bytes": 70,
+          "sha256": "a204dc43334de930429841e0f9fde363e4dfd824c406a353a469979f2bb66bc4"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 27,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "name": "pow_zero",
+        "qualified_name": "Nat.pow_zero",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_utf16": 29359,
+        "source_end_utf16": 29420,
+        "source_start_byte": 30464,
+        "source_end_byte": 30525,
+        "full_header": "@[simp] protected theorem pow_zero (n : Nat) : n^0 = 1",
+        "full_declaration": "@[simp] protected theorem pow_zero (n : Nat) : n^0 = 1 := rfl",
+        "header_identity": {
+          "git_blob": "79a7874e8ede7e7bd2e0a25b871f6035a93751cd",
+          "bytes": 54,
+          "sha256": "660680da853a522adab399ee9161536ebc3effd588033067072af82129b2d4e0"
+        },
+        "declaration_identity": {
+          "git_blob": "54bc2ca79c1590995fd7763b13acca549f7b98cc",
+          "bytes": 61,
+          "sha256": "41e1a0d44ce821cc216bd7a29eab3955c32c172f5df9931430abbc660918b967"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 28,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "Nat",
+        "qualified_name": "Nat",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 46529,
+        "source_end_utf16": 46995,
+        "source_start_byte": 47387,
+        "source_end_byte": 47853,
+        "full_header": "inductive Nat",
+        "full_declaration": "inductive Nat where\n  /--\n  Zero, the smallest natural number.\n\n  Using `Nat.zero` explicitly should usually be avoided in favor of the literal `0`, which is the\n  [simp normal form](lean-manual://section/simp-normal-forms).\n  -/\n  | zero : Nat\n  /--\n  The successor of a natural number `n`.\n\n  Using `Nat.succ n` should usually be avoided in favor of `n + 1`, which is the [simp normal\n  form](lean-manual://section/simp-normal-forms).\n  -/\n  | succ (n : Nat) : Nat",
+        "header_identity": {
+          "git_blob": "bcca7dd36a5294c0de868f7264f47c336f60ff86",
+          "bytes": 13,
+          "sha256": "0a635a9e270c48c970d62e9b289d90ddb94102206a7aec079521afb98311b84a"
+        },
+        "declaration_identity": {
+          "git_blob": "bb1ecd71186ef2e3ad69ac22e8b7916bf52699b3",
+          "bytes": 466,
+          "sha256": "ad21b6eb627557cebcefbbf52b5d7b0ced3eb6ac84054257cd3d921582419732"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 29,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "Eq",
+        "qualified_name": "Eq",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 10423,
+        "source_end_utf16": 10621,
+        "source_start_byte": 10534,
+        "source_end_byte": 10739,
+        "full_header": "inductive Eq : α → α → Prop",
+        "full_declaration": "inductive Eq : α → α → Prop where\n  /-- `Eq.refl a : a = a` is reflexivity, the unique constructor of the\n  equality type. See also `rfl`, which is usually used instead. -/\n  | refl (a : α) : Eq a a",
+        "header_identity": {
+          "git_blob": "c0166c98267379be4e6e0bb4a838ea89b4d29837",
+          "bytes": 33,
+          "sha256": "90dd05258c0fd67920c1443c5244f1d6e4bceba27d3076a07e67524aeb9412d7"
+        },
+        "declaration_identity": {
+          "git_blob": "4138e801050e61c73eb1a9bea2ab32696f6a80a1",
+          "bytes": 205,
+          "sha256": "38cfd9568b6962550c37dc0b5a94b4f9e1e8f86e380349fb97c49de75fd7cf5b"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 30,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "And",
+        "qualified_name": "And",
+        "kind": "structure",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 21738,
+        "source_end_utf16": 22178,
+        "source_start_byte": 22203,
+        "source_end_byte": 22653,
+        "full_header": "@[pp_using_anonymous_constructor]\nstructure And (a b : Prop) : Prop",
+        "full_declaration": "@[pp_using_anonymous_constructor]\nstructure And (a b : Prop) : Prop where\n  /-- `And.intro : a → b → a ∧ b` is the constructor for the And operation. -/\n  intro ::\n  /-- Extract the left conjunct from a conjunction. `h : a ∧ b` then\n  `h.left`, also notated as `h.1`, is a proof of `a`. -/\n  left : a\n  /-- Extract the right conjunct from a conjunction. `h : a ∧ b` then\n  `h.right`, also notated as `h.2`, is a proof of `b`. -/\n  right : b",
+        "header_identity": {
+          "git_blob": "310602b14b92ee3e7e0ccb1fe2705c36510bbc3f",
+          "bytes": 67,
+          "sha256": "c2fb6bbd49c3a74df8db8b1b5ab33a9c56bddbc9a442a77f9d13fa0074015829"
+        },
+        "declaration_identity": {
+          "git_blob": "bc3f5372847fcec5883e153916436e0f2826fadb",
+          "bytes": 450,
+          "sha256": "fb65f7af6afce9d379ce9b40b1ab4befba83a6750d5be9f411519a12f8f9f681"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 31,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "Or",
+        "qualified_name": "Or",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 22422,
+        "source_end_utf16": 22687,
+        "source_start_byte": 22907,
+        "source_end_byte": 23176,
+        "full_header": "inductive Or (a b : Prop) : Prop",
+        "full_declaration": "inductive Or (a b : Prop) : Prop where\n  /-- `Or.inl` is \"left injection\" into an `Or`. If `h : a` then `Or.inl h : a ∨ b`. -/\n  | inl (h : a) : Or a b\n  /-- `Or.inr` is \"right injection\" into an `Or`. If `h : b` then `Or.inr h : a ∨ b`. -/\n  | inr (h : b) : Or a b",
+        "header_identity": {
+          "git_blob": "9ce7598f24c6bbffc69c0adc47b1bb1bfae4a78a",
+          "bytes": 32,
+          "sha256": "b154c23e0c5b498296c98afd83504d4dd7b894b9327b6bf0edbbd0e5b4eb912d"
+        },
+        "declaration_identity": {
+          "git_blob": "17fbd77a0a30f74c0831605ff9e0df08e0e1e551",
+          "bytes": 269,
+          "sha256": "d11e70d0acc924dbf9895adfa2a4b6b7be160ffb247d4eeb7535272f18c4f231"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 32,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Core",
+        "namespace": "",
+        "name": "Exists",
+        "qualified_name": "Exists",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 10795,
+        "source_end_utf16": 11000,
+        "source_start_byte": 11120,
+        "source_end_byte": 11338,
+        "full_header": "inductive Exists {α : Sort u} (p : α → Prop) : Prop",
+        "full_declaration": "inductive Exists {α : Sort u} (p : α → Prop) : Prop where\n  /-- Existential introduction. If `a : α` and `h : p a`,\n  then `⟨a, h⟩` is a proof that `∃ x : α, p x`. -/\n  | intro (w : α) (h : p w) : Exists p",
+        "header_identity": {
+          "git_blob": "fab557c94eeb77dc9c779b052de359ada31266de",
+          "bytes": 55,
+          "sha256": "ae364a0836b14b2dc5970005388aef720bff32911f6cceae86a33f24fd99cf5d"
+        },
+        "declaration_identity": {
+          "git_blob": "595c58d9f912da1e3afc02ccf836024ec497d093",
+          "bytes": 218,
+          "sha256": "07cc8747ee28f5443778be693e0e36ed1daf16109ad63519498e5d1bc57cb2f6"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "index": 33,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Core",
+        "namespace": "",
+        "name": "Iff",
+        "qualified_name": "Iff",
+        "kind": "structure",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 5010,
+        "source_end_utf16": 5306,
+        "source_start_byte": 5150,
+        "source_end_byte": 5458,
+        "full_header": "structure Iff (a b : Prop) : Prop",
+        "full_declaration": "structure Iff (a b : Prop) : Prop where\n  /-- If `a → b` and `b → a` then `a` and `b` are equivalent. -/\n  intro ::\n  /-- Modus ponens for if and only if. If `a ↔ b` and `a`, then `b`. -/\n  mp : a → b\n  /-- Modus ponens for if and only if, reversed. If `a ↔ b` and `b`, then `a`. -/\n  mpr : b → a",
+        "header_identity": {
+          "git_blob": "47be57d92e13e1c35ce66f6368fa6c682c01d4e1",
+          "bytes": 33,
+          "sha256": "bd2471129bfca62f3f14a03a9a2180d0ba50ac216edbb79582174554d9cb138b"
+        },
+        "declaration_identity": {
+          "git_blob": "a33fad0763628f980b387597b8029ecdf2b5bac9",
+          "bytes": 308,
+          "sha256": "368a705a857c7d29fc5eb070e2f201c63dcbe895a648170d4e820f24f852c5a0"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "index": 34,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "Decidable",
+        "name": "Decidable.decide",
+        "qualified_name": "Decidable.decide",
+        "kind": "def",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 37082,
+        "source_end_utf16": 37262,
+        "source_start_byte": 37797,
+        "source_end_byte": 37977,
+        "full_header": "@[inline_if_reduce, nospecialize] def Decidable.decide (p : Prop) [h : Decidable p] : Bool",
+        "full_declaration": "@[inline_if_reduce, nospecialize] def Decidable.decide (p : Prop) [h : Decidable p] : Bool :=\n  h.casesOn (fun _ => false) (fun _ => true)\n\nexport Decidable (isTrue isFalse decide)",
+        "header_identity": {
+          "git_blob": "fff0807d4c30a985d463fca91450dce661fba343",
+          "bytes": 90,
+          "sha256": "b02d97c984973543e92e0533b5494893eb6002d4772ae3d038a3904484dc529c"
+        },
+        "declaration_identity": {
+          "git_blob": "8f2912d117d4e7969b9be7661303e78baea3c9c6",
+          "bytes": 180,
+          "sha256": "d63c09528d12c0e7c724366bb64b0ee2bcd59fd57f11f7f860bf84132fddabcf"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 35,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "congrArg",
+        "qualified_name": "congrArg",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 14240,
+        "source_end_utf16": 14353,
+        "source_start_byte": 14432,
+        "source_end_byte": 14566,
+        "full_header": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂)",
+        "full_declaration": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂) :=\n  h ▸ rfl",
+        "header_identity": {
+          "git_blob": "6127ddb1ff2b072f9bed8a5c7fb3d3c32bab3582",
+          "bytes": 119,
+          "sha256": "0043ae072efff5261cddf59aae56e2f0965ca64c0e7e416c15b1d781403feda5"
+        },
+        "declaration_identity": {
+          "git_blob": "bbb6a236bf41d4ac952bbdb29e10da2bbf1b0b51",
+          "bytes": 134,
+          "sha256": "f73cb3043c0597d3e3eb5f4a4ed47bfce8975f34e60919b63d9af6cedd954126"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 36,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Core",
+        "namespace": "",
+        "name": "funext",
+        "qualified_name": "funext",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 80993,
+        "source_end_utf16": 81382,
+        "source_start_byte": 84208,
+        "source_end_byte": 84620,
+        "full_header": "theorem funext {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x}\n    (h : ∀ x, f x = g x) : f = g",
+        "full_declaration": "theorem funext {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x}\n    (h : ∀ x, f x = g x) : f = g := by\n  let eqv (f g : (x : α) → β x) := ∀ x, f x = g x\n  let extfunApp (f : Quot eqv) (x : α) : β x :=\n    Quot.liftOn f\n      (fun (f : ∀ (x : α), β x) => f x)\n      (fun _ _ h => h x)\n  show extfunApp (Quot.mk eqv f) = extfunApp (Quot.mk eqv g)\n  exact congrArg extfunApp (Quot.sound h)",
+        "header_identity": {
+          "git_blob": "598df67a3e877ec7c4d4f224afccab99b6afff5a",
+          "bytes": 110,
+          "sha256": "55f849b5ee5af6d9cc43abf78556136280b10008c11c2a295388a368e7b147ed"
+        },
+        "declaration_identity": {
+          "git_blob": "e6f0faa64597a0736e8197e8040511edbb0abed4",
+          "bytes": 412,
+          "sha256": "87c9df7cbc116bb12b1fa4f4562ddaaca1424a851acc79950b3fc04941b5965e"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "index": 37,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Core",
+        "namespace": "",
+        "name": "if_pos",
+        "qualified_name": "if_pos",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 40397,
+        "source_end_utf16": 40564,
+        "source_start_byte": 41707,
+        "source_end_byte": 41876,
+        "full_header": "theorem if_pos {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t e : α} : (ite c t e) = t",
+        "full_declaration": "theorem if_pos {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t e : α} : (ite c t e) = t :=\n  match h with\n  | isTrue  _   => rfl\n  | isFalse hnc => absurd hc hnc",
+        "header_identity": {
+          "git_blob": "fd54bdccb8c5bf2059278bb4fbb0a740a80af7ee",
+          "bytes": 95,
+          "sha256": "79897400057caece477748286d5252c002d27d81690c22f90d069a41d8077884"
+        },
+        "declaration_identity": {
+          "git_blob": "1e3b2956a13aaa506b02c0c5cacf5b0f42033e0e",
+          "bytes": 169,
+          "sha256": "62134ba22d95ecabaad2c76abb034535da346e92ea5f9011da589ab99fc561c2"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "index": 38,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Core",
+        "namespace": "",
+        "name": "if_neg",
+        "qualified_name": "if_neg",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 40566,
+        "source_end_utf16": 40735,
+        "source_start_byte": 41878,
+        "source_end_byte": 42050,
+        "full_header": "theorem if_neg {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t e : α} : (ite c t e) = e",
+        "full_declaration": "theorem if_neg {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t e : α} : (ite c t e) = e :=\n  match h with\n  | isTrue hc   => absurd hc hnc\n  | isFalse _   => rfl",
+        "header_identity": {
+          "git_blob": "166c252dfab37076ad82dec8d2bae8d9622fb040",
+          "bytes": 98,
+          "sha256": "49f278775d7b24bc89cff23e7fc34f79f5315ac62a8a6e23814c291f6591de19"
+        },
+        "declaration_identity": {
+          "git_blob": "cdf1f17faa71ccbbbea54826e6816fcc1501a1ff",
+          "bytes": 172,
+          "sha256": "6c11b2f4f45f6223a0b20636ea053a133745d964ea6b24f6b0fd65b53759731d"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "index": 39,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.ByCases",
+        "namespace": "",
+        "name": "if_true",
+        "qualified_name": "if_true",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "6e0a21841901366e39d5d54ed3549b366e55295e",
+          "bytes": 2572,
+          "sha256": "df3f6e039cf9c2daa2888b071018da1747520b04207bb6dbfd078c63c5fc8419"
+        },
+        "source_start_utf16": 667,
+        "source_end_utf16": 758,
+        "source_start_byte": 668,
+        "source_end_byte": 760,
+        "full_header": "@[simp] theorem if_true {_ : Decidable True} (t e : α) : ite True t e = t",
+        "full_declaration": "@[simp] theorem if_true {_ : Decidable True} (t e : α) : ite True t e = t := if_pos trivial",
+        "header_identity": {
+          "git_blob": "9bfd830a3cc1278c0497b1462220af9051984cd6",
+          "bytes": 74,
+          "sha256": "a8d94fb5e77136240217725e2a87bcc126e092133c88e23952ac922e307d069f"
+        },
+        "declaration_identity": {
+          "git_blob": "101f28fa42cf1b8b48b3336f88f03a5e83ae89a5",
+          "bytes": 92,
+          "sha256": "59bf838e9a08c891bf8ee45a042d905ef9938a1fa400bc854eb3ac02507b7e92"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/ByCases.lean",
+        "index": 40,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.ByCases",
+        "namespace": "",
+        "name": "if_false",
+        "qualified_name": "if_false",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "6e0a21841901366e39d5d54ed3549b366e55295e",
+          "bytes": 2572,
+          "sha256": "df3f6e039cf9c2daa2888b071018da1747520b04207bb6dbfd078c63c5fc8419"
+        },
+        "source_start_utf16": 760,
+        "source_end_utf16": 849,
+        "source_start_byte": 762,
+        "source_end_byte": 852,
+        "full_header": "@[simp] theorem if_false {_ : Decidable False} (t e : α) : ite False t e = e",
+        "full_declaration": "@[simp] theorem if_false {_ : Decidable False} (t e : α) : ite False t e = e := if_neg id",
+        "header_identity": {
+          "git_blob": "8444158975cca418d46033a8dcda35dc472ec544",
+          "bytes": 77,
+          "sha256": "220f2c7f2eda5862164f5502e81332a64b74321e8a5bc11ce4aa0a3a2818c8d8"
+        },
+        "declaration_identity": {
+          "git_blob": "d751532b733b8c8f04b77f727987bee4a4eeb52c",
+          "bytes": 90,
+          "sha256": "1c047105ef8a561eb5e6c3f9e13b49bad4b90c651b56b141957eaf8c7a6cd60f"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/ByCases.lean",
+        "index": 41,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "Eq",
+        "name": "Eq.symm",
+        "qualified_name": "Eq.symm",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 12532,
+        "source_end_utf16": 12613,
+        "source_start_byte": 12672,
+        "source_end_byte": 12757,
+        "full_header": "@[symm] theorem Eq.symm {α : Sort u} {a b : α} (h : Eq a b) : Eq b a",
+        "full_declaration": "@[symm] theorem Eq.symm {α : Sort u} {a b : α} (h : Eq a b) : Eq b a :=\n  h ▸ rfl",
+        "header_identity": {
+          "git_blob": "99c2979f660d123dbd3f4dfa63db931838e8ff18",
+          "bytes": 70,
+          "sha256": "e8b1dd31f3161fcfeb74f96250b5a2f4f7456578f1b3ca82127938c996d5df49"
+        },
+        "declaration_identity": {
+          "git_blob": "30e73d1b1b4e4e208bdf8e12b5ee6b7e5412054c",
+          "bytes": 85,
+          "sha256": "0f45b791a77429a4f1bed261c2533a0d303f4cb52d37728bd574776b0a32ba64"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 42,
+        "lookup": "Exact Lean v4.19.0 defining header and complete declaration, with whole official owner retained."
+      },
+      {
+        "module": "Init.Data.Nat.Lemmas",
+        "namespace": "Nat",
+        "name": "add_mod",
+        "qualified_name": "Nat.add_mod",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "source_start_utf16": 24393,
+        "source_end_utf16": 24500,
+        "source_start_byte": 25091,
+        "source_end_byte": 25198,
+        "full_header": "theorem add_mod (a b n : Nat) : (a + b) % n = ((a % n) + (b % n)) % n",
+        "full_declaration": "theorem add_mod (a b n : Nat) : (a + b) % n = ((a % n) + (b % n)) % n := by\n  rw [add_mod_mod, mod_add_mod]",
+        "header_identity": {
+          "git_blob": "f2a7aa888e62789992f7c011b26ebc7393d4812a",
+          "bytes": 69,
+          "sha256": "694ad49101bae2e15e73800211feed58b94731885a477a4d0c2d48108d8bc8e2"
+        },
+        "declaration_identity": {
+          "git_blob": "b8e792c9e98be9620748c9509d075aec59bce1ed",
+          "bytes": 107,
+          "sha256": "0a0a5beda430478e3005ed2a193f00b9cdabaca94cf60dc1bd41e0eb012ec4e5"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "lookup": "Exact complete official v4.19.0 defining declaration.",
+        "index": 43
+      },
+      {
+        "name": "zero_add",
+        "private": false,
+        "source_start_utf16": 4614,
+        "source_end_utf16": 4730,
+        "full_header": "@[simp] protected theorem zero_add : ∀ (n : Nat), 0 + n = n",
+        "full_declaration": "@[simp] protected theorem zero_add : ∀ (n : Nat), 0 + n = n\n  | 0   => rfl\n  | n+1 => congrArg succ (Nat.zero_add n)",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.zero_add",
+        "kind": "theorem",
+        "visibility": "public",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_byte": 4705,
+        "source_end_byte": 4823,
+        "header_identity": {
+          "git_blob": "b945f0bcb0022b0a7d54227f18f2c4a05a04c9f6",
+          "bytes": 61,
+          "sha256": "68eae39f58474126ff10ead0d82af2a2a2ae427bc2e3323c5b9b91aca1bd985a"
+        },
+        "declaration_identity": {
+          "git_blob": "615ba949de221b9287d86b4d8857462300c0d982",
+          "bytes": 118,
+          "sha256": "ed57e8d1c5aff302d72011281ae7ef4008c62e7bb8a504a0dca969268c539f03"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 44
+      },
+      {
+        "module": "Init.Data.Nat.Lemmas",
+        "namespace": "Nat",
+        "name": "mod_mod",
+        "qualified_name": "Nat.mod_mod",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "source_start_utf16": 23305,
+        "source_end_utf16": 23483,
+        "source_start_byte": 23995,
+        "source_end_byte": 24173,
+        "full_header": "@[simp] theorem mod_mod (a n : Nat) : (a % n) % n = a % n",
+        "full_declaration": "@[simp] theorem mod_mod (a n : Nat) : (a % n) % n = a % n :=\n  match eq_zero_or_pos n with\n  | .inl n0 => by simp [n0, mod_zero]\n  | .inr npos => Nat.mod_eq_of_lt (mod_lt _ npos)",
+        "header_identity": {
+          "git_blob": "dbeb6a0bed8440bb6a6bc94f1779cb07403a2d94",
+          "bytes": 57,
+          "sha256": "70100be763807a06848968274f61efbdedc3ddf9678f321adbb70811db80ee7c"
+        },
+        "declaration_identity": {
+          "git_blob": "65f16953ab6ddb57039912865b02f3d35bb1e428",
+          "bytes": 178,
+          "sha256": "2c7984c18f94e408ef5ad997103f3efd4658f80afe6c618baaf12eb4d541ad63"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "lookup": "Exact complete official v4.19.0 defining declaration.",
+        "index": 45
+      },
+      {
+        "module": "Init.Data.Nat.Lemmas",
+        "namespace": "Nat",
+        "name": "mul_mod",
+        "qualified_name": "Nat.mul_mod",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "source_start_utf16": 23485,
+        "source_end_utf16": 23825,
+        "source_start_byte": 24175,
+        "source_end_byte": 24521,
+        "full_header": "theorem mul_mod (a b n : Nat) : a * b % n = (a % n) * (b % n) % n",
+        "full_declaration": "theorem mul_mod (a b n : Nat) : a * b % n = (a % n) * (b % n) % n := by\n  rw (occs := [1]) [← mod_add_div a n]\n  rw (occs := [1]) [← mod_add_div b n]\n  rw [Nat.add_mul, Nat.mul_add, Nat.mul_add,\n    Nat.mul_assoc, Nat.mul_assoc, ← Nat.mul_add n, add_mul_mod_self_left,\n    Nat.mul_comm _ (n * (b / n)), Nat.mul_assoc, add_mul_mod_self_left]",
+        "header_identity": {
+          "git_blob": "24d42983f0bb941a6873f3a2845a2904d9e8159b",
+          "bytes": 65,
+          "sha256": "244d23e59dd1c7cd29f6f09f293137c66d57fa10966b3063b62e9806473d81d2"
+        },
+        "declaration_identity": {
+          "git_blob": "599cf7f446fc3176a9ed27207fb1a60da8ee4353",
+          "bytes": 346,
+          "sha256": "43c233052d9fccc70dfe25ebbc2ae2ed8cc16a51f513bfce0a543a1e64eb02b1"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "lookup": "Exact complete official v4.19.0 defining declaration.",
+        "index": 46
+      },
+      {
+        "name": "mul_succ",
+        "private": false,
+        "source_start_utf16": 6741,
+        "source_end_utf16": 6803,
+        "full_header": "theorem mul_succ (n m : Nat) : n * succ m = n * m + n",
+        "full_declaration": "theorem mul_succ (n m : Nat) : n * succ m = n * m + n :=\n  rfl",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.mul_succ",
+        "kind": "theorem",
+        "visibility": "public",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_byte": 6877,
+        "source_end_byte": 6939,
+        "header_identity": {
+          "git_blob": "41b970f9cc60addac05544edd9ce6fc5d69673ee",
+          "bytes": 53,
+          "sha256": "9c7d4678d1216e2b5f1abbdb4a678fdbb325a82c8424ee7c0082ebc9fdaaa349"
+        },
+        "declaration_identity": {
+          "git_blob": "7197ad2ded80618466e195efe34071af582cfd18",
+          "bytes": 62,
+          "sha256": "a139a4b1a7d9fffc9a0dd0da9322943e40ace957438dcfc1107f7a05a3da01d8"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 47
+      },
+      {
+        "name": "add_assoc",
+        "private": false,
+        "source_start_utf16": 5572,
+        "source_end_utf16": 5724,
+        "full_header": "protected theorem add_assoc : ∀ (n m k : Nat), (n + m) + k = n + (m + k)",
+        "full_declaration": "protected theorem add_assoc : ∀ (n m k : Nat), (n + m) + k = n + (m + k)\n  | _, _, 0      => rfl\n  | n, m, succ k => congrArg succ (Nat.add_assoc n m k)",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.add_assoc",
+        "kind": "theorem",
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_byte": 5683,
+        "source_end_byte": 5837,
+        "header_identity": {
+          "git_blob": "8924d4253012e53db4cb8cfc90ecb4984557fd0c",
+          "bytes": 74,
+          "sha256": "c1844bdf3648cf080eb93b45654cd37fec2c839c4e5ec05bdf23c0437d0f340a"
+        },
+        "declaration_identity": {
+          "git_blob": "f4d6def3296a667153730ec535b3055082946c60",
+          "bytes": 154,
+          "sha256": "c6a9d7329941f007152ad179dcf7e278ca81f6446c6e08865b46fac1a6645cef"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 48
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "Nat.le_refl",
+        "qualified_name": "Nat.le_refl",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_OFFICIAL_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 69811,
+        "source_end_utf16": 69879,
+        "source_start_byte": 71398,
+        "source_end_byte": 71466,
+        "full_header": "protected theorem Nat.le_refl (n : Nat) : LE.le n n",
+        "full_declaration": "protected theorem Nat.le_refl (n : Nat) : LE.le n n :=\n  Nat.le.refl",
+        "header_identity": {
+          "git_blob": "6118659a62b464623218de14b341628980c638aa",
+          "bytes": 51,
+          "sha256": "c78dba4284ef663a121b31f78c8142b6edcd4fed1ed16ef782ecfde7acbc42ed"
+        },
+        "declaration_identity": {
+          "git_blob": "ffb6cab469c226e12c03d0e716122e6b9f771bc3",
+          "bytes": 68,
+          "sha256": "33cdc947e97e7077dfe3126f15ea74ad7a274b237ff48750768a52c35c22a98e"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 49
+      }
+    ],
+    "generated_declaration_bindings": [
+      {
+        "name": "Nat.zero",
+        "parent": "Nat",
+        "contract_index": 29,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "Nat.succ",
+        "parent": "Nat",
+        "contract_index": 29,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "Eq.refl",
+        "parent": "Eq",
+        "contract_index": 30,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "And.intro",
+        "parent": "And",
+        "contract_index": 31,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "And.left",
+        "parent": "And",
+        "contract_index": 31,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "And.right",
+        "parent": "And",
+        "contract_index": 31,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "Or.inl",
+        "parent": "Or",
+        "contract_index": 32,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "Or.inr",
+        "parent": "Or",
+        "contract_index": 32,
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      },
+      {
+        "name": "Exists.intro",
+        "parent": "Exists",
+        "contract_index": 33,
+        "module": "Init.Core",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+      }
+    ]
+  },
+  "dependency_closure": {
+    "git_blob": "453433f59a0f2032b17cd10b73b65cc95dd1de12",
+    "bytes": 707017,
+    "sha256": "50eca50c3df0ef4727052ef03f6fb6e42808c294d689a1466cb75e5b7d5b1871"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+      "bytes": 1145529,
+      "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+    },
+    "current": {
+      "git_blob": "6a6d4b26f9659c4acc79934e76c7e6cf5e9c8dc3",
+      "bytes": 61601,
+      "sha256": "88f9d48e824ebf22199a95f17c196298feec8e16fb1caec0a23392598c6ea9fd"
+    },
+    "adoption": {
+      "git_blob": "4aec04f2e9c607beca21cac41cf524f8c5f286fc",
+      "bytes": 351598,
+      "sha256": "617173eea644f17896ffd24057a39b8e726fb68e9d25bfc79278e77649ac5d9e"
+    },
+    "ratification": {
+      "git_blob": "29a17c17cf1a374cf330a052703835ef4751cb78",
+      "bytes": 8679,
+      "sha256": "26414d887d6f609e176f2ca425ec0711bf4f286b9c53bf9d184e1432abfc2c11"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "3c7e3dd6340e3eb8ade1376f3b9b31d411c26b34",
+    "bytes": 155908,
+    "sha256": "bed4383793d0113088d33b548ef695e84db291026d95154ce516cf2f716989c5"
+  },
+  "parents": [],
+  "direct_parents": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "status": "QUALIFIED_ACTUAL229",
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 226,
+        "path": [
+          "providers",
+          226
+        ],
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "object": {
+          "bytes": 1407104,
+          "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+          "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalMotifWidthBudget",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "status": "QUALIFIED_ACTUAL229",
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL229",
+        "module": "P196.OriginalMotifWidthBudget",
+        "authority": {
+          "git_blob": "0b99aa8938764102139babadc86a83e8d47f1d25",
+          "bytes": 1145529,
+          "sha256": "3f14fbaba44f33d0462d31bf1a62998926aa7d6fecf75132fa5b2d6f6cd067f1"
+        },
+        "provider_index": 122,
+        "path": [
+          "providers",
+          122
+        ],
+        "source": {
+          "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+          "bytes": 9996,
+          "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+        },
+        "object": {
+          "bytes": 426472,
+          "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+          "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+        }
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "5968354a0a9bc29ad9f10392055389eaaa10be46",
+    "bytes": 7326,
+    "sha256": "a182e342666718bda4a8ee72f12a4bbe791684f5bfbc4ecb4c67344ff3cd0aa8"
+  },
+  "literal_reuse": {
+    "document": {
+      "git_blob": "f5378bf2842193160b2b6f7a0b7710eebc29298c",
+      "bytes": 622,
+      "sha256": "906b37aab8deac87712bcbc9ff9cdd4e56c9bd3942a8ed95d182911386071296"
+    },
+    "donors": []
+  },
+  "source_packet": {
+    "git_blob": "5968354a0a9bc29ad9f10392055389eaaa10be46",
+    "bytes": 7326,
+    "sha256": "a182e342666718bda4a8ee72f12a4bbe791684f5bfbc4ecb4c67344ff3cd0aa8"
+  },
+  "WORK": {
+    "git_blob": "0c9cd3e9b01648e3525cf1a4bd4a136d65db8a85",
+    "bytes": 2025,
+    "sha256": "b868e7b41030ac182dd691eca84cf567cc824494ffd2b2cc06c575af3239bccb"
+  },
+  "authorship": {
+    "original_source": "External boundary owner",
+    "measured_repair": "Root",
+    "metadata": "semantic_review"
+  },
+  "mathematical_scope": {
+    "result": "2 * G <= p <= 4 * G and p = 2 * G implies p % 8 = 0, with G = grownMiddle g 3 p - 3.",
+    "short_results": "p != 2; p = 4 implies grownMiddle g 3 p = 4; p = 6 implies grownMiddle g 3 p = 5.",
+    "retained": [
+      "Positive fixed cap width S",
+      "A complete legal boundary at every natural time",
+      "Literal return of x, y and d at p",
+      "Initial lifted middle length exactly three"
+    ],
+    "excluded": [
+      "No existence of a legal cap return",
+      "No arbitrary original Frame return assertion",
+      "No safety or palindrome-avoidance premise",
+      "No actual196 ancestry conclusion"
+    ]
+  },
+  "proof_interfaces": [
+    {
+      "name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "full_statement": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "full_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)"
+    },
+    {
+      "name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "full_statement": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "full_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5)"
+    }
+  ],
+  "open_obligations": [
+    "Fresh repaired source and unchanged complete imported driver await Lean verification.",
+    "Actual229 is the current authority; Root-reported Native47 passes remain pending adoption."
+  ],
+  "counts": {
+    "declarations": 3,
+    "private_declarations": 1,
+    "full_types": 2,
+    "source_audits": 2,
+    "driver_audits": 2,
+    "project_contracts": 21,
+    "SDK_contracts": 50,
+    "qualified_suppliers": 29,
+    "pending_suppliers": 0,
+    "literal_private_donors": 0
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "c5550703ac8c42f8781fb69aaf9ccdf875fdc036",
+      "bytes": 13278,
+      "sha256": "5488194db58ced7335804a8dc3cea125f85b3c9ef8d71041a25cc22a0677e666"
+    },
+    "entry": "checkMeasuredNative47Repair(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "input": {
+      "git_blob": "8dc2a0b20f7ae1cbd02c973c4edf93915cf80295",
+      "bytes": 5563882,
+      "sha256": "b3ee0fec9edbedfafaa59511102ca02ae1ecf9d18fc0976221eee7352cacebad"
+    },
+    "input_parts": {
+      "git_blob": "bbdc96d7e17e9fa19f247928e65684a9c8975cac",
+      "bytes": 3242,
+      "sha256": "9064632511dae0ec2433b8a19e89db010e1951d22a53738be71db0f547c7f56e"
+    },
+    "checks": {
+      "git_blob": "d29c8936ca472a59530efdd9c60a6c45de2b7138",
+      "bytes": 90985,
+      "sha256": "ecd84c1c198e29e2dbb32b4ac91c64546c00afcd742dc77c6e349dcdc7dbb244"
+    },
+    "comparisons": 1122,
+    "findings": [],
+    "scope": "Pure exact source/type/SDK/closure/current229 and immutable original diagnostic checks; no Lean execution."
+  },
+  "distinct_peer": {
+    "status": "CURRENT_REPAIR_FULL_PEER_PENDING",
+    "retained_whole_review": {
+      "git_blob": "494b96d84cd80aa71de8cda9f15debc27cd25857",
+      "bytes": 9563,
+      "sha256": "b5a6780da16c6ca0e956e57c914fdc417d0d4c4725659c769e5de9c4d36df6dc"
+    },
+    "current_body_peer": null
+  },
+  "history": {
+    "retained_API": {
+      "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+      "bytes": 100578,
+      "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+    },
+    "actual_rejected_source": {
+      "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+      "bytes": 4869,
+      "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+    },
+    "unchanged_driver": {
+      "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+      "bytes": 952,
+      "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+    },
+    "source_inverse": {
+      "git_blob": "5d2c40d9257450e2a50b2e3de2ef367c1a1a4090",
+      "bytes": 12621,
+      "sha256": "4ed526e3cce5f8108d9c55251b5fa701ac1cd8a1448fa6a06406f85fc8f6c534"
+    },
+    "measured_diagnostic": {
+      "git_blob": "cbb38bce90b1eae127fce44e20cdd7bffff71604",
+      "bytes": 482,
+      "sha256": "7c10813b566bdf5ee972b21f4f010ad8da266463cc7a9cb6a06649f34f8faca1"
+    },
+    "original_failure": {
+      "git_blob": "c99a9d57d63eef5d697c0052804abec6a461b59e",
+      "bytes": 2239,
+      "sha256": "d8b1ea2472e41eb4780b0213ce3b1d12982f698a64248ffe6a4ee99e97da8c70"
+    },
+    "complete_component_history": {
+      "git_blob": "0728c894238d565fe02a0ec7ca37c887708d08db",
+      "bytes": 2900,
+      "sha256": "26c2639c591b580a158610ec6e9ffa67106247727f0978b33d1716aca59f32df"
+    },
+    "author_checker_history": {
+      "git_blob": "f5fda0468af043babef35dcc504eef0823e48649",
+      "bytes": 264480,
+      "sha256": "e29cb66f5bb5d699d1a27ad02f2fe58aba801def7bd440b010645eaf60ccf5e9"
+    },
+    "repair_kind": "MEASURED_NATIVE47_PROOF_REPAIR"
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": [],
+  "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+  "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+  "source": {
+    "git_blob": "b747622cb3665b8774b4a0dfc85523dd53f290bb",
+    "bytes": 4885,
+    "sha256": "829bb36b848705c51aa89a6d95c22c1f75d05612e56cf5f6f377c2b81a7ebd35"
+  },
+  "driver": {
+    "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+    "bytes": 952,
+    "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+  }
+}
