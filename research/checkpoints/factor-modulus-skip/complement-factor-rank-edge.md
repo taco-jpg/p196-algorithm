@@ -119,3 +119,40 @@ widths, literal common image, actual old-factor release and new
 factor retention, and safety. This does not identify vertices at a
 shared rank across parameter values; a second actual component link
 is still required.
+
+## Same-rank literal nonpalindromic repicks
+
+For d≥1 put U=10^d, S=10U, T=10S, and let e∈{1,2,4}.
+A full literal source M_e and its first image Y_e are
+
+    M_e = e^d (2e−1) 99 (9−e)^d (10−2e) 0^(d+2),
+    Y_e = e^d (2e)0 | (10−2e) (9−2e)^(d+1) | 9(2e−1)e^d,
+
+where the three Y_e blocks each have width d+2. Both M_e
+and Y_e are safe, have true width 3(d+2), and the literal
+digit arithmetic yields f(M_e)=Y_e. The proof uses complementary
+padded caps P_e=e^d(2e−1), C_e=(9−e)^d(10−2e) with
+P_e+C_e=S−1 and their reflected sum also S−1.
+
+For e=1 or 2, reflect the three blocks of Y_e and add.
+The low block sum is exactly the low block of Y_(2e).
+The high block sum is its required high block minus one,
+and the middle block sum is its required middle block plus T.
+Thus the actual normalized numerical equality is
+
+    f(Y_e)=Y_(2e)=f(M_(2e)),
+    f²(M_e)=f(M_(2e)).
+
+The leading/trailing digits of M_e differ; the digits of Y_e
+at reflected index d are 2e−1 and 2e, so all four vertices of
+each repick are nonpalindromic. In particular the even-branch
+wide M above is M_1 with d=c−1 and has exact safe common-future
+repicks into M_2 and M_4, with nonpalindromic leading caps
+2^(c−1)3 and 4^(c−1)7. These preserve the same width and factor
+rank; they do not provide a second cross-rank component edge.
+
+Original Lean source `lean/P196/Foundations/ComplementFactorRepick.lean`,
+blob a78064b71358570d6d1370167b6a16853eb2e052, independently
+strict Lean 4.19.0 warningAsError and official lean4checker PASS.
+Printed endpoints `literal_step`, `two_safe_steps`, `m_step`,
+`repick` have standard axioms only. No all-time assertion is made.
