@@ -22,7 +22,7 @@ B=bootstrap();C,P,S,R2,X2=B.C,B.P,B.S,B.R2,B.X2
 
 import argparse
 
-NATIVE_PIN={"bytes":31573,"sha256":"02472d6b44ed8994b87fab204abd4c43081d69c4f4bf1fa9323647b7627338a0","git_blob":"6a331923310ffe7b7802a0efa017643eb2f3c29c"}
+NATIVE_PIN={"bytes":32453,"sha256":"25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc","git_blob":"84536ff27c9e4b5f8ebf85baaa65fb5b0430baa3"}
 CORE_PIN={"bytes":32699,"sha256":"31d87b8a357f7f3e9290f5a9ea62d6178bc3ffb30a64fcc2399adf51caf1cfa5","git_blob":"15f20497597e4ff7d7aa79dfdd6e30e3206ad090"}
 N=B.local_module("existence_native.py",NATIVE_PIN)
 R=B.local_module("existence_core.py",CORE_PIN)

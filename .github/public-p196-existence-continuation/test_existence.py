@@ -29,16 +29,17 @@ import unittest
 import zipfile
 from unittest import mock
 
-NATIVE_PIN={"bytes":31573,"sha256":"02472d6b44ed8994b87fab204abd4c43081d69c4f4bf1fa9323647b7627338a0","git_blob":"6a331923310ffe7b7802a0efa017643eb2f3c29c"}
+NATIVE_PIN={"bytes":32453,"sha256":"25660e3237e86fc02aea58088444f118b965410dd212fa5caa2027b8787a1dcc","git_blob":"84536ff27c9e4b5f8ebf85baaa65fb5b0430baa3"}
 CORE_PIN={"bytes":32699,"sha256":"31d87b8a357f7f3e9290f5a9ea62d6178bc3ffb30a64fcc2399adf51caf1cfa5","git_blob":"15f20497597e4ff7d7aa79dfdd6e30e3206ad090"}
 TRANSPORT_PIN={"bytes":40983,"sha256":"382cd2a78911d43330dda6b3818f8641c694c038e523f84fcca1b7fefd2514ba","git_blob":"4cbb0baee994cf2f2bde55becc70d2ada2fac6d6"}
-DELIVERY_PIN={"bytes":4473,"sha256":"2448ce716815941456d68e9e79d5860a5cf826929ed37eb50f8be13048739451","git_blob":"5c6edc459000bc9f0865d2b2deae476b3f7b5759"}
+DELIVERY_PIN={"bytes":4473,"sha256":"db5856bac482ffcadd4df9e4a88e6b73d49fecab1cf568685ab8d173e01c1f7d","git_blob":"e186a31c072a8fb515a91228a024d20bfa28aceb"}
 N=B.local_module("existence_native.py",NATIVE_PIN)
 R=B.local_module("existence_core.py",CORE_PIN)
 X=B.local_module("existence_transport.py",TRANSPORT_PIN)
 Delivery=B.local_module("existence_delivery.py",DELIVERY_PIN)
 R8=R.R8;R2=B.R2;X2=X.X2
-OldCases=B.N.B.local_module("test_euler_orders.py",B.PREVIOUS_MANIFEST["files"]["test_euler_orders.py"])
+CaseHelpers=N.CaseHelpers
+OldCases=CaseHelpers.helpers(B)
 
 def observed_source(cfg,held):
     value=OldCases.observed_source(held["run8_configuration"],held["run8_held"])
@@ -63,7 +64,7 @@ def synthetic_authority(cfg):
       "validated_prior_compilation_modules":1239,"fresh_suffix_compilations":6287,
       "fresh_same_object_replays":7526,"literal_audits":5,
       "expected_ci_parents":["1"*40],"expected_workflow":N.WORKFLOW,
-      "expected_run_number":9,"expected_attempt":1,
+      "expected_run_number":10,"expected_attempt":1,
       "source_actual":cfg["current_actual"],"source_repair_actual":cfg["source_repair_actual"],
       "root_review":C.pin(b"UNIT FIXTURE ONLY; NO ROOT GRANT"),
       "native_acceptance":None,"remote_ref_writes":False,"early_source_precheck":cfg["early_precheck"],
@@ -748,6 +749,46 @@ class ExistenceTests(unittest.TestCase):
                     spec.assert_not_called()
             self.assertEqual(path.read_bytes(),b"VALUE = 17\n")
 
+        self.assertEqual(CaseHelpers.validate_report(OldCases.PROJECTION_REPORT),OldCases.PROJECTION_REPORT)
+        with tempfile.TemporaryDirectory(prefix="p196-existence-projection-") as tmp:
+            root=Path(tmp);marker=root/"unselected-side-effect"
+            fn="def selected(cfg,held):\n    return cfg + held"
+            body=("raise AssertionError('unselected module entrypoint')\n"
+                  +"open("+repr(str(marker))+",'w').write('must not run')\n"+fn+"\n").encode()
+            projected=CaseHelpers.project(body,C.pin(body),str(root/"selected.py"),"selected",C.pin(fn.encode()),{})
+            self.assertEqual(projected.selected(3,4),7);self.assertFalse(marker.exists())
+            with mock.patch.object(CaseHelpers.ast,"parse",side_effect=AssertionError("no AST before whole pin")) as parse:
+                with self.assertRaises(ValueError):
+                    CaseHelpers.project(body,C.pin(b"wrong"),"selected.py","selected",C.pin(fn.encode()),{})
+                parse.assert_not_called()
+            invalid=(fn+"\n"+fn,"@decorate\n"+fn,fn.replace("cfg,held","cfg,held=side_effect()"),
+                     fn.replace("cfg,held","cfg:int,held"),fn.replace("def selected","async def selected"),
+                     "def selected(cfg,held):\n    import os\n    return cfg",
+                     "def selected(cfg,held):\n    def nested():\n        return held\n    return cfg")
+            for text in invalid:
+                with self.subTest(projection_refusal=text.splitlines()[0]):
+                    data=text.encode()
+                    with self.assertRaises(ValueError):
+                        CaseHelpers.project(data,C.pin(data),"selected.py","selected",C.pin(data),{})
+            with self.assertRaises(ValueError):
+                CaseHelpers.project(body,C.pin(body),"selected.py","selected",C.pin(b"wrong function"),{})
+            with self.assertRaises(ValueError):
+                CaseHelpers.project(body,C.pin(body),"selected.py","selected",C.pin(fn.encode()),{"__builtins__":{}})
+            for value in ("('x',)*16","tuple(['x']*16)","(17,)"):
+                tree=CaseHelpers.ast.parse("EXPECTED_METHODS="+value)
+                with self.assertRaises(ValueError):CaseHelpers.method_tuple(tree,CaseHelpers.EXPECTED_16)
+        for field,value in (("projected_functions",5),("historical_test_entrypoints_executed",1),
+                            ("new_imports",["unselected_test"]),("rebound_imports",["existing_module"]),
+                            ("whole_sources_rechecked",False),("native_execution",True)):
+            report=copy.deepcopy(OldCases.PROJECTION_REPORT);report[field]=value
+            with self.assertRaises(ValueError):CaseHelpers.validate_report(report)
+        report=copy.deepcopy(OldCases.PROJECTION_REPORT)
+        report["sources"][0]["whole"]["git_blob"]="0"*40
+        with self.assertRaises(ValueError):CaseHelpers.validate_report(report)
+        report=copy.deepcopy(OldCases.PROJECTION_REPORT)
+        report["memory_before"]["address_space_bytes"]=report["memory_after"]["address_space_bytes"]=[8589934593,8589934593]
+        with self.assertRaises(ValueError):CaseHelpers.validate_report(report)
+
     def test_17_real_small_diagnostic_precedes_single_product_request(self):
         class Response(io.BytesIO):
             status=200
@@ -905,6 +946,7 @@ def main():
       "failures":[str(x[0]) for x in result.failures],"errors":[str(x[0]) for x in result.errors],
       "skipped":[str(x[0]) for x in result.skipped],"expected_failures":[str(x[0]) for x in result.expectedFailures],
       "unexpected_successes":[str(x) for x in result.unexpectedSuccesses],
+      "helper_projection":OldCases.PROJECTION_REPORT,
       "unchanged_inputs":unchanged,"cleanup":cleanup,"original_endpoint_requests":0,"native_execution":False,"Root_authority":None}
     C.atomic(out,report,initial=True)
     print(json.dumps({"report":C.file_pin(out),"status":report["status"],"ran":result.testsRun},sort_keys=True),flush=True)

@@ -30,8 +30,10 @@ CORE_PIN={"bytes":32699,"sha256":"31d87b8a357f7f3e9290f5a9ea62d6178bc3ffb30a64fc
 TRANSPORT_PIN={"bytes":40983,"sha256":"382cd2a78911d43330dda6b3818f8641c694c038e523f84fcca1b7fefd2514ba","git_blob":"4cbb0baee994cf2f2bde55becc70d2ada2fac6d6"}
 R=B.local_module("existence_core.py",CORE_PIN)
 X=B.local_module("existence_transport.py",TRANSPORT_PIN)
+CASE_HELPERS_PIN={"bytes":19436,"sha256":"f02668e4fe8e6512113a9649c45476dec104fddb43c80954cf12693a88e990ed","git_blob":"d37afbc0754fadc0cb2def34e2ce62f544eee703"}
+CaseHelpers=B.local_module("case_helpers.py",CASE_HELPERS_PIN)
 FILES={"existence_bootstrap.py","existence_core.py","existence_transport.py","existence_native.py",
-       "existence_delivery.py","test_existence.py","configuration.json","source-repairs.json","run8-providers.json"}
+       "existence_delivery.py","test_existence.py","configuration.json","source-repairs.json","run8-providers.json","case_helpers.py"}
 WORKFLOW="Public exact-prefix continued P196 full verification"
 
 def root_authority(value,configuration,configuration_pin,controls_pin):
@@ -72,7 +74,7 @@ def root_authority(value,configuration,configuration_pin,controls_pin):
     for key,want in (("original_LOG_requests_authorized",0),("run8_ZIP_requests_per_artifact_authorized",1),
                      ("validated_prior_compilation_modules",1239),("fresh_suffix_compilations",6287),
                      ("fresh_same_object_replays",7526),("literal_audits",5),
-                     ("expected_run_number",9),("expected_attempt",1)):
+                     ("expected_run_number",10),("expected_attempt",1)):
         C.need(type(value[key]) is int and value[key]==want,"Exact Root integer scope: "+key)
     C.need(value["repository"]==configuration["repository"] and value["branch"]==configuration["branch"]
            and value["expected_workflow"]==WORKFLOW and value["native_acceptance"] is None
@@ -97,6 +99,10 @@ def read_controls(args):
            and cfg.get("Root_acquisition_grant") is None and cfg.get("Root_native_acceptance") is None
            and type(cfg.get("prior_kernel_replay_credit")) is int and cfg["prior_kernel_replay_credit"]==0,
            "Source configuration grants no acquisition or replay authority")
+    C.need(cfg.get("fixture_loader_retry",{}).get("helper")==CASE_HELPERS_PIN
+           and cfg["fixture_loader_retry"]["antecedent_cases"]==314
+           and cfg["fixture_loader_retry"]["current_cases"]==20,
+           "Exact narrow loader retry without skipped antecedents")
     root_raw,root=B.regular_json(B.PACKAGE/"Root-INPUT.json",1048576)
     C.need(C.pin(root_raw)["sha256"]==args.root_sha256,"Exact genuine external current Root input")
     root_authority(root,cfg,C.pin(raw_cfg),C.pin(raw))
@@ -144,6 +150,10 @@ class Runtime(N.Runtime):
                and row["started"]==row["passed"]==row["methods"]
                and row["unchanged_inputs"] is True and row["cleanup"]=={"killed":[],"remaining":{}},
                "Every exact new real-file/refusal case with all314 antecedent cases retained")
+        observation=CaseHelpers.validate_report(row["helper_projection"])
+        C.atomic(self.evidence/"case-helper-loading.json",observation,initial=True)
+        print(json.dumps({"native_fixture_helper_observation":observation,
+                          "whole_report":C.file_pin(self.evidence/"case-helper-loading.json")},sort_keys=True),flush=True)
 
     def preflight(self):
         C.need(not (self.repo/"lean/.lake").exists(),"Fresh current checkout has no build or replay ledger")
