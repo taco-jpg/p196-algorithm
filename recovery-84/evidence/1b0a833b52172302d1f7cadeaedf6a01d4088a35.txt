@@ -1,0 +1,67 @@
+return function workflow(root,manifest,pins,audits){
+const CHECKOUT="actions/checkout@11d5960a326750d5838078e36cf38b85af677262";
+const DOWNLOAD="actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093";
+const UPLOAD="actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02";
+const NAME="Resume current 7768 native verification",PATH=".github/workflows/p196-resume-current7768.yml",PACKAGE=".github/public-p196-resume7768";
+const job=i=>i<32?"common"+String(i).padStart(2,"0"):"tail"+(i-32);
+const previous=i=>Array.from({length:i<32?i-4:i<36?28:32},(_,k)=>k+4);
+const lines=["name: "+NAME,"on:","  push:","    branches:","      - organization/physical-reorganization-checkpoint-35",
+"    paths:","      - "+PATH,"      - "+PACKAGE+"/**","permissions:","  contents: read","  actions: read",
+"concurrency:","  group: p196-resume-current7768-"+root.source.commit,"  cancel-in-progress: false",
+"env:","  P196_RESUME_ROOT_SHA256: "+pins["Root-INPUT.json"].sha256,"jobs:"];
+for(const stage of ["retained",...Array.from({length:32},(_,k)=>k+4),"verify"]){
+ const retained=stage==="retained",verify=stage==="verify",index=verify?36:retained?null:stage;
+ const name=retained?"retained":verify?"verify":job(index),pre=retained?[]:previous(index);
+ lines.push("  "+name+":");
+ if(!retained)lines.push("    needs: [retained"+pre.map(i=>", "+job(i)).join("")+"]");
+ lines.push("    runs-on: ubuntu-24.04","    timeout-minutes: 360");
+ if(!verify)lines.push("    outputs:","      artifact_id: ${{ steps.objects.outputs.artifact-id }}",
+                         "      artifact_digest: ${{ steps.objects.outputs.artifact-digest }}");
+ lines.push("    steps:","      - name: Check out immutable resumed and literal antecedent controls","        uses: "+CHECKOUT,
+ "        with:","          ref: ${{ github.sha }}","          path: controls","          fetch-depth: 1",
+ "          persist-credentials: false","          sparse-checkout-cone-mode: false","          sparse-checkout: |",
+ "            /"+PACKAGE+"/",
+ "      - name: Check out exact isolated source104 with WidthOne repair","        uses: "+CHECKOUT,"        with:",
+ "          ref: "+root.source.commit,"          path: public-source","          fetch-depth: 1",
+ "          persist-credentials: false","          sparse-checkout-cone-mode: false","          sparse-checkout: |",
+ "            /lean/","            /tools/verify.py","            /tools/lean_source.py","            /tools/registry_fragments.py",
+ "            /.gitattributes","            /AGENTS.md");
+ for(const a of audits)lines.push("            /"+a.path);
+ lines.push("      - name: Authenticate all exact current source controls","        timeout-minutes: 1","        run: |","          set -euo pipefail");
+ for(const name of Object.keys(pins).sort())lines.push("          printf '%s  %s\\n' '"+pins[name].sha256+"' \"$GITHUB_WORKSPACE/controls/"+PACKAGE+"/"+name+"\" | sha256sum --check --strict");
+ if(!retained){
+  lines.push("      - name: Select exact successful prerequisites from this run","        id: delivery","        timeout-minutes: 1",
+   "        env:","          PUBLIC_RESUME_NEEDS: ${{ toJSON(needs) }}","        run: |","          set -euo pipefail",
+   "          mkdir -m 700 \"$RUNNER_TEMP/resume-products\"",
+   "          python3 -I -B \"$GITHUB_WORKSPACE/controls/"+PACKAGE+"/resume_delivery.py\" --index "+index+" --out \"$RUNNER_TEMP/resume-delivery.json\"",
+   "      - name: Download this run's full retained bridge and successful current products","        timeout-minutes: 15","        uses: "+DOWNLOAD,
+   "        with:","          artifact-ids: ${{ steps.delivery.outputs.artifact_ids }}","          path: ${{ runner.temp }}/resume-products",
+   "          merge-multiple: false");
+ }
+ lines.push("      - name: "+(retained?"Validate all four original products before restoration and refresh nine queries":verify?"Freshly replay every current object and run all five literal audits":"Compile every assigned current module and refresh its public queries"),
+  "        id: native","        timeout-minutes: 350");
+ if(retained)lines.push("        env:","          P196_RESUME_ARCHIVE_TOKEN: ${{ github.token }}");
+ lines.push("        run: |","          set -euo pipefail",
+  "          python3 -I -B \"$GITHUB_WORKSPACE/controls/"+PACKAGE+"/resume_native.py\" --resume-exact-prefix --mode "+
+  (retained?"retained":verify?"verify":"compile --partition "+index)+
+  " --repo \"$GITHUB_WORKSPACE/public-source\" --evidence \"$RUNNER_TEMP/p196-public-evidence\" --manifest-sha256 "+manifest.sha256+
+  " --root-sha256 \"$P196_RESUME_ROOT_SHA256\" --products \"$RUNNER_TEMP/resume-products\" --artifact-map \"$RUNNER_TEMP/resume-delivery.json\"");
+ if(!verify){
+  const artifact=retained?"p196-resume-prefix-${{ github.run_id }}-${{ github.run_attempt }}":"p196-public-shared-${{ github.run_id }}-${{ github.run_attempt }}-"+String(index).padStart(2,"0");
+  lines.push("      - name: Preserve only complete successful verified producer output","        id: objects",
+   "        if: success() && steps.native.outcome == 'success'","        timeout-minutes: 6","        uses: "+UPLOAD,"        with:",
+   "          name: "+artifact,"          path: ${{ runner.temp }}/p196-public-runtime/"+(retained?"retained-bridge":"public-objects"),
+   "          if-no-files-found: error","          include-hidden-files: true","          retention-days: 30","          compression-level: 6","          overwrite: false",
+   "      - name: Preserve interrupted state without granting reuse or retries","        if: always() && steps.native.outcome != 'success'","        timeout-minutes: 6",
+   "        uses: "+UPLOAD,"        with:","          name: p196-resume-unaccepted-${{ github.run_id }}-${{ github.run_attempt }}-"+name,
+   "          path: ${{ runner.temp }}/p196-public-runtime/"+(retained?"retained-bridge":"partial-public-objects"),
+   "          if-no-files-found: warn","          include-hidden-files: true","          retention-days: 30","          compression-level: 6","          overwrite: false");
+ }
+ lines.push("      - name: Preserve complete diagnostics and original acquisition observations","        if: always()","        timeout-minutes: 3",
+  "        uses: "+UPLOAD,"        with:","          name: p196-resume-evidence-${{ github.run_id }}-${{ github.run_attempt }}-"+name,
+  "          path: |","            ${{ runner.temp }}/p196-public-evidence","            ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json");
+ if(!retained)lines.push("            ${{ runner.temp }}/resume-delivery.json");
+ lines.push("          if-no-files-found: warn","          include-hidden-files: true","          retention-days: 30","          compression-level: 6","          overwrite: false");
+}
+return lines.join("\n")+"\n";
+};

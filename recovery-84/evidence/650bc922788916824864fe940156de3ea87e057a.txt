@@ -1,0 +1,21 @@
+return function(H,T,build,work,providers,maxEntries){
+"use strict";
+if(!Number.isSafeInteger(maxEntries)||maxEntries<1||maxEntries>100)throw Error("Bounded entries");
+const operations=work.operations,batches=[];let prior=work.base.tree;
+for(let end=Math.min(maxEntries,operations.length);;end=Math.min(end+maxEntries,operations.length)){
+ const prefix=operations.slice(0,end),paths=new Set([""]);
+ for(const op of prefix){const ps=op.path.split("/");for(let n=1;n<ps.length;n++)paths.add(ps.slice(0,n).join("/"));}
+ const selected={};for(const p of paths){if(!Object.hasOwn(providers,p))throw Error("Missing exact provider");selected[p]=providers[p];}
+ const partial=build(H,T,work.base,prefix,selected);
+ const start=batches.length*maxEntries,changes=operations.slice(start,end);
+ if(changes.length<1||changes.length>maxEntries)throw Error("Chunk size");
+ batches.push({ordinal:batches.length,offset:start,base_tree:prior,expected_tree:partial.expected_tree,expected_files:partial.expected_files,
+ tree_elements:changes.map(op=>({path:op.path,mode:op.after.mode,type:op.after.type,sha:op.after.git_blob})),
+ affected_directories:Object.keys(partial.directories).length});
+ prior=partial.expected_tree;if(end===operations.length)break;
+}
+if(prior!==work.expected_tree||batches.at(-1).expected_files!==work.expected_files)throw Error("Final target");
+return {schema:"p196.exact-full-path-native-batches.v1",base:work.base,final_tree:work.expected_tree,final_files:work.expected_files,
+ work_identity:H.pin(JSON.stringify(work)+"\n"),maximum_entries:maxEntries,batches,
+ qualification:"Each whole-path batch has a root independently recomputed by the unchanged bounded native work builder from the literal original providers and exact operation prefix. Git receives only those paths and the previously acknowledged root. All final affected directories still require native whole readback. Earlier unreferenced directory objects remain in the journal; no ref is changed."};
+};

@@ -1,0 +1,139 @@
+return function build(H,E,input){
+const need=(v,m)=>{if(!v)throw Error(m);};
+const pairs=[];
+function edit(name,before,changes){
+ const spans=changes.map(([a,b])=>{const at=before.indexOf(a);need(at>=0&&before.indexOf(a,at+1)<0,"One exact span: "+name);return {before_start:at,before:a,after:b};}).sort((a,b)=>a.before_start-b.before_start);
+ for(let i=1;i<spans.length;i++)need(spans[i-1].before_start+spans[i-1].before.length<=spans[i].before_start,"Disjoint exact spans");
+ let after=before;for(const s of [...spans].reverse())after=after.slice(0,s.before_start)+s.after+after.slice(s.before_start+s.before.length);
+ let inverse=after,shift=0;const inverseSpans=spans.map(s=>{const v={at:s.before_start+shift,before:s.before,after:s.after};shift+=s.after.length-s.before.length;return v;});
+ for(const s of inverseSpans.reverse()){need(inverse.slice(s.at,s.at+s.after.length)===s.after,"Inverse after span");inverse=inverse.slice(0,s.at)+s.before+inverse.slice(s.at+s.after.length);}
+ need(inverse===before,"Whole exact source inverse");
+ pairs.push({path:name,before:{identity:H.pin(before),body:before},after:{identity:H.pin(after),body:after},coordinate:"UTF8_ASCII_SOURCE_OFFSETS",spans});
+ return after;
+}
+const before=input.files,files={...before};
+const pin=raw=>JSON.stringify(H.pin(raw));
+const currentBranch="organization/physical-reorganization-checkpoint-35";
+const oldBranch="organization/synthetic-migration-fixtures-01";
+need(input.shared["public_full_verify.py"].includes('self.provider["GITHUB_REF"]=="refs/heads/'+oldBranch+'"'),"Original exact Runtime branch");
+const runtime=edit("runtime/public_full_verify.py",input.shared["public_full_verify.py"],[
+ ['self.provider["GITHUB_REF"]=="refs/heads/'+oldBranch+'"','self.provider["GITHUB_REF"]=="refs/heads/'+currentBranch+'"']]);
+need(runtime===input.runtime,"Selected branch-only derivative");
+const sharedManifest=JSON.parse(input.sharedManifest);
+const runtimeManifest=JSON.parse(input.runtimeManifest);
+const manifestBack=JSON.parse(input.runtimeManifest);manifestBack.files["public_full_verify.py"]=sharedManifest.files["public_full_verify.py"];
+need(E(manifestBack)===E(sharedManifest),"Only current Runtime manifest pin changes");
+need(E(runtimeManifest.files["public_full_verify.py"])===E(H.pin(runtime)),"Current manifest actual Runtime");
+const descriptor={schema:"p196.resume7768.current-branch-only-runtime.v1",original_branch:oldBranch,current_branch:currentBranch,
+ before:H.pin(input.shared["public_full_verify.py"]),after:H.pin(runtime),original_manifest:H.pin(input.sharedManifest),
+ current_manifest:H.pin(input.runtimeManifest),source_pair:H.pin(input.runtimePair)};
+const bootstrapTail=[
+'if ANTECEDENTS.is_symlink() or ANTECEDENTS.resolve().parent!=PACKAGE or CLEAN.is_symlink() or CLEAN.resolve().parent!=ANTECEDENTS:',
+'    raise ValueError("Exact nested literal antecedent packages")',
+'B=load(CLEAN/"clean_bootstrap.py",BOOTSTRAP_PIN,"resume_literal_clean_bootstrap")',
+'K=load(CLEAN/"clean_core.py",CORE_PIN,"resume_literal_clean_core")',
+'def current_shared_manifest():',
+'    if RUNTIME.is_symlink() or RUNTIME.resolve().parent!=PACKAGE:raise ValueError("Exact current branch Runtime package")',
+'    raw=B.raw_file(RUNTIME/"control_manifest.json")',
+'    if pin(raw)!=CURRENT_MANIFEST_PIN:raise ValueError("Whole current branch-only manifest")',
+'    value=json.loads(raw)',
+'    if value.get("schema")!="p196.public-full.control-files.v1" or set(value.get("files",{}))!=set(B.SHARED_MANIFEST["files"]):',
+'        raise ValueError("Complete literal shared control domain")',
+'    for name,identity in value["files"].items():',
+'        if Path(name).name!=name or pin(B.raw_file(RUNTIME/name))!=identity:raise ValueError("Exact current Runtime dependency")',
+'        expected=CURRENT_DRIVER_PIN if name=="public_full_verify.py" else B.SHARED_MANIFEST["files"][name]',
+'        if identity!=expected:raise ValueError("Only current provider branch may differ")',
+'    return value',
+'CURRENT_SHARED_MANIFEST=current_shared_manifest()',
+'D=load(RUNTIME/"public_full_verify.py",CURRENT_DRIVER_PIN,"resume_current_branch_driver")',
+'C,P,S,V=D.C,D.P,D.S,D.V',
+].join("\n")+"\n";
+const oldTail=before["resume_bootstrap.py"].slice(before["resume_bootstrap.py"].indexOf('if CLEAN.is_symlink()'),before["resume_bootstrap.py"].indexOf('def local_module'));
+files["resume_bootstrap.py"]=edit("resume_bootstrap.py",before["resume_bootstrap.py"],[
+ ["import importlib.util\nimport sys\n","import importlib.util\nimport json\nimport sys\n"],
+ ['CLEAN=PACKAGE.parent/"public-p196-clean7768"\n','ANTECEDENTS=PACKAGE/"antecedents"\nCLEAN=ANTECEDENTS/"public-p196-clean7768"\nRUNTIME=PACKAGE/"runtime"\n'],
+ ['def pin(raw):\n','CURRENT_MANIFEST_PIN='+pin(input.runtimeManifest)+'\nCURRENT_DRIVER_PIN='+pin(runtime)+'\nCURRENT_RUNTIME_DESCRIPTOR='+JSON.stringify(descriptor)+'\ndef pin(raw):\n'],
+ [oldTail,bootstrapTail]
+]);
+const constChange=(raw,name,newraw)=>{const re=new RegExp("^"+name+"=.*$","m"),m=raw.match(re);need(m,"Exact import constant "+name);return [m[0],name+"="+pin(newraw)];};
+files["resume_transport.py"]=edit("resume_transport.py",before["resume_transport.py"],[constChange(before["resume_transport.py"],"BOOTSTRAP_PIN",files["resume_bootstrap.py"])]);
+files["resume_core.py"]=edit("resume_core.py",before["resume_core.py"],[
+ constChange(before["resume_core.py"],"BOOTSTRAP_PIN",files["resume_bootstrap.py"]),
+ constChange(before["resume_core.py"],"TRANSPORT_PIN",files["resume_transport.py"]),
+ ['    K.source_selection(oldconfig,oldfiles,queries,original)\n',
+  '    K.source_selection(oldconfig,oldfiles,queries,original)\n'+
+  '    same(config["current_runtime"],B.CURRENT_RUNTIME_DESCRIPTOR,"Separately pinned current branch-only Runtime")\n'+
+  '    C.need(config["branch"]=="'+currentBranch+'" and oldconfig["branch"]=="'+oldBranch+'"\n'+
+  '           and selection["provider"]["GITHUB_REF"]=="refs/heads/'+oldBranch+'","Current and original branch identities remain distinct")\n'+
+  '    B.current_shared_manifest();B.B.shared_manifest()\n']
+]);
+files["resume_delivery.py"]=edit("resume_delivery.py",before["resume_delivery.py"],[constChange(before["resume_delivery.py"],"BOOTSTRAP_PIN",files["resume_bootstrap.py"])]);
+const cleanNames=[...Object.keys(input.clean).sort(),"controls.json","Root-INPUT.json"];
+const sharedNames=[...Object.keys(input.shared).sort(),"control_manifest.json"];
+const controlNames=[...Object.keys(before),...cleanNames.map(n=>"antecedents/public-p196-clean7768/"+n),
+ ...sharedNames.map(n=>"antecedents/public-p196-shared/"+n),...sharedNames.map(n=>"runtime/"+n)].sort();
+need(controlNames.length===43&&new Set(controlNames).size===43,"Exact43 controlled files");
+const oldExpected='        expected={"resume_bootstrap.py","resume_core.py","resume_transport.py","resume_native.py","resume_delivery.py",\n'+
+'                  "test_resume.py","recover_common04.py","public_common.py","configuration.json","current-inventory.json","retained-selection.json"}';
+files["resume_native.py"]=edit("resume_native.py",before["resume_native.py"],[
+ constChange(before["resume_native.py"],"BOOTSTRAP_PIN",files["resume_bootstrap.py"]),
+ constChange(before["resume_native.py"],"CORE_PIN",files["resume_core.py"]),
+ ['original_args.manifest_sha256=B.B.MANIFEST_PIN["sha256"]','original_args.manifest_sha256=B.CURRENT_MANIFEST_PIN["sha256"]'],
+ [oldExpected,"        expected={"+controlNames.map(x=>JSON.stringify(x)).join(",")+"}"],
+ ['        B.B.shared_manifest()\n','        B.B.shared_manifest();B.current_shared_manifest()\n'],
+ ['        D.Runtime.runtime_unchanged(self);B.B.shared_manifest()\n','        D.Runtime.runtime_unchanged(self);B.B.shared_manifest();B.current_shared_manifest()\n'],
+ ['          resume_controls=self.resume_manifest_pin,Root_input=self.Root_pin,historical_endpoint_requests=0,\n',
+  '          resume_controls=self.resume_manifest_pin,Root_input=self.Root_pin,current_runtime=self.resume_config["current_runtime"],historical_endpoint_requests=0,\n']
+]);
+
+const old31='            args=extraction_fixture(Path(d),lambda files:files.update({"../escape":b"forbidden"}))\n'+
+'            with self.assertRaises(ValueError):T.extract_product(*args)\n'+
+'            self.assertFalse(args[1].exists());self.assertFalse((Path(d).parent/"escape").exists())';
+const new31='            name="escape-"+Path(d).name;outside=Path(d).parent/name\n'+
+'            self.assertFalse(outside.exists())\n'+
+'            args=extraction_fixture(Path(d),lambda files:files.update({"../"+name:b"forbidden"}))\n'+
+'            with self.assertRaises(ValueError):T.extract_product(*args)\n'+
+'            self.assertFalse(args[1].exists());self.assertFalse(outside.exists())';
+files["test_resume.py"]=edit("test_resume.py",before["test_resume.py"],[
+ constChange(before["test_resume.py"],"BOOTSTRAP_PIN",files["resume_bootstrap.py"]),
+ constChange(before["test_resume.py"],"CORE_PIN",files["resume_core.py"]),
+ constChange(before["test_resume.py"],"DELIVERY_PIN",files["resume_delivery.py"]),
+ constChange(before["test_resume.py"],"DRIVER_PIN",files["resume_native.py"]),
+ [old31,new31],
+ ['        self.assertEqual(len(ORIGINAL["audits"]),5)\n',
+  '        self.assertEqual(len(ORIGINAL["audits"]),5)\n'+
+  '        original=(B.CLEAN.parent/"public-p196-shared/public_full_verify.py").read_text("utf-8")\n'+
+  '        current_runtime=(B.RUNTIME/"public_full_verify.py").read_text("utf-8")\n'+
+  '        old_branch=\'self.provider["GITHUB_REF"]=="refs/heads/'+oldBranch+'"\'\n'+
+  '        new_branch=\'self.provider["GITHUB_REF"]=="refs/heads/'+currentBranch+'"\'\n'+
+  '        self.assertEqual(original.count(old_branch),1)\n'+
+  '        self.assertEqual(current_runtime,original.replace(old_branch,new_branch))\n'+
+  '        self.assertEqual(CONFIG["current_runtime"],B.CURRENT_RUNTIME_DESCRIPTOR)\n'+
+  '        bad=copy.deepcopy(CONFIG);bad["current_runtime"]["after"]=C.pin(b"other current Runtime")\n'+
+  '        with self.assertRaises(ValueError):source_check(config=bad)\n'+
+  '        bad=copy.deepcopy(CONFIG);bad["branch"]="other-branch"\n'+
+  '        with self.assertRaises(ValueError):source_check(config=bad)\n'],
+ ['                  *(B.CLEAN.parent/"public-p196-shared").glob("*.py"),*(B.CLEAN.parent/"public-p196-shared").glob("*.json")])',
+  '                  *(B.CLEAN.parent/"public-p196-shared").glob("*.py"),*(B.CLEAN.parent/"public-p196-shared").glob("*.json"),\n'+
+  '                  *B.RUNTIME.glob("*.py"),*B.RUNTIME.glob("*.json")])']
+]);
+const config=JSON.parse(before["configuration.json"]);config.branch=currentBranch;config.current_runtime=descriptor;
+files["configuration.json"]=edit("configuration.json",before["configuration.json"],[[before["configuration.json"],E(config)]]);
+for(const [name,raw] of Object.entries(input.clean))files["antecedents/public-p196-clean7768/"+name]=raw;
+files["antecedents/public-p196-clean7768/controls.json"]=input.cleanManifest;
+files["antecedents/public-p196-clean7768/Root-INPUT.json"]=input.oldRoot;
+for(const [name,raw] of Object.entries(input.shared)){
+ files["antecedents/public-p196-shared/"+name]=raw;files["runtime/"+name]=name==="public_full_verify.py"?runtime:raw;
+}
+files["antecedents/public-p196-shared/control_manifest.json"]=input.sharedManifest;
+files["runtime/control_manifest.json"]=input.runtimeManifest;
+need(Object.keys(files).length===43,"Complete43 files");
+const workflow=edit("WORKFLOW_BUILDER.js",input.workflow,[
+ ['"      - '+oldBranch+'"','"      - '+currentBranch+'"'],
+ [' "            /.github/public-p196-shared/","            /.github/public-p196-clean7768/","            /"+PACKAGE+"/",',
+  ' "            /"+PACKAGE+"/",'],
+ ['"        if: failure()"','"        if: always() && steps.native.outcome != \'success\'"']
+]);
+const manifest=E({schema:"p196.resume7768.control-files.v1",files:Object.fromEntries(Object.entries(files).sort().map(([n,r])=>[n,H.pin(r)]))});
+return {files,workflow,manifest,pairs,descriptor,controlled_files:43,additions:46,Python_executed:false,native_acceptance:false};
+};
