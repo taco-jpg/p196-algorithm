@@ -1,0 +1,159 @@
+import hashlib,json,re
+from pathlib import Path
+BASE=Path("/workspace/scratch/91be28dd2ee2")
+CACHE=BASE/"verified-blobs"
+checks=[]
+def need(ok,label):
+ if not ok:raise AssertionError(label)
+ checks.append(label)
+def pin(raw):
+ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def load(sha,size=None):
+ raw=(CACHE/(sha+".txt")).read_bytes()
+ need(pin(raw)["git_blob"]==sha,"whole Git identity "+sha)
+ if size is not None:need(len(raw)==size,"whole byte count "+sha)
+ return json.loads(raw),raw
+def tree_hash(rows):
+ data=b""
+ for x in sorted(rows,key=lambda x:(x["path"]+("/" if x["type"]=="tree" else "")).encode()):
+  need(x["path"] and "/" not in x["path"] and x["path"] not in (".",".."),"native direct entry name")
+  need((x["mode"],x["type"]) in (("040000","tree"),("100644","blob"),("100755","blob")),"native ordinary entry type")
+  data+=x["mode"].lstrip("0").encode()+b" "+x["path"].encode()+b"\0"+bytes.fromhex(x["sha"])
+ return hashlib.sha1(b"tree "+str(len(data)).encode()+b"\0"+data).hexdigest()
+def entries(rows):
+ out={x["path"]:(x["mode"],x["type"],x["sha"],x.get("size")) for x in rows}
+ need(len(out)==len(rows),"native directory no duplicate names");return out
+def record(x):
+ raw=x["complete_provider_utf8"].encode()
+ need(pin(raw)==x["identity"],"whole embedded native provider identity")
+ p=json.loads(raw);need(p==x["parsed"],"whole embedded parsed provider equality");return p
+def checked_tree(p):
+ need(p.get("truncated") is False,"complete native provider")
+ need(tree_hash(p["tree"])==p["sha"],"native tree SHA");return p
+def as_entry(name,t):
+ out={"path":name,"mode":t["mode"],"type":t["type"],"sha":t["git_blob"]}
+ if t["type"]=="blob":out["size"]=t["bytes"]
+ return out
+A,araw=load("90162373e7d394158b92ed3285711a526864a6d0",4583283)
+W,wraw=load("6e6346ac796fbcdbac0ef02cb6214d3ebb9a8156",372406)
+R,rraw=load("fd6633a50b338fea4788578c11007a6ac7404c3a",6425059)
+F,fraw=load("4f02f156d6f3e061a32d9705165af3f13dcf851b",82677)
+E,eraw=load("a7ffe90c5843e737d69b76c72658f35918e4b3c0",16249)
+I,iraw=load("fb31ab19b696901f0d163ec01137cff9b7eb6ae5",2177)
+need(A["source"]==W["base"] and A["work"]==pin(wraw),"exact work/source binding")
+need(A["target"]["commit"]=="28e9903603d5c33e46450919636cd85a9b963255" and A["target"]["tree"]==W["expected_tree"]=="2492a63682822e9cc706628ce0975dc90c3dcd24","exact actual98 target")
+need(W["base"]["files"]==146864 and W["expected_files"]==A["target"]["files"]==146902,"exact count delta")
+need(A["operations"]==W["operations"] and A["counts"]==W["counts"]=={"A":38,"M":0,"D":0,"R":0},"38 exact additions")
+need(E["operations"]==[{"operation":"A",**o} for o in W["operations"]],"selected extension operation domain")
+need(E["metadata"]["work"]==pin(wraw) and E["metadata"]["canonical_origin_requests"]==pin(rraw),"extension whole bindings")
+commit=record(A["complete_commit_provider"])
+need(commit["sha"]==A["target"]["commit"] and commit["tree"]["sha"]==A["target"]["tree"],"actual native commit target")
+need([p["sha"] for p in commit["parents"]]==[W["base"]["commit"]],"actual sole source parent")
+after={p:checked_tree(record(x)) for p,x in A["complete_after_directory_providers"].items()}
+before={p:checked_tree(record(x)) for p,x in A["complete_before_alias_directory_providers"].items()}
+need(len(after)==22 and len(before)==36,"complete finite provider domains")
+need(after[""]["sha"]==W["expected_tree"] and before[""]["sha"]==W["base"]["tree"],"native endpoint roots")
+need(set(after)==set(W["directories"]),"all work directories have actual complete afterimage")
+operations={o["path"]:o for o in W["operations"]}
+need(len(operations)==38 and all(o["before"] is None for o in operations.values()),"addition uniqueness and absence kind")
+used=set();untouched=0;inverse_count=0
+for path,d in W["directories"].items():
+ need(d["path"]==path,"work directory path")
+ old=entries(d["before_entries"]);new=entries(d["after_entries"])
+ if d["before_sha"] is None:
+  need(d["provider"] is None and not old,"new native directory old absence")
+ else:
+  p=checked_tree(json.loads(d["provider"]))
+  need(p["sha"]==d["before_sha"] and entries(p["tree"])==old,"complete literal native before directory")
+  need(path in before and before[path]["sha"]==p["sha"],"before provider selected native path")
+ need(tree_hash(d["after_entries"])==d["after_sha"]==after[path]["sha"] and new==entries(after[path]["tree"]),"complete actual native after directory")
+ computed=dict(old)
+ for name,child in d["children"].items():
+  cd=W["directories"][child]
+  need(child==(path+"/" if path else "")+name,"direct child path")
+  if cd["before_sha"] is None:need(name not in old,"new child absence")
+  else:need(old.get(name)==("040000","tree",cd["before_sha"],None),"exact old child tree")
+  computed[name]=("040000","tree",cd["after_sha"],None)
+ for name,o in d["leaves"].items():
+  need(o==operations[o["path"]] and o["path"]==(path+"/" if path else "")+name,"exact selected direct leaf")
+  need(name not in old,"selected original leaf absence")
+  computed[name]=next(iter(entries([as_entry(name,o["after"])]).values()))
+  used.add(o["path"])
+ need(computed==new,"complete directory forward difference")
+ inverse=dict(new)
+ for name in d["leaves"]:del inverse[name]
+ for name,child in d["children"].items():
+  cd=W["directories"][child]
+  if cd["before_sha"] is None:del inverse[name]
+  else:inverse[name]=("040000","tree",cd["before_sha"],None)
+ need(inverse==old,"complete exact directory inverse");inverse_count+=1
+ for name,t in old.items():
+  if name not in d["children"] and name not in d["leaves"]:
+   need(new.get(name)==t,"literal untouched native entry");untouched+=1
+need(used==set(operations),"all and only 38 selected leaves")
+root_old=entries(before[""]["tree"]);root_new=entries(after[""]["tree"])
+for name in root_old:
+ if name not in ("research","docs"):need(root_old[name]==root_new[name],"untouched subject/root "+name)
+need(root_old["lean"][2]=="e510271694ee7fb19ae0a0fad4b85b91475f3ddd","literal active Lean boundary")
+def lookup(path):
+ parts=path.split("/");directory="";want=W["expected_tree"]
+ for i,name in enumerate(parts):
+  p=after.get(directory,before.get(directory))
+  need(p is not None and p["sha"]==want,"actual path native chain")
+  row=next((r for r in p["tree"] if r["path"]==name),None)
+  need(row is not None,"actual path native member")
+  if i==len(parts)-1:return row
+  need(row["type"]=="tree" and row["mode"]=="040000","actual intermediate tree")
+  want=row["sha"];directory=(directory+"/" if directory else "")+name
+need(len(F["routes"])==48 and F["unique_contents"]==48 and F["observed_origins"]==52,"whole workflow original source domain")
+need(len(A["exact_existing_workflow_aliases"])==12,"twelve selected current aliases")
+workflows_added=0;workflows_aliased=0;workflow_origins=0
+for row in F["routes"]:
+ path=row["canonical_path"];p=lookup(path)
+ need(path.startswith("research/") and not path.startswith(".github/"),"historical workflow is data path")
+ need((p["sha"],p["mode"],p["size"])==(row["identity"]["git_blob"],row["mode"],row["identity"]["bytes"]),"actual whole workflow tuple")
+ workflow_origins+=len(row["origins"])
+ if row["already_preserved"]:
+  need(path not in operations,"existing workflow alias not duplicated");workflows_aliased+=1
+ else:
+  need(path in operations,"new workflow payload added");workflows_added+=1
+need((workflows_added,workflows_aliased,workflow_origins)==(36,12,52),"workflow partition and original multiplicity")
+for path,raw in [("docs/history/historical_origin_requests.json",rraw),("docs/history/workflow_origins.json",fraw)]:
+ p=lookup(path);need(p["sha"]==pin(raw)["git_blob"] and p["size"]==len(raw),"installed metadata whole bytes")
+need(len([p for p in operations if p.startswith("docs/")])==2,"exact two metadata additions")
+rows=R["historical_origin_requests"];canonical={};qualified={}
+for row in rows:
+ need(set(row)=={"path","blob","mode","bytes","reference_policy","immutable_evidence","origins"},"request exact no-digest schema")
+ need(row["path"] not in canonical and row["path"].startswith("research/") and row["reference_policy"]=="historical" and row["immutable_evidence"] is True,"exact immutable canonical request")
+ need(row["mode"] in ("100644","100755") and re.fullmatch("[a-f0-9]{40}",row["blob"]) and type(row["bytes"]) is int and row["bytes"]>=0,"typed canonical request")
+ canonical[row["path"]]=row
+ for o in row["origins"]:
+  need(set(o)=={"source_commit","source_path","source_blob","source_mode","bytes","reference_policy"},"qualified request no-digest schema")
+  need((o["source_blob"],o["source_mode"],o["bytes"])==(row["blob"],row["mode"],row["bytes"]) and re.fullmatch("[a-f0-9]{40}",o["source_commit"]) and o["reference_policy"]=="historical","same exact canonical original tuple")
+  key=(o["source_commit"],o["source_path"]);need(key not in qualified,"qualified original uniqueness");qualified[key]=(row["path"],row["blob"],row["mode"],row["bytes"])
+need(len(canonical)==7878 and len(qualified)==8929,"exact current request domain")
+expected={};occurrences=0
+def original(path,t,commit,name):
+ global occurrences
+ occurrences+=1;key=(commit,name);value=(path,t["git_blob"],t["mode"],t["bytes"])
+ need(key not in expected or expected[key]==value,"prior qualified duplicate remains same tuple")
+ expected[key]=value
+for tag in ("subject273","subject350","subject103"):
+ P,_=load(I["roles"][tag+"-proposal"]["git_blob"],I["roles"][tag+"-proposal"]["bytes"])
+ for o in P["occurrences"]:
+  c=P["contents"][o["content_index"]]
+  need(o["proposed_path"]==c["proposed_path"] and o["tuple"]==c["tuple"],"literal original placement occurrence")
+  if tag=="subject273":
+   for event in o["chronology"]:original(c["proposed_path"],c["tuple"],event["commit"],o["original_path"])
+  else:original(c["proposed_path"],c["tuple"],I["intervals"][tag][o["side"]],o["original_path"])
+for row in F["routes"]:
+ for o in row["origins"]:original(row["canonical_path"],{"git_blob":o["source_blob"],"mode":o["source_mode"],"bytes":o["bytes"]},o["source_commit"],o["source_path"])
+need(expected==qualified and occurrences==8936,"all exact 8929 qualified origins and 8936 occurrences")
+need(occurrences-len(expected)==7,"seven retained duplicate qualified occurrences")
+need(R["operative_historical_origins"] is None and R["full_registry_reference_reproduction_acceptance"] is None,"requests grant no derived/current acceptance")
+need(A["operative_historical_origins"] is None and A["main_updated"] is False and A["active_Lean_registry_workflow_changes"]==0,"actual98 retained qualifications")
+receipt=json.loads((BASE/"origin98/request_replay.json").read_text())
+need(receipt["status"]=="PASS_BYTE_IDENTICAL" and receipt["conditions"]==35646 and receipt["result"]==pin(rraw),"author request exact local replay")
+result={"schema":"p196.actual98-independent-review.v1","status":"PASS_ACTUAL_NATIVE_AND_REQUEST_CORRESPONDENCE","conditions":len(checks),"checks":checks,"source":A["source"],"target":A["target"],"actual":pin(araw),"work":pin(wraw),"extension":pin(eraw),"request":pin(rraw),"native_after_directories":22,"complete_before_providers":36,"complete_directory_inverses":inverse_count,"literal_untouched_direct_entries":untouched,"payload_additions":36,"metadata_additions":2,"exact_workflow_aliases":12,"original_workflow_origins":52,"canonical_request_payloads":7878,"qualified_origins":8929,"source_occurrences":8936,"original_commit_count":len({k[0] for k in qualified}),"canonical_request_bytes":sum(r["bytes"] for r in rows),"builder_replay_conditions":35646,"original_Actions_requests":0,"operative_historical_origins":None,"final39_acceptance":False,"native_Lean_acceptance":False,"main_updated":False}
+out=BASE/"origin98/independent_result.json";out.write_text(json.dumps(result,indent=2)+"\n")
+print(json.dumps({"status":result["status"],"conditions":len(checks),"receipt":pin(out.read_bytes()),"actual":result["target"],"request_rows":len(rows),"original_commits":result["original_commit_count"]},separators=(",",":")))

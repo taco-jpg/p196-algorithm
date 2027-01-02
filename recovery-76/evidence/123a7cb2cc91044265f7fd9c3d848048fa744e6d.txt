@@ -1,0 +1,152 @@
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+BASE=Path('/workspace/scratch/91be28dd2ee2'); CACHE=BASE/'verified-blobs'; OUT=BASE/'checkpoint76'
+OUT.mkdir(exist_ok=True)
+def dump(value): return json.dumps(value,ensure_ascii=False,separators=(',',':'))+'\n'
+def pin(data):
+    if isinstance(data,str):data=data.encode()
+    return {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),
+            'git_blob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()}
+def local(name):return json.loads((BASE/name).read_text())
+direct=local('recovery76-direct.json')['records']
+def read(role):
+    row=direct[role];raw=Path(row['local_path']).read_bytes();assert pin(raw)==row['identity'],role
+    return json.loads(raw)
+old_raw=(BASE/'checkpoint75/INDEX.json').read_bytes();old=json.loads(old_raw)
+old_state_raw=(BASE/'checkpoint75/STATE.json').read_bytes();state=json.loads(old_state_raw)
+assert pin(old_raw)['git_blob']=='a6d3ada8beb4fa7716f4668e2cb7d0846bf13d14'
+assert pin(old_state_raw)['git_blob']=='c50cc798ae3f0689a818c0235fbcf07aa6aef57e'
+post={}
+def add(role,p,scope=None):
+    assert set(p)=={'bytes','sha256','git_blob'} and type(p['bytes']) is int and p['bytes']>=0,(role,p)
+    assert len(p['sha256'])==64 and len(p['git_blob'])==40,role
+    row={'identity':p}
+    if scope is not None:row['scope']=scope
+    if role in post:assert post[role]==row,role
+    else:post[role]=row
+for role,row in direct.items():add('recovery76/'+role,row['identity'],'Whole Git object read and locally revalidated.')
+extra=local('recovery76-extra-pins.json')
+for role,p in extra.items():add('recovery76/selected-extra/'+role,p,'Complete whole object delivery was closed by Root.')
+render_pins=local('recovery76-current-render.json')
+for role,p in render_pins.items():
+    assert pin((BASE/role).read_bytes())==p,role
+    add('recovery76/'+role,p,'Whole current source-render recovery object; no execution acceptance implied.')
+handoff=read('current-factory/handoff')
+add('recovery76/current-factory/superseded-handoff',handoff['supersedes'],'Superseded source-map metadata retained.')
+add('recovery76/current-factory/superseded-source-map',{
+    'bytes':11972,'sha256':'acecbbadd653559b383fe42ca9532f1ed2b4080ec97ba53b1dc38ec0383972b4',
+    'git_blob':'f13980f71ffb924275398feca588b33895016a34'},'All source pins unchanged; preliminary twelve-new-path classification was corrected to eleven additions and one existing-source admission.')
+chrono=read('chronology299/index')
+assert chrono['closed_edges']==299 and chrono['remaining_edges']==51
+for row in chrono['whole_hosted_objects']:
+    add('recovery76/chronology299/object/'+row['identity']['git_blob'],row['identity'],
+        {'roles':row['roles'],'qualification':'Literal lean/ chronology projection; external registry/version coverage is separate.'})
+for role,fields in [('origin36/local-index',['entries']),('actual98/index',['selected_inputs','outputs'])]:
+    obj=read(role)
+    for field in fields:
+        for row in obj[field]:
+            assert row['delivery'].startswith('WHOLE') and 'UNHOSTED' not in row['delivery'] and 'PARTS' not in row['delivery']
+            add('recovery76/'+role+'/'+row['role'],row['identity'],{'declared_delivery':row['delivery']})
+for role in ['origin36/local-handoff','actual98/handoff']:
+    obj=read(role)
+    for key in ['SOURCE','INPUT','checker','result']:
+        add('recovery76/'+role+'/'+key,obj[key])
+parts_indexes=[('count101',read('count101/delivery-index'),direct['count101/delivery-index']['identity']),
+               ('current-render101',local('current-factory/render101/DELIVERY_INDEX.json'),render_pins['current-factory/render101/DELIVERY_INDEX.json'])]
+for label,parts,pindex in parts_indexes:
+    assert parts['whole_hosted'] is False and parts['all_parts_whole_hosted_read_back'] is True
+    for row in parts['parts']:add('recovery76/'+label+'/'+row['role'],row['identity'],{'parts_index':pindex})
+count_parts=parts_indexes[0][1]
+for key in ['binder','count_plan','result','resume','plan','builder','superseded_uniform_preparation']:
+    add('recovery76/count101/'+key,count_parts[key])
+index=copy.deepcopy(old);by_sha={}
+for row in old['records'].values():
+    if 'path' not in row:
+        assert row.get('availability')=='PARTS_ONLY';continue
+    p=row['identity']
+    if p['git_blob'] in by_sha:assert by_sha[p['git_blob']]['identity']==p
+    else:by_sha[p['git_blob']]={'identity':p,'path':row['path']}
+new_files={}
+for role,row in sorted(post.items()):
+    p=row['identity']
+    if role in index['records']:assert index['records'][role]['identity']==p;continue
+    if p['git_blob'] in by_sha:assert by_sha[p['git_blob']]['identity']==p
+    else:
+        path='recovery-76/evidence/'+p['git_blob']+'.txt'
+        by_sha[p['git_blob']]={'identity':p,'path':path};new_files[path]=p
+    index['records'][role]={**row,'path':by_sha[p['git_blob']]['path']}
+def evidence_path(p):
+    row=by_sha[p['git_blob']];assert row['identity']==p;return row['path']
+for label,parts,pindex in parts_indexes:
+    index['parts_only'][parts['whole']['git_blob']]={'whole':parts['whole'],'index':pindex,'index_path':evidence_path(pindex),
+        'parts':[{k:row[k] for k in ('sequence','byte_offset','utf16_start','utf16_end','identity')} |
+                 {'path':evidence_path(row['identity'])} for row in parts['parts']]}
+index.update({'schema':'p196.physical-reorganization.recovery-index76.v1','previous_index':pin(old_raw),
+              'previous_state':pin(old_state_raw),'qualification':'Immutable recovery evidence. All previous records and parts-only declarations are retained literally. Current full native count validation and source-only template binding are recorded separately from still-pending maintenance, Lean, independent final-tree and main-publication gates.'})
+assert all(index['records'][k]==v for k,v in old['records'].items())
+assert all(index['parts_only'][k]==v for k,v in old['parts_only'].items())
+index_raw=dump(index);(OUT/'INDEX.json').write_text(index_raw)
+binding=local('current-factory/render101/RECEIPT.json')
+state.update({'schema':'p196.physical-reorganization.recovery-state76.v1','status':'IN_PROGRESS_NOT_REPOSITORY_ACCEPTANCE',
+    'previous_checkpoint':{'commit':'48a9124c933d66d4fc5d6668b8e6acb06764ac81','tree':'fd1572bb1458a4bfded4237001a7cb5f2a07870b','files':23786},
+    'previous_state':pin(old_state_raw),'index':pin(index_raw),
+    'physical_extension':direct['physical101/correct-extension']['identity'],
+    'physical101_descriptor_correction':direct['physical101/descriptor-correction']['identity'],
+    'count101':{'status':'FULL_UNCHANGED_CAPACITY_CHECK_PASSED','proof':count_parts['whole'],'whole_hosted':False,
+      'delivery':direct['count101/delivery-index']['identity'],'parts':39,'resume':count_parts['resume'],
+      'construction_result':count_parts['result'],'full_result':extra['count101_full_result'],'full_receipt':extra['count101_full_receipt'],
+      'full_runner':extra['count101_full_runner'],'steps':66,'tracked_paths':146904,'native_providers':3071,
+      'whole_evidence_objects':131,'whole_evidence_bytes':122425092,'full_map_fit':None,'native_acceptance':None},
+    'current_source_factory':{'handoff':direct['current-factory/handoff']['identity'],'factory':extra['factory'],
+      'pair':extra['pair'],'interface':extra['interface'],'schema_cases':extra['schema_cases'],'schema_case_count':14,
+      'status':binding['status'],'source_count':51,'source_map':extra['current_source_map'],'additional_source_paths':11,
+      'retained_source_admissions':1,'source_render_receipt':render_pins['current-factory/render101/RECEIPT.json'],
+      'bundle':binding['bundle'],'bundle_whole_hosted':False,'bundle_parts':25,
+      'bundle_delivery':render_pins['current-factory/render101/DELIVERY_INDEX.json'],
+      'Root_source_review':render_pins['current-factory/render101/ROOT_SOURCE_REVIEW.json'],
+      'independent_review':None,'current_multi_origin_insertion':None,'Exact200_successor':None,'CI_activation':None,
+      'qualification':'Root author-reviewed and executed the source-only current binding. Original39 argv,190 cases, old75 profile and resource bounds remain literal; no maintenance acceptance is implied.'},
+    'actual98_independent':{'status':'PASS','handoff':direct['actual98/handoff']['identity'],
+      'index':direct['actual98/index']['identity'],'conditions':86292,'author_conditions_replayed':35646,
+      'actual_directory_providers':22,'whole_inverse':True,'new_workflow_payloads':36,'metadata_files':2,
+      'computed_unselected_observer_result_hosted':False}})
+state['count99']['full_unchanged_capacity_inspection_pending']=False
+state['count99']['superseded_by_full_count101']=extra['count101_full_receipt']
+state['origin_source100']['actual_Python_Git_cases']={'status':'PASS','cases':36,'local_handoff':direct['origin36/local-handoff']['identity']}
+state['origin36'].update({'actual_cases':'PASS_36_ACTUAL_PYTHON_GIT_CASES','local_handoff':direct['origin36/local-handoff']['identity'],
+    'local_index':direct['origin36/local-index']['identity'],'Root_evidence_replay':extra['local36_Root_review'],
+    'Root_replay_conditions':1127,'local_execution':'Exact209-file tools subtree; no fabricated complete source100 HEAD. All actual local Python/Git tests passed. Separate later CI attachment remains pending.'})
+state['later350'].update({'closed_edges':299,'remaining_edges':51,'closed_ranges':['A001-A158','B176-B316'],
+    'resume':direct['chronology299/resume']['identity'],'flat_whole_index':direct['chronology299/index']['identity'],
+    'qualification':'Literal lean/ chronology only. Independent external-registry and complete version coverage remain pending.'})
+state['canonical_origin_interface'].update({'actual_case_execution_pending':False,'operative_table_derived':False,
+    'final39_source_profile_integration_pending':True,'source_map_count':51,
+    'measured_origin_driver':'Independent agent is sealing finite acquisition plus network-isolated exact measurement and additive manifest insertion. No actual payload acquisition or table derivation is claimed.'})
+state['native11']['status']='DETACHED_BASIC_TREE_HELD_FOR_CORRECTED_COMBINED7768_AND_FRESH13_CALLER'
+state['ownership']={'root':'Current51 maintenance-source integration, checkpoint preservation, combined CI activation, final39 execution, final actual-tree review coordination and normal main publication.',
+    'intake':'Complete later350 chronology and registry/version coverage; then fixed103 intermediates and current-main catch-up.',
+    'recovery':'Seal measured historical-origin native driver, then independently review current51 source-admission successor; actual36 and actual98 reviews are complete.',
+    'union':'Close narrow combined Native11/current7768/Fresh13 composition correction and bind corrected source101 descriptor; no positive rendering yet.'}
+state['remaining_acceptance']=[
+    'Complete and integrate all remaining350/103 intermediate history plus final current-main delta.',
+    'Derive and bind the complete measured historical_origins table with exact additive inverse and retained singular origins.',
+    'Finish current51 Exact200/current-origin and postproposal source successors, independent review, then unchanged final39 and inspection gates.',
+    'Complete exact current7768 same-runtime compilation, official same-object kernel replay and axiom audits.',
+    'Finish independent review of the actual final repository, publish normally to main, then inspect published main.']
+state['failures_retained']['current_render_delivery']='One part CREATE was acknowledged but its first whole readback failed. A GET-only retry closed the exact500000-byte identity; all25 parts are now whole-read-back. The whole12112997-byte bundle remains explicitly PARTS_ONLY.'
+state['failures_retained']['current_render_local_cache']='The first local render invocation stopped on an absent local cached copy of the authored factory. Exact local files were hash-validated into the immutable cache; the unchanged runner then completed the actual source101 template binding.'
+state['failures_retained']['checkpoint76_assembly']='The first local assembly stopped before writing a remote object because seven local evidence role labels differed from the selected aliases. Their identity values remained literal; explicit alias correction allowed the complete assembly to pass.'
+state['coordination_update_pending']=True
+state['checkpoint_counts']={'prior_records':len(old['records']),'records':len(index['records']),
+    'new_roles':len(index['records'])-len(old['records']),'new_whole_files':len(new_files),
+    'parts_only':len(index['parts_only']),'index_bytes':pin(index_raw)['bytes']}
+state['acceptance'].update({'published_to_main':False,'published_main_inspected':False})
+state_raw=dump(state);(OUT/'STATE.json').write_text(state_raw)
+(OUT/'new_files.json').write_text(dump(new_files));(OUT/'post_records.json').write_text(dump(post))
+summary={'index':pin(index_raw),'state':pin(state_raw),'counts':state['checkpoint_counts'],
+    'new_whole_bytes':sum(p['bytes'] for p in new_files.values()),'physical':state['physical_current'],
+    'active_CI':state['current_CI'],'source_binding':binding['status']}
+(OUT/'summary.json').write_text(dump(summary));print(dump(summary),end='')

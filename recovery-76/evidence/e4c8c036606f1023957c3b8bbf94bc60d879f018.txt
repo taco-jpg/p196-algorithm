@@ -1,0 +1,44 @@
+return async function(tools,H,mode,maximum,notify,store){
+ const cwd="/workspace/scratch/91be28dd2ee2",quote=s=>"'"+s.replace(/'/g,"'\\''")+"'";
+ let r=await tools.exec_command({cmd:"stty raw -echo\nexec node chronology350-r4/run.mjs "+mode+" "+maximum,tty:true,shell:"bash",login:false,workdir:cwd,yield_time_ms:1000,max_output_tokens:12000});
+ const session=r.session_id;store("L350R4:active-local-session",{session,mode,maximum});
+ let buffer="",requests=[],closed=[],complete=null,steps=0;
+ const parse=out=>{buffer+=out;const lines=buffer.split("\n");buffer=lines.pop();for(const line of lines){if(!line.trim())continue;let x;try{x=JSON.parse(line);}catch(e){throw Error("Non-protocol output "+line.slice(0,400));}if(x.type==="request")requests.push(x);else if(x.type==="complete"||x.type==="fatal"||x.type==="protocol_error"){complete=x;store("L350R4:last-local-completion",x);}else if(x.type==="notice"&&x.value.stage_closed){closed.push(x.value);notify(x.value);}else if(x.type==="publication_closed"){closed.push(x);notify({published:x.role,identity:x.identity});}}};
+ parse(r.output);
+ while(r.exit_code===undefined&&!complete){
+  if(++steps>2000)throw Error("Bounded RPC request loop");
+  if(requests.length){
+   const batch=requests;requests=[];
+   const results=await Promise.allSettled(batch.map(async q=>{
+    let args=q.args;
+    if(q.method==="mcp__codex_apps__github_create_blob"){
+     if(!/^\/workspace\/scratch\/91be28dd2ee2\/verified-blobs\/[a-f0-9]{40}\.txt$/.test(args.content_file))throw Error("Exact local publication file");
+     const raw=await (async function(tools,path,expected,H){
+ if(!/^\/workspace\/scratch\/91be28dd2ee2\/verified-blobs\/[a-f0-9]{40}\.txt$/.test(path))throw Error("Exact local blob path");
+ const q=s=>"'"+s.replace(/'/g,"'\\''")+"'",chunks=[];let total=0;
+ const code="import json,sys; s=open(sys.argv[1],encoding='utf-8').read(); n=int(sys.argv[2]); c=s[n:n+160000]; print(json.dumps({'offset':n,'text':c,'more':n+len(c)<len(s)},ensure_ascii=False))";
+ for(let offset=0;offset<=expected.bytes;offset+=160000){
+  const r=await tools.exec_command({cmd:"python3 -c "+q(code)+" "+q(path)+" "+offset,shell:"bash",login:false,workdir:"/workspace/scratch/91be28dd2ee2",max_output_tokens:300000,yield_time_ms:1000});
+  if(r.exit_code!==0||r.session_id)throw Error("Local chunk execution");
+  const d=JSON.parse(r.output);if(d.offset!==offset||typeof d.text!=="string"||typeof d.more!=="boolean")throw Error("Exact local chunk envelope");
+  chunks.push(d.text);total+=H.utf8(d.text).length;if(total>expected.bytes)throw Error("Local chunk whole-byte bound");
+  if(!d.more)break;
+ }
+ const raw=chunks.join(""),p=H.pin(raw);
+ if(p.bytes!==expected.bytes||p.sha256!==expected.sha256||p.git_blob!==expected.git_blob)throw Error("Complete chunked local identity");
+ return raw;
+})(tools,args.content_file,args.expected,H);
+     args={repository_full_name:args.repository_full_name,encoding:args.encoding,content:raw};
+    }
+    if(!["mcp__codex_apps__github_fetch_blob","mcp__codex_apps__github_fetch","mcp__codex_apps__github_create_blob"].includes(q.method))throw Error("RPC method");
+    const result=await tools[q.method](args);store("L350R4:rpc-last-ack",{session,request:q,result:result.structuredContent?.sha||result.structuredContent?.error_code||"BODY_RETURNED"});return{id:q.id,result:typeof result.structuredContent?.content==="string"?{structuredContent:result.structuredContent}:result};
+   }));
+   const messages=results.map((x,i)=>x.status==="fulfilled"?x.value:{id:batch[i].id,error:String(x.reason)});
+   if(results.some(x=>x.status==="rejected"))store("L350R4:rpc-errors",{session,batch:batch.map(q=>({id:q.id,method:q.method,args:q.args})),errors:messages.filter(x=>x.error)});
+   r=await tools.write_stdin({session_id:session,chars:messages.map(x=>JSON.stringify(x)).join("\n")+"\n",yield_time_ms:250,max_output_tokens:12000});
+  }else r=await tools.write_stdin({session_id:session,chars:"",yield_time_ms:1000,max_output_tokens:12000});
+  parse(r.output);
+ }
+ if(!complete&&r.exit_code!==undefined)throw Error("Runner ended without protocol completion "+r.exit_code+" "+buffer);
+ const out={session,mode,steps,closed,completion:complete};store("L350R4:last-run",out);store("L350R4:active-local-session",null);return out;
+};

@@ -1,0 +1,58 @@
+import fs from 'node:fs';
+import {ROOT,DIR,pin,same,read,save,store,load} from './util.mjs';
+if(fs.existsSync(DIR+'/prepared.json'))throw Error('Prepared state already exists; do not overwrite live collection');
+const json=x=>JSON.stringify(x,null,2)+'\n';
+const H=new Function(read('f1cc61934b36d3b67e21cd6e1249a0eafdfd756d'))()();
+const old=JSON.parse(read('b168055c3b369e8fb28023099b7b0c120c0ee0b4'));
+const anchor=JSON.parse(read('1c417bb44b8e67648499e8da169e015168ffcc67'));
+const notes=JSON.parse(fs.readFileSync(DIR+'/recovery-notes.json','utf8'));
+const sourcePairs=[];let conditions=0;function need(v,m){conditions++;if(!v)throw Error(m);}
+function pair(role,beforeRaw,afterRaw){need(beforeRaw!==afterRaw,'Nonempty pair');let s=0;while(s<beforeRaw.length&&s<afterRaw.length&&beforeRaw[s]===afterRaw[s])s++;let e=0;while(e<beforeRaw.length-s&&e<afterRaw.length-s&&beforeRaw[beforeRaw.length-1-e]===afterRaw[afterRaw.length-1-e])e++;const span={offset:s,before:beforeRaw.slice(s,beforeRaw.length-e),after:afterRaw.slice(s,afterRaw.length-e)};need(beforeRaw.slice(0,s)+span.after+beforeRaw.slice(s+span.before.length)===afterRaw,'Forward pair');need(afterRaw.slice(0,s)+span.before+afterRaw.slice(s+span.after.length)===beforeRaw,'Inverse pair');const after=save(role,afterRaw);sourcePairs.push({role,before:pin(beforeRaw),after,before_utf8:beforeRaw,after_utf8:afterRaw,spans:[span],full_inverse:true});return after;}
+const oldPlanRaw=read('2382a94ab3fd485052f1814edde8e3425a9337c9'),plan=JSON.parse(oldPlanRaw);
+const driverIds={A:'b37a58e00870eead4ec31def6e2a2d855b11e113',B:'a37b482e2c79d0c3a79ba4f2fdab3775b831a98e'};
+const inputIds={A:'061b7bb48e9c974f6277c0bb23c2c4a47c101183',B:'c4c6f946c543925b5f8d155139b209139e6a39fd'};
+const models=[];
+for(const name of ['A','B']){
+ const before=read(driverIds[name]);const suffix=name==='A'?'||currentLabel>=147&&currentLabel<=150||/^history\\/state-after-(14[7-9]|150)\\.json$/.test(role)':'||currentLabel>=303&&currentLabel<=307||/^history\\/state-after-30[3-7]\\.json$/.test(role)';
+ const boundary=')&&role.startsWith("history/")){';need(before.split(boundary).length===2,'Single exact recovery guard');
+ const after=before.replace(boundary,suffix+boundary);const dp=pair('driver'+name+'.js',before,after);
+ const ib=read(inputIds[name]),input=JSON.parse(ib);need(same(input.controls.driver,pin(before)),'Original driver pin');input.controls.driver=dp;const ip=pair('input'+name+'.json',ib,json(input));
+ const q=plan.lanes.find(x=>x.name===name);q.input=ip;
+ const oldCond=before.split('\n').find(x=>x.includes('currentLabel>='));const newCond=after.split('\n').find(x=>x.includes('currentLabel>='));
+ const extract=s=>s.slice(s.indexOf('if(')+3,s.lastIndexOf('){'));
+ const f=new Function('currentLabel','role','return '+extract(oldCond)),g=new Function('currentLabel','role','return '+extract(newCond));
+ for(let n=0;n<=351;n++)for(const role of ['history/stage-'+String(n).padStart(3,'0')+'.json','history/state-after-'+String(n).padStart(3,'0')+'.json','outside/control.json']){const extra=name==='A'?n>=147&&n<=150:n>=303&&n<=307;const expected=!!f(n,role)||(extra&&role.startsWith('history/'));need(!!g(n,role)===expected,'Exact finite recovery window');}
+ models.push({lane:name,whole_guard_inputs:1056,added_window:name==='A'?[147,150]:[303,307],otherwise_literal:true});
+}
+const planPin=pair('plan.json',oldPlanRaw,json(plan));
+const incident={schema:'p196.later350.fourth-runtime-loss.v1',confirmed_resume:pin(read('b168055c3b369e8fb28023099b7b0c120c0ee0b4')),latest_heads:JSON.parse(fs.readFileSync(DIR+'/recovery-result.json','utf8')).ranges.map(x=>({lane:x.lane,head:x.head,closed:x.closed})),uncertain_dispatch_windows:{A:[147,150],B:[303,307]},unknown_original_Actions_requests:0,unknown_ref_writes:0,qualification:'Existing confirmed notes are replayed from the selected hosted234 snapshots. Each lost-window publication is resolved by exact immutable GET before CREATE. The old runtime_loss_record remains literal during reconstruction; this incident is separate.'};
+const incidentPin=save('incident.json',json(incident));
+const source={schema:'p196.later350.fourth-exact-publication-recovery-source.v1',previous_source:pin(read('24f5365ce2ca0498be14f8d6623f1726eaab24b1')),snapshot_index:pin(read('1c417bb44b8e67648499e8da169e015168ffcc67')),incident:incidentPin,pairs:sourcePairs,conditions,models,collector_unchanged:plan.shared.collector,checker_unchanged:plan.shared.checker,qualification:'Only exact interrupted windows and their dependent driver/input pins change. Local execution changes storage/transport location, not collector/checker or 20-second I/O predicates. No original Actions or refs.'};
+const sourcePin=save('SOURCE-R4.json',json(source));
+store('recovery534c:raw:H',read(plan.shared.H.git_blob));store('recovery534c:raw:T',read(plan.shared.T.git_blob));
+const priorIncident={bytes:2207,sha256:'c3341709ab3800ad8890f1a03227d43e7af0dff87ca743949d0df01b6b3a9f3e',git_blob:'be1399a866f7e437f56a8ce1be4d0861a8683b8c'};
+const knownRemote={};
+for(const q of plan.lanes){
+ const r=old.ranges.find(x=>x.name===q.name),a=anchor.ranges.find(x=>x.name===q.name),prefix=q.namespace,control=q.control;
+ const stateRaw=fs.readFileSync(DIR+'/'+q.name+'-recovered-state.json','utf8'),S=JSON.parse(stateRaw);
+ const ns=notes.filter(x=>x.role.startsWith(q.name)).sort((x,y)=>x.role.localeCompare(y.role)),extra=ns.filter(x=>Number(x.role.slice(1))>r.closed_edges[1]);
+ const cps=r.ordered_checkpoints.concat(extra.map(x=>({stage:JSON.parse(read(x.pin.git_blob)).stage,identity:x.pin,after_state:JSON.parse(read(x.pin.git_blob)).after_state})));
+ need(cps.length===S.stages.length&&same(cps.at(-1).after_state,pin(stateRaw)),'Exact restored checkpoint head');
+ const roles=Object.fromEntries(r.whole_hosted_roles.map(x=>[x.role,x.identity]));
+ const ext=q.name==='A'?'later350/':'later350b/';
+ for(const x of extra){const n=JSON.parse(read(x.pin.git_blob));for(const p of n.provider_packs_added)roles[ext+p.role]=p.identity;for(const s of n.stages_added){roles[ext+s.delta.role]=s.delta.identity;roles[ext+s.result.role]=s.result.identity;}roles[ext+'history/state-after-'+n.stage+'.json']=x.pin;}
+ for(const p of Object.values(roles))knownRemote[p.git_blob]=p;
+ for(const p of S.provider_packs)knownRemote[p.identity.git_blob]=p.identity;
+ need(r.parts_only_deliveries&&typeof r.parts_only_deliveries==='object'&&!Array.isArray(r.parts_only_deliveries),'Literal delivery object map');
+ store(prefix+'collection',S);store(prefix+'roles',roles);store(prefix+'deliveries',r.parts_only_deliveries);
+ store(prefix+'retained-native-provider-pins',JSON.parse(read('e401fed57f238e82dcca2dd63d34746db3cc8dae')));
+ const inputRaw=fs.readFileSync(DIR+'/input'+q.name+'.json','utf8'),input=JSON.parse(inputRaw);
+ store(q.input_key,inputRaw);store(q.caller_key,read(q.caller.git_blob));store(q.name==='A'?'later350:prepared-driver':'later350b:prepared-driver',fs.readFileSync(DIR+'/driver'+q.name+'.js','utf8'));
+ for(const [key,role]of [['io-helper','IO'],['collector','collector'],['checker','checker'],['large-delivery','large_delivery']])store(control+key,read(input.controls[role].git_blob));
+ store(control+'DAG',read(plan.DAG.git_blob));store(control+'recovery-base-state',r.seed);store(control+'checkpoint-head',cps.at(-1).identity);store(control+'checkpoint-index',cps);store(control+'runtime-incident-pin',priorIncident);store(control+'native-events',r.native_events);store(control+'provider-journal',[]);store(control+'active-publication',null);store(control+'blocked-publication',null);store(control+'pending-checkpoint',null);store(control+'checkpoint-before',null);
+ store(control+'local-recovery-anchor',{anchor:a.recovered_whole_state,report:JSON.parse(fs.readFileSync(DIR+'/recovery-result.json','utf8')).ranges.find(x=>x.lane===q.name).report});
+}
+store('later350:split:prepared',{plan:json(plan)});store('L350:DAG-pin',plan.DAG);store('later350:resume:split-head',pin(read('b168055c3b369e8fb28023099b7b0c120c0ee0b4')));store('later350:active-supervisor',{...old.supervisor,plan:planPin,recovery_source:sourcePin,recovery_incident:incidentPin});store('later350:bootstrap-package',old.bootstrap);store('later350:split-handoff-pin',old.split_handoff);store('later350:first-timeout:pin',old.original_first_failure);
+fs.writeFileSync(DIR+'/known-remote.json',json(knownRemote));
+const prepared={schema:'p196.later350.local-runner-preparation.v1',source:sourcePin,plan:planPin,incident:incidentPin,supervisor:old.supervisor.source,selected_recovery:pin(fs.readFileSync(DIR+'/recovery-result.json','utf8')),conditions,closed_edges:273,remaining_edges:77,original_Actions_requests:0,ref_writes:0};
+save('prepared.json',json(prepared));console.log(JSON.stringify(prepared));

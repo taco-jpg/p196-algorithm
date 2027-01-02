@@ -1,0 +1,105 @@
+from pathlib import Path
+import hashlib
+import json
+
+ROOT=Path(__file__).resolve().parent
+OUT=ROOT/'current-factory'
+OUT.mkdir(exist_ok=True)
+SOURCE=ROOT/'verified-blobs/c124679a6e497d96beffa0f6e33b6afd5207cfb2.txt'
+
+def pin(text):
+    data=text.encode('utf-8')
+    return {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),
+            'git_blob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()}
+
+before=SOURCE.read_text()
+assert pin(before)=={'bytes':51025,'sha256':'ecb37fb3527de06bff19002aa6ae81df3866856ad54c92dfab7b2ef158b0acf2','git_blob':'c124679a6e497d96beffa0f6e33b6afd5207cfb2'}
+after=before
+spans=[]
+
+def edit(old,new,label):
+    global after
+    assert after.count(old)==1,(label,after.count(old))
+    at=after.index(old)
+    spans.append({'label':label,'at_utf16':len(after[:at].encode('utf-16-le'))//2,
+                  'at_python':at,'before':old,'after':new})
+    after=after[:at]+new+after[at+len(old):]
+
+edit('"additional_source_paths","source_pins","future_extensions"',
+     '"additional_source_paths","source_admissions","source_pins","future_extensions"',
+     'Explicit independent existing-source admission field')
+edit('final_source_binding:{schema:"p196.current-preservation-caller.Root-source-input.v1"',
+     'final_source_binding:{schema:"p196.current-preservation-caller.Root-source-input.v2"',
+     'Successor interface schema')
+edit('need(r.schema==="p196.current-preservation-caller.Root-source-input.v1"',
+     'need(r.schema==="p196.current-preservation-caller.Root-source-input.v2"',
+     'Successor Root selection schema')
+anchor=' origin_profile:"The exact current75 profile and ordered requests remain literal.'
+edit(anchor,
+     ' source_admissions:"Explicit previously tracked maintenance sources require a selected M transition, exact source commit/tree, complete before/after pins and modes, and separately supplied whole before bytes. This does not relax the A-only additional_source_paths interface.",\n'+anchor,
+     'Existing-source interface description')
+anchor=' need(r.pending_physical_changes&&Array.isArray(r.pending_physical_changes)'
+validation=''' need(Array.isArray(r.source_admissions)&&new Set(r.source_admissions.map(x=>x.path)).size===r.source_admissions.length,"Finite distinct existing maintenance source admissions");
+ for(const row of r.source_admissions){
+  exactKeys(row,["path","source","before","after","before_mode","after_mode"],"Exact existing source admission fields");
+  need(pathOkay(row.path)&&!r.additional_source_paths.includes(row.path),"Separate safe existing source admission path");
+  exactTarget(row.source);pin(row.before,"Complete admitted source before pin");pin(row.after,"Complete admitted source after pin");
+  need(row.before.bytes<=100663296&&row.after.bytes<=100663296&&["100644","100755"].includes(row.before_mode)&&["100644","100755"].includes(row.after_mode),"Bounded regular existing source admission");
+  need(!same(row.before,row.after)||row.before_mode!==row.after_mode,"Actual existing-source modification");
+ }
+'''
+edit(anchor,validation+anchor,'Strict finite source admission validation')
+edit('function bindSources(r,finalProofRaw,proofEvidence,futureByFile,changedSourceBodies){',
+     'function bindSources(r,finalProofRaw,proofEvidence,futureByFile,changedSourceBodies,admissionBeforeBodies){',
+     'Whole original-source input boundary')
+anchor=' const projected=clone(sourcePins),extra=new Set(r.additional_source_paths),needs=new Set(),newlyAdded=new Set();'
+extension='''
+ const admissions=new Map(r.source_admissions.map(x=>[x.path,x])),admitted=new Set();
+ exactKeys(admissionBeforeBodies,[...admissions.keys()],"Exact whole admission before-body domain");
+ for(const [path,row]of admissions){
+  need(!Object.hasOwn(projected,path)&&!extra.has(path),"Existing admission is not a previously selected source or new-file alias");
+  requireWhole(admissionBeforeBodies[path],row.before,"Whole original admitted maintenance source");
+ }'''
+edit(anchor,anchor+extension,'Exact before-body verification for retained source admissions')
+anchor='''    projected[op.path]={bytes:op.after.bytes,git_blob:op.after.git_blob,sha256:null};needs.add(op.path);newlyAdded.add(op.path);
+   }
+'''
+replacement='''    projected[op.path]={bytes:op.after.bytes,git_blob:op.after.git_blob,sha256:null};needs.add(op.path);newlyAdded.add(op.path);
+   }else if(admissions.has(op.path)){
+    const admission=admissions.get(op.path);
+    need(op.operation==="M"&&!admitted.has(op.path)&&same(w.source,admission.source),"Exact selected existing-source M transition");
+    need(op.before.git_blob===admission.before.git_blob&&op.before.bytes===admission.before.bytes&&op.before.mode===admission.before_mode&&op.before.type==="blob", "Exact measured existing-source before tuple");
+    need(op.after.git_blob===admission.after.git_blob&&op.after.bytes===admission.after.bytes&&op.after.mode===admission.after_mode&&op.after.type==="blob", "Exact measured existing-source after tuple");
+    projected[op.path]={bytes:op.after.bytes,git_blob:op.after.git_blob,sha256:null};needs.add(op.path);admitted.add(op.path);
+   }
+'''
+edit(anchor,replacement,'Admit only an exactly matched native M operation')
+anchor=' exactKeys(changedSourceBodies,[...needs],"Exact complete changed/new source bodies");'
+edit(anchor,' need(same([...admitted].sort(),[...admissions.keys()].sort()),"Every existing-source admission has its exact selected native transition");\n'+anchor,
+     'No unused or missing existing-source admissions')
+edit('function templateCandidates(rootRaw,expectedRoot,finalProofRaw,proofEvidence,futureByFile,capacityRootRaw,changedSourceBodies){',
+     'function templateCandidates(rootRaw,expectedRoot,finalProofRaw,proofEvidence,futureByFile,capacityRootRaw,changedSourceBodies,admissionBeforeBodies){',
+     'Successor factory input interface')
+edit(' const r=parseRoot(rootRaw,expectedRoot),bound=bindSources(r,finalProofRaw,proofEvidence,futureByFile,changedSourceBodies);',
+     ' const r=parseRoot(rootRaw,expectedRoot),bound=bindSources(r,finalProofRaw,proofEvidence,futureByFile,changedSourceBodies,admissionBeforeBodies);',
+     'Pass authenticated original source bodies to strict binding')
+edit('  current_source_pins:bound.source_pins,receipt_input_bytes:counts,original39_argv_literal:true,original190_cases_required:true,',
+     '  current_source_pins:bound.source_pins,source_admissions:clone(r.source_admissions),receipt_input_bytes:counts,original39_argv_literal:true,original190_cases_required:true,',
+     'Retain explicit admission metadata in the source-only bundle')
+
+inverse=after
+for span in reversed(spans):
+    at=span['at_python']
+    assert inverse[at:at+len(span['after'])]==span['after']
+    inverse=inverse[:at]+span['before']+inverse[at+len(span['after']):]
+assert inverse==before
+pair={'schema':'p196.current-maintenance-source-admission.factory-pair.v1',
+      'before':pin(before),'after':pin(after),'before_utf8':before,'after_utf8':after,
+      'spans':spans,'whole_inverse_exact':True,
+      'unchanged':['native count proof validators','A-only new source path rules',
+                   'original 39 commands','original 7 inspection commands',
+                   'original 75-origin profile','all byte and process bounds'],
+      'actual_current_binding':None,'independent_review':None,'native_acceptance':None}
+(OUT/'factory.js').write_text(after)
+(OUT/'PAIR.json').write_text(json.dumps(pair,indent=2)+'\n')
+print(json.dumps({'factory':pin(after),'pair':pin((OUT/'PAIR.json').read_text()),'spans':len(spans),'whole_inverse_exact':True}))

@@ -1,0 +1,26 @@
+import fs from 'node:fs';
+import {DIR,pin,read,save,load,store} from './util.mjs';
+import {makeRPC} from './rpc.mjs';
+import {bundle} from './bundle.mjs';
+const selected=process.argv[2],maximum=Number(process.argv[3]||4);
+if(!['A','B','AB','publish','bundle'].includes(selected)||!Number.isInteger(maximum)||maximum<1||maximum>8)throw Error('Explicit bounded local mode');
+const H=new Function(read('f1cc61934b36d3b67e21cd6e1249a0eafdfd756d'))()(),T=new Function(read('7c61b0606afb01b39dfe75af47094ae04ac83449'))();
+const rpc=makeRPC();globalThis.notify=x=>rpc.emit({type:'notice',value:x});
+try{
+ if(selected==='bundle'){
+  const result=await bundle(rpc,H);rpc.emit({type:'complete',mode:selected,result});
+ }else if(selected==='publish'){
+  const names=['incident.json','SOURCE-R4.json','A-recovery-report.json','B-recovery-report.json','recovery-result.json','prepared.json','util.mjs','rpc.mjs','run.mjs','prepare.mjs','recover.mjs','preparation-observer-failure.json'];
+  const out=[];
+  for(const name of names){const raw=fs.readFileSync(DIR+'/'+name,'utf8'),p=pin(raw);const r=await rpc.tools.mcp__codex_apps__github_create_blob({repository_full_name:'taco-jpg/p196-algorithm',content:raw,encoding:'utf-8'});if(r.structuredContent.sha!==p.git_blob)throw Error('Publication acknowledgment');const b=await rpc.tools.mcp__codex_apps__github_fetch_blob({repository_full_name:'taco-jpg/p196-algorithm',blob_sha:p.git_blob});if(b.structuredContent?.content!==raw)throw Error('Complete remote readback');out.push({role:name,identity:p});rpc.emit({type:'publication_closed',role:name,identity:p});}
+  save('local-source-publications.json',JSON.stringify(out,null,2)+'\n');rpc.emit({type:'complete',mode:selected,whole_hosted:out});
+ }else{
+  const P=fs.readFileSync(DIR+'/plan.json','utf8'),run=new Function(read('60841f161f753fca2c051f9a1c1c704ac58d6e35'))();
+  const lanes=selected==='AB'?['A','B']:[selected];
+  const results=await Promise.allSettled(lanes.map(lane=>run(rpc.tools,H,T,store,load,P,pin(P),{selected_lane:lane,maximum_stages_per_lane:maximum})));
+  const outputs=results.map((r,i)=>r.status==='fulfilled'?{lane:lanes[i],result:r.value}:{lane:lanes[i],error:String(r.reason)});
+  const raw=JSON.stringify({schema:'p196.later350.local-bounded-run-result.v1',session:rpc.session,selected_lanes:lanes,maximum_stages_per_lane:maximum,outputs,transport_trace:rpc.trace,original_Actions_requests:0,ref_writes:0},null,2)+'\n';
+  const p=save('run-'+rpc.session+'.json',raw);rpc.emit({type:'complete',identity:p,result:JSON.parse(raw)});
+ }
+ rpc.close();process.exit(0);
+}catch(e){rpc.emit({type:'fatal',error:String(e),pending_operations:rpc.pending(),trace:rpc.trace});rpc.close();process.exit(1);}

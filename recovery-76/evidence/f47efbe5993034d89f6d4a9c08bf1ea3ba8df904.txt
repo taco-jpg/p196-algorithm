@@ -1,0 +1,90 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+
+BASE = Path("/workspace/scratch/91be28dd2ee2")
+CACHE = BASE / "verified-blobs"
+DEST = BASE / "source100-tools"
+EVIDENCE = BASE / "source100-local36"
+OBJECTS = BASE / "p196-objects.git"
+PROVIDER = "3203eec842826177b94b0e7c73061f0e998bd5c1"
+EXPECTED_TREE = "6d9bac2caaa000d8fd4aab5e42b85b866c4636f3"
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def git(*args, data=None):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null",
+               GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1",
+               GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="")
+    return subprocess.run(["git", "--no-replace-objects", "--no-lazy-fetch",
+                           "--no-optional-locks", "--git-dir=" + str(OBJECTS), *args],
+                          input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          env=env, check=True, timeout=20).stdout
+
+raw = (CACHE / (PROVIDER + ".txt")).read_bytes()
+assert identity(raw)["git_blob"] == PROVIDER and len(raw) == 52711
+provider = json.loads(raw)
+assert provider["sha"] == EXPECTED_TREE and provider["truncated"] is False
+rows = provider["tree"]
+assert len(rows) == 214
+assert not DEST.exists(), "New materialization directory already exists"
+DEST.mkdir()
+tools_dir = DEST / "tools"
+tools_dir.mkdir()
+measurements = []
+native_dirs = {"": []}
+expected_dirs = {"": EXPECTED_TREE}
+for row in rows:
+    path = row["path"]
+    assert path and not path.startswith("/") and all(part not in ("", ".", "..") for part in path.split("/"))
+    parent, _, name = path.rpartition("/")
+    native_dirs.setdefault(parent, []).append(row)
+    if row["type"] == "tree":
+        assert row["mode"] == "040000"
+        native_dirs.setdefault(path, [])
+        expected_dirs[path] = row["sha"]
+        (tools_dir / path).mkdir(parents=True, exist_ok=True)
+        continue
+    assert row["type"] == "blob" and row["mode"] in ("100644", "100755")
+    data = (CACHE / (row["sha"] + ".txt")).read_bytes()
+    pin = identity(data)
+    assert pin["git_blob"] == row["sha"] and pin["bytes"] == row["size"]
+    assert git("hash-object", "--stdin", data=data).decode().strip() == row["sha"]
+    target = tools_dir / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as stream:
+        stream.write(data)
+    target.chmod(0o755 if row["mode"] == "100755" else 0o644)
+    assert target.read_bytes() == data and stat.S_ISREG(target.lstat().st_mode)
+    assert ("100755" if target.stat().st_mode & 0o111 else "100644") == row["mode"]
+    measurements.append({"path": "tools/" + path, "mode": row["mode"], **pin})
+native_results = []
+for path in sorted(native_dirs, key=lambda x: (-len(x.split("/")), x)):
+    records = []
+    for row in native_dirs[path]:
+        name = row["path"].rpartition("/")[2]
+        records.append((row["mode"] + " " + row["type"] + " " + row["sha"] + "\t" + name).encode() + b"\0")
+    actual = git("mktree", "-z", data=b"".join(records)).decode().strip()
+    assert actual == expected_dirs[path], (path, actual, expected_dirs[path])
+    native_results.append({"path": "tools" + ("/" + path if path else ""), "tree": actual, "entries": len(records)})
+filesystem = sorted(str(p.relative_to(DEST)) for p in tools_dir.rglob("*") if p.is_file())
+assert filesystem == sorted(row["path"] for row in measurements)
+assert len(measurements) == 209 and sum(row["bytes"] for row in measurements) == 9264030
+assert len(native_results) == 6
+result = {"schema": "p196.source100-local-tools-materialization.v1",
+          "source_commit_context_only": "096629621b467eb99c44dd6bab40da664b68e4f9",
+          "source_commit_checked_out": False, "provider": identity(raw),
+          "tools_tree": EXPECTED_TREE, "files": 209, "bytes": 9264030,
+          "native_directories": native_results,
+          "measurement": sorted(measurements, key=lambda x: x["path"]),
+          "original_actions_requests": 0, "remote_ref_writes": 0, "complete": True}
+out = EVIDENCE / "materialization.json"
+out.write_text(json.dumps(result, indent=2) + "\n")
+print(json.dumps({"complete": True, "tools_tree": EXPECTED_TREE, "files": 209, "bytes": 9264030,
+                  "directories": 6, "receipt": identity(out.read_bytes())}, separators=(",", ":")))

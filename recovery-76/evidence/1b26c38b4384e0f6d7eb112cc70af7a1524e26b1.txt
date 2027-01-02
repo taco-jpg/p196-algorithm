@@ -1,0 +1,40 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const base='/workspace/scratch/91be28dd2ee2',cache=path.join(base,'verified-blobs'),out=path.join(base,'count101');
+const raw=sha=>fs.readFileSync(path.join(cache,sha+'.txt'),'utf8');
+const J=x=>JSON.stringify(x,null,2)+'\n';
+const H=new Function(raw('fb1d8f7a79ac1b97d5690640b02aea647dd2e311'))();
+const T=new Function(raw('7c61b0606afb01b39dfe75af47094ae04ac83449'))();
+const same=(a,b)=>['bytes','sha256','git_blob'].every(k=>a[k]===b[k]);
+const interfaceRaw=raw('934b4d3d6eec639a687233119ba86d0237a46327'),iface=JSON.parse(interfaceRaw);
+const rendererRaw=raw('0d3cabd5838996a5cbcc63f92cc49cf360218b70');
+const resumeRaw=fs.readFileSync(path.join(out,'RESUME.json'),'utf8'),resume=JSON.parse(resumeRaw);
+if(H.pin(resumeRaw).git_blob!=='0aa768b22a96856eae612b66e26d2373813ba005')throw Error('Exact complete count101 resume');
+try {
+  const before=Object.fromEntries(Object.entries(iface.before_sources).map(([k,p])=>{
+    const value=raw(p.git_blob);if(!same(H.pin(value),p))throw Error('Exact original capacity source '+k);return[k,value];
+  }));
+  const evidence={};let total=0;
+  for(const row of resume.evidence){
+    const value=raw(row.identity.git_blob);
+    if(!same(H.pin(value),row.identity)||row.key!==row.identity.git_blob||Object.hasOwn(evidence,row.key))throw Error('Exact count evidence domain '+row.key);
+    evidence[row.key]=value;total+=row.identity.bytes;
+  }
+  const proof=fs.readFileSync(path.join(out,'PROOF.json'),'utf8');
+  if(!same(H.pin(proof),resume.proof))throw Error('Exact complete count101 proof');
+  console.log(JSON.stringify({phase:'complete-actual-inputs',evidence:Object.keys(evidence).length,evidence_bytes:total,proof:resume.proof}));
+  const api=new Function(rendererRaw)()(H,T,interfaceRaw,before);
+  const result=api.inspectProof(proof,resume.proof,evidence);
+  if(JSON.stringify(result.target)!==JSON.stringify(resume.target)||result.tracked_paths!==146904||result.steps.length!==66)throw Error('Exact final count101 target');
+  const resultRaw=J(result);fs.writeFileSync(path.join(out,'FULL_CAPACITY_RESULT.json'),resultRaw);
+  const receipt={schema:'p196.count101.unchanged-capacity-execution.v1',status:'FULL_UNCHANGED_CAPACITY_CHECK_PASSED',
+    renderer:H.pin(rendererRaw),interface:H.pin(interfaceRaw),resume:H.pin(resumeRaw),proof:resume.proof,
+    result:H.pin(resultRaw),evidence_objects:Object.keys(evidence).length,evidence_bytes:total,
+    target:result.target,tracked_paths:result.tracked_paths,steps:result.steps.length,native_providers:result.native_providers,
+    full_map_fit:null,current_source_binding:null,independent_source_review:null,Lean_acceptance:null,main_published:false};
+  fs.writeFileSync(path.join(out,'FULL_CAPACITY_RECEIPT.json'),J(receipt));
+  console.log(JSON.stringify(receipt));
+}catch(error){
+  fs.writeFileSync(path.join(out,'FULL_CAPACITY_FAILURE.json'),J({status:'FAILED',error:String(error),stack:error.stack,source_changed:false,remote_writes:false}));
+  throw error;
+}

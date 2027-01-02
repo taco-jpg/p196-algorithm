@@ -1,0 +1,85 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const base='/workspace/scratch/91be28dd2ee2',cache=path.join(base,'verified-blobs'),out=path.join(base,'current-factory/render101');
+fs.mkdirSync(out,{recursive:true});
+const raw=sha=>fs.readFileSync(path.join(cache,sha+'.txt'),'utf8');
+const H=new Function(raw('fb1d8f7a79ac1b97d5690640b02aea647dd2e311'))();
+const T=new Function(raw('7c61b0606afb01b39dfe75af47094ae04ac83449'))();
+const J=x=>JSON.stringify(x,null,2)+'\n';
+const pinSame=(a,b)=>['bytes','sha256','git_blob'].every(k=>a[k]===b[k]);
+const read=(p)=>{const text=raw(p.git_blob);if(!pinSame(H.pin(text),p))throw Error('Whole pinned input '+p.git_blob);return text;};
+const put=(name,value)=>{const body=typeof value==='string'?value:J(value);fs.writeFileSync(path.join(out,name),body);return H.pin(body);};
+const source=raw('350c136c7437f2f55760bf8fe47b0f458fcd2e0a');
+const pairRaw=raw('851150430c3e24ccb2f031f8df805648598cd685'),pair=JSON.parse(pairRaw);
+if(pair.after_utf8!==source||!pinSame(H.pin(source),pair.after))throw Error('Literal source pair');
+let inverse=source;
+for(const span of [...pair.spans].reverse()){
+  if(inverse.slice(span.at_utf16,span.at_utf16+span.after.length)!==span.after)throw Error('Exact source inverse span');
+  inverse=inverse.slice(0,span.at_utf16)+span.before+inverse.slice(span.at_utf16+span.after.length);
+}
+if(inverse!==pair.before_utf8||!pinSame(H.pin(inverse),pair.before))throw Error('Whole source inverse');
+const inputRaw=raw('06ad37ef19cf12258e0e9b26e1014f381bfe39d9'),input=JSON.parse(inputRaw);
+const roles=Object.fromEntries(Object.entries(input.roles).map(([k,v])=>[k,read(v.identity)]));
+const factory=new Function(source)()(H,T,inputRaw,roles);
+const known=JSON.parse(factory.describe()),iface=JSON.parse(factory.interface());
+const knownRaw=raw('c1a6aa515173af624d7d0c5dc01d7485574e7999');
+if(factory.describe()!==knownRaw)throw Error('Unchanged full original prefix');
+const resumeRaw=raw('0aa768b22a96856eae612b66e26d2373813ba005'),resume=JSON.parse(resumeRaw);
+const sourceMapRaw=raw('ed73d65557e6b3677e4a12326d165e2d54144df6'),sourceMap=JSON.parse(sourceMapRaw);
+const capInterfaceRaw=raw('934b4d3d6eec639a687233119ba86d0237a46327'),capInterface=JSON.parse(capInterfaceRaw);
+const fullCountRaw=raw('7e6148fa556e1b95f8652df37b10e3883fc03f0e'),fullCount=JSON.parse(fullCountRaw);
+const review={schema:'p196.current-maintenance-source-admission.Root-source-review.v1',
+  status:'AUTHOR_REVIEWED_FOR_LOCAL_SOURCE_RENDER_ONLY',issuer:'Root',repository:input.repository,
+  factory:H.pin(source),pair:H.pin(pairRaw),whole_source_inverse:true,source_spans:pair.spans.length,
+  source_map:H.pin(sourceMapRaw),source_count:51,additional_source_paths:11,retained_source_admissions:1,
+  schema_cases:{identity:H.pin(raw('963d6a56eb5b14cfdf1a4857959a319ec890755a')),cases:14},
+  unchanged_count_execution:H.pin(fullCountRaw),unchanged_known_prefix:H.pin(knownRaw),
+  reviewed_boundaries:['Separate exact native M admission; the existing A-only path is unchanged.',
+    'Original before bytes, source commit/tree, modes and complete after identity are required.',
+    'Unused, duplicated and overlapping source admissions are refused.',
+    'Count validators, complete original commands, 75-origin profile and resource bounds remain literal.'],
+  qualification:'Root authored and inspected the twelve source spans. This permits only a local candidate render. Independent review and all actual execution, formatting and publication gates remain required.',
+  independent_review:null,CI_activation:null,native_acceptance:null,main_publication:null,ref_writes:0,original_endpoint_requests:0};
+const reviewPin=put('ROOT_SOURCE_REVIEW.json',review);
+const capacityRoot={schema:'p196.exact-final-path-capacity.root-input.v1',
+  selection_status:'ROOT_SELECTED_EXACT_FINAL_PATH_CAPACITY_SOURCE_RENDER_ONLY',repository:input.repository,
+  render_interface:H.pin(capInterfaceRaw),base_profile:capInterface.before_sources.profile,
+  target:resume.target,tracked_paths:resume.tracked_paths,count_proof:resume.proof,
+  physical_adoption:fullCount.last_physical_adoption,root_review:reviewPin,before_sources:capInterface.before_sources,
+  future_allowance:0,source_only:true,runtime_acceptance:null,formatting_selection:null,origin_selection:null,
+  publisher_selection:null,native_acceptance:null,ref_updates:0,original_endpoint_requests:0};
+const capacityRootRaw=J(capacityRoot),capacityPin=put('CAPACITY_ROOT.json',capacityRootRaw);
+const root={schema:'p196.current-preservation-caller.Root-source-input.v2',
+  selection_status:'ROOT_SELECTED_EXACT_CURRENT_PRESERVATION_SOURCE_ONLY',repository:input.repository,
+  caller_INPUT:H.pin(inputRaw),known_frontier:iface.known_frontier,target:resume.target,
+  tracked_paths:resume.tracked_paths,count_proof:resume.proof,capacity_Root_INPUT:capacityPin,
+  source_review:reviewPin,maintenance_source_review:reviewPin,
+  additional_source_paths:sourceMap.additional_source_paths,source_admissions:sourceMap.source_admissions,
+  source_pins:sourceMap.source_pins,future_extensions:resume.future_extensions,
+  pending_physical_changes:['The measured historical-origin table, current-format maintenance outputs and remaining concurrent history must still be integrated.'],
+  origin_profile:known.original75_profile,future_allowance:0,source_only:true,current_map_fit:null,
+  actual190:null,actual48:null,actual40:null,full39_acceptance:null,publisher_INPUT:null,native_acceptance:null,
+  activation:null,ref_writes:0,original_endpoint_requests:0};
+const rootRaw=J(root),rootPin=put('SOURCE_ROOT.json',rootRaw);
+const evidence=Object.fromEntries(resume.evidence.map(x=>[x.key,read(x.identity)]));
+const future=Object.fromEntries(Object.entries(resume.futureByFile).map(([k,v])=>[k,read(v.identity)]));
+const changed=Object.fromEntries(Object.entries(resume.changedSourceBodies).map(([k,v])=>[k,read(v.identity)]));
+const before=Object.fromEntries(sourceMap.source_admissions.map(x=>[x.path,read(x.before)]));
+const proof=read(resume.proof);
+console.log(JSON.stringify({phase:'actual-source-render-start',evidence:Object.keys(evidence).length,future_extensions:Object.keys(future).length,changed_sources:Object.keys(changed).length,source_pins:Object.keys(root.source_pins).length}));
+try{
+  const bundle=factory.templateCandidates(rootRaw,rootPin,proof,evidence,future,capacityRootRaw,changed,before);
+  if(bundle.tracked_paths!==146904||Object.keys(bundle.current_source_pins).length!==51||bundle.original39_argv_literal!==true||bundle.original190_cases_required!==true)throw Error('Exact current candidate domain');
+  const bundlePin=put('BUNDLE.json',bundle);
+  const receipt={schema:'p196.current-maintenance-source-admission.actual-local-binding.v1',status:'PASS_ACTUAL_SOURCE101_TEMPLATE_BINDING',
+    factory:H.pin(source),source_review:reviewPin,source_Root:rootPin,capacity_Root:capacityPin,bundle:bundlePin,
+    target:resume.target,tracked_paths:146904,source_pins:51,source_admissions:1,additional_paths:11,
+    all_original_commands_literal:true,all_original_limits_literal:true,old_origin75_profile_literal:true,
+    templates:bundle.template_pins,files:Object.keys(bundle.files).length,extensions:bundle.selected_extensions.length,
+    independent_review:null,actual_maintenance:null,current_map_fit:null,native_acceptance:null,CI_activation:null,main_published:false};
+  const receiptPin=put('RECEIPT.json',receipt);
+  console.log(JSON.stringify({status:receipt.status,receipt:receiptPin,bundle:bundlePin,source_pins:51,files:receipt.files,extensions:receipt.extensions}));
+}catch(error){
+  const failure={status:'FAILED_LOCAL_SOURCE_RENDER',error:String(error),stack:error.stack,source:H.pin(source),source_Root:rootPin,source_changed:false,remote_writes:0};
+  const failurePin=put('FAILURE.json',failure);console.error(JSON.stringify({failure:failurePin,error:String(error)}));throw error;
+}

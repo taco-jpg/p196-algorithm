@@ -1,0 +1,39 @@
+import fs from 'node:fs';
+import {DIR,pin,same,read,save,load,store} from './util.mjs';
+export async function bundle(rpc,H){
+ const E=x=>JSON.stringify(x,null,2)+'\n',old=JSON.parse(read('b168055c3b369e8fb28023099b7b0c120c0ee0b4'));
+ store('later350:bootstrap:package',old.bootstrap);store('later350:split:handoff-pin',old.split_handoff);
+ store('recovery534c:raw:IO',read('aa86e02d2dcbfd13de256d4f04a934eb1e2817f1'));
+ store('recovery534c:assembly:publisher',read('d80766760cf00b9d37ce43e480655cfc8bf7e7e2'));
+ const result=await new Function(read('d997b057da322ea50c030ca4d6786e5012c893a6'))()(rpc.tools,H,store,load);
+ const resumeRaw=(await rpc.tools.mcp__codex_apps__github_fetch_blob({repository_full_name:'taco-jpg/p196-algorithm',blob_sha:result.identity.git_blob})).structuredContent?.content;
+ if(typeof resumeRaw!=='string'||!same(pin(resumeRaw),result.identity))throw Error('Published complete resume');
+ const resume=JSON.parse(resumeRaw);save('latest-resume.json',resumeRaw);
+ const prefix='later350:local-bundle:',put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,prefix),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,prefix));
+ const base=new Function(load('recovery534c:raw:IO'))()(rpc.tools,H,put,get),safe=new Function(load('recovery534c:assembly:publisher'))()(H,base,put,get);
+ const IO=new Function(read('8a154ccced9d124bdceab0f11dd1722db53ee1c6'))()(H,safe,put,get);
+ const sourceFiles=['driverA.js','driverB.js','inputA.json','inputB.json','plan.json','stdio-observer-failure.json','connector-pump.js','resolve-transfer.mjs','local-transfer-resolution.json','local-transfer-resolution-application.json','bundle.mjs','run.mjs'];
+ for(const name of sourceFiles){const raw=fs.readFileSync(DIR+'/'+name,'utf8');await IO.publish('local/'+name,raw);}
+ for(const [name,control]of [['A','L350:'],['B','L350B:']])await IO.publish('journal/'+name+'-through-'+resume.ranges.find(x=>x.name===name).closed_edges[1]+'.json',E({schema:'p196.later350.qualified-local-I-O-journal.v1',lane:name,records:load(control+'provider-journal')||[],qualification:'Logical immutable accesses include explicitly verified local reuse. Remote connector requests are distinguished by the separate local transport ledger. Original Actions and ref requests remain zero.'}));
+ const transport=[];
+ for(const dir of fs.readdirSync(DIR).filter(x=>/^rpc-\d+-\d+$/.test(x)).sort())for(const f of fs.readdirSync(DIR+'/'+dir).filter(x=>x.endsWith('-request.json')).sort()){
+  const req=JSON.parse(fs.readFileSync(DIR+'/'+dir+'/'+f,'utf8')),responsePath=DIR+'/'+dir+'/'+f.replace('-request.json','-response.json');
+  const response=fs.existsSync(responsePath)?JSON.parse(fs.readFileSync(responsePath,'utf8')):null,r=response?.result,body=r?.structuredContent?.content;
+  transport.push({session:req.session,id:req.id,method:req.method,args:req.args,response_received:response!==null,result:typeof body==='string'?{complete_body:pin(body)}:r?.structuredContent?.sha?{acknowledged_git_blob:r.structuredContent.sha}:response,qualification:response===null?'Prepared request without a recorded adapter response; retained as unresolved launcher/transport evidence. No endpoint outcome inferred.':null});
+ }
+ await IO.publish('journal/complete-connector-transport-'+resume.closed_edges+'.json',E({schema:'p196.later350.local-connector-transport-ledger.v1',records:transport,raw_success_body_qualification:'Whole original bodies are authenticated by their published collection/delivery roles. Duplicate MCP presentation wrappers are not asserted published.',original_Actions_requests:0,ref_writes:0}));
+ const previousPin={bytes:370708,sha256:'3b45aeefee9ce636d1b789b6e7864bcbeb7baf933f272194b675d980ab486904',git_blob:'b9519299d48f632645f957987dcace703f9244b8'};
+ const previousRaw=await base.blob(previousPin),previous=JSON.parse(previousRaw),prior=new Set(previous.ranges.flatMap(x=>x.whole_hosted_roles.map(y=>y.identity.git_blob)));
+ const grouped=new Map(),add=(role,p)=>{if(!p||!Number.isSafeInteger(p.bytes)||!p.sha256||!p.git_blob)throw Error('Whole registry tuple');let x=grouped.get(p.git_blob);if(x&&!same(x.identity,p))throw Error('Registry identity conflict');if(!x){x={identity:p,roles:[]};grouped.set(p.git_blob,x);}if(!x.roles.includes(role))x.roles.push(role);};
+ for(const r of resume.ranges)for(const x of r.whole_hosted_roles)if(!prior.has(x.identity.git_blob))add(x.role,x.identity);
+ for(const x of JSON.parse(fs.readFileSync(DIR+'/local-source-publications.json','utf8')))add('local-source/'+x.role,x.identity);
+ const deliveries=get('ULI:A946:deliveries')||{};
+ for(const [role,p]of Object.entries(get('ULI:A946:roles')||{}))if(!deliveries[p.git_blob])add('bundle/'+role,p);
+ for(const sha of ['1c417bb44b8e67648499e8da169e015168ffcc67','9e7771c4859da7aea4af6bf9a0bea8740f860980','72f5c9756b1cc3e0fe7b5609c787beb1b56eeda2','b168055c3b369e8fb28023099b7b0c120c0ee0b4'])add('reused-recovery/'+sha,pin(read(sha)));
+ add('complete-resume-'+resume.closed_edges,result.identity);
+ const index={schema:'p196.later350.flat-actual-whole-object-index.v1',previous_complete_resume:previousPin,previous_flat_index:{git_blob:'0e79f365bad9abb20ad53e6e2111cb3e99be53c2',bytes:89738,sha256:'dccf525be44c344b071f880b196e2e91e9d5d4379e17c28af21e6ca485c67a29'},complete_resume:result.identity,closed_edges:resume.closed_edges,remaining_edges:resume.remaining_edges,whole_hosted_objects:[...grouped.values()],parts_only_deliveries:deliveries,computed_current_whole_states_excluded:resume.ranges.map(x=>x.computed_whole_state),qualification:'Every whole-hosted entry is an existing closed immutable role or a newly acknowledged/read-back publication. Computed current-state identities are excluded. The old202 domain is reused through its explicit prior index; all later collection roles through this resume are included. Lean-only event projection is distinct from the pending external-registry/version join.'};
+ const indexRaw=E(index),indexPin=await IO.publish('flat-whole-index-'+resume.closed_edges+'.json',indexRaw);save('latest-flat-index.json',indexRaw);
+ const out={schema:'p196.later350.durable-local-progress.v1',resume:result.identity,index:indexPin,closed_edges:resume.closed_edges,remaining_edges:resume.remaining_edges,new_whole_objects:grouped.size,ranges:result.ranges,qualifications:result.qualification,local_failure_preserved:true,original_Actions_requests:0,ref_writes:0};
+ const outRaw=E(out),outPin=await IO.publish('progress-'+resume.closed_edges+'.json',outRaw);save('latest-progress.json',outRaw);
+ return {identity:outPin,...out};
+}

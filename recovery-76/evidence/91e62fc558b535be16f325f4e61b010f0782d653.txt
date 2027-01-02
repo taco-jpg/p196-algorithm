@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import cp from 'node:child_process';
+const base='/workspace/scratch/91be28dd2ee2';
+const pin=raw=>{const b=Buffer.from(raw,'utf8');return {bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.from(`blob ${b.length}\0`)).update(b).digest('hex')};};
+const same=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const read=sha=>{const raw=fs.readFileSync(`${base}/verified-blobs/${sha}.txt`,'utf8');if(pin(raw).git_blob!==sha)throw Error('Cache identity '+sha);return raw;};
+const save=(name,raw)=>{const p=pin(raw);fs.writeFileSync(`${base}/chronology350-r4/${name}`,raw);const dest=`${base}/verified-blobs/${p.git_blob}.txt`;if(fs.existsSync(dest)){if(fs.readFileSync(dest,'utf8')!==raw)throw Error('Existing bytes conflict');}else fs.writeFileSync(dest,raw,{flag:'wx'});const actual=cp.execFileSync('git',['--git-dir',`${base}/p196-objects.git`,'hash-object','-w','--stdin'],{input:raw,encoding:'utf8'}).trim();if(actual!==p.git_blob)throw Error('Native Git identity');return p;};
+const H=new Function(read('f1cc61934b36d3b67e21cd6e1249a0eafdfd756d'))()();
+const replay=new Function(read('b34a2d3359e8d8eee28efc8c56ac28af97255d20'))();
+const anchorRaw=read('1c417bb44b8e67648499e8da169e015168ffcc67'),anchor=JSON.parse(anchorRaw);
+const dagRaw=read('b8a1c949973df8067ef1c1e4dd5461f13652db8b');
+const notes=JSON.parse(fs.readFileSync(`${base}/chronology350-r4/recovery-notes.json`,'utf8'));
+const result=[];
+for(const lane of ['A','B']){
+ const r=anchor.ranges.find(x=>x.name===lane),raw=read(r.recovered_whole_state.git_blob);
+ if(!same(pin(raw),r.recovered_whole_state))throw Error('Selected snapshot');
+ const ns=notes.filter(x=>x.role.startsWith(lane)).sort((a,b)=>a.role.localeCompare(b.role));
+ const nr=ns.map(x=>{const t=read(x.pin.git_blob);if(!same(pin(t),x.pin))throw Error('Selected checkpoint');return t;});
+ const out=replay(H,dagRaw,anchorRaw,pin(anchorRaw),lane,raw,nr,r.owned_edges);
+ const state=save(`${lane}-recovered-state.json`,out.state_utf8),report=save(`${lane}-recovery-report.json`,out.report_utf8);
+ const s=JSON.parse(out.state_utf8),p=JSON.parse(out.report_utf8);
+ if(!same(H.pin(out.state_utf8),state))throw Error('Native/hash helper mismatch');
+ result.push({lane,anchor:r.recovered_whole_state,successor_notes:ns.length,state,report,closed:s.stages.length,first:s.stages[0].label,last:s.stages.at(-1).label,head:p.checkpoint_head,conditions:p.conditions,whole_hosted:false,local_verified:true});
+}
+const summary={schema:'p196.later350.local-anchored-recovery.v1',anchor:pin(anchorRaw),DAG:pin(dagRaw),literal_replayer:pin(read('b34a2d3359e8d8eee28efc8c56ac28af97255d20')),ranges:result,remote_writes:0,original_Actions_requests:0,ref_writes:0};
+save('recovery-result.json',JSON.stringify(summary,null,2)+'\n');
+console.log(JSON.stringify(summary));

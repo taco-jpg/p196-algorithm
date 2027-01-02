@@ -1,0 +1,93 @@
+from pathlib import Path
+import hashlib
+import json
+
+ROOT = Path(__file__).resolve().parent
+
+def pin(data):
+    return {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()}
+
+def checked(data, expected):
+    assert pin(data) == expected, (pin(data), expected)
+    return data
+
+def dump(path, value):
+    raw = (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
+    path.write_bytes(raw)
+    return pin(raw)
+
+old_index_pin = {'bytes':14934, 'sha256':'201dda8c0da17e7485ed0fb9369b69a000cf901d5be95f2411f7b115b099e8e8', 'git_blob':'50db0f7a13cd3bb616b543b500af00149f9d6a52'}
+old = json.loads(checked((ROOT / 'verified-blobs' / (old_index_pin['git_blob'] + '.txt')).read_bytes(), old_index_pin))
+plan_raw = (ROOT / 'count101/PARTS_PLAN.json').read_bytes()
+plan = json.loads(plan_raw)
+whole = checked((ROOT / 'count101/PROOF.json').read_bytes(), plan['whole'])
+assert old['all_parts_whole_hosted_read_back'] is True
+assert len(old['parts']) == 38
+out_dir = ROOT / 'count101/delivery-parts'
+out_dir.mkdir(exist_ok=True)
+parts = []
+assembled = []
+cursor = 0
+utf16_cursor = 0
+
+def emit(data, prior=None):
+    global cursor, utf16_cursor
+    assert 0 < len(data) <= 500000
+    text = data.decode('utf-8')
+    units = len(text.encode('utf-16-le')) // 2
+    sequence = len(parts) + 1
+    rel = 'delivery-parts/part-' + str(sequence).zfill(3) + '.txt'
+    (ROOT / 'count101' / rel).write_bytes(data)
+    row = {'sequence':sequence, 'file':rel, 'byte_offset':cursor,
+           'utf16_start':utf16_cursor, 'utf16_end':utf16_cursor+units,
+           'identity':pin(data), 'reused_from_count99':prior is not None,
+           'original_sequence':prior['sequence'] if prior else None,
+           'whole_hosted':prior is not None}
+    if prior:
+        assert row['identity'] == prior['identity']
+    parts.append(row)
+    assembled.append(data)
+    cursor += len(data)
+    utf16_cursor += units
+
+def gap(data):
+    while data:
+        end = min(500000, len(data))
+        while True:
+            try:
+                data[:end].decode('utf-8')
+                break
+            except UnicodeDecodeError as exc:
+                assert exc.start >= end - 4
+                end = exc.start
+        emit(data[:end])
+        data = data[end:]
+
+for prior in old['parts'][1:-1]:
+    raw = checked((ROOT / 'verified-blobs' / (prior['identity']['git_blob']+'.txt')).read_bytes(), prior['identity'])
+    start = whole.find(raw, cursor)
+    assert start >= cursor
+    assert whole.find(raw, start+1) == -1
+    gap(whole[cursor:start])
+    emit(raw, prior)
+gap(whole[cursor:])
+assert b''.join(assembled) == whole
+assert cursor == len(whole)
+delivery = {'schema':'p196.count101.reused-middle-parts-plan.v1',
+            'whole':plan['whole'], 'whole_hosted':False,
+            'delivery_status':'LOCAL_EXACT_PARTITION_NEW_GAPS_PENDING_REMOTE_READBACK',
+            'encoding':'UTF-8 exact ordered concatenation',
+            'maximum_part_bytes':500000, 'parts':parts,
+            'complete_partition_inverse':True,
+            'reused_parts':sum(p['reused_from_count99'] for p in parts),
+            'new_parts':sum(not p['reused_from_count99'] for p in parts),
+            'reused_source_index':old_index_pin,
+            'superseded_uniform_preparation':pin(plan_raw),
+            'binder':plan['binder'], 'plan':plan['plan'],
+            'result':plan['result'], 'resume':plan['resume']}
+identity = dump(ROOT/'count101/DELIVERY_PLAN.json', delivery)
+print(json.dumps({'delivery_plan':identity,'parts':len(parts),
+                  'reused_parts':delivery['reused_parts'],'new_parts':delivery['new_parts'],
+                  'new_bytes':sum(p['identity']['bytes'] for p in parts if not p['reused_from_count99']),
+                  'inverse':True, 'new_piece_identities':[p['identity'] for p in parts if not p['reused_from_count99']]}))

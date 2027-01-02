@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import {DIR,pin,same,read,save,load,store,atomic} from './util.mjs';
+const raw=fs.readFileSync(DIR+'/local-transfer-resolution.json','utf8'),R=JSON.parse(raw),out=[];
+if(R.failed_before_connector_CREATE!==true||R.whole_local_chunked_inverse!==true||R.records.length!==2)throw Error('Exact retained local resolution');
+for(const r of R.records){
+ const control=r.lane==='A'?'L350:':'L350B:',prefix=r.lane==='A'?'later350:range:':'later350b:range:';
+ if(!['A','B'].includes(r.lane))throw Error('Selected lane');
+ const b=load(control+'blocked-publication'),s=load(prefix+'collection'),statePin=pin(JSON.stringify(s,null,2)+'\n');
+ if(!b||!same(b.expected,r.pin)||b.error!=='Error: Error: Local publication whole pin')throw Error('Exact failed local intent');
+ const current=r.lane==='A'?'151':'309';if(s.current?.label!==current||s.current.queue.length!==0||!s.failures.at(-1)?.error.includes('Local publication whole pin'))throw Error('Exact retained current stage');
+ if(r.outcome==='EXACT_PRESENT'){
+  const body=r.provider.structuredContent?.content;if(typeof body!=='string'||!same(pin(body),r.pin)||read(r.pin.git_blob)!==body)throw Error('Whole present resolution');
+  const resolved=load(control+'resolved-publications')||{};resolved[b.logical_role]=r.pin;store(control+'resolved-publications',resolved);
+  atomic(DIR+'/remote-receipts/'+r.pin.git_blob+'.json',JSON.stringify({identity:r.pin,resolution:pin(raw),complete_connector_body:true})+'\n');
+ }else if(r.outcome!=='EXACT_NOT_FOUND'||r.provider.structuredContent?.error_code!=='NOT_FOUND')throw Error('Exact read-only absence');
+ store(control+'blocked-publication',null);store(control+'active-publication',null);
+ if(!same(pin(JSON.stringify(load(prefix+'collection'),null,2)+'\n'),statePin))throw Error('Collection changed during resolution');
+ out.push({lane:r.lane,previous_intent:b,current_stage:current,complete_collection_before_after:statePin,retained_failure:true,resolution:r.outcome,remote_CREATE_in_failed_wrapper:false});
+}
+const body=JSON.stringify({schema:'p196.later350.local-transfer-resolution-application.v1',input:pin(raw),records:out,original_Actions_requests:0,ref_writes:0},null,2)+'\n';
+console.log(JSON.stringify(save('local-transfer-resolution-application.json',body)));

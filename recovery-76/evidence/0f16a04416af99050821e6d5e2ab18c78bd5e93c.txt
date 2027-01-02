@@ -1,0 +1,49 @@
+return function(H,INPUTraw,rawByRole){
+"use strict";
+const input=JSON.parse(INPUTraw),checks=[];
+function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+function equal(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function samePin(a,b){return a&&b&&equal(Object.keys(a).sort(),["bytes","git_blob","sha256"])&&equal(Object.keys(b).sort(),["bytes","git_blob","sha256"])&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;}
+need(input.schema==="p196.source100-local36-evidence-input.v1","INPUT schema");
+need(equal(Object.keys(rawByRole).sort(),input.roles.map(x=>x.role).sort()),"exact role domain");
+for(const row of input.roles)need(samePin(H.pin(rawByRole[row.role]),row.identity),"whole role "+row.role);
+const p=JSON.parse(rawByRole.provider),m=JSON.parse(rawByRole["materialization.json"]),a=JSON.parse(rawByRole["source_after.json"]),e=JSON.parse(rawByRole["execution.json"]),j=JSON.parse(rawByRole["acquisition.json"]);
+need(p.truncated===false&&p.sha===input.tools_tree,"complete selected provider");
+need(p.tree.length===214,"214 typed entries");
+const leaves=p.tree.filter(x=>x.type==="blob"),dirs=p.tree.filter(x=>x.type==="tree");
+need(leaves.length===209&&dirs.length===5,"209 files and five child directories");
+need(leaves.reduce((n,x)=>n+x.size,0)===9264030,"complete source bytes");
+need(m.complete===true&&m.source_commit_checked_out===false&&m.source_commit_context_only===input.source_commit_context,"qualified source context");
+need(m.tools_tree===input.tools_tree&&m.files===209&&m.bytes===9264030,"materialized selected tree");
+need(equal(m.measurement,a.measurement)&&a.unchanged===true,"whole before after measurement equality");
+const map=new Map(m.measurement.map(x=>[x.path,x]));need(map.size===209,"measurement path uniqueness");
+for(const row of leaves){const x=map.get("tools/"+row.path);need(!!x,"measured path "+row.path);need(x.git_blob===row.sha&&x.mode===row.mode&&x.bytes===row.size,"typed source "+row.path);need(/^[0-9a-f]{64}$/.test(x.sha256),"measured SHA256 "+row.path);need(["100644","100755"].includes(x.mode),"ordinary mode "+row.path);}
+const frames=new Map(m.native_directories.map(x=>[x.path,x]));
+need(frames.size===6&&frames.get("tools").tree===input.tools_tree,"complete native root");
+for(const row of dirs)need(frames.get("tools/"+row.path)?.tree===row.sha,"native directory "+row.path);
+for(const frame of frames.values()){const prefix=frame.path==="tools"?"":frame.path.slice(6)+"/";const direct=p.tree.filter(x=>x.path.startsWith(prefix)&&!x.path.slice(prefix.length).includes("/"));need(direct.length===frame.entries,"native complete direct domain "+frame.path);}
+need(samePin(H.pin(rawByRole["materialization.json"]),e.source_measurement),"execution before measurement pin");
+need(samePin(H.pin(rawByRole["source_after.json"]),e.source_after),"execution after measurement pin");
+need(samePin(H.pin(rawByRole["stdout.log"]),e.stdout)&&samePin(H.pin(rawByRole["stderr.log"]),e.stderr),"complete execution streams");
+need(e.stdout.bytes===0,"literal empty stdout");
+need(e.returncode===0&&e.status==="completed"&&e.source_unchanged===true&&e.all36_passed===true&&e.passed===36,"actual process outcome");
+need(e.command.length===4&&e.command[0]===e.interpreter.executable&&equal(e.command.slice(1),["-B","tools/test_historical_origins.py","-v"]),"exact unfiltered command");
+need(e.interpreter.version.startsWith("Python 3.")&&e.interpreter.implementation==="CPython"&&e.git_version.startsWith("git version "),"actual interpreter and Git observations");
+need(e.limits.wall_seconds===540&&e.limits.cpu_seconds===540&&e.limits.address_space_bytes===8589934592&&e.limits.stack_bytes===67108864&&e.limits.affinity.length===1,"actual stated resource limits");
+const methods=[...rawByRole.test_source.matchAll(/^    def (test_[A-Za-z0-9_]+)\(self\):/gm)].map(x=>x[1]).sort();
+need(methods.length===36&&new Set(methods).size===36&&equal(methods,e.expected_methods),"all exact36 original methods");
+const lines=rawByRole["stderr.log"].split(/\r?\n/).filter(x=>x!=="");
+need(e.observed.length===36&&e.extra_test_lines.length===0,"no filtered or extra cases");
+for(let i=0;i<methods.length;i++){const name=methods[i],r=e.observed[i],found=lines.filter(x=>x.startsWith(name+" ("));need(r.method===name&&r.passed===true&&equal(found,r.lines)&&found.length===1&&found[0].endsWith(" ... ok"),"actual case "+name);}
+need(lines.filter(x=>x.startsWith("test_")).length===36,"complete unittest output case domain");
+need(lines.some(x=>/^Ran 36 tests in [0-9.]+s$/.test(x))&&lines.at(-1)==="OK","complete unittest summary");
+need(j.complete===true&&j.acquired===203&&j.cached_operative===6,"bounded acquisition domain");
+const acquired=j.batches.flatMap(x=>x.objects);need(acquired.length===203&&new Set(acquired.map(x=>x.path)).size===203,"203 distinct fetched leaves");
+for(const x of acquired){const y=map.get("tools/"+x.path);need(!!y&&x.git_blob===y.git_blob&&x.bytes===y.bytes&&x.sha256===y.sha256,"acquired exact source "+x.path);}
+need(m.observer_correction.initial_exit===1&&m.observer_correction.native_test_execution_before_correction===false,"retained materializer observation");
+need(samePin(m.observer_correction.initial_script,H.pin(rawByRole["materialize.py"])),"literal initial observer source");
+need(rawByRole["verify_materialization.py"].includes('x.count("/")+1 if x else 0'),"corrected bottom-up native directory order");
+need(rawByRole["run_local36.py"].includes('command=[sys.executable,"-B","tools/test_historical_origins.py","-v"]'),"retained actual harness");
+need(e.original_actions_requests===0&&e.remote_ref_writes===0&&e.native_lean_execution===false&&e.ci_caller_acceptance===false&&e.historical_origin_table_derived===false,"bounded evidence limits");
+return JSON.stringify({schema:"p196.source100-local36-evidence-result.v1",status:"PASS",conditions:checks.length,checks,source_commit_context:input.source_commit_context,tools_tree:input.tools_tree,files:209,source_bytes:9264030,actual_tests:{count:36,passed:36,failures:0,errors:0,skips:0,returncode:0},source_unchanged:true,full_source100_checkout:false,CI_caller_acceptance:false,historical_origin_table_derived:false,native_Lean_acceptance:false,original_Actions_requests:0},null,2)+"\n";
+};

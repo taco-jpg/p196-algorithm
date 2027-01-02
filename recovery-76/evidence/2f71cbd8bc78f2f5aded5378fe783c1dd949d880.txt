@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import readline from 'node:readline';
+import {ROOT,DIR,pin,same,read,cache,atomic} from './util.mjs';
+const REPO='taco-jpg/p196-algorithm';
+export function validate(method,args){
+ if(method==='mcp__codex_apps__github_fetch_blob'){
+  if(args.repository_full_name!==REPO||!/^[a-f0-9]{40}$/.test(args.blob_sha)||Object.keys(args).sort().join(',')!=='blob_sha,repository_full_name')throw Error('Exact ordinary blob GET');
+ }else if(method==='mcp__codex_apps__github_fetch'){
+  if(Object.keys(args).join(',')!=='url'||!/^https:\/\/api\.github\.com\/repos\/taco-jpg\/p196-algorithm\/git\/trees\/[a-f0-9]{40}$/.test(args.url))throw Error('Exact nonrecursive native tree GET');
+ }else if(method==='mcp__codex_apps__github_create_blob'){
+  if(args.repository_full_name!==REPO||args.encoding!=='utf-8'||typeof args.content!=='string'||Buffer.byteLength(args.content)>4000000||Object.keys(args).sort().join(',')!=='content,encoding,repository_full_name')throw Error('Bounded immutable UTF8 CREATE');
+ }else throw Error('Unsupported local transport operation');
+}
+export function makeRPC(){
+ const session=String(Date.now())+'-'+process.pid,trace=DIR+'/rpc-'+session;fs.mkdirSync(trace,{recursive:false});
+ const trusted=JSON.parse(fs.readFileSync(DIR+'/known-remote.json','utf8'));
+ const remoteDir=DIR+'/remote-receipts',nativeDir=DIR+'/native-cache';fs.mkdirSync(remoteDir,{recursive:true});fs.mkdirSync(nativeDir,{recursive:true});
+ let sequence=0;const pending=new Map(),fresh=new Set();
+ const rl=readline.createInterface({input:process.stdin,crlfDelay:Infinity});
+ function emit(x){process.stdout.write(JSON.stringify(x)+'\n');}
+ rl.on('line',line=>{
+  let m;try{m=JSON.parse(line);if(!m||typeof m.id!=='string'||!pending.has(m.id))throw Error('Unknown response identifier');const q=pending.get(m.id);pending.delete(m.id);fs.writeFileSync(trace+'/'+m.id+'-response.json',JSON.stringify(m));if(m.error)q.reject(Error(String(m.error)));else q.resolve(m.result);}catch(e){emit({type:'protocol_error',error:String(e)});process.exitCode=1;rl.close();}
+ });
+ function request(method,args){
+  const id=String(++sequence).padStart(6,'0');let wireArgs=args;
+  if(method==='mcp__codex_apps__github_create_blob'){const p=cache(args.content),path=ROOT+'/verified-blobs/'+p.git_blob+'.txt';wireArgs={repository_full_name:args.repository_full_name,encoding:args.encoding,content_file:path,expected:p};}
+  const record={type:'request',id,method,args:wireArgs,session,original_Actions:false,ref_write:false};fs.writeFileSync(trace+'/'+id+'-request.json',JSON.stringify(record)+'\n');
+  return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});emit(record);});
+ }
+ async function invoke(method,args){
+  validate(method,args);
+  if(method==='mcp__codex_apps__github_fetch_blob'){
+   const sha=args.blob_sha,path=ROOT+'/verified-blobs/'+sha+'.txt',receipt=remoteDir+'/'+sha+'.json';
+   if(!fresh.has(sha)&&fs.existsSync(path)&&(trusted[sha]||fs.existsSync(receipt))){const raw=read(sha),p=pin(raw);if(trusted[sha]&&!same(p,trusted[sha]))throw Error('Selected retained local blob');emit({type:'local_reuse',git_blob:sha,identity:p,basis:trusted[sha]?'retained_closed_custody':'earlier_connector_readback'});return {structuredContent:{content:raw},local_transport:{kind:'verified_immutable_reuse',identity:p}};}
+   const r=await request(method,args),raw=r?.structuredContent?.content;
+   if(typeof raw==='string'){const p=pin(raw);if(p.git_blob!==sha)throw Error('Connector blob identity');cache(raw,p);atomic(receipt,JSON.stringify({identity:p,session,complete_connector_body:true})+'\n');fresh.delete(sha);}return r;
+  }
+  if(method==='mcp__codex_apps__github_fetch'){
+   const sha=args.url.slice(-40),f=nativeDir+'/'+sha+'.json';
+   if(fs.existsSync(f)){const p=JSON.parse(fs.readFileSync(f,'utf8')),raw=read(p.git_blob);if(!same(pin(raw),p)||JSON.parse(raw).sha!==sha)throw Error('Retained native response identity');emit({type:'local_native_reuse',native_tree:sha,identity:p});return {structuredContent:{content:raw},local_transport:{kind:'verified_native_response_reuse',identity:p}};}
+   const r=await request(method,args),raw=r?.structuredContent?.content;
+   if(typeof raw==='string'){const q=JSON.parse(raw);if(q.sha!==sha||q.truncated!==false||!Array.isArray(q.tree))throw Error('Complete nonrecursive native response');const p=cache(raw);atomic(f,JSON.stringify(p)+'\n');}return r;
+  }
+  const expected=pin(args.content);fresh.add(expected.git_blob);
+  const r=await request(method,args);
+  if(r?.structuredContent?.sha!==expected.git_blob)throw Error('Genuine CREATE acknowledgment mismatch');
+  return r;
+ }
+ return {tools:Object.fromEntries(['mcp__codex_apps__github_fetch_blob','mcp__codex_apps__github_fetch','mcp__codex_apps__github_create_blob'].map(method=>[method,args=>invoke(method,args)])),emit,session,trace,close(){rl.close();},pending:()=>pending.size};
+}

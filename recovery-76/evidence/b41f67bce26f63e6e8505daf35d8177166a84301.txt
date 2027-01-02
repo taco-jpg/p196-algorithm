@@ -1,0 +1,36 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const base='/workspace/scratch/91be28dd2ee2', cache=path.join(base,'verified-blobs'), out=path.join(base,'final39-prefix');
+fs.mkdirSync(out,{recursive:true});
+const read=sha=>fs.readFileSync(path.join(cache,sha+'.txt'),'utf8');
+const H=new Function(read('fb1d8f7a79ac1b97d5690640b02aea647dd2e311'))();
+const T=new Function(read('7c61b0606afb01b39dfe75af47094ae04ac83449'))();
+const inputRaw=read('06ad37ef19cf12258e0e9b26e1014f381bfe39d9'), input=JSON.parse(inputRaw);
+const factoryRaw=read('c124679a6e497d96beffa0f6e33b6afd5207cfb2');
+const equal=(a,b)=>['bytes','sha256','git_blob'].every(k=>a[k]===b[k]);
+const roles={};
+try {
+  for(const [role,row] of Object.entries(input.roles)){
+    const body=read(row.identity.git_blob);
+    if(!equal(H.pin(body),row.identity))throw Error('Complete source role '+role);
+    roles[role]=body;
+  }
+  console.log(JSON.stringify({phase:'complete-inputs',roles:Object.keys(roles).length}));
+  const factory=new Function(factoryRaw)()(H,T,inputRaw,roles);
+  const known=factory.describe(), iface=factory.interface(), prefix=factory.knownCountProof();
+  fs.writeFileSync(path.join(out,'KNOWN.json'),known);
+  fs.writeFileSync(path.join(out,'INTERFACE.json'),iface);
+  fs.writeFileSync(path.join(out,'PROOF.json'),prefix.proof);
+  const k=JSON.parse(known);
+  const summary={schema:'p196.final39.unchanged-prefix-execution.v1',status:'UNCHANGED_FACTORY_PREFIX_REEXECUTED',
+    factory:H.pin(factoryRaw),input:H.pin(inputRaw),source_roles:Object.keys(roles).length,
+    known:H.pin(known),interface:H.pin(iface),proof:prefix.identity,
+    target:k.known_target,tracked_paths:k.known_tracked_paths,
+    source_pin_count:Object.keys(k.source_pins).length,count_result:k.native_count_result,
+    final_count101_acceptance:null,activation:null,native_acceptance:null};
+  fs.writeFileSync(path.join(out,'SUMMARY.json'),JSON.stringify(summary,null,2)+'\n');
+  console.log(JSON.stringify(summary));
+} catch(error){
+  fs.writeFileSync(path.join(out,'FAILURE.json'),JSON.stringify({error:String(error),stack:error.stack},null,2)+'\n');
+  throw error;
+}

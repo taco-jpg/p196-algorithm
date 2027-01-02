@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+export const ROOT='/workspace/scratch/91be28dd2ee2';
+export const DIR=ROOT+'/chronology350-r4';
+export const pin=raw=>{const b=Buffer.from(raw,'utf8');return {bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.from(`blob ${b.length}\0`)).update(b).digest('hex')};};
+export const same=(a,b)=>!!a&&!!b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+export function read(sha){if(!/^[0-9a-f]{40}$/.test(sha))throw Error('Invalid blob selector');const raw=fs.readFileSync(ROOT+'/verified-blobs/'+sha+'.txt','utf8');if(pin(raw).git_blob!==sha)throw Error('Cache whole identity '+sha);return raw;}
+export function cache(raw,expected){const p=pin(raw);if(expected&&!same(p,expected))throw Error('Cache selected identity');const dest=ROOT+'/verified-blobs/'+p.git_blob+'.txt';if(fs.existsSync(dest)){if(fs.readFileSync(dest,'utf8')!==raw)throw Error('Cache immutable conflict');}else fs.writeFileSync(dest,raw,{flag:'wx'});return p;}
+export function save(name,raw){const p=cache(raw);fs.writeFileSync(DIR+'/'+name,raw);return p;}
+export function atomic(path,raw){fs.writeFileSync(path+'.tmp',raw);fs.renameSync(path+'.tmp',path);}
+const keyDir=DIR+'/state';fs.mkdirSync(keyDir,{recursive:true});
+let keys=fs.existsSync(keyDir+'/keys.json')?JSON.parse(fs.readFileSync(keyDir+'/keys.json','utf8')):{};
+export function store(k,v){if(typeof k!=='string')throw Error('Store key');const f=crypto.createHash('sha256').update(k).digest('hex')+'.json';atomic(keyDir+'/'+f,JSON.stringify(v));if(!keys[k]){keys[k]=f;atomic(keyDir+'/keys.json',JSON.stringify(keys));}}
+export function load(k){const f=keys[k];return f?JSON.parse(fs.readFileSync(keyDir+'/'+f,'utf8')):undefined;}
+export function allKeys(){return {...keys};}

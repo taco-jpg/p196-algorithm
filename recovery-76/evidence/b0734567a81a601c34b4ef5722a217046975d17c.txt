@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const base='/workspace/scratch/91be28dd2ee2',cache=path.join(base,'verified-blobs'),dir=path.join(base,'source100-local36');
+const H=new Function(fs.readFileSync(path.join(cache,'fb1d8f7a79ac1b97d5690640b02aea647dd2e311.txt'),'utf8'))();
+const same=(a,b)=>['bytes','sha256','git_blob'].every(k=>a[k]===b[k]);
+const input=fs.readFileSync(path.join(dir,'INPUT.json'),'utf8');
+const checker=fs.readFileSync(path.join(cache,'0f16a04416af99050821e6d5e2ab18c78bd5e93c.txt'),'utf8');
+const expected=fs.readFileSync(path.join(dir,'evidence_result.json'),'utf8');
+if(H.pin(input).git_blob!=='c33c97a21ba7fec5f6cda4cc47f3bab639bdfc45'||H.pin(checker).git_blob!=='0f16a04416af99050821e6d5e2ab18c78bd5e93c'||H.pin(expected).git_blob!=='a4024297fdfb9688584235223b7293ac06eaecb0')throw Error('Exact selected complete evidence input/checker/result');
+const raws={};
+for(const row of JSON.parse(input).roles){
+  let file=path.join(cache,row.identity.git_blob+'.txt');
+  if(!fs.existsSync(file))file=path.join(dir,row.role);
+  const raw=fs.readFileSync(file,'utf8');
+  if(!same(H.pin(raw),row.identity))throw Error('Complete evidence role '+row.role);
+  raws[row.role]=raw;
+}
+const observed=new Function(checker)()(H,input,raws);
+if(observed!==expected)throw Error('Actual evidence closure mismatch');
+const r=JSON.parse(observed);
+const receipt={schema:'p196.Root-source100-local36-evidence-review.v1',status:'EXACT_EXECUTION_EVIDENCE_REPRODUCED',
+  input:H.pin(input),checker:H.pin(checker),expected:H.pin(expected),observed:H.pin(observed),
+  joins:r.conditions,actual_tests:r.actual_tests,tools_tree:r.tools_tree,files:r.files,
+  source_bytes:r.source_bytes,source_unchanged:r.source_unchanged,
+  scope:'Reproduced complete closure of one actual unfiltered local execution; no second test run or fabricated full source checkout.',
+  observer_correction:{initial_local_checker:'9ad6b0b37ce914f0ca3ffd9e7c2a87bcdfd8e2de',initial_bytes:6250,
+    selected_delivered_checker:H.pin(checker),initial_attempt:'REFUSED_BEFORE_CHECKER_EXECUTION',
+    resolution:'Loaded the exact hosted 6249-byte checker; retained the local trailing-newline variant unchanged.'},
+  full_source_checkout:false,CI_acceptance:false,derived_table_acceptance:false,native_Lean_acceptance:false};
+fs.writeFileSync(path.join(dir,'Root-review.json'),JSON.stringify(receipt,null,2)+'\n');
+console.log(JSON.stringify(receipt));

@@ -1,0 +1,59 @@
+import contextlib
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+import tty
+
+import p196_bridge
+
+BASE=Path(__file__).resolve().parent
+REQUESTS=BASE/'stream-transfer-requests'
+RECEIPTS=BASE/'stream-transfer-receipts'
+MAXIMUM_LINE=33554432
+REQUESTS.mkdir(exist_ok=True)
+RECEIPTS.mkdir(exist_ok=True)
+if sys.stdin.isatty():
+    tty.setraw(sys.stdin.fileno())
+print(json.dumps({'schema':'p196.local-stdin-transfer.v1','ready':True,'maximum_line_bytes':MAXIMUM_LINE}),flush=True)
+while True:
+    line=sys.stdin.buffer.readline(MAXIMUM_LINE+1)
+    if not line:
+        break
+    if line==b'CLOSE\n':
+        print(json.dumps({'closed':True}),flush=True)
+        break
+    try:
+        if len(line)>MAXIMUM_LINE or not line.endswith(b'\n'):
+            raise ValueError('Bounded complete JSON line required')
+        request=json.loads(line)
+        if request.get('schema')!='p196.local-whole-blob-transfer.v1':
+            raise ValueError('Exact immutable-blob request schema required')
+        if len(request.get('objects',[]))>8 or len(request.get('assemblies',[]))>8:
+            raise ValueError('Bounded source object domain required')
+        digest=hashlib.sha256(line).hexdigest()
+        source=REQUESTS/(digest+'.json')
+        if source.exists():
+            if source.read_bytes()!=line:
+                raise ValueError('Immutable request conflict')
+        else:
+            with source.open('xb') as stream:
+                stream.write(line)
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):
+            p196_bridge.ingest(source)
+        result=output.getvalue()
+        receipt=json.loads(result)
+        if receipt.get('complete') is not True:
+            raise ValueError('Incomplete existing bridge receipt')
+        target=RECEIPTS/(digest+'.json')
+        if target.exists():
+            if target.read_text()!=result:
+                raise ValueError('Immutable receipt conflict')
+        else:
+            with target.open('x') as stream:
+                stream.write(result)
+        print(result,end='',flush=True)
+    except Exception as error:
+        print(json.dumps({'schema':'p196.local-stdin-transfer-error.v1','complete':False,'error':str(error)}),flush=True)

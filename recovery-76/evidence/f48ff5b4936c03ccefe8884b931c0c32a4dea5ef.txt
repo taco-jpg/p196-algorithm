@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const base='/workspace/scratch/91be28dd2ee2',cache=path.join(base,'verified-blobs'),out=path.join(base,'current-factory');
+const raw=sha=>fs.readFileSync(path.join(cache,sha+'.txt'),'utf8');
+const H=new Function(raw('fb1d8f7a79ac1b97d5690640b02aea647dd2e311'))();
+const T=new Function(raw('7c61b0606afb01b39dfe75af47094ae04ac83449'))();
+const J=x=>JSON.stringify(x,null,2)+'\n', clone=x=>JSON.parse(JSON.stringify(x));
+const source=fs.readFileSync(path.join(out,'factory.js'),'utf8');
+if(H.pin(source).git_blob!=='350c136c7437f2f55760bf8fe47b0f458fcd2e0a')throw Error('Exact source candidate');
+const inputRaw=raw('06ad37ef19cf12258e0e9b26e1014f381bfe39d9'),input=JSON.parse(inputRaw);
+const roles=Object.fromEntries(Object.entries(input.roles).map(([k,v])=>[k,raw(v.identity.git_blob)]));
+const factory=new Function(source)()(H,T,inputRaw,roles);
+const knownRaw=factory.describe(),oldKnown=fs.readFileSync(path.join(base,'final39-prefix/KNOWN.json'),'utf8');
+if(knownRaw!==oldKnown)throw Error('Unchanged complete known prefix');
+const known=JSON.parse(knownRaw),iface=JSON.parse(factory.interface());
+const resume=JSON.parse(fs.readFileSync(path.join(base,'count101/RESUME.json'),'utf8'));
+const current=JSON.parse(fs.readFileSync(path.join(base,'count101/current-source-map.json'),'utf8'));
+const previous=raw('83e8e2de9c0720b514b53999835866df50b72f4c');
+const admission={path:'tools/checkpoint_migration.py',
+  source:{commit:'aa97c29761c0fca68784e790828179a0f30eca73',tree:'29db326b54b63367ead9d9150a68b3e716e9d33a'},
+  before:H.pin(previous),after:current.source_pins['tools/checkpoint_migration.py'],before_mode:'100644',after_mode:'100644'};
+const fixture={schema:'p196.current-preservation-caller.Root-source-input.v2',
+  selection_status:'ROOT_SELECTED_EXACT_CURRENT_PRESERVATION_SOURCE_ONLY',repository:'taco-jpg/p196-algorithm',
+  caller_INPUT:H.pin(inputRaw),known_frontier:iface.known_frontier,target:resume.target,
+  tracked_paths:resume.tracked_paths,count_proof:resume.proof,
+  capacity_Root_INPUT:H.pin('synthetic unexecuted capacity selection'),source_review:H.pin('synthetic source review'),
+  maintenance_source_review:H.pin('synthetic maintenance review'),
+  additional_source_paths:current.additional_source_paths.filter(x=>x!==admission.path),source_admissions:[admission],
+  source_pins:current.source_pins,future_extensions:resume.future_extensions,pending_physical_changes:[],
+  origin_profile:known.original75_profile,future_allowance:0,source_only:true,current_map_fit:null,
+  actual190:null,actual48:null,actual40:null,full39_acceptance:null,publisher_INPUT:null,native_acceptance:null,
+  activation:null,ref_writes:0,original_endpoint_requests:0};
+const cases=[];
+function check(name,mutate,expected){
+  const value=clone(fixture);mutate(value);const body=J(value);let accepted=false,error=null;
+  try{factory.parseRoot(body,H.pin(body));accepted=true;}catch(e){error=String(e);}
+  if(accepted!==expected)throw Error('Unexpected schema admission result '+name+': '+error);
+  cases.push({name,accepted,error,passed:true});
+}
+check('Exact retained-source schema',()=>{},true);
+check('Prior schema cannot claim the new field',x=>{x.schema='p196.current-preservation-caller.Root-source-input.v1';},false);
+check('Missing admission domain',x=>{delete x.source_admissions;},false);
+check('Duplicate existing-source admission',x=>{x.source_admissions.push(clone(x.source_admissions[0]));},false);
+check('New-file alias cannot also be existing source',x=>{x.additional_source_paths.push(admission.path);},false);
+check('Unsafe admission path',x=>{x.source_admissions[0].path='../checkpoint_migration.py';},false);
+check('Unknown admission field',x=>{x.source_admissions[0].allow_unmeasured=true;},false);
+check('Invalid original blob identity',x=>{x.source_admissions[0].before.git_blob='missing';},false);
+check('After bytes exceed unchanged cap',x=>{x.source_admissions[0].after.bytes=100663297;},false);
+check('Malformed original commit',x=>{x.source_admissions[0].source.commit='main';},false);
+check('Symlink mode refused',x=>{x.source_admissions[0].before_mode='120000';},false);
+check('No actual modification refused',x=>{x.source_admissions[0].after=clone(x.source_admissions[0].before);},false);
+check('Source-only scope cannot grant execution',x=>{x.source_only=false;},false);
+check('Unearned native acceptance refused',x=>{x.native_acceptance=true;},false);
+const result={schema:'p196.current-maintenance-source-admission.schema-cases.v1',
+  status:'PASS_SCHEMA_CASES_AND_LITERAL_KNOWN_PREFIX',factory:H.pin(source),input:H.pin(inputRaw),
+  known_prefix:H.pin(knownRaw),known_prefix_byte_identical:true,interface:H.pin(factory.interface()),
+  cases,case_count:cases.length,actual_current_binding:null,
+  qualification:'These are inert schema-boundary fixtures. Full native count/source binding and independent review remain required.',
+  remote_writes:0,native_acceptance:null};
+fs.writeFileSync(path.join(out,'INTERFACE.json'),factory.interface());
+fs.writeFileSync(path.join(out,'SCHEMA_CASES.json'),J(result));
+console.log(JSON.stringify({result:H.pin(J(result)),case_count:cases.length,known_prefix_byte_identical:true,full_binding:'PENDING'}));

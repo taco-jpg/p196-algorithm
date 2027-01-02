@@ -1,0 +1,39 @@
+import hashlib,json,os,stat,subprocess
+from pathlib import Path
+BASE=Path("/workspace/scratch/91be28dd2ee2")
+ROOT=BASE/"source100-tools"
+CACHE=BASE/"verified-blobs"
+def pin(raw):
+ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+raw=(CACHE/"3203eec842826177b94b0e7c73061f0e998bd5c1.txt").read_bytes()
+assert pin(raw)["git_blob"]=="3203eec842826177b94b0e7c73061f0e998bd5c1" and len(raw)==52711
+p=json.loads(raw);assert p["truncated"] is False and p["sha"]=="6d9bac2caaa000d8fd4aab5e42b85b866c4636f3"
+env={k:v for k,v in os.environ.items() if not k.startswith("GIT_")}
+env.update(GIT_CONFIG_NOSYSTEM="1",GIT_CONFIG_GLOBAL="/dev/null",GIT_NO_REPLACE_OBJECTS="1",GIT_NO_LAZY_FETCH="1",GIT_OPTIONAL_LOCKS="0",GIT_TERMINAL_PROMPT="0",GIT_ALLOW_PROTOCOL="")
+dirs={"":[]};expected={"":p["sha"]};measurements=[]
+for r in p["tree"]:
+ path=r["path"];assert path and not path.startswith("/") and all(q not in ("",".","..") for q in path.split("/"))
+ parent,_,name=path.rpartition("/");dirs.setdefault(parent,[]).append(r)
+ dest=ROOT/"tools"/path
+ assert not dest.is_symlink()
+ if r["type"]=="tree":
+  assert r["mode"]=="040000" and dest.is_dir();dirs.setdefault(path,[]);expected[path]=r["sha"];continue
+ assert r["type"]=="blob" and r["mode"] in ("100644","100755") and stat.S_ISREG(dest.lstat().st_mode)
+ data=dest.read_bytes();actual=pin(data)
+ assert actual["git_blob"]==r["sha"] and actual["bytes"]==r["size"]
+ assert data==(CACHE/(r["sha"]+".txt")).read_bytes()
+ assert ("100755" if dest.stat().st_mode&0o111 else "100644")==r["mode"]
+ measurements.append({"path":"tools/"+path,"mode":r["mode"],**actual})
+observed=sorted(str(q.relative_to(ROOT)) for q in (ROOT/"tools").rglob("*") if q.is_file())
+assert observed==sorted(q["path"] for q in measurements)
+native=[]
+for path in sorted(dirs,key=lambda x:(-(x.count("/")+1 if x else 0),x)):
+ records=b"".join((r["mode"]+" "+r["type"]+" "+r["sha"]+"\t"+r["path"].rpartition("/")[2]).encode()+b"\0" for r in dirs[path])
+ r=subprocess.run(["git","--no-replace-objects","--no-lazy-fetch","--no-optional-locks","--git-dir="+str(BASE/"p196-objects.git"),"mktree","-z"],input=records,capture_output=True,env=env,timeout=20)
+ assert r.returncode==0,(path,r.returncode,r.stderr.decode())
+ actual=r.stdout.decode().strip();assert actual==expected[path],(path,actual,expected[path])
+ native.append({"path":"tools"+("/"+path if path else ""),"tree":actual,"entries":len(dirs[path])})
+assert len(measurements)==209 and sum(q["bytes"] for q in measurements)==9264030 and len(native)==6
+record={"schema":"p196.source100-local-tools-materialization.v1","source_commit_context_only":"096629621b467eb99c44dd6bab40da664b68e4f9","source_commit_checked_out":False,"provider":pin(raw),"tools_tree":p["sha"],"files":209,"bytes":9264030,"native_directories":native,"measurement":sorted(measurements,key=lambda x:x["path"]),"original_actions_requests":0,"remote_ref_writes":0,"complete":True,"observer_correction":{"initial_script":pin((BASE/"source100-local36/materialize.py").read_bytes()),"initial_exit":1,"cause":"Root directory was incorrectly sorted at depth one beside its children; Git mktree refused a missing child tree. All 209 payload files had already been copied and verified. The read-only filesystem verification builds child trees before the root. No payload bytes or modes changed.","native_test_execution_before_correction":False}}
+out=BASE/"source100-local36/materialization.json";out.write_text(json.dumps(record,indent=2)+"\n")
+print(json.dumps({"complete":True,"tools_tree":p["sha"],"files":209,"bytes":9264030,"native_directories":native,"receipt":pin(out.read_bytes())},separators=(",",":")))
