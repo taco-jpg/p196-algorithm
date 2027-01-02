@@ -25,7 +25,7 @@ theorem defectWidth
   induction t with
   | zero => omega
   | succ t ih =>
-    rw [Nat.succ_eq_add_one, hd t, hG t, hE t, ih]
+    rw [hd t, hG t, hE t, ih]
     omega
 
 /-- Number of ordinary pair slots between the right gap tip and the
