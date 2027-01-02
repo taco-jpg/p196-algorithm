@@ -1,0 +1,1136 @@
+{
+  "schema": "complete-Lean-declaration-extents-v1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarMinimumStockReset",
+    "source": {
+      "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+      "bytes": 31331,
+      "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarRightStockPositive\nimport P196.OriginalMotifSquare\nimport P196.OriginalMotifZeroRightEdge\nimport P196.OriginalMotifRightPadding\n\n/-!\nA complete nonzero-defect scalar-six/twelve return has a growth phase at\nthe minimum positive right-stock depth whose actual suffix cut does not\nreset to the loop high carry. The witness retains both complete PairPaths,\nthe original finite caps, true center, and the exact original edge.\n\nIf every minimum-depth cut reset, the accepted end-high trace agreement\nwould allow the same number of stock cells to be removed at every phase.\nThe resulting complete returned path would have zero right stock at a\nminimum phase, contradicting the existing all-phase stock positivity.\nNo local inverse-padding rule is assumed, and no returned-cycle existence,\ncycle exclusion, actual196 entry, or sign-preservation claim is made.\n\nThe private trace and loop-power group is copied literally from the\nqualified ZeroRightEdge sourcec15a. The scalar carry/target group is\nliteral StockPositive7b09 reuse, and the suffix-state/front-stock group\nis literal BirthSign6e1 reuse. Public pairPath_split, right-padding defect\nscaling and returned_scalar_right_stock_pos are used directly.\nSOURCE_ONLY_UNCOMPILED. No compiler, native, grid, or ref action.\n-/\nnamespace P196.OriginalMotifScalarMinimumStockReset\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifScalarRightBirthSign\nopen P196.OriginalMotifScalarRightStockPositive\nopen P196.OriginalMotifRightPadding\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 6000000\n\nprivate def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))\n\nprivate theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega\n\nprivate theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h\n\nprivate theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm\n\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\nprivate theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega\n\nprivate theorem pairPath_same_end_high\n    {B X Y : List Nat} {s t u : State}\n    (hp : PairPath s B X t) (hr : PairPath s B Y u)\n    (he : t.high = u.high) :\n    t = u ∧ X = Y := by\n  obtain ⟨p, hp0, hpEnd, hpTrace, hX⟩ := hp.realization\n  obtain ⟨r, hr0, hrEnd, hrTrace, hY⟩ := hr.realization\n  have hend : (p B.length).high = (r B.length).high := by\n    rw [hpEnd, hrEnd]\n    exact he\n  have hagree := trace_agree B p r hpTrace hrTrace\n    (hp0.trans hr0.symm) hend\n  refine ⟨?_, ?_⟩\n  · exact hpEnd.symm.trans\n      ((hagree B.length (Nat.le_refl _)).trans hrEnd)\n  · rw [hX, hY]\n    apply congrArg List.ofFn\n    funext i\n    rw [hagree i.val (Nat.le_of_lt i.isLt),\n      hagree (i.val + 1) (by omega)]\n\nprivate theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n) := by\n  induction m with\n  | zero => simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ m ih =>\n      rw [motifPower, List.append_assoc, ih]\n      simpa only [Nat.succ_add] using\n        (show B ++ motifPower B (m + n) =\n          motifPower B ((m + n) + 1) from rfl)\n\nprivate theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl\n\nprivate theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩\n\nprivate theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩\n\nprivate def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl\n\nprivate def scalarAlias (q : Nat) : Nat :=\n  if q = 6 then 15 else 3\n\nprivate def SuffixState (h q : Nat) (s : State) : Prop :=\n  s.overflow = h ∧\n  s.low = (if q = 6 then 0 else 1) ∧\n  s.high ≤ 1 ∧\n  (h = 0 → s.high = (if q = 6 then 0 else 1) ∧ s.delay = -1) ∧\n  (h = 1 → s.delay = Int.ofNat ((q + s.high) % 10))\n\nprivate theorem scalar_port_suffix_state\n    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1) :\n    SuffixState h q (scalarPort h q) := by\n  have hc : h = 0 ∨ h = 1 := by omega\n  rcases hc with rfl | rfl <;>\n    rcases hq with rfl | rfl <;>\n    simp [SuffixState, scalarPort]\n\nprivate theorem edge_suffix_state {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    SuffixState e.overflow q e.port := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  have hs := (scalar_loop_state hp hq hl ho).1\n  rw [hs]\n  exact scalar_port_suffix_state e.overflow q hq e.start_valid\n\nprivate theorem stock_emission_input\n    {h q r : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (he : Transition s r t) (hs : SuffixState h q s)\n    (hAvoid : h = 1 → r ≠ scalarAlias q)\n    (hem : emit s r t.high = 18 - q) :\n    r = q ∧ (h = 0 → t.high = (if q = 6 then 0 else 1)) := by\n  have hr := he.1\n  have ht := he.2.2.1\n  have hcarry := he.2.2.2.1\n  have hl := hs.2.1\n  have hb := hs.2.2.1\n  have hc : h = 0 ∨ h = 1 := by omega\n  rcases hc with h0 | h1\n  · have hf := hs.2.2.2.1 h0\n    have hem' : (r + s.low) % 10 + (r + t.high) % 10 = 18 - q := by\n      simpa only [emit, hs.1, h0, if_pos rfl, ite_true] using hem\n    rcases hq with rfl | rfl\n    · simp only [if_pos rfl, ite_true] at hl hf\n      have heq : r = 6 := by omega\n      have hhi : t.high = 0 := by omega\n      exact ⟨heq, fun _ => by simpa only [if_pos rfl, ite_true] using hhi⟩\n    · have hne : ¬ (12 : Nat) = 6 := by decide\n      simp only [if_neg hne] at hl hf\n      have heq : r = 12 := by omega\n      have hhi : t.high = 1 := by omega\n      exact ⟨heq, fun _ => by simpa only [if_neg hne] using hhi⟩\n  · have hd := congrArg Int.toNat (hs.2.2.2.2 h1)\n    change s.delay.toNat = (q + s.high) % 10 at hd\n    have hem' : (r + s.low) % 10 + s.delay.toNat = 18 - q := by\n      simpa only [emit, hs.1, h1, if_neg (by decide : ¬ (1 : Nat) = 0)]\n        using hem\n    have ha := hAvoid h1\n    rcases hq with rfl | rfl\n    · simp only [scalarAlias, if_pos rfl, ite_true] at hl ha\n      have heq : r = 6 := by\n        by_cases hz : s.high = 0\n        · omega\n        · have hone : s.high = 1 := by omega\n          omega\n      refine ⟨heq, ?_⟩\n      intro hz\n      omega\n    · have hne : ¬ (12 : Nat) = 6 := by decide\n      simp only [scalarAlias, if_neg hne] at hl ha\n      have heq : r = 12 := by\n        by_cases hz : s.high = 0\n        · omega\n        · have hone : s.high = 1 := by omega\n          omega\n      refine ⟨heq, ?_⟩\n      intro hz\n      omega\n\nprivate theorem stock_emission_step\n    {h q r : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (he : Transition s r t) (hs : SuffixState h q s)\n    (hAvoid : h = 1 → r ≠ scalarAlias q)\n    (hem : emit s r t.high = 18 - q) :\n    r = q ∧ SuffixState h q t := by\n  obtain ⟨hr, hflat⟩ := stock_emission_input hq hh he hs hAvoid hem\n  have ho := congrArg State.overflow he.2.2.2.2\n  change t.overflow = s.overflow at ho\n  have hl := congrArg State.low he.2.2.2.2\n  change t.low = (r + s.low) / 10 at hl\n  have hd := congrArg State.delay he.2.2.2.2\n  change t.delay =\n    (if s.overflow = 0 then -1 else Int.ofNat ((r + t.high) % 10)) at hd\n  have hlow : t.low = (if q = 6 then 0 else 1) := by\n    rw [hl, hr, hs.2.1]\n    rcases hq with rfl | rfl <;> decide\n  rw [hs.1, hr] at hd\n  refine ⟨hr, ho.trans hs.1, hlow, he.2.2.1, ?_, ?_⟩\n  · intro hz\n    refine ⟨hflat hz, ?_⟩\n    simpa only [hz, if_pos rfl, ite_true] using hd\n  · intro hone\n    simpa only [hone, if_neg (by decide : ¬ (1 : Nat) = 0)] using hd\n\nprivate theorem front_power (q n : Nat) (xs : List Nat) :\n    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs := by\n  induction n with\n  | zero =>\n    simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ n ih =>\n    rw [motifPower, List.append_assoc]\n    change frontStock q (q :: (motifPower [q] n ++ xs)) =\n      n + 1 + frontStock q xs\n    simp only [frontStock, if_pos rfl, ite_true]\n    rw [ih]\n    omega\n\n\nprivate theorem path_first\n    {s t : State} {q : Nat} {R X : List Nat}\n    (hp : PairPath s (q :: R) X t) :\n    ∃ u : State, ∃ Y : List Nat,\n      Transition s q u ∧ X = emit s q u.high :: Y ∧\n        PairPath u R Y t := by\n  cases hp with\n  | cons he ht => exact ⟨_, _, he, rfl, ht⟩\n\nprivate theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih\n\nprivate theorem stock_prefix_state\n    {h q : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (hs : SuffixState h q s) (m : Nat)\n    (hp : PairPath s (motifPower [q] m) (motifPower [18-q] m) t) :\n    SuffixState h q t := by\n  induction m generalizing s with\n  | zero =>\n    change PairPath s [] [] t at hp\n    cases hp\n    exact hs\n  | succ m ih =>\n    change PairPath s (q :: motifPower [q] m)\n      ((18-q) :: motifPower [18-q] m) t at hp\n    obtain ⟨u, Y, he, hY, ht⟩ := path_first hp\n    have hem : emit s q u.high = 18-q := by\n      have hc := congrArg (fun xs : List Nat => xs.getD 0 0) hY\n      change 18-q = emit s q u.high at hc\n      exact hc.symm\n    have htail : Y = motifPower [18-q] m := by\n      have hc := congrArg List.tail hY\n      change motifPower [18-q] m = Y at hc\n      exact hc.symm\n    have hAvoid : h = 1 → q ≠ scalarAlias q := by\n      intro _\n      rcases hq with rfl | rfl <;> decide\n    have hu := (stock_emission_step hq hh he hs hAvoid hem).2\n    have ht' : PairPath u (motifPower [q] m)\n        (motifPower [18-q] m) t := by\n      simpa only [htail] using ht\n    exact ih hu ht'\n\nprivate theorem stock_prefix (q m : Nat) (xs : List Nat)\n    (hm : m ≤ frontStock q xs) :\n    xs = motifPower [q] m ++ xs.drop m := by\n  induction m generalizing xs with\n  | zero => rfl\n  | succ m ih =>\n    cases xs with\n    | nil =>\n      change m+1 ≤ 0 at hm\n      omega\n    | cons r rs =>\n      by_cases hr : r = q\n      · subst r\n        have htail : m ≤ frontStock q rs := by\n          simp only [frontStock, if_pos rfl, ite_true] at hm\n          omega\n        have h := ih rs htail\n        change q :: rs = q :: (motifPower [q] m ++ rs.drop m)\n        exact congrArg (List.cons q) h\n      · have hz : frontStock q (r :: rs) = 0 := by\n          simp only [frontStock, if_neg hr]\n        rw [hz] at hm\n        omega\n\nprivate theorem positive_stock_head (q : Nat) (xs : List Nat)\n    (hpos : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R := by\n  cases xs with\n  | nil =>\n    change 0 < 0 at hpos\n    omega\n  | cons r rs =>\n    by_cases hr : r = q\n    · exact ⟨rs, by rw [hr]⟩\n    · simp only [frontStock, if_neg hr] at hpos\n\nprivate theorem equal_prefixes (A B X Y : List Nat)\n    (he : A ++ B = X ++ Y) (hl : A.length = X.length) :\n    A = X := by\n  induction A generalizing X with\n  | nil =>\n    cases X with\n    | nil => rfl\n    | cons x X =>\n      change 0 = X.length + 1 at hl\n      omega\n  | cons a A ih =>\n    cases X with\n    | nil =>\n      change A.length + 1 = 0 at hl\n      omega\n    | cons x X =>\n      change a :: (A ++ B) = x :: (X ++ Y) at he\n      have hc := List.cons.inj he\n      have hlen : A.length = X.length := by\n        change A.length + 1 = X.length + 1 at hl\n        omega\n      have htail : A = X := ih X hc.2 hlen\n      rw [hc.1, htail]\n\nprivate theorem scalar_stock_cut {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (hma : m ≤ frontStock q a.right)\n    (hmb : m ≤ frontStock (18-q) b.right) :\n    ∃ u : State, ∃ Y : List Nat,\n      a.right = motifPower [q] m ++ a.right.drop m ∧\n      e.outRight = motifPower [18-q] m ++ Y ∧\n      PairPath e.port (motifPower [q] m) (motifPower [18-q] m) u ∧\n      PairPath u (a.right.drop m) Y e.finish ∧\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n  have hA := stock_prefix q m a.right hma\n  have hB := stock_prefix (18-q) m b.right hmb\n  have hpath : PairPath e.port\n      (motifPower [q] m ++ a.right.drop m) e.outRight e.finish := by\n    exact Eq.mp\n      (congrArg (fun R : List Nat => PairPath e.port R e.outRight e.finish) hA)\n      e.suffix\n  obtain ⟨u, X, Y, hXY, hpre, htail⟩ :=\n    P196.OriginalMotifSquare.pairPath_split hpath\n  have hout :\n      e.outRight ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right := by\n    simpa only [hbridge, List.nil_append, hb] using e.right_layout\n  have hcomm :\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n        motifPower [18-q] m ++ motifPower [18-q] e.rightAdded := by\n    calc\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n          motifPower [18-q] (e.rightAdded + m) :=\n        power_append [18-q] e.rightAdded m\n      _ = motifPower [18-q] (m + e.rightAdded) :=\n        congrArg (motifPower [18-q]) (Nat.add_comm e.rightAdded m)\n      _ = motifPower [18-q] m ++ motifPower [18-q] e.rightAdded :=\n        (power_append [18-q] m e.rightAdded).symm\n  have hwhole :\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n        motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) := by\n    calc\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n          (X ++ Y) ++ (terminalExtra e.finish a.center).toList :=\n        (List.append_assoc _ _ _).symm\n      _ = e.outRight ++ (terminalExtra e.finish a.center).toList := by\n        rw [← hXY]\n      _ = motifPower [18-q] e.rightAdded ++ b.right := hout\n      _ = motifPower [18-q] e.rightAdded ++\n          (motifPower [18-q] m ++ b.right.drop m) :=\n        congrArg (fun R : List Nat => motifPower [18-q] e.rightAdded ++ R) hB\n      _ = (motifPower [18-q] e.rightAdded ++\n          motifPower [18-q] m) ++ b.right.drop m :=\n        (List.append_assoc _ _ _).symm\n      _ = (motifPower [18-q] m ++\n          motifPower [18-q] e.rightAdded) ++ b.right.drop m := by rw [hcomm]\n      _ = motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) :=\n        List.append_assoc _ _ _\n  have hlen : X.length = (motifPower [18-q] m).length := by\n    have h := path_length hpre\n    rw [power_length] at h ⊢\n    change X.length = 1*m at h\n    change X.length = 1*m\n    exact h\n  have hX : X = motifPower [18-q] m :=\n    equal_prefixes X (Y ++ (terminalExtra e.finish a.center).toList)\n      (motifPower [18-q] m)\n      (motifPower [18-q] e.rightAdded ++ b.right.drop m) hwhole hlen\n  have hshort :\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n    apply List.append_cancel_left (as := motifPower [18-q] m)\n    simpa only [hX] using hwhole\n  refine ⟨u, Y, hA, ?_, ?_, htail, hshort⟩\n  · simpa only [hX] using hXY\n  · simpa only [hX] using hpre\n\nprivate def rightDrop (a : Frame) (m : Nat) : Frame :=\n  ⟨a.left, a.motif, a.right.drop m, a.center⟩\n\nprivate theorem reset_cut_edge {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (u : State) (Y : List Nat)\n    (hpre : PairPath e.port (motifPower [q] m)\n      (motifPower [18-q] m) u)\n    (htail : PairPath u (a.right.drop m) Y e.finish)\n    (hshort : Y ++ (terminalExtra e.finish a.center).toList =\n      motifPower [18-q] e.rightAdded ++ b.right.drop m)\n    (hreset : u.high = e.port.high) :\n    Nonempty (MotifEdge (rightDrop a m) (rightDrop b m)) := by\n  have hlo : PairPath e.port (motifPower [q] m)\n      (motifPower e.outMotif m) e.port := by\n    simpa only [ha] using loop_power e.loop m\n  have hstate : u = e.port := (pairPath_same_end_high hpre hlo hreset).1\n  have hsuf : PairPath e.port (a.right.drop m) Y e.finish := by\n    simpa only [hstate] using htail\n  refine ⟨{\n    overflow := e.overflow\n    port := e.port\n    finish := e.finish\n    outLeft := e.outLeft\n    outMotif := e.outMotif\n    outRight := Y\n    bridge := e.bridge\n    added := e.added\n    leftAdded := e.leftAdded\n    rightAdded := e.rightAdded\n    added_split := e.added_split\n    start_valid := e.start_valid\n    prefixPath := e.prefixPath\n    loop := e.loop\n    suffix := hsuf\n    terminal := e.terminal\n    left_layout := e.left_layout\n    bridge_layout := e.bridge_layout\n    right_layout := ?_\n    center_layout := e.center_layout }⟩\n  simpa only [rightDrop, hbridge, List.nil_append, hb] using hshort\n\nprivate theorem prepend_zero_defect (a : Frame) (m : Nat)\n    (hz : centralDefect a = 0) :\n    centralDefect\n      (⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩ : Frame) = 0 := by\n  induction m with\n  | zero =>\n    simpa only [motifPower, List.nil_append] using hz\n  | succ m ih =>\n    let b : Frame :=\n      ⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩\n    have hb : centralDefect b = 0 := ih\n    have h := centralDefect_rightPad b\n    rw [hb, Int.mul_zero] at h\n    simpa only [rightPad, b, motifPower, List.append_assoc] using h\n\nprivate theorem finite_minimum (K : Nat → Nat) (p : Nat) :\n    ∃ r, r ≤ p ∧ ∀ i, i ≤ p → K r ≤ K i := by\n  induction p with\n  | zero =>\n    refine ⟨0, Nat.le_refl _, ?_⟩\n    intro i hi\n    have hz : i = 0 := by omega\n    simpa only [hz] using (Nat.le_refl (K 0))\n  | succ p ih =>\n    obtain ⟨r, hr, hmin⟩ := ih\n    by_cases hnext : K r ≤ K (p+1)\n    · refine ⟨r, by omega, ?_⟩\n      intro i hi\n      by_cases hip : i ≤ p\n      · exact hmin i hip\n      · have he : i = p+1 := by omega\n        simpa only [he] using hnext\n    · refine ⟨p+1, Nat.le_refl _, ?_⟩\n      intro i hi\n      by_cases hip : i ≤ p\n      · have h := hmin i hip\n        omega\n      · have he : i = p+1 := by omega\n        simpa only [he] using (Nat.le_refl (K (p+1)))\n\n/-- Every positive complete nonzero scalar return has a growth edge at\nthe minimum positive right-stock depth whose actual matched suffix cut\nhas a different high carry from the loop port. Both original PairPaths\nand the exact full output decomposition are retained. -/\ntheorem returned_scalar_minimum_stock_nonreset\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∃ m : Nat, 0 < m ∧\n      (∀ i, i ≤ p →\n        m ≤ frontStock ((f i).motif.getD 0 0) (f i).right) ∧\n      ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State, ∃ Y : List Nat,\n        (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n        frontStock q (f j).right = m ∧ (e j hj).overflow = 1 ∧\n        (f j).right = motifPower [q] m ++ (f j).right.drop m ∧\n        (e j hj).outRight = motifPower [18-q] m ++ Y ∧\n        PairPath (e j hj).port (motifPower [q] m)\n          (motifPower [18-q] m) u ∧\n        PairPath u ((f j).right.drop m) Y (e j hj).finish ∧\n        u.high ≠ (e j hj).port.high := by\n  classical\n  let q : Nat → Nat := fun j => (f j).motif.getD 0 0\n  let K : Nat → Nat := fun j => frontStock (q j) (f j).right\n  have hm : ∀ j, j ≤ p →\n      (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact fun _ => hinitial\n    | succ j ih =>\n      intro hj\n      rcases ih (by omega) with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j (by omega))\n          6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j (by omega))\n          12 (Or.inr rfl) h12)\n  have hq : ∀ j, j ≤ p → q j = 6 ∨ q j = 12 := by\n    intro j hj\n    change (f j).motif.getD 0 0 = 6 ∨ (f j).motif.getD 0 0 = 12\n    rcases hm j hj with hh | hh\n    · rw [hh]\n      exact Or.inl rfl\n    · rw [hh]\n      exact Or.inr rfl\n  have hmq : ∀ j, j ≤ p → (f j).motif = [q j] := by\n    intro j hj\n    change (f j).motif = [(f j).motif.getD 0 0]\n    rcases hm j hj with hh | hh <;> rw [hh] <;> rfl\n  have hnext : ∀ j, j < p → q (j+1) = 18-q j := by\n    intro j hj\n    have hs := edge_scalar_target (e j hj) (q j)\n      (hq j (by omega)) (hmq j (by omega))\n    have he := congrArg (fun B : List Nat => B.getD 0 0) hs\n    exact he\n  have hpositive := returned_scalar_right_stock_pos\n    p hp f e hreturn hinitial hNonzero\n  obtain ⟨r, hr, hminimum⟩ := finite_minimum K p\n  let m : Nat := K r\n  have hmpos : 0 < m := hpositive r hr\n  have hmin : ∀ i, i ≤ p → m ≤ K i := hminimum\n  apply Classical.byContradiction\n  intro hnone\n  have hedges : ∀ j, ∀ hj : j < p,\n      Nonempty (MotifEdge (rightDrop (f j) m) (rightDrop (f (j+1)) m)) := by\n    intro j hj\n    have hqj := hq j (by omega)\n    have hmotif := hmq j (by omega)\n    have htarget := edge_scalar_target (e j hj) (q j) hqj hmotif\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hma : m ≤ frontStock (q j) (f j).right := hmin j (by omega)\n    have hmb : m ≤ frontStock (18-q j) (f (j+1)).right := by\n      have h := hmin (j+1) (by omega)\n      change m ≤ frontStock (q (j+1)) (f (j+1)).right at h\n      simpa only [hnext j hj] using h\n    obtain ⟨u, Y, hA, hOut, hPre, hTail, hShort⟩ :=\n      scalar_stock_cut (e j hj) (q j) m hmotif htarget hrigid.2.1 hma hmb\n    have hState := edge_suffix_state (e j hj) (q j) hqj hmotif\n    have hStateU := stock_prefix_state hqj (e j hj).start_valid hState m hPre\n    have hreset : u.high = (e j hj).port.high := by\n      apply Classical.byContradiction\n      intro hne\n      have hstock :\n          frontStock (q j) (f j).right =\n            m + frontStock (q j) ((f j).right.drop m) := by\n        calc\n          frontStock (q j) (f j).right =\n              frontStock (q j) (motifPower [q j] m ++ (f j).right.drop m) :=\n            congrArg (frontStock (q j)) hA\n          _ = m + frontStock (q j) ((f j).right.drop m) :=\n            front_power (q j) m ((f j).right.drop m)\n      have hnotmore : ¬ m < frontStock (q j) (f j).right := by\n        intro hmore\n        have htailpos : 0 < frontStock (q j) ((f j).right.drop m) := by omega\n        obtain ⟨R, hR⟩ := positive_stock_head (q j) ((f j).right.drop m) htailpos\n        have hpath : PairPath u (q j :: R) Y (e j hj).finish := by\n          simpa only [hR] using hTail\n        obtain ⟨v, he⟩ := head_transition hpath\n        have hhigh := he.2.2.2.1\n        have hv := he.2.2.1\n        have hu : u.high = q j / 10 := by\n          rcases hqj with h6 | h12\n          · rw [h6] at hhigh ⊢\n            omega\n          · rw [h12] at hhigh ⊢\n            omega\n        have hport := (edge_scalar_carries (e j hj) (q j) hqj hmotif).2\n        exact hne (hu.trans hport.symm)\n      have hK : frontStock (q j) (f j).right = m := by omega\n      have hnotflat : (e j hj).overflow ≠ 0 := by\n        intro hz\n        have hu := (hStateU.2.2.2.1 hz).1\n        have hv := (hState.2.2.2.1 hz).1\n        exact hne (hu.trans hv.symm)\n      have hone : (e j hj).overflow = 1 := by\n        have hbound := (e j hj).start_valid\n        omega\n      apply hnone\n      exact ⟨m, hmpos, hmin, j, hj, q j, u, Y,\n        hqj, hmotif, hK, hone, hA, hOut, hPre, hTail, hne⟩\n    exact reset_cut_edge (e j hj) (q j) m hmotif htarget\n      hrigid.2.1 u Y hPre hTail hShort hreset\n  let F : Nat → Frame := fun j => rightDrop (f j) m\n  let E : ∀ j, j < p → MotifEdge (F j) (F (j+1)) :=\n    fun j hj => Classical.choice (hedges j hj)\n  have hreturnF : F p = F 0 :=\n    congrArg (fun a : Frame => rightDrop a m) hreturn\n  have hinitialF : (F 0).motif = [6] ∨ (F 0).motif = [12] := hinitial\n  have hnonzeroF : centralDefect (F 0) ≠ 0 := by\n    intro hz\n    have h := prepend_zero_defect (F 0) m hz\n    have hA := stock_prefix (q 0) m (f 0).right (hmin 0 (by omega))\n    have hprefix :\n        motifPower (f 0).motif m ++ (f 0).right.drop m = (f 0).right := by\n      calc\n        motifPower (f 0).motif m ++ (f 0).right.drop m =\n            motifPower [q 0] m ++ (f 0).right.drop m :=\n          congrArg (fun B : List Nat => motifPower B m ++ (f 0).right.drop m)\n            (hmq 0 (by omega))\n        _ = (f 0).right := hA.symm\n    change centralDefect\n      (⟨(f 0).left, (f 0).motif,\n        motifPower (f 0).motif m ++ (f 0).right.drop m,\n        (f 0).center⟩ : Frame) = 0 at h\n    rw [hprefix] at h\n    exact hNonzero h\n  have hpositiveF := returned_scalar_right_stock_pos\n    p hp F E hreturnF hinitialF hnonzeroF r hr\n  change 0 < frontStock (q r) ((f r).right.drop m) at hpositiveF\n  have hA := stock_prefix (q r) m (f r).right (hmin r hr)\n  have hfront := front_power (q r) m ((f r).right.drop m)\n  rw [← hA] at hfront\n  have hKr : frontStock (q r) (f r).right = m := rfl\n  omega\n\n#print axioms P196.OriginalMotifScalarMinimumStockReset.returned_scalar_minimum_stock_nonreset\n\nend P196.OriginalMotifScalarMinimumStockReset\n",
+  "declarations": [
+    {
+      "name": "Trace",
+      "private": true,
+      "source_start_utf16": 1846,
+      "source_end_utf16": 1968,
+      "full_header": "private def Trace (B : List Nat) (p : Nat → State) : Prop",
+      "full_declaration": "private def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))",
+      "index": 0,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.Trace",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 1846,
+      "source_end_byte": 1974,
+      "header_identity": {
+        "git_blob": "58e4181161c2cc58c6cb5353039a11a47daf8810",
+        "bytes": 59,
+        "sha256": "ee82418b6af9efad5fe714f5c2248878362873d4655122f272b5c81ff8f13915"
+      },
+      "declaration_identity": {
+        "git_blob": "2c23806da9990920f3ee88735efee027ada48fad",
+        "bytes": 128,
+        "sha256": "8d9402f77f4311ba05462347d384d41d9340f0e3d38338a4a14173daa9ac2406"
+      }
+    },
+    {
+      "name": "trace_high_mono_back",
+      "private": true,
+      "source_start_utf16": 1970,
+      "source_end_utf16": 2632,
+      "full_header": "private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high",
+      "full_declaration": "private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega",
+      "index": 1,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.trace_high_mono_back",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 1976,
+      "source_end_byte": 2654,
+      "header_identity": {
+        "git_blob": "ce9426d954fb4f8979968f4c1417668d05ee18ce",
+        "bytes": 248,
+        "sha256": "ccf7e6b1705034d9b43e53cda7378364f32285b493e3e7a6971c77a296b38cfb"
+      },
+      "declaration_identity": {
+        "git_blob": "5d12b4e7e75290599292a9da8ba9c5bc48ddb3bf",
+        "bytes": 678,
+        "sha256": "052e2928c7200462ac07d54b0bebfeff82a9d4e68a9a901b4909b2cec3363d60"
+      }
+    },
+    {
+      "name": "trace_high_mono",
+      "private": true,
+      "source_start_utf16": 2634,
+      "source_end_utf16": 2982,
+      "full_header": "private theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high",
+      "full_declaration": "private theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h",
+      "index": 2,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.trace_high_mono",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 2656,
+      "source_end_byte": 3012,
+      "header_identity": {
+        "git_blob": "7f0501afddfaaa3c13611c435c9d765fe87f0adf",
+        "bytes": 225,
+        "sha256": "e99586f8812996cf77ac770e07beb84d799e8df5313205ba9f504f1a4ecaff74"
+      },
+      "declaration_identity": {
+        "git_blob": "b57db138c2d271d7ea606b070a0c0ba6032242c8",
+        "bytes": 356,
+        "sha256": "9dc22bbe4d277ae2ae8feefceb23f06030a94f5b150eb8ae911a44dd57b8f8c5"
+      }
+    },
+    {
+      "name": "trace_agree",
+      "private": true,
+      "source_start_utf16": 2984,
+      "source_end_utf16": 3657,
+      "full_header": "private theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i",
+      "full_declaration": "private theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm",
+      "index": 3,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.trace_agree",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 3014,
+      "source_end_byte": 3701,
+      "header_identity": {
+        "git_blob": "f2f109c577fe66262dfc39bc3ef7b69046dd862f",
+        "bytes": 214,
+        "sha256": "a96703c691c88552f01c8cd8d74b6f862214dc5910912cf0762797622feb3aeb"
+      },
+      "declaration_identity": {
+        "git_blob": "fdadf8269b0f15231c0d89b6ec4fd3467ac4975c",
+        "bytes": 687,
+        "sha256": "6369f5b464bd562048a06613fb0eb76ed39854efffde188f5450f17bd9195b00"
+      }
+    },
+    {
+      "name": "path_append",
+      "private": true,
+      "source_start_utf16": 3659,
+      "source_end_utf16": 4009,
+      "full_header": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u",
+      "full_declaration": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)",
+      "index": 4,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.path_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 3703,
+      "source_end_byte": 4057,
+      "header_identity": {
+        "git_blob": "2fba8a507e7228b13a4d0fdcc54f535484cf6862",
+        "bytes": 196,
+        "sha256": "79a48cc7f5f01f8372854f8bfff0c43700c4e36a2f32ef08328dd34e974f737f"
+      },
+      "declaration_identity": {
+        "git_blob": "a263b02c4217b4cccc949031340907322bddd23b",
+        "bytes": 354,
+        "sha256": "04cdd94d984c18572b7d4bf2033e3f956d08ede0739c0da162a4d202d6278a0c"
+      }
+    },
+    {
+      "name": "loop_power",
+      "private": true,
+      "source_start_utf16": 4011,
+      "source_end_utf16": 4254,
+      "full_header": "private theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s",
+      "full_declaration": "private theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih",
+      "index": 5,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.loop_power",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 4059,
+      "source_end_byte": 4302,
+      "header_identity": {
+        "git_blob": "0bcd2d017ec5ba68cc8b3ce7e2e3cc1c06b64b33",
+        "bytes": 145,
+        "sha256": "86564466bfd53bfbb403cbf5ace23cfb1b4d793697dce21412e4704c94c715ac"
+      },
+      "declaration_identity": {
+        "git_blob": "053a20020388dd58ad1df8e013f54d691b6cc79c",
+        "bytes": 243,
+        "sha256": "099dcaa745aaa4fb44e93c9520b1ed570e1b02c3a1f972ed101bd08bfe7bc2b0"
+      }
+    },
+    {
+      "name": "power_length",
+      "private": true,
+      "source_start_utf16": 4256,
+      "source_end_utf16": 4501,
+      "full_header": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n",
+      "full_declaration": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega",
+      "index": 6,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.power_length",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 4304,
+      "source_end_byte": 4549,
+      "header_identity": {
+        "git_blob": "7d23a778fdd753eb28101372d142d87332876e4a",
+        "bytes": 98,
+        "sha256": "ed6fd5277f3e56bda006fbe31781ad2355509a0674b6c762d69f5a74d3184fc3"
+      },
+      "declaration_identity": {
+        "git_blob": "279a200fb362ea3e8b5d8b806592727a8d50ea77",
+        "bytes": 245,
+        "sha256": "9408cf6a2b58abd3e42d4110d2a8ed33abc25409ebbd12da3d73104f0df16ce4"
+      }
+    },
+    {
+      "name": "pairPath_same_end_high",
+      "private": true,
+      "source_start_utf16": 4503,
+      "source_end_utf16": 5209,
+      "full_header": "private theorem pairPath_same_end_high\n    {B X Y : List Nat} {s t u : State}\n    (hp : PairPath s B X t) (hr : PairPath s B Y u)\n    (he : t.high = u.high) :\n    t = u ∧ X = Y",
+      "full_declaration": "private theorem pairPath_same_end_high\n    {B X Y : List Nat} {s t u : State}\n    (hp : PairPath s B X t) (hr : PairPath s B Y u)\n    (he : t.high = u.high) :\n    t = u ∧ X = Y := by\n  obtain ⟨p, hp0, hpEnd, hpTrace, hX⟩ := hp.realization\n  obtain ⟨r, hr0, hrEnd, hrTrace, hY⟩ := hr.realization\n  have hend : (p B.length).high = (r B.length).high := by\n    rw [hpEnd, hrEnd]\n    exact he\n  have hagree := trace_agree B p r hpTrace hrTrace\n    (hp0.trans hr0.symm) hend\n  refine ⟨?_, ?_⟩\n  · exact hpEnd.symm.trans\n      ((hagree B.length (Nat.le_refl _)).trans hrEnd)\n  · rw [hX, hY]\n    apply congrArg List.ofFn\n    funext i\n    rw [hagree i.val (Nat.le_of_lt i.isLt),\n      hagree (i.val + 1) (by omega)]",
+      "index": 7,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.pairPath_same_end_high",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 4551,
+      "source_end_byte": 5273,
+      "header_identity": {
+        "git_blob": "effc7b826826b579e039c5fd18b0b27e010ad3e6",
+        "bytes": 178,
+        "sha256": "c6baf25d14d5402ec4e65f6e19244a962103024064ac5086af629c956fff01d9"
+      },
+      "declaration_identity": {
+        "git_blob": "d1bcc6f3acb73847fe6aebd7c7e0b824a868bf6b",
+        "bytes": 722,
+        "sha256": "760fb73d76a4dace475b77c3ee72295f4e0c2fee737056ddeafc9eeb48cadaae"
+      }
+    },
+    {
+      "name": "power_append",
+      "private": true,
+      "source_start_utf16": 5211,
+      "source_end_utf16": 5608,
+      "full_header": "private theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n)",
+      "full_declaration": "private theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n) := by\n  induction m with\n  | zero => simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ m ih =>\n      rw [motifPower, List.append_assoc, ih]\n      simpa only [Nat.succ_add] using\n        (show B ++ motifPower B (m + n) =\n          motifPower B ((m + n) + 1) from rfl)",
+      "index": 8,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.power_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 5275,
+      "source_end_byte": 5672,
+      "header_identity": {
+        "git_blob": "79998b82795e670d13c6dbe3dccd8982da5a023b",
+        "bytes": 117,
+        "sha256": "e1a79aa8032e13ea5b9ffa549f852d6a98c440f7494dcc45b1ff1243debce46b"
+      },
+      "declaration_identity": {
+        "git_blob": "7c3602e3277f816c109300a10a5a7b556192e90f",
+        "bytes": 397,
+        "sha256": "3f112bc11a4295d16a51ee754e96b9053c9290fdc7e62f0cf7529411d9c5934a"
+      }
+    },
+    {
+      "name": "initial_path_low",
+      "private": true,
+      "source_start_utf16": 5610,
+      "source_end_utf16": 5836,
+      "full_header": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1",
+      "full_declaration": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl",
+      "index": 9,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.initial_path_low",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 5674,
+      "source_end_byte": 5906,
+      "header_identity": {
+        "git_blob": "fa39cfc57356f4733fa843b487d746bd3f44ce8a",
+        "bytes": 131,
+        "sha256": "bd529610f337d9b58721c6e5d349946900cc8409eedf205fbbb3da63534b798a"
+      },
+      "declaration_identity": {
+        "git_blob": "789f383cb01213d463f9008679614a3f1106c72f",
+        "bytes": 232,
+        "sha256": "5f167a0081cf18cba1f3d97abe63208107eb25fc3e2473e6345f0ef245bd6cfd"
+      }
+    },
+    {
+      "name": "singleton_loop_data",
+      "private": true,
+      "source_start_utf16": 5838,
+      "source_end_utf16": 6071,
+      "full_header": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high]",
+      "full_declaration": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩",
+      "index": 10,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.singleton_loop_data",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 5908,
+      "source_end_byte": 6147,
+      "header_identity": {
+        "git_blob": "bb9cc72544452e3813dc4af531b987c6482a816b",
+        "bytes": 154,
+        "sha256": "4e70686b7070bfd7f340bf6e8a3b7f78fdaa05aa4363073dc47aa8d6b1a86dbe"
+      },
+      "declaration_identity": {
+        "git_blob": "f00d80eb89eec5da2ef0be8947346e191e052d3e",
+        "bytes": 239,
+        "sha256": "32e555e3c98fabc5b2a02a31f3d3a49f98d80d35c7da0150db9e153aa9118c25"
+      }
+    },
+    {
+      "name": "edge_scalar_carries",
+      "private": true,
+      "source_start_utf16": 6073,
+      "source_end_utf16": 6627,
+      "full_header": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10",
+      "full_declaration": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega",
+      "index": 11,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.edge_scalar_carries",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 6149,
+      "source_end_byte": 6711,
+      "header_identity": {
+        "git_blob": "ead85af7f9dd2bd2be2b6a49ec74b32d98fb063b",
+        "bytes": 179,
+        "sha256": "97cbceb07ddc5c166d491c85b8ff93dffc8af1cef4f52999c593e644686f58bb"
+      },
+      "declaration_identity": {
+        "git_blob": "206903af207913d580e78ecf45a7e8d7367d1a4e",
+        "bytes": 562,
+        "sha256": "e27626548344163e9a9ac6f310b2da69d88593a0431dffd535729d1338bb3626"
+      }
+    },
+    {
+      "name": "edge_scalar_target",
+      "private": true,
+      "source_start_utf16": 6629,
+      "source_end_utf16": 7513,
+      "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+      "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]",
+      "index": 12,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.edge_scalar_target",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 6713,
+      "source_end_byte": 7603,
+      "header_identity": {
+        "git_blob": "9ed0e4f6e137233c404842039095f6efcaef8130",
+        "bytes": 152,
+        "sha256": "75f0e9f4e11266a6b5957a1f09a32027935ba08f9ba5254382ca440d39d770ae"
+      },
+      "declaration_identity": {
+        "git_blob": "f538e387ab9bad7e5f3b1687ae0c0b688fd1928d",
+        "bytes": 890,
+        "sha256": "969656f87f7f591b77cf00d514d65e258fa9cf277d2f5be6ac9ee2b3c67f4a9b"
+      }
+    },
+    {
+      "name": "head_transition",
+      "private": true,
+      "source_start_utf16": 7515,
+      "source_end_utf16": 7720,
+      "full_header": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u",
+      "full_declaration": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩",
+      "index": 13,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.head_transition",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 7605,
+      "source_end_byte": 7816,
+      "header_identity": {
+        "git_blob": "5bcc9e4622b95ba5ab44a31acb8f055f703da750",
+        "bytes": 153,
+        "sha256": "5a80540fe3a50262aedf6a017ceb430a0bf146d9f70f986a2017cb5b51f7d6da"
+      },
+      "declaration_identity": {
+        "git_blob": "3d63cfd19a57e036572192b853a1fd64ef87df18",
+        "bytes": 211,
+        "sha256": "63cdd97fd36e728d08a45df730637e7c0a355fe20065b53dd323c6dfbbbf80c1"
+      }
+    },
+    {
+      "name": "scalarPort",
+      "private": true,
+      "source_start_utf16": 7722,
+      "source_end_utf16": 7872,
+      "full_header": "private def scalarPort (h q : Nat) : State",
+      "full_declaration": "private def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩",
+      "index": 14,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.scalarPort",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 7818,
+      "source_end_byte": 7976,
+      "header_identity": {
+        "git_blob": "a8dd99178fd471644f4cf9c7c96bff698b6cd06f",
+        "bytes": 42,
+        "sha256": "ec7a9459a2eaaa1257b626d1724bc31ff5dc51614443b3a059b08ccb951033ac"
+      },
+      "declaration_identity": {
+        "git_blob": "b94de3482cdaa1f35154822289cd40a1c1b66072",
+        "bytes": 158,
+        "sha256": "09abe215f3d5da147e03d2c13348851f9b99b86a955ffd253f096d28412d4e46"
+      }
+    },
+    {
+      "name": "path_overflow",
+      "private": true,
+      "source_start_utf16": 7874,
+      "source_end_utf16": 8197,
+      "full_header": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow",
+      "full_declaration": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext",
+      "index": 15,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.path_overflow",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 7978,
+      "source_end_byte": 8301,
+      "header_identity": {
+        "git_blob": "e97761f38f9b8bf7e5009f4df3c6adc38fa3c3da",
+        "bytes": 122,
+        "sha256": "e9970c2103951b6aa47ef0852d5e9698708c02c23ef2d9ab30f8cb05f7a921ba"
+      },
+      "declaration_identity": {
+        "git_blob": "2fc44a4fb25a8dfc63f4082d5392d31ff7c22e54",
+        "bytes": 323,
+        "sha256": "f9679d66143c98ffaf2015cbfad598db0f5cb9a0b88541ff1965e0ce22a25169"
+      }
+    },
+    {
+      "name": "scalar_loop_state",
+      "private": true,
+      "source_start_utf16": 8199,
+      "source_end_utf16": 9754,
+      "full_header": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q]",
+      "full_declaration": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl",
+      "index": 16,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.scalar_loop_state",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 8303,
+      "source_end_byte": 9879,
+      "header_identity": {
+        "git_blob": "1b960498b54e38f07a92517974317077347f31cc",
+        "bytes": 229,
+        "sha256": "f9ff3e7629aa778a5cc5b6cbf4b584500eb5b4024065ca37a57e7c4ca84f2c1c"
+      },
+      "declaration_identity": {
+        "git_blob": "d6aa2cbc546e9967d20f0f326d78b4e129531068",
+        "bytes": 1576,
+        "sha256": "ffd5a976d3b5815737161997e3988b55ba77267db85e46c2a4403ca7dc932b8e"
+      }
+    },
+    {
+      "name": "scalarAlias",
+      "private": true,
+      "source_start_utf16": 9756,
+      "source_end_utf16": 9824,
+      "full_header": "private def scalarAlias (q : Nat) : Nat",
+      "full_declaration": "private def scalarAlias (q : Nat) : Nat :=\n  if q = 6 then 15 else 3",
+      "index": 17,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.scalarAlias",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 9881,
+      "source_end_byte": 9949,
+      "header_identity": {
+        "git_blob": "f5040721071d72235596a5509a6a891ddca2cec7",
+        "bytes": 39,
+        "sha256": "7e6f2d8619f5104630e4b3429ca208ae3cc7b5587c181955895d7e734e8be9f4"
+      },
+      "declaration_identity": {
+        "git_blob": "164babf3d19117e7b383f7f626f30bac50432187",
+        "bytes": 68,
+        "sha256": "6a496018b12f47a567160dc8f20257c212a529b955967a63fefa6b4c88651aec"
+      }
+    },
+    {
+      "name": "SuffixState",
+      "private": true,
+      "source_start_utf16": 9826,
+      "source_end_utf16": 10069,
+      "full_header": "private def SuffixState (h q : Nat) (s : State) : Prop",
+      "full_declaration": "private def SuffixState (h q : Nat) (s : State) : Prop :=\n  s.overflow = h ∧\n  s.low = (if q = 6 then 0 else 1) ∧\n  s.high ≤ 1 ∧\n  (h = 0 → s.high = (if q = 6 then 0 else 1) ∧ s.delay = -1) ∧\n  (h = 1 → s.delay = Int.ofNat ((q + s.high) % 10))",
+      "index": 18,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.SuffixState",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 9951,
+      "source_end_byte": 10210,
+      "header_identity": {
+        "git_blob": "234e5b6231c4eec149e4841c043dd8c6af959c49",
+        "bytes": 54,
+        "sha256": "fb5e4aeb4ef6b4b9d5c1cf31e40b5523c5cdea588876cb051d25bad31ace7929"
+      },
+      "declaration_identity": {
+        "git_blob": "c1ef238a79e94710a374ff45b7d9ea91309c6eb1",
+        "bytes": 259,
+        "sha256": "080f2462ea7a7dd007231bc1d088862d949414187791cc10d3cc12ba89bc2695"
+      }
+    },
+    {
+      "name": "scalar_port_suffix_state",
+      "private": true,
+      "source_start_utf16": 10071,
+      "source_end_utf16": 10344,
+      "full_header": "private theorem scalar_port_suffix_state\n    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1) :\n    SuffixState h q (scalarPort h q)",
+      "full_declaration": "private theorem scalar_port_suffix_state\n    (h q : Nat) (hq : q = 6 ∨ q = 12) (hh : h ≤ 1) :\n    SuffixState h q (scalarPort h q) := by\n  have hc : h = 0 ∨ h = 1 := by omega\n  rcases hc with rfl | rfl <;>\n    rcases hq with rfl | rfl <;>\n    simp [SuffixState, scalarPort]",
+      "index": 19,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.scalar_port_suffix_state",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 10212,
+      "source_end_byte": 10491,
+      "header_identity": {
+        "git_blob": "d1deb3b524796ea351bd4b109b719f5c64829e6c",
+        "bytes": 134,
+        "sha256": "706cbc91b3145f162e4c2a992eaedbec48aca8264f08979556e63ea631e2713e"
+      },
+      "declaration_identity": {
+        "git_blob": "ed218ff79b8ec2ce7c9eb6cff6c488ec703b8523",
+        "bytes": 279,
+        "sha256": "d1b37d668fe20bbab892a01ac7889cd1e38ba6a99372edceef2aa555ea6bd637"
+      }
+    },
+    {
+      "name": "edge_suffix_state",
+      "private": true,
+      "source_start_utf16": 10346,
+      "source_end_utf16": 10897,
+      "full_header": "private theorem edge_suffix_state {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    SuffixState e.overflow q e.port",
+      "full_declaration": "private theorem edge_suffix_state {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    SuffixState e.overflow q e.port := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  have hs := (scalar_loop_state hp hq hl ho).1\n  rw [hs]\n  exact scalar_port_suffix_state e.overflow q hq e.start_valid",
+      "index": 20,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.edge_suffix_state",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 10493,
+      "source_end_byte": 11050,
+      "header_identity": {
+        "git_blob": "e6533a2cb4ffdc5bc69796ae4f409a1c92b83370",
+        "bytes": 164,
+        "sha256": "1c12c773eac680cde00efce6b76641ff9507f2959574606c469338e21724555f"
+      },
+      "declaration_identity": {
+        "git_blob": "41351291675bca3ba24dcbfdf1cce148fefc3f4c",
+        "bytes": 557,
+        "sha256": "6e4b40645f9f77a9eaa905f1af80cfac0ba87728b5a1c20b3483ca7e5b0740db"
+      }
+    },
+    {
+      "name": "stock_emission_input",
+      "private": true,
+      "source_start_utf16": 10899,
+      "source_end_utf16": 12837,
+      "full_header": "private theorem stock_emission_input\n    {h q r : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (he : Transition s r t) (hs : SuffixState h q s)\n    (hAvoid : h = 1 → r ≠ scalarAlias q)\n    (hem : emit s r t.high = 18 - q) :\n    r = q ∧ (h = 0 → t.high = (if q = 6 then 0 else 1))",
+      "full_declaration": "private theorem stock_emission_input\n    {h q r : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (he : Transition s r t) (hs : SuffixState h q s)\n    (hAvoid : h = 1 → r ≠ scalarAlias q)\n    (hem : emit s r t.high = 18 - q) :\n    r = q ∧ (h = 0 → t.high = (if q = 6 then 0 else 1)) := by\n  have hr := he.1\n  have ht := he.2.2.1\n  have hcarry := he.2.2.2.1\n  have hl := hs.2.1\n  have hb := hs.2.2.1\n  have hc : h = 0 ∨ h = 1 := by omega\n  rcases hc with h0 | h1\n  · have hf := hs.2.2.2.1 h0\n    have hem' : (r + s.low) % 10 + (r + t.high) % 10 = 18 - q := by\n      simpa only [emit, hs.1, h0, if_pos rfl, ite_true] using hem\n    rcases hq with rfl | rfl\n    · simp only [if_pos rfl, ite_true] at hl hf\n      have heq : r = 6 := by omega\n      have hhi : t.high = 0 := by omega\n      exact ⟨heq, fun _ => by simpa only [if_pos rfl, ite_true] using hhi⟩\n    · have hne : ¬ (12 : Nat) = 6 := by decide\n      simp only [if_neg hne] at hl hf\n      have heq : r = 12 := by omega\n      have hhi : t.high = 1 := by omega\n      exact ⟨heq, fun _ => by simpa only [if_neg hne] using hhi⟩\n  · have hd := congrArg Int.toNat (hs.2.2.2.2 h1)\n    change s.delay.toNat = (q + s.high) % 10 at hd\n    have hem' : (r + s.low) % 10 + s.delay.toNat = 18 - q := by\n      simpa only [emit, hs.1, h1, if_neg (by decide : ¬ (1 : Nat) = 0)]\n        using hem\n    have ha := hAvoid h1\n    rcases hq with rfl | rfl\n    · simp only [scalarAlias, if_pos rfl, ite_true] at hl ha\n      have heq : r = 6 := by\n        by_cases hz : s.high = 0\n        · omega\n        · have hone : s.high = 1 := by omega\n          omega\n      refine ⟨heq, ?_⟩\n      intro hz\n      omega\n    · have hne : ¬ (12 : Nat) = 6 := by decide\n      simp only [scalarAlias, if_neg hne] at hl ha\n      have heq : r = 12 := by\n        by_cases hz : s.high = 0\n        · omega\n        · have hone : s.high = 1 := by omega\n          omega\n      refine ⟨heq, ?_⟩\n      intro hz\n      omega",
+      "index": 21,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.stock_emission_input",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 11052,
+      "source_end_byte": 13033,
+      "header_identity": {
+        "git_blob": "ef1eb8d22b01273b32f7de57d6040851d03d87b4",
+        "bytes": 308,
+        "sha256": "3ccc13bd5343075a6f6357c37826bc6b72b304a6c627570ca1daa0db84fcc29e"
+      },
+      "declaration_identity": {
+        "git_blob": "b7c5ae3f96a255efedcf1301b00f7157e5f1266d",
+        "bytes": 1981,
+        "sha256": "4bb1151da3472c44b01a11e1318b5bdedd596c48ac4c318b0bee5aa59e222fc6"
+      }
+    },
+    {
+      "name": "stock_emission_step",
+      "private": true,
+      "source_start_utf16": 12839,
+      "source_end_utf16": 13855,
+      "full_header": "private theorem stock_emission_step\n    {h q r : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (he : Transition s r t) (hs : SuffixState h q s)\n    (hAvoid : h = 1 → r ≠ scalarAlias q)\n    (hem : emit s r t.high = 18 - q) :\n    r = q ∧ SuffixState h q t",
+      "full_declaration": "private theorem stock_emission_step\n    {h q r : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (he : Transition s r t) (hs : SuffixState h q s)\n    (hAvoid : h = 1 → r ≠ scalarAlias q)\n    (hem : emit s r t.high = 18 - q) :\n    r = q ∧ SuffixState h q t := by\n  obtain ⟨hr, hflat⟩ := stock_emission_input hq hh he hs hAvoid hem\n  have ho := congrArg State.overflow he.2.2.2.2\n  change t.overflow = s.overflow at ho\n  have hl := congrArg State.low he.2.2.2.2\n  change t.low = (r + s.low) / 10 at hl\n  have hd := congrArg State.delay he.2.2.2.2\n  change t.delay =\n    (if s.overflow = 0 then -1 else Int.ofNat ((r + t.high) % 10)) at hd\n  have hlow : t.low = (if q = 6 then 0 else 1) := by\n    rw [hl, hr, hs.2.1]\n    rcases hq with rfl | rfl <;> decide\n  rw [hs.1, hr] at hd\n  refine ⟨hr, ho.trans hs.1, hlow, he.2.2.1, ?_, ?_⟩\n  · intro hz\n    refine ⟨hflat hz, ?_⟩\n    simpa only [hz, if_pos rfl, ite_true] using hd\n  · intro hone\n    simpa only [hone, if_neg (by decide : ¬ (1 : Nat) = 0)] using hd",
+      "index": 22,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.stock_emission_step",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 13035,
+      "source_end_byte": 14076,
+      "header_identity": {
+        "git_blob": "21d3b8b1b93c10ded0bd42459205a05be897f312",
+        "bytes": 279,
+        "sha256": "8f40168f0ea713d3d3cf2dfb272316b44a8ee51b0e888f86251855a8f662548d"
+      },
+      "declaration_identity": {
+        "git_blob": "8f7c77432edce94cd59029e593cee7e4af57e49a",
+        "bytes": 1041,
+        "sha256": "3a1f6df4da8d9a1fb476a34e6cd024066f845a24bea00682af20de9567e27dfe"
+      }
+    },
+    {
+      "name": "front_power",
+      "private": true,
+      "source_start_utf16": 13857,
+      "source_end_utf16": 14288,
+      "full_header": "private theorem front_power (q n : Nat) (xs : List Nat) :\n    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs",
+      "full_declaration": "private theorem front_power (q n : Nat) (xs : List Nat) :\n    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs := by\n  induction n with\n  | zero =>\n    simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ n ih =>\n    rw [motifPower, List.append_assoc]\n    change frontStock q (q :: (motifPower [q] n ++ xs)) =\n      n + 1 + frontStock q xs\n    simp only [frontStock, if_pos rfl, ite_true]\n    rw [ih]\n    omega",
+      "index": 23,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.front_power",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 14078,
+      "source_end_byte": 14509,
+      "header_identity": {
+        "git_blob": "2b47e6bc0df0c813a6a8f51d99e49e63c2689ab7",
+        "bytes": 121,
+        "sha256": "53bca47d1533d5c270d80a2bc6165cb40bb97418063c5ccf1d044b650e614ff6"
+      },
+      "declaration_identity": {
+        "git_blob": "b5ad49f507e3912960c5e2cffcc7ca9ad554f03c",
+        "bytes": 431,
+        "sha256": "7e1a68d733263fb99cb6bc2e278bae3388c79a85e6fb54fbac6c6544a80aa884"
+      }
+    },
+    {
+      "name": "path_first",
+      "private": true,
+      "source_start_utf16": 14291,
+      "source_end_utf16": 14575,
+      "full_header": "private theorem path_first\n    {s t : State} {q : Nat} {R X : List Nat}\n    (hp : PairPath s (q :: R) X t) :\n    ∃ u : State, ∃ Y : List Nat,\n      Transition s q u ∧ X = emit s q u.high :: Y ∧\n        PairPath u R Y t",
+      "full_declaration": "private theorem path_first\n    {s t : State} {q : Nat} {R X : List Nat}\n    (hp : PairPath s (q :: R) X t) :\n    ∃ u : State, ∃ Y : List Nat,\n      Transition s q u ∧ X = emit s q u.high :: Y ∧\n        PairPath u R Y t := by\n  cases hp with\n  | cons he ht => exact ⟨_, _, he, rfl, ht⟩",
+      "index": 24,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.path_first",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 14512,
+      "source_end_byte": 14808,
+      "header_identity": {
+        "git_blob": "5c54a1074c54040ab803260079de6430528ed9fe",
+        "bytes": 226,
+        "sha256": "24a6bcec7378b46a29ee55dd0db37f7ecb0d4a9413be7a81495867d980af4d71"
+      },
+      "declaration_identity": {
+        "git_blob": "7be622a6eb1b1e1fc2ca6655f166149a8942c533",
+        "bytes": 296,
+        "sha256": "6aa645f0d846f8e42bf2fe081f05f12c7b35b3df536c6c5f1c1833b14d974a00"
+      }
+    },
+    {
+      "name": "path_length",
+      "private": true,
+      "source_start_utf16": 14577,
+      "source_end_utf16": 14814,
+      "full_header": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length",
+      "full_declaration": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih",
+      "index": 25,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.path_length",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 14810,
+      "source_end_byte": 15047,
+      "header_identity": {
+        "git_blob": "654705d1c6919dc95f2c3341ea8d80f6e2a0a973",
+        "bytes": 113,
+        "sha256": "3c6dc2d160140cf86aabfb0251868f9bfa64f34b43bc9a6e45032227214742f2"
+      },
+      "declaration_identity": {
+        "git_blob": "7b6969506aecdffb6f07f59845c865cf8a41cb36",
+        "bytes": 237,
+        "sha256": "f826ea6993c78cecab1dd733e4371b7bf7d5d969c662556e7a8f4aabed28ef5b"
+      }
+    },
+    {
+      "name": "stock_prefix_state",
+      "private": true,
+      "source_start_utf16": 14816,
+      "source_end_utf16": 15941,
+      "full_header": "private theorem stock_prefix_state\n    {h q : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (hs : SuffixState h q s) (m : Nat)\n    (hp : PairPath s (motifPower [q] m) (motifPower [18-q] m) t) :\n    SuffixState h q t",
+      "full_declaration": "private theorem stock_prefix_state\n    {h q : Nat} {s t : State}\n    (hq : q = 6 ∨ q = 12) (hh : h ≤ 1)\n    (hs : SuffixState h q s) (m : Nat)\n    (hp : PairPath s (motifPower [q] m) (motifPower [18-q] m) t) :\n    SuffixState h q t := by\n  induction m generalizing s with\n  | zero =>\n    change PairPath s [] [] t at hp\n    cases hp\n    exact hs\n  | succ m ih =>\n    change PairPath s (q :: motifPower [q] m)\n      ((18-q) :: motifPower [18-q] m) t at hp\n    obtain ⟨u, Y, he, hY, ht⟩ := path_first hp\n    have hem : emit s q u.high = 18-q := by\n      have hc := congrArg (fun xs : List Nat => xs.getD 0 0) hY\n      change 18-q = emit s q u.high at hc\n      exact hc.symm\n    have htail : Y = motifPower [18-q] m := by\n      have hc := congrArg List.tail hY\n      change motifPower [18-q] m = Y at hc\n      exact hc.symm\n    have hAvoid : h = 1 → q ≠ scalarAlias q := by\n      intro _\n      rcases hq with rfl | rfl <;> decide\n    have hu := (stock_emission_step hq hh he hs hAvoid hem).2\n    have ht' : PairPath u (motifPower [q] m)\n        (motifPower [18-q] m) t := by\n      simpa only [htail] using ht\n    exact ih hu ht'",
+      "index": 26,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.stock_prefix_state",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 15049,
+      "source_end_byte": 16186,
+      "header_identity": {
+        "git_blob": "1a7b94c5a0f8093ae7bf2aec2d7c988ecb9bf3d8",
+        "bytes": 235,
+        "sha256": "c2279dd8a807a374cc23f7b36edfecdae67608cb5ca42e7941ef62bc6cb83f8e"
+      },
+      "declaration_identity": {
+        "git_blob": "4b8c033a8e27e92d55bf73ce6cf709e512de14d6",
+        "bytes": 1137,
+        "sha256": "7a7ec39acbaf15e06a080e07f79555e25881cef2e4ecc18a7ca9db6cf2e48f20"
+      }
+    },
+    {
+      "name": "stock_prefix",
+      "private": true,
+      "source_start_utf16": 15943,
+      "source_end_utf16": 16662,
+      "full_header": "private theorem stock_prefix (q m : Nat) (xs : List Nat)\n    (hm : m ≤ frontStock q xs) :\n    xs = motifPower [q] m ++ xs.drop m",
+      "full_declaration": "private theorem stock_prefix (q m : Nat) (xs : List Nat)\n    (hm : m ≤ frontStock q xs) :\n    xs = motifPower [q] m ++ xs.drop m := by\n  induction m generalizing xs with\n  | zero => rfl\n  | succ m ih =>\n    cases xs with\n    | nil =>\n      change m+1 ≤ 0 at hm\n      omega\n    | cons r rs =>\n      by_cases hr : r = q\n      · subst r\n        have htail : m ≤ frontStock q rs := by\n          simp only [frontStock, if_pos rfl, ite_true] at hm\n          omega\n        have h := ih rs htail\n        change q :: rs = q :: (motifPower [q] m ++ rs.drop m)\n        exact congrArg (List.cons q) h\n      · have hz : frontStock q (r :: rs) = 0 := by\n          simp only [frontStock, if_neg hr]\n        rw [hz] at hm\n        omega",
+      "index": 27,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.stock_prefix",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 16188,
+      "source_end_byte": 16915,
+      "header_identity": {
+        "git_blob": "c29ba28685fdbbc8d8a6b2f05c703fb500a4788a",
+        "bytes": 130,
+        "sha256": "44768e066f8aa57c0e9ab57bfa650043281cc4e26ca6d1ff1a440a4a4d2e7d95"
+      },
+      "declaration_identity": {
+        "git_blob": "b3a98a1cfa40a01aea7d0ddbc5532f9dbdcd3cbc",
+        "bytes": 727,
+        "sha256": "2616360a58ad3f08b4925cd1a34f408a1669ab9feb8343c62108116795974b26"
+      }
+    },
+    {
+      "name": "positive_stock_head",
+      "private": true,
+      "source_start_utf16": 16664,
+      "source_end_utf16": 16978,
+      "full_header": "private theorem positive_stock_head (q : Nat) (xs : List Nat)\n    (hpos : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R",
+      "full_declaration": "private theorem positive_stock_head (q : Nat) (xs : List Nat)\n    (hpos : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R := by\n  cases xs with\n  | nil =>\n    change 0 < 0 at hpos\n    omega\n  | cons r rs =>\n    by_cases hr : r = q\n    · exact ⟨rs, by rw [hr]⟩\n    · simp only [frontStock, if_neg hr] at hpos",
+      "index": 28,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.positive_stock_head",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 16917,
+      "source_end_byte": 17239,
+      "header_identity": {
+        "git_blob": "45250085d79f0c0d9f9975589bc1c8da799ae798",
+        "bytes": 130,
+        "sha256": "8a3b58f02e4812e50664675f96d534f9efb96b343e98405f1d3ae7e5c61ad126"
+      },
+      "declaration_identity": {
+        "git_blob": "325bf2f9f64c1214d38e88924163920425d07f37",
+        "bytes": 322,
+        "sha256": "703c927edfb17a231114240e752a04e7e71207f1cdb62d2467f75a613a5a926a"
+      }
+    },
+    {
+      "name": "equal_prefixes",
+      "private": true,
+      "source_start_utf16": 16980,
+      "source_end_utf16": 17619,
+      "full_header": "private theorem equal_prefixes (A B X Y : List Nat)\n    (he : A ++ B = X ++ Y) (hl : A.length = X.length) :\n    A = X",
+      "full_declaration": "private theorem equal_prefixes (A B X Y : List Nat)\n    (he : A ++ B = X ++ Y) (hl : A.length = X.length) :\n    A = X := by\n  induction A generalizing X with\n  | nil =>\n    cases X with\n    | nil => rfl\n    | cons x X =>\n      change 0 = X.length + 1 at hl\n      omega\n  | cons a A ih =>\n    cases X with\n    | nil =>\n      change A.length + 1 = 0 at hl\n      omega\n    | cons x X =>\n      change a :: (A ++ B) = x :: (X ++ Y) at he\n      have hc := List.cons.inj he\n      have hlen : A.length = X.length := by\n        change A.length + 1 = X.length + 1 at hl\n        omega\n      have htail : A = X := ih X hc.2 hlen\n      rw [hc.1, htail]",
+      "index": 29,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.equal_prefixes",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 17241,
+      "source_end_byte": 17880,
+      "header_identity": {
+        "git_blob": "3b362290347ae85431c18714c48ecbc745858188",
+        "bytes": 117,
+        "sha256": "800ae963dfa77160d594edff6046351fe7a48fbbe38cd0f782bfe7fc3ea83260"
+      },
+      "declaration_identity": {
+        "git_blob": "7ce94f597a778c65317264ef14f4ce9a8ccf4ce1",
+        "bytes": 639,
+        "sha256": "4202717fa9191ab0d1863093bb97b13cdb41cb954dc0449673d00063c9d4972a"
+      }
+    },
+    {
+      "name": "scalar_stock_cut",
+      "private": true,
+      "source_start_utf16": 17621,
+      "source_end_utf16": 21132,
+      "full_header": "private theorem scalar_stock_cut {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (hma : m ≤ frontStock q a.right)\n    (hmb : m ≤ frontStock (18-q) b.right) :\n    ∃ u : State, ∃ Y : List Nat,\n      a.right = motifPower [q] m ++ a.right.drop m ∧\n      e.outRight = motifPower [18-q] m ++ Y ∧\n      PairPath e.port (motifPower [q] m) (motifPower [18-q] m) u ∧\n      PairPath u (a.right.drop m) Y e.finish ∧\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m",
+      "full_declaration": "private theorem scalar_stock_cut {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (hma : m ≤ frontStock q a.right)\n    (hmb : m ≤ frontStock (18-q) b.right) :\n    ∃ u : State, ∃ Y : List Nat,\n      a.right = motifPower [q] m ++ a.right.drop m ∧\n      e.outRight = motifPower [18-q] m ++ Y ∧\n      PairPath e.port (motifPower [q] m) (motifPower [18-q] m) u ∧\n      PairPath u (a.right.drop m) Y e.finish ∧\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n  have hA := stock_prefix q m a.right hma\n  have hB := stock_prefix (18-q) m b.right hmb\n  have hpath : PairPath e.port\n      (motifPower [q] m ++ a.right.drop m) e.outRight e.finish := by\n    exact Eq.mp\n      (congrArg (fun R : List Nat => PairPath e.port R e.outRight e.finish) hA)\n      e.suffix\n  obtain ⟨u, X, Y, hXY, hpre, htail⟩ :=\n    P196.OriginalMotifSquare.pairPath_split hpath\n  have hout :\n      e.outRight ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right := by\n    simpa only [hbridge, List.nil_append, hb] using e.right_layout\n  have hcomm :\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n        motifPower [18-q] m ++ motifPower [18-q] e.rightAdded := by\n    calc\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n          motifPower [18-q] (e.rightAdded + m) :=\n        power_append [18-q] e.rightAdded m\n      _ = motifPower [18-q] (m + e.rightAdded) :=\n        congrArg (motifPower [18-q]) (Nat.add_comm e.rightAdded m)\n      _ = motifPower [18-q] m ++ motifPower [18-q] e.rightAdded :=\n        (power_append [18-q] m e.rightAdded).symm\n  have hwhole :\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n        motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) := by\n    calc\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n          (X ++ Y) ++ (terminalExtra e.finish a.center).toList :=\n        (List.append_assoc _ _ _).symm\n      _ = e.outRight ++ (terminalExtra e.finish a.center).toList := by\n        rw [← hXY]\n      _ = motifPower [18-q] e.rightAdded ++ b.right := hout\n      _ = motifPower [18-q] e.rightAdded ++\n          (motifPower [18-q] m ++ b.right.drop m) :=\n        congrArg (fun R : List Nat => motifPower [18-q] e.rightAdded ++ R) hB\n      _ = (motifPower [18-q] e.rightAdded ++\n          motifPower [18-q] m) ++ b.right.drop m :=\n        (List.append_assoc _ _ _).symm\n      _ = (motifPower [18-q] m ++\n          motifPower [18-q] e.rightAdded) ++ b.right.drop m := by rw [hcomm]\n      _ = motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) :=\n        List.append_assoc _ _ _\n  have hlen : X.length = (motifPower [18-q] m).length := by\n    have h := path_length hpre\n    rw [power_length] at h ⊢\n    change X.length = 1*m at h\n    change X.length = 1*m\n    exact h\n  have hX : X = motifPower [18-q] m :=\n    equal_prefixes X (Y ++ (terminalExtra e.finish a.center).toList)\n      (motifPower [18-q] m)\n      (motifPower [18-q] e.rightAdded ++ b.right.drop m) hwhole hlen\n  have hshort :\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n    apply List.append_cancel_left (as := motifPower [18-q] m)\n    simpa only [hX] using hwhole\n  refine ⟨u, Y, hA, ?_, ?_, htail, hshort⟩\n  · simpa only [hX] using hXY\n  · simpa only [hX] using hpre",
+      "index": 30,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.scalar_stock_cut",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 17882,
+      "source_end_byte": 21423,
+      "header_identity": {
+        "git_blob": "ecbef0ebb242c00b58929a63dfabeb96aa25f7c5",
+        "bytes": 611,
+        "sha256": "a97b45f018614537953959382d147d46d27ea2df037eda3825e0c665ed5dec48"
+      },
+      "declaration_identity": {
+        "git_blob": "e8ed5b71a4f44b69cdd02635fec87455a59f9859",
+        "bytes": 3541,
+        "sha256": "961624fd7dcd60f122e2d3e8c6553fe3946b8fb1c036819141b942f7508bd947"
+      }
+    },
+    {
+      "name": "rightDrop",
+      "private": true,
+      "source_start_utf16": 21134,
+      "source_end_utf16": 21234,
+      "full_header": "private def rightDrop (a : Frame) (m : Nat) : Frame",
+      "full_declaration": "private def rightDrop (a : Frame) (m : Nat) : Frame :=\n  ⟨a.left, a.motif, a.right.drop m, a.center⟩",
+      "index": 31,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.rightDrop",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 21425,
+      "source_end_byte": 21529,
+      "header_identity": {
+        "git_blob": "e036998e7861c195ab9344101b95ead33183c348",
+        "bytes": 51,
+        "sha256": "8f6c8a9947b8abbb9e60f1b7fd19aa8801c3e1472179368c45e5ff5e2fdb1f5a"
+      },
+      "declaration_identity": {
+        "git_blob": "e44bf94d2b9e855ceac026176e88957f3dd48800",
+        "bytes": 104,
+        "sha256": "c06ce93faea868eea7b1163bfa2dd0cbe0b2f41a084a7f8eb76f5070e0855024"
+      }
+    },
+    {
+      "name": "reset_cut_edge",
+      "private": true,
+      "source_start_utf16": 21236,
+      "source_end_utf16": 22702,
+      "full_header": "private theorem reset_cut_edge {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (u : State) (Y : List Nat)\n    (hpre : PairPath e.port (motifPower [q] m)\n      (motifPower [18-q] m) u)\n    (htail : PairPath u (a.right.drop m) Y e.finish)\n    (hshort : Y ++ (terminalExtra e.finish a.center).toList =\n      motifPower [18-q] e.rightAdded ++ b.right.drop m)\n    (hreset : u.high = e.port.high) :\n    Nonempty (MotifEdge (rightDrop a m) (rightDrop b m))",
+      "full_declaration": "private theorem reset_cut_edge {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (u : State) (Y : List Nat)\n    (hpre : PairPath e.port (motifPower [q] m)\n      (motifPower [18-q] m) u)\n    (htail : PairPath u (a.right.drop m) Y e.finish)\n    (hshort : Y ++ (terminalExtra e.finish a.center).toList =\n      motifPower [18-q] e.rightAdded ++ b.right.drop m)\n    (hreset : u.high = e.port.high) :\n    Nonempty (MotifEdge (rightDrop a m) (rightDrop b m)) := by\n  have hlo : PairPath e.port (motifPower [q] m)\n      (motifPower e.outMotif m) e.port := by\n    simpa only [ha] using loop_power e.loop m\n  have hstate : u = e.port := (pairPath_same_end_high hpre hlo hreset).1\n  have hsuf : PairPath e.port (a.right.drop m) Y e.finish := by\n    simpa only [hstate] using htail\n  refine ⟨{\n    overflow := e.overflow\n    port := e.port\n    finish := e.finish\n    outLeft := e.outLeft\n    outMotif := e.outMotif\n    outRight := Y\n    bridge := e.bridge\n    added := e.added\n    leftAdded := e.leftAdded\n    rightAdded := e.rightAdded\n    added_split := e.added_split\n    start_valid := e.start_valid\n    prefixPath := e.prefixPath\n    loop := e.loop\n    suffix := hsuf\n    terminal := e.terminal\n    left_layout := e.left_layout\n    bridge_layout := e.bridge_layout\n    right_layout := ?_\n    center_layout := e.center_layout }⟩\n  simpa only [rightDrop, hbridge, List.nil_append, hb] using hshort",
+      "index": 32,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.reset_cut_edge",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 21531,
+      "source_end_byte": 23001,
+      "header_identity": {
+        "git_blob": "3599b57ba13ab9df1167764701dca72e88e7e095",
+        "bytes": 530,
+        "sha256": "621f1e5f78f891ff0f0f8ed2ba076577958fbdd961706efeebe85ebdd8452b90"
+      },
+      "declaration_identity": {
+        "git_blob": "41215a0aaa51667efe8c8e0aab1c198aaa904034",
+        "bytes": 1470,
+        "sha256": "a965e0b472133f9830b3e9dd88481411afeabbdf79af958559e55c2add60787e"
+      }
+    },
+    {
+      "name": "prepend_zero_defect",
+      "private": true,
+      "source_start_utf16": 22704,
+      "source_end_utf16": 23267,
+      "full_header": "private theorem prepend_zero_defect (a : Frame) (m : Nat)\n    (hz : centralDefect a = 0) :\n    centralDefect\n      (⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩ : Frame) = 0",
+      "full_declaration": "private theorem prepend_zero_defect (a : Frame) (m : Nat)\n    (hz : centralDefect a = 0) :\n    centralDefect\n      (⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩ : Frame) = 0 := by\n  induction m with\n  | zero =>\n    simpa only [motifPower, List.nil_append] using hz\n  | succ m ih =>\n    let b : Frame :=\n      ⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩\n    have hb : centralDefect b = 0 := ih\n    have h := centralDefect_rightPad b\n    rw [hb, Int.mul_zero] at h\n    simpa only [rightPad, b, motifPower, List.append_assoc] using h",
+      "index": 33,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.prepend_zero_defect",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 23003,
+      "source_end_byte": 23574,
+      "header_identity": {
+        "git_blob": "71f713a1dbf90a8f7624834c495c1f74634176a3",
+        "bytes": 193,
+        "sha256": "a02236e7dbd19694e99ad87c47f2f68a38061f3e1237243c7d6b6a0f50446519"
+      },
+      "declaration_identity": {
+        "git_blob": "7e8b57a2f67c84e2f7d71bc505627db5cf373e52",
+        "bytes": 571,
+        "sha256": "f7629baf7c5fc1facf5129833327ce5064f0a3afd81eb45b2c66020c0b2df0c3"
+      }
+    },
+    {
+      "name": "finite_minimum",
+      "private": true,
+      "source_start_utf16": 23269,
+      "source_end_utf16": 24005,
+      "full_header": "private theorem finite_minimum (K : Nat → Nat) (p : Nat) :\n    ∃ r, r ≤ p ∧ ∀ i, i ≤ p → K r ≤ K i",
+      "full_declaration": "private theorem finite_minimum (K : Nat → Nat) (p : Nat) :\n    ∃ r, r ≤ p ∧ ∀ i, i ≤ p → K r ≤ K i := by\n  induction p with\n  | zero =>\n    refine ⟨0, Nat.le_refl _, ?_⟩\n    intro i hi\n    have hz : i = 0 := by omega\n    simpa only [hz] using (Nat.le_refl (K 0))\n  | succ p ih =>\n    obtain ⟨r, hr, hmin⟩ := ih\n    by_cases hnext : K r ≤ K (p+1)\n    · refine ⟨r, by omega, ?_⟩\n      intro i hi\n      by_cases hip : i ≤ p\n      · exact hmin i hip\n      · have he : i = p+1 := by omega\n        simpa only [he] using hnext\n    · refine ⟨p+1, Nat.le_refl _, ?_⟩\n      intro i hi\n      by_cases hip : i ≤ p\n      · have h := hmin i hip\n        omega\n      · have he : i = p+1 := by omega\n        simpa only [he] using (Nat.le_refl (K (p+1)))",
+      "index": 34,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.finite_minimum",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 23576,
+      "source_end_byte": 24356,
+      "header_identity": {
+        "git_blob": "37d9b0dc17e980676cdeb1bc79512b9bb425679e",
+        "bytes": 114,
+        "sha256": "6cd5fb4c355ef23553ec1e7d64c9ac9c5550f99d26ce06844f72c607cb77d886"
+      },
+      "declaration_identity": {
+        "git_blob": "d6f14844eb960f2ee8381c39f014106c4d694193",
+        "bytes": 780,
+        "sha256": "72769bd7ff0aa34a3bf75da6abc9412f552859eca44cc0634246eea5e0605d72"
+      }
+    },
+    {
+      "name": "returned_scalar_minimum_stock_nonreset",
+      "private": false,
+      "source_start_utf16": 24277,
+      "source_end_utf16": 30683,
+      "full_header": "theorem returned_scalar_minimum_stock_nonreset\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∃ m : Nat, 0 < m ∧\n      (∀ i, i ≤ p →\n        m ≤ frontStock ((f i).motif.getD 0 0) (f i).right) ∧\n      ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State, ∃ Y : List Nat,\n        (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n        frontStock q (f j).right = m ∧ (e j hj).overflow = 1 ∧\n        (f j).right = motifPower [q] m ++ (f j).right.drop m ∧\n        (e j hj).outRight = motifPower [18-q] m ++ Y ∧\n        PairPath (e j hj).port (motifPower [q] m)\n          (motifPower [18-q] m) u ∧\n        PairPath u ((f j).right.drop m) Y (e j hj).finish ∧\n        u.high ≠ (e j hj).port.high",
+      "full_declaration": "theorem returned_scalar_minimum_stock_nonreset\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∃ m : Nat, 0 < m ∧\n      (∀ i, i ≤ p →\n        m ≤ frontStock ((f i).motif.getD 0 0) (f i).right) ∧\n      ∃ j : Nat, ∃ hj : j < p, ∃ q : Nat, ∃ u : State, ∃ Y : List Nat,\n        (q = 6 ∨ q = 12) ∧ (f j).motif = [q] ∧\n        frontStock q (f j).right = m ∧ (e j hj).overflow = 1 ∧\n        (f j).right = motifPower [q] m ++ (f j).right.drop m ∧\n        (e j hj).outRight = motifPower [18-q] m ++ Y ∧\n        PairPath (e j hj).port (motifPower [q] m)\n          (motifPower [18-q] m) u ∧\n        PairPath u ((f j).right.drop m) Y (e j hj).finish ∧\n        u.high ≠ (e j hj).port.high := by\n  classical\n  let q : Nat → Nat := fun j => (f j).motif.getD 0 0\n  let K : Nat → Nat := fun j => frontStock (q j) (f j).right\n  have hm : ∀ j, j ≤ p →\n      (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact fun _ => hinitial\n    | succ j ih =>\n      intro hj\n      rcases ih (by omega) with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j (by omega))\n          6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j (by omega))\n          12 (Or.inr rfl) h12)\n  have hq : ∀ j, j ≤ p → q j = 6 ∨ q j = 12 := by\n    intro j hj\n    change (f j).motif.getD 0 0 = 6 ∨ (f j).motif.getD 0 0 = 12\n    rcases hm j hj with hh | hh\n    · rw [hh]\n      exact Or.inl rfl\n    · rw [hh]\n      exact Or.inr rfl\n  have hmq : ∀ j, j ≤ p → (f j).motif = [q j] := by\n    intro j hj\n    change (f j).motif = [(f j).motif.getD 0 0]\n    rcases hm j hj with hh | hh <;> rw [hh] <;> rfl\n  have hnext : ∀ j, j < p → q (j+1) = 18-q j := by\n    intro j hj\n    have hs := edge_scalar_target (e j hj) (q j)\n      (hq j (by omega)) (hmq j (by omega))\n    have he := congrArg (fun B : List Nat => B.getD 0 0) hs\n    exact he\n  have hpositive := returned_scalar_right_stock_pos\n    p hp f e hreturn hinitial hNonzero\n  obtain ⟨r, hr, hminimum⟩ := finite_minimum K p\n  let m : Nat := K r\n  have hmpos : 0 < m := hpositive r hr\n  have hmin : ∀ i, i ≤ p → m ≤ K i := hminimum\n  apply Classical.byContradiction\n  intro hnone\n  have hedges : ∀ j, ∀ hj : j < p,\n      Nonempty (MotifEdge (rightDrop (f j) m) (rightDrop (f (j+1)) m)) := by\n    intro j hj\n    have hqj := hq j (by omega)\n    have hmotif := hmq j (by omega)\n    have htarget := edge_scalar_target (e j hj) (q j) hqj hmotif\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hma : m ≤ frontStock (q j) (f j).right := hmin j (by omega)\n    have hmb : m ≤ frontStock (18-q j) (f (j+1)).right := by\n      have h := hmin (j+1) (by omega)\n      change m ≤ frontStock (q (j+1)) (f (j+1)).right at h\n      simpa only [hnext j hj] using h\n    obtain ⟨u, Y, hA, hOut, hPre, hTail, hShort⟩ :=\n      scalar_stock_cut (e j hj) (q j) m hmotif htarget hrigid.2.1 hma hmb\n    have hState := edge_suffix_state (e j hj) (q j) hqj hmotif\n    have hStateU := stock_prefix_state hqj (e j hj).start_valid hState m hPre\n    have hreset : u.high = (e j hj).port.high := by\n      apply Classical.byContradiction\n      intro hne\n      have hstock :\n          frontStock (q j) (f j).right =\n            m + frontStock (q j) ((f j).right.drop m) := by\n        calc\n          frontStock (q j) (f j).right =\n              frontStock (q j) (motifPower [q j] m ++ (f j).right.drop m) :=\n            congrArg (frontStock (q j)) hA\n          _ = m + frontStock (q j) ((f j).right.drop m) :=\n            front_power (q j) m ((f j).right.drop m)\n      have hnotmore : ¬ m < frontStock (q j) (f j).right := by\n        intro hmore\n        have htailpos : 0 < frontStock (q j) ((f j).right.drop m) := by omega\n        obtain ⟨R, hR⟩ := positive_stock_head (q j) ((f j).right.drop m) htailpos\n        have hpath : PairPath u (q j :: R) Y (e j hj).finish := by\n          simpa only [hR] using hTail\n        obtain ⟨v, he⟩ := head_transition hpath\n        have hhigh := he.2.2.2.1\n        have hv := he.2.2.1\n        have hu : u.high = q j / 10 := by\n          rcases hqj with h6 | h12\n          · rw [h6] at hhigh ⊢\n            omega\n          · rw [h12] at hhigh ⊢\n            omega\n        have hport := (edge_scalar_carries (e j hj) (q j) hqj hmotif).2\n        exact hne (hu.trans hport.symm)\n      have hK : frontStock (q j) (f j).right = m := by omega\n      have hnotflat : (e j hj).overflow ≠ 0 := by\n        intro hz\n        have hu := (hStateU.2.2.2.1 hz).1\n        have hv := (hState.2.2.2.1 hz).1\n        exact hne (hu.trans hv.symm)\n      have hone : (e j hj).overflow = 1 := by\n        have hbound := (e j hj).start_valid\n        omega\n      apply hnone\n      exact ⟨m, hmpos, hmin, j, hj, q j, u, Y,\n        hqj, hmotif, hK, hone, hA, hOut, hPre, hTail, hne⟩\n    exact reset_cut_edge (e j hj) (q j) m hmotif htarget\n      hrigid.2.1 u Y hPre hTail hShort hreset\n  let F : Nat → Frame := fun j => rightDrop (f j) m\n  let E : ∀ j, j < p → MotifEdge (F j) (F (j+1)) :=\n    fun j hj => Classical.choice (hedges j hj)\n  have hreturnF : F p = F 0 :=\n    congrArg (fun a : Frame => rightDrop a m) hreturn\n  have hinitialF : (F 0).motif = [6] ∨ (F 0).motif = [12] := hinitial\n  have hnonzeroF : centralDefect (F 0) ≠ 0 := by\n    intro hz\n    have h := prepend_zero_defect (F 0) m hz\n    have hA := stock_prefix (q 0) m (f 0).right (hmin 0 (by omega))\n    have hprefix :\n        motifPower (f 0).motif m ++ (f 0).right.drop m = (f 0).right := by\n      calc\n        motifPower (f 0).motif m ++ (f 0).right.drop m =\n            motifPower [q 0] m ++ (f 0).right.drop m :=\n          congrArg (fun B : List Nat => motifPower B m ++ (f 0).right.drop m)\n            (hmq 0 (by omega))\n        _ = (f 0).right := hA.symm\n    change centralDefect\n      (⟨(f 0).left, (f 0).motif,\n        motifPower (f 0).motif m ++ (f 0).right.drop m,\n        (f 0).center⟩ : Frame) = 0 at h\n    rw [hprefix] at h\n    exact hNonzero h\n  have hpositiveF := returned_scalar_right_stock_pos\n    p hp F E hreturnF hinitialF hnonzeroF r hr\n  change 0 < frontStock (q r) ((f r).right.drop m) at hpositiveF\n  have hA := stock_prefix (q r) m (f r).right (hmin r hr)\n  have hfront := front_power (q r) m ((f r).right.drop m)\n  rw [← hA] at hfront\n  have hKr : frontStock (q r) (f r).right = m := rfl\n  omega",
+      "index": 35,
+      "module": "P196.OriginalMotifScalarMinimumStockReset",
+      "namespace": "P196.OriginalMotifScalarMinimumStockReset",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockReset.returned_scalar_minimum_stock_nonreset",
+      "kind": "theorem",
+      "visibility": "PUBLIC_EXPORTED",
+      "source": {
+        "git_blob": "4286866b144b40aa3a6bee4e8eaff28c57918ef8",
+        "bytes": 31331,
+        "sha256": "585e2723860ca91a1ac443511a2e029199d947cbc84c54882bf59073a84b38c8"
+      },
+      "source_start_byte": 24628,
+      "source_end_byte": 31187,
+      "header_identity": {
+        "git_blob": "caddec663666b566af72470405d4388f992df3fa",
+        "bytes": 904,
+        "sha256": "8cafe62f5b64c6fdc86ddf13701207ce6ed572bad02429e90fdca23520b534d5"
+      },
+      "declaration_identity": {
+        "git_blob": "f844c5856713e225f02ebd80f486ad6add469333",
+        "bytes": 6559,
+        "sha256": "80a057d3265494cb70d8d1ab01867fde79656ea1dd11b24120749b861eb046bd"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 36,
+    "private": 35,
+    "public": 1
+  },
+  "status": "SOURCE_ONLY_UNCOMPILED"
+}
