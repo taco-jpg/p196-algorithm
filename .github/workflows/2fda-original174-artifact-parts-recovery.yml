@@ -1,0 +1,40 @@
+name: P196 original174 bounded parts artifact recovery
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_recover174_parts/ACTIVATE.json'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-2fda-original174-artifact-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/2fda-original174-artifact-parts-recovery.yml
+            /research/checkpoints/2fda-native-symbolic/checkpoint162_recover174_parts/
+      - name: Verify and publish only original artifact record bytes
+        id: recover
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/2fda-native-symbolic/checkpoint162_recover174_parts/recover_original_artifact_parts.py
+      - name: Publish the small immutable receipt locator
+        if: ${{ steps.recover.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-original174-receipt-${{ steps.recover.outputs.receipt_blob }}
+          path: ${{ steps.recover.outputs.receipt_path }}
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
