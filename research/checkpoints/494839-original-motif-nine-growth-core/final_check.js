@@ -1,0 +1,11 @@
+function finalGrowth(I,H){
+const checks=[],findings=[];const ck=(label,a,b)=>{const ok=H.equal(a,b);checks.push({label,ok});if(!ok)findings.push({label,actual:a,expected:b});};
+const A=JSON.parse(I.API.raw),D=JSON.parse(I.DECLARATIONS.raw),T=JSON.parse(I.TYPES.raw),K=JSON.parse(I.CONTRACTS.raw),C=JSON.parse(I.CLOSURE.raw),Q=JSON.parse(I.QUALIFICATION.raw);
+ck("API.source",A.subject.source,I.SOURCE.pin);ck("API.driver",A.subject.driver,I.DRIVER.pin);ck("API.source.text",A.subject.full_source_utf8,I.SOURCE.raw);ck("API.driver.text",A.subject.full_driver_utf8,I.DRIVER.raw);
+ck("API.own",A.own_declarations,D.declarations);ck("API.types",A.public_types,T.types);ck("API.contracts",A.direct_defining_contracts,K.contracts);
+for(const[k,t]of [["complete_declarations","DECLARATIONS"],["used_defining_contracts","CONTRACTS"],["standard_library_contracts","SDK"],["dependency_closure","CLOSURE"]])ck(k,A[k].document,I[t].pin);
+for(const[k,t]of [["full_type_packet","TYPES"],["current_qualification","QUALIFICATION"],["source_inverse","SOURCE_INVERSE"],["literal_reuse","REUSE"],["whole_addition","ADDITION"],["source_packet","SOURCE_PACKET"],["WORK","WORK"]])ck(k,A[k],I[t].pin);
+for(const t of T.types){let h=t.complete_source_type.replace(new RegExp("^theorem\\s+"+t.name+"\\s*"),""),depth=0,at=-1;for(let i=0;i<h.length;i++){if("([{".includes(h[i]))depth++;else if(")]}".includes(h[i]))depth--;else if(h[i]===":"&&depth===0){at=i;break;}}const want="∀ "+h.slice(0,at).trim()+", "+h.slice(at+1).trim();ck("type.quantifiers."+t.name,t.complete_imported_type.replace(/\s/g,""),want.replace(/\s/g,""));}
+ck("audits",A.ordered_axiom_audits,T.ordered_axiom_audits);ck("counts.source",A.counts.source_bytes,I.SOURCE.pin.bytes);ck("counts.driver",A.counts.driver_bytes,I.DRIVER.pin.bytes);ck("count.types",A.counts.full_public_types,T.types.length);ck("count.SDK",A.counts.SDK_contracts,JSON.parse(I.SDK.raw).contracts.length);ck("count.closure",A.counts.closure_modules,C.nodes.length);ck("current.authority",A.current_authority,Q.current_authority);ck("direct.parent",A.parents[0].qualification,C.nodes.find(x=>x.module===A.parents[0].module).qualification);ck("static.zero",JSON.parse(I.CHECKS.raw).findings,[]);
+return {schema:"P196_GROWTH_CORE_COMPLETE_API_FINAL_JOINS_V1",comparisons:checks.length,findings,checks,execution:"Static full-source/type/API joins only."};
+}
