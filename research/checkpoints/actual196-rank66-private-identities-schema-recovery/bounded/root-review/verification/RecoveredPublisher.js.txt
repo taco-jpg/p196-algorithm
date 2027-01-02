@@ -1,0 +1,11 @@
+async function publish(label,files,parent,message){
+ const P="root95:r174:",repo="taco-jpg/p196-algorithm",D=eval("("+load(P+"Decode")+")"),hm={exports:{}};Function("module",load(P+"HashHelper"))(hm);const H=hm.exports.H;
+ const key=P+"Publish:"+label;let s=load(key);if(s){if(s.parent!==parent||JSON.stringify(s.files)!==JSON.stringify(files))throw Error("Changed publication inputs");}else{s={parent,files,blobs:{},readback:{}};store(key,s);}
+ for(const f of files){const pin=H(f.content);if(f.existing_blob&&f.existing_blob!==pin.git_blob)throw Error("Existing pin mismatch "+f.path);
+  if(!s.blobs[f.path]){if(f.existing_blob)s.blobs[f.path]=f.existing_blob;else{const raw=await tools.mcp__codex_apps__github_create_blob({repository_full_name:repo,content:f.content,encoding:"utf-8"});store(key+":blobRaw:"+f.path,raw);const b=D(raw);if(b.sha!==pin.git_blob)throw Error("Created blob mismatch");s.blobs[f.path]=b.sha;}store(key,s);}}
+ if(!s.base_tree){const raw=await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/commits/"+parent});store(key+":parentRaw",raw);const c=JSON.parse(D(raw).content);s.base_tree=c.tree.sha;store(key,s);}
+ if(!s.tree){const raw=await tools.mcp__codex_apps__github_create_tree({repository_full_name:repo,base_tree_sha:s.base_tree,tree_elements:files.map(f=>({path:f.path,mode:"100644",type:"blob",sha:s.blobs[f.path]}))});store(key+":treeRaw",raw);s.tree=D(raw).sha;store(key,s);}
+ if(!s.commit){const raw=await tools.mcp__codex_apps__github_create_commit({repository_full_name:repo,tree_sha:s.tree,parent_sha:parent,message});store(key+":commitRaw",raw);s.commit=D(raw).sha;store(key,s);}
+ const todo=files.filter(f=>!s.readback[f.path]);const rs=await Promise.allSettled(todo.map(async f=>{const raw=await tools.mcp__codex_apps__github_fetch_file({repository_full_name:repo,ref:s.commit,path:f.path});store(key+":readRaw:"+f.path,raw);const t=D(raw).content;if(t!==f.content)throw Error("Whole returned content mismatch "+f.path);store(P+"Returned:"+label+":"+f.path,t);return{path:f.path,pin:H(t)};}));
+ for(let i=0;i<rs.length;i++){if(rs[i].status!=="fulfilled")throw Error(String(rs[i].reason));s.readback[rs[i].value.path]=rs[i].value.pin;}store(key,s);return s;
+}
