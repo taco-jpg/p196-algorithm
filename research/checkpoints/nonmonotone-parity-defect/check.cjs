@@ -1,0 +1,4 @@
+'use strict';
+const X=e=>10n**BigInt(e),U=e=>(X(e)-1n)/9n,r=n=>BigInt(n.toString().split('').reverse().join('')),f=n=>n+r(n);
+let cases=0,rows=0;for(let m=24;m<=80;m+=2)for(let u=4;u<=m/2-6;u+=2)for(let i=u+4;i<m/2-3;i+=2){let j=m-1-i,v=m+1-u,B=BigInt(Array.from({length:m},(_,k)=>+(k>=(k%2===0?u:v))).reverse().join('')),R=U(m)-B,H=X(v)*U(u),I=X(u)*U(i-u),B1=B-X(i)+X(j),n=99n*(6n*U(m)-3n*B1),n1=f(n),n2=f(n1),n3=f(n2),E1=3n*(R-B)+H+6n*X(i)+5n*X(j)+I,E2=2n*(3n*(R-B)+H)+12n*X(i)-X(j)+I,P=(X(m+2)-1n)/99n,M=99n*(E2+P);if(n1!==99n*E1||n2!==99n*E2||f(M)!==n3||[n,n1,n2,M,n3].some(q=>q===r(q))||[n,n1,n2,M,n3].map(q=>q.toString().length).join()!=[m+2,m+2,m+3,m+3,m+3].join())throw Error([m,u,i]);cases++;rows+=5;}
+console.log(JSON.stringify({cases,rows,status:'PASS',scope:'finite safe edge only'}));
