@@ -61,7 +61,7 @@ instance (a : Int) : Decidable (raw a) := by unfold raw; infer_instance
 /-- Two free physical columns3,4, connecting selected prefix to bulk.
     The last collar q4 is forced by the bulk delayed high digit and carry.
     h3,h4,v are the three free binary actual high carries. -/
-def local (rot j t : Nat) (q3 h3 h4 v : Int) : List Edge :=
+def localEdge (rot j t : Nat) (q3 h3 h4 v : Int) : List Edge :=
   let p := (t+rot)%4
   let z3 := oldQ t + h3 - 10*oldG t
   let B3 := q3 + h4 - 10*h3
@@ -85,7 +85,7 @@ def edges (rot j t : Nat) : List Edge :=
     ([0,1] : List Int).flatMap fun h3 =>
       ([0,1] : List Int).flatMap fun h4 =>
         ([0,1] : List Int).flatMap fun v =>
-          local rot j t (Int.ofNat q) h3 h4 v
+          localEdge rot j t (Int.ofNat q) h3 h4 v
 
 def compat (rot j t : Nat) : Bool :=
   (edges rot j t).any fun a =>

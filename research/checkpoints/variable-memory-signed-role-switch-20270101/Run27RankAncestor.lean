@@ -10,13 +10,11 @@ structure GS where
   b : Nat
   deriving BEq, DecidableEq, Repr
 
-def states : List GS := do
-  let p ← List.range 19
-  let a ← List.range 2
-  let b ← List.range 2
-  if (a=0 ∧ p≤9) ∨ (a=1 ∧ 9≤p) then
-    pure ⟨p,a,b⟩
-  else []
+def states : List GS :=
+  (List.range 19).flatMap fun p =>
+    (List.range 2).flatMap fun a =>
+      (List.range 2).flatMap fun b =>
+        if (a=0 ∧ p≤9) ∨ (a=1 ∧ 9≤p) then [⟨p,a,b⟩] else []
 
 def edge (s t : GS) (v : Nat) : Bool :=
   (t.p+s.a)/10 == t.a &&
@@ -37,14 +35,13 @@ structure Frame where
   o : GS
   deriving BEq, DecidableEq, Repr
 
-def frames : List Frame := do
-  let l0 ← states
-  let l1 ← next l0 4
-  let l2 ← next l1 4
-  let l3 ← next l2 14
-  let l4 ← next l3 4
-  let o ← next l4 4
-  pure ⟨l0,l1,l2,l3,l4,o⟩
+def frames : List Frame :=
+  states.flatMap fun l0 =>
+    (next l0 4).flatMap fun l1 =>
+      (next l1 4).flatMap fun l2 =>
+        (next l2 14).flatMap fun l3 =>
+          (next l3 4).flatMap fun l4 =>
+            (next l4 4).map fun o => ⟨l0,l1,l2,l3,l4,o⟩
 
 def carries := [1,2,3]
 
@@ -57,33 +54,32 @@ structure RS where
   cr : Nat
   deriving BEq, DecidableEq, Repr
 
-def init : List RS := (do
-  let f ← frames
+def init : List RS := (frames.flatMap fun f =>
   let t0 := 9+low f.l4 f.o+high f.l1 f.l2
   let tr := 18-t0
   let ta := low f.l2 f.l3+high f.l3 f.l4
   let tb := low f.l3 f.l4+high f.l2 f.l3
-  let ca ← carries
-  let cb ← carries
-  let cc ← carries
-  let c0 ← carries
-  let r0 ← carries
-  if t0≤18 ∧ ta+ca=10*cb ∧ tb+cb=10*cc ∧
-      t0+cc=10*c0 ∧ tr+r0=10*ca then
-    pure ⟨⟨9,0,1⟩,f.l0,f.o,high f.l0 f.l1,c0,r0⟩
-  else []).eraseDups
+  carries.flatMap fun ca =>
+    carries.flatMap fun cb =>
+      carries.flatMap fun cc =>
+        carries.flatMap fun c0 =>
+          carries.flatMap fun r0 =>
+            if t0≤18 ∧ ta+ca=10*cb ∧ tb+cb=10*cc ∧
+                t0+cc=10*c0 ∧ tr+r0=10*ca then
+              [⟨⟨9,0,1⟩,f.l0,f.o,high f.l0 f.l1,c0,r0⟩]
+            else []).eraseDups
 
-def localStep (s : RS) (a b A B : Nat) : List RS := do
-  let h ← next s.h A
-  let l ← prev s.l B
-  let o ← next s.o (a+B)
-  let t := low s.h h+low s.o o+s.bh
-  let Q := A+a+B+b
-  let cl ← carries
-  let cr ← carries
-  if t≤Q ∧ t+s.cl=10*cl ∧ (Q-t)+cr=10*s.cr then
-    pure ⟨h,l,o,high l s.l,cl,cr⟩
-  else []
+def localStep (s : RS) (a b A B : Nat) : List RS :=
+  (next s.h A).flatMap fun h =>
+    (prev s.l B).flatMap fun l =>
+      (next s.o (a+B)).flatMap fun o =>
+        let t := low s.h h+low s.o o+s.bh
+        let Q := A+a+B+b
+        carries.flatMap fun cl =>
+          carries.flatMap fun cr =>
+            if t≤Q ∧ t+s.cl=10*cl ∧ (Q-t)+cr=10*s.cr then
+              [⟨h,l,o,high l s.l,cl,cr⟩]
+            else []
 
 def layer (ss : List RS) (a b A B : Nat) : List RS :=
   (ss.flatMap (fun s => localStep s a b A B)).eraseDups
