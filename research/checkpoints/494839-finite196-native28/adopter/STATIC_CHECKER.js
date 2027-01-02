@@ -1,0 +1,64 @@
+function checkNative28AdopterPacket(d,H){
+ const checks=[],eq=(a,b,label)=>checks.push({label,pass:H.equal(a,b)}),ck=(pass,label)=>checks.push({label,pass:!!pass});
+ for(const[k,w]of Object.entries(d))if(w&&typeof w.raw==="string"&&w.pin)eq(H.textPin(w.raw),w.pin,"whole immutable "+k);
+ const a=d.oldSource.raw,z=d.source.raw,b=d.bindings.data,o=d.oldBindings.data,p=d.plan.data;
+ function inverse(v,before,after,label){eq(v.before_utf8,before,label+" complete before");eq(v.after_utf8,after,label+" complete after");eq(v.before,H.textPin(before),label+" before identity");eq(v.after,H.textPin(after),label+" after identity");let s=before;for(const[i,e]of v.ordered_edits.entries()){eq(s.slice(e.at_utf16,e.at_utf16+e.before.length),e.before,label+" forward site "+i);s=s.slice(0,e.at_utf16)+e.after+s.slice(e.at_utf16+e.before.length);}eq(s,after,label+" exact forward");for(const[i,e]of [...v.ordered_edits].reverse().entries()){eq(s.slice(e.at_utf16,e.at_utf16+e.after.length),e.after,label+" reverse site "+i);s=s.slice(0,e.at_utf16)+e.before+s.slice(e.at_utf16+e.after.length);}eq(s,before,label+" exact reverse");eq([v.forward_exact,v.inverse_exact],[true,true],label+" whole inverse flags");}
+ inverse(d.inverse.data,a,z,"source");inverse(d.bindingInverse.data,d.oldBindings.raw,d.bindings.raw,"bindings");
+ const block=(s,k,m)=>{const i=s.indexOf(k),j=s.indexOf(m,i+k.length);if(i<0||j<=i)throw Error("missing bounded block "+k);return s.slice(i,j);};
+ for(const[x,y,l]of [["  for(const c of candidates){","  exact([obs.admitted_source_count","source/type/object/audit gate"],["  const selectedEvidence=targets.map","  const origin=copy(B.origin);","per-target evidence projection"]])eq(block(a,x,y),block(z,x,y),l+" literal");
+ eq(block(a,"  const members=new Map()","  const targets=plan.targets").replaceAll("rb.rows","rb.members").replaceAll("row.whole_read","row.matched"),block(z,"  const members=new Map()","  const targets=plan.targets"),"raw-member gate exact under documented current field aliases");
+ eq(block(a,"  const targets=plan.targets","  const candidates=obs.admitted_candidates;").replaceAll("obs.restored_providers,168","obs.restored_providers,171").replaceAll("obs.restored_providers===168","obs.restored_providers===171"),block(z,"  const targets=plan.targets","  const candidates=obs.admitted_candidates;"),"partition gate changes only prior provider count");
+ eq(a.slice(0,a.indexOf("const NATIVE27_ADOPTION_BINDINGS=")),z.slice(0,z.indexOf("const NATIVE28_ADOPTION_BINDINGS=")),"hash and data functions literal");
+ ck(z.includes("const NATIVE28_ADOPTION_BINDINGS="+JSON.stringify(b)+";"),"whole current binding constant");
+ for(const k of Object.keys(o).filter(k=>k.startsWith("prior_native")))eq(b[k],o[k],"retained history "+k);
+ eq(b.plan,d.plan.pin,"exact current plan");eq(b.prior_providers,d.providers.pin,"exact actual171");eq(b.prior_consumption,d.current.pin,"exact current1093");eq(b.prior_adoption,d.adoption.pin,"exact immediate adoption");eq(b.prior_native27_ratification,d.ratification.pin,"exact immediate ratification");
+ eq(b.expected_counts,p.counts,"all frozen counts");eq([p.counts.copied_providers,p.counts.copied_object_bytes,p.counts.new_sources,p.counts.source_bytes,p.counts.drivers,p.counts.driver_bytes,p.counts.public_types,p.counts.ordered_audits],[171,88723552,6,115884,6,12895,16,16],"fixed six selection");
+ eq(p.targets.map(t=>t.source.git_blob),["c1c44b2bbc66334e1d9c197ab8feea5ee9f4b84c","c9eb9ddf6b9bd02b2ec4041dd475eb4f660c1b85","a5f3e3a1314b54de4ed3019d5c373a7847b8607a","9a7409aa62fba779b23b69220bc9e69917a811c8","613616b29c9dc7ad944b621a1d1eb85c39612791","1f68aee102f7a7c3d552bfda2a1feb42135fb7d8"],"frozen ordered source identities");
+ eq([d.providers.data.providers.length,d.providers.data.counts.total_object_bytes,d.current.data.count],[171,88723552,1093],"actual adopted baseline");
+ eq(b.prior_native27_data_adopter_history,p.prior_actual_authority.native27_data_adopter_history,"exact prior27 data history");eq(b.prior_native27_publication_history,p.prior_actual_authority.native27_publication_history,"exact prior27 publication history");
+ eq([d.adoption.data.source_and_type_admissions.length,d.adoption.data.consumed.length,d.adoption.data.rejected_sources.length,d.adoption.data.uninvoked.length],[3,4,1,1],"retained actual27 partition");
+ eq(b.observer_peer,d.observerPeer.pin,"actual Root observer peer");eq(b.observer_execution,{actual_observer_invocations:1,complete_results:1,original_job_log_requests:1},"actual one observation and sole log");
+ for(const[k,n]of Object.entries({observation:"observation",observer_input:"observerInput",member_readback:"readback",custody:"custody",physical_stage_readback:"physicalReadback",observer_receipt:"observerReceipt"}))eq(b.actual_evidence[k],d[n].pin,"exact actual evidence "+k);
+ eq(b.actual_evidence.physical_commit,d.readback.data.physical_checkpoint.commit,"actual physical commit");
+ ck(z.includes('require(pinOK(B.observer_peer),"final Root observer peer is bound");'),"future call fails closed without actual peer");ck(z.includes('for(const k of ["observation","observer_input","member_readback","custody","physical_stage_readback","observer_receipt"])require(pinOK(B.actual_evidence[k])'),"future call fails closed without full evidence");
+ ck(z.includes('exact(providers.slice(0,171),prior.providers,"first171 complete rows remain literal");'),"first171 exact preservation");
+ ck(z.includes("const totalProviders=171+admissions.length")&&z.includes("exact(ids.length,1093+consumed.length"),"only actual admissions and entered identities derive counts");
+ ck(z.includes("const historical26Adoption=read(D.historical_native26_adoption")&&z.includes("const historical24Adoption=read(D.historical_native24_adoption"),"distinct historical actual authorities retained");
+ for(const k of ["prior_native27_observer_execution","prior_native27_data_adopter_history","prior_native26_observer_execution","prior_native24_data_adopter_history","prior_native25_zero_entry_history"])ck(z.includes(k+":copy(B."+k+")"),"output preserves "+k);
+ try{new Function(z);ck(true,"syntax-only parse");}catch(e){ck(false,"syntax-only parse "+String(e));}
+
+ const O=d.observation.data,RB=d.readback.data,C=d.custody.data,RC=d.observerReceipt.data,PR=d.physicalReadback.data,NP=d.observerInput.data.documents;
+ const inv=JSON.parse(NP.inventory.raw),PTH=new Map(PR.checks.map(r=>[r.path,r.sha])),rawPrefix=p.checkpoint_root+"/raw/";
+ for(const[k,w]of Object.entries(NP))eq(H.textPin(w.raw),w.pin,"embedded original full bytes "+k);
+ eq([O.schema,O.status,O.comparisons,O.findings,O.current_member_count],["P196_FINITE196_NATIVE28_OBSERVATION_V1","VERIFIED_COMPLETE_PARTITION_WITH_ADMISSION_CANDIDATES",817,[],64],"actual complete observation identity");
+ ck(O.checks.length===817&&O.checks.every(r=>r.pass===true),"all actual observer checks closed");
+ eq([O.admitted_source_count,O.admitted_full_types,O.admitted_ordered_audits],[2,2,2],"only measured source/type admissions");
+ eq(O.source_dispositions.map(r=>[r.index,r.status,r.consumed]),[[0,"SOURCE_AND_TYPE_PASS_CANDIDATE",true],[1,"SOURCE_REJECTED",true],[2,"SOURCE_REJECTED",true],[3,"SOURCE_REJECTED",true],[4,"SOURCE_REJECTED",true],[5,"SOURCE_AND_TYPE_PASS_CANDIDATE",true]],"all six exact dispositions");
+ eq(O.admitted_candidates.map(r=>r.index),[0,5],"actual candidate identities only");
+ for(const t of p.targets){const state=O.source_dispositions[t.index];eq([state.module,state.source],[t.module,t.source],"whole fixed target "+t.index);}
+ eq(d.observerPeer.data.subject,{source:d.observer.pin,plan:d.plan.pin,schema:d.observerSchema.pin},"whole distinct observer peer subject");eq(d.observerPeer.data.findings,[],"actual peer no findings");
+ eq([d.observerPeer.data.author_comparisons,d.observerPeer.data.independent_root_checks,d.observerPeer.data.records.length],[185,16,16],"distinct actual source peer 201 checks");ck(d.observerPeer.data.records.every(r=>r.matched===true),"all distinct Root checks closed");
+ eq([RB.schema,RB.status],["P196_NATIVE28_WHOLE_MEMBER_READBACK_V1","ALL_ORIGINAL_MEMBERS_HASH_MATCHED"],"literal actual member schema");
+ eq([RB.file_count,RB.members.length,RB.total_bytes,RB.utf8_members,RB.binary_members],[64,64,2348008,60,4],"exact actual64 current member totals");
+ eq(RB.inventory,NP.inventory.pin,"readback exact inventory");eq(new Set(RB.members.map(r=>r.path)).size,64,"each member read exactly once");
+ const im=new Map(inv.files.map(r=>[r.path,r.pin]));
+ for(const r of RB.members){eq(r.pin,im.get(r.path),"complete matched member identity "+r.path);eq(r.matched,true,"whole byte hash match "+r.path);eq(PTH.get(rawPrefix+r.path),r.pin.git_blob,"exact original physical placement "+r.path);}
+ eq(new Set(RB.members.map(r=>r.pin.git_blob)).size,inv.unique_blob_count,"unique current members derive");eq(RB.members.reduce((n,r)=>n+r.pin.bytes,0),inv.total_bytes,"whole original byte total");
+ eq([C.whole_member_readback,C.physical_readback,C.source_peer],[d.readback.pin,d.physicalReadback.pin,d.observerPeer.pin],"exact direct Root custody fields");
+ eq(C.physical_checkpoint,RB.physical_checkpoint,"whole physical checkpoint custody");eq(RB.physical_readback,d.physicalReadback.pin,"member readback physical pointer");
+ eq([RC.source,RC.source_peer,RC.whole_member_readback,RC.complete_results],[d.observer.pin,d.observerPeer.pin,d.readback.pin,1],"actual receipt field meanings");eq([RC.input,RC.result,RC.custody,RC.physical_readback],[d.observerInput.pin,d.observation.pin,d.custody.pin,d.physicalReadback.pin],"whole actual receipt pointers");
+ eq([RC.actual_observer_invocations,RC.complete_results,C.original_job_log_requests,RC.actual_adopter_invocations,RC.native_invocations,RC.provider_invocations,RC.original_endpoint_requests,RC.ref_actions],[1,1,1,0,0,0,0,0],"actual observer receipt execution remains distinct from Root log acquisition");
+ const beforeCandidate=block(z,"  const B=NATIVE28_ADOPTION_BINDINGS;","  const members=new Map()").replace("const B=NATIVE28_ADOPTION_BINDINGS;","const B=JSON.parse(d.bindings.raw);").replace('const require=(ok,label)=>{if(!ok)throw Error("Native28 adoption input: "+label);};','const require=(ok,label)=>{checks.push({label,pass:!!ok});if(!ok)throw Error("metadata field: "+label);};');
+ ck(d.authorityChecker.raw.includes(beforeCandidate),"authority/custody checker exact bounded projection");
+ ck(!d.authorityChecker.raw.includes("const candidates")&&!d.authorityChecker.raw.includes("admissions.push")&&!d.authorityChecker.raw.includes("const pool="),"projection excludes all admission/output construction");
+ eq(d.authorityChecks.data.findings,[],"all authority/custody fields match");eq(d.authorityChecks.data.comparisons,d.authorityChecks.data.checks.length,"authority checks complete count");ck(d.authorityChecks.data.checks.every(x=>x.pass),"all bounded authority checks clear");
+ eq([d.authorityChecks.data.actual_adopter_invocations,d.authorityChecks.data.actual_observer_invocations,d.authorityChecks.data.native_invocations,d.authorityChecks.data.original_endpoint_requests],[0,0,0,0],"bounded checker is not actual helper invocation");
+ eq([...new Set(d.selectorInverse.data.ordered_edits.map(e=>e.label.replace(/ #\d+$/,"")))],["Exact actual28 readback schema and status","Exact actual28 whole member array selector","Readback count and derived unique identities","Direct authenticated whole-member readback pointer","Original origin is authenticated by custody and exact inventory pointer","Direct physical checkpoint selector","Direct physical path-readback selector","Actual readback physical-readback field","Explicit actual28 encoding totals with literal binary physical-byte gates","Direct Root result custody replaces absent acquisition subrecord","Exact actual28 receipt labels and all original accounting fields","Actual per-member whole-hash match flag","Exact CP729 raw-member physical prefix"],"thirteen exact logical selector adaptations");
+ eq(d.selectorInverse.data.ordered_edits.length,17,"seventeen exact selector replacement occurrences");
+ ck(z.includes('const rawPrefix=plan.checkpoint_root+"/raw/";')&&z.includes('physicalPaths.get(rawPrefix+row.path),row.pin.git_blob'),"actual CP729 prefix plus every original physical-byte check");
+ const objectBytes=O.admitted_candidates.reduce((n,r)=>n+r.object.bytes,0);
+ eq(objectBytes,1783392,"exact new source object bytes");eq([171+O.admitted_candidates.length,1093+O.source_dispositions.filter(r=>r.consumed).length,88723552+objectBytes],[173,1099,90506944],"conditional derived counts only");
+
+ const findings=checks.filter(x=>!x.pass);
+ return{schema:"P196_NATIVE28_ADOPTER_STATIC_CHECKS_V1",status:findings.length?"FINDINGS":"CLOSED_EXACT_DATA_ONLY_DERIVATIVE",comparisons:checks.length,findings,checks,actual_adopter_invocations:0,actual_observer_invocations:0,native_invocations:0,original_endpoint_requests:0};
+}
