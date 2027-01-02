@@ -1,0 +1,82 @@
+function verify(F){
+ const hm={exports:{}};Function("module",F["verification/HashHelpers.js.txt"])(hm);const H=hm.exports.H;
+ const pm={exports:{}};Function("module",F["verification/IndependentParser.js.txt"])(pm);const P=pm.exports;
+ const am={exports:{}};Function("module",F["verification/AuditFrames.js.txt"])(am);const examples=am.exports.auditFrames;
+ const A=JSON.parse(F["candidate/FULL_API.json"]).targets[0],B=JSON.parse(F["references/DIRECT_SUPPLIER_BINDINGS.json"]),I=JSON.parse(F["verification/INPUTS.json"]);
+ const checks=[],ck=(label,value)=>checks.push({label,pass:!!value}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),same=(p,q)=>p.bytes===q.bytes&&p.sha256===q.sha256&&p.git_blob===(q.git_blob||q.blob);
+ for(const [path,pin]of Object.entries(I.files))ck("whole pinned role "+path,typeof F[path]==="string"&&same(H(F[path]),pin));
+ const source=F["candidate/source.lean"],audit=F["candidate/audit.lean"],ds=P.declarations(source),ads=P.declarations(audit),ex=examples(audit);
+ ck("candidate source identity",same(H(source),A.source));ck("candidate full audit identity",same(H(audit),A.audit));
+ ck("literal complete declaration order",eq(ds.map(d=>d.name),A.declarations.map(d=>d.name)));
+ let publics=0,publicArgs=0,privates=0,privateArgs=0;
+ for(const d of ds){
+  const spec=A.declarations.find(x=>x.name===d.name),args=P.binders(d.raw_type).args;
+  ck("complete current type "+d.name,!!spec&&d.raw_type===spec.raw_type&&eq(args,spec.ordered_callers));
+  ck("complete current proof "+d.name,!!spec&&d.body===spec.body&&d.whole_declaration===spec.whole_declaration);
+  ck("declaration owner/visibility "+d.name,!!spec&&d.owner===spec.owner&&d.private===spec.private&&d.kind===spec.kind);
+  if(d.private){privates++;privateArgs+=args.length;const wrapper=ads.find(x=>x.name==="imported_"+d.name);
+   ck("full private type "+d.name,!!wrapper&&wrapper.raw_type===d.raw_type);
+   ck("full private application "+d.name,!!wrapper&&wrapper.body==="by\n  exact "+A.private_alias_macro+"["+d.name+"] "+args.join(" "));
+   ck("private axiom query "+d.name,audit.includes("#print axioms imported_"+d.name));
+  }else{publics++;publicArgs+=args.length;
+   const frame=ex.find(x=>x.raw_type===d.raw_type&&x.body==="by\n  exact "+d.owner+" "+args.join(" "));
+   ck("full public type/application "+d.name,!!frame);
+   ck("public axiom query "+d.name,audit.includes("#print axioms "+d.owner));
+  }
+ }
+ ck("three public63 and eight private134 positions",publics===3&&publicArgs===63&&privates===8&&privateArgs===134);
+ ck("selected source excludes proof bypass",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(P.mask(source)));
+ ck("selected audit excludes proof bypass",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(P.mask(audit)));
+ ck("original Seventh sole mathematical import",eq([...source.matchAll(/^import\s+(\S+)/gm)].map(m=>m[1]),["P196.Actual196NongrowthAdjacency.NonfullBSeventhCoupling","Lean.PrivateName"]));
+ const old=P.declarations(F["references/OriginalDefectiveSource.lean.txt"]);
+ for(const d of old.filter(d=>d.private)){const n=ds.find(x=>x.name===d.name);ck("unchanged original valid private "+d.name,!!n&&n.whole_declaration===d.whole_declaration);}
+ for(const d of old.filter(d=>!d.private)){const n=ds.find(x=>x.name===d.name);ck("old public contract literal "+d.name,!!n&&n.raw_type===d.raw_type);}
+ const oldEight=old.find(x=>x.name==="supplied_nonfull_B_one_zero_low_carry_sixth_eight"),newEight=ds.find(x=>x.name===oldEight.name);
+ ck("old sixth-eight whole theorem literal",oldEight.whole_declaration===newEight.whole_declaration);
+ const endpoint=ds.find(x=>x.name==="supplied_nonfull_B_one_zero_low_carry_impossible"),small=ds.find(x=>x.name==="coupled_zero_eight_seventh_small");
+ const expectedArgs=["t","L","m","J","b","j","d","e","f","g","u","v","e6","e7","e8","e9","sixth","earlier","bOne","jZero","lowCarry"];
+ ck("original21-input False endpoint",eq(P.binders(endpoint.raw_type).args,expectedArgs)&&endpoint.raw_type.trim().endsWith("False"));
+ ck("no added width row clock return assumption",!/\b(largeRow|extra|return|cycle|rank|period)\b/.test(endpoint.raw_type));
+ ck("same exact history witnesses",endpoint.raw_type.includes("(sixth : NonfullBSixthHistory t L m d e f g u v)")&&endpoint.raw_type.includes("(earlier : LowOneFifthEarlier (t-5) (L-2) J b j"));
+ ck("corrected actual A inlet1/0",endpoint.body.includes("ng_cell] qe8 (L-2) 6 1 0 (qe7 6)")&&!endpoint.body.includes("ng_cell] qe8 (L-2) 6 1 1 (qe7 6)"));
+ ck("matching pure A inlet1/0",small.raw_type.includes("[NgCell] A 1 0 F al ar")&&small.raw_type.trim().endsWith("A≤1"));
+ ck("new actual pure helper applied",endpoint.body.includes("have aSmall := coupled_zero_eight_seventh_small")&&!endpoint.body.includes("coupled_zero_eight_seventh_range"));
+ ck("intrinsic width only",endpoint.body.includes("have := original.gap")&&endpoint.body.includes("have := original.width_bound")&&endpoint.body.includes("have width := earlierRows.fourth.width_step"));
+ ck("actual column5 and NEXT J-6 preserved",endpoint.body.includes("folded_carry_transition qq J 5")&&endpoint.body.includes("show J-1-5=J-6 by omega"));
+ ck("actual column4 and NEXT J-5 preserved",endpoint.body.includes("folded_carry_transition qq J 4")&&endpoint.body.includes("show J-1-4=J-5 by omega"));
+ ck("original source balance7,6",endpoint.body.includes("growing_source_balance\n    7 6 r (qq 5) z n"));
+ ck("original output bound6",endpoint.body.includes("growing_output_bounds\n    6 z (qe8 6) (qq 6) n"));
+ ck("original wrong call preserved as defect",F["references/OriginalDefectiveSource.lean.txt"].includes("ng_cell] qe8 (L-2) 6 1 1 (qe7 6)"));
+ const revised=ds.find(x=>x.name==="supplied_nonfull_B_one_zero_low_carry_seventh_ports");
+ ck("old seventh endpoint now eliminated by exact False",revised.body.includes("False.elim")&&revised.body.includes("supplied_nonfull_B_one_zero_low_carry_impossible"));
+ let contracts=0,definitions=0;const ownerMap=new Map();
+ for(const s of B.suppliers){
+  ck("whole supplier "+s.module,same(H(s.complete_source),s.source));
+  const sd=P.declarations(s.complete_source);
+  for(const kind of ["contracts","definitions"])for(const c of s[kind]||[]){
+   const parsed=sd.find(x=>x.owner===c.owner&&x.name===c.name);
+   ck(kind+" whole original "+c.owner,!!parsed&&parsed.raw_type===c.raw_type&&parsed.body===c.body&&parsed.whole_declaration===c.whole_declaration);
+   ck(kind+" all declared positions "+c.owner,eq(P.binders(c.raw_type).args,c.ordered_callers));
+   ownerMap.set(c.owner,{supplier:s,record:c});
+   if(kind==="contracts")contracts++;else definitions++;
+  }
+ }
+ ck("43 bodies53 contracts52 definitions",B.suppliers.length===43&&contracts===53&&definitions===52);
+ for(const u of A.used_interface_examples){
+  const original=ownerMap.get(u.owner);
+  ck("used exact original contract "+u.owner,!!original&&original.supplier.module===u.supplier&&original.record.raw_type===u.raw_type&&eq(P.binders(u.raw_type).args,u.ordered_callers));
+  ck("used full imported audit "+u.owner,audit.includes(u.whole));
+ }
+ ck("eleven complete used original contracts",A.used_interface_examples.length===11);
+ for(let i=0;i<A.inherited_history_examples.length;i++){const x=A.inherited_history_examples[i];ck("full literal inherited history "+i,audit.includes(x.whole)&&F["references/ParentAudit.lean.txt"].includes(x.whole));}
+ ck("29 inherited history expansions",A.inherited_history_examples.length===29);
+ const cell=ownerMap.get("Direct196Overflow.BTenEighteenZeroNineReturn.NgCell");
+ ck("original true integer cell definition",!!cell&&cell.record.body.replace(/\s+/g,"")==="x≤18∧a≤1∧b≤1∧a=(x+lo)/10∧hi=(x+b)/10∧y+10*(a+hi)=2*x+lo+b");
+ const carry=ownerMap.get("FoldedDecimal.folded_carry_transition"),grow=ownerMap.get("P196.Actual196NongrowthAdjacency.GrowingNineFiniteBoundary.growing_row");
+ ck("original reflected NEXT contract",!!carry&&carry.record.raw_type.includes("carry q (L - 1 - i)"));
+ ck("original delayed growing predecessor",!!grow&&grow.record.raw_type.includes("S (i-1)+carry S (K-i)"));
+ const author=JSON.parse(F["references/AUTHOR_RESULT.json"]),receipt=JSON.parse(F["references/AUTHOR_RETURNED_BINDING.json"]);
+ ck("author1367 retained distinct from peer",author.passed===1367&&author.failed===0&&receipt.author_returned.literal_result_equal===true);
+ return {schema:"root95-corrected-nonfull-b-k0-independent-review-v1",status:"PASS_DOCUMENTARY_AND_INTERFACE_CHECKS_NOT_LEAN",passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,counts:{publics,publicArgs,privates,privateArgs,suppliers:B.suppliers.length,contracts,definitions,used:A.used_interface_examples.length,history:A.inherited_history_examples.length},checks,native:0,kernel:0,provider_replays:0,finite_evaluation:0,qualification:"Complete source and full literal audit independently reviewed; actual Lean compilation and transitive native intake remain pending. Existing supplier proofs are reused at their original qualification, not reproved."};
+}
+module.exports={verify};
