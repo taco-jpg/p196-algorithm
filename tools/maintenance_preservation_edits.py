@@ -122,11 +122,28 @@ def render_compact_row(row):
 
 def exact_row_preimage(raw, row):
     """Admit only the literal legacy rendering or its framed compact counterpart."""
+    if raw.startswith(b'    {\n      "$p196_gzip_record_v1":'):
+        import manifest_record_codec as E
+        return E.exact_preimage(raw, row, render_row, render_compact_row)
     return raw == render_row(row) or raw == render_compact_row(row)
+
+
+def render_like(before, row):
+    if before.startswith(b'    {\n      "$p196_gzip_record_v1":'):
+        import manifest_record_codec as E
+        return E.render_like(before, row, render_row)
+    return render_row(row)
 
 
 def selected_row_preimage(raw_map, row):
     """Locate one exact legacy or framed-compact preimage, rejecting ambiguity."""
+    if b'\n  "physical_manifest_encoding": ' in raw_map:
+        import maintenance_preservation_map as B
+        matches = [raw_map[e[4]:e[5]] for e in B.events(raw_map)
+                   if e[0] == "row" and canonical(e[3]) == canonical(row)]
+        need(len(matches) == 1 and exact_row_preimage(matches[0], row),
+             "Nonunique complete encoded logical row")
+        return matches[0]
     legacy = render_row(row)
     forms = [legacy]
     if legacy.startswith(b"    {\n") and legacy.endswith(b"\n    }"):
@@ -139,6 +156,10 @@ def selected_row_preimage(raw_map, row):
 
 
 def map_update(old_map,overlay,packet):
+    if b'\n  "physical_manifest_encoding": ' in old_map:
+        import sys
+        import maintenance_preservation_map as B
+        return B.update(old_map, overlay, packet, sys.modules[__name__])
     doc=json.loads(old_map);need(doc['base_commit']==overlay['base_commit'],'Original baseline changed')
     expected=copy.deepcopy(doc);splices=[];appends=[];applied=reused=0
     for op in overlay['operations']:

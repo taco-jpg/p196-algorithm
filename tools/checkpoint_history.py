@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 import subprocess
 import stat
 
-from physical_migration import git_blob
+from physical_migration import git_blob, migration_document
 from historical_origins import historical_origin_sets, frozen_historical_origin_sets
 
 def identity(value):
@@ -44,8 +44,16 @@ def repository_path(value):
         raise ValueError("Unsafe historical manifest path")
     return value
 
+def logical_migration(migration):
+    if isinstance(migration, dict) and "physical_manifest_encoding" in migration:
+        import manifest_record_codec as E
+        return E.logical_document(migration)
+    return migration
+
+
 def post_baseline_origins(migration, *, frozen_only=False):
     """Read explicit original roles; only fully pinned frozen rows gain context."""
+    migration = logical_migration(migration)
     additions = migration.get("new_files", [])
     if not isinstance(additions, list):
         raise ValueError("Physical migration new_files must be a list")
@@ -84,6 +92,7 @@ def post_baseline_origins(migration, *, frozen_only=False):
 
 def frozen_post_baseline_origins(root, migration, current=None):
     """Bind current copies before their original commits enter the fetch set."""
+    migration = logical_migration(migration)
     origins = post_baseline_origins(migration, frozen_only=True)
     rows = {row["path"]: row for row in migration.get("new_files", [])}
     root = Path(root).resolve()
@@ -118,6 +127,7 @@ def frozen_post_baseline_origins(root, migration, current=None):
 
 def selected_manifests(migration, tracked):
     """Mirror checkpoint selection after physical filenames lose 'manifest'."""
+    migration = logical_migration(migration)
     selected = {name: name for name in tracked if manifest_role(name)}
     moves = migration.get("moves", [])
     if not isinstance(moves, list):
@@ -188,7 +198,7 @@ def generic_source_context(value, strict_packet_schemas):
 
 def required_commits(root):
     root = Path(root).resolve()
-    migration = json.loads((root / "docs/history/physical_migration.json").read_bytes())
+    migration = migration_document((root / "docs/history/physical_migration.json").read_bytes())
     if migration.get("schema_version") != 1:
         raise ValueError("Unsupported physical migration schema")
     commits = {identity(migration["base_commit"]),

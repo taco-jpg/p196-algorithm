@@ -98,6 +98,9 @@ class PhysicalMigration:
 
     def __init__(self, root, document=None):
         self.root = Path(root).resolve()
+        if isinstance(document, dict) and "physical_manifest_encoding" in document:
+            import manifest_record_codec as E
+            document = E.logical_document(document)
         self.document = document
         self.present = document is not None
         self.moves = {}
@@ -431,6 +434,15 @@ class PhysicalMigration:
         return errors
 
 
+def migration_document(raw):
+    """Decode the explicit transport before the unchanged logical validator."""
+    document = json.loads(raw.decode("utf-8"))
+    if isinstance(document, dict) and "physical_manifest_encoding" in document:
+        import manifest_record_codec as E
+        return E.read_document(raw)
+    return document
+
+
 def load_migration(root, manifest_path=None, *, required=False):
     """Load the shared manifest; legacy trees may legitimately have none."""
     root = Path(root)
@@ -441,7 +453,7 @@ def load_migration(root, manifest_path=None, *, required=False):
         return PhysicalMigration(root)
     if path.is_symlink():
         raise ValueError("Physical migration manifest must not be a symbolic link")
-    return PhysicalMigration(root, json.loads(path.read_text()))
+    return PhysicalMigration(root, migration_document(path.read_bytes()))
 
 
 def main():

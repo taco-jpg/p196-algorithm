@@ -174,6 +174,9 @@ class HistoricalOrigins:
 
     def __init__(self, document=None):
         document = {} if document is None else document
+        if isinstance(document, dict) and "physical_manifest_encoding" in document:
+            import manifest_record_codec as E
+            document = E.logical_document(document)
         if type(document) is not dict:
             raise ValueError("Historical origin document must be an object")
         entries = document.get("historical_origins", [])

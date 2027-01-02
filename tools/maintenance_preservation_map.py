@@ -13,14 +13,14 @@ def need(ok, message):
         raise ValueError(message)
 
 
-def events(raw):
+def _legacy_events(raw, loads=json.loads):
     """Decode every value; large record arrays are decoded one exact row at a time."""
     need(raw.startswith(b'{\n') and raw.endswith(b'}\n'), 'Map outer format')
     fields = list(FIELDS.finditer(raw))
     need(fields and fields[0].start() == 2, 'Map first field')
     seen = set()
     for number, match in enumerate(fields):
-        key = json.loads(match.group(1))
+        key = loads(match.group(1))
         need(key not in seen, 'Duplicate top-level map key')
         seen.add(key)
         start = match.end()
@@ -31,7 +31,7 @@ def events(raw):
             need(raw[end - 1:end] == b',', 'Map field separator')
             end -= 1
         if key not in STREAMED:
-            yield ('value', key, json.loads(raw[start:end]))
+            yield ('value', key, loads(raw[start:end]))
             continue
         need(raw[start:start + 1] == b'[' and raw[end - 1:end] == b']', 'Record array envelope')
         yield ('start', key)
@@ -45,7 +45,7 @@ def events(raw):
             closing = ROW_END.search(raw, cursor)
             need(closing is not None and closing.end() <= end, 'Record object terminator')
             row_end = closing.start() + 5
-            row = json.loads(raw[cursor:row_end])
+            row = loads(raw[cursor:row_end])
             need(isinstance(row, dict), 'Map record must be an object')
             yield ('row', key, index, row, cursor, row_end)
             index += 1
@@ -57,6 +57,14 @@ def events(raw):
                 need(raw[cursor:end - 1] == b'  ', 'Record array closing indentation')
                 cursor = end - 1
         yield ('end', key, index, last_end)
+
+
+def events(raw):
+    if b'\n  "physical_manifest_encoding": ' in raw:
+        import manifest_record_codec as E
+        yield from E.events(raw, _legacy_events)
+    else:
+        yield from _legacy_events(raw)
 
 
 def decoded(event):
@@ -104,7 +112,7 @@ def update(old_map, overlay, packet, L):
                  'Changed selected record: ' + str(op['selector']))
             raw_before = old_map[start:end]
             need(L.exact_row_preimage(raw_before, before), 'Selected record byte preimage')
-            splices.append({'offset': start, 'before': raw_before, 'after': L.render_row(after),
+            splices.append({'offset': start, 'before': raw_before, 'after': L.render_like(raw_before, after),
                             'collection': collection, 'selector': op['selector']})
             replacements[collection, index] = after
             applied += 1
@@ -122,6 +130,11 @@ def update(old_map, overlay, packet, L):
         splices.append({'offset': offset, 'before': b'',
                         'after': b',\n' + b',\n'.join(L.render_row(r) for r in append_rows),
                         'collection': 'edits', 'selector': {'append_paths': [r['path'] for r in append_rows]}})
+    if b'\n  "physical_manifest_encoding": ' in old_map:
+        import manifest_record_codec as E
+        retirement = E.retirement_splice(old_map, set(replacements), _legacy_events)
+        if retirement is not None:
+            splices.append(retirement)
     splices.sort(key=lambda x: x['offset'])
     pieces, inverse, cursor, delta = [], [], 0, 0
     for splice in splices:

@@ -422,6 +422,9 @@ class DocumentationTranslationProvenance:
         raw = self._read(DEFAULT_MANIFEST, self.MAX_MIGRATION_BYTES)
         self._need(self._stamp(path) == before, "Physical migration changed during provenance read")
         value = json.loads(raw, object_pairs_hook=self._unique_object)
+        if isinstance(value, dict) and "physical_manifest_encoding" in value:
+            from physical_migration import migration_document
+            value = migration_document(raw)
         self._need(isinstance(value, dict) and type(value.get("schema_version")) is int
                    and value["schema_version"] == 1 and value.get("base_commit") == binding["base_commit"],
                    "Physical preservation base differs; HEAD is not a substitute")

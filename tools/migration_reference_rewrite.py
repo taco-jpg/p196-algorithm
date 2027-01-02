@@ -338,7 +338,9 @@ def rewrite_bytes(data, source_path, destination_path, moves, known_paths=(), *,
 def plan_rewrites(root, manifest):
     """Produce a reviewable delta; every old identity must match the base tree."""
     root = Path(root).resolve()
-    migration, table = PhysicalMigration(root, manifest), MoveTable(manifest["moves"])
+    migration = PhysicalMigration(root, manifest)
+    manifest = migration.document
+    table = MoveTable(manifest["moves"])
     baseline = migration.baseline_entries()
     table.bind_known(frozenset(baseline))
     result = {"schema_version": 1, "operation": "physical-migration-reference-delta",
@@ -461,7 +463,8 @@ def main():
     args = parser.parse_args()
     if args.output.resolve().is_relative_to(args.root.resolve()):
         parser.error("--output must be outside the repository; preserve the union manifest and source files")
-    manifest = json.loads((args.root / args.manifest).read_text())
+    from physical_migration import migration_document
+    manifest = migration_document((args.root / args.manifest).read_bytes())
     plan = plan_rewrites(args.root, manifest)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
