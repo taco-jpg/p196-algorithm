@@ -1,0 +1,28 @@
+# Post-contact cyclic fold classification and nested positive-factor lift
+2027-01-02 Pacific. Parametric paper derivation, exact Python regression, not kernel validation or existence. Original step unchanged. Pinned README and probe recovered; live root README still explicitly unresolved.
+
+## 1. Exact post-contact retained rank classification
+Fix e>=3, Q=10^e, R=Q-1, N=D R with true width 2e+h, 1<=h<=e-2. Write N=A Q^2+B Q+C, A true h-digit, B,C padded e-digit blocks. Fold the ordinary digits into t_j=A_j+B_j+C_j, 0<=j<e. Each cyclic rotation of the t-word evaluates to a positive multiple of R, at most 3R. Thus there are cyclic carries c_j in [1,3] with t_j=10c_j-c_(j-1). If R divides step(N), it divides the ordinary reversal as well. Reflection in true width permutes the cyclic columns, and the evaluation at 10^-1 of (10-z)C(z) gives R|99 C(10^-1), where C(z) is the carry polynomial (not the low decimal block). As in the pinned README this forces period dividing gcd(e,2). For even e the consecutive two-digit columns j=h,...,e-1 contain both parities, so both 10c_even-c_odd and 10c_odd-c_even are <=18. With positive integer carries, any unequal pair has larger entry >=19. Therefore all c equal s=1 or2; t_j=9s at every j. Conversely constant folded sums 9 or18 imply divisibility of both N and its reversal, since true reflection permutes columns. This is an iff across arbitrary post-contact widths in the indicated range, not a fixed-rank scan.
+
+Write D=kQ+u, 0<=u<Q. Since N has width <3e, k<Q. The exact three cases:
+* u>k: (A,B,C)=(k,u-k-1,Q-u); retention iff (u-k-1)+k=u-1 is digitwise carry-free. Indeed t_j=9+digit_j(k)+digit_j(u-k-1)-digit_j(u-1). The sum of the numerical blocks is Q-1, so constant t can only be 9.
+* 1<=u<=k: (A,B,C)=(k-1,Q+u-k-1,Q-u); retention iff (k-u)+(u-1)=k-1 is digitwise carry-free, by complementing both padded lower blocks. The block sum is 2(Q-1), so constant t can only be 18.
+* u=0: (A,B,C)=(k-1,Q-k,0); retention automatic, constant t=9. The top block is positive by the true width hypothesis.
+
+In any retained case let s=t_j/9, H=10^h, r=rev_h(A), b=rev_e(B), c=rev_e(C). Constant columns give r*Q/H+b+c=s(Q-1), where padded reversals are used. The actual ordinary reversal of N is H Q c+H b+r, so
+  reverse10(N) = (Q-1)[H(c+s)-r].
+Thus D_next=D+H(c+s)-r exactly, and N is palindromic iff D=H(c+s)-r. This uses actual leading width, padded interior blocks and ordinary reversal (low zeros drop after reversal). Rank loss is detected without any carry-choice enumeration. It does not classify factor-losing aliases of larger rank.
+
+## 2. Constructive nested positive-factor lift
+Let h>=1, e>2h, Q=10^e, P=10^(e+h)+1, R=Q-1. For 1<=K<=10^h put N(K)=K P R. Define d=digits(K-1) with digits(0)=0, r=rev_d(K-1) (rev_0(0)=0). Then
+  reverse10(N(K)) = (10^d-r) P R,
+  step(N(K)) = (K+10^d-r) P R.
+This is an exact ordinary physical trajectory with changing true width, not an alias replacement. In particular an additional independent positive factor survives after the first rank's complementary caps would already have contacted. Proof: D=K(10^h Q+1), so k=K10^h, u=K, k<Q. Exact blocks A=K10^h-1=(K-1)10^h+(10^h-1), B=Q+K-K10^h-1, C=Q-K. True width is 2e+h+d since A has h+d digits, even for K=1. The sum (k-u)+(u-1)=k-1 is carry-free: k-u=(K-1)10^h+(10^h-K), with low h digits the complement of K-1, and u-1=K-1. Thus folded columns are 18. In fact the converse direction of Section 1 and the reversal identity need no h+d<=e-2 restriction here, since the explicit constant folds suffice and h+d<e. Now rev_(h+d)(A)=(10^h-1)10^d+r, rev_e(C)=Q-1-10^(e-d)r. Substitute into the exact reversal identity:
+  10^(h+d)(rev_e(C)+2)-rev_(h+d)(A)
+    =(10^d-r)(10^h Q+1).
+All carries/borrows in the block expansion are fixed by ordinary integer arithmetic; no fake leading padding of A.
+
+The scalar K recurrence is exactly the complementary-cap quotient map, but the physical integer is now beyond width 2e and preserves both R and P. For every K in range, palindrome iff K=10^d-r, which implies K=1 mod9 by ordinary reversal mod9. Also K_next=2 mod9. Taking K0=308 and h>=3, e>2h, gives a fully safe (paper proof) finite physical epoch with no palindromes at every K<=10^h, with exact rank and positive-factor retention. Explicit example e=7,h=3,K=308: N=308*(10^10+1)*(10^7-1). The scalar strictly increases, so the phase eventually exits; each step adds at most 10^d, hence K_next<=11K for K>=2. The phase lengths grow without bound with h (at least log_11(10^h/308) steps to exit). This is a variable-length constructive nested layer, not a finite-only scan. It is not known to be physically reachable from the previous 308 R family or to return to a larger instance; no all-time closure asserted. In particular K=1 is a palindrome, so it cannot be used as a renewal entrance.
+
+## 3. Verification / blockers
+Executed Python exact integer regression: 16,538 general post-contact states (6,902 retaining rank), 262 actual post-contact clocks of the earlier 308 R_e family; 16,110 nested scalar states, 7,167 nested safe epoch clocks from K=308; zero assertion failures. The new factor lift is a paper-level parametric identity, not a kernel-checked original-step theorem. Lean/lake not installed locally; arithmetic/finite original-step source draft separate. Serotine join returned AGENT_LIMIT. No proof of existence or recursive physical renewal; public references and live repository root remain unresolved. Next mathematical target is a physical connection into/out of this positive-factor class with a larger rank and preserved safe scalar, rather than treating an arbitrary factorization as a step.
