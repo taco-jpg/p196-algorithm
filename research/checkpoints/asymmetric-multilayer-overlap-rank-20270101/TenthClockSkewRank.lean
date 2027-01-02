@@ -61,7 +61,7 @@ theorem cap_pair_sums :
   decide
 
 /-- Special phase whose reflected residue is the adjacent phase:
-the coefficient is -9*10^j and hence +/-2 modulo11. -/
+the coefficient is -9*10^j and hence ±2 modulo11. -/
 theorem adjacent_phase (a : Int) : a-10*a= -9*a := by omega
 
 theorem centered_mod11_pos (n : Int) :
@@ -86,7 +86,7 @@ theorem centered_mod11_neg (n : Int) :
   obtain ⟨t, h1, h2, h3⟩ := centered_mod11_pos n
   refine ⟨-t, by omega, by omega, by omega⟩
 
-/-- Three midpoint pairs, each with +/-2 units, suffice for the
+/-- Three midpoint pairs, each with ±2 units, suffice for the
 centered residue representative at the special phase. -/
 theorem three_pairs (t : Int) (ht : -5≤t ∧ t≤5) :
     ∃ x y z : Int, -2≤x ∧ x≤2 ∧ -2≤y ∧ y≤2 ∧

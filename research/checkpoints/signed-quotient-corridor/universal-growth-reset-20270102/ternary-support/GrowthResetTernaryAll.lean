@@ -8,19 +8,18 @@ namespace Fusion196.GrowthResetTernarySupport
 one of these four types when both reduced digits are multiples3. -/
 theorem outer_types (x y q l : Int)
     (hx : digit x) (hy : digit y) (hx3 : x%3=0) (hy3 : y%3=0)
-    (hl : bit l) (hq : q=x+9) (hre : y=q-9*l)
+    (_hl : bit l) (hq : q=x+9) (hre : y=q-9*l)
     (hd : digit (q-10*l)) :
     (x=0 ∧ y=9) ∨ (x=3 ∧ y=3) ∨ (x=6 ∧ y=6) ∨ (x=9 ∧ y=9) := by
   unfold digit at hx hy hd
-  unfold bit at hl
+  unfold bit at _hl
   omega
 
 /-- A genuine growth reset with reduced units0 has leading9,
 independent of the digitwise-multiple-three condition. -/
-theorem zero_units_outer (y q l : Int) (hl : bit l)
+theorem zero_units_outer (y q l : Int) (_hl : bit l)
     (hq : q=9) (hy : y=q-9*l) (hd : digit (q-10*l)) :
     y=9 := by
-  unfold bit at hl
   unfold digit at hd
   omega
 
@@ -37,7 +36,7 @@ theorem overflow_units (x w u : Int)
     (_hx : digit x) (hw : w%10=x)
     (hu : u=(w+1)%10) :
     (x=0 → u=1) ∧ (x=9 → u=0) := by
-  unfold digit at hx
+  unfold digit at _hx
   omega
 
 /-- Matched9 nonoverflow has top multiplier carry0.

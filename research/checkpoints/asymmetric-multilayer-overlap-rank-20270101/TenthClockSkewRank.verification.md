@@ -1,0 +1,3 @@
+# Independent Lean replay
+
+January 2, 2027. Exact source `5745cc7a3caf7743fb60f90aa747040a08af425d`. Repairs original `381ca8a12cedb3d88b59d6c13a3e0acd83520214` with proof script/linter or comment fixes only, statements unchanged. Lean 4.19.0 (commit 6caaee842e94), strict warning-as-error compilation, and official Lean4Checker commit e11f65c651edd58d68ba260015d2bfde5102cd7f exited 0. 16 printed theorem axiom reports use standard propext, Classical.choice, Quot.sound, or none. No sorryAx. This supersedes source-only/pending status for the exact module. Physical whole-word adapter, if separate in paper, is not kernel-certified by this local arithmetic replay. No all-time Lychrel existence or repository CI claim.
