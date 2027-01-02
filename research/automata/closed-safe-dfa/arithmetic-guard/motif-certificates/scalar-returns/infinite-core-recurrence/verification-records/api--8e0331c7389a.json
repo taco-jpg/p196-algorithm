@@ -1,0 +1,663 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_TYPE_API_V1",
+  "status": "COMPLETE_SOURCE_AND_IMPORTED_PUBLIC_TYPE_PACKET_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifInfiniteScalarCoreReturn",
+    "source": {
+      "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+      "bytes": 7987,
+      "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+    },
+    "driver": {
+      "git_blob": "4bddbe298e1f8eb7ad7e6d199228b94094969c88",
+      "bytes": 1660,
+      "sha256": "4e70b403c5f413b1f8a1628e7018a6ebd58b0f9ddeb254ed4b4b63a8e6c6ab11"
+    },
+    "namespace": "P196.OriginalMotifInfiniteScalarCoreReturn",
+    "full_source_utf8": "import P196.OriginalMotifScalarCoreProjection\nimport P196.OriginalMotifBoundedRightRecurrence\n\n/-!\nAn infinite original scalar6/12 path yields arbitrarily late full CORE\nreturns without a bound on its original right caps. Qualified edge_left_budget\nforces an eventual constant-left-length tail. Only on that tail, qualified\nscalar_core_edge gives an infinite empty-right core path. The pending\nbounded_right_path_return supplies recurrence. Original overflow, loop port,\nand the exact synthetic terminal gain are retained.\nNo original full-Frame return, word equality, safety transfer or196 ancestry\nis asserted. The scalar-target helper is literal qualified a1368387.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifInfiniteScalarCoreReturn\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifBoundedRightRecurrence\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem nonincreasing_nat_eventually_constant\n    (L : Nat → Nat) (h : ∀ j : Nat, L (j+1) ≤ L j) :\n    ∃ T : Nat, ∀ j : Nat, L (T+j) = L T := by\n  classical\n  have hmove (a : Nat) : ∀ j : Nat, L (a+j) ≤ L a := by\n    intro j\n    induction j with\n    | zero => exact Nat.le_refl _\n    | succ j ih => exact Nat.le_trans (h (a+j)) ih\n  have bounded : ∀ N : Nat, ∀ a : Nat, L a ≤ N →\n      ∃ T : Nat, a ≤ T ∧ ∀ j : Nat, L (T+j) = L T := by\n    intro N\n    induction N with\n    | zero =>\n        intro a ha\n        refine ⟨a, Nat.le_refl _, ?_⟩\n        intro j\n        have hm := hmove a j\n        omega\n    | succ N ih =>\n        intro a ha\n        by_cases hc : ∀ j : Nat, L (a+j) = L a\n        · exact ⟨a, Nat.le_refl _, hc⟩\n        · have hx : ∃ j : Nat, L (a+j) < L a := by\n            apply Classical.byContradiction\n            intro hn\n            apply hc\n            intro j\n            have hm := hmove a j\n            have hn' : ¬ L (a+j) < L a := fun hj => hn ⟨j,hj⟩\n            omega\n          obtain ⟨j,hj⟩ := hx\n          obtain ⟨T,hT,hconst⟩ := ih (a+j) (by omega)\n          exact ⟨T,by omega,hconst⟩\n  obtain ⟨T,_,hT⟩ := bounded (L 0) 0 (Nat.le_refl _)\n  exact ⟨T,hT⟩\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem scalar_path_motif\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∀ j : Nat, (f j).motif = [6] ∨ (f j).motif = [12] := by\n  intro j\n  induction j with\n  | zero => exact hinitial\n  | succ j ih =>\n      rcases ih with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j) 6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j) 12 (Or.inr rfl) h12)\n\n/-- Project only the eventual rigid-left tail using the qualified edge. -/\ntheorem infinite_scalar_core_tail\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length) := by\n  classical\n  have hmono : ∀ j : Nat,\n      (f (j+1)).left.length ≤ (f j).left.length := by\n    intro j\n    have hb := edge_left_budget (e j)\n    omega\n  obtain ⟨T,hstable⟩ :=\n    nonincreasing_nat_eventually_constant (fun j => (f j).left.length) hmono\n  have hm := scalar_path_motif f e hinitial\n  have each (j : Nat) :\n      ∃ v : MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        v.overflow = (e (T+j)).overflow ∧\n        v.port = (e (T+j)).port ∧\n        v.added =\n          (if (e (T+j)).overflow = 0 then 0\n            else (f (T+j)).center.toList.length) := by\n    have hlen : (f (T+(j+1))).left.length = (f (T+j)).left.length :=\n      (hstable (j+1)).trans (hstable j).symm\n    have hmotif : (f (T+(j+1))).motif.length = 1 := by\n      rcases hm (T+(j+1)) with h6 | h12\n      · rw [h6] <;> rfl\n      · rw [h12] <;> rfl\n    have hb := edge_left_budget (e (T+j))\n    have hb0 : (e (T+j)).bridge.length = 0 := by omega\n    have hbridge : (e (T+j)).bridge = [] := List.length_eq_zero.mp hb0\n    have hadded : (e (T+j)).leftAdded = 0 := by\n      rw [hmotif] at hb\n      omega\n    have hleft : (e (T+j)).outLeft = (f (T+(j+1))).left := by\n      have hl := (e (T+j)).left_layout\n      simpa only [hadded,hbridge,motifPower,List.append_nil] using hl\n    rcases hm (T+j) with h6 | h12\n    · obtain ⟨v,ho,hp,_,_,_,_,_,_,_,hg,_⟩ :=\n        scalar_core_edge (e (T+j)) 6 (Or.inl rfl) h6 hleft hbridge\n      exact ⟨v,ho,hp,hg⟩\n    · obtain ⟨v,ho,hp,_,_,_,_,_,_,_,hg,_⟩ :=\n        scalar_core_edge (e (T+j)) 12 (Or.inr rfl) h12 hleft hbridge\n      exact ⟨v,ho,hp,hg⟩\n  let v : ∀ j : Nat,\n      MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))) :=\n    fun j => Classical.choose (each j)\n  exact ⟨T,v,fun j => Classical.choose_spec (each j)⟩\n\n/-- A returned core segment arbitrarily late, retaining exact original times. -/\ntheorem infinite_scalar_core_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length)) := by\n  obtain ⟨T,v,hdata⟩ := infinite_scalar_core_tail f e hinitial\n  let h : Nat → Frame := fun j => scalarCore (f (T+j))\n  have hv : ∀ j : Nat, MotifEdge (h j) (h (j+1)) := v\n  have hright : ∀ j : Nat, (h j).right.length ≤ 0 := by\n    intro j\n    exact Nat.le_refl _\n  obtain ⟨b,p,hU,hp,hReturn⟩ := bounded_right_path_return h hv 0 hright U\n  let g : Nat → Frame := fun j => h (b+j)\n  let w : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1)) :=\n    fun j _ => v (b+j)\n  refine ⟨T+b,p,g,w,by omega,hp,?_,?_,?_,?_⟩\n  · simpa only [g,Nat.add_zero] using hReturn\n  · intro j\n    dsimp only [g,h]\n    rw [Nat.add_assoc]\n  · have hs := scalar_path_motif f e hinitial (T+b)\n    simpa only [g,h,scalarCore,Nat.add_zero] using hs\n  · intro j hj\n    have hs := hdata (b+j)\n    simpa only [w,Nat.add_assoc] using hs\n\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return\nend P196.OriginalMotifInfiniteScalarCoreReturn\n",
+    "full_driver_utf8": "import P196.OriginalMotifInfiniteScalarCoreReturn\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifInfiniteScalarCoreReturn\nset_option autoImplicit false\nset_option Elab.async false\nexample\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length) :=\n  infinite_scalar_core_tail f e hinitial\n\nexample\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length)) :=\n  infinite_scalar_core_return f e hinitial U\n\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return\n"
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarCoreProjection\nimport P196.OriginalMotifBoundedRightRecurrence\n\n/-!\nAn infinite original scalar6/12 path yields arbitrarily late full CORE\nreturns without a bound on its original right caps. Qualified edge_left_budget\nforces an eventual constant-left-length tail. Only on that tail, qualified\nscalar_core_edge gives an infinite empty-right core path. The pending\nbounded_right_path_return supplies recurrence. Original overflow, loop port,\nand the exact synthetic terminal gain are retained.\nNo original full-Frame return, word equality, safety transfer or196 ancestry\nis asserted. The scalar-target helper is literal qualified a1368387.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifInfiniteScalarCoreReturn\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifBoundedRightRecurrence\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem nonincreasing_nat_eventually_constant\n    (L : Nat → Nat) (h : ∀ j : Nat, L (j+1) ≤ L j) :\n    ∃ T : Nat, ∀ j : Nat, L (T+j) = L T := by\n  classical\n  have hmove (a : Nat) : ∀ j : Nat, L (a+j) ≤ L a := by\n    intro j\n    induction j with\n    | zero => exact Nat.le_refl _\n    | succ j ih => exact Nat.le_trans (h (a+j)) ih\n  have bounded : ∀ N : Nat, ∀ a : Nat, L a ≤ N →\n      ∃ T : Nat, a ≤ T ∧ ∀ j : Nat, L (T+j) = L T := by\n    intro N\n    induction N with\n    | zero =>\n        intro a ha\n        refine ⟨a, Nat.le_refl _, ?_⟩\n        intro j\n        have hm := hmove a j\n        omega\n    | succ N ih =>\n        intro a ha\n        by_cases hc : ∀ j : Nat, L (a+j) = L a\n        · exact ⟨a, Nat.le_refl _, hc⟩\n        · have hx : ∃ j : Nat, L (a+j) < L a := by\n            apply Classical.byContradiction\n            intro hn\n            apply hc\n            intro j\n            have hm := hmove a j\n            have hn' : ¬ L (a+j) < L a := fun hj => hn ⟨j,hj⟩\n            omega\n          obtain ⟨j,hj⟩ := hx\n          obtain ⟨T,hT,hconst⟩ := ih (a+j) (by omega)\n          exact ⟨T,by omega,hconst⟩\n  obtain ⟨T,_,hT⟩ := bounded (L 0) 0 (Nat.le_refl _)\n  exact ⟨T,hT⟩\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem scalar_path_motif\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∀ j : Nat, (f j).motif = [6] ∨ (f j).motif = [12] := by\n  intro j\n  induction j with\n  | zero => exact hinitial\n  | succ j ih =>\n      rcases ih with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j) 6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j) 12 (Or.inr rfl) h12)\n\n/-- Project only the eventual rigid-left tail using the qualified edge. -/\ntheorem infinite_scalar_core_tail\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length) := by\n  classical\n  have hmono : ∀ j : Nat,\n      (f (j+1)).left.length ≤ (f j).left.length := by\n    intro j\n    have hb := edge_left_budget (e j)\n    omega\n  obtain ⟨T,hstable⟩ :=\n    nonincreasing_nat_eventually_constant (fun j => (f j).left.length) hmono\n  have hm := scalar_path_motif f e hinitial\n  have each (j : Nat) :\n      ∃ v : MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        v.overflow = (e (T+j)).overflow ∧\n        v.port = (e (T+j)).port ∧\n        v.added =\n          (if (e (T+j)).overflow = 0 then 0\n            else (f (T+j)).center.toList.length) := by\n    have hlen : (f (T+(j+1))).left.length = (f (T+j)).left.length :=\n      (hstable (j+1)).trans (hstable j).symm\n    have hmotif : (f (T+(j+1))).motif.length = 1 := by\n      rcases hm (T+(j+1)) with h6 | h12\n      · rw [h6] <;> rfl\n      · rw [h12] <;> rfl\n    have hb := edge_left_budget (e (T+j))\n    have hb0 : (e (T+j)).bridge.length = 0 := by omega\n    have hbridge : (e (T+j)).bridge = [] := List.length_eq_zero.mp hb0\n    have hadded : (e (T+j)).leftAdded = 0 := by\n      rw [hmotif] at hb\n      omega\n    have hleft : (e (T+j)).outLeft = (f (T+(j+1))).left := by\n      have hl := (e (T+j)).left_layout\n      simpa only [hadded,hbridge,motifPower,List.append_nil] using hl\n    rcases hm (T+j) with h6 | h12\n    · obtain ⟨v,ho,hp,_,_,_,_,_,_,_,hg,_⟩ :=\n        scalar_core_edge (e (T+j)) 6 (Or.inl rfl) h6 hleft hbridge\n      exact ⟨v,ho,hp,hg⟩\n    · obtain ⟨v,ho,hp,_,_,_,_,_,_,_,hg,_⟩ :=\n        scalar_core_edge (e (T+j)) 12 (Or.inr rfl) h12 hleft hbridge\n      exact ⟨v,ho,hp,hg⟩\n  let v : ∀ j : Nat,\n      MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))) :=\n    fun j => Classical.choose (each j)\n  exact ⟨T,v,fun j => Classical.choose_spec (each j)⟩\n\n/-- A returned core segment arbitrarily late, retaining exact original times. -/\ntheorem infinite_scalar_core_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length)) := by\n  obtain ⟨T,v,hdata⟩ := infinite_scalar_core_tail f e hinitial\n  let h : Nat → Frame := fun j => scalarCore (f (T+j))\n  have hv : ∀ j : Nat, MotifEdge (h j) (h (j+1)) := v\n  have hright : ∀ j : Nat, (h j).right.length ≤ 0 := by\n    intro j\n    exact Nat.le_refl _\n  obtain ⟨b,p,hU,hp,hReturn⟩ := bounded_right_path_return h hv 0 hright U\n  let g : Nat → Frame := fun j => h (b+j)\n  let w : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1)) :=\n    fun j _ => v (b+j)\n  refine ⟨T+b,p,g,w,by omega,hp,?_,?_,?_,?_⟩\n  · simpa only [g,Nat.add_zero] using hReturn\n  · intro j\n    dsimp only [g,h]\n    rw [Nat.add_assoc]\n  · have hs := scalar_path_motif f e hinitial (T+b)\n    simpa only [g,h,scalarCore,Nat.add_zero] using hs\n  · intro j hj\n    have hs := hdata (b+j)\n    simpa only [w,Nat.add_assoc] using hs\n\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return\nend P196.OriginalMotifInfiniteScalarCoreReturn\n",
+  "complete_declarations": {
+    "document": {
+      "git_blob": "5e1c6737bf712ee5da188983ea2bc76f74e18c11",
+      "bytes": 23085,
+      "sha256": "92a65135542a7b2505687f1b4fed92391f93b00489427a458a8ca6ab610d9299"
+    },
+    "path": "declarations"
+  },
+  "own_declarations": [
+    {
+      "name": "nonincreasing_nat_eventually_constant",
+      "private": true,
+      "source_start_utf16": 1165,
+      "source_end_utf16": 2353,
+      "full_header": "private theorem nonincreasing_nat_eventually_constant\n    (L : Nat → Nat) (h : ∀ j : Nat, L (j+1) ≤ L j) :\n    ∃ T : Nat, ∀ j : Nat, L (T+j) = L T",
+      "full_declaration": "private theorem nonincreasing_nat_eventually_constant\n    (L : Nat → Nat) (h : ∀ j : Nat, L (j+1) ≤ L j) :\n    ∃ T : Nat, ∀ j : Nat, L (T+j) = L T := by\n  classical\n  have hmove (a : Nat) : ∀ j : Nat, L (a+j) ≤ L a := by\n    intro j\n    induction j with\n    | zero => exact Nat.le_refl _\n    | succ j ih => exact Nat.le_trans (h (a+j)) ih\n  have bounded : ∀ N : Nat, ∀ a : Nat, L a ≤ N →\n      ∃ T : Nat, a ≤ T ∧ ∀ j : Nat, L (T+j) = L T := by\n    intro N\n    induction N with\n    | zero =>\n        intro a ha\n        refine ⟨a, Nat.le_refl _, ?_⟩\n        intro j\n        have hm := hmove a j\n        omega\n    | succ N ih =>\n        intro a ha\n        by_cases hc : ∀ j : Nat, L (a+j) = L a\n        · exact ⟨a, Nat.le_refl _, hc⟩\n        · have hx : ∃ j : Nat, L (a+j) < L a := by\n            apply Classical.byContradiction\n            intro hn\n            apply hc\n            intro j\n            have hm := hmove a j\n            have hn' : ¬ L (a+j) < L a := fun hj => hn ⟨j,hj⟩\n            omega\n          obtain ⟨j,hj⟩ := hx\n          obtain ⟨T,hT,hconst⟩ := ih (a+j) (by omega)\n          exact ⟨T,by omega,hconst⟩\n  obtain ⟨T,_,hT⟩ := bounded (L 0) 0 (Nat.le_refl _)\n  exact ⟨T,hT⟩",
+      "index": 0,
+      "module": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "namespace": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.nonincreasing_nat_eventually_constant",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+        "bytes": 7987,
+        "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+      },
+      "source_start_byte": 1165,
+      "source_end_byte": 2422,
+      "header_identity": {
+        "git_blob": "50bf6e7da10446103da68eb43d40b6b5685a0e8e",
+        "bytes": 156,
+        "sha256": "f8a6b278c3ed3ba24778b3085245b8cb96e2b477f3752abea7f41d068c74cf50"
+      },
+      "declaration_identity": {
+        "git_blob": "c4836126a3a10aae423600e36800a39b51df176c",
+        "bytes": 1257,
+        "sha256": "c70a3147f9ece6b4291c1063559784ccccaa82bc3e5aa6d8a64b1256372f0abc"
+      }
+    },
+    {
+      "name": "edge_scalar_target",
+      "private": true,
+      "source_start_utf16": 2355,
+      "source_end_utf16": 3239,
+      "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+      "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]",
+      "index": 1,
+      "module": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "namespace": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.edge_scalar_target",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+        "bytes": 7987,
+        "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+      },
+      "source_start_byte": 2424,
+      "source_end_byte": 3314,
+      "header_identity": {
+        "git_blob": "9ed0e4f6e137233c404842039095f6efcaef8130",
+        "bytes": 152,
+        "sha256": "75f0e9f4e11266a6b5957a1f09a32027935ba08f9ba5254382ca440d39d770ae"
+      },
+      "declaration_identity": {
+        "git_blob": "f538e387ab9bad7e5f3b1687ae0c0b688fd1928d",
+        "bytes": 890,
+        "sha256": "969656f87f7f591b77cf00d514d65e258fa9cf277d2f5be6ac9ee2b3c67f4a9b"
+      }
+    },
+    {
+      "name": "scalar_path_motif",
+      "private": true,
+      "source_start_utf16": 3241,
+      "source_end_utf16": 3698,
+      "full_header": "private theorem scalar_path_motif\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∀ j : Nat, (f j).motif = [6] ∨ (f j).motif = [12]",
+      "full_declaration": "private theorem scalar_path_motif\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∀ j : Nat, (f j).motif = [6] ∨ (f j).motif = [12] := by\n  intro j\n  induction j with\n  | zero => exact hinitial\n  | succ j ih =>\n      rcases ih with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j) 6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j) 12 (Or.inr rfl) h12)",
+      "index": 2,
+      "module": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "namespace": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.scalar_path_motif",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+        "bytes": 7987,
+        "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+      },
+      "source_start_byte": 3316,
+      "source_end_byte": 3785,
+      "header_identity": {
+        "git_blob": "472c1668f820160e9b9f0e2e64b0576102a1af03",
+        "bytes": 224,
+        "sha256": "59133a9f45033c1b4b6281dbdc512f30c1db4444c667c0ef4b6a2188d0f70de8"
+      },
+      "declaration_identity": {
+        "git_blob": "156b879e5efa72cb1c9699e86f27a857ce8b5f5c",
+        "bytes": 469,
+        "sha256": "957ad65b12f6c67ee3177d1fd06765cb804c5c7f249b5d1fbf454019efb1c282"
+      }
+    },
+    {
+      "name": "infinite_scalar_core_tail",
+      "private": false,
+      "source_start_utf16": 3775,
+      "source_end_utf16": 6037,
+      "full_header": "theorem infinite_scalar_core_tail\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+      "full_declaration": "theorem infinite_scalar_core_tail\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length) := by\n  classical\n  have hmono : ∀ j : Nat,\n      (f (j+1)).left.length ≤ (f j).left.length := by\n    intro j\n    have hb := edge_left_budget (e j)\n    omega\n  obtain ⟨T,hstable⟩ :=\n    nonincreasing_nat_eventually_constant (fun j => (f j).left.length) hmono\n  have hm := scalar_path_motif f e hinitial\n  have each (j : Nat) :\n      ∃ v : MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        v.overflow = (e (T+j)).overflow ∧\n        v.port = (e (T+j)).port ∧\n        v.added =\n          (if (e (T+j)).overflow = 0 then 0\n            else (f (T+j)).center.toList.length) := by\n    have hlen : (f (T+(j+1))).left.length = (f (T+j)).left.length :=\n      (hstable (j+1)).trans (hstable j).symm\n    have hmotif : (f (T+(j+1))).motif.length = 1 := by\n      rcases hm (T+(j+1)) with h6 | h12\n      · rw [h6] <;> rfl\n      · rw [h12] <;> rfl\n    have hb := edge_left_budget (e (T+j))\n    have hb0 : (e (T+j)).bridge.length = 0 := by omega\n    have hbridge : (e (T+j)).bridge = [] := List.length_eq_zero.mp hb0\n    have hadded : (e (T+j)).leftAdded = 0 := by\n      rw [hmotif] at hb\n      omega\n    have hleft : (e (T+j)).outLeft = (f (T+(j+1))).left := by\n      have hl := (e (T+j)).left_layout\n      simpa only [hadded,hbridge,motifPower,List.append_nil] using hl\n    rcases hm (T+j) with h6 | h12\n    · obtain ⟨v,ho,hp,_,_,_,_,_,_,_,hg,_⟩ :=\n        scalar_core_edge (e (T+j)) 6 (Or.inl rfl) h6 hleft hbridge\n      exact ⟨v,ho,hp,hg⟩\n    · obtain ⟨v,ho,hp,_,_,_,_,_,_,_,hg,_⟩ :=\n        scalar_core_edge (e (T+j)) 12 (Or.inr rfl) h12 hleft hbridge\n      exact ⟨v,ho,hp,hg⟩\n  let v : ∀ j : Nat,\n      MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))) :=\n    fun j => Classical.choose (each j)\n  exact ⟨T,v,fun j => Classical.choose_spec (each j)⟩",
+      "index": 3,
+      "module": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "namespace": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+      "kind": "theorem",
+      "visibility": "PUBLIC_OWN",
+      "source": {
+        "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+        "bytes": 7987,
+        "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+      },
+      "source_start_byte": 3862,
+      "source_end_byte": 6182,
+      "header_identity": {
+        "git_blob": "499a74129f17f828d213f7d7ce7eb8603dd10141",
+        "bytes": 513,
+        "sha256": "afe7ad3fed558d713935f03d362e201cb9d545e7394f1b7a15d4c512ac490cbc"
+      },
+      "declaration_identity": {
+        "git_blob": "46c7e2c2afdf3cf7db2052563d15d3d388abc588",
+        "bytes": 2320,
+        "sha256": "c885aa11a07cfe679b0fe9bee2031333ae19ee3197770c95b98b78569cd31f2e"
+      }
+    },
+    {
+      "name": "infinite_scalar_core_return",
+      "private": false,
+      "source_start_utf16": 6120,
+      "source_end_utf16": 7559,
+      "full_header": "theorem infinite_scalar_core_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+      "full_declaration": "theorem infinite_scalar_core_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length)) := by\n  obtain ⟨T,v,hdata⟩ := infinite_scalar_core_tail f e hinitial\n  let h : Nat → Frame := fun j => scalarCore (f (T+j))\n  have hv : ∀ j : Nat, MotifEdge (h j) (h (j+1)) := v\n  have hright : ∀ j : Nat, (h j).right.length ≤ 0 := by\n    intro j\n    exact Nat.le_refl _\n  obtain ⟨b,p,hU,hp,hReturn⟩ := bounded_right_path_return h hv 0 hright U\n  let g : Nat → Frame := fun j => h (b+j)\n  let w : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1)) :=\n    fun j _ => v (b+j)\n  refine ⟨T+b,p,g,w,by omega,hp,?_,?_,?_,?_⟩\n  · simpa only [g,Nat.add_zero] using hReturn\n  · intro j\n    dsimp only [g,h]\n    rw [Nat.add_assoc]\n  · have hs := scalar_path_motif f e hinitial (T+b)\n    simpa only [g,h,scalarCore,Nat.add_zero] using hs\n  · intro j hj\n    have hs := hdata (b+j)\n    simpa only [w,Nat.add_assoc] using hs",
+      "index": 4,
+      "module": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "namespace": "P196.OriginalMotifInfiniteScalarCoreReturn",
+      "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return",
+      "kind": "theorem",
+      "visibility": "PUBLIC_OWN",
+      "source": {
+        "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+        "bytes": 7987,
+        "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+      },
+      "source_start_byte": 6265,
+      "source_end_byte": 7770,
+      "header_identity": {
+        "git_blob": "1120536796e05d663f7f37c92d76c734220ba4c2",
+        "bytes": 671,
+        "sha256": "aa4d1d747650c68c395290e96c0a5ecb96e38ecdeb0e3bdeadaa215c927c1fa9"
+      },
+      "declaration_identity": {
+        "git_blob": "a07f2dfc1b0b5e9732f27eed95f72d9c3e59df5e",
+        "bytes": 1505,
+        "sha256": "67b0a82be043a776f99c941be9d2e45768a048a02cc317cb84172e05ed01a390"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "name": "infinite_scalar_core_tail",
+      "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+      "source": {
+        "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+        "bytes": 7987,
+        "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+      },
+      "complete_source_header": "theorem infinite_scalar_core_tail\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+      "complete_source_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+      "complete_imported_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+      "complete_imported_header": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+      "complete_imported_example": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length) :=\n  infinite_scalar_core_tail f e hinitial",
+      "driver_presentation": "Full binders before colon; exact recorded forall projection.",
+      "source_start_utf16": 3775,
+      "source_end_utf16": 4270,
+      "source_start_byte": 3862,
+      "source_end_byte": 4375,
+      "source_declaration_end_utf16": 6037,
+      "source_declaration_end_byte": 6182,
+      "driver_start_utf16": 266,
+      "driver_end_utf16": 779,
+      "driver_start_byte": 266,
+      "driver_end_byte": 797,
+      "type_identity": {
+        "git_blob": "82588e53ea9d9441e483fd5f0c848659c2cbe01d",
+        "bytes": 478,
+        "sha256": "174dcf496b3546aa69cbb59c3a3bf5f8e4e7fd5da5d72cdb1886c41d2b2ebb19"
+      },
+      "example_identity": {
+        "git_blob": "b71890e59de0f69828862e00112abf1382231ec7",
+        "bytes": 531,
+        "sha256": "790c7d95e98f61136764fd8c9ebd2ccf63655a1663b23f1b9745e43e9afa2aee"
+      },
+      "source_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+      "driver_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+      "resolved_axiom_audit": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail"
+    },
+    {
+      "name": "infinite_scalar_core_return",
+      "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return",
+      "source": {
+        "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+        "bytes": 7987,
+        "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+      },
+      "complete_source_header": "theorem infinite_scalar_core_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+      "complete_source_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat),\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+      "complete_imported_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat),\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+      "complete_imported_header": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+      "complete_imported_example": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length)) :=\n  infinite_scalar_core_return f e hinitial U",
+      "driver_presentation": "Full binders before colon; exact recorded forall projection.",
+      "source_start_utf16": 6120,
+      "source_end_utf16": 6755,
+      "source_start_byte": 6265,
+      "source_end_byte": 6936,
+      "source_declaration_end_utf16": 7559,
+      "source_declaration_end_byte": 7770,
+      "driver_start_utf16": 781,
+      "driver_end_utf16": 1436,
+      "driver_start_byte": 799,
+      "driver_end_byte": 1490,
+      "type_identity": {
+        "git_blob": "2a1b845612a966adaa530f35bea479f932baa931",
+        "bytes": 634,
+        "sha256": "8991dc2b991a1e732b3e10e6c0b297919922a668350b51a6d6438ac2077cb36e"
+      },
+      "example_identity": {
+        "git_blob": "130051ffebb53edcab871ee137fff74adb105d19",
+        "bytes": 691,
+        "sha256": "d4f3baa6da6e55d93bcf8e8c62288fcd012d98994fa5e3ade980547b1a8082e2"
+      },
+      "source_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return",
+      "driver_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return",
+      "resolved_axiom_audit": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "cefecdbcc2db60175513c319d6a967391673f4eb",
+    "bytes": 12222,
+    "sha256": "9f77c1ca7be81f6a1ab19e41925cfe240e2abb5345e63f830dab2fc7aad84ece"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "4bddbe298e1f8eb7ad7e6d199228b94094969c88",
+      "bytes": 1660,
+      "sha256": "4e70b403c5f413b1f8a1628e7018a6ebd58b0f9ddeb254ed4b4b63a8e6c6ab11"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifInfiniteScalarCoreReturn\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifInfiniteScalarCoreReturn\nset_option autoImplicit false\nset_option Elab.async false\nexample\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length) :=\n  infinite_scalar_core_tail f e hinitial\n\nexample\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length)) :=\n  infinite_scalar_core_return f e hinitial U\n\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail\n#print axioms P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return\n",
+    "types": [
+      {
+        "name": "infinite_scalar_core_tail",
+        "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+        "source": {
+          "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+          "bytes": 7987,
+          "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+        },
+        "complete_source_header": "theorem infinite_scalar_core_tail\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+        "complete_source_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+        "complete_imported_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]),\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+        "complete_imported_header": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length)",
+        "complete_imported_example": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ T : Nat,\n      ∃ v : ∀ j : Nat,\n        MotifEdge (scalarCore (f (T+j))) (scalarCore (f (T+(j+1)))),\n        ∀ j : Nat,\n          (v j).overflow = (e (T+j)).overflow ∧\n          (v j).port = (e (T+j)).port ∧\n          (v j).added =\n            (if (e (T+j)).overflow = 0 then 0\n              else (f (T+j)).center.toList.length) :=\n  infinite_scalar_core_tail f e hinitial",
+        "driver_presentation": "Full binders before colon; exact recorded forall projection.",
+        "source_start_utf16": 3775,
+        "source_end_utf16": 4270,
+        "source_start_byte": 3862,
+        "source_end_byte": 4375,
+        "source_declaration_end_utf16": 6037,
+        "source_declaration_end_byte": 6182,
+        "driver_start_utf16": 266,
+        "driver_end_utf16": 779,
+        "driver_start_byte": 266,
+        "driver_end_byte": 797,
+        "type_identity": {
+          "git_blob": "82588e53ea9d9441e483fd5f0c848659c2cbe01d",
+          "bytes": 478,
+          "sha256": "174dcf496b3546aa69cbb59c3a3bf5f8e4e7fd5da5d72cdb1886c41d2b2ebb19"
+        },
+        "example_identity": {
+          "git_blob": "b71890e59de0f69828862e00112abf1382231ec7",
+          "bytes": 531,
+          "sha256": "790c7d95e98f61136764fd8c9ebd2ccf63655a1663b23f1b9745e43e9afa2aee"
+        },
+        "source_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+        "driver_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+        "resolved_axiom_audit": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail"
+      },
+      {
+        "name": "infinite_scalar_core_return",
+        "qualified_name": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return",
+        "source": {
+          "git_blob": "58e980800865646ffdafc1316138e1abf24d6150",
+          "bytes": 7987,
+          "sha256": "db93b3970dce9bf92dc1dcf291ee5fdf0e0931b7428350ad57a312a3aae2b42c"
+        },
+        "complete_source_header": "theorem infinite_scalar_core_return\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+        "complete_source_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat),\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+        "complete_imported_type": "∀ (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat),\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+        "complete_imported_header": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length))",
+        "complete_imported_example": "example\n    (f : Nat → Frame)\n    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (U : Nat) :\n    ∃ (a p : Nat) (g : Nat → Frame)\n      (v : ∀ j : Nat, j < p → MotifEdge (g j) (g (j+1))),\n      U ≤ a ∧ 0 < p ∧ g p = g 0 ∧\n      (∀ j : Nat, g j = scalarCore (f (a+j))) ∧\n      ((g 0).motif = [6] ∨ (g 0).motif = [12]) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e (a+j)).overflow ∧\n        (v j hj).port = (e (a+j)).port ∧\n        (v j hj).added =\n          (if (e (a+j)).overflow = 0 then 0\n            else (f (a+j)).center.toList.length)) :=\n  infinite_scalar_core_return f e hinitial U",
+        "driver_presentation": "Full binders before colon; exact recorded forall projection.",
+        "source_start_utf16": 6120,
+        "source_end_utf16": 6755,
+        "source_start_byte": 6265,
+        "source_end_byte": 6936,
+        "source_declaration_end_utf16": 7559,
+        "source_declaration_end_byte": 7770,
+        "driver_start_utf16": 781,
+        "driver_end_utf16": 1436,
+        "driver_start_byte": 799,
+        "driver_end_byte": 1490,
+        "type_identity": {
+          "git_blob": "2a1b845612a966adaa530f35bea479f932baa931",
+          "bytes": 634,
+          "sha256": "8991dc2b991a1e732b3e10e6c0b297919922a668350b51a6d6438ac2077cb36e"
+        },
+        "example_identity": {
+          "git_blob": "130051ffebb53edcab871ee137fff74adb105d19",
+          "bytes": 691,
+          "sha256": "d4f3baa6da6e55d93bcf8e8c62288fcd012d98994fa5e3ade980547b1a8082e2"
+        },
+        "source_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return",
+        "driver_axiom_command": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return",
+        "resolved_axiom_audit": "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return"
+      }
+    ],
+    "audits": [
+      "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+      "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+    "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return"
+  ],
+  "source_axiom_commands": [
+    "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_tail",
+    "P196.OriginalMotifInfiniteScalarCoreReturn.infinite_scalar_core_return"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "2df70a8f623242a90e5ca45aeb739454a5be58a9",
+      "bytes": 296265,
+      "sha256": "1fae97f2d5cb06abe40452458bb4f13436fb4162daca90eddbc5796d3a1978ae"
+    },
+    "path": "contracts"
+  },
+  "direct_defining_contracts": {
+    "document": {
+      "git_blob": "2df70a8f623242a90e5ca45aeb739454a5be58a9",
+      "bytes": 296265,
+      "sha256": "1fae97f2d5cb06abe40452458bb4f13436fb4162daca90eddbc5796d3a1978ae"
+    },
+    "path": "contracts"
+  },
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "ca197bd838677872393d93a6b0012bd57fd92787",
+      "bytes": 690244,
+      "sha256": "88cf72a6b993997bc5dbf13bf5538f5916f1a6476f8ed908215a7050785f4dc2"
+    },
+    "path": "contracts",
+    "additional_exact_alias_referent": {
+      "git_blob": "b0ffa057ac763e3cb0795f487c40ef40b7e74c8f",
+      "bytes": 3844,
+      "sha256": "d99f8930ce0cbed86476b92b3cb0135881c815413914bd96d4587d210b3ea15a"
+    }
+  },
+  "dependency_closure": {
+    "git_blob": "2df3c32fcd6ac8a55c91db7ef56f1dabbc221daf",
+    "bytes": 996646,
+    "sha256": "ee89bfb35b032a112c6bab78cd9b9ebb5411002949d21c938ac646751bf33ba6"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "29bdf4142ef17a0a0ac3716610dd4da6625c32fb",
+      "bytes": 1096890,
+      "sha256": "c4bc0903467ca2c0cd42dfe1c936df99e88968324373c08a5a4bf1f2163a7a74"
+    },
+    "current": {
+      "git_blob": "ed7252816a2c1ea818efc5ed6bb0d49bb1882b14",
+      "bytes": 61016,
+      "sha256": "c926b7f74b8bfbea96f6b9c502ce2b53c16ffab1804846353a7a14ca64884c93"
+    },
+    "adoption": {
+      "git_blob": "2822680776a923148c1148fb8324570065e0ef89",
+      "bytes": 285377,
+      "sha256": "ebcbb5d27043eabb410b709d1817bb1de31d98239efc2f63fba208d256f6b51d"
+    },
+    "ratification": {
+      "git_blob": "e84c91a539521b3821410dbd41f36618d5c696af",
+      "bytes": 12643,
+      "sha256": "4d2cf0b0d31f1f6086995ff03277dc76f3104dba1ed512537da9d1e72055c7cc"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "f8d947c4d888cc02a6c86c4a4ed35461d3e3cf43",
+    "bytes": 267520,
+    "sha256": "4ca0e3dd913ea4be7b4e1db7a8111633c3a20203577858b69e533b81fbf440a4"
+  },
+  "current_pending_parent_review_join": {
+    "git_blob": "673fcdbeb86a8ae45028e9c3b8a8da8fbae4cdd3",
+    "bytes": 23119,
+    "sha256": "bc38fe88257917c6a321809f7127385d100ef5b04a3d28e9cbd2041b8baee9b7"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "object": {
+        "bytes": 637144,
+        "git_blob": "d489147700ba809673ec630baf852efe81b48c0b",
+        "sha256": "2b633bef6ff8b845e183dc70a289f8d5ea733fb43f396619a65ee3c2b745a206"
+      },
+      "status": "QUALIFIED_ACTUAL221",
+      "source_API": {
+        "git_blob": "66e2f74305d02d38db09d6602455ebee5534478d",
+        "bytes": 75957,
+        "sha256": "96b2017428c89f06cebdbaef6f452fbb9aaf65de420fb204cfd3adc4a3e2ec99"
+      },
+      "source_peer": {
+        "git_blob": "c2b8c2440a378aa2c566af2e57b1eb7e3a1e10e5",
+        "bytes": 5617,
+        "sha256": "ebf1df56a35b43d0da2bdfd2736109efc2384c55af9998f9545b4bd8841e20d4"
+      },
+      "retained_body_peer": null,
+      "qualification_path": "providers[208]",
+      "authority": {
+        "git_blob": "29bdf4142ef17a0a0ac3716610dd4da6625c32fb",
+        "bytes": 1096890,
+        "sha256": "c4bc0903467ca2c0cd42dfe1c936df99e88968324373c08a5a4bf1f2163a7a74"
+      }
+    },
+    {
+      "module": "P196.OriginalMotifBoundedRightRecurrence",
+      "source": {
+        "git_blob": "a39dbe03a926d3bf9f60039352d5f9df3203a8a6",
+        "bytes": 13047,
+        "sha256": "6e87667700ef337b2979562631f67338bd8c4a17fb225d360353c283c54adfce"
+      },
+      "object": null,
+      "status": "REVIEWED_PENDING_NATIVE",
+      "source_API": {
+        "git_blob": "a034ccc322374ce7e0ef2abe5829ac03799fc756",
+        "bytes": 92836,
+        "sha256": "655e0d6db98286cab92e708ce62fa8e4900cdc6efbe9bd27f43ae5f93ef89a1c"
+      },
+      "source_peer": {
+        "git_blob": "4664e0ab4b1068e3aa41de11ac88f5d7fda5fa1e",
+        "bytes": 14735,
+        "sha256": "824240d9ec65e6cab014fed4f570100cdc01883f073fb3d56c70fccf82aa6b85"
+      },
+      "retained_body_peer": {
+        "git_blob": "09adf4f0be2a2d4de1d3a1e78cb41b1a1e9afb06",
+        "bytes": 6312,
+        "sha256": "f47798ead5010d28ea3aa36b2ce1fddd04e7f0a379ae92b5869cdb6d32fe5b65"
+      },
+      "qualification_path": null,
+      "authority": null
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "e44d918b60b506f918093e7a08e9c84c2b57fd1f",
+    "bytes": 26388,
+    "sha256": "c79bf78360b83b268263580f2d58dea8b753e9815852628ca6552d4439174ce5"
+  },
+  "literal_reuse": {
+    "git_blob": "b3f92bfd755e87e69274b9d1fb2de80fbf9c9cb7",
+    "bytes": 81126,
+    "sha256": "839c86875fae1af7ba0fc34f8ecf79812aa360bee3d19419b69c113e934c99c7"
+  },
+  "source_packet": {
+    "git_blob": "d7add587c4c06dc5e5321ba9b689428906db51e1",
+    "bytes": 17442,
+    "sha256": "629d32c19ddb300ecd25f2b4c3965f9ab20be017605643a5298ea617475c6b2f"
+  },
+  "WORK": {
+    "git_blob": "d7add587c4c06dc5e5321ba9b689428906db51e1",
+    "bytes": 17442,
+    "sha256": "629d32c19ddb300ecd25f2b4c3965f9ab20be017605643a5298ea617475c6b2f"
+  },
+  "authorship": {
+    "source_author": "Root",
+    "driver_author": "Root",
+    "packet_editor": "semantic_review",
+    "distinct_original_source_reviewer": "semantic_review",
+    "preventive_source_editor": "semantic_review",
+    "preventive_source_edits": "Exactly two explicitly Root-authorized rw/rfl sequencing edits; no theorem header or driver changes.",
+    "dependency_authorship_disclosure": "Semantic authored the pending BoundedRight supplier. That parent has separate complete independent review by Frontier and prior whole-body reviews by Root. Semantic's retained distinct body review concerns Root's stabilization and projection composition.",
+    "current_delta_independent_review": "Root current source-delta/full API join pending; this packet does not count self-authored corrective edits as an independent review."
+  },
+  "mathematical_scope": "Every supplied infinite original scalar6/12 MotifEdge path has an eventual rigid-left tail. Qualified scalar_core_edge gives the exact empty-right core path on that tail. Pending bounded_right_path_return then yields arbitrarily late positive full CORE returns with the exact original time index, overflow, and loop port, plus the stated synthetic terminal gain.",
+  "proof_interfaces": [
+    "Nonincreasing natural original left length eventually stabilizes by bounded descent.",
+    "On the stable tail, the qualified left budget and nonempty singleton motif force zero leftAdded and an empty bridge.",
+    "The literal original left_layout supplies outLeft equality before qualified scalar_core_edge is applied.",
+    "The exact chosen core edges preserve original overflow and port; their added field is the explicit synthetic terminal quantity.",
+    "The empty-right core sequence satisfies the existing complete original recurrence theorem with right bound zero.",
+    "The returned core segment retains g(j)=scalarCore(f(a+j)) and the exact supplied original time indices.",
+    "No original cap bound, original Frame return, or original added-field equality is inferred.",
+    "No represented-word equality, safety, or actual196 ancestry is transferred."
+  ],
+  "open_obligations": [
+    "Current own source and both imported full types remain uncompiled.",
+    "BoundedRight a39d is the sole pending imported source; its complete independent API review is closed but native qualification is pending.",
+    "Root's current source-delta and full API join remain pending."
+  ],
+  "counts": {
+    "declarations": 5,
+    "private_declarations": 3,
+    "public_declarations": 2,
+    "full_public_types": 2,
+    "axiom_audits": 2,
+    "project_contracts": 21,
+    "whole_project_suppliers": 8,
+    "SDK_contracts": 33,
+    "additional_SDK_alias_referents": 1,
+    "whole_SDK_sources": 8,
+    "generated_SDK_bindings": 4,
+    "literal_private_adapters": 1,
+    "new_private_helpers": 2,
+    "qualified_parents": 41,
+    "pending_parents": 1,
+    "own": 1,
+    "closure_modules": 43
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "b6c610ddce40cad4504f14a07606cecaeb9499b0",
+      "bytes": 23144,
+      "sha256": "b2aca8a3a178cab05bd620e0016f59179846135cd2e93927ffe610a67f112a4d"
+    },
+    "entrypoint": "checkInfiniteScalarCoreReturnPacket(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "inputs": {
+      "git_blob": "f96b4642a91a4204d19199cc2c4b011bd75661fa",
+      "bytes": 4838511,
+      "sha256": "9f22b2f05b2a75c7842268206d4e8af7211108f421616f2593b17c68db1733d7"
+    },
+    "input_parts": {
+      "git_blob": "d7e56c0dd124791410c06d82fb1b81cf5fba274c",
+      "bytes": 4606,
+      "sha256": "6131050244ba308fe046801978cc3c61868d69236088fcc2c17cf5671a59c78f"
+    },
+    "checks": {
+      "git_blob": "199473b38d64811993d45a1b87fca6a32dd3d145",
+      "bytes": 169782,
+      "sha256": "9fc05421af1a28b5385631ece3feeff78e9cd5307c423af72651e399b73b6e96"
+    },
+    "comparisons": 1960,
+    "findings": [],
+    "checker_projection_history": {
+      "git_blob": "4933ff0368642f31baa857d5d6654bd576451816",
+      "bytes": 420064,
+      "sha256": "45ca4e033a66eeab7bc739bf26ae0799bfb6e6977c4f47e753e0d8d75a46bdff"
+    }
+  },
+  "whole_body_review": {
+    "git_blob": "037f2c14aacc8efb7af112a572abdb5f7be90d70",
+    "bytes": 19821,
+    "sha256": "92001ab74af319d5f396791667631f7481dd1c6aad0e522f34c162f572fb2555"
+  },
+  "preventive_body_companion": {
+    "git_blob": "3fa9174a71c4a7815671342aef2c6a937df69878",
+    "bytes": 7849,
+    "sha256": "b78b7bf671c2ddb8ef5b34a2252f07a91a24a6b6b3ba541a24940f688023a72d"
+  },
+  "distinct_peer": {
+    "reviewer": "semantic_review",
+    "retained_original_whole_body_review": {
+      "git_blob": "037f2c14aacc8efb7af112a572abdb5f7be90d70",
+      "bytes": 19821,
+      "sha256": "92001ab74af319d5f396791667631f7481dd1c6aad0e522f34c162f572fb2555"
+    },
+    "current_scope": "Original body and full types reviewed; current two-site preventive delta verified with authorship disclosure. Root final current API/delta review pending.",
+    "current_independent_peer": null,
+    "findings": []
+  },
+  "history": {
+    "original_source": {
+      "git_blob": "5716f689bc3c4e7443d1bb81c62ccf5b75793580",
+      "bytes": 7995,
+      "sha256": "f40290db9637182dba5f974b97990084517a11788257759f520938b2f3bec44f"
+    },
+    "original_driver": {
+      "git_blob": "4bddbe298e1f8eb7ad7e6d199228b94094969c88",
+      "bytes": 1660,
+      "sha256": "4e70b403c5f413b1f8a1628e7018a6ebd58b0f9ddeb254ed4b4b63a8e6c6ab11"
+    },
+    "original_working_packet": {
+      "git_blob": "7696661ae99d6c177e81cf62f2adcc4f5db02e6d",
+      "bytes": 1992,
+      "sha256": "2400a2031b0a3b04a440527d82932a53ce7ac25ddd7bea1f926acf62d2cf1f77"
+    },
+    "source_inverse": {
+      "git_blob": "9334e0da9295262c007c24fa7769f7ee13b74490",
+      "bytes": 20161,
+      "sha256": "c3d11dd4b91c2889f046ba9d7890c733e94a2f6dd22991f31a229fb67c3630f9"
+    },
+    "preventive_finding": {
+      "git_blob": "c7968e4efc610889cd24b21a6cb85980a3049217",
+      "bytes": 1471,
+      "sha256": "df23997992cb1422dc71ebdb7658aa9908c57967b5783e811c6264b5e0124320"
+    },
+    "source_kind": "PRE_ENTRY_PREVENTIVE_SEQUENCING_CORRECTION_NOT_MEASURED_COMPILER_FAILURE",
+    "all_public_headers_literal": true,
+    "driver_literal": true,
+    "unchanged_complete_declarations": 4,
+    "current_source_uncompiled": true,
+    "original_pending_recurrence_source": {
+      "git_blob": "0199ef64a91f31aff3ed5af2082307a3ce703a2f",
+      "bytes": 10259,
+      "sha256": "945c464c1a94f710922d9477c253dbddf19e518ea6fd5a0fe29e2a27088c821d"
+    },
+    "current_pending_recurrence_source": {
+      "git_blob": "a39dbe03a926d3bf9f60039352d5f9df3203a8a6",
+      "bytes": 13047,
+      "sha256": "6e87667700ef337b2979562631f67338bd8c4a17fb225d360353c283c54adfce"
+    }
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

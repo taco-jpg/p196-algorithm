@@ -1,0 +1,67 @@
+function checkNative37ObserverBinding(d,H){
+ const checks=[],eq=(a,b)=>H.equal(a,b),ok=(v,m)=>{checks.push({name:m,pass:!!v});if(!v)throw Error(m);};
+ for(const[k,w]of Object.entries(d))if(w&&w.pin&&typeof w.raw==="string")ok(eq(H.textPin(w.raw),w.pin),"Whole immutable binding input "+k);
+ const gen=new Function(d.builder.raw+";return bindNative37Observer;")()(d,H);
+ ok(gen.plan.raw===d.plan.raw&&gen.source.raw===d.source.raw,"Exact complete binding builder reproduction");
+ ok(eq(gen.plan_inverse,d.plan_inverse.data)&&eq(gen.source_inverse,d.source_inverse.data),"Exact full source/plan inverse reproduction");
+ const p=d.plan.data,old=d.unbound_plan.data,o=d.log_receipt.data.origin;
+ const changed=new Set(["status","frozen","original_activation","expected_run","root_stage_readback","current_publication_history","unbound_fields","current_original_evidence","qualification"]);
+ for(const k of Object.keys(old))if(!changed.has(k))ok(eq(p[k],old[k]),"Literal retained plan field "+k);
+ ok(Object.keys(p).every(k=>Object.hasOwn(old,k)||k==="current_original_evidence"),"Only documented original-evidence adjunct added");
+ for(const k of ["controller","manifest","workflow"])ok(eq(p.frozen[k],old.frozen[k]),"Literal frozen "+k);
+ ok(eq(p.original_activation,d.activation.data),"Whole original activation literal");
+ ok(eq(p.expected_run,{...old.expected_run,id:o.run_id,job_id:o.job_id,head:o.head,stage:o.stage}),"Exact authenticated original IDs only");
+ ok(p.status==="BOUND_TO_EXACT_ORIGINAL_NATIVE37_PENDING_ROOT_REVIEW"&&p.unbound_fields.length===0,"Bound preparation status without entry");
+ ok(eq(p.current_publication_history.activation_receipt,d.publisher_receipt.pin)&&eq(p.current_publication_history.publication_result,d.publisher_result.pin),"Publisher receipt keeps separate result-pin shape");
+ ok(eq(d.publisher_receipt.data.result,d.publisher_result.pin)&&eq(d.publisher_receipt.data.entry,d.publisher_entry.pin),"Whole publication entry/result joins");
+ ok(p.current_publication_history.publisher_invocations===1&&p.current_publication_history.actual_native_activations===1,"Actual publication counters one/one");
+ ok(d.control_peer.data.findings.length===0&&d.release.data.automatic_retry_allowed===false,"Closed distinct Root controls and no retry");
+ const inverse=d.source_inverse.data;
+ ok(inverse.ordered_edits.length===1&&inverse.before_utf8===d.unbound_source.raw&&inverse.after_utf8===d.source.raw,"Whole single-site source inverse");
+ let back=d.source.raw;
+ for(const e of [...inverse.ordered_edits].reverse()){ok(back.slice(e.at_utf16,e.at_utf16+e.after.length)===e.after,"Exact sole pin inverse region");back=back.slice(0,e.at_utf16)+e.before+back.slice(e.at_utf16+e.after.length);}
+ ok(back===d.unbound_source.raw,"Inverse restores complete unentered observer");
+ const omit=s=>s.replace(/^const EXPECTED_PLAN=.+$/m,"const EXPECTED_PLAN=PIN;");
+ ok(omit(d.source.raw)===omit(d.unbound_source.raw),"Every executable source predicate unchanged");
+ ok(d.source.raw.includes('const suffix="/native311-runtime-')&&!d.source.raw.includes("native371-runtime"),"Literal numeric native311 runtime");
+ new Function(d.source.raw);
+ ok(d.plan_inverse.data.before_utf8===d.unbound_plan.raw&&d.plan_inverse.data.after_utf8===d.plan.raw,"Whole plan inverse preserves exact full texts");
+ ok(d.unbound_checks.data.comparisons===258&&d.unbound_checks.data.findings.length===0,"Retained closed258 preparation checks, no actual call");
+ ok(p.targets.length===9&&p.counts.public_types===28&&p.counts.ordered_audits===28&&p.counts.copied_providers===195&&p.excluded_source_count===1130,"Fixed nine/28 and literal195/1130 baseline");
+ ok(eq(p.targets,d.manifest.data.build_order)&&eq(p.baseline,d.manifest.data.baseline),"Frozen mathematical and authority identities exact");
+ ok(p.expected_restore.providers.length===195&&p.expected_restore.object_bytes===105690600,"Complete prior195 restoration projection retained");
+ ok(eq(p.prior_actual_authority,old.prior_actual_authority)&&eq(p.complete_validation_preflight,old.complete_validation_preflight),"Every historical observation/adoption/zero-entry and real data-only gate preserved");
+ ok(p.current_original_evidence.physical_checkpoint==="c5618937904040b9c93fa60519789bd2e1f90ee3","Exact physical CP765");
+ const inp=d.actual_input.data;
+ ok(inp.schema===p.input_contract.schema,"Exact current original input schema");
+ ok(eq(Object.keys(inp.documents).sort(),p.input_contract.documents.slice().sort()),"Exactly six original input documents");
+ for(const k of p.input_contract.documents){
+  const w=d[["result","inventory"].includes(k)?"original_"+k:k];
+  ok(eq(inp.documents[k],{pin:w.pin,raw:w.raw}),"Complete exact input wrapper "+k);
+ }
+ const run=d.run.data,job=d.jobs.data.jobs[0],result=d.original_result.data,inv=d.original_inventory.data,c=d.custody.data;
+ ok(run.id===o.run_id&&run.head_sha===o.head&&run.run_number===1&&run.run_attempt===1&&run.status==="completed","Exact terminal original run");
+ ok(run.path===p.workflow_path&&run.repository.full_name===p.repository&&run.event==="push"&&run.head_branch==="main","Original repository/workflow identity");
+ ok(job.id===o.job_id&&job.run_id===o.run_id&&job.name===p.expected_run.job_name&&job.status==="completed","Sole exact terminal original job");
+ const step=job.steps.filter(s=>s.name===p.expected_run.source_step);
+ ok(step.length===1&&step[0].status==="completed"&&step[0].conclusion==="failure"&&result.native_exit_code===1,"Measured terminal failure is retained without rejecting independent pass candidates");
+ ok(c.schema===p.input_contract.custody_schema&&c.status===p.input_contract.custody_status,"Literal required Root custody schema/status");
+ for(const k of ["run","jobs","result","inventory","activation"])ok(eq(c.documents[k],inp.documents[k].pin),"Exact Root custody document "+k);
+ ok(c.run_id===o.run_id&&c.job_id===o.job_id&&c.head===o.head&&c.complete_current_member_access===true,"Authenticated complete current-member access");
+ ok(eq(c.result_record.pin,d.original_result.pin)&&eq(c.result_record.result,result),"Original log result pointer and full object literal");
+ ok(eq(c.original_job_log,d.log_receipt.data.log)&&c.original_job_log_requests===1&&d.log_receipt.data.complete_original_job_log_requests===1,"One complete native original log preserved");
+ ok(eq(c.complete_member_readback,d.member_readback.pin)&&eq(c.physical_path_readback,d.physical_readback.pin)&&c.physical_checkpoint===d.physical_readback.data.commit,"Exact current custody physical/readback selectors");
+ ok(inv.files.length===80&&inv.file_count===80&&inv.total_bytes===4643036&&inv.unique_blob_count===new Set(inv.files.map(x=>x.pin.git_blob)).size,"Exact finite current inventory count/bytes/unique members");
+ ok(inv.files.reduce((n,x)=>n+x.pin.bytes,0)===inv.total_bytes,"Exact complete inventory byte sum");
+ const prefix="research/checkpoints/494839-finite196-native37/original/";
+ for(const row of inv.files)ok(d.physical_readback.data.checks.some(x=>x.path===prefix+row.path&&x.sha===row.pin.git_blob&&x.matched===true),"Exact CP765 member placement "+row.path);
+ const rb=d.member_readback.data;
+ ok(rb.schema==="P196_NATIVE37_COMPLETE_ORIGINAL_MEMBER_READBACK_V1"&&rb.status==="ALL_80_ORIGINAL_MEMBERS_WHOLE_BYTE_VERIFIED","Actual whole-byte readback schema retained");
+ ok(rb.whole_text_members===74&&rb.whole_binary_members===6&&rb.total_members===80&&rb.total_bytes===4643036,"Exact Root whole text/binary totals");
+ ok(eq(rb.origin,o)&&eq(rb.text_readback,d.initial_member_readback.pin),"Complete original text-readback chain");
+ ok(rb.binary_checks.length===6,"Six whole binary records");
+ for(const row of rb.binary_checks)ok(row.matched===true&&eq(row.actual,row.expected)&&inv.files.some(x=>x.path===row.path&&eq(x.pin,row.expected)),"Exact original binary hash record "+row.path);
+ ok(d.initial_member_readback.data.findings===undefined||d.initial_member_readback.data.findings.length===0,"Retained Root original text readback has no findings");
+ ok(Object.values(p.execution).every(x=>x===0),"Binding lane actual calls all zero");
+ return{schema:"P196_NATIVE37_BOUND_OBSERVER_STATIC_CHECKS_V1",status:"CLOSED_BOUND_OBSERVER_PREPARATION_PENDING_ROOT_REVIEW",comparisons:checks.length,findings:[],checks,source:d.source.pin,plan:d.plan.pin,actual_input:d.actual_input.pin,retained_unbound_checks:d.unbound_checks.pin,execution:{observer:0,adopter:0,native:0,source:0,type:0,provider:0,original_endpoints:0,publisher:0,refs:0}};
+}

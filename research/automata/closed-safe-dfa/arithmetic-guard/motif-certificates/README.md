@@ -65,3 +65,7 @@ The [later original verification history](verification-history/README.md) keeps 
 ## Complete source-family history through the frozen c561 interval
 
 The [source-family guide](source-packets-d044-c561.md) groups the original mathematical source packets and their measured repairs by subject, with exact aliases, original versions and time-bound native outcomes. The earlier placement-open Reset source is now [preserved byte-for-byte](nine-motif/cap-window-reset/source-history/direction-repair/source-history/original-motif-nine-cap-window-reset--f4d077dc7ea4.lean.txt). Its historical uninvoked status is unchanged. Import-name candidates and historical controls remain inactive; no current origin or replay authority is added.
+
+## Original continuation through the frozen 4ef1c00a cut
+
+The [motif return and native-history continuation](source-packets-c561-4ef1c00a.md) preserves 3,412 additional original typed contents and reuses 113 exact existing aliases. It separates uniform and cofinal bounded-right results, full-Frame and projected-core returns, original added-field and synthetic core growth, and each exact historical source/type disposition. Original source, import and control bytes remain unchanged; current native replay and original-owner admission are separate obligations.

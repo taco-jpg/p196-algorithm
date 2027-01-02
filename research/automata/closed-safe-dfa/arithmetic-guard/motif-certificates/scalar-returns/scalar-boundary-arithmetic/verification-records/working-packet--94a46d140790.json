@@ -1,0 +1,53 @@
+{
+  "schema": "P196_ROOT_SCALAR_BOUNDARY_FORWARD_WORK_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifScalarBoundaryForward",
+  "source": {
+    "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+    "bytes": 6504,
+    "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+  },
+  "driver": {
+    "git_blob": "a1f4ff7bd7bcaa4ab1ac07b476216e951a34da66",
+    "bytes": 1274,
+    "sha256": "aaf69a2cabe6f1df230d6e22c386532f4878c84a528a08f7b5c20ce667196ec9"
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarBoundaryLift\n\n/-!\nForward direction for the exact scalar boundary interface.\nOne true original step with a positive uniform middle determines the complete\nlow-carry and high-discard equations. Canonical cap bounds, the middle digit\nflip and actual binary width growth remain explicit hypotheses.\nReuse the public padded reversal theorem; no converse lift or cycle is\nreproved. Private value/repunit adapters are literal from the same Lift.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifScalarBoundaryForward\nopen DecimalDigits\nopen P196.OriginalMotifScalarBoundaryLift\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem value_lt_pow (e : Nat → Nat) (k : Nat)\n    (hd : ∀ i, i < k → e i ≤ 9) : value e k < 10^k := by\n  induction k with\n  | zero => simp [value]\n  | succ k ih =>\n    have h := ih (fun i hi => hd i (by omega))\n    have hb := Nat.mul_le_mul_right (10^k) (hd k (by omega))\n    simp only [value, Nat.pow_succ]\n    omega\n\nprivate theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L := by\n  simp only [scalarRepunit,value,Nat.one_mul]\n\nprivate theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    rw [repunit_succ,Nat.pow_succ,Nat.mul_add]\n    omega\n\nprivate theorem block_reverse_lt (S n : Nat) :\n    liftBlockReverse S n < 10^S := by\n  unfold liftBlockReverse\n  apply value_lt_pow\n  intro i hi\n  have hm := Nat.mod_lt (n / 10^(S-1-i)) (by decide : 0 < 10)\n  omega\n\n/-- A true original packed step with at least one middle digit supplies\nthe exact legal cap edge, including its discarded digit on a growth. -/\ntheorem scalar_packed_step_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n    (hstep : Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') :\n    LegalScalarBoundary S x y d x' y' d' g := by\n  let H : Nat := 10^S\n  let Q : Nat := 10^L\n  let R := scalarRepunit L\n  let c : Nat := if d=6 then 1 else 0\n  let rx := liftBlockReverse S x\n  let ry := liftBlockReverse S y\n  let A := x+ry\n  let z := if g=0 then y' else 10*y'+d'\n  have hc : d*R+d*R+c=d'*R+Q*c := by\n    have hr : 9*R+1=Q := repunit_nine L\n    rcases hd with h3 | h6\n    · have h6' : d'=6 := by omega\n      simp only [c,h3,h6',show (3:Nat)≠6 by decide,if_false,\n        Nat.mul_zero,Nat.add_zero]\n      omega\n    · have h3' : d'=3 := by omega\n      simp only [c,h6,h3',if_true,Nat.mul_one]\n      omega\n  have htarget : scalarPacked S (L+g) x' y' d' =\n      x'+H*(d'*R+Q*z) := by\n    by_cases h0 : g=0\n    · subst g\n      rfl\n    · have h1 : g=1 := by omega\n      subst g\n      change x'+H*(d'*scalarRepunit (L+1)+10^(L+1)*y') =\n        x'+H*(d'*R+Q*(10*y'+d'))\n      rw [repunit_succ,Nat.pow_succ]\n      change x'+H*(d'*(R+Q)+(Q*10)*y') =\n        x'+H*(d'*R+Q*(10*y'+d'))\n      simp only [Nat.mul_add]\n      ac_rfl\n  have hrev := scalar_packed_reverse S L x y d hS hx hyl hyu (by omega)\n  rw [Lychrel196.step,hrev] at hstep\n  have hstep' :\n      A+H*(d*R+d*R+Q*(y+rx)) = x'+H*(d'*R+Q*z) := by\n    calc\n      _ = scalarPacked S L x y d+\n          scalarPacked S L ry rx d := by\n        change (x+ry)+H*(d*R+d*R+Q*(y+rx)) =\n          (x+H*(d*R+Q*y))+(ry+H*(d*R+Q*rx))\n        simp only [Nat.mul_add]\n        ac_rfl\n      _ = scalarPacked S (L+g) x' y' d' := hstep\n      _ = _ := htarget\n  have balance :\n      A+(H*Q)*(y+rx+c) = (x'+H*c)+(H*Q)*z := by\n    have hh :\n        (A+(H*Q)*(y+rx+c))+H*(d'*R) =\n        ((x'+H*c)+(H*Q)*z)+H*(d'*R) := by\n      calc\n        _ = A+H*(d'*R+Q*c+Q*(y+rx)) := by\n          simp only [Nat.mul_add]\n          ac_rfl\n        _ = A+H*(d*R+d*R+c+Q*(y+rx)) := by rw [← hc]\n        _ = (A+H*(d*R+d*R+Q*(y+rx)))+H*c := by\n          simp only [Nat.mul_add]\n          ac_rfl\n        _ = (x'+H*(d'*R+Q*z))+H*c := by rw [hstep']\n        _ = _ := by\n          simp only [Nat.mul_add]\n          ac_rfl\n    exact Nat.add_right_cancel hh\n  have hHp : 0 < H := Nat.pow_pos (by decide)\n  have hQp : 0 < Q := Nat.pow_pos (by decide)\n  have hQ2 : 2 ≤ Q := by\n    change 2 ≤ 10^L\n    have hp : 0 < (10:Nat)^(L-1) := Nat.pow_pos (by decide)\n    have hpred : L = (L-1)+1 := by omega\n    rw [hpred,Nat.pow_succ]\n    omega\n  have hry : ry < H := block_reverse_lt S y\n  have hc1 : c ≤ 1 := by\n    dsimp only [c]\n    split <;> omega\n  have hcm : H*c ≤ H := by\n    have hm := Nat.mul_le_mul_left H hc1\n    simpa only [Nat.mul_one] using hm\n  have hMQ : H*2 ≤ H*Q := Nat.mul_le_mul_left H hQ2\n  have hA : A < H*Q := by\n    change x+ry < H*Q\n    change x < H at hx\n    omega\n  have hB : x'+H*c < H*Q := by\n    change x' < H at hx'\n    omega\n  have hlo := congrArg (fun v : Nat => v%(H*Q)) balance\n  simp only [Nat.add_mul_mod_self_left,\n    Nat.mod_eq_of_lt hA,Nat.mod_eq_of_lt hB] at hlo\n  have hmulti : (H*Q)*(y+rx+c)=(H*Q)*z := by\n    have hb := balance\n    rw [hlo] at hb\n    exact Nat.add_left_cancel hb\n  have hhi : y+rx+c=z :=\n    Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hHp hQp) hmulti\n  dsimp only [LegalScalarBoundary]\n  refine ⟨hx,hyl,hyu,hx',hyl',hyu',hd,hd',hg,?_,?_,?_⟩\n  · change x'+c*H=A\n    simpa only [Nat.mul_comm] using hlo.symm\n  · intro h0\n    simpa only [z,h0,if_true] using hhi\n  · intro h1\n    have h0 : ¬ g=0 := by omega\n    simpa only [z,if_neg h0] using hhi\n\n/-- For a positive middle, exact original arithmetic and the complete\nlegal boundary predicate are equivalent under their displayed bounds. -/\ntheorem scalar_packed_step_iff_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1) :\n    (Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') ↔\n    LegalScalarBoundary S x y d x' y' d' g := by\n  constructor\n  · exact scalar_packed_step_legal S L x y d x' y' d' g\n      hS hL hx hyl hyu hx' hyl' hyu' hd hd' hg\n  · exact scalar_packed_step S L x y d x' y' d' g hS\n\nend P196.OriginalMotifScalarBoundaryForward\n\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n",
+  "full_driver_utf8": "import P196.OriginalMotifScalarBoundaryForward\nopen P196.OriginalMotifScalarBoundaryLift\nset_option autoImplicit false\nset_option Elab.async false\n\nexample :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n      (hstep : Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d'),\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n\nexample :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1),\n      (Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d') ↔\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n",
+  "parent": {
+    "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+    "bytes": 15113,
+    "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+  },
+  "actual_authority": {
+    "git_blob": "bfe4d3040d0a0d3058006cb046be0bfc92ee8c78",
+    "bytes": 8269,
+    "sha256": "a6c20a1eee21215c2b872355fc11ed945edecd4f3ff10f2447f7e1b73e3b8235"
+  },
+  "theorems": [
+    "scalar_packed_step_legal",
+    "scalar_packed_step_iff_legal"
+  ],
+  "counts": {
+    "public_types": 2,
+    "source_audits": 2,
+    "driver_audits": 2
+  },
+  "statement": "A true original step between canonically bounded packed scalar rows, with positive middle length, d in {3,6}, target digit9-d and binary growthg, is equivalent to the full LegalScalarBoundary equations. No cap-cycle existence or196 attachment.",
+  "proof": "Reuse scalar_packed_reverse. Add the scalar middle carry, apply the repunit identity and cancel the common middle term. Remainders modulo10^(S+L) give the exact low equation because both residuals are below2*10^S <=10^(S+L). Cancel the positive high factor to obtain flat/growth high equations.",
+  "review": {
+    "source": "Root written; independent complete source/API peer pending",
+    "native_compile": "UNENTERED",
+    "full_API": "PENDING",
+    "parent_compile": "Liftdd9a5e source-only, not admitted"
+  },
+  "scope": {
+    "native43": "EXCLUDED",
+    "external_allS_search": "NOT_DUPLICATED",
+    "next_core_calendar": "Instantiate commonS, fixedcaps, targetdflip and next-overflow growth from original core edges."
+  },
+  "execution": {
+    "native_invocations": 0,
+    "original_endpoint_requests": 0
+  }
+}

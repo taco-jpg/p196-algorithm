@@ -1,0 +1,327 @@
+{
+  "schema": "P196_COMPLETE_DECLARATIONS_V1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarPrefixWordShift",
+    "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+    "source": {
+      "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+      "bytes": 14168,
+      "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+    },
+    "driver": {
+      "git_blob": "8fc2aaae64eb6a9a97c1e1c3e8573cc4101cbd4f",
+      "bytes": 2662,
+      "sha256": "d52acfe7243200552d0086ddfe2f8a0a0d43d4152870e749fcd47f55c226ef4f"
+    }
+  },
+  "whole_source_utf8": "import P196.OriginalMotifScalarPrefixMinimal\nimport P196.OriginalMotifBaseSafety\n\n/-!\nUniform left-prefix reduction with exact word reparameterization.\nOne removed motif copy becomes one extra repeated copy. A single natural\nshift works at every phase and every exponent. The full return, right caps,\ntrue centers and nine original edge fields remain literal.\n\nThe six private adapters listed in the packet are exact source-only copies\nfrom PrefixMinimal445d. The full-edge strip and all-phase last-coefficient\nproofs are reused through their public endpoints. This module adds the word\nshift invariant to that descent and transfers the original FiniteBad test\nthrough the qualified positive-power base-safety equivalence.\nThe original base exponent is not asserted to remain fixed. No concrete\nreturn, safe certificate, decimal196 entry or cycle exclusion is supplied.\n-/\n\nnamespace P196.OriginalMotifScalarPrefixWordShift\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifSixTwelveAliasSeam\nopen P196.OriginalMotifScalarPrefixStrip\nopen P196.OriginalMotifScalarLeftStockPositive\nopen P196.OriginalMotifScalarPrefixMinimal\nopen P196.OriginalMotifBaseSafety\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Removing one literal motif from the end of the left cap changes only\nthe exponent origin in the complete original Word. -/\ntheorem frame_left_prefix_word_shift\n    (f : Frame) (A : List Nat) (hleft : f.left = A ++ f.motif)\n    (k : Nat) :\n    (⟨A, f.motif, f.right, f.center⟩ : Frame).word (k+1) = f.word k := by\n  unfold Frame.word\n  rw [hleft]\n  simp only [motifPower, List.append_assoc]\n\n/-- The exact current-word bad predicate transfers back to exponent zero\nafter a literal word shift, including the empty-motif case. -/\ntheorem frame_word_shift_finiteBad_iff\n    (f g : Frame) (n : Nat) (hshift : g.word n = f.word 0) :\n    FiniteBad (g.word 0) ↔ FiniteBad (f.word 0) := by\n  calc\n    FiniteBad (g.word 0) ↔ FiniteBad (g.word n) :=\n      (frame_finiteBad_iff_base g n).symm\n    _ ↔ FiniteBad (f.word 0) := by rw [hshift]\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem last_decompose (xs : List Nat) (hne : xs ≠ []) :\n    xs = xs.dropLast ++ [xs.getLastD 0] := by\n  have he : xs.getLastD 0 = xs.getLast hne := by\n    rw [List.getLastD_eq_getLast?, List.getLast?_eq_getLast hne]\n    rfl\n  rw [he]\n  exact (List.dropLast_concat_getLast hne).symm\n\nprivate def sameCaps (p : Nat) (f g : Nat → Frame) : Prop :=\n  ∀ j, j ≤ p →\n    (g j).motif = (f j).motif ∧\n    (g j).right = (f j).right ∧\n    (g j).center = (f j).center\n\nprivate def sameEdges\n    (p : Nat) (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))) : Prop :=\n  ∀ j (hj : j < p),\n    (v j hj).overflow = (e j hj).overflow ∧\n    (v j hj).port = (e j hj).port ∧\n    (v j hj).finish = (e j hj).finish ∧\n    (v j hj).outMotif = (e j hj).outMotif ∧\n    (v j hj).outRight = (e j hj).outRight ∧\n    (v j hj).bridge = (e j hj).bridge ∧\n    (v j hj).added = (e j hj).added ∧\n    (v j hj).leftAdded = (e j hj).leftAdded ∧\n    (v j hj).rightAdded = (e j hj).rightAdded\n\nprivate def singleStockGrowth\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))) : Prop :=\n  ∃ j, ∃ hj : j < p, ∃ A Y : List Nat,\n    (e j hj).overflow = 1 ∧\n    (((f j).motif = [6] ∧ (f (j+1)).motif = [12] ∧\n      (f j).left = (A ++ [15]) ++ [6] ∧\n      (f (j+1)).left = Y ++ [12] ∧\n      PairPath (initial 1) (A ++ [15]) Y\n        (⟨1,1,0,5,true⟩ : State)) ∨\n     ((f j).motif = [12] ∧ (f (j+1)).motif = [6] ∧\n      (f j).left = (A ++ [3]) ++ [12] ∧\n      (f (j+1)).left = Y ++ [6] ∧\n      PairPath (initial 1) (A ++ [3]) Y\n        (⟨1,0,1,4,true⟩ : State)))\n\nprivate theorem bad_growth_witness\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hscalar : ∀ j, j ≤ p → (f j).motif = [6] ∨ (f j).motif = [12])\n    (hLast : ∀ j, j ≤ p →\n      (f j).left = (f j).left.dropLast ++ (f j).motif)\n    (hRoom : ∀ j, j < p → (f j).left.dropLast ≠ [])\n    (hBad : ¬ ∀ j (hj : j < p), (e j hj).overflow = 1 →\n      ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif) :\n    singleStockGrowth p f e := by\n  classical\n  have hex : ∃ j, ∃ hj : j < p, (e j hj).overflow = 1 ∧\n      ¬ ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif := by\n    apply Classical.byContradiction\n    intro hn\n    apply hBad\n    intro j hj hG\n    apply Classical.byContradiction\n    intro hno\n    exact hn ⟨j, hj, hG, hno⟩\n  obtain ⟨j, hj, hG, hno⟩ := hex\n  let X := (f j).left.dropLast\n  let A := X.dropLast\n  let r := X.getLastD 0\n  let Y := (f (j+1)).left.dropLast\n  have hX : X = A ++ [r] := last_decompose X (hRoom j hj)\n  have hRigid := returning_cycle_rigid_left p f e hreturn j hj\n  have localWitness : ∀ q : Nat, (q = 6 ∨ q = 12) →\n      (f j).motif = [q] → singleStockGrowth p f e := by\n    intro q hq hm\n    have hnext := edge_scalar_target (e j hj) q hq hm\n    have hr : r ≠ q := by\n      intro he\n      apply hno\n      refine ⟨A, ?_⟩\n      simpa only [hm, he] using hX\n    have hInput : (f j).left = (A ++ [r]) ++ [q] := by\n      calc\n        (f j).left = X ++ [q] := by\n          simpa only [hm] using hLast j (by omega)\n        _ = (A ++ [r]) ++ [q] :=\n          congrArg (fun z : List Nat => z ++ [q]) hX\n    have hOutput : (f (j+1)).left = Y ++ [18-q] := by\n      simpa only [hnext] using hLast (j+1) (by omega)\n    have hNonempty : (f (j+1)).motif ≠ [] := by\n      rw [hnext]\n      exact List.cons_ne_nil (18-q) []\n    have hLeft := hRigid.2.2.1 hNonempty\n    have hOutLeft : (e j hj).outLeft = (f (j+1)).left := by\n      simpa only [hLeft, hRigid.2.1, motifPower, List.append_nil] using\n        (e j hj).left_layout\n    have hPrefix : PairPath (initial 1) ((A ++ [r]) ++ [q])\n        (Y ++ [18-q]) (e j hj).port := by\n      have hh := (e j hj).prefixPath\n      rw [hG, hInput, hOutLeft, hOutput] at hh\n      exact hh\n    have hLoop : PairPath (e j hj).port [q] [18-q] (e j hj).port := by\n      have hh := (e j hj).loop\n      rw [hm, hRigid.2.2.2.1, hnext] at hh\n      exact hh\n    obtain ⟨v, hv, hTransition, hcase⟩ :=\n      scalar_growth_single_stock_boundary hq hr hPrefix hLoop\n    refine ⟨j, hj, A, Y, hG, ?_⟩\n    rcases hcase with ⟨hq6, hr15, hv6⟩ | ⟨hq12, hr3, hv12⟩\n    · left\n      exact ⟨by simpa only [hq6] using hm,\n        by simpa only [hq6] using hnext,\n        by simpa only [hq6, hr15] using hInput,\n        by simpa only [hq6] using hOutput,\n        by simpa only [hr15, hv6] using hv⟩\n    · right\n      exact ⟨by simpa only [hq12] using hm,\n        by simpa only [hq12] using hnext,\n        by simpa only [hq12, hr3] using hInput,\n        by simpa only [hq12] using hOutput,\n        by simpa only [hr3, hv12] using hv⟩\n  rcases hscalar j (by omega) with h6 | h12\n  · exact localWitness 6 (Or.inl rfl) h6\n  · exact localWitness 12 (Or.inr rfl) h12\n\nprivate theorem reduce_prefix_word_shift (L : Nat) :\n    ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n      (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))),\n      f p = f 0 →\n      ((f 0).motif = [6] ∨ (f 0).motif = [12]) →\n      (f 0).left.length = L →\n      ∃ (n : Nat) (g : Nat → Frame)\n        (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n        g p = g 0 ∧ sameCaps p f g ∧\n        (g 0).left.length ≤ (f 0).left.length ∧\n        sameEdges p f g e v ∧\n        (∀ j, j ≤ p → ∀ k, (g j).word (k+n) = (f j).word k) ∧\n        singleStockGrowth p g v := by\n  classical\n  induction L using Nat.strongRecOn with\n  | ind L ih =>\n    intro p hp f e hreturn hinitial hlen\n    have hscalar :=\n      (returned_six_twelve_growth_alias p hp f e hreturn hinitial).1\n    have hLast := returned_scalar_left_last p hp f e hreturn hinitial\n    have hRoom : ∀ j, j < p → (f j).left.dropLast ≠ [] := by\n      intro j hj\n      exact returned_scalar_left_room p hp f e hreturn hinitial j (by omega)\n    by_cases hGrowth : ∀ j (hj : j < p), (e j hj).overflow = 1 →\n        ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif\n    · obtain ⟨g, v, hreturnG, hform, hlt, hfields⟩ :=\n        returned_scalar_prefix_strip p hp f e hreturn\n          hscalar hLast hRoom hGrowth\n      have hCapsG : sameCaps p f g := by\n        intro j hj\n        refine ⟨?_, ?_, ?_⟩ <;> rw [hform j] <;> rfl\n      have hWordsG : ∀ j, j ≤ p → ∀ k,\n          (g j).word (k+1) = (f j).word k := by\n        intro j hj k\n        rw [hform j]\n        exact frame_left_prefix_word_shift (f j) (f j).left.dropLast\n          (hLast j hj) k\n      have hInitialG : (g 0).motif = [6] ∨ (g 0).motif = [12] := by\n        rw [(hCapsG 0 (by omega)).1]\n        exact hinitial\n      obtain ⟨n, u, w, hreturnU, hCapsU, hleU,\n          hFieldsU, hWordsU, hException⟩ :=\n        ih (g 0).left.length (by omega) p hp g v\n          hreturnG hInitialG rfl\n      refine ⟨n+1, u, w, hreturnU, ?_, ?_, ?_, ?_, hException⟩\n      · intro j hj\n        obtain ⟨hmU, hrU, hcU⟩ := hCapsU j hj\n        obtain ⟨hmG, hrG, hcG⟩ := hCapsG j hj\n        exact ⟨hmU.trans hmG, hrU.trans hrG, hcU.trans hcG⟩\n      · omega\n      · intro j hj\n        obtain ⟨hoU, hpU, hfU, hmU, hrU, hbU, haU, hlU, hrrU⟩ :=\n          hFieldsU j hj\n        obtain ⟨hoG, hpG, hfG, hmG, hrG, hbG, haG, hlG, hrrG⟩ :=\n          hfields j hj\n        exact ⟨hoU.trans hoG, hpU.trans hpG, hfU.trans hfG,\n          hmU.trans hmG, hrU.trans hrG, hbU.trans hbG,\n          haU.trans haG, hlU.trans hlG, hrrU.trans hrrG⟩\n      · intro j hj k\n        calc\n          (u j).word (k+(n+1)) = (u j).word ((k+1)+n) :=\n            congrArg (fun r : Nat => (u j).word r) (by omega)\n          _ = (g j).word (k+1) := hWordsU j hj (k+1)\n          _ = (f j).word k := hWordsG j hj k\n    · refine ⟨0, f, e, hreturn, ?_, Nat.le_refl _, ?_, ?_, ?_⟩\n      · intro j hj\n        exact ⟨rfl, rfl, rfl⟩\n      · intro j hj\n        exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩\n      · intro j hj k\n        exact congrArg (fun r : Nat => (f j).word r) (Nat.add_zero k)\n      · exact bad_growth_witness p f e hreturn\n          hscalar hLast hRoom hGrowth\n\n/-- Every supplied positive complete scalar return has a one-stock growth\nreduction with one uniform exponent shift. Exact Word equality preserves\neach supplied entry at its shifted exponent. The finite-base bad predicate\nis equivalent at every phase, so original base safety transfers as well.\nThis is a conditional reduction, not an existence or exclusion theorem. -/\ntheorem returned_scalar_single_stock_growth_word_shift\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (n : Nat) (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧\n      (∀ j, j ≤ p →\n        (g j).motif = (f j).motif ∧\n        (g j).right = (f j).right ∧\n        (g j).center = (f j).center) ∧\n      (g 0).left.length ≤ (f 0).left.length ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).finish ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = (e j hj).outRight ∧\n        (v j hj).bridge = (e j hj).bridge ∧\n        (v j hj).added = (e j hj).added ∧\n        (v j hj).leftAdded = (e j hj).leftAdded ∧\n        (v j hj).rightAdded = (e j hj).rightAdded) ∧\n      (∀ j, j ≤ p → ∀ k, (g j).word (k+n) = (f j).word k) ∧\n      (∀ j, j ≤ p →\n        FiniteBad ((g j).word 0) ↔ FiniteBad ((f j).word 0)) ∧\n      ∃ j, ∃ hj : j < p, ∃ A Y : List Nat,\n        (v j hj).overflow = 1 ∧\n        (((g j).motif = [6] ∧ (g (j+1)).motif = [12] ∧\n          (g j).left = (A ++ [15]) ++ [6] ∧\n          (g (j+1)).left = Y ++ [12] ∧\n          PairPath (initial 1) (A ++ [15]) Y\n            (⟨1,1,0,5,true⟩ : State)) ∨\n         ((g j).motif = [12] ∧ (g (j+1)).motif = [6] ∧\n          (g j).left = (A ++ [3]) ++ [12] ∧\n          (g (j+1)).left = Y ++ [6] ∧\n          PairPath (initial 1) (A ++ [3]) Y\n            (⟨1,0,1,4,true⟩ : State))) := by\n  obtain ⟨n, g, v, hreturnG, hCaps, hle, hFields, hWords, hException⟩ :=\n    reduce_prefix_word_shift (f 0).left.length p hp f e hreturn hinitial rfl\n  refine ⟨n, g, v, hreturnG, hCaps, hle, hFields, hWords, ?_, hException⟩\n  intro j hj\n  apply frame_word_shift_finiteBad_iff (f j) (g j) n\n  simpa only [Nat.zero_add] using hWords j hj 0\n\nend P196.OriginalMotifScalarPrefixWordShift\n\n#print axioms P196.OriginalMotifScalarPrefixWordShift.frame_left_prefix_word_shift\n#print axioms P196.OriginalMotifScalarPrefixWordShift.frame_word_shift_finiteBad_iff\n#print axioms P196.OriginalMotifScalarPrefixWordShift.returned_scalar_single_stock_growth_word_shift\n",
+  "declarations": [
+    {
+      "name": "frame_left_prefix_word_shift",
+      "private": false,
+      "source_start_utf16": 1586,
+      "source_end_utf16": 1852,
+      "full_header": "theorem frame_left_prefix_word_shift\n    (f : Frame) (A : List Nat) (hleft : f.left = A ++ f.motif)\n    (k : Nat) :\n    (⟨A, f.motif, f.right, f.center⟩ : Frame).word (k+1) = f.word k",
+      "full_declaration": "theorem frame_left_prefix_word_shift\n    (f : Frame) (A : List Nat) (hleft : f.left = A ++ f.motif)\n    (k : Nat) :\n    (⟨A, f.motif, f.right, f.center⟩ : Frame).word (k+1) = f.word k := by\n  unfold Frame.word\n  rw [hleft]\n  simp only [motifPower, List.append_assoc]",
+      "index": 0,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.frame_left_prefix_word_shift",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "source_start_byte": 1586,
+      "source_end_byte": 1856,
+      "header_identity": {
+        "git_blob": "8d1812eaf18c3af56d5c374de1a8f7ba310dbf98",
+        "bytes": 187,
+        "sha256": "9300290cc33a2748ccccd70825ff0b2c35cf85a09e4db70c573f8cdb461342e7"
+      },
+      "declaration_identity": {
+        "git_blob": "4bfbeff0ce640837dc0ae7d6858fcc1bbd1c8be7",
+        "bytes": 270,
+        "sha256": "690a2ec1aabed2fab4ce138fe4ce8d683508f4616abeb136c1284db7cc411c3e"
+      }
+    },
+    {
+      "name": "frame_word_shift_finiteBad_iff",
+      "private": false,
+      "source_start_utf16": 1990,
+      "source_end_utf16": 2290,
+      "full_header": "theorem frame_word_shift_finiteBad_iff\n    (f g : Frame) (n : Nat) (hshift : g.word n = f.word 0) :\n    FiniteBad (g.word 0) ↔ FiniteBad (f.word 0)",
+      "full_declaration": "theorem frame_word_shift_finiteBad_iff\n    (f g : Frame) (n : Nat) (hshift : g.word n = f.word 0) :\n    FiniteBad (g.word 0) ↔ FiniteBad (f.word 0) := by\n  calc\n    FiniteBad (g.word 0) ↔ FiniteBad (g.word n) :=\n      (frame_finiteBad_iff_base g n).symm\n    _ ↔ FiniteBad (f.word 0) := by rw [hshift]",
+      "index": 1,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.frame_word_shift_finiteBad_iff",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "source_start_byte": 1994,
+      "source_end_byte": 2300,
+      "header_identity": {
+        "git_blob": "c1d2de4483c105ab9843bf5e5bc1512846cffa0d",
+        "bytes": 149,
+        "sha256": "1e2af7f2b4b1ffbbf8695095705138262c6c67921e2a12ed59a51e1850b8da18"
+      },
+      "declaration_identity": {
+        "git_blob": "1409df59159abd77e9be2269df6591888f874dfb",
+        "bytes": 306,
+        "sha256": "b1ebdd79a567ad6d9303dbc9741f980cba62bd4d0ef8694c6c6200fb26737e1a"
+      }
+    },
+    {
+      "name": "edge_scalar_target",
+      "private": true,
+      "source_start_utf16": 2292,
+      "source_end_utf16": 3176,
+      "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+      "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]",
+      "index": 2,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.edge_scalar_target",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PRIVATE_LOCAL",
+      "kind": "theorem",
+      "source_start_byte": 2302,
+      "source_end_byte": 3192,
+      "header_identity": {
+        "git_blob": "9ed0e4f6e137233c404842039095f6efcaef8130",
+        "bytes": 152,
+        "sha256": "75f0e9f4e11266a6b5957a1f09a32027935ba08f9ba5254382ca440d39d770ae"
+      },
+      "declaration_identity": {
+        "git_blob": "f538e387ab9bad7e5f3b1687ae0c0b688fd1928d",
+        "bytes": 890,
+        "sha256": "969656f87f7f591b77cf00d514d65e258fa9cf277d2f5be6ac9ee2b3c67f4a9b"
+      }
+    },
+    {
+      "name": "last_decompose",
+      "private": true,
+      "source_start_utf16": 3178,
+      "source_end_utf16": 3468,
+      "full_header": "private theorem last_decompose (xs : List Nat) (hne : xs ≠ []) :\n    xs = xs.dropLast ++ [xs.getLastD 0]",
+      "full_declaration": "private theorem last_decompose (xs : List Nat) (hne : xs ≠ []) :\n    xs = xs.dropLast ++ [xs.getLastD 0] := by\n  have he : xs.getLastD 0 = xs.getLast hne := by\n    rw [List.getLastD_eq_getLast?, List.getLast?_eq_getLast hne]\n    rfl\n  rw [he]\n  exact (List.dropLast_concat_getLast hne).symm",
+      "index": 3,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.last_decompose",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PRIVATE_LOCAL",
+      "kind": "theorem",
+      "source_start_byte": 3194,
+      "source_end_byte": 3486,
+      "header_identity": {
+        "git_blob": "d1bdb1d1aed5156fabd080a0752c64b79ed88c5b",
+        "bytes": 106,
+        "sha256": "b5f99cfd75dd15349352307d0d482bdc692d9d2c9ef812e290a2f3d7479f26bf"
+      },
+      "declaration_identity": {
+        "git_blob": "c255d6b6e85f56ef9113543c13a43453e3ed8afc",
+        "bytes": 292,
+        "sha256": "fdc54869816ea5979bcc74b223f50354699082f69ef109495ef258ef71478f05"
+      }
+    },
+    {
+      "name": "sameCaps",
+      "private": true,
+      "source_start_utf16": 3470,
+      "source_end_utf16": 3641,
+      "full_header": "private def sameCaps (p : Nat) (f g : Nat → Frame) : Prop",
+      "full_declaration": "private def sameCaps (p : Nat) (f g : Nat → Frame) : Prop :=\n  ∀ j, j ≤ p →\n    (g j).motif = (f j).motif ∧\n    (g j).right = (f j).right ∧\n    (g j).center = (f j).center",
+      "index": 4,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.sameCaps",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PRIVATE_LOCAL",
+      "kind": "def",
+      "source_start_byte": 3488,
+      "source_end_byte": 3671,
+      "header_identity": {
+        "git_blob": "bb14b1741da1b57aaac63d63f27cb9f271ca319f",
+        "bytes": 59,
+        "sha256": "39d7cb85ff5bbe00afd7ec27809eff216cd272c14607671d91138c5c99cd4e32"
+      },
+      "declaration_identity": {
+        "git_blob": "d237810f5b7c71e5d3294e92642e0ae4c6737401",
+        "bytes": 183,
+        "sha256": "1a69b99971426d427e535d6cc16216d998daa6eba3c61524fa15afacebcf8a9d"
+      }
+    },
+    {
+      "name": "sameEdges",
+      "private": true,
+      "source_start_utf16": 3643,
+      "source_end_utf16": 4204,
+      "full_header": "private def sameEdges\n    (p : Nat) (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))) : Prop",
+      "full_declaration": "private def sameEdges\n    (p : Nat) (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))) : Prop :=\n  ∀ j (hj : j < p),\n    (v j hj).overflow = (e j hj).overflow ∧\n    (v j hj).port = (e j hj).port ∧\n    (v j hj).finish = (e j hj).finish ∧\n    (v j hj).outMotif = (e j hj).outMotif ∧\n    (v j hj).outRight = (e j hj).outRight ∧\n    (v j hj).bridge = (e j hj).bridge ∧\n    (v j hj).added = (e j hj).added ∧\n    (v j hj).leftAdded = (e j hj).leftAdded ∧\n    (v j hj).rightAdded = (e j hj).rightAdded",
+      "index": 5,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.sameEdges",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PRIVATE_LOCAL",
+      "kind": "def",
+      "source_start_byte": 3673,
+      "source_end_byte": 4262,
+      "header_identity": {
+        "git_blob": "d8828ce462e37e13e97329e201bc15d7b72825b3",
+        "bytes": 170,
+        "sha256": "fd5e4e02e5d4b0d3d8a480cd3bb71babfb62921728c47148545e134a850fa1f6"
+      },
+      "declaration_identity": {
+        "git_blob": "c67164fe23e86513049d4de0d0fd7e8dbff0c1ff",
+        "bytes": 589,
+        "sha256": "941c04b49becb98446da5065bd3319710fd448a220299ab0945ddc4b30fe14bc"
+      }
+    },
+    {
+      "name": "singleStockGrowth",
+      "private": true,
+      "source_start_utf16": 4206,
+      "source_end_utf16": 4796,
+      "full_header": "private def singleStockGrowth\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))) : Prop",
+      "full_declaration": "private def singleStockGrowth\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))) : Prop :=\n  ∃ j, ∃ hj : j < p, ∃ A Y : List Nat,\n    (e j hj).overflow = 1 ∧\n    (((f j).motif = [6] ∧ (f (j+1)).motif = [12] ∧\n      (f j).left = (A ++ [15]) ++ [6] ∧\n      (f (j+1)).left = Y ++ [12] ∧\n      PairPath (initial 1) (A ++ [15]) Y\n        (⟨1,1,0,5,true⟩ : State)) ∨\n     ((f j).motif = [12] ∧ (f (j+1)).motif = [6] ∧\n      (f j).left = (A ++ [3]) ++ [12] ∧\n      (f (j+1)).left = Y ++ [6] ∧\n      PairPath (initial 1) (A ++ [3]) Y\n        (⟨1,0,1,4,true⟩ : State)))",
+      "index": 6,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.singleStockGrowth",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PRIVATE_LOCAL",
+      "kind": "def",
+      "source_start_byte": 4264,
+      "source_end_byte": 4894,
+      "header_identity": {
+        "git_blob": "8f79791df905f1eba8ab6f88b71e76bb789816b0",
+        "bytes": 123,
+        "sha256": "2c4fc3672c9e6d55defaf43bc380b73a9471e6358f98bc4ff392d15fd57a59a0"
+      },
+      "declaration_identity": {
+        "git_blob": "216a493ae00bb1dc3798a09ed909bde32ea96d43",
+        "bytes": 630,
+        "sha256": "5e26070c2b21bf4e0698f03edb24b1cc2dd33b01ce14e746d5e6fa22f2e9a215"
+      }
+    },
+    {
+      "name": "bad_growth_witness",
+      "private": true,
+      "source_start_utf16": 4798,
+      "source_end_utf16": 7958,
+      "full_header": "private theorem bad_growth_witness\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hscalar : ∀ j, j ≤ p → (f j).motif = [6] ∨ (f j).motif = [12])\n    (hLast : ∀ j, j ≤ p →\n      (f j).left = (f j).left.dropLast ++ (f j).motif)\n    (hRoom : ∀ j, j < p → (f j).left.dropLast ≠ [])\n    (hBad : ¬ ∀ j (hj : j < p), (e j hj).overflow = 1 →\n      ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif) :\n    singleStockGrowth p f e",
+      "full_declaration": "private theorem bad_growth_witness\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hscalar : ∀ j, j ≤ p → (f j).motif = [6] ∨ (f j).motif = [12])\n    (hLast : ∀ j, j ≤ p →\n      (f j).left = (f j).left.dropLast ++ (f j).motif)\n    (hRoom : ∀ j, j < p → (f j).left.dropLast ≠ [])\n    (hBad : ¬ ∀ j (hj : j < p), (e j hj).overflow = 1 →\n      ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif) :\n    singleStockGrowth p f e := by\n  classical\n  have hex : ∃ j, ∃ hj : j < p, (e j hj).overflow = 1 ∧\n      ¬ ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif := by\n    apply Classical.byContradiction\n    intro hn\n    apply hBad\n    intro j hj hG\n    apply Classical.byContradiction\n    intro hno\n    exact hn ⟨j, hj, hG, hno⟩\n  obtain ⟨j, hj, hG, hno⟩ := hex\n  let X := (f j).left.dropLast\n  let A := X.dropLast\n  let r := X.getLastD 0\n  let Y := (f (j+1)).left.dropLast\n  have hX : X = A ++ [r] := last_decompose X (hRoom j hj)\n  have hRigid := returning_cycle_rigid_left p f e hreturn j hj\n  have localWitness : ∀ q : Nat, (q = 6 ∨ q = 12) →\n      (f j).motif = [q] → singleStockGrowth p f e := by\n    intro q hq hm\n    have hnext := edge_scalar_target (e j hj) q hq hm\n    have hr : r ≠ q := by\n      intro he\n      apply hno\n      refine ⟨A, ?_⟩\n      simpa only [hm, he] using hX\n    have hInput : (f j).left = (A ++ [r]) ++ [q] := by\n      calc\n        (f j).left = X ++ [q] := by\n          simpa only [hm] using hLast j (by omega)\n        _ = (A ++ [r]) ++ [q] :=\n          congrArg (fun z : List Nat => z ++ [q]) hX\n    have hOutput : (f (j+1)).left = Y ++ [18-q] := by\n      simpa only [hnext] using hLast (j+1) (by omega)\n    have hNonempty : (f (j+1)).motif ≠ [] := by\n      rw [hnext]\n      exact List.cons_ne_nil (18-q) []\n    have hLeft := hRigid.2.2.1 hNonempty\n    have hOutLeft : (e j hj).outLeft = (f (j+1)).left := by\n      simpa only [hLeft, hRigid.2.1, motifPower, List.append_nil] using\n        (e j hj).left_layout\n    have hPrefix : PairPath (initial 1) ((A ++ [r]) ++ [q])\n        (Y ++ [18-q]) (e j hj).port := by\n      have hh := (e j hj).prefixPath\n      rw [hG, hInput, hOutLeft, hOutput] at hh\n      exact hh\n    have hLoop : PairPath (e j hj).port [q] [18-q] (e j hj).port := by\n      have hh := (e j hj).loop\n      rw [hm, hRigid.2.2.2.1, hnext] at hh\n      exact hh\n    obtain ⟨v, hv, hTransition, hcase⟩ :=\n      scalar_growth_single_stock_boundary hq hr hPrefix hLoop\n    refine ⟨j, hj, A, Y, hG, ?_⟩\n    rcases hcase with ⟨hq6, hr15, hv6⟩ | ⟨hq12, hr3, hv12⟩\n    · left\n      exact ⟨by simpa only [hq6] using hm,\n        by simpa only [hq6] using hnext,\n        by simpa only [hq6, hr15] using hInput,\n        by simpa only [hq6] using hOutput,\n        by simpa only [hr15, hv6] using hv⟩\n    · right\n      exact ⟨by simpa only [hq12] using hm,\n        by simpa only [hq12] using hnext,\n        by simpa only [hq12, hr3] using hInput,\n        by simpa only [hq12] using hOutput,\n        by simpa only [hr3, hv12] using hv⟩\n  rcases hscalar j (by omega) with h6 | h12\n  · exact localWitness 6 (Or.inl rfl) h6\n  · exact localWitness 12 (Or.inr rfl) h12",
+      "index": 7,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.bad_growth_witness",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PRIVATE_LOCAL",
+      "kind": "theorem",
+      "source_start_byte": 4896,
+      "source_end_byte": 8150,
+      "header_identity": {
+        "git_blob": "67029365004035a9820db6e738fba705e73d1d19",
+        "bytes": 525,
+        "sha256": "a7ebf85af90e68f46a41e43904203ed11373ffdab6bd47b552c4712823be8a38"
+      },
+      "declaration_identity": {
+        "git_blob": "577244658640dba53011d25e841eb910eee6ef1b",
+        "bytes": 3254,
+        "sha256": "98ca278be39c72e14ad39e7833d51165ae10f7fb9cdadc672c111640837cd866"
+      }
+    },
+    {
+      "name": "reduce_prefix_word_shift",
+      "private": true,
+      "source_start_utf16": 7960,
+      "source_end_utf16": 11084,
+      "full_header": "private theorem reduce_prefix_word_shift (L : Nat) :\n    ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n      (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))),\n      f p = f 0 →\n      ((f 0).motif = [6] ∨ (f 0).motif = [12]) →\n      (f 0).left.length = L →\n      ∃ (n : Nat) (g : Nat → Frame)\n        (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n        g p = g 0 ∧ sameCaps p f g ∧\n        (g 0).left.length ≤ (f 0).left.length ∧\n        sameEdges p f g e v ∧\n        (∀ j, j ≤ p → ∀ k, (g j).word (k+n) = (f j).word k) ∧\n        singleStockGrowth p g v",
+      "full_declaration": "private theorem reduce_prefix_word_shift (L : Nat) :\n    ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n      (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))),\n      f p = f 0 →\n      ((f 0).motif = [6] ∨ (f 0).motif = [12]) →\n      (f 0).left.length = L →\n      ∃ (n : Nat) (g : Nat → Frame)\n        (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n        g p = g 0 ∧ sameCaps p f g ∧\n        (g 0).left.length ≤ (f 0).left.length ∧\n        sameEdges p f g e v ∧\n        (∀ j, j ≤ p → ∀ k, (g j).word (k+n) = (f j).word k) ∧\n        singleStockGrowth p g v := by\n  classical\n  induction L using Nat.strongRecOn with\n  | ind L ih =>\n    intro p hp f e hreturn hinitial hlen\n    have hscalar :=\n      (returned_six_twelve_growth_alias p hp f e hreturn hinitial).1\n    have hLast := returned_scalar_left_last p hp f e hreturn hinitial\n    have hRoom : ∀ j, j < p → (f j).left.dropLast ≠ [] := by\n      intro j hj\n      exact returned_scalar_left_room p hp f e hreturn hinitial j (by omega)\n    by_cases hGrowth : ∀ j (hj : j < p), (e j hj).overflow = 1 →\n        ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif\n    · obtain ⟨g, v, hreturnG, hform, hlt, hfields⟩ :=\n        returned_scalar_prefix_strip p hp f e hreturn\n          hscalar hLast hRoom hGrowth\n      have hCapsG : sameCaps p f g := by\n        intro j hj\n        refine ⟨?_, ?_, ?_⟩ <;> rw [hform j] <;> rfl\n      have hWordsG : ∀ j, j ≤ p → ∀ k,\n          (g j).word (k+1) = (f j).word k := by\n        intro j hj k\n        rw [hform j]\n        exact frame_left_prefix_word_shift (f j) (f j).left.dropLast\n          (hLast j hj) k\n      have hInitialG : (g 0).motif = [6] ∨ (g 0).motif = [12] := by\n        rw [(hCapsG 0 (by omega)).1]\n        exact hinitial\n      obtain ⟨n, u, w, hreturnU, hCapsU, hleU,\n          hFieldsU, hWordsU, hException⟩ :=\n        ih (g 0).left.length (by omega) p hp g v\n          hreturnG hInitialG rfl\n      refine ⟨n+1, u, w, hreturnU, ?_, ?_, ?_, ?_, hException⟩\n      · intro j hj\n        obtain ⟨hmU, hrU, hcU⟩ := hCapsU j hj\n        obtain ⟨hmG, hrG, hcG⟩ := hCapsG j hj\n        exact ⟨hmU.trans hmG, hrU.trans hrG, hcU.trans hcG⟩\n      · omega\n      · intro j hj\n        obtain ⟨hoU, hpU, hfU, hmU, hrU, hbU, haU, hlU, hrrU⟩ :=\n          hFieldsU j hj\n        obtain ⟨hoG, hpG, hfG, hmG, hrG, hbG, haG, hlG, hrrG⟩ :=\n          hfields j hj\n        exact ⟨hoU.trans hoG, hpU.trans hpG, hfU.trans hfG,\n          hmU.trans hmG, hrU.trans hrG, hbU.trans hbG,\n          haU.trans haG, hlU.trans hlG, hrrU.trans hrrG⟩\n      · intro j hj k\n        calc\n          (u j).word (k+(n+1)) = (u j).word ((k+1)+n) :=\n            congrArg (fun r : Nat => (u j).word r) (by omega)\n          _ = (g j).word (k+1) := hWordsU j hj (k+1)\n          _ = (f j).word k := hWordsG j hj k\n    · refine ⟨0, f, e, hreturn, ?_, Nat.le_refl _, ?_, ?_, ?_⟩\n      · intro j hj\n        exact ⟨rfl, rfl, rfl⟩\n      · intro j hj\n        exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩\n      · intro j hj k\n        exact congrArg (fun r : Nat => (f j).word r) (Nat.add_zero k)\n      · exact bad_growth_witness p f e hreturn\n          hscalar hLast hRoom hGrowth",
+      "index": 8,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.reduce_prefix_word_shift",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PRIVATE_LOCAL",
+      "kind": "theorem",
+      "source_start_byte": 8152,
+      "source_end_byte": 11404,
+      "header_identity": {
+        "git_blob": "eae65918ba1f165b0c6f62e5b1fd2baad439b9a7",
+        "bytes": 591,
+        "sha256": "2cf413f2b65a05e8b646ce9c99811a926dbf228eac784fec6b1826e6b33e63f0"
+      },
+      "declaration_identity": {
+        "git_blob": "cc3ca2bb7f8cae04c511054ec2a8364006117fec",
+        "bytes": 3252,
+        "sha256": "24668fc3992a810ea6d7552d19576b5243e19e28e61169549a24cd7a0bf34ade"
+      }
+    },
+    {
+      "name": "returned_scalar_single_stock_growth_word_shift",
+      "private": false,
+      "source_start_utf16": 11456,
+      "source_end_utf16": 13416,
+      "full_header": "theorem returned_scalar_single_stock_growth_word_shift\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (n : Nat) (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧\n      (∀ j, j ≤ p →\n        (g j).motif = (f j).motif ∧\n        (g j).right = (f j).right ∧\n        (g j).center = (f j).center) ∧\n      (g 0).left.length ≤ (f 0).left.length ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).finish ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = (e j hj).outRight ∧\n        (v j hj).bridge = (e j hj).bridge ∧\n        (v j hj).added = (e j hj).added ∧\n        (v j hj).leftAdded = (e j hj).leftAdded ∧\n        (v j hj).rightAdded = (e j hj).rightAdded) ∧\n      (∀ j, j ≤ p → ∀ k, (g j).word (k+n) = (f j).word k) ∧\n      (∀ j, j ≤ p →\n        FiniteBad ((g j).word 0) ↔ FiniteBad ((f j).word 0)) ∧\n      ∃ j, ∃ hj : j < p, ∃ A Y : List Nat,\n        (v j hj).overflow = 1 ∧\n        (((g j).motif = [6] ∧ (g (j+1)).motif = [12] ∧\n          (g j).left = (A ++ [15]) ++ [6] ∧\n          (g (j+1)).left = Y ++ [12] ∧\n          PairPath (initial 1) (A ++ [15]) Y\n            (⟨1,1,0,5,true⟩ : State)) ∨\n         ((g j).motif = [12] ∧ (g (j+1)).motif = [6] ∧\n          (g j).left = (A ++ [3]) ++ [12] ∧\n          (g (j+1)).left = Y ++ [6] ∧\n          PairPath (initial 1) (A ++ [3]) Y\n            (⟨1,0,1,4,true⟩ : State)))",
+      "full_declaration": "theorem returned_scalar_single_stock_growth_word_shift\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (n : Nat) (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧\n      (∀ j, j ≤ p →\n        (g j).motif = (f j).motif ∧\n        (g j).right = (f j).right ∧\n        (g j).center = (f j).center) ∧\n      (g 0).left.length ≤ (f 0).left.length ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).finish ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = (e j hj).outRight ∧\n        (v j hj).bridge = (e j hj).bridge ∧\n        (v j hj).added = (e j hj).added ∧\n        (v j hj).leftAdded = (e j hj).leftAdded ∧\n        (v j hj).rightAdded = (e j hj).rightAdded) ∧\n      (∀ j, j ≤ p → ∀ k, (g j).word (k+n) = (f j).word k) ∧\n      (∀ j, j ≤ p →\n        FiniteBad ((g j).word 0) ↔ FiniteBad ((f j).word 0)) ∧\n      ∃ j, ∃ hj : j < p, ∃ A Y : List Nat,\n        (v j hj).overflow = 1 ∧\n        (((g j).motif = [6] ∧ (g (j+1)).motif = [12] ∧\n          (g j).left = (A ++ [15]) ++ [6] ∧\n          (g (j+1)).left = Y ++ [12] ∧\n          PairPath (initial 1) (A ++ [15]) Y\n            (⟨1,1,0,5,true⟩ : State)) ∨\n         ((g j).motif = [12] ∧ (g (j+1)).motif = [6] ∧\n          (g j).left = (A ++ [3]) ++ [12] ∧\n          (g (j+1)).left = Y ++ [6] ∧\n          PairPath (initial 1) (A ++ [3]) Y\n            (⟨1,0,1,4,true⟩ : State))) := by\n  obtain ⟨n, g, v, hreturnG, hCaps, hle, hFields, hWords, hException⟩ :=\n    reduce_prefix_word_shift (f 0).left.length p hp f e hreturn hinitial rfl\n  refine ⟨n, g, v, hreturnG, hCaps, hle, hFields, hWords, ?_, hException⟩\n  intro j hj\n  apply frame_word_shift_finiteBad_iff (f j) (g j) n\n  simpa only [Nat.zero_add] using hWords j hj 0",
+      "index": 9,
+      "qualified_name": "P196.OriginalMotifScalarPrefixWordShift.returned_scalar_single_stock_growth_word_shift",
+      "namespace": "P196.OriginalMotifScalarPrefixWordShift",
+      "source": {
+        "git_blob": "c343f21c0ae138fa12c0b8aa198a4184bb6a98a1",
+        "bytes": 14168,
+        "sha256": "d4dc54d4da9ecde6219b07521ab1b52824f51c194432d84e533c540fdf56ff65"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "source_start_byte": 11776,
+      "source_end_byte": 13852,
+      "header_identity": {
+        "git_blob": "287d5050b8484be0f5d7e487ee11a8c2849132ac",
+        "bytes": 1724,
+        "sha256": "9d4e65fdc182bd12c930d586c1ea8698b6f821901b1a7064d16a67f4e2f71972"
+      },
+      "declaration_identity": {
+        "git_blob": "e46860894b7c8e02d5e2210e1ad21ffa0b737de1",
+        "bytes": 2076,
+        "sha256": "bcfa407f8f1672492e3c0815e358bed1c09ec80761dc6476375ecc4584cef7e5"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 10,
+    "private": 7,
+    "public": 3,
+    "structures": 0
+  },
+  "source_compiler_invocations": 0
+}

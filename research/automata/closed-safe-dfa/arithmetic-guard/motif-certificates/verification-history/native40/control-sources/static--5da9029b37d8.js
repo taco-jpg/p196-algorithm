@@ -1,0 +1,81 @@
+function checkNative40BoundObserver(D,H){
+  const checks=[],findings=[],ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)findings.push({name});},eq=(n,a,b)=>ck(n,H.equal(a,b)),j=k=>JSON.parse(D[k].raw),copy=x=>JSON.parse(JSON.stringify(x));
+  for(const[k,w]of Object.entries(D))eq("whole_input."+k,H.textPin(w.raw),w.pin);
+  const p=j("plan"),old=j("unbound_plan"),iv=j("inverse"),input=j("input"),origin=j("origin_binding").origin,inv=j("inventory"),custody=j("custody"),rb=j("member_readback"),phys=j("physical_readback"),m=j("manifest"),g=j("gate_result"),gr=j("gate_receipt"),pr=j("publisher_result"),pe=j("publisher_entry"),pc=j("publisher_receipt"),act=j("activation"),peer=j("control_peer"),release=j("release");
+  eq("unbound_reviewed_checks",[j("unbound_checks").comparisons,j("unbound_checks").findings],[306,[]]);
+  eq("bound_schema",p.schema,old.schema);
+  eq("bound_status",p.status,"BOUND_TO_EXACT_ORIGINAL_NATIVE40_COMPLETE_MEMBER_EVIDENCE_ROOT_REVIEW_PENDING");
+  eq("no_unbound_current_fields",p.unbound_fields,[]);
+  eq("counts_literal",p.counts,old.counts);eq("counts_manifest",p.counts,m.counts);
+  eq("targets_literal",p.targets,old.targets);eq("baseline_literal",p.baseline,old.baseline);
+  eq("input_contract_literal",p.input_contract,old.input_contract);
+  for(const k of ["limits","expected_runtime","allowed_axioms","official_sdk_modules","prior_actual_authority","expected_inputs_verified","expected_restore","concurrent_held_union_policy","historical_native39_bound_preparation","historical_native39_complete_validation_preflight","historical_native39_syntax_only_preflight"])eq("complete_prior_field_literal."+k,p[k],old[k]);
+  eq("source_inverse_before",iv.source.before,D.unbound_source.pin);eq("source_inverse_after",iv.source.after,D.source.pin);
+  const before="const EXPECTED_PLAN="+JSON.stringify(D.unbound_plan.pin)+";",after="const EXPECTED_PLAN="+JSON.stringify(D.plan.pin)+";";
+  eq("one_exact_plan_pin_region",iv.source.regions.map(r=>({before:r.before,after:r.after})),[{before,after}]);
+  eq("whole_source_forward",D.unbound_source.raw.replace(before,after),D.source.raw);
+  eq("whole_source_reverse",D.source.raw.replace(after,before),D.unbound_source.raw);
+  ck("whole_numeric_runtime_unchanged",D.source.raw.includes('const suffix="/native311-runtime-"+run.id'));
+  eq("runtime_path_count",(D.source.raw.match(/native311-runtime-/g)||[]).length,(D.unbound_source.raw.match(/native311-runtime-/g)||[]).length);
+  eq("plan_inverse_before",iv.plan.before,D.unbound_plan.pin);eq("plan_inverse_after",iv.plan.after,D.plan.pin);
+  const fw=copy(old),bw=copy(p);
+  for(const r of iv.plan.fields){eq("old_field."+r.key,old[r.key],r.before);eq("new_field."+r.key,p[r.key],r.after);eq("old_field_hash."+r.key,H.textPin(JSON.stringify(r.before)),r.before_identity);eq("new_field_hash."+r.key,H.textPin(JSON.stringify(r.after)),r.after_identity);fw[r.key]=r.after;bw[r.key]=r.before;}
+  eq("whole_plan_forward",JSON.stringify(fw,null,2)+"\n",D.plan.raw);eq("whole_plan_reverse",JSON.stringify(bw,null,2)+"\n",D.unbound_plan.raw);
+  eq("only_actual_binding_fields",iv.plan.fields.map(r=>r.key),["status","frozen","original_activation","expected_run","unbound_fields","root_stage_readback","current_publication_history","complete_validation_preflight","current_original_evidence","current_origin_binding"]);
+  eq("origin_binding_pointer",p.current_origin_binding,D.origin_binding.pin);
+  eq("actual_run_origin",p.expected_run,{...old.expected_run,id:origin.run_id,job_id:origin.job_id,head:origin.head,stage:origin.stage,attempt:1,run_number:1});
+  eq("actual_input_schema",input.schema,p.input_contract.schema);
+  eq("exact_six_actual_documents",Object.keys(input.documents).sort(),["activation","custody","inventory","jobs","result","run"]);
+  for(const k of ["activation","custody","inventory","jobs","result","run"]){eq("actual_input_pin."+k,input.documents[k].pin,D[k].pin);eq("actual_input_raw."+k,input.documents[k].raw,D[k].raw);eq("plan_evidence_pin."+k,p.current_original_evidence[k],D[k].pin);}
+  eq("input_full_pin",iv.input,D.input.pin);
+  eq("exact_original_custody_record",p.current_original_evidence.custody_record,custody);
+  eq("exact_custody_origin",custody.origin,origin);
+  eq("exact_custody_schema_status",[custody.schema,custody.status],[p.input_contract.custody_schema,p.input_contract.custody_status]);
+  for(const k of ["run","jobs","result","inventory"])eq("direct_custody."+k,custody[k],D[k].pin);
+  eq("published_activation_custody",custody.activation_published,D.activation.pin);
+  eq("saved_activation_inventory",custody.activation_saved,inv.files.find(x=>x.path==="ACTIVATE.json").pin);
+  eq("activation_value_equality_recorded",custody.activation_values_equal,true);
+  eq("whole_current_byte_cardinality",[custody.current_members,custody.current_bytes,inv.file_count,inv.total_bytes],[72,2035461,72,2035461]);
+  eq("unique_current_blobs",inv.unique_blob_count,62);
+  eq("custody_current_readback",custody.member_readback,D.member_readback.pin);
+  eq("plan_current_readback",p.current_original_evidence.whole_member_readback,D.member_readback.pin);
+  eq("original_physical_readback",custody.physical_readback,D.physical_readback.pin);
+  eq("original_physical_commit",custody.physical_checkpoint,phys.commit);
+  eq("plan_original_physical_commit",p.current_original_evidence.physical_checkpoint,phys.commit);
+  eq("whole_physical_status",[phys.status,phys.mismatches],["ALL_PATHS_MATCH",0]);
+  ck("all_physical_paths_matched",phys.checks.length===phys.paths&&phys.checks.every(r=>r.matched===true));
+  eq("member_readback_inventory",rb.inventory,D.inventory.pin);
+  eq("member_readback_exact_schema",[rb.schema,rb.status],["P196_ROOT_NATIVE40_ORIGINAL_COMPLETE_MEMBER_READBACK_V1","ALL_ORIGINAL_MEMBER_BYTES_VERIFIED"]);
+  eq("member_readback_original_tree",rb.raw_tree,inv.raw_tree);
+  eq("member_readback_original_physical",[rb.physical_checkpoint,rb.physical_readback],[phys.commit,D.physical_readback.pin]);
+  eq("member_readback_whole_counts",[rb.file_count,rb.total_bytes,rb.unique_blob_count],[72,2035461,62]);
+  eq("member_readback_complete_text_binary_split",[rb.text_paths,rb.text_bytes,rb.binary_paths,rb.binary_bytes],[66,744533,6,1290928]);
+  eq("member_readback_findings",rb.findings,[]);
+  ck("all72_whole_original_file_rows",Array.isArray(rb.files)&&rb.files.length===72&&rb.files.every(r=>r.whole_bytes_available===true));
+  if(Array.isArray(rb.files)){const rows=new Map(rb.files.map(r=>[r.path,r]));eq("no_duplicate_member_readback_paths",rows.size,72);for(const r of inv.files){eq("exact_member_record."+r.path,rows.get(r.path)?.pin,r.pin);eq("whole_member_available."+r.path,rows.get(r.path)?.whole_bytes_available,true);}}
+  const binaries=inv.files.filter(r=>r.path.endsWith(".olean"));
+  eq("whole_binary_record_count",rb.binary_readbacks.length,binaries.length);
+  for(const r of binaries){const x=rb.binary_readbacks.find(t=>t.path===r.path);eq("exact_binary_record."+r.path,x?.pin,r.pin);eq("whole_base64_binary_verified."+r.path,[x?.encoding,x?.whole_verified,x?.physical_checkpoint],["base64",true,phys.commit]);}
+  eq("binary_total_bytes",binaries.reduce((n,r)=>n+r.pin.bytes,0),rb.binary_bytes);
+  eq("no_original_log_replay",custody.original_log_requests,1);eq("no_prior_source_recompile",custody.prior_provider_compiler_invocations,0);eq("custody_findings",custody.findings,[]);
+  eq("actual_original_log_entry",p.current_original_evidence.original_log_entry,D.original_log_entry.pin);
+  eq("original_log_pin_literal",p.current_original_evidence.original_log,custody.original_log);
+  eq("all_current_publication_origins",[pr.parent,pr.commit,act.stage_commit],[origin.stage,origin.head,origin.stage]);
+  eq("publisher_actual_result_activation",pr.activation,D.activation.pin);eq("publisher_ref_success",pr.ref.success,true);eq("publisher_six_preflight_checks",pr.checks,6);
+  eq("publisher_entry_stage",[pe.stage_commit,pe.stage_readback],[origin.stage,D.stage_readback.pin]);
+  eq("publisher_receipt_separate_result",[pc.entry,pc.result,pc.activation],[D.publisher_entry.pin,D.publisher_result.pin,D.activation.pin]);
+  eq("frozen_control_peer",p.frozen.control_peer,D.control_peer.pin);eq("frozen_release",p.frozen.release,D.release.pin);eq("frozen_activation",p.frozen.activation,D.activation.pin);eq("original_activation_literal",p.original_activation,act);
+  for(const k of ["controller","manifest","workflow"]){eq("activation_control."+k,act[k],p.frozen[k]);eq("peer_control."+k,peer.subject[k],p.frozen[k]);eq("release_control."+k,release[k],p.frozen[k]);}
+  eq("actual_root_peer_closed",[peer.status,peer.findings],["CLOSED_COMPACT_FINITE196_NATIVE40_CONTROL",[]]);
+  eq("actual_root_release_closed",release.status,"ROOT_RELEASED_FIXED_FRESH_SOURCE_NATIVE_BATCH");
+  eq("whole_gate_result_binding",[p.complete_validation_preflight.result,p.complete_validation_preflight.receipt],[D.gate_result.pin,D.gate_receipt.pin]);
+  eq("gate_result_pass",[g.status,g.findings],["PASS_COMPLETE_PINNED_VALIDATION",[]]);
+  eq("gate_whole_document_reads",[g.documents_whole_read,g.document_bytes],[372,46761034]);
+  eq("gate_current_case",[g.cases[0].controller,g.cases[0].manifest,g.cases[0].actual_outcome,g.cases[0].matches_expected],[p.frozen.controller,p.frozen.manifest,"RETURNED",true]);
+  eq("gate_actual_all_sites",[g.cases[0].require_evaluations,g.cases[0].validate_inputs_predicate_sites.length,g.cases[0].validate_inputs_unvisited_require_sites,g.cases[0].require_failures],[3641,788,[],[]]);
+  eq("truthful_gate_scope",p.complete_validation_preflight.scope,gr.scope);
+  eq("gate_did_not_compile_whole_controller",gr.scope.whole_controller_compile,false);
+  eq("whole_source_did_not_change_entrypoint",D.source.raw.includes("async function observeFinite196Native40"),D.unbound_source.raw.includes("async function observeFinite196Native40"));
+  eq("no_author_actual_entry",[iv.actual_observer_invocations,p.execution.actual_observer_invocations,p.execution.native_invocations,p.execution.provider_invocations,p.execution.old_original_endpoint_requests],[0,0,0,0,0]);
+  return{schema:"P196_NATIVE40_BOUND_OBSERVER_STATIC_CHECKS_V1",status:findings.length?"PREPARATION_FINDINGS":"EXACT_BOUND_SOURCE_AND_PLAN_READY_FOR_ROOT_REVIEW",comparisons:checks.length,checks,findings,scope:"Exact current original immutable metadata and readback-record joins, complete source/plan forward and reverse, and literal closed observer gates. No original observer, native process, compiler, provider restore or endpoint invocation.",actual_observer_or_native_or_adopter_invocations:0};
+}

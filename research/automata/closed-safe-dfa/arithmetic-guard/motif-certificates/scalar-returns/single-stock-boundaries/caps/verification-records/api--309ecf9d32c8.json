@@ -1,0 +1,1955 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_AND_IMPORTED_TYPE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifScalarSingleStockCaps",
+    "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+    "source": {
+      "git_blob": "498e95fa4800759563761c3528e144f425347053",
+      "bytes": 7755,
+      "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+    },
+    "driver": {
+      "git_blob": "40333be3a04c0c9833528a979b96e337f6ce76b0",
+      "bytes": 1861,
+      "sha256": "88bd5d4ab6238c9e957be01b7953139de3d830e41bbf4f049ed706182c30cc54"
+    },
+    "full_source_utf8": "import P196.OriginalMotifScalarSingleStockDigits\nimport P196.OriginalMotifDecimalWidth\n\n/-!\nExact ordinary caps at a scalar-core one-stock growth seam.\nThe overflow bit determines the CURRENT numeric width through DecimalWidth.\nThe cap digits come from SingleStockDigits at that same complete Word.\nBoth imported adapters are source-only pending native qualification.\nAll right/center data remain inside the supplied complete MotifEdge.\nNo all-S cap-cycle search or next-numeric-step growth identification is used.\n-/\nnamespace P196.OriginalMotifScalarSingleStockCaps\n\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifScalarSingleStockDigits\nopen P196.OriginalMotifDecimalWidth\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem two_digits_residue (z a b : Nat)\n    (h0 : z % 10 = a) (h1 : (z / 10) % 10 = b) :\n    z % 100 = a + 10 * b := by\n  omega\n\nprivate theorem two_digits_at (n i a b : Nat)\n    (h0 : (n / 10^i) % 10 = a)\n    (h1 : (n / 10^(i+1)) % 10 = b) :\n    (n / 10^i) % 100 = a + 10 * b := by\n  have hd : n / 10^i / 10 = n / 10^(i+1) := by\n    rw [Nat.div_div_eq_div_mul, Nat.pow_succ]\n  exact two_digits_residue (n / 10^i) a b h0 (by rw [hd]; exact h1)\n\nprivate theorem truncated_cap_pair (n B : Nat) (hB : 0 < B) :\n    (n % (100 * B)) / B = (n / B) % 100 := by\n  have hpos : 0 < 100 * B := by omega\n  have hx : n % (100 * B) < 100 * B := Nat.mod_lt _ hpos\n  have hsmall : (n % (100 * B)) / B < 100 :=\n    (Nat.div_lt_iff_lt_mul hB).mpr hx\n  have hv : n = n % (100 * B) + B * (100 * (n / (100 * B))) := by\n    simpa only [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using\n      (Nat.mod_add_div n (100 * B)).symm\n  have hd : n / B = (n % (100 * B)) / B + 100 * (n / (100 * B)) := by\n    calc\n      n / B = (n % (100 * B) + B * (100 * (n / (100 * B)))) / B :=\n        congrArg (fun v : Nat => v / B) hv\n      _ = _ := Nat.add_mul_div_left _ _ hB\n  rw [hd, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hsmall]\n\nprivate theorem cap_power (S : Nat) (hS : 2 ≤ S) :\n    10^S = 100 * 10^(S-2) := by\n  have hs : S = (S-2)+2 := by omega\n  calc\n    10^S = 10^((S-2)+2) := congrArg (fun j : Nat => 10^j) hs\n    _ = 10^(S-2) * 10^2 := Nat.pow_add _ _ _\n    _ = 100 * 10^(S-2) := by\n      rw [show 10^2 = (100 : Nat) from by decide, Nat.mul_comm]\n\nprivate theorem cap67_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 67) :\n    6 * (100 * B) < 9 * x ∧\n    3 * B ≤ 9 * x - 6 * (100 * B) ∧\n    9 * x - 6 * (100 * B) < 12 * B := by\n  have hlo : 67 * B ≤ x :=\n    (Nat.le_div_iff_mul_le hB).mp (by simpa only [hx] using Nat.le_refl 67)\n  have hhi : x < 68 * B :=\n    (Nat.div_lt_iff_lt_mul hB).mp (by simpa only [hx] using (by decide : 67 < 68))\n  omega\n\nprivate theorem cap32_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 32) :\n    9 * x < 3 * (100 * B) ∧\n    3 * B < 3 * (100 * B) - 9 * x ∧\n    3 * (100 * B) - 9 * x ≤ 12 * B := by\n  have hlo : 32 * B ≤ x :=\n    (Nat.le_div_iff_mul_le hB).mp (by simpa only [hx] using Nat.le_refl 32)\n  have hhi : x < 33 * B :=\n    (Nat.div_lt_iff_lt_mul hB).mp (by simpa only [hx] using (by decide : 32 < 33))\n  omega\n\n/-- Both caps refer to the current normalized scalar-core value. -/\ntheorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) := by\n  let w := (scalarCore f).word k\n  let n := V w\n  let N := width w\n  let W := decimalLength n\n  let S := A.length + 3\n  change W = N+1 ∧ S ≤ W ∧\n    ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n        (n / 10^(W-S)) % 100 = 56) ∨\n     (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n        (n / 10^(W-S)) % 100 = 43))\n  have hW : W = N+1 := by\n    simpa only [hoverflow] using motif_edge_value_decimalLength e k\n  have hroom : S ≤ N+1 := by\n    dsimp only [S, N, w, width, fullCoefficients, Frame.word, scalarCore]\n    rw [hleft]\n    simp only [List.length_append, List.length_reverse, List.length_cons,\n      List.length_nil, Nat.add_zero]\n    omega\n  have hS : 2 ≤ S := by dsimp only [S]; omega\n  have hlow : S-2 = A.length+1 := by dsimp only [S]; omega\n  have hhigh : W-S = N-A.length-2 := by dsimp only [S] at *; omega\n  have hhighNext : (W-S)+1 = N-A.length-1 := by\n    dsimp only [S] at *\n    omega\n  have hp : 10^S = 100 * 10^(S-2) := cap_power S hS\n  have hB : 0 < 10^(S-2) := Nat.pow_pos (by decide : 0 < (10 : Nat))\n  have hlift : ∀ d : Nat, (n / 10^(A.length+1)) % 100 = d →\n      (n % 10^S) / 10^(S-2) = d := by\n    intro d hd\n    rw [hp, truncated_cap_pair n (10^(S-2)) hB, hlow]\n    exact hd\n  obtain ⟨h0, h1, h2, h3⟩ := scalar_core_single_stock_boundary_digits\n    f A r q k hcase hleft hm (motif_edge_sound e k).1\n  refine ⟨hW, by omega, ?_⟩\n  rcases hcase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩\n  · left\n    refine ⟨rfl, hlift 67 ?_, ?_⟩\n    · exact two_digits_at n (A.length+1) 7 6 h0\n        (by simpa only [Nat.add_assoc] using h1)\n    · exact two_digits_at n (W-S) 6 5\n        (by simpa only [hhigh] using h2)\n        (by simpa only [hhighNext] using h3)\n  · right\n    refine ⟨rfl, hlift 32 ?_, ?_⟩\n    · exact two_digits_at n (A.length+1) 2 3 h0\n        (by simpa only [Nat.add_assoc] using h1)\n    · exact two_digits_at n (W-S) 3 4\n        (by simpa only [hhigh] using h2)\n        (by simpa only [hhighNext] using h3)\n\n/-- Quantitative signed distance of the low cap from its scalar reference. -/\ntheorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) := by\n  let n := V ((scalarCore f).word k)\n  let S := A.length + 3\n  let H := 10^S\n  let B := 10^(S-2)\n  let x := n % H\n  change (q = 6 ∧ 6 * H < 9 * x ∧\n      3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n    (q = 12 ∧ 9 * x < 3 * H ∧\n      3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)\n  have hS : 2 ≤ S := by dsimp only [S]; omega\n  have hp : H = 100 * B := cap_power S hS\n  have hB : 0 < B := Nat.pow_pos (by decide : 0 < (10 : Nat))\n  obtain ⟨_, _, hcap⟩ := scalar_core_single_stock_growth_caps\n    f b e A r q k hcase hleft hm hoverflow\n  rcases hcap with ⟨hq, hx, _⟩ | ⟨hq, hx, _⟩\n  · left\n    refine ⟨hq, ?_⟩\n    simpa only [hp] using cap67_bounds B x hB hx\n  · right\n    refine ⟨hq, ?_⟩\n    simpa only [hp] using cap32_bounds B x hB hx\n\nend P196.OriginalMotifScalarSingleStockCaps\n\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n",
+    "full_driver_utf8": "import P196.OriginalMotifScalarSingleStockCaps\n\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifScalarCoreProjection\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n\nexample : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "63ff6a7914731d4a232bcf5602541d9141e42167",
+      "bytes": 26527,
+      "sha256": "34ad650738d63610c05a37028bc83b87a1bab3823038e2694fb43c0b253f9bbd"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "name": "two_digits_residue",
+      "private": true,
+      "source_start_utf16": 1027,
+      "source_end_utf16": 1163,
+      "full_header": "private theorem two_digits_residue (z a b : Nat)\n    (h0 : z % 10 = a) (h1 : (z / 10) % 10 = b) :\n    z % 100 = a + 10 * b",
+      "full_declaration": "private theorem two_digits_residue (z a b : Nat)\n    (h0 : z % 10 = a) (h1 : (z / 10) % 10 = b) :\n    z % 100 = a + 10 * b := by\n  omega",
+      "index": 0,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.two_digits_residue",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 1027,
+      "source_end_byte": 1163,
+      "header_identity": {
+        "git_blob": "3d0bfa22e3132939de6d4704b40df97f0f5322ed",
+        "bytes": 122,
+        "sha256": "2d5a13afc805a2ac6386c4c82adaf92793e93c50ed609a44d939ca64e3abb8de"
+      },
+      "declaration_identity": {
+        "git_blob": "50577af6ca9553aa734afbcea78df661f18cb266",
+        "bytes": 136,
+        "sha256": "993a7fdd4fd1997223bbdf231a4c5302a1750f0c6b3e5a7ba1c06caf4ad02655"
+      }
+    },
+    {
+      "name": "two_digits_at",
+      "private": true,
+      "source_start_utf16": 1165,
+      "source_end_utf16": 1479,
+      "full_header": "private theorem two_digits_at (n i a b : Nat)\n    (h0 : (n / 10^i) % 10 = a)\n    (h1 : (n / 10^(i+1)) % 10 = b) :\n    (n / 10^i) % 100 = a + 10 * b",
+      "full_declaration": "private theorem two_digits_at (n i a b : Nat)\n    (h0 : (n / 10^i) % 10 = a)\n    (h1 : (n / 10^(i+1)) % 10 = b) :\n    (n / 10^i) % 100 = a + 10 * b := by\n  have hd : n / 10^i / 10 = n / 10^(i+1) := by\n    rw [Nat.div_div_eq_div_mul, Nat.pow_succ]\n  exact two_digits_residue (n / 10^i) a b h0 (by rw [hd]; exact h1)",
+      "index": 1,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.two_digits_at",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 1165,
+      "source_end_byte": 1479,
+      "header_identity": {
+        "git_blob": "479342d4a618ccc83909415d5202e8adab760562",
+        "bytes": 147,
+        "sha256": "9a4ddafc78cba5aa640c388b74d20b802124c98802bd0484e1fc4fb5b44ca013"
+      },
+      "declaration_identity": {
+        "git_blob": "3dd78279545238bc4e92ff203a91f47e3de0e2de",
+        "bytes": 314,
+        "sha256": "d1900cb9568bbb1c711f18770ad60669aefe250a1940c4782f5cedc80d2b75e6"
+      }
+    },
+    {
+      "name": "truncated_cap_pair",
+      "private": true,
+      "source_start_utf16": 1481,
+      "source_end_utf16": 2237,
+      "full_header": "private theorem truncated_cap_pair (n B : Nat) (hB : 0 < B) :\n    (n % (100 * B)) / B = (n / B) % 100",
+      "full_declaration": "private theorem truncated_cap_pair (n B : Nat) (hB : 0 < B) :\n    (n % (100 * B)) / B = (n / B) % 100 := by\n  have hpos : 0 < 100 * B := by omega\n  have hx : n % (100 * B) < 100 * B := Nat.mod_lt _ hpos\n  have hsmall : (n % (100 * B)) / B < 100 :=\n    (Nat.div_lt_iff_lt_mul hB).mpr hx\n  have hv : n = n % (100 * B) + B * (100 * (n / (100 * B))) := by\n    simpa only [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using\n      (Nat.mod_add_div n (100 * B)).symm\n  have hd : n / B = (n % (100 * B)) / B + 100 * (n / (100 * B)) := by\n    calc\n      n / B = (n % (100 * B) + B * (100 * (n / (100 * B)))) / B :=\n        congrArg (fun v : Nat => v / B) hv\n      _ = _ := Nat.add_mul_div_left _ _ hB\n  rw [hd, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hsmall]",
+      "index": 2,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.truncated_cap_pair",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 1481,
+      "source_end_byte": 2237,
+      "header_identity": {
+        "git_blob": "1d4e689cece9102c18780198e1bc80a1a6c13b31",
+        "bytes": 101,
+        "sha256": "1ce9e429972345aef8666d9ced61a70cf4d6254c6d5b5e091fe3fa74aa091882"
+      },
+      "declaration_identity": {
+        "git_blob": "4046e7c62c0f4a91cb0c498209541f8d38ae468e",
+        "bytes": 756,
+        "sha256": "8e175a05616727740669e9b89396dce5426cccd09e237c0d89122bb0755f5e6b"
+      }
+    },
+    {
+      "name": "cap_power",
+      "private": true,
+      "source_start_utf16": 2239,
+      "source_end_utf16": 2563,
+      "full_header": "private theorem cap_power (S : Nat) (hS : 2 ≤ S) :\n    10^S = 100 * 10^(S-2)",
+      "full_declaration": "private theorem cap_power (S : Nat) (hS : 2 ≤ S) :\n    10^S = 100 * 10^(S-2) := by\n  have hs : S = (S-2)+2 := by omega\n  calc\n    10^S = 10^((S-2)+2) := congrArg (fun j : Nat => 10^j) hs\n    _ = 10^(S-2) * 10^2 := Nat.pow_add _ _ _\n    _ = 100 * 10^(S-2) := by\n      rw [show 10^2 = (100 : Nat) from by decide, Nat.mul_comm]",
+      "index": 3,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.cap_power",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 2239,
+      "source_end_byte": 2565,
+      "header_identity": {
+        "git_blob": "ddc42b55f1f3dd4f8f815b706cc5d30ff21a60c5",
+        "bytes": 78,
+        "sha256": "031b902157decf3bccba1b4e48567ef7a5faad4f1e66f7fa350d111705f83e03"
+      },
+      "declaration_identity": {
+        "git_blob": "ae055f620700f4961ea51a7048e57fb206f963f4",
+        "bytes": 326,
+        "sha256": "47095c414d2c4399ff183c33b5372f5cad3858ad9956bf5f6818dd372980ced2"
+      }
+    },
+    {
+      "name": "cap67_bounds",
+      "private": true,
+      "source_start_utf16": 2565,
+      "source_end_utf16": 2964,
+      "full_header": "private theorem cap67_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 67) :\n    6 * (100 * B) < 9 * x ∧\n    3 * B ≤ 9 * x - 6 * (100 * B) ∧\n    9 * x - 6 * (100 * B) < 12 * B",
+      "full_declaration": "private theorem cap67_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 67) :\n    6 * (100 * B) < 9 * x ∧\n    3 * B ≤ 9 * x - 6 * (100 * B) ∧\n    9 * x - 6 * (100 * B) < 12 * B := by\n  have hlo : 67 * B ≤ x :=\n    (Nat.le_div_iff_mul_le hB).mp (by simpa only [hx] using Nat.le_refl 67)\n  have hhi : x < 68 * B :=\n    (Nat.div_lt_iff_lt_mul hB).mp (by simpa only [hx] using (by decide : 67 < 68))\n  omega",
+      "index": 4,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.cap67_bounds",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 2567,
+      "source_end_byte": 2974,
+      "header_identity": {
+        "git_blob": "5dc24722c4eb1ce431f41c884f5832e8f66762b2",
+        "bytes": 178,
+        "sha256": "7a771ce26d6370fe8d2bed70a6d8ddc92a6790becbd8055169e548401967d4cf"
+      },
+      "declaration_identity": {
+        "git_blob": "745fea2970526229f81cf5a096ef15641422aeb0",
+        "bytes": 407,
+        "sha256": "670a3cfe6926a83546bd742936e3077db44ad098340773cb840029cec5f6ebc2"
+      }
+    },
+    {
+      "name": "cap32_bounds",
+      "private": true,
+      "source_start_utf16": 2966,
+      "source_end_utf16": 3365,
+      "full_header": "private theorem cap32_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 32) :\n    9 * x < 3 * (100 * B) ∧\n    3 * B < 3 * (100 * B) - 9 * x ∧\n    3 * (100 * B) - 9 * x ≤ 12 * B",
+      "full_declaration": "private theorem cap32_bounds (B x : Nat) (hB : 0 < B) (hx : x / B = 32) :\n    9 * x < 3 * (100 * B) ∧\n    3 * B < 3 * (100 * B) - 9 * x ∧\n    3 * (100 * B) - 9 * x ≤ 12 * B := by\n  have hlo : 32 * B ≤ x :=\n    (Nat.le_div_iff_mul_le hB).mp (by simpa only [hx] using Nat.le_refl 32)\n  have hhi : x < 33 * B :=\n    (Nat.div_lt_iff_lt_mul hB).mp (by simpa only [hx] using (by decide : 32 < 33))\n  omega",
+      "index": 5,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.cap32_bounds",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 2976,
+      "source_end_byte": 3383,
+      "header_identity": {
+        "git_blob": "d8288ae4c525a81eb4c6421a1be6f040c4e653dd",
+        "bytes": 178,
+        "sha256": "2e3803fdd1eebf99fdc8b2fc62d7637fd2d8bc2a9f20006ce1e297d8331db970"
+      },
+      "declaration_identity": {
+        "git_blob": "5e5f8b489080a9e236495bc5ba41f1a96aca3b09",
+        "bytes": 407,
+        "sha256": "9a646202abd108a0dc24da57364c6efa9ec7435dd78a3df526aa62a30a7d7514"
+      }
+    },
+    {
+      "name": "scalar_core_single_stock_growth_caps",
+      "private": false,
+      "source_start_utf16": 3435,
+      "source_end_utf16": 5939,
+      "full_header": "theorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))",
+      "full_declaration": "theorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) := by\n  let w := (scalarCore f).word k\n  let n := V w\n  let N := width w\n  let W := decimalLength n\n  let S := A.length + 3\n  change W = N+1 ∧ S ≤ W ∧\n    ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n        (n / 10^(W-S)) % 100 = 56) ∨\n     (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n        (n / 10^(W-S)) % 100 = 43))\n  have hW : W = N+1 := by\n    simpa only [hoverflow] using motif_edge_value_decimalLength e k\n  have hroom : S ≤ N+1 := by\n    dsimp only [S, N, w, width, fullCoefficients, Frame.word, scalarCore]\n    rw [hleft]\n    simp only [List.length_append, List.length_reverse, List.length_cons,\n      List.length_nil, Nat.add_zero]\n    omega\n  have hS : 2 ≤ S := by dsimp only [S]; omega\n  have hlow : S-2 = A.length+1 := by dsimp only [S]; omega\n  have hhigh : W-S = N-A.length-2 := by dsimp only [S] at *; omega\n  have hhighNext : (W-S)+1 = N-A.length-1 := by\n    dsimp only [S] at *\n    omega\n  have hp : 10^S = 100 * 10^(S-2) := cap_power S hS\n  have hB : 0 < 10^(S-2) := Nat.pow_pos (by decide : 0 < (10 : Nat))\n  have hlift : ∀ d : Nat, (n / 10^(A.length+1)) % 100 = d →\n      (n % 10^S) / 10^(S-2) = d := by\n    intro d hd\n    rw [hp, truncated_cap_pair n (10^(S-2)) hB, hlow]\n    exact hd\n  obtain ⟨h0, h1, h2, h3⟩ := scalar_core_single_stock_boundary_digits\n    f A r q k hcase hleft hm (motif_edge_sound e k).1\n  refine ⟨hW, by omega, ?_⟩\n  rcases hcase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩\n  · left\n    refine ⟨rfl, hlift 67 ?_, ?_⟩\n    · exact two_digits_at n (A.length+1) 7 6 h0\n        (by simpa only [Nat.add_assoc] using h1)\n    · exact two_digits_at n (W-S) 6 5\n        (by simpa only [hhigh] using h2)\n        (by simpa only [hhighNext] using h3)\n  · right\n    refine ⟨rfl, hlift 32 ?_, ?_⟩\n    · exact two_digits_at n (A.length+1) 2 3 h0\n        (by simpa only [Nat.add_assoc] using h1)\n    · exact two_digits_at n (W-S) 3 4\n        (by simpa only [hhigh] using h2)\n        (by simpa only [hhighNext] using h3)",
+      "index": 6,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 3453,
+      "source_end_byte": 6033,
+      "header_identity": {
+        "git_blob": "baa649df8c77c87e8ffec06832e97d9c548e0773",
+        "bytes": 602,
+        "sha256": "3a51f2e8acd750eabd6bd16ca730f9642742e721405890e82d4abb7c0982ae25"
+      },
+      "declaration_identity": {
+        "git_blob": "30d884fdcc12c511eb573ed18b5e046b7a017211",
+        "bytes": 2580,
+        "sha256": "f5b3015818bdab1ed30c2db20c33d24544085d6b9ff48ed3cba0a322c6e92429"
+      }
+    },
+    {
+      "name": "scalar_core_single_stock_growth_cap_sign_bounds",
+      "private": false,
+      "source_start_utf16": 6019,
+      "source_end_utf16": 7355,
+      "full_header": "theorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)",
+      "full_declaration": "theorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) := by\n  let n := V ((scalarCore f).word k)\n  let S := A.length + 3\n  let H := 10^S\n  let B := 10^(S-2)\n  let x := n % H\n  change (q = 6 ∧ 6 * H < 9 * x ∧\n      3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n    (q = 12 ∧ 9 * x < 3 * H ∧\n      3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)\n  have hS : 2 ≤ S := by dsimp only [S]; omega\n  have hp : H = 100 * B := cap_power S hS\n  have hB : 0 < B := Nat.pow_pos (by decide : 0 < (10 : Nat))\n  obtain ⟨_, _, hcap⟩ := scalar_core_single_stock_growth_caps\n    f b e A r q k hcase hleft hm hoverflow\n  rcases hcap with ⟨hq, hx, _⟩ | ⟨hq, hx, _⟩\n  · left\n    refine ⟨hq, ?_⟩\n    simpa only [hp] using cap67_bounds B x hB hx\n  · right\n    refine ⟨hq, ?_⟩\n    simpa only [hp] using cap32_bounds B x hB hx",
+      "index": 7,
+      "module": "P196.OriginalMotifScalarSingleStockCaps",
+      "namespace": "P196.OriginalMotifScalarSingleStockCaps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "source_start_byte": 6113,
+      "source_end_byte": 7515,
+      "header_identity": {
+        "git_blob": "b5ae9361f9df9beeb5fb502cb65b45af64617412",
+        "bytes": 609,
+        "sha256": "b0fce0975287a337bff311e08e013da8e02d10dca06af2c295c1ff9857131acd"
+      },
+      "declaration_identity": {
+        "git_blob": "adeb65be1d7498a8c3e4ebabcee507a3a69379c9",
+        "bytes": 1402,
+        "sha256": "44be1b6f13a141c8c3e113714e2a29fa8a9c2f1c3fd9b850d0819b3f79491ec4"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "scalar_core_single_stock_growth_caps",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "complete_source_type": "theorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))",
+      "complete_imported_type": "∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))",
+      "complete_imported_example": "example : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+      "axiom_audit": "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+      "source_start_utf16": 3435,
+      "source_end_utf16": 4015,
+      "source_start_byte": 3453,
+      "source_end_byte": 4055,
+      "driver_start_utf16": 361,
+      "driver_end_utf16": 985,
+      "type_identity": {
+        "git_blob": "2f5c5fa67458aae963cf3e8918a8112e24bb14f9",
+        "bytes": 556,
+        "sha256": "39fa2f4d5b009b7de748448c1e1e87592ae04977486a1e24cef2ac6cf67bb17f"
+      },
+      "example_identity": {
+        "git_blob": "32642b69fd0f4a1e7293861585678f4ca0746fbe",
+        "bytes": 648,
+        "sha256": "2878fbe5c5b9e2a6b5afdf3477db39d1d5e721ad15e2d17131a79db20640410f"
+      }
+    },
+    {
+      "index": 1,
+      "name": "scalar_core_single_stock_growth_cap_sign_bounds",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds",
+      "source": {
+        "git_blob": "498e95fa4800759563761c3528e144f425347053",
+        "bytes": 7755,
+        "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+      },
+      "complete_source_type": "theorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)",
+      "complete_imported_type": "∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)",
+      "complete_imported_example": "example : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds",
+      "axiom_audit": "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds",
+      "source_start_utf16": 6019,
+      "source_end_utf16": 6604,
+      "source_start_byte": 6113,
+      "source_end_byte": 6722,
+      "driver_start_utf16": 987,
+      "driver_end_utf16": 1616,
+      "type_identity": {
+        "git_blob": "e1ce1cf75a66419bc991ec6722e485e63480af7e",
+        "bytes": 552,
+        "sha256": "025a55b59d036dd9f1f156df1f3b6b4d4bab322b768cabab5744647b2ee9a9ef"
+      },
+      "example_identity": {
+        "git_blob": "2d0bb412c520bac6b31d6e4dc4ba4bafd8853921",
+        "bytes": 655,
+        "sha256": "e6c52b63414934f27279c5bbcf9d3ed1315e81542e13361688133080b3eb3171"
+      }
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "18632bed34605b63a5713dfad4ba8b9777eaef9e",
+    "bytes": 9380,
+    "sha256": "e29bcc944e69560eb28866b0b93eb626fb5d361c896e1a2194088172d0c7af0b"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "40333be3a04c0c9833528a979b96e337f6ce76b0",
+      "bytes": 1861,
+      "sha256": "88bd5d4ab6238c9e957be01b7953139de3d830e41bbf4f049ed706182c30cc54"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifScalarSingleStockCaps\n\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifScalarCoreProjection\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n\nexample : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps\n#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds\n",
+    "types": [
+      {
+        "index": 0,
+        "name": "scalar_core_single_stock_growth_caps",
+        "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+        "source": {
+          "git_blob": "498e95fa4800759563761c3528e144f425347053",
+          "bytes": 7755,
+          "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+        },
+        "complete_source_type": "theorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))",
+        "complete_imported_type": "∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))",
+        "complete_imported_example": "example : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43)) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+        "axiom_audit": "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+        "source_start_utf16": 3435,
+        "source_end_utf16": 4015,
+        "source_start_byte": 3453,
+        "source_end_byte": 4055,
+        "driver_start_utf16": 361,
+        "driver_end_utf16": 985,
+        "type_identity": {
+          "git_blob": "2f5c5fa67458aae963cf3e8918a8112e24bb14f9",
+          "bytes": 556,
+          "sha256": "39fa2f4d5b009b7de748448c1e1e87592ae04977486a1e24cef2ac6cf67bb17f"
+        },
+        "example_identity": {
+          "git_blob": "32642b69fd0f4a1e7293861585678f4ca0746fbe",
+          "bytes": 648,
+          "sha256": "2878fbe5c5b9e2a6b5afdf3477db39d1d5e721ad15e2d17131a79db20640410f"
+        }
+      },
+      {
+        "index": 1,
+        "name": "scalar_core_single_stock_growth_cap_sign_bounds",
+        "qualified_name": "P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds",
+        "source": {
+          "git_blob": "498e95fa4800759563761c3528e144f425347053",
+          "bytes": 7755,
+          "sha256": "db11af0beed6dc6a97b5ff9b38d6415f2e2302db95f14c630da7aa5d292fc56e"
+        },
+        "complete_source_type": "theorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)",
+        "complete_imported_type": "∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)",
+        "complete_imported_example": "example : ∀ (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1),\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B) :=\n  P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds",
+        "axiom_audit": "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds",
+        "source_start_utf16": 6019,
+        "source_end_utf16": 6604,
+        "source_start_byte": 6113,
+        "source_end_byte": 6722,
+        "driver_start_utf16": 987,
+        "driver_end_utf16": 1616,
+        "type_identity": {
+          "git_blob": "e1ce1cf75a66419bc991ec6722e485e63480af7e",
+          "bytes": 552,
+          "sha256": "025a55b59d036dd9f1f156df1f3b6b4d4bab322b768cabab5744647b2ee9a9ef"
+        },
+        "example_identity": {
+          "git_blob": "2d0bb412c520bac6b31d6e4dc4ba4bafd8853921",
+          "bytes": 655,
+          "sha256": "e6c52b63414934f27279c5bbcf9d3ed1315e81542e13361688133080b3eb3171"
+        }
+      }
+    ],
+    "audits": [
+      "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+      "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+    "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_caps",
+    "#print axioms P196.OriginalMotifScalarSingleStockCaps.scalar_core_single_stock_growth_cap_sign_bounds"
+  ],
+  "public_header_presentation": {
+    "document": {
+      "git_blob": "505c674871aebf768a917338902f44c73f9ddc6f",
+      "bytes": 3737,
+      "sha256": "f33fc8426bf7a727beab11fa206dcd65b64e018b333e4a9202fb13b5d95c0d2c"
+    },
+    "rule": "For these two exact public declarations, the full header ends at the literal theorem proof delimiter ' := by\\n'; internal type-level let := bindings remain in the header.",
+    "presentations": [
+      {
+        "name": "scalar_core_single_stock_growth_caps",
+        "source_start_utf16": 3435,
+        "proof_delimiter_utf16": 4015,
+        "original_generic_header": "theorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w",
+        "complete_literal_header": "theorem scalar_core_single_stock_growth_caps\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let w := (scalarCore f).word k\n    let n := V w\n    let W := decimalLength n\n    let S := A.length + 3\n    W = width w + 1 ∧ S ≤ W ∧\n      ((q = 6 ∧ (n % 10^S) / 10^(S-2) = 67 ∧\n          (n / 10^(W-S)) % 100 = 56) ∨\n       (q = 12 ∧ (n % 10^S) / 10^(S-2) = 32 ∧\n          (n / 10^(W-S)) % 100 = 43))",
+        "header_identity": {
+          "git_blob": "baa649df8c77c87e8ffec06832e97d9c548e0773",
+          "bytes": 602,
+          "sha256": "3a51f2e8acd750eabd6bd16ca730f9642742e721405890e82d4abb7c0982ae25"
+        },
+        "source_unchanged": true,
+        "native_type_gate_changed": false
+      },
+      {
+        "name": "scalar_core_single_stock_growth_cap_sign_bounds",
+        "source_start_utf16": 6019,
+        "proof_delimiter_utf16": 6604,
+        "original_generic_header": "theorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n",
+        "complete_literal_header": "theorem scalar_core_single_stock_growth_cap_sign_bounds\n    (f b : Frame) (e : MotifEdge (scalarCore f) b)\n    (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hoverflow : e.overflow = 1) :\n    let n := V ((scalarCore f).word k)\n    let S := A.length + 3\n    let H := 10^S\n    let B := 10^(S-2)\n    let x := n % H\n    (q = 6 ∧ 6 * H < 9 * x ∧\n        3 * B ≤ 9 * x - 6 * H ∧ 9 * x - 6 * H < 12 * B) ∨\n      (q = 12 ∧ 9 * x < 3 * H ∧\n        3 * B < 3 * H - 9 * x ∧ 3 * H - 9 * x ≤ 12 * B)",
+        "header_identity": {
+          "git_blob": "b5ae9361f9df9beeb5fb502cb65b45af64617412",
+          "bytes": 609,
+          "sha256": "b0fce0975287a337bff311e08e013da8e02d10dca06af2c295c1ff9857131acd"
+        },
+        "source_unchanged": true,
+        "native_type_gate_changed": false
+      }
+    ],
+    "native_gate_changed": false
+  },
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "ec13e9a3214edfe997d45a9ea2a0b93752bf0601",
+      "bytes": 377847,
+      "sha256": "f6abbb17c1558eca98bb5559f24a76aed4402a5bbe7295ee6bdf1a70e3cecefc"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "provider_index": 27,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 1,
+      "name": "Word",
+      "private": false,
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "kind": "structure",
+      "visibility": "public",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_byte": 2581,
+      "source_end_byte": 2671,
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[27]",
+        "provider_index": 27,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "provider_index": 27,
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "bytes": 3209,
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "kind": "inductive",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "source_start_byte": 657,
+      "source_end_byte": 938,
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          100
+        ],
+        "provider_index": 100,
+        "module": "P196.OriginalForwardImage.TransducerLists",
+        "source": {
+          "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+          "bytes": 11120,
+          "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+        },
+        "object": {
+          "bytes": 470864,
+          "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+          "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 3,
+      "name": "Frame",
+      "private": false,
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[106]",
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "name": "motifPower",
+      "private": false,
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[106]",
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 5,
+      "name": "Frame.word",
+      "private": false,
+      "source_start_utf16": 1622,
+      "source_end_utf16": 1732,
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate.Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_byte": 1624,
+      "source_end_byte": 1738,
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[106]",
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motif_edge_sound",
+      "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 6728,
+      "source_end_utf16": 9195,
+      "source_start_byte": 6784,
+      "source_end_byte": 9267,
+      "full_header": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added)",
+      "full_declaration": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added) := by\n  have hp := path_append\n    (path_append e.prefixPath (loop_power e.loop (k + 1))) e.suffix\n  have hs := pairPath_semantics e.overflow e.start_valid\n    ((a.left ++ motifPower a.motif (k + 1)) ++ a.right)\n    ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight)\n    e.finish a.center hp e.terminal\n  refine ⟨hs.1, hs.2.trans ?_⟩\n  have hout :\n      ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n          (terminalExtra e.finish a.center).toList =\n        (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n    calc\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((e.bridge ++ motifPower e.outMotif (k + 1)) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [e.left_layout]\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif e.leftAdded) ++\n          ((motifPower b.motif (k + 1) ++ e.bridge) ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              rw [← commute_power e.bridge_layout (k + 1)]\n      _ = (b.left ++\n          (motifPower b.motif e.leftAdded ++ motifPower b.motif (k + 1))) ++\n          (e.bridge ++\n            (e.outRight ++ (terminalExtra e.finish a.center).toList)) := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif (e.leftAdded + (k + 1))) ++\n          (motifPower b.motif e.rightAdded ++ b.right) := by\n              rw [← motifPower_add, e.right_layout]\n      _ = (b.left ++\n          (motifPower b.motif (e.leftAdded + (k + 1)) ++\n            motifPower b.motif e.rightAdded)) ++ b.right := by\n              simp only [List.append_assoc]\n      _ = (b.left ++ motifPower b.motif\n          ((e.leftAdded + (k + 1)) + e.rightAdded)) ++ b.right := by\n              rw [← motifPower_add]\n      _ = (b.left ++ motifPower b.motif ((k + e.added) + 1)) ++ b.right := by\n              rw [show (e.leftAdded + (k + 1)) + e.rightAdded =\n                (k + e.added) + 1 by\n                  have hsplit := e.added_split\n                  omega]\n  change\n    (⟨((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) ++\n        (terminalExtra e.finish a.center).toList,\n      terminalCenter e.finish a.center⟩ : Word) = b.word (k + e.added)\n  unfold Frame.word\n  rw [hout, e.center_layout]",
+      "header_identity": {
+        "git_blob": "458255349b1b9b32d8953f9e4bdd3a036c708424",
+        "bytes": 138,
+        "sha256": "8fc459574deddf31efc2741ee2ee3acaea774d9daf1a73867209b5c1924a7115"
+      },
+      "declaration_identity": {
+        "git_blob": "fc7bf45a6a045cb1ec5c260cbe3468873eb1b826",
+        "bytes": 2483,
+        "sha256": "2744187971c07fb12bbb84c554de8e6f346bab5482cf2505998212addfa36a07"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "provider_index": 106,
+        "module": "P196.OriginalMotifCertificate",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "object": {
+          "bytes": 638824,
+          "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+          "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+        },
+        "source_API": {
+          "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+          "bytes": 46066,
+          "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+        },
+        "source_peer": {
+          "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+          "bytes": 6506,
+          "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+        }
+      }
+    },
+    {
+      "index": 8,
+      "name": "fullCoefficients",
+      "private": false,
+      "source_start_utf16": 582,
+      "source_end_utf16": 675,
+      "full_header": "def fullCoefficients (w : Word) : List Nat",
+      "full_declaration": "def fullCoefficients (w : Word) : List Nat :=\n  w.pairs ++ w.center.toList ++ w.pairs.reverse",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_byte": 582,
+      "source_end_byte": 675,
+      "header_identity": {
+        "git_blob": "b1de365e908b447e350d5862fea10c5f79a758a4",
+        "bytes": 42,
+        "sha256": "b848b3ffad478cbd755fb6167d5641d9843c3065076d577dd14f93dff58956cb"
+      },
+      "declaration_identity": {
+        "git_blob": "08ba708cd5d5455714844ff18e603b078b8e23ad",
+        "bytes": 93,
+        "sha256": "6114df9096b2aa3a8796a6d181906f4fbfb36011c0821799d5cfb4fafbc643fc"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[32]",
+        "provider_index": 32,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "provider_index": 32,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 9,
+      "name": "width",
+      "private": false,
+      "source_start_utf16": 677,
+      "source_end_utf16": 734,
+      "full_header": "def width (w : Word) : Nat",
+      "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_byte": 677,
+      "source_end_byte": 734,
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+        "bytes": 57,
+        "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[32]",
+        "provider_index": 32,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "provider_index": 32,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 10,
+      "name": "Ready",
+      "private": false,
+      "source_start_utf16": 892,
+      "source_end_utf16": 1205,
+      "full_header": "def Ready (w : Word) : Prop",
+      "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_byte": 892,
+      "source_end_byte": 1225,
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "8b676860265a5ef231a8317c89be44db090f8a84",
+        "bytes": 333,
+        "sha256": "d50eef91810baebbcfa52771e121e52df70085432c0153aa5b147790eb1fe808"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[32]",
+        "provider_index": 32,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          32
+        ],
+        "provider_index": 32,
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "source": {
+          "bytes": 8142,
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 11,
+      "name": "V",
+      "private": false,
+      "source_start_utf16": 747,
+      "source_end_utf16": 800,
+      "full_header": "def V (w : Word) : Nat",
+      "full_declaration": "def V (w : Word) : Nat := value (columns w) (width w)",
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "namespace": "P196.OriginalArithmeticGuard",
+      "qualified_name": "P196.OriginalArithmeticGuard.V",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "bytes": 16068,
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "source_start_byte": 747,
+      "source_end_byte": 800,
+      "header_identity": {
+        "git_blob": "b4a566fce10d16021357c9d4530083fcc74b665e",
+        "bytes": 22,
+        "sha256": "32a5af4f8a194772a19d6c586987c139fd00d7598a780e65c8c0dd3afd429562"
+      },
+      "declaration_identity": {
+        "git_blob": "5bcd0ca7b40d0ebd58541975a28b28ce54b620e1",
+        "bytes": 53,
+        "sha256": "ddcaec68aac7fbed760493fb98e29dc1d6eb425dc6be802cdeb0a2ac54a0d5e4"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[98]",
+        "provider_index": 98,
+        "module": "P196.OriginalArithmeticGuard.Numeric",
+        "source": {
+          "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+          "bytes": 16068,
+          "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+        },
+        "object": {
+          "bytes": 1707016,
+          "git_blob": "14a29757ad4c914a4e344d8d19abb9880d16544b",
+          "sha256": "9c8c23dd6f2f28b261b1c55a5d6490f37f233c1132483700a9f4a766bcb13b12"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          98
+        ],
+        "provider_index": 98,
+        "module": "P196.OriginalArithmeticGuard.Numeric",
+        "source": {
+          "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+          "bytes": 16068,
+          "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+        },
+        "object": {
+          "bytes": 1707016,
+          "git_blob": "14a29757ad4c914a4e344d8d19abb9880d16544b",
+          "sha256": "9c8c23dd6f2f28b261b1c55a5d6490f37f233c1132483700a9f4a766bcb13b12"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "index": 12,
+      "name": "scalarCore",
+      "private": false,
+      "source_start_utf16": 5107,
+      "source_end_utf16": 5208,
+      "full_header": "def scalarCore (a : Frame) : Frame",
+      "full_declaration": "def scalarCore (a : Frame) : Frame :=\n  ⟨a.left, a.motif, [], coreCenter (a.motif.getD 0 0) a.center⟩",
+      "module": "P196.OriginalMotifScalarCoreProjection",
+      "namespace": "P196.OriginalMotifScalarCoreProjection",
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalarCore",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "source_start_byte": 5150,
+      "source_end_byte": 5255,
+      "header_identity": {
+        "git_blob": "670402f77ba8ac5b949c6bd2dce63519e8614c5d",
+        "bytes": 34,
+        "sha256": "43b73c3eaff16b0b6fbd8f4844b8412dc2e8ee4a5e007c67d4acf4a7c5f19d20"
+      },
+      "declaration_identity": {
+        "git_blob": "243b0b9d4fcf31fb0b6a9dda0c3f4fc55f07b28d",
+        "bytes": 105,
+        "sha256": "0862072ce145d988455fe4a0f5dad22510c50e244ef7dbc36e6293bb33225377"
+      },
+      "qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": "providers[208]",
+        "provider_index": 208,
+        "module": "P196.OriginalMotifScalarCoreProjection",
+        "source": {
+          "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+          "bytes": 13022,
+          "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+        },
+        "object": {
+          "bytes": 637144,
+          "git_blob": "d489147700ba809673ec630baf852efe81b48c0b",
+          "sha256": "2b633bef6ff8b845e183dc70a289f8d5ea733fb43f396619a65ee3c2b745a206"
+        },
+        "source_API": {
+          "git_blob": "66e2f74305d02d38db09d6602455ebee5534478d",
+          "bytes": 75957,
+          "sha256": "96b2017428c89f06cebdbaef6f452fbb9aaf65de420fb204cfd3adc4a3e2ec99"
+        },
+        "source_peer": {
+          "git_blob": "c2b8c2440a378aa2c566af2e57b1eb7e3a1e10e5",
+          "bytes": 5617,
+          "sha256": "ebf1df56a35b43d0da2bdfd2736109efc2384c55af9998f9545b4bd8841e20d4"
+        }
+      },
+      "use_scope": "Exact public definition or theorem.",
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          208
+        ],
+        "provider_index": 208,
+        "module": "P196.OriginalMotifScalarCoreProjection",
+        "source": {
+          "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+          "bytes": 13022,
+          "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+        },
+        "object": {
+          "bytes": 637144,
+          "git_blob": "d489147700ba809673ec630baf852efe81b48c0b",
+          "sha256": "2b633bef6ff8b845e183dc70a289f8d5ea733fb43f396619a65ee3c2b745a206"
+        },
+        "source_API": {
+          "git_blob": "66e2f74305d02d38db09d6602455ebee5534478d",
+          "bytes": 75957,
+          "sha256": "96b2017428c89f06cebdbaef6f452fbb9aaf65de420fb204cfd3adc4a3e2ec99"
+        },
+        "source_peer": {
+          "git_blob": "c2b8c2440a378aa2c566af2e57b1eb7e3a1e10e5",
+          "bytes": 5617,
+          "sha256": "ebf1df56a35b43d0da2bdfd2736109efc2384c55af9998f9545b4bd8841e20d4"
+        }
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalQuantitativeMass",
+      "name": "decimalLength",
+      "qualified_name": "DecimalQuantitativeMass.decimalLength",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 205709,
+      "source_end_utf16": 205889,
+      "source_start_byte": 211201,
+      "source_end_byte": 211381,
+      "full_header": "def decimalLength (n : Nat) : Nat",
+      "full_declaration": "def decimalLength (n : Nat) : Nat :=\n  if h : n = 0 then 0 else decimalLength (n / 10) + 1\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)",
+      "header_identity": {
+        "git_blob": "ce8894c8db11a5e92f81067a896e03889518893d",
+        "bytes": 33,
+        "sha256": "b7020a64eee33d01fe4a16367d717a3c9418eba1363e6bfe86102293cd4a26cf"
+      },
+      "declaration_identity": {
+        "git_blob": "da92234eb259fb45dd46a3fab3410c2337a7bb2e",
+        "bytes": 180,
+        "sha256": "1abec661daf173f8c80ce7c3533b39f708a756b5eca50c9e01540e9f21a8789f"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL211",
+        "authority": {
+          "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+          "bytes": 1039165,
+          "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "provider_index": 3,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "source_API": null,
+        "source_peer": null
+      }
+    },
+    {
+      "name": "scalar_core_single_stock_boundary_digits",
+      "private": false,
+      "source_start_utf16": 12576,
+      "source_end_utf16": 13406,
+      "full_header": "theorem scalar_core_single_stock_boundary_digits\n    (f : Frame) (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hReady : Ready ((scalarCore f).word k)) :\n    (V ((scalarCore f).word k) / 10^(A.length+1))%10 =\n      (if q = 6 then 7 else 2) ∧\n    (V ((scalarCore f).word k) / 10^(A.length+2))%10 =\n      (if q = 6 then 6 else 3) ∧\n    (V ((scalarCore f).word k) /\n      10^(width ((scalarCore f).word k)-A.length-2))%10 =\n      (if q = 6 then 6 else 3) ∧\n    (V ((scalarCore f).word k) /\n      10^(width ((scalarCore f).word k)-A.length-1))%10 =\n      (if q = 6 then 5 else 4)",
+      "full_declaration": "theorem scalar_core_single_stock_boundary_digits\n    (f : Frame) (A : List Nat) (r q k : Nat)\n    (hcase : (r = 15 ∧ q = 6) ∨ (r = 3 ∧ q = 12))\n    (hleft : f.left = (A ++ [r]) ++ [q]) (hm : f.motif = [q])\n    (hReady : Ready ((scalarCore f).word k)) :\n    (V ((scalarCore f).word k) / 10^(A.length+1))%10 =\n      (if q = 6 then 7 else 2) ∧\n    (V ((scalarCore f).word k) / 10^(A.length+2))%10 =\n      (if q = 6 then 6 else 3) ∧\n    (V ((scalarCore f).word k) /\n      10^(width ((scalarCore f).word k)-A.length-2))%10 =\n      (if q = 6 then 6 else 3) ∧\n    (V ((scalarCore f).word k) /\n      10^(width ((scalarCore f).word k)-A.length-1))%10 =\n      (if q = 6 then 5 else 4) := by\n  obtain ⟨n, hn, hs⟩ := scalar_core_aliased_shape f A r q k hleft hm\n  exact aliased_band_boundary ((scalarCore f).word k) A r q n hcase hn hs hReady",
+      "index": 14,
+      "module": "P196.OriginalMotifScalarSingleStockDigits",
+      "namespace": "P196.OriginalMotifScalarSingleStockDigits",
+      "qualified_name": "P196.OriginalMotifScalarSingleStockDigits.scalar_core_single_stock_boundary_digits",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "f5a8015e3cfed7f0ac7cdce41d2618ff26e940e3",
+        "bytes": 13738,
+        "sha256": "b6d0c749ffcec7cf56db84a2412dfde49b179a5bef22519b7da18e8838abfe4d"
+      },
+      "source_start_byte": 12746,
+      "source_end_byte": 13592,
+      "header_identity": {
+        "git_blob": "93e38368efc8e05a620dbb5aa72ac1766bd4fda9",
+        "bytes": 686,
+        "sha256": "d32e4879a370b71f6178ad8124ceba51e7fda3eb3845c0db93ecfec53cbffef5"
+      },
+      "declaration_identity": {
+        "git_blob": "c7ec5ed2d10f69f975ff1d8223fa46afe376f8e2",
+        "bytes": 846,
+        "sha256": "e538a68ce86ff41313c5d32797c948f2b9efd34f8a919dabded20c944ffd02a2"
+      },
+      "current_qualification": {
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "pending_owner": {
+          "module": "P196.OriginalMotifScalarSingleStockDigits",
+          "source": {
+            "git_blob": "f5a8015e3cfed7f0ac7cdce41d2618ff26e940e3",
+            "bytes": 13738,
+            "sha256": "b6d0c749ffcec7cf56db84a2412dfde49b179a5bef22519b7da18e8838abfe4d"
+          },
+          "driver": {
+            "git_blob": "48eb881e139fef4bc43db3e7252fc8b99c0b40d3",
+            "bytes": 1172,
+            "sha256": "f7dcb78d219cfb77d042b14a563449e46d9b8aa32c4092c60c4bb713cbf17e34"
+          },
+          "API": {
+            "git_blob": "54e337a5950ceb417a874875d48720264e209619",
+            "bytes": 68906,
+            "sha256": "93c547276b08643c01a6a9490e7cd9d17a9ab8b5b607a828e05b62d9b163c6bf"
+          },
+          "peer": {
+            "git_blob": "bb702f5d5e616141950870f440925bfccb7b8cdf",
+            "bytes": 10802,
+            "sha256": "47e5273e75f249b458865e8950523acba6c4993885850edbf3f1bf0404104374"
+          },
+          "closure": {
+            "git_blob": "67a59f22c2a8d22db5d295e9f3070ab82ee321f9",
+            "bytes": 772735,
+            "sha256": "dd601835d8599eb94348a1f1a471c2e47d6c935a92f29d1d19c0cb3086110294"
+          },
+          "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+        }
+      }
+    },
+    {
+      "name": "motif_edge_value_decimalLength",
+      "private": false,
+      "source_start_utf16": 1648,
+      "source_end_utf16": 2374,
+      "full_header": "theorem motif_edge_value_decimalLength {a b : Frame}\n    (e : MotifEdge a b) (k : Nat) :\n    decimalLength (V (a.word k)) = width (a.word k) + e.overflow",
+      "full_declaration": "theorem motif_edge_value_decimalLength {a b : Frame}\n    (e : MotifEdge a b) (k : Nat) :\n    decimalLength (V (a.word k)) = width (a.word k) + e.overflow := by\n  have hr : Ready (a.word k) := (motif_edge_sound e k).1\n  have hw := admissible_value_decimalLength (width (a.word k))\n    (columns (a.word k)) (ready_admissible hr)\n  change decimalLength (V (a.word k)) =\n    nextWidth (columns (a.word k)) (width (a.word k)) at hw\n  have hc := motif_edge_carry e k\n  have hb := e.start_valid\n  have hcases : e.overflow = 0 ∨ e.overflow = 1 := by omega\n  rcases hcases with hzero | hone\n  · simpa only [nextWidth, hc, hzero, ite_true, Nat.add_zero] using hw\n  · simpa only [nextWidth, hc, hone, Nat.one_ne_zero, ite_false] using hw",
+      "index": 15,
+      "module": "P196.OriginalMotifDecimalWidth",
+      "namespace": "P196.OriginalMotifDecimalWidth",
+      "qualified_name": "P196.OriginalMotifDecimalWidth.motif_edge_value_decimalLength",
+      "kind": "theorem",
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "1962a661de5d6403ce3a3c8f8b95d523757a2185",
+        "bytes": 2578,
+        "sha256": "6b7fd4ffe1f56bb9f91950a354a0509e1ac261f28e1703859aa9dd56687993d6"
+      },
+      "source_start_byte": 1658,
+      "source_end_byte": 2388,
+      "header_identity": {
+        "git_blob": "27bd59f2dadc10a74be9476fb64737907de78075",
+        "bytes": 153,
+        "sha256": "38cbb6ec0492db0a3362929ba4e1b2fe49a40c1f21d8cb9eefce171d62f26272"
+      },
+      "declaration_identity": {
+        "git_blob": "17cc59c2f17b9bbabf6e5437a8dbf084f9560000",
+        "bytes": 730,
+        "sha256": "38bd6cc5b15e9395bb22b125622038e328bb0ba690477ff4152cebafc02dda02"
+      },
+      "current_qualification": {
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "pending_owner": {
+          "module": "P196.OriginalMotifDecimalWidth",
+          "source": {
+            "git_blob": "1962a661de5d6403ce3a3c8f8b95d523757a2185",
+            "bytes": 2578,
+            "sha256": "6b7fd4ffe1f56bb9f91950a354a0509e1ac261f28e1703859aa9dd56687993d6"
+          },
+          "driver": {
+            "git_blob": "5ddbcdcbd8ccd0a8b4c3c631710e3e2aaa30cb77",
+            "bytes": 828,
+            "sha256": "a449de4a513bc6582554f12f4f9ee90aa419565d7d005ab3d0b679e0a3f07702"
+          },
+          "API": {
+            "git_blob": "dc1c5fb100f565ec11e3e3b121a86779191b59ca",
+            "bytes": 87392,
+            "sha256": "2c19375ca8177e39183549f205bc404ce77f3eebf068a845eb338ae1229a1c97"
+          },
+          "peer": {
+            "git_blob": "9de67cd72f4d0a7e10baeb0d8207e5655f2e8cf2",
+            "bytes": 2730,
+            "sha256": "8573d2608cfe0f7f5f6b1164d75dd767af92acd9044400f90c1f98ea5aa73ae7"
+          },
+          "closure": {
+            "git_blob": "4a541e59b1176db85cb3e76de3ed3f142d3c20e0",
+            "bytes": 441053,
+            "sha256": "76edb169e5a37355a69adc7b980eb834c416857098f23d51b05945f252d5cf28"
+          },
+          "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+        }
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "a1e71769dc176a29c9e86960e718bf55d026f38e",
+      "bytes": 741599,
+      "sha256": "c767ac998a7ea2a61d0028a0dbdd344b50b1a4268a32b0b143d46d155fabc51b"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "git_blob": "03fa4855b47080ae9e1bc6fb89b2d9c2a98b17c1",
+    "bytes": 779155,
+    "sha256": "1bd5fa7104a3ebd6e47508b89af15c7969c7ced39ddaeaf2026ae34b40ee0fe4"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "d84dfa7fdc54cc4f380484c29b5cd51100a5a661",
+      "bytes": 1039165,
+      "sha256": "9bb244b9040c57085c45f19a840c5ceda86adf8b1169c44750b5ac703cf0821f"
+    },
+    "current": {
+      "git_blob": "75b54240bc08a790bf810b43777431100cd7206f",
+      "bytes": 59705,
+      "sha256": "26867a7ba93fca77e6c49f483f61ec4ec77b3fb0ea21722e8d3c7a1e13057e36"
+    },
+    "adoption": {
+      "git_blob": "b276ac1905e03f80bff725cf525a9a889fabb66d",
+      "bytes": 186345,
+      "sha256": "bd5e0b4b8180c20faec967a356d3974053dfce94bce595e2c36e6cd53f7ec776"
+    },
+    "ratification": {
+      "git_blob": "c21e941b17b00ce3cb3aff229e74989cced9b706",
+      "bytes": 3295,
+      "sha256": "ca1e65ba032c4735772c58e3b7768f4d88c65bd1411a7fb69358788f11f967fe"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "f84b2cb982b6a3b4585a5097beae7284ae47c475",
+    "bytes": 258642,
+    "sha256": "2928c1cfc685aca209369bad624b55f0dee861b72d0128fd1de773892597043d"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarCoreMiddlePacket",
+      "source": {
+        "git_blob": "9e7bf7114a9bd4e491359a79dbbd82b9a3c5e1bf",
+        "bytes": 15345,
+        "sha256": "7af989fafc6e7ff399660aa4029122c8778cf76aa1c75bd578d785b57a53b06d"
+      },
+      "driver": {
+        "git_blob": "73af77b818a68508f459481e2a78a7242c395983",
+        "bytes": 1687,
+        "sha256": "ea08ebfa5d4759b445a98946b4174b61a74c78e672c7e0daf30d71fdf6e6df5e"
+      },
+      "API": {
+        "git_blob": "db425df696ad3f4350eece742cfc8d72fd69ee5e",
+        "bytes": 88752,
+        "sha256": "a0748b9650043bc1ca692101695e9a5904985a0c4e3d6a5025f1e7d65fafaad0"
+      },
+      "peer": {
+        "git_blob": "4c2e29c42377a76158ee8fce6ce7279667d38da9",
+        "bytes": 4696,
+        "sha256": "f7e667aa162d53f39d93fc599a6f0f20bc31c540aa32f56f0a9f81324f20386e"
+      },
+      "closure": {
+        "git_blob": "eec5c690893c3d3a48b3df3a429451e2448f01f2",
+        "bytes": 745113,
+        "sha256": "67bb8ef31a52bb96a78e8be38b44f517a7e33d00a08a895c1c0f9faed6ebb062"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+    },
+    {
+      "module": "P196.OriginalMotifScalarSingleStockDigits",
+      "source": {
+        "git_blob": "f5a8015e3cfed7f0ac7cdce41d2618ff26e940e3",
+        "bytes": 13738,
+        "sha256": "b6d0c749ffcec7cf56db84a2412dfde49b179a5bef22519b7da18e8838abfe4d"
+      },
+      "driver": {
+        "git_blob": "48eb881e139fef4bc43db3e7252fc8b99c0b40d3",
+        "bytes": 1172,
+        "sha256": "f7dcb78d219cfb77d042b14a563449e46d9b8aa32c4092c60c4bb713cbf17e34"
+      },
+      "API": {
+        "git_blob": "54e337a5950ceb417a874875d48720264e209619",
+        "bytes": 68906,
+        "sha256": "93c547276b08643c01a6a9490e7cd9d17a9ab8b5b607a828e05b62d9b163c6bf"
+      },
+      "peer": {
+        "git_blob": "bb702f5d5e616141950870f440925bfccb7b8cdf",
+        "bytes": 10802,
+        "sha256": "47e5273e75f249b458865e8950523acba6c4993885850edbf3f1bf0404104374"
+      },
+      "closure": {
+        "git_blob": "67a59f22c2a8d22db5d295e9f3070ab82ee321f9",
+        "bytes": 772735,
+        "sha256": "dd601835d8599eb94348a1f1a471c2e47d6c935a92f29d1d19c0cb3086110294"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+    },
+    {
+      "module": "P196.OriginalMotifDecimalWidth",
+      "source": {
+        "git_blob": "1962a661de5d6403ce3a3c8f8b95d523757a2185",
+        "bytes": 2578,
+        "sha256": "6b7fd4ffe1f56bb9f91950a354a0509e1ac261f28e1703859aa9dd56687993d6"
+      },
+      "driver": {
+        "git_blob": "5ddbcdcbd8ccd0a8b4c3c631710e3e2aaa30cb77",
+        "bytes": 828,
+        "sha256": "a449de4a513bc6582554f12f4f9ee90aa419565d7d005ab3d0b679e0a3f07702"
+      },
+      "API": {
+        "git_blob": "dc1c5fb100f565ec11e3e3b121a86779191b59ca",
+        "bytes": 87392,
+        "sha256": "2c19375ca8177e39183549f205bc404ce77f3eebf068a845eb338ae1229a1c97"
+      },
+      "peer": {
+        "git_blob": "9de67cd72f4d0a7e10baeb0d8207e5655f2e8cf2",
+        "bytes": 2730,
+        "sha256": "8573d2608cfe0f7f5f6b1164d75dd767af92acd9044400f90c1f98ea5aa73ae7"
+      },
+      "closure": {
+        "git_blob": "4a541e59b1176db85cb3e76de3ed3f142d3c20e0",
+        "bytes": 441053,
+        "sha256": "76edb169e5a37355a69adc7b980eb834c416857098f23d51b05945f252d5cf28"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE"
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "f9e5601c5a9d51fabd19e77e083b19be21c51e29",
+    "bytes": 8983,
+    "sha256": "b186af8a317e60db21d42bb7e4b3269d674883409367718a07e83ee7529d20cd"
+  },
+  "literal_reuse": {
+    "git_blob": "21d63a1ab9923fbae51ec491ce12d51d3ddefdef",
+    "bytes": 6923,
+    "sha256": "958749fc76759e6a3c13ab9bd6fc4417facd92dce156c5da94afa55e617ff559"
+  },
+  "source_packet": {
+    "git_blob": "fccb67ebacd7cd3a44b6ae893a3dd454c8bb26d2",
+    "bytes": 15026,
+    "sha256": "1b035e541f6f6d0a9274a972ac177953280df870fdf8a8f9e5ba10894320c33b"
+  },
+  "WORK": {
+    "git_blob": "edc716b5634cfdb7fbd5576f1c71d901ae6bd2e4",
+    "bytes": 6316,
+    "sha256": "e111e4cd66c48271f2cd849a03eddca2eb679e84d13e7aa6af4767ef399f2c94"
+  },
+  "authorship": {
+    "source": "frontier_audit",
+    "direct_public_reuse": true,
+    "copied_private_bodies": 0,
+    "new_private_arithmetic_helpers": 6
+  },
+  "mathematical_scope": [
+    "The complete supplied MotifEdge has source scalarCore f and current overflow one; its current value has decimal width N+1.",
+    "The four same-value digit suppliers give low cap top pair 67 and high cap last pair 56 for q=6, or 32 and 43 for q=12.",
+    "The low cap is reduced modulo 10^S before division by 10^(S-2); the exact quotient identity is proved for arbitrary positive B.",
+    "The q=6 signed distance lies in [3B,12B), while the q=12 opposite distance lies in (3B,12B].",
+    "All center and edge fields remain in the complete original MotifEdge hypothesis; no next-numeric-step growth bit, padded reversal, or full returned-cycle exclusion is asserted."
+  ],
+  "proof_interfaces": {
+    "current_word": "(scalarCore f).word k",
+    "current_value": "V ((scalarCore f).word k)",
+    "coefficient_width": "N=width ((scalarCore f).word k)",
+    "actual_current_width": "W=decimalLength n=N+1",
+    "cap_length": "S=A.length+3",
+    "low_cap": "x=n%10^S",
+    "high_cap": "y=n/10^(W-S)",
+    "full_input_edge_retained": true,
+    "growth_bit_of_next_numeric_step_identified": false,
+    "complete_public_let_chains_preserved": true
+  },
+  "open_obligations": [
+    "Distinct complete source/type/API review.",
+    "Fresh native qualification of the three reviewed pending suppliers and this source plus its two complete imported types."
+  ],
+  "counts": {
+    "declarations": 8,
+    "private_declarations": 6,
+    "public_declarations": 2,
+    "full_public_types": 2,
+    "axiom_audits": 2,
+    "project_contracts": 16,
+    "whole_project_suppliers": 9,
+    "SDK_contracts": 36,
+    "whole_SDK_sources": 8,
+    "generated_SDK_bindings": 17,
+    "qualified_parents": 41,
+    "pending_parents": 3,
+    "own": 1,
+    "closure_modules": 45,
+    "source_bytes": 7755,
+    "driver_bytes": 1861
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "8b0b0d6c452c123b764c4d2f2f3e02097bc53c7d",
+      "bytes": 12099,
+      "sha256": "e00ead4ef8169738e7cfc12259a2b368a04da0048601b916eed27bf1cf518838"
+    },
+    "entrypoint": "checkOriginalMotifScalarSingleStockCaps(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "inputs": {
+      "git_blob": "aba5e5bfe47382db4fe7f0fad185bd028166e81f",
+      "bytes": 5679728,
+      "sha256": "3020d0087e73b6a851d9b981b8a4315f7fd647c5efc5f8e8b171c8fb10a84913"
+    },
+    "input_parts": {
+      "git_blob": "cd561330d7eb62e5b8bfa348fe197b1ab7c3382e",
+      "bytes": 2387,
+      "sha256": "afdf0059c4063497a266b84444d15b673ee59747e0989a77b7d898272b1dc903"
+    },
+    "checks": {
+      "git_blob": "69585361ddff47517ccfff2af2d00f9507107ed8",
+      "bytes": 74084,
+      "sha256": "7b17ffb24c706803a359e23e6e2642a124a1932f34479633b7ebeba94a555f21"
+    },
+    "comparisons": 707,
+    "findings": []
+  },
+  "distinct_peer": {
+    "status": "PENDING_ROOT_DISTINCT_REVIEW"
+  },
+  "history": {
+    "source_unchanged_from_initial_packet": {
+      "git_blob": "fccb67ebacd7cd3a44b6ae893a3dd454c8bb26d2",
+      "bytes": 15026,
+      "sha256": "1b035e541f6f6d0a9274a972ac177953280df870fdf8a8f9e5ba10894320c33b"
+    },
+    "complete_public_header_projection": {
+      "git_blob": "505c674871aebf768a917338902f44c73f9ddc6f",
+      "bytes": 3737,
+      "sha256": "f33fc8426bf7a727beab11fa206dcd65b64e018b333e4a9202fb13b5d95c0d2c"
+    },
+    "author_checker_projection_history": {
+      "git_blob": "3437044cb50f46d9a2f8a6704927ee8bd88d4a72",
+      "bytes": 26380,
+      "sha256": "82e453f67b5c29d573c5d5909b774bf21bcabde6c1a4cebb4d2b1243bcb636e1"
+    }
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

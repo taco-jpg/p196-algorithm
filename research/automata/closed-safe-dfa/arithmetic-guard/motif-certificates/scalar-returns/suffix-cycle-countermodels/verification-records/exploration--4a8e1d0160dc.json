@@ -1,0 +1,1110 @@
+{
+  "schema": "P196_SCALAR_EMPTY_CONTACT_EXPLORATION_V1",
+  "status": "COMPUTATIONAL_DISCOVERY_PENDING_LEAN_QUALIFICATION",
+  "search_program": "function scalarCapStep(q,R,c,g){\n const lo=[q===6?0:1];for(const r of R)lo.push(Math.floor((r+lo[lo.length-1])/10));\n const hi=Array(R.length+1);hi[R.length]=c===null?lo[R.length]:Math.floor((c+lo[R.length])/10);\n for(let i=R.length-1;i>=0;i--)hi[i]=Math.floor((R[i]+hi[i+1])/10);\n if(hi[0]!==lo[0]||hi.some(x=>x<0||x>1)||c!==null&&(c<0||c>18||c%2))return null;\n let delay=g===0?-1:(q+hi[0])%10;const states=[],out=[];\n for(let i=0;i<R.length;i++){states.push([g,lo[i],hi[i],delay,true]);out.push(g===0?(R[i]+lo[i])%10+(R[i]+hi[i+1])%10:(R[i]+lo[i])%10+delay);delay=g===0?-1:(R[i]+hi[i+1])%10;}\n const finish=[g,lo[R.length],hi[R.length],delay,true];states.push(finish);\n const raw=out.slice();if(g&&c!==null)raw.push((c+lo[R.length])%10+delay);\n const center=g===0?(c===null?null:2*((c+lo[R.length])%10)):(c===null?2*delay:null),target=18-q;\n let stock=0;while(raw[stock]===target)stock++;\n return{q,R,c,g,states,out,raw,center,target,stock,finish};\n}\nfunction searchScalarContacts(limitNodes=20000,maxCap=12){\n const starts=[...[12,14,16,18].map(c=>({q:6,R:[6],c})),...[0,2,4,6].map(c=>({q:12,R:[12],c}))];\n const key=x=>JSON.stringify([x.q,x.R,x.c]),nodes=new Map(),edges=[];\n const queue=[];for(const s of starts){const k=key(s);nodes.set(k,{...s,key:k,depth:0,parent:null});queue.push(k);}\n for(let at=0;at<queue.length&&nodes.size<limitNodes;at++){\n  const a=nodes.get(queue[at]);for(const g of [0,1]){\n   const step=scalarCapStep(a.q,a.R,a.c,g);if(!step)continue;\n   for(let added=0;added<step.stock;added++){const b={q:step.target,R:step.raw.slice(added),c:step.center};if(b.R.length>maxCap)continue;\n    const k=key(b),edge={from:a.key,to:k,g,added,step};edges.push(edge);\n    if(!nodes.has(k)){nodes.set(k,{...b,key:k,depth:a.depth+1,parent:edges.length-1});queue.push(k);}\n   }\n  }\n }\n return{starts,nodes:[...nodes.values()],edges,completeWithinBound:nodes.size<limitNodes,maxCap,limitNodes};\n}",
+  "prefix_search_program": "function scalarPrefixStep(A,q,g){\n const l=q===6?0:1,lo=[0];for(const a of A)lo.push(Math.floor((a+lo[lo.length-1])/10));\n const hi=Array(A.length+1);hi[A.length]=l;for(let i=A.length-1;i>=0;i--)hi[i]=Math.floor((A[i]+hi[i+1])/10);\n if(hi[0]!==g||lo[A.length]!==l||A.length===0||A[0]===0)return null;\n let delay=g?1:-1;const states=[],out=[];\n for(let i=0;i<A.length;i++){states.push([g,lo[i],hi[i],delay,i>0]);out.push(g?(A[i]+lo[i])%10+delay:(A[i]+lo[i])%10+(A[i]+hi[i+1])%10);delay=g?(A[i]+hi[i+1])%10:-1;}\n states.push([g,l,l,delay,true]);if(g&&delay!==(q+l)%10)return null;\n return{out,states};\n}\nfunction scalarPrefixCycleSearch(clock,qs,maxLength){\n const trials=[],hits=[];\n for(let L=1;L<=maxLength;L++){\n let tested=0,firstValid=0;\n const middle=Math.max(0,L-2),choices=19**middle;\n for(let head=9;head<=18;head++)for(let code=0;code<choices;code++){\n const A=Array(L);A[0]=head;if(L>1)A[L-1]=12;let z=code;for(let i=1;i<L-1;i++){A[i]=z%19;z=Math.floor(z/19)}tested++;\n let B=A,steps=[],ok=true;\n for(let j=0;j<clock.length;j++){const s=scalarPrefixStep(B,qs[j],clock[j]);if(!s){ok=false;break}if(j===0)firstValid++;steps.push({input:B,output:s.out,states:s.states,q:qs[j],g:clock[j]});B=s.out;}\n if(ok&&JSON.stringify(B)===JSON.stringify(A)){hits.push({A,steps});return{trials:[...trials,{L,tested,firstValid,stoppedOnHit:true}],hits};}\n }\n trials.push({L,tested,firstValid,stoppedOnHit:false});\n }\n return{trials,hits};\n}",
+  "parameters": {
+    "maxNodes": 20000,
+    "maxCap": 12
+  },
+  "counts": {
+    "nodes": 20001,
+    "edges": 23030,
+    "completeWithinBound": false
+  },
+  "suffix_components": [
+    [
+      "[12,[12,13,8,5],8]",
+      "[6,[6,15,7,1,13],null]",
+      "[12,[12,17,3,0,16],null]",
+      "[6,[6,8,11,9,17],null]",
+      "[12,[12,13,15,9,8],null]",
+      "[6,[6,7,17,10],16]",
+      "[12,[12,12,12,13,8,5],8]",
+      "[6,[6,6,15,7,1,13],null]",
+      "[12,[12,12,17,3,0,16],null]",
+      "[6,[6,6,8,11,9,17],null]",
+      "[12,[12,12,13,15,9,8],null]",
+      "[6,[6,6,7,17,10],16]",
+      "[12,[12,12,13,8,5],8]"
+    ],
+    [
+      "[12,[12,13,15],16]",
+      "[6,[6,8,12],14]",
+      "[12,[12,17,5],10]",
+      "[6,[6,15,12],0]",
+      "[12,[12,12,9,3],null]",
+      "[6,[6,6,2,13],6]",
+      "[12,[12,12,5,6],14]",
+      "[6,[6,6,8,11,11],null]",
+      "[12,[12,12,17,3,4],null]",
+      "[12,[12,12,12,17,3,4],null]",
+      "[6,[6,6,6,8,11,11],null]",
+      "[12,[12,12,12,5,6],14]",
+      "[6,[6,6,6,2,13],6]",
+      "[12,[12,12,12,9,3],null]",
+      "[6,[6,6,15,12],0]",
+      "[12,[12,12,17,5],10]",
+      "[6,[6,6,8,12],14]",
+      "[12,[12,12,13,15],16]",
+      "[6,[6,15,7,8],null]",
+      "[12,[12,17,3,4],null]",
+      "[6,[6,8,11,11],null]",
+      "[12,[12,5,6],14]",
+      "[6,[6,2,13],6]",
+      "[12,[12,9,3],null]"
+    ],
+    [
+      "[6,[6,8,1],14]",
+      "[12,[12,13,10],6]",
+      "[6,[6,15,6,16,3],null]",
+      "[12,[12,17,2,18,1],null]",
+      "[6,[6,8,11,8,10],null]",
+      "[12,[12,14,15,11],8]",
+      "[6,[6,8,7,4],null]",
+      "[12,[12,5,11],2]",
+      "[6,[6,2,15],10]",
+      "[12,[12,10,17],4]",
+      "[6,[6,5,8],12]",
+      "[12,[12,3,12,2,15],null]",
+      "[6,[6,1,16,0,17],null]",
+      "[12,[12,10,7,10,8],null]",
+      "[6,[6,4,3,7],10]",
+      "[12,[12,10,11,14],null]",
+      "[6,[6,13,7],16]",
+      "[12,[12,16,3],8]"
+    ],
+    [
+      "[12,[12,12,8],null]",
+      "[12,[12,12,12,8],null]",
+      "[6,[6,6,11],16]",
+      "[6,[6,6,6,11],16]",
+      "[12,[12,12,8,9],null]",
+      "[12,[12,12,12,8,9],null]",
+      "[6,[6,6,6,10],null]",
+      "[12,[12,12,12,7],2]",
+      "[12,[12,12,12,12,7],2]",
+      "[6,[6,6,6,6,10],null]",
+      "[12,[12,3,12,12],16]",
+      "[6,[6,1,16,5],18]",
+      "[12,[12,10,7,12],18]",
+      "[6,[6,4,12,18],null]",
+      "[12,[12,11,15,18],null]",
+      "[6,[6,5,17,18],null]",
+      "[12,[12,12,12,12,8,9],null]",
+      "[6,[6,6,6,6,11],16]",
+      "[12,[12,12,12,12,8],null]",
+      "[6,[6,15,6,6],2]",
+      "[12,[12,17,2,13],0]",
+      "[6,[6,8,11,6],0]",
+      "[12,[12,14,6,0],null]",
+      "[6,[6,7,3,0],null]",
+      "[12,[12,13,1,0],null]",
+      "[6,[6,6,10,9],null]",
+      "[12,[12,12,7],2]",
+      "[6,[6,6,10],null]"
+    ],
+    [
+      "[12,[12,3,11,17,5],null]",
+      "[6,[6,1,15,18,2],null]",
+      "[12,[12,10,7,9,1],null]",
+      "[6,[6,5,3,9,10],null]",
+      "[12,[12,11,1,8],2]",
+      "[6,[6,5,10,13],10]",
+      "[12,[12,12,3,11,17,5],null]",
+      "[6,[6,6,1,15,18,2],null]",
+      "[12,[12,12,10,7,9,1],null]",
+      "[6,[6,6,5,3,9,10],null]",
+      "[12,[12,12,11,1,8],2]",
+      "[6,[6,6,5,10,13],10]"
+    ],
+    [
+      "[6,[6,5,3],2]",
+      "[12,[12,10,6],4]",
+      "[6,[6,1,13],8]",
+      "[12,[12,3,6],18]",
+      "[6,[6,6,9,15],null]",
+      "[12,[12,12,16,5],12]",
+      "[6,[6,6,13,12],4]",
+      "[12,[12,12,10,7,7],null]",
+      "[12,[12,12,12,10,7,7],null]",
+      "[6,[6,6,6,13,12],4]",
+      "[12,[12,12,12,16,5],12]",
+      "[6,[6,6,6,9,15],null]",
+      "[12,[12,12,3,6],18]",
+      "[6,[6,6,1,13],8]",
+      "[12,[12,12,10,6],4]",
+      "[6,[6,6,5,3],2]",
+      "[12,[12,3,11,10],null]",
+      "[6,[6,1,15,14],null]",
+      "[12,[12,10,7,7],null]",
+      "[6,[6,13,12],4]",
+      "[12,[12,16,5],12]",
+      "[6,[6,9,15],null]"
+    ]
+  ],
+  "exact_witness": {
+    "score": 13,
+    "start": "[12,[12,9,3],null]",
+    "indices": [
+      54,
+      86,
+      130,
+      189,
+      274,
+      384,
+      539,
+      783,
+      1164,
+      1776
+    ],
+    "cycle": [
+      {
+        "from": "[12,[12,9,3],null]",
+        "to": "[6,[6,2,13],6]",
+        "g": 1,
+        "added": 0,
+        "step": {
+          "q": 12,
+          "R": [
+            12,
+            9,
+            3
+          ],
+          "c": null,
+          "g": 1,
+          "states": [
+            [
+              1,
+              1,
+              1,
+              3,
+              true
+            ],
+            [
+              1,
+              1,
+              0,
+              2,
+              true
+            ],
+            [
+              1,
+              1,
+              0,
+              9,
+              true
+            ],
+            [
+              1,
+              0,
+              0,
+              3,
+              true
+            ]
+          ],
+          "out": [
+            6,
+            2,
+            13
+          ],
+          "raw": [
+            6,
+            2,
+            13
+          ],
+          "center": 6,
+          "target": 6,
+          "stock": 1,
+          "finish": [
+            1,
+            0,
+            0,
+            3,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[6,[6,2,13],6]",
+        "to": "[12,[12,5,6],14]",
+        "g": 0,
+        "added": 0,
+        "step": {
+          "q": 6,
+          "R": [
+            6,
+            2,
+            13
+          ],
+          "c": 6,
+          "g": 0,
+          "states": [
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              0,
+              -1,
+              true
+            ]
+          ],
+          "out": [
+            12,
+            5,
+            6
+          ],
+          "raw": [
+            12,
+            5,
+            6
+          ],
+          "center": 14,
+          "target": 12,
+          "stock": 1,
+          "finish": [
+            0,
+            1,
+            0,
+            -1,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[12,[12,5,6],14]",
+        "to": "[6,[6,8,11,11],null]",
+        "g": 1,
+        "added": 0,
+        "step": {
+          "q": 12,
+          "R": [
+            12,
+            5,
+            6
+          ],
+          "c": 14,
+          "g": 1,
+          "states": [
+            [
+              1,
+              1,
+              1,
+              3,
+              true
+            ],
+            [
+              1,
+              1,
+              0,
+              2,
+              true
+            ],
+            [
+              1,
+              0,
+              0,
+              5,
+              true
+            ],
+            [
+              1,
+              0,
+              1,
+              7,
+              true
+            ]
+          ],
+          "out": [
+            6,
+            8,
+            11
+          ],
+          "raw": [
+            6,
+            8,
+            11,
+            11
+          ],
+          "center": null,
+          "target": 6,
+          "stock": 1,
+          "finish": [
+            1,
+            0,
+            1,
+            7,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[6,[6,8,11,11],null]",
+        "to": "[12,[12,17,3,4],null]",
+        "g": 0,
+        "added": 0,
+        "step": {
+          "q": 6,
+          "R": [
+            6,
+            8,
+            11,
+            11
+          ],
+          "c": null,
+          "g": 0,
+          "states": [
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ]
+          ],
+          "out": [
+            12,
+            17,
+            3,
+            4
+          ],
+          "raw": [
+            12,
+            17,
+            3,
+            4
+          ],
+          "center": null,
+          "target": 12,
+          "stock": 1,
+          "finish": [
+            0,
+            1,
+            1,
+            -1,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[12,[12,17,3,4],null]",
+        "to": "[6,[6,15,7,8],null]",
+        "g": 0,
+        "added": 0,
+        "step": {
+          "q": 12,
+          "R": [
+            12,
+            17,
+            3,
+            4
+          ],
+          "c": null,
+          "g": 0,
+          "states": [
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ]
+          ],
+          "out": [
+            6,
+            15,
+            7,
+            8
+          ],
+          "raw": [
+            6,
+            15,
+            7,
+            8
+          ],
+          "center": null,
+          "target": 6,
+          "stock": 1,
+          "finish": [
+            0,
+            0,
+            0,
+            -1,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[6,[6,15,7,8],null]",
+        "to": "[12,[12,12,13,15],16]",
+        "g": 1,
+        "added": 0,
+        "step": {
+          "q": 6,
+          "R": [
+            6,
+            15,
+            7,
+            8
+          ],
+          "c": null,
+          "g": 1,
+          "states": [
+            [
+              1,
+              0,
+              0,
+              6,
+              true
+            ],
+            [
+              1,
+              0,
+              1,
+              7,
+              true
+            ],
+            [
+              1,
+              1,
+              0,
+              5,
+              true
+            ],
+            [
+              1,
+              0,
+              0,
+              7,
+              true
+            ],
+            [
+              1,
+              0,
+              0,
+              8,
+              true
+            ]
+          ],
+          "out": [
+            12,
+            12,
+            13,
+            15
+          ],
+          "raw": [
+            12,
+            12,
+            13,
+            15
+          ],
+          "center": 16,
+          "target": 12,
+          "stock": 2,
+          "finish": [
+            1,
+            0,
+            0,
+            8,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[12,[12,12,13,15],16]",
+        "to": "[6,[6,6,8,12],14]",
+        "g": 0,
+        "added": 0,
+        "step": {
+          "q": 12,
+          "R": [
+            12,
+            12,
+            13,
+            15
+          ],
+          "c": 16,
+          "g": 0,
+          "states": [
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ]
+          ],
+          "out": [
+            6,
+            6,
+            8,
+            12
+          ],
+          "raw": [
+            6,
+            6,
+            8,
+            12
+          ],
+          "center": 14,
+          "target": 6,
+          "stock": 2,
+          "finish": [
+            0,
+            1,
+            1,
+            -1,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[6,[6,6,8,12],14]",
+        "to": "[12,[12,12,17,5],10]",
+        "g": 0,
+        "added": 0,
+        "step": {
+          "q": 6,
+          "R": [
+            6,
+            6,
+            8,
+            12
+          ],
+          "c": 14,
+          "g": 0,
+          "states": [
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ]
+          ],
+          "out": [
+            12,
+            12,
+            17,
+            5
+          ],
+          "raw": [
+            12,
+            12,
+            17,
+            5
+          ],
+          "center": 10,
+          "target": 12,
+          "stock": 2,
+          "finish": [
+            0,
+            1,
+            1,
+            -1,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[12,[12,12,17,5],10]",
+        "to": "[6,[6,6,15,12],0]",
+        "g": 0,
+        "added": 0,
+        "step": {
+          "q": 12,
+          "R": [
+            12,
+            12,
+            17,
+            5
+          ],
+          "c": 10,
+          "g": 0,
+          "states": [
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              1,
+              -1,
+              true
+            ],
+            [
+              0,
+              1,
+              0,
+              -1,
+              true
+            ],
+            [
+              0,
+              0,
+              1,
+              -1,
+              true
+            ]
+          ],
+          "out": [
+            6,
+            6,
+            15,
+            12
+          ],
+          "raw": [
+            6,
+            6,
+            15,
+            12
+          ],
+          "center": 0,
+          "target": 6,
+          "stock": 2,
+          "finish": [
+            0,
+            0,
+            1,
+            -1,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[6,[6,6,15,12],0]",
+        "to": "[12,[12,9,3],null]",
+        "g": 1,
+        "added": 2,
+        "step": {
+          "q": 6,
+          "R": [
+            6,
+            6,
+            15,
+            12
+          ],
+          "c": 0,
+          "g": 1,
+          "states": [
+            [
+              1,
+              0,
+              0,
+              6,
+              true
+            ],
+            [
+              1,
+              0,
+              0,
+              6,
+              true
+            ],
+            [
+              1,
+              0,
+              1,
+              7,
+              true
+            ],
+            [
+              1,
+              1,
+              1,
+              6,
+              true
+            ],
+            [
+              1,
+              1,
+              0,
+              2,
+              true
+            ]
+          ],
+          "out": [
+            12,
+            12,
+            12,
+            9
+          ],
+          "raw": [
+            12,
+            12,
+            12,
+            9,
+            3
+          ],
+          "center": null,
+          "target": 12,
+          "stock": 3,
+          "finish": [
+            1,
+            1,
+            0,
+            2,
+            true
+          ]
+        }
+      }
+    ],
+    "access": [
+      {
+        "from": "[6,[6],12]",
+        "to": "[12,[12,9],null]",
+        "g": 1,
+        "added": 0,
+        "step": {
+          "q": 6,
+          "R": [
+            6
+          ],
+          "c": 12,
+          "g": 1,
+          "states": [
+            [
+              1,
+              0,
+              0,
+              6,
+              true
+            ],
+            [
+              1,
+              0,
+              1,
+              7,
+              true
+            ]
+          ],
+          "out": [
+            12
+          ],
+          "raw": [
+            12,
+            9
+          ],
+          "center": null,
+          "target": 12,
+          "stock": 1,
+          "finish": [
+            1,
+            0,
+            1,
+            7,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[12,[12,9],null]",
+        "to": "[6,[6,3],0]",
+        "g": 1,
+        "added": 0,
+        "step": {
+          "q": 12,
+          "R": [
+            12,
+            9
+          ],
+          "c": null,
+          "g": 1,
+          "states": [
+            [
+              1,
+              1,
+              1,
+              3,
+              true
+            ],
+            [
+              1,
+              1,
+              1,
+              3,
+              true
+            ],
+            [
+              1,
+              1,
+              1,
+              0,
+              true
+            ]
+          ],
+          "out": [
+            6,
+            3
+          ],
+          "raw": [
+            6,
+            3
+          ],
+          "center": 0,
+          "target": 6,
+          "stock": 1,
+          "finish": [
+            1,
+            1,
+            1,
+            0,
+            true
+          ]
+        }
+      },
+      {
+        "from": "[6,[6,3],0]",
+        "to": "[12,[12,9,3],null]",
+        "g": 1,
+        "added": 0,
+        "step": {
+          "q": 6,
+          "R": [
+            6,
+            3
+          ],
+          "c": 0,
+          "g": 1,
+          "states": [
+            [
+              1,
+              0,
+              0,
+              6,
+              true
+            ],
+            [
+              1,
+              0,
+              0,
+              6,
+              true
+            ],
+            [
+              1,
+              0,
+              0,
+              3,
+              true
+            ]
+          ],
+          "out": [
+            12,
+            9
+          ],
+          "raw": [
+            12,
+            9,
+            3
+          ],
+          "center": null,
+          "target": 12,
+          "stock": 1,
+          "finish": [
+            1,
+            0,
+            0,
+            3,
+            true
+          ]
+        }
+      }
+    ],
+    "initial": {
+      "q": 6,
+      "R": [
+        6
+      ],
+      "c": 12,
+      "key": "[6,[6],12]",
+      "depth": 0,
+      "parent": null
+    }
+  },
+  "prefix_search": {
+    "trials": [
+      {
+        "L": 1,
+        "tested": 10,
+        "firstValid": 1,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 2,
+        "tested": 10,
+        "firstValid": 10,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 3,
+        "tested": 190,
+        "firstValid": 181,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 4,
+        "tested": 3610,
+        "firstValid": 3430,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 5,
+        "tested": 68590,
+        "firstValid": 65161,
+        "stoppedOnHit": false
+      },
+      {
+        "L": 6,
+        "tested": 1303210,
+        "firstValid": 1238050,
+        "stoppedOnHit": false
+      }
+    ],
+    "hits": []
+  },
+  "qualification": "The discovery is the supplied13-edge original suffix witness. Bounded search and no outer-prefix hit through length6 are exploratory outputs, not compiled theorems, not an arbitrary-length exclusion. No full MotifEdge witness or actual196 ancestry."
+}

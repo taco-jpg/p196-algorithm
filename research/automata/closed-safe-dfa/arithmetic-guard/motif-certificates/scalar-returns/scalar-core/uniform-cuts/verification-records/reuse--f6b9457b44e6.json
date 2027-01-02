@@ -1,0 +1,412 @@
+{
+  "schema": "P196_SCALAR_CORE_UNIFORM_CUTS_EXACT_REUSE_V1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarCoreUniformCuts",
+    "namespace": "P196.OriginalMotifScalarCoreUniformCuts",
+    "source": {
+      "git_blob": "e86d09fba5bdea516679a243ba87e8d25156a1bd",
+      "bytes": 8396,
+      "sha256": "c0de4449b1e78fb407be935a94633b40dfa2413017998dd72d7c62df6dbf3a9c"
+    },
+    "driver": {
+      "git_blob": "cc10c2d89def41f63f94f9db0731da79fd29188a",
+      "bytes": 1859,
+      "sha256": "eb9aeffd7b4f069efa958e7fbb74b3478021e4e2605b7fed16750cb3d8b2fcf2"
+    }
+  },
+  "literal_private_adapters": [
+    {
+      "name": "power_length",
+      "source": {
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
+      },
+      "module": "P196.OriginalMotifGeometricValue",
+      "whole_source_utf8": "import P196.OriginalMotifCertificate\n\n/-!\nExact geometric value and carry correction for arbitrary original Frames.\nAll coefficients refer to the unchanged literal numeric value V.\nThe fixed-frame quadratic formula does not assert a homogeneous transport law.\nThe complete original edge below disproves bare doubling of its middle defect.\nSOURCE_ONLY_UNCOMPILED. No source or kernel execution is reported.\nThe geometric-word route is credited to the existing N29 paper report\n004e62fe0c98bd7ac850df0ce51146c08068e2d6; no theorem is imported from that report.\n-/\nnamespace P196.OriginalMotifGeometricValue\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Original little-endian coefficient evaluation, embedded in the integers. -/\ndef coefficientValue (xs : List Nat) : Int :=\n  (value (fun i => xs.getD i 0) xs.length : Nat)\n\n/-- The exact middle coefficient after removing the left-cap scale.\nThe central word retains the entire right cap and the true Option center. -/\ndef centralDefect (f : Frame) : Int :=\n  coefficientValue f.motif +\n    ((10 : Int) ^ f.motif.length - 1) *\n      (V (⟨f.right, f.center⟩ : Word) : Int) -\n    (10 : Int) ^ width (⟨f.right, f.center⟩ : Word) *\n      coefficientValue f.motif.reverse\n\nprivate theorem coefficientValue_nil : coefficientValue [] = 0 := rfl\n\nprivate theorem coefficientValue_cons (q : Nat) (xs : List Nat) :\n    coefficientValue (q :: xs) = (q : Int) + 10 * coefficientValue xs := by\n  have h := value_shift (fun i => (q :: xs).getD i 0) xs.length\n  simpa only [coefficientValue, List.length_cons, List.getD_cons_zero,\n    List.getD_cons_succ, Int.ofNat_add, Int.ofNat_mul] using congrArg Int.ofNat h\n\nprivate theorem coefficientValue_append (xs ys : List Nat) :\n    coefficientValue (xs ++ ys) =\n      coefficientValue xs + (10 : Int) ^ xs.length * coefficientValue ys := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append, coefficientValue_nil, List.length_nil,\n        Int.pow_zero, Int.one_mul, Int.zero_add]\n  | cons q xs ih =>\n      simp only [List.cons_append, coefficientValue_cons, List.length_cons, ih,\n        Int.pow_succ, Int.mul_add]\n      simp only [Int.add_assoc, Int.mul_comm, Int.mul_left_comm, Int.mul_assoc]\n\nprivate theorem int_pow_add (a : Int) (m n : Nat) :\n    a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => simp only [Nat.add_zero, Int.pow_zero, Int.mul_one]\n  | succ n ih =>\n      rw [Nat.add_succ, Int.pow_succ, ih, Int.pow_succ, Int.mul_assoc]\n\nprivate theorem int_pow_mul (a : Int) (m n : Nat) :\n    a ^ (m * n) = (a ^ m) ^ n := by\n  induction n with\n  | zero => simp only [Nat.mul_zero, Int.pow_zero]\n  | succ n ih =>\n      rw [Nat.mul_succ, int_pow_add, ih, Int.pow_succ]\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp only [motifPower, List.length_nil, Nat.mul_zero]\n  | succ n ih =>\n      simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n      exact Nat.add_comm _ _\n\nprivate theorem power_commute (B : List Nat) (n : Nat) :\n    motifPower B n ++ B = B ++ motifPower B n := by\n  induction n with\n  | zero => simp only [motifPower, List.nil_append, List.append_nil]\n  | succ n ih =>\n      change (B ++ motifPower B n) ++ B = B ++ (B ++ motifPower B n)\n      rw [List.append_assoc, ih]\n\nprivate theorem power_reverse (B : List Nat) (n : Nat) :\n    (motifPower B n).reverse = motifPower B.reverse n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      rw [motifPower, List.reverse_append, ih]\n      exact power_commute B.reverse n\n\nprivate def geometricSum (T : Int) : Nat → Int\n  | 0 => 0\n  | n + 1 => 1 + T * geometricSum T n\n\nprivate theorem power_value (B : List Nat) (n : Nat) :\n    coefficientValue (motifPower B n) =\n      coefficientValue B * geometricSum ((10 : Int) ^ B.length) n := by\n  induction n with\n  | zero => simp only [motifPower, coefficientValue_nil, geometricSum, Int.mul_zero]\n  | succ n ih =>\n      rw [motifPower, coefficientValue_append, ih, geometricSum]\n      simp only [Int.mul_add, Int.mul_one, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm]\n      simp only [Int.one_mul]\n\nprivate theorem geometricSum_closed (T : Int) (n : Nat) :\n    (T - 1) * geometricSum T n = T ^ n - 1 := by\n  induction n with\n  | zero =>\n      simp only [geometricSum, Int.mul_zero, Int.pow_zero, Int.sub_self]\n  | succ n ih =>\n      rw [geometricSum, Int.mul_add, Int.mul_one]\n      have hm : (T - 1) * (T * geometricSum T n) =\n          T * ((T - 1) * geometricSum T n) := by\n        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      rw [hm, ih, Int.pow_succ, Int.mul_sub, Int.mul_one]\n      have hc : T * T ^ n = T ^ n * T := Int.mul_comm _ _\n      rw [hc]\n      omega\n\nprivate theorem surrounded_power_value (L B M : List Nat) (n : Nat) :\n    coefficientValue (L ++ (motifPower B n ++\n      (M ++ ((motifPower B n).reverse ++ L.reverse)))) =\n    coefficientValue L + (10 : Int) ^ L.length *\n      (coefficientValue B * geometricSum ((10 : Int) ^ B.length) n +\n        ((10 : Int) ^ B.length) ^ n *\n          (coefficientValue M + (10 : Int) ^ M.length *\n            (coefficientValue B.reverse * geometricSum ((10 : Int) ^ B.length) n +\n              ((10 : Int) ^ B.length) ^ n * coefficientValue L.reverse))) := by\n  rw [coefficientValue_append L _, coefficientValue_append (motifPower B n) _,\n    coefficientValue_append M _,\n    coefficientValue_append (motifPower B n).reverse L.reverse]\n  simp only [power_reverse, power_value, power_length,\n    List.length_reverse, int_pow_mul]\n\nprivate theorem frame_value_geometric (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let S : Int := geometricSum T (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (V (f.word k) : Int) =\n      coefficientValue f.left +\n        A * (coefficientValue f.motif * S +\n          X * ((V (⟨f.right, f.center⟩ : Word) : Int) +\n            W * (coefficientValue f.motif.reverse * S +\n              X * coefficientValue f.left.reverse))) := by\n  have hfull : fullCoefficients (f.word k) =\n      f.left ++ (motifPower f.motif (k + 1) ++\n        (fullCoefficients (⟨f.right, f.center⟩ : Word) ++\n          ((motifPower f.motif (k + 1)).reverse ++ f.left.reverse))) := by\n    simp only [fullCoefficients, Frame.word, List.reverse_append, List.append_assoc]\n  change coefficientValue (fullCoefficients (f.word k)) = _\n  rw [hfull]\n  exact surrounded_power_value f.left f.motif\n    (fullCoefficients (⟨f.right, f.center⟩ : Word)) (k + 1)\n\nprivate theorem quadratic_expand\n    (A K X S L P Z W Q R : Int) (h : K * S = X - 1) :\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n      K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n  calc\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n        K * L + A * P * (K * S) + A * X * K * Z +\n          A * X * W * Q * (K * S) + A * X * W * X * K * R := by\n      simp only [Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm, Int.add_assoc, Int.add_left_comm, Int.add_comm]\n    _ = K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n      simp only [h, Int.mul_sub, Int.sub_mul, Int.mul_one, Int.one_mul,\n        Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      omega\n\n/-- Exact denominator-cleared quadratic for every original Frame, including\nempty motifs and either true center. No digit bound or edge is needed. -/\ntheorem frame_value_quadratic (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X) := by\n  dsimp only\n  rw [frame_value_geometric]\n  unfold centralDefect\n  exact quadratic_expand _ _ _ _ _ _ _ _ _ _\n    (geometricSum_closed ((10 : Int) ^ f.motif.length) (k + 1))\n\nprivate theorem reflected_value_succ (d : Nat → Nat) (L : Nat) :\n    value (reflected d (L + 1)) (L + 1) =\n      d L + 10 * value (reflected d L) L := by\n  rw [value_shift]\n  have hhead : reflected d (L + 1) 0 = d L := by\n    simp only [reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  rw [hhead]\n  apply congrArg (fun z : Nat => d L + 10 * z)\n  apply value_congr\n  intro i hi\n  change d (L + 1 - 1 - (i + 1)) = d (L - 1 - i)\n  congr 1\n  omega\n\n/-- Original carries give the exact reflected-value correction.\nThe complete reversed carry word is retained, including its zero boundary. -/\ntheorem reflected_output_carry (q : Nat → Nat) (L : Nat) :\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n      rw [reflected_value_succ, reflected_value_succ, reflected_value_succ]\n      have hc := column_equation q L\n      simp only [Nat.mul_add] at *\n      omega\n\nprivate theorem reflected_extended_value (q : Nat → Nat) (L : Nat) :\n    value (reflected (extended q L) (L + 1)) (L + 1) =\n      carry q L + 10 * value (reflected (output q) L) L := by\n  rw [reflected_value_succ]\n  have hv : value (reflected (extended q L) L) L =\n      value (reflected (output q) L) L := by\n    apply value_congr\n    intro i hi\n    change extended q L (L - 1 - i) = output q (L - 1 - i)\n    exact if_pos (by omega)\n  rw [hv]\n  simp only [extended, Nat.lt_irrefl, if_false]\n\n/-- The exact original numeric step is affine in its current value with\na nonnegative, explicitly weighted carry correction. Overflow selects\neleven, not two; no correction is discarded. -/\ntheorem original_value_carry_correction (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) :\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L := by\n  have hr : value (reflected q L) L = value q L := by\n    apply value_congr\n    intro i hi\n    exact (ha.2.2.2.1 i hi).symm\n  have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)\n  have ho := value_output q L\n  have hb := reflected_output_carry q L\n  rw [hr] at hb\n  by_cases hz : carry q L = 0\n  · have hn : nextColumns q L =\n        fun i => output q i + reflected (output q) L i := by\n      funext i\n      exact if_pos hz\n    rw [hn]\n    simp only [nextWidth, if_pos hz]\n    rw [value_add]\n    rw [hz] at ho hb ⊢\n    simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at ho hb ⊢\n    omega\n  · have hone : carry q L = 1 := by omega\n    have he : value (extended q L) (L + 1) = value q L := by\n      rw [value_extended]\n      exact ho\n    have hre := reflected_extended_value q L\n    rw [hone] at hre\n    have hn : nextColumns q L =\n        fun i => extended q L i + reflected (extended q L) (L + 1) i := by\n      funext i\n      exact if_neg hz\n    rw [hn]\n    simp only [nextWidth, if_neg hz]\n    rw [value_add, he, hre, hone]\n    rw [hone] at hb\n    simp only [Nat.mul_add]\n    omega\n\n/-- Every supplied original edge inherits the literal carry correction at\nthe same source word and its exact successor exponent. -/\ntheorem motif_edge_value_carry_correction {a b : Frame} (e : MotifEdge a b)\n    (k : Nat) :\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k) := by\n  have hs := motif_edge_sound e k\n  have ha := ready_admissible hs.1\n  have hstep := congrArg V hs.2\n  change V (foldPrefix (nextWidth (columns (a.word k)) (width (a.word k)))\n    (nextColumns (columns (a.word k)) (width (a.word k)))) =\n      V (b.word (k + e.added)) at hstep\n  rw [P196.OriginalArithmeticGuard.V_foldPrefix\n    (NormalizationBridge.admissible_next _ _ ha)] at hstep\n  have hb := hstep.symm\n  dsimp only\n  rw [hb]\n  exact original_value_carry_correction _ _ ha\n\nprivate def defectInput : Frame := ⟨[2,10], [6,12], [5], some 0⟩\nprivate def defectOutput : Frame := ⟨[5,0], [14,4], [11], some 0⟩\nprivate def defectPort : State := ⟨0, 1, 0, -1, true⟩\nprivate def defectMiddle : State := ⟨0, 0, 1, -1, true⟩\nprivate def defectFinish : State := ⟨0, 0, 0, -1, true⟩\n\nprivate def defectEdge : MotifEdge defectInput defectOutput := by\n  have h2 : Transition (initial 0) 2 defectMiddle := by decide\n  have h10 : Transition defectMiddle 10 defectPort := by decide\n  have h6 : Transition defectPort 6 defectMiddle := by decide\n  have h12 : Transition defectMiddle 12 defectPort := by decide\n  have h5 : Transition defectPort 5 defectFinish := by decide\n  have he2 : emit (initial 0) 2 defectMiddle.high = 5 := by decide\n  have he10 : emit defectMiddle 10 defectPort.high = 0 := by decide\n  have he6 : emit defectPort 6 defectMiddle.high = 14 := by decide\n  have he12 : emit defectMiddle 12 defectPort.high = 4 := by decide\n  have he5 : emit defectPort 5 defectFinish.high = 11 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil defectPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil defectPort))\n  have hsRaw := PairPath.cons h5 (PairPath.nil defectFinish)\n  have hp : PairPath (initial 0) [2,10] [5,0] defectPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath defectPort [6,12] [14,4] defectPort := by\n    simpa only [he6, he12] using hlRaw\n  have hs : PairPath defectPort [5] [11] defectFinish := by\n    simpa only [he5] using hsRaw\n  exact {\n    overflow := 0\n    port := defectPort\n    finish := defectFinish\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := [11]\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := hs\n    terminal := by decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := rfl\n    center_layout := rfl\n  }\n\n/-- A complete nonconstant-motif edge disproves bare middle-defect\ndoubling. It retains the exact finite caps, port, finish and true center\nfor every exponent. No returned cycle or actual196 entry is asserted. -/\ntheorem full_cap_edge_not_bare_doubling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k := by\n  refine ⟨defectInput, defectOutput, defectEdge, rfl, rfl, rfl, rfl, rfl,\n    rfl, by decide, by decide, by decide, ?_⟩\n  intro k\n  have h := motif_edge_sound defectEdge k\n  simpa only [show defectEdge.added = 0 from rfl, Nat.add_zero] using h\n\n#print axioms P196.OriginalMotifGeometricValue.frame_value_quadratic\n#print axioms P196.OriginalMotifGeometricValue.reflected_output_carry\n#print axioms P196.OriginalMotifGeometricValue.original_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling\n\nend P196.OriginalMotifGeometricValue\n",
+      "old_declaration": {
+        "name": "power_length",
+        "private": true,
+        "source_start_utf16": 2976,
+        "source_end_utf16": 3278,
+        "full_header": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n",
+        "full_declaration": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp only [motifPower, List.length_nil, Nat.mul_zero]\n  | succ n ih =>\n      simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n      exact Nat.add_comm _ _"
+      },
+      "new_declaration": {
+        "name": "power_length",
+        "private": true,
+        "source_start_utf16": 1376,
+        "source_end_utf16": 1678,
+        "full_header": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n",
+        "full_declaration": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp only [motifPower, List.length_nil, Nat.mul_zero]\n  | succ n ih =>\n      simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n      exact Nat.add_comm _ _"
+      },
+      "literal": true,
+      "scope": "Qualified supplier source body reused literally as a private local adapter."
+    },
+    {
+      "name": "edge_scalar_target",
+      "source": {
+        "git_blob": "bad2754a97802472953df8258a299cea47b12cc3",
+        "bytes": 16622,
+        "sha256": "8c83b151ec2caca8bbab0611b9dd85c2a098e76db711b32cab0234eb809ca947"
+      },
+      "module": "P196.OriginalMotifScalarTwoPrefixObstruction",
+      "whole_source_utf8": "import P196.OriginalMotifScalarRightStockPositive\n\n/-!\nTwo literal right-cap prefix classes cannot occur on a positive complete\nnonzero-defect scalar-six/twelve return. The local statement keeps the\noriginal complete edge, its exact right layout and positive target stock.\nIt derives a growth step, zero right gain, and the alternating prefix.\n\nThe seven scalar/path adapters below are copied literally from qualified\nScalarRightBirthSign6e1 and ScalarRightStockPositive7b09. The finite-return\nargument uses the admitted all-phase stock positivity and strict original\nright-resource theorem directly. Arbitrary residual tails, true centers,\nleft caps and the original carry calendar remain explicit.\nSOURCE_ONLY_UNCOMPILED. No returned-cycle existence or global scalar\nexclusion is inferred.\n-/\nnamespace P196.OriginalMotifScalarTwoPrefixObstruction\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifStrictRightResource\nopen P196.OriginalMotifScalarRightBirthSign\nopen P196.OriginalMotifScalarRightStockPositive\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl\n\nprivate theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl\n\nprivate theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩\n\nprivate theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port = scalarPort e.overflow q := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  have hl := initial_path_low e.prefixPath\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  exact (scalar_loop_state hp hq hl ho).1\n\nprivate theorem suffix_two\n    {s t : State} {q r : Nat} {R ys : List Nat}\n    (hp : PairPath s (q :: r :: R) ys t) :\n    ∃ u v : State, ∃ zs : List Nat,\n      Transition s q u ∧ Transition u r v ∧\n      PairPath v R zs t ∧\n      ys = emit s q u.high :: emit u r v.high :: zs := by\n  cases hp with\n  | cons he ht =>\n    cases ht with\n    | cons he' ht' => exact ⟨_, _, _, he, he', ht', rfl⟩\n\nprivate theorem frontStock_pos_head\n    {q : Nat} {xs : List Nat} (h : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R := by\n  cases xs with\n  | nil =>\n    change 0 < 0 at h\n    omega\n  | cons r rs =>\n    by_cases he : r = q\n    · subst r\n      exact ⟨rs, rfl⟩\n    · have hz : frontStock q (r :: rs) = 0 := by\n        simp only [frontStock, if_neg he]\n      omega\n\nprivate theorem two_output_layout\n    (q x y g : Nat) (zs extra R : List Nat)\n    (h : (x :: y :: zs) ++ extra =\n      motifPower [q] g ++ (q :: R)) :\n    x = q ∧ (y ≠ q → g = 0) := by\n  constructor\n  · cases g <;>\n      simp only [motifPower, List.cons_append, List.nil_append] at h <;>\n      exact (List.cons.inj h).1\n  · intro hne\n    cases g with\n    | zero => rfl\n    | succ n =>\n      have hhead : ∃ W : List Nat,\n          motifPower [q] n ++ (q :: R) = q :: W := by\n        cases n with\n        | zero => exact ⟨R, rfl⟩\n        | succ m =>\n          refine ⟨motifPower [q] m ++ (q :: R), ?_⟩\n          simp only [motifPower, List.cons_append, List.nil_append]\n      obtain ⟨W, hW⟩ := hhead\n      have hh : x :: y :: (zs ++ extra) = q :: q :: W := by\n        simpa only [motifPower, List.cons_append, List.nil_append, hW] using h\n      exact False.elim (hne (List.cons.inj (List.cons.inj hh).2).1)\n\nprivate theorem six_prefix_step\n    {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif = [6]) (r : Nat) (hr : r = 10 ∨ r = 11)\n    (R : List Nat) (hR : a.right = 6 :: r :: R)\n    (hLayout : e.outRight ++ (terminalExtra e.finish a.center).toList =\n      motifPower [12] e.rightAdded ++ b.right)\n    (hPositive : 0 < frontStock 12 b.right) :\n    e.overflow = 1 ∧ e.rightAdded = 0 ∧\n      ∃ B : List Nat, b.right = 12 :: (r-3) :: B := by\n  obtain ⟨B, hB⟩ := frontStock_pos_head hPositive\n  have hp : PairPath e.port (6 :: r :: R) e.outRight e.finish := by\n    simpa only [hR] using e.suffix\n  obtain ⟨u, v, zs, he, he', ht, hy⟩ := suffix_two hp\n  have hall :\n      (emit e.port 6 u.high :: emit u r v.high :: zs) ++\n          (terminalExtra e.finish a.center).toList =\n        motifPower [12] e.rightAdded ++ (12 :: B) := by\n    simpa only [hy, hB] using hLayout\n  have hfirst := (two_output_layout 12\n    (emit e.port 6 u.high) (emit u r v.high) e.rightAdded\n    zs (terminalExtra e.finish a.center).toList B hall).1\n  have hport := edge_scalar_port e 6 (Or.inl rfl) hm\n  have hv := he'.2.2.1\n  have hc := he'.2.2.2.1\n  have hd : (r + v.high) / 10 = 1 :=\n    Nat.div_eq_of_lt_le (by omega) (by omega)\n  have huh : u.high = 1 := by omega\n  have hnflat : e.overflow ≠ 0 := by\n    intro hz\n    have hwrong : emit e.port 6 u.high = 13 := by\n      rw [hport, hz, huh] <;> decide\n    omega\n  have hGrowth : e.overflow = 1 := by\n    have hb := e.start_valid\n    omega\n  have hu : u = (⟨1, 0, 1, 7, true⟩ : State) := by\n    calc\n      u = nextState e.port 6 u.high := he.2.2.2.2\n      _ = (⟨1, 0, 1, 7, true⟩ : State) := by\n        rw [hport, hGrowth, huh] <;> decide\n  have hsecond : emit u r v.high = r-3 := by\n    rw [hu]\n    change (r + 0) % 10 + 7 = r-3\n    rcases hr with rfl | rfl <;> decide\n  have hneq : emit u r v.high ≠ 12 := by\n    rw [hsecond]\n    omega\n  have hgain : e.rightAdded = 0 :=\n    (two_output_layout 12 (emit e.port 6 u.high)\n      (emit u r v.high) e.rightAdded zs\n      (terminalExtra e.finish a.center).toList B hall).2 hneq\n  refine ⟨hGrowth, hgain, zs ++ (terminalExtra e.finish a.center).toList, ?_⟩\n  have hout := hLayout\n  rw [hy, hgain] at hout\n  simp only [motifPower, List.nil_append, List.cons_append,\n    hfirst, hsecond] at hout\n  exact hout.symm\n\nprivate theorem twelve_prefix_step\n    {a b : Frame} (e : MotifEdge a b)\n    (hm : a.motif = [12]) (r : Nat) (hr : r = 7 ∨ r = 8)\n    (R : List Nat) (hR : a.right = 12 :: r :: R)\n    (hLayout : e.outRight ++ (terminalExtra e.finish a.center).toList =\n      motifPower [6] e.rightAdded ++ b.right)\n    (hPositive : 0 < frontStock 6 b.right) :\n    e.overflow = 1 ∧ e.rightAdded = 0 ∧\n      ∃ B : List Nat, b.right = 6 :: (r+3) :: B := by\n  obtain ⟨B, hB⟩ := frontStock_pos_head hPositive\n  have hp : PairPath e.port (12 :: r :: R) e.outRight e.finish := by\n    simpa only [hR] using e.suffix\n  obtain ⟨u, v, zs, he, he', ht, hy⟩ := suffix_two hp\n  have hall :\n      (emit e.port 12 u.high :: emit u r v.high :: zs) ++\n          (terminalExtra e.finish a.center).toList =\n        motifPower [6] e.rightAdded ++ (6 :: B) := by\n    simpa only [hy, hB] using hLayout\n  have hfirst := (two_output_layout 6\n    (emit e.port 12 u.high) (emit u r v.high) e.rightAdded\n    zs (terminalExtra e.finish a.center).toList B hall).1\n  have hport := edge_scalar_port e 12 (Or.inr rfl) hm\n  have hv := he'.2.2.1\n  have hc := he'.2.2.2.1\n  have hd : (r + v.high) / 10 = 0 :=\n    Nat.div_eq_of_lt_le (by omega) (by omega)\n  have huh : u.high = 0 := by omega\n  have hnflat : e.overflow ≠ 0 := by\n    intro hz\n    have hwrong : emit e.port 12 u.high = 5 := by\n      rw [hport, hz, huh] <;> decide\n    omega\n  have hGrowth : e.overflow = 1 := by\n    have hb := e.start_valid\n    omega\n  have hu : u = (⟨1, 1, 0, 2, true⟩ : State) := by\n    calc\n      u = nextState e.port 12 u.high := he.2.2.2.2\n      _ = (⟨1, 1, 0, 2, true⟩ : State) := by\n        rw [hport, hGrowth, huh] <;> decide\n  have hsecond : emit u r v.high = r+3 := by\n    rw [hu]\n    change (r + 1) % 10 + 2 = r+3\n    rcases hr with rfl | rfl <;> decide\n  have hneq : emit u r v.high ≠ 6 := by\n    rw [hsecond]\n    omega\n  have hgain : e.rightAdded = 0 :=\n    (two_output_layout 6 (emit e.port 12 u.high)\n      (emit u r v.high) e.rightAdded zs\n      (terminalExtra e.finish a.center).toList B hall).2 hneq\n  refine ⟨hGrowth, hgain, zs ++ (terminalExtra e.finish a.center).toList, ?_⟩\n  have hout := hLayout\n  rw [hy, hgain] at hout\n  simp only [motifPower, List.nil_append, List.cons_append,\n    hfirst, hsecond] at hout\n  exact hout.symm\n\n/-- The two alternating scalar right-cap prefix classes, with arbitrary tails. -/\ndef ScalarTwoPrefix (a : Frame) : Prop :=\n  (a.motif = [6] ∧ ∃ r : Nat, ∃ R : List Nat,\n    (r = 10 ∨ r = 11) ∧ a.right = 6 :: r :: R) ∨\n  (a.motif = [12] ∧ ∃ r : Nat, ∃ R : List Nat,\n    (r = 7 ∨ r = 8) ∧ a.right = 12 :: r :: R)\n\n/-- Positive target stock forbids the flat exit from these prefixes.\nThe complete original edge must grow with zero right gain and retain\nthe alternating prefix class. -/\ntheorem scalar_two_prefix_step\n    {a b : Frame} (e : MotifEdge a b)\n    (hPrefix : ScalarTwoPrefix a)\n    (hLayout : e.outRight ++ (terminalExtra e.finish a.center).toList =\n      motifPower b.motif e.rightAdded ++ b.right)\n    (hPositive : 0 < frontStock (b.motif.getD 0 0) b.right) :\n    e.overflow = 1 ∧ e.rightAdded = 0 ∧ ScalarTwoPrefix b := by\n  rcases hPrefix with ⟨hm, r, R, hr, hR⟩ | ⟨hm, r, R, hr, hR⟩\n  · have htarget : b.motif = [12] :=\n      edge_scalar_target e 6 (Or.inl rfl) hm\n    have hl : e.outRight ++ (terminalExtra e.finish a.center).toList =\n        motifPower [12] e.rightAdded ++ b.right := by\n      simpa only [htarget] using hLayout\n    have hp : 0 < frontStock 12 b.right := by\n      simpa only [htarget] using hPositive\n    obtain ⟨hg, hz, B, hB⟩ := six_prefix_step e hm r hr R hR hl hp\n    have hr' : r-3 = 7 ∨ r-3 = 8 := by omega\n    exact ⟨hg, hz, Or.inr ⟨htarget, r-3, B, hr', hB⟩⟩\n  · have htarget : b.motif = [6] :=\n      edge_scalar_target e 12 (Or.inr rfl) hm\n    have hl : e.outRight ++ (terminalExtra e.finish a.center).toList =\n        motifPower [6] e.rightAdded ++ b.right := by\n      simpa only [htarget] using hLayout\n    have hp : 0 < frontStock 6 b.right := by\n      simpa only [htarget] using hPositive\n    obtain ⟨hg, hz, B, hB⟩ := twelve_prefix_step e hm r hr R hR hl hp\n    have hr' : r+3 = 10 ∨ r+3 = 11 := by omega\n    exact ⟨hg, hz, Or.inl ⟨htarget, r+3, B, hr', hB⟩⟩\n\n/-- No phase of a positive complete nonzero-defect scalar return can\nhave either alternating two-cell right prefix. The proof uses literal\nfull Frame return to wrap the prefix, and the original positive total\nright-resource endpoint to contradict zero right gain at every phase. -/\ntheorem returned_scalar_no_two_prefix\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∀ j, j ≤ p → ¬ ScalarTwoPrefix (f j) := by\n  have hpositive :=\n    returned_scalar_right_stock_pos p hp f e hreturn hinitial hNonzero\n  have hstep : ∀ j, ∀ hj : j < p, ScalarTwoPrefix (f j) →\n      (e j hj).rightAdded = 0 ∧ ScalarTwoPrefix (f (j+1)) := by\n    intro j hj hpre\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hlocal := scalar_two_prefix_step (e j hj) hpre\n      hrigid.2.2.2.2 (hpositive (j+1) (by omega))\n    exact ⟨hlocal.2.1, hlocal.2.2⟩\n  have hforward : ∀ d a, a+d ≤ p → ScalarTwoPrefix (f a) →\n      ScalarTwoPrefix (f (a+d)) := by\n    intro d\n    induction d with\n    | zero =>\n      intro a ha hpre\n      simpa only [Nat.add_zero] using hpre\n    | succ d ih =>\n      intro a ha hpre\n      have hprev := ih a (by omega) hpre\n      have hnext := (hstep (a+d) (by omega) hprev).2\n      have hi : a + (d+1) = (a+d)+1 := by omega\n      simpa only [hi] using hnext\n  have hne : (f 0).motif ≠ [] := by\n    rcases hinitial with h6 | h12\n    · rw [h6]\n      intro hnil\n      cases hnil\n    · rw [h12]\n      intro hnil\n      cases hnil\n  obtain ⟨g, hg, hgain⟩ :=\n    returned_right_resource_increases p hp f e hreturn hne\n      (fun _ => 0) rfl\n  intro r hr hpre\n  have hend : ScalarTwoPrefix (f p) := by\n    have hh := hforward (p-r) r (by omega) hpre\n    have hi : r + (p-r) = p := by omega\n    simpa only [hi] using hh\n  have hzero : ScalarTwoPrefix (f 0) := by\n    simpa only [hreturn] using hend\n  have hat : ScalarTwoPrefix (f g) := by\n    have hh := hforward g 0 (by omega) hzero\n    simpa only [Nat.zero_add] using hh\n  have hnogain := (hstep g hg hat).1\n  change 0 < (e g hg).rightAdded + 0 at hgain\n  omega\n\n#print axioms P196.OriginalMotifScalarTwoPrefixObstruction.ScalarTwoPrefix\n#print axioms P196.OriginalMotifScalarTwoPrefixObstruction.scalar_two_prefix_step\n#print axioms P196.OriginalMotifScalarTwoPrefixObstruction.returned_scalar_no_two_prefix\n\nend P196.OriginalMotifScalarTwoPrefixObstruction\n",
+      "old_declaration": {
+        "name": "edge_scalar_target",
+        "private": true,
+        "source_start_utf16": 4404,
+        "source_end_utf16": 5288,
+        "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+        "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]"
+      },
+      "new_declaration": {
+        "name": "edge_scalar_target",
+        "private": true,
+        "source_start_utf16": 1680,
+        "source_end_utf16": 2564,
+        "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+        "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]"
+      },
+      "literal": true,
+      "scope": "Qualified supplier source body reused literally as a private local adapter."
+    }
+  ],
+  "external_literal_private_adapters": [
+    {
+      "name": "left_length_constant",
+      "source": {
+        "git_blob": "445d52dfd105f995f017da5082bd09c272e3063e",
+        "bytes": 13803,
+        "sha256": "17cf9997cdd3acfdc3f4b47fff5c16bed58981654d4302b149836774b6db4396"
+      },
+      "module": "P196.OriginalMotifScalarPrefixMinimal",
+      "whole_source_utf8": "import P196.OriginalMotifScalarPrefixStrip\nimport P196.OriginalMotifScalarLeftStockPositive\nimport P196.OriginalMotifSixTwelveAliasSeam\n\n/-!\nFull-edge scalar-prefix reduction. The supplied path retains every original\ncap, center, port and gain field while its left prefix is shortened.\nThe final one-stock growth exception is retained, not excluded.\n\nThe three private adapters power_length, edge_scalar_target and last_decompose\nare literal qualified-source copies from CycleBudget a205, TwoPrefix bad275\nand SixTwelveAliasSeam c1c44 respectively. The public strip and left-stock\nparents remain source-only until their separate qualification routes finish.\n-/\n\nnamespace P196.OriginalMotifScalarPrefixMinimal\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifSixTwelveAliasSeam\nopen P196.OriginalMotifScalarPrefixStrip\nopen P196.OriginalMotifScalarLeftStockPositive\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem last_decompose (xs : List Nat) (hne : xs ≠ []) :\n    xs = xs.dropLast ++ [xs.getLastD 0] := by\n  have he : xs.getLastD 0 = xs.getLast hne := by\n    rw [List.getLastD_eq_getLast?, List.getLast?_eq_getLast hne]\n    rfl\n  rw [he]\n  exact (List.dropLast_concat_getLast hne).symm\n\nprivate theorem left_length_constant\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    ∀ j, j ≤ p → (f j).left.length = (f 0).left.length := by\n  intro j\n  induction j with\n  | zero =>\n    intro hj\n    rfl\n  | succ j ih =>\n    intro hj\n    have hs := (returning_cycle_rigid_left p f e hreturn j (by omega)).1\n    exact hs.trans (ih (by omega))\n\n/-- The qualified growth-alias witness already supplies a left prefix of\nlength at least two. Literal returned rigidity transports that bound. -/\ntheorem returned_scalar_left_length_two\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∀ j, j ≤ p → 2 ≤ (f j).left.length := by\n  obtain ⟨hscalar, g, hg, A, Y, k, hk, hG, hcase⟩ :=\n    returned_six_twelve_growth_alias p hp f e hreturn hinitial\n  have hlen := left_length_constant p f e hreturn\n  have htwo : 2 ≤ (f g).left.length := by\n    rcases hcase with h6 | h12\n    · rw [h6.2.2.1]\n      simp only [List.length_append, List.length_cons, List.length_nil,\n        power_length, Nat.zero_add, Nat.add_zero, Nat.one_mul]\n      omega\n    · rw [h12.2.2.1]\n      simp only [List.length_append, List.length_cons, List.length_nil,\n        power_length, Nat.zero_add, Nat.add_zero, Nat.one_mul]\n      omega\n  intro j hj\n  have hg0 := hlen g (by omega)\n  have hj0 := hlen j hj\n  omega\n\ntheorem returned_scalar_left_room\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∀ j, j ≤ p → (f j).left.dropLast ≠ [] := by\n  intro j hj\n  have hlen := returned_scalar_left_length_two p hp f e hreturn hinitial j hj\n  apply List.length_pos_iff.mp\n  rw [List.length_dropLast]\n  omega\n\nprivate def sameCaps (p : Nat) (f g : Nat → Frame) : Prop :=\n  ∀ j, j ≤ p →\n    (g j).motif = (f j).motif ∧\n    (g j).right = (f j).right ∧\n    (g j).center = (f j).center\n\nprivate def sameEdges\n    (p : Nat) (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))) : Prop :=\n  ∀ j (hj : j < p),\n    (v j hj).overflow = (e j hj).overflow ∧\n    (v j hj).port = (e j hj).port ∧\n    (v j hj).finish = (e j hj).finish ∧\n    (v j hj).outMotif = (e j hj).outMotif ∧\n    (v j hj).outRight = (e j hj).outRight ∧\n    (v j hj).bridge = (e j hj).bridge ∧\n    (v j hj).added = (e j hj).added ∧\n    (v j hj).leftAdded = (e j hj).leftAdded ∧\n    (v j hj).rightAdded = (e j hj).rightAdded\n\nprivate def singleStockGrowth\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))) : Prop :=\n  ∃ j, ∃ hj : j < p, ∃ A Y : List Nat,\n    (e j hj).overflow = 1 ∧\n    (((f j).motif = [6] ∧ (f (j+1)).motif = [12] ∧\n      (f j).left = (A ++ [15]) ++ [6] ∧\n      (f (j+1)).left = Y ++ [12] ∧\n      PairPath (initial 1) (A ++ [15]) Y\n        (⟨1,1,0,5,true⟩ : State)) ∨\n     ((f j).motif = [12] ∧ (f (j+1)).motif = [6] ∧\n      (f j).left = (A ++ [3]) ++ [12] ∧\n      (f (j+1)).left = Y ++ [6] ∧\n      PairPath (initial 1) (A ++ [3]) Y\n        (⟨1,0,1,4,true⟩ : State)))\n\nprivate theorem bad_growth_witness\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hscalar : ∀ j, j ≤ p → (f j).motif = [6] ∨ (f j).motif = [12])\n    (hLast : ∀ j, j ≤ p →\n      (f j).left = (f j).left.dropLast ++ (f j).motif)\n    (hRoom : ∀ j, j < p → (f j).left.dropLast ≠ [])\n    (hBad : ¬ ∀ j (hj : j < p), (e j hj).overflow = 1 →\n      ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif) :\n    singleStockGrowth p f e := by\n  classical\n  have hex : ∃ j, ∃ hj : j < p, (e j hj).overflow = 1 ∧\n      ¬ ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif := by\n    apply Classical.byContradiction\n    intro hn\n    apply hBad\n    intro j hj hG\n    apply Classical.byContradiction\n    intro hno\n    exact hn ⟨j, hj, hG, hno⟩\n  obtain ⟨j, hj, hG, hno⟩ := hex\n  let X := (f j).left.dropLast\n  let A := X.dropLast\n  let r := X.getLastD 0\n  let Y := (f (j+1)).left.dropLast\n  have hX : X = A ++ [r] := last_decompose X (hRoom j hj)\n  have hRigid := returning_cycle_rigid_left p f e hreturn j hj\n  have localWitness : ∀ q : Nat, (q = 6 ∨ q = 12) →\n      (f j).motif = [q] → singleStockGrowth p f e := by\n    intro q hq hm\n    have hnext := edge_scalar_target (e j hj) q hq hm\n    have hr : r ≠ q := by\n      intro he\n      apply hno\n      refine ⟨A, ?_⟩\n      simpa only [hm, he] using hX\n    have hInput : (f j).left = (A ++ [r]) ++ [q] := by\n      calc\n        (f j).left = X ++ [q] := by\n          simpa only [hm] using hLast j (by omega)\n        _ = (A ++ [r]) ++ [q] :=\n          congrArg (fun z : List Nat => z ++ [q]) hX\n    have hOutput : (f (j+1)).left = Y ++ [18-q] := by\n      simpa only [hnext] using hLast (j+1) (by omega)\n    have hNonempty : (f (j+1)).motif ≠ [] := by\n      rw [hnext]\n      exact List.cons_ne_nil (18-q) []\n    have hLeft := hRigid.2.2.1 hNonempty\n    have hOutLeft : (e j hj).outLeft = (f (j+1)).left := by\n      simpa only [hLeft, hRigid.2.1, motifPower, List.append_nil] using\n        (e j hj).left_layout\n    have hPrefix : PairPath (initial 1) ((A ++ [r]) ++ [q])\n        (Y ++ [18-q]) (e j hj).port := by\n      have hh := (e j hj).prefixPath\n      rw [hG, hInput, hOutLeft, hOutput] at hh\n      exact hh\n    have hLoop : PairPath (e j hj).port [q] [18-q] (e j hj).port := by\n      have hh := (e j hj).loop\n      rw [hm, hRigid.2.2.2.1, hnext] at hh\n      exact hh\n    obtain ⟨v, hv, hTransition, hcase⟩ :=\n      scalar_growth_single_stock_boundary hq hr hPrefix hLoop\n    refine ⟨j, hj, A, Y, hG, ?_⟩\n    rcases hcase with ⟨hq6, hr15, hv6⟩ | ⟨hq12, hr3, hv12⟩\n    · left\n      exact ⟨by simpa only [hq6] using hm,\n        by simpa only [hq6] using hnext,\n        by simpa only [hq6, hr15] using hInput,\n        by simpa only [hq6] using hOutput,\n        by simpa only [hr15, hv6] using hv⟩\n    · right\n      exact ⟨by simpa only [hq12] using hm,\n        by simpa only [hq12] using hnext,\n        by simpa only [hq12, hr3] using hInput,\n        by simpa only [hq12] using hOutput,\n        by simpa only [hr3, hv12] using hv⟩\n  rcases hscalar j (by omega) with h6 | h12\n  · exact localWitness 6 (Or.inl rfl) h6\n  · exact localWitness 12 (Or.inr rfl) h12\n\nprivate theorem reduce_prefix (L : Nat) :\n    ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n      (e : ∀ j, j < p → MotifEdge (f j) (f (j+1))),\n      f p = f 0 →\n      ((f 0).motif = [6] ∨ (f 0).motif = [12]) →\n      (f 0).left.length = L →\n      ∃ (g : Nat → Frame)\n        (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n        g p = g 0 ∧ sameCaps p f g ∧\n        (g 0).left.length ≤ (f 0).left.length ∧\n        sameEdges p f g e v ∧ singleStockGrowth p g v := by\n  classical\n  induction L using Nat.strongRecOn with\n  | ind L ih =>\n    intro p hp f e hreturn hinitial hlen\n    have hscalar :=\n      (returned_six_twelve_growth_alias p hp f e hreturn hinitial).1\n    have hLast := returned_scalar_left_last p hp f e hreturn hinitial\n    have hRoom : ∀ j, j < p → (f j).left.dropLast ≠ [] := by\n      intro j hj\n      exact returned_scalar_left_room p hp f e hreturn hinitial j (by omega)\n    by_cases hGrowth : ∀ j (hj : j < p), (e j hj).overflow = 1 →\n        ∃ xs : List Nat, (f j).left.dropLast = xs ++ (f j).motif\n    · obtain ⟨g, v, hreturnG, hform, hlt, hfields⟩ :=\n        returned_scalar_prefix_strip p hp f e hreturn\n          hscalar hLast hRoom hGrowth\n      have hCapsG : sameCaps p f g := by\n        intro j hj\n        refine ⟨?_, ?_, ?_⟩ <;> rw [hform j] <;> rfl\n      have hInitialG : (g 0).motif = [6] ∨ (g 0).motif = [12] := by\n        rw [(hCapsG 0 (by omega)).1]\n        exact hinitial\n      obtain ⟨u, w, hreturnU, hCapsU, hleU, hFieldsU, hException⟩ :=\n        ih (g 0).left.length (by omega) p hp g v\n          hreturnG hInitialG rfl\n      refine ⟨u, w, hreturnU, ?_, ?_, ?_, hException⟩\n      · intro j hj\n        obtain ⟨hmU, hrU, hcU⟩ := hCapsU j hj\n        obtain ⟨hmG, hrG, hcG⟩ := hCapsG j hj\n        exact ⟨hmU.trans hmG, hrU.trans hrG, hcU.trans hcG⟩\n      · omega\n      · intro j hj\n        obtain ⟨hoU, hpU, hfU, hmU, hrU, hbU, haU, hlU, hrrU⟩ :=\n          hFieldsU j hj\n        obtain ⟨hoG, hpG, hfG, hmG, hrG, hbG, haG, hlG, hrrG⟩ :=\n          hfields j hj\n        exact ⟨hoU.trans hoG, hpU.trans hpG, hfU.trans hfG,\n          hmU.trans hmG, hrU.trans hrG, hbU.trans hbG,\n          haU.trans haG, hlU.trans hlG, hrrU.trans hrrG⟩\n    · refine ⟨f, e, hreturn, ?_, Nat.le_refl _, ?_, ?_⟩\n      · intro j hj\n        exact ⟨rfl, rfl, rfl⟩\n      · intro j hj\n        exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩\n      · exact bad_growth_witness p f e hreturn\n          hscalar hLast hRoom hGrowth\n\n/-- Every supplied positive complete scalar return has a full-edge reduction\nwith a genuine one-stock growth seam. This preserves the entire right side\nand every original edge field listed below; it does not preserve the original\nnumeric entry or assert that the remaining seam is impossible. -/\ntheorem returned_scalar_single_stock_growth_reduction\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧\n      (∀ j, j ≤ p →\n        (g j).motif = (f j).motif ∧\n        (g j).right = (f j).right ∧\n        (g j).center = (f j).center) ∧\n      (g 0).left.length ≤ (f 0).left.length ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).finish ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = (e j hj).outRight ∧\n        (v j hj).bridge = (e j hj).bridge ∧\n        (v j hj).added = (e j hj).added ∧\n        (v j hj).leftAdded = (e j hj).leftAdded ∧\n        (v j hj).rightAdded = (e j hj).rightAdded) ∧\n      ∃ j, ∃ hj : j < p, ∃ A Y : List Nat,\n        (v j hj).overflow = 1 ∧\n        (((g j).motif = [6] ∧ (g (j+1)).motif = [12] ∧\n          (g j).left = (A ++ [15]) ++ [6] ∧\n          (g (j+1)).left = Y ++ [12] ∧\n          PairPath (initial 1) (A ++ [15]) Y\n            (⟨1,1,0,5,true⟩ : State)) ∨\n         ((g j).motif = [12] ∧ (g (j+1)).motif = [6] ∧\n          (g j).left = (A ++ [3]) ++ [12] ∧\n          (g (j+1)).left = Y ++ [6] ∧\n          PairPath (initial 1) (A ++ [3]) Y\n            (⟨1,0,1,4,true⟩ : State))) := by\n  exact reduce_prefix (f 0).left.length p hp f e hreturn hinitial rfl\n\nend P196.OriginalMotifScalarPrefixMinimal\n\n#print axioms P196.OriginalMotifScalarPrefixMinimal.returned_scalar_left_length_two\n#print axioms P196.OriginalMotifScalarPrefixMinimal.returned_scalar_left_room\n#print axioms P196.OriginalMotifScalarPrefixMinimal.returned_scalar_single_stock_growth_reduction\n",
+      "old_declaration": {
+        "name": "left_length_constant",
+        "private": true,
+        "source_start_utf16": 2424,
+        "source_end_utf16": 2830,
+        "full_header": "private theorem left_length_constant\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    ∀ j, j ≤ p → (f j).left.length = (f 0).left.length",
+        "full_declaration": "private theorem left_length_constant\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    ∀ j, j ≤ p → (f j).left.length = (f 0).left.length := by\n  intro j\n  induction j with\n  | zero =>\n    intro hj\n    rfl\n  | succ j ih =>\n    intro hj\n    have hs := (returning_cycle_rigid_left p f e hreturn j (by omega)).1\n    exact hs.trans (ih (by omega))"
+      },
+      "new_declaration": {
+        "name": "left_length_constant",
+        "private": true,
+        "source_start_utf16": 2566,
+        "source_end_utf16": 2972,
+        "full_header": "private theorem left_length_constant\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    ∀ j, j ≤ p → (f j).left.length = (f 0).left.length",
+        "full_declaration": "private theorem left_length_constant\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) :\n    ∀ j, j ≤ p → (f j).left.length = (f 0).left.length := by\n  intro j\n  induction j with\n  | zero =>\n    intro hj\n    rfl\n  | succ j ih =>\n    intro hj\n    have hs := (returning_cycle_rigid_left p f e hreturn j (by omega)).1\n    exact hs.trans (ih (by omega))"
+      },
+      "literal": true,
+      "scope": "Pending supplier used only for literal local adapter attribution; no imported private name or qualification claim. Underlying returning_cycle_rigid_left is directly qualified."
+    }
+  ],
+  "adapted_fragments": [],
+  "direct_public_uses": [
+    {
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "header": "structure Word"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "header": "structure Frame"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "header": "def motifPower (B : List Nat) : Nat → List Nat"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "header": "def Frame.word (f : Frame) (k : Nat) : Word"
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header": "def fullCoefficients (w : Word) : List Nat"
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header": "def width (w : Word) : Nat"
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header": "def columns (w : Word) (i : Nat) : Nat"
+    },
+    {
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header": "def Ready (w : Word) : Prop"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.V",
+      "source": {
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "bytes": 16068,
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "header": "def V (w : Word) : Nat"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.scalarCore",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "header": "def scalarCore (a : Frame) : Frame"
+    },
+    {
+      "qualified_name": "DecimalDigits.value",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "def value (d : Nat → Nat) : Nat → Nat"
+    },
+    {
+      "qualified_name": "DecimalDigits.carry",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "def carry (q : Nat → Nat) : Nat → Nat"
+    },
+    {
+      "qualified_name": "DecimalDigits.output",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "def output (q : Nat → Nat) (i : Nat) : Nat"
+    },
+    {
+      "qualified_name": "DecimalDigits.carry_bounded",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1"
+    },
+    {
+      "qualified_name": "DecimalDigits.output_bounded",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "theorem output_bounded (q : Nat → Nat) (i : Nat) : output q i ≤ 9"
+    },
+    {
+      "qualified_name": "DecimalDigits.value_output",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "theorem value_output (q : Nat → Nat) (L : Nat) :\n    value (output q) L + carry q L * 10 ^ L = value q L"
+    },
+    {
+      "qualified_name": "DecimalDigits.extended",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "def extended (q : Nat → Nat) (L i : Nat) : Nat"
+    },
+    {
+      "qualified_name": "DecimalDigits.value_extended",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "theorem value_extended (q : Nat → Nat) (L : Nat) :\n    value (extended q L) (L + 1) =\n      value (output q) L + carry q L * 10 ^ L"
+    },
+    {
+      "qualified_name": "DecimalDigits.Canonical",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop"
+    },
+    {
+      "qualified_name": "Lychrel196.reverse10",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "def reverse10 (n : Nat) : Nat"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "header": "structure MotifEdge (a b : Frame)"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCertificate.motif_edge_sound",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "header": "theorem motif_edge_sound {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    Ready (a.word k) ∧ stepWord (a.word k) = b.word (k + e.added)"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCarryBudget.minCharge",
+      "source": {
+        "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+        "bytes": 6970,
+        "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+      },
+      "header": "def minCharge : List Nat → Nat"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCarryBudget.motif_edge_charge_no_nine",
+      "source": {
+        "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+        "bytes": 6970,
+        "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+      },
+      "header": "theorem motif_edge_charge_no_nine {a b : Frame} (e : MotifEdge a b)\n    (h : 9 ∉ a.motif) :\n    b.motif.sum + 9 * minCharge a.motif = 2 * a.motif.sum"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right"
+    },
+    {
+      "qualified_name": "DecimalQuantitativeMass.decimalLength",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "def decimalLength (n : Nat) : Nat"
+    },
+    {
+      "qualified_name": "DecimalQuantitativeMass.decimalLength_of_canonical",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header": "theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifScalarCoreProjection.returned_scalar_core_projection",
+      "source": {
+        "git_blob": "a13683877d76d078765c370739905086a4bf05af",
+        "bytes": 13022,
+        "sha256": "d3d7c1439282f6dbfae584455505ccceea9c4c126c8bf193178df9cbc624d9b3"
+      },
+      "header": "theorem returned_scalar_core_projection\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :\n    ∃ (g : Nat → Frame)\n      (v : ∀ j, j < p → MotifEdge (g j) (g (j+1))),\n      g p = g 0 ∧ (∀ j, g j = scalarCore (f j)) ∧\n      (∀ j (hj : j < p),\n        (v j hj).overflow = (e j hj).overflow ∧\n        (v j hj).port = (e j hj).port ∧\n        (v j hj).finish = (e j hj).port ∧\n        (v j hj).outLeft = (e j hj).outLeft ∧\n        (v j hj).outMotif = (e j hj).outMotif ∧\n        (v j hj).outRight = [] ∧\n        (v j hj).bridge = [] ∧\n        (v j hj).leftAdded = 0 ∧\n        (v j hj).rightAdded = (v j hj).added ∧\n        (v j hj).added =\n          (if (e j hj).overflow = 0 then 0\n            else (f j).center.toList.length) ∧\n        centralDefect (g j) = 0)"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifScalarCoreMiddlePacket.middlePacket",
+      "source": {
+        "git_blob": "65f8ad946217be002577d7e350725cadecd9c212",
+        "bytes": 15276,
+        "sha256": "eda0cef10d417c16bfe37b2bc5d59aa3cc8c29ddc2a657dcea338deebe878cdf"
+      },
+      "header": "def middlePacket (m S K W n : Nat) : Int"
+    },
+    {
+      "qualified_name": "P196.OriginalMotifScalarCoreMiddlePacket.scalar_core_middle_packets_zero",
+      "source": {
+        "git_blob": "65f8ad946217be002577d7e350725cadecd9c212",
+        "bytes": 15276,
+        "sha256": "eda0cef10d417c16bfe37b2bc5d59aa3cc8c29ddc2a657dcea338deebe878cdf"
+      },
+      "header": "theorem scalar_core_middle_packets_zero\n    (f : Frame) (q k n m S K W : Nat) (d : Nat → Nat)\n    (hq : q = 6 ∨ q = 12) (hm : f.motif = [q])\n    (hReady : Ready ((scalarCore f).word k))\n    (hvalue : V ((scalarCore f).word k) = n)\n    (hcanonical : Canonical n d W)\n    (hlo : f.left.length + 1 ≤ S)\n    (hcut : S+m ≤ W-S)\n    (hhi : W-S ≤ width ((scalarCore f).word k) - f.left.length) :\n    middlePacket m S K W n = 0 ∧\n      middlePacket m S K W (Lychrel196.reverse10 n) = 0"
+    }
+  ],
+  "new_private_helpers": [
+    {
+      "name": "ready_canonical_width",
+      "private": true,
+      "source_start_utf16": 2974,
+      "source_end_utf16": 4790,
+      "full_header": "private theorem ready_canonical_width (w : Word) (hReady : Ready w) :\n    ∃ (d : Nat → Nat) (W : Nat),\n      Canonical (V w) d W ∧ width w ≤ W ∧ W ≤ width w + 1",
+      "full_declaration": "private theorem ready_canonical_width (w : Word) (hReady : Ready w) :\n    ∃ (d : Nat → Nat) (W : Nat),\n      Canonical (V w) d W ∧ width w ≤ W ∧ W ≤ width w + 1 := by\n  have hbound : ∀ i, i < width w → columns w i ≤ 18 := by\n    intro i hi\n    exact hReady.2.2.1 ⟨i, hi⟩\n  have hlead : 0 < columns w (width w - 1) := by\n    have hs : columns w 0 = columns w (width w - 1) := by\n      simpa only [Nat.sub_zero] using hReady.2.2.2.1 ⟨0, hReady.1⟩\n    rw [← hs]\n    exact hReady.2.1\n  have hcarry := carry_bounded (columns w) (width w) hbound\n    (width w) (Nat.le_refl _)\n  by_cases hzero : carry (columns w) (width w) = 0\n  · refine ⟨output (columns w), width w, ?_, by omega, by omega⟩\n    refine ⟨hReady.1, fun i _ => output_bounded _ i, ?_, ?_⟩\n    · have hi : width w - 1 + 1 = width w := by omega\n      have hnext : carry (columns w) (width w - 1 + 1) = 0 := by\n        simpa only [hi] using hzero\n      change (columns w (width w - 1) +\n        carry (columns w) (width w - 1)) / 10 = 0 at hnext\n      change 0 < (columns w (width w - 1) +\n        carry (columns w) (width w - 1)) % 10\n      omega\n    · change value (output (columns w)) (width w) =\n        value (columns w) (width w)\n      have hv := value_output (columns w) (width w)\n      simpa only [hzero, Nat.zero_mul, Nat.add_zero] using hv\n  · have hone : carry (columns w) (width w) = 1 := by omega\n    refine ⟨extended (columns w) (width w), width w + 1,\n      ?_, by omega, by omega⟩\n    refine ⟨by omega, ?_, ?_, ?_⟩\n    · intro i hi\n      by_cases hil : i < width w\n      · simp only [extended, if_pos hil]\n        exact output_bounded _ i\n      · simp [extended, hil, hone]\n    · simp [extended, hone]\n    · change value (extended (columns w) (width w)) (width w + 1) =\n        value (columns w) (width w)\n      rw [value_extended, value_output]"
+    },
+    {
+      "name": "scalar_core_width",
+      "private": true,
+      "source_start_utf16": 4792,
+      "source_end_utf16": 5190,
+      "full_header": "private theorem scalar_core_width (f : Frame) (q k : Nat)\n    (hm : f.motif = [q]) :\n    width ((scalarCore f).word k) =\n      2 * (f.left.length + (k+1)) + (scalarCore f).center.toList.length",
+      "full_declaration": "private theorem scalar_core_width (f : Frame) (q k : Nat)\n    (hm : f.motif = [q]) :\n    width ((scalarCore f).word k) =\n      2 * (f.left.length + (k+1)) + (scalarCore f).center.toList.length := by\n  unfold width fullCoefficients Frame.word scalarCore\n  simp only [List.length_append, List.length_reverse, List.length_nil,\n    List.length_cons, power_length, hm, Nat.add_zero, Nat.one_mul]\n  omega"
+    }
+  ],
+  "counts": {
+    "literal_private_adapters": 3,
+    "external_pending_donors_not_imported": 1,
+    "new_private_helpers": 2
+  },
+  "no_private_imports": true,
+  "no_native_credit_for_pending_suppliers": true
+}

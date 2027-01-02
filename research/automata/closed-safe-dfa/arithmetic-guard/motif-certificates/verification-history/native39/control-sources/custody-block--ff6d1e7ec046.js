@@ -1,0 +1,10 @@
+   eq("Root custody schema",custody.schema,"P196_ROOT_NATIVE39_ORIGINAL_CUSTODY_V1");eq("Root custody status",custody.status,"COMPLETE_MIXED_PARTITION_ORIGINAL_CUSTODY_CLOSED_OBSERVER_PENDING");
+   eq("exact Root custody immutable pin",ref.custody,plan.current_original_evidence.custody);eq("complete original Root custody record",custody,plan.current_original_evidence.custody_record);
+   eq("Root custody origin",custody.origin,{run_id:run.id,job_id:job.id,head:run.head_sha,stage:plan.expected_run.stage,attempt:1,run_number:1});
+   for(const name of ["run","jobs","result","inventory"])eq("Root authenticated document "+name,custody[name],ref[name]);
+   eq("Root authenticated published activation",custody.activation_published,ref.activation);eq("Root saved activation identity",custody.activation_saved,plan.current_original_evidence.activation_saved);eq("Root activation values equal",custody.activation_values_equal,true);
+   check("saved original job-log pin",safePin(custody.original_log));eq("sole original job-log request",custody.original_log_requests,1);check("saved original log-entry pin",safePin(custody.log_entry));
+   eq("whole current-member readback pin",custody.member_readback,plan.current_original_evidence.whole_member_readback);eq("current original member count",custody.current_members,inventory.files.length);eq("current original byte count",custody.current_bytes,inventory.total_bytes);
+   eq("original physical checkpoint",custody.physical_checkpoint,plan.current_original_evidence.physical_checkpoint);eq("original physical path readback",custody.physical_readback,plan.current_original_evidence.physical_readback);
+   eq("original result pin",custody.result,ref.result);eq("original result complete bytes",textPin(input.documents.result.raw),custody.result);eq("original tree custody",custody.raw_tree,result.raw_tree);
+   eq("prior provider compiler invocations",custody.prior_provider_compiler_invocations,0);eq("Root current custody findings",custody.findings,[]);
