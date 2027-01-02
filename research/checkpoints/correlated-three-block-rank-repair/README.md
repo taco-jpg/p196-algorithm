@@ -164,3 +164,24 @@ nonpalindromic. Time 8 has no further claimed successor or rank reset.
 The accompanying checker evaluates original unpadded BigInt reversal,
 the full literal eight-clock identity and exact quotient; its finite
 samples supplement rather than replace the analytic proof.
+
+## Lean 4.19.0 verification
+
+The exact source `CorrelatedRankRepair.lean` parameterizes b=k+4 and
+m≥2, and uses the repository's original Lychrel196 reverse-and-add.
+It proves the genuine simultaneous seam reversal correction, the local
+short-block overlap identity, the last actual contact, the actual
+width/safety of the last two rows, and the entire preceding original orbit.
+In particular `orbit_table` states all eight literal successors and
+`full_eight_safe_and_rank` states that every original row at times 0 through
+8 is nonpalindromic, that time 8 equals the displayed quotient expression,
+and that the original M_r factor divides it. No bounded-width enumeration
+is used in these proofs. The exact source compiled in strict Lean 4.19.0
+and passed independent official Lean kernel replay. All seven printed
+endpoints use only standard axioms, and no `sorry`, `admit`, or
+`native_decide`. Immutable Lean source:
+`6efce41b7c170eef5d5c8c7a447e01c8dd5fb34b`.
+
+This certifies precisely the finite correlated contact, not a connection to
+a different-width component, future rank recurrence, or existence of a
+Lychrel seed.
