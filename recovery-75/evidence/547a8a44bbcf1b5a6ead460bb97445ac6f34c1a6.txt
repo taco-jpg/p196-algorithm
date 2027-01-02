@@ -1,0 +1,33 @@
+return function(H,INPUTraw,rawByRole){
+ const I=JSON.parse(INPUTraw),checks=[];const ok=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const x of I.inputs)ok(eq(H.pin(rawByRole[x.role]),x.identity),"Whole "+x.role);
+ const p=JSON.parse(rawByRole.pair),d=JSON.parse(rawByRole.diagnostic_index);
+ ok(p.schema==="p196.exact-proof-local-line-repair.v1"&&p.source_commit==="096629621b467eb99c44dd6bab40da664b68e4f9","Exact source100 pair scope");
+ ok(p.path==="lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics/RootEightPhaseFortyThreeTwoSameJ.lean","Exact canonical path");
+ ok(eq(H.pin(p.before.utf8),p.before.identity)&&eq(H.pin(p.after.utf8),p.after.identity),"Both complete source identities");
+ ok(p.before.identity.git_blob==="22c63d9692abb463cd8feba35168bc290664046e"&&p.before.identity.bytes===16417&&p.after.identity.git_blob==="1ea4f83cc1776ebd1b54c5c95c95bdbbd9416718"&&p.after.identity.bytes===16414,"Exact before/after source versions");
+ const lines=p.before.utf8.split("\n"),after=p.after.utf8.split("\n");
+ const expected=[{line:142,before:"      exact ⟨R,by simpa only [ht]⟩",after:"      exact ⟨R,by simp only [ht]⟩"},{line:202,before:"      exact ⟨J,by simpa only [hj]⟩",after:"      exact ⟨J,by simp only [hj]⟩"},{line:221,before:"      exact ⟨S,by simpa only [hs]⟩",after:"      exact ⟨S,by simp only [hs]⟩"}];
+ ok(eq(p.line_replacements,expected),"Only three exact compiler-suggested proof-local replacements");
+ for(const s of expected){ok(lines[s.line-1]===s.before,"Original proof line "+s.line);lines[s.line-1]=s.after;ok(after[s.line-1]===s.after,"Replacement proof line "+s.line);after[s.line-1]=s.before;}
+ ok(lines.join("\n")===p.after.utf8,"Complete forward");
+ ok(after.join("\n")===p.before.utf8&&p.whole_inverse===true,"Complete literal inverse");
+ const declarations=raw=>[...raw.matchAll(/^(?:private )?(?:theorem|lemma|def)\s+[^\n]*/gm)].map(m=>({at:m.index,start:m[0]}));
+ const old=declarations(p.before.utf8),next=declarations(p.after.utf8);
+ ok(old.length===9&&next.length===9,"All nine written declaration starts");
+ for(let i=0;i<old.length;i++){
+  const a=p.before.utf8.indexOf(":=",old[i].at),b=p.after.utf8.indexOf(":=",next[i].at);
+  ok(a>old[i].at&&b>next[i].at&&p.before.utf8.slice(old[i].at,a)===p.after.utf8.slice(next[i].at,b),"Entire declaration header "+i);
+ }
+ const context=raw=>raw.split("\n").filter(x=>/^(import |open |namespace |end |set_option |#print |#check )/.test(x));
+ ok(eq(context(p.before.utf8),context(p.after.utf8)),"All imports/options/namespaces/queries literal");
+ const queries=p.before.utf8.split("\n").filter(x=>/^#(?:print|check)\s/.test(x));
+ ok(queries.length===3,"Three original queries retained");
+ ok(eq(p.diagnostics,H.pin(rawByRole.diagnostic_index)),"Exact selected diagnostic index");
+ ok(eq(d.files["phases/029-literal-changed-verifier/stdout.log"],H.pin(rawByRole.stdout)),"Complete held stdout pin");
+ const rows=rawByRole.stdout.split("\n").filter(x=>x.includes("RootEightPhaseFortyThreeTwoSameJ.lean:")&&x.includes("error:"));
+ ok(rows.length===3&&[142,202,221].every(n=>rows.some(x=>x.includes(".lean:"+n+":"))),"Three exact reported locations");
+ ok(rawByRole.stdout.includes("unnecessarySimpa"),"Compiler linter scope retained");
+ return JSON.stringify({schema:"p196.independent.physical101-proof-source.v1",status:"PASS_THREE_PROOF_LOCAL_TACTIC_EDITS_ONLY",INPUT:H.pin(INPUTraw),pair:H.pin(rawByRole.pair),path:p.path,before:p.before.identity,after:p.after.identity,conditions:checks.length,checks,whole_inverse:true,declaration_headers:9,queries:3,source_only:true,actual_tree_review:false,Lean_execution:false,native_acceptance:null,original_endpoint_requests:0},null,2)+"\n";
+};

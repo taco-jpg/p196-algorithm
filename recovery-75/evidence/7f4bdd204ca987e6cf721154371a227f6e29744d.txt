@@ -1,0 +1,103 @@
+return function(H,T,INPUTraw,R){
+ const checks=[];function need(v,s){if(!v)throw Error(s);checks.push(s);}
+ function canon(v){if(Array.isArray(v))return v.map(canon);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])]));return v;}
+ function same(a,b,s){need(JSON.stringify(canon(a))===JSON.stringify(canon(b)),s);}
+ function out(v){return JSON.stringify(v,null,2)+"\n";}
+ const input=JSON.parse(INPUTraw);need(input.schema==="p196.native11-fixture-caller-input.v1","Exact caller input");
+ same(Object.keys(R).sort(),input.roles.map(x=>x.role).sort(),"Complete raw domain");
+ for(const row of input.roles)same(H.pin(R[row.role]),row.identity,"Whole role "+row.role);
+ const dir=".github/public-p196-existence-continuation",actual=JSON.parse(R["CI-actual"]),previous=JSON.parse(R["Native10-actual"]),oldI=JSON.parse(R["prior-interface"]);
+ const target={commit:"a8a55583198adf27d24660aabb2527c543981eac",tree:"af329392cea712aa267db14684cc219a04a92c6f",files:1026};
+ same(actual.target,target,"Exact Root-created Fresh12 CI");
+ same(actual.source,previous.target,"Native10 actual predecessor");
+ same(actual.expected_parents,["dbba67749c4df793af31b8cc702ffaa2f4f9caa2","70e3e663516214c5e01135d13e1a246d228cef2c"],"Actual ordered parents");
+ need(actual.protected_Native10_unchanged===true&&actual.operations.length===7,"Fresh12 preserves Native10");
+ for(const op of actual.operations)need(!op.path.startsWith(dir+"/")&&op.path!==".github/workflows/verify-public-p196-continued.yml","Disjoint Fresh12 operation "+op.path);
+ const providers={};
+ for(const path of ["",".github",".github/workflows"]){
+  const row=actual.complete_after_directory_providers[path];
+  same(H.pin(row.complete_provider_utf8),row.identity,"Whole provider "+path);
+  same(JSON.parse(row.complete_provider_utf8),row.parsed,"Provider parse "+path);providers[path]=row.complete_provider_utf8;
+ }
+ const pp=previous.complete_after_directory_providers[dir];
+ same(H.pin(pp.complete_provider_utf8),pp.identity,"Whole unchanged Native10 package");
+ same(JSON.parse(pp.complete_provider_utf8),pp.parsed,"Unchanged package parse");
+ providers[dir]=pp.complete_provider_utf8;
+ const D={};for(const[path,raw]of Object.entries(providers)){
+  const d=JSON.parse(raw);need(d.truncated===false&&Array.isArray(d.tree),"Complete directory "+path);
+  same(T(H,d.tree).sha,d.sha,"Native tree "+path);D[path]=d;
+  for(const e of d.tree)need(typeof e.path==="string"&&!e.path.includes("/")&&typeof e.sha==="string"&&/^[0-9a-f]{40}$/.test(e.sha)&&
+   (e.type==="tree"&&e.mode==="040000"||e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0),"Sized typed row "+path+"/"+e.path);
+ }
+ same(D[""].sha,target.tree,"Actual whole root");
+ same(D[""].tree.find(e=>e.path===".github").sha,D[".github"].sha,"Root GitHub edge");
+ same(D[".github"].tree.find(e=>e.path==="workflows").sha,D[".github/workflows"].sha,"Workflow edge");
+ same(D[".github"].tree.find(e=>".github/"+e.path===dir).sha,D[dir].sha,"Current retained Native10 package edge");
+ same(H.pin(actual.complete_commit_provider.complete_provider_utf8),actual.complete_commit_provider.identity,"Whole commit wrapper");
+ same(JSON.parse(actual.complete_commit_provider.complete_provider_utf8),actual.complete_commit_provider.parsed,"Whole commit parse");
+ const commit=actual.complete_commit_provider.parsed;need(commit.sha===target.commit&&commit.tree.sha===target.tree,"Actual commit and root");
+ same(commit.parents.map(x=>x.sha),actual.expected_parents,"Actual commit parent order");
+ const staticFiles={},beforeFiles={};
+ for(const e of D[dir].tree){
+  const path=dir+"/"+e.path,body=R["before:"+path];need(typeof body==="string"&&e.type==="blob"&&e.mode==="100644","Before body "+path);
+  const pin=H.pin(body);need(pin.git_blob===e.sha&&pin.bytes===e.size,"Whole sized before "+path);beforeFiles[path]=pin;
+  if(e.path!=="Root-INPUT.json"){need(typeof R[path]==="string","Static after body "+path);staticFiles[path]=H.pin(R[path]);}
+ }
+ need(Object.keys(beforeFiles).length===12&&Object.keys(staticFiles).length===11,"Twelve before and eleven static files");
+ const cfg=JSON.parse(R[dir+"/configuration.json"]),expected=JSON.parse(R["before:"+dir+"/Root-INPUT.json"]);
+ delete expected.expected_ci_parents;delete expected.root_review;expected.configuration=H.pin(R[dir+"/configuration.json"]);expected.controls_manifest=H.pin(R[dir+"/controls.json"]);expected.expected_run_number=11;
+ const protectedScopes=oldI.preservation.protected_scopes.map(scope=>{
+  const v=JSON.parse(JSON.stringify(scope));if(v.name==="fresh356run11")v.name="fresh356run12";
+  const e=D[".github"].tree.find(x=>".github/"+x.path===v.package.path);need(!!e,"Protected package "+v.name);v.package.tree=e.sha;
+  if(v.workflow){const w=D[".github/workflows"].tree.find(x=>".github/workflows/"+x.path===v.workflow.path);need(!!w,"Protected workflow "+v.name);v.workflow={path:v.workflow.path,mode:w.mode,type:w.type,git_blob:w.sha,bytes:w.size};}
+  return v;
+ });
+ const wf=oldI.workflow.path,wfe=D[".github/workflows"].tree.find(x=>".github/workflows/"+x.path===wf);
+ need(wfe.sha===H.pin(R["workflow-before"]).git_blob&&wfe.size===H.pin(R["workflow-before"]).bytes,"Actual continued workflow beforeimage");
+ const basis={schema:"p196.native11.actual-fresh12-caller-basis.v1",snapshot:target,expected_parents:actual.expected_parents,
+ selected_current_actual:H.pin(R["CI-actual"]),retained_native10_actual:H.pin(R["Native10-actual"]),complete_commit_provider_utf8:actual.complete_commit_provider.complete_provider_utf8,
+ complete_native_directory_providers:providers,protected_scopes:protectedScopes,
+ activation_qualification:"Root-created actual commit and trees are authenticated here. Normal branch activation and positive Native11 Root selection remain external Root obligations."};
+ const basisRaw=out(basis),I=JSON.parse(R["prior-interface"]);
+ I.schema="p196.public-native.existence-fixture-render-interface.v1";I.current_CI_snapshot=target;I.current_CI_basis=H.pin(basisRaw);I.expected_existing_ci_parent=target.commit;
+ I.static_files=staticFiles;I.before_files=beforeFiles;I.configuration=H.pin(R[dir+"/configuration.json"]);I.controls_manifest=H.pin(R[dir+"/controls.json"]);
+ I.workflow={path:wf,before:H.pin(R["workflow-before"]),template:H.pin(R["workflow-template"]),placeholder:"__EXISTENCE_ROOT_SHA256__"};
+ I.counts={A:0,M:7,D:0,operation_count:7,static_new_files:0,static_modified_files:5,static_literal_files:6,Root_input_modifications:1,workflow_modifications:1,files_before:1026,files_after:1026,unchanged_prior_leaves:1019,jobs:33,dependency_edges:491,compiled_prior:1239,fresh_suffix:6287,fresh_official_replays:7526,literal_audits:5,old_owned_cases:314,new_owned_cases:20,total_owned_cases:334};
+ I.expected_root=expected;I.preservation={...oldI.preservation,protected_scopes:protectedScopes,all_18_unmodified_current_method_bodies_literal:true,case17_and18_extended:true,failed_run10:cfg.fixture_zip_retry.predecessor.closed_LOG,fixture_layout_source:cfg.fixture_zip_retry,all_314_antecedent_cases_required:true};
+ delete I.preservation.all_314_antecedent_cases_executed;
+ I.qualification="Exact fixture retry after Root-created Fresh12. No positive Root grant/render, original request, Python result or native acceptance. All production validation,314 antecedents,20 method IDs, limits and original journal barrier remain literal.";
+ let renderer=R["prior-renderer"];const spans=[];
+ function edit(before,after,label,count=1){need(renderer.split(before).length-1===count,"Renderer span "+label);const old=renderer;renderer=renderer.split(before).join(after);spans.push({label,count,before,after,before_identity:H.pin(old),after_identity:H.pin(renderer)});}
+ const changes=[
+ ['I.schema==="p196.public-native.existence-loader-render-interface.v1"','I.schema==="p196.public-native.existence-fixture-render-interface.v1"',"Selected fixture interface"],
+ ['"Exact inert native10 interface"','"Exact inert native11 interface"',"Interface label"],
+ ['paths.length===11&&beforePaths.length===11','paths.length===11&&beforePaths.length===12',"Existing helper before leaf"],
+ ['"Exact current eleven static/before file domains"','"Exact eleven static and twelve before file domains"',"Before domain label"],
+ ['["Root-INPUT.json","configuration.json","controls.json"','["Root-INPUT.json","case_helpers.py","configuration.json","controls.json"',"Whole existing helper before domain"],
+ ['"Exact original native9 package"','"Exact original native10 package"',"Before package label"],
+ ['cfg.expected_run_number===10&&cfg.expected_attempt===1&&I.expected_root.expected_run_number===10&&I.expected_root.expected_attempt===1','cfg.expected_run_number===11&&cfg.expected_attempt===1&&I.expected_root.expected_run_number===11&&I.expected_root.expected_attempt===1',"Run11 attempt1"],
+ ['"Exact native10 attempt1"','"Exact native11 attempt1"',"Run label"],
+ ['delete projectCfg.fixture_loader_retry;projectCfg.expected_run_number=9;','delete projectCfg.fixture_zip_retry;projectCfg.expected_run_number=10;',"Retain loader append only fixture history"],
+ ['"Only explicit loader history and selected run advance"','"Only explicit fixture history and selected run advance"',"Config delta label"],
+ ['cfg.fixture_loader_retry.predecessor.Root_input,I.before_files[I.Root_input_path]','cfg.fixture_zip_retry.predecessor.Root_input,I.before_files[I.Root_input_path]',"Failed Native10 Root beforeimage"],
+ ['expected.expected_run_number=10;','expected.expected_run_number=11;',"New authority run"],
+ ['basis.snapshot.files===1025','basis.snapshot.files===1026',"Actual total leaves"],
+ ['need(!packageBefore.some(x=>x.path==="case_helpers.py"),"New helper absent in actual native directory");','need(packageBefore.some(x=>x.path==="case_helpers.py"),"Exact retained helper present in actual native directory");\n  same(I.before_files[I.directory+"/case_helpers.py"],I.static_files[I.directory+"/case_helpers.py"],"Whole existing helper remains literal");',"Retained helper identity"],
+ ['["case_helpers.py","configuration.json","controls.json","existence_delivery.py","existence_native.py","test_existence.py"].sort(),"Only six authorized current static changes"','["configuration.json","controls.json","existence_delivery.py","existence_native.py","test_existence.py"].sort(),"Only five authorized current static changes"',"Five static modifications"],
+ ['same(I.counts,'+JSON.stringify(oldI.counts)+',"Exact finite retry scope");','same(I.counts,'+JSON.stringify(I.counts)+',"Exact finite retry scope");',"Exact seven-modification scope"],
+ ['    afterPackage.push(nativeEntry("case_helpers.py",I.static_files[I.directory+"/case_helpers.py"]));\n    need(afterPackage.length===12&&new Set(afterPackage.map(x=>x.path)).size===12,"Exactly one new package leaf");','    need(afterPackage.length===12&&new Set(afterPackage.map(x=>x.path)).size===12,"Exactly twelve current package leaves");',"No added leaf"],
+ ['afterPackage.filter(x=>x.path!=="case_helpers.py").map(x=>packageBefore.find(old=>old.path===x.path))','afterPackage.map(x=>packageBefore.find(old=>old.path===x.path))',"Whole twelve-leaf inverse"],
+ ['operations.length===8&&operations.filter(x=>x.status==="A").length===1&&operations.filter(x=>x.status==="M").length===7','operations.length===7&&operations.filter(x=>x.status==="A").length===0&&operations.filter(x=>x.status==="M").length===7',"Seven modifications zero additions"],
+ ['"Exact1A7M current loader retry"','"Exact7M current fixture retry"',"Operation label"],
+ ['"p196.native10.loader-rendered-intents.v1"','"p196.native11.fixture-rendered-intents.v1"',"Successor output schema"]
+ ];
+ for(const c of changes)edit(...c);
+ let reverse=renderer;for(const s of [...spans].reverse()){same(H.pin(reverse),s.after_identity,"Renderer inverse after");need(reverse.split(s.after).length-1===s.count,"Inverse occurrence");reverse=reverse.split(s.after).join(s.before);same(H.pin(reverse),s.before_identity,"Renderer inverse before");}need(reverse===R["prior-renderer"],"Whole renderer inverse");
+ const interfaceRaw=out(I),pairs=[
+ {role:"renderer",before:{identity:H.pin(R["prior-renderer"]),utf8:R["prior-renderer"]},after:{identity:H.pin(renderer),utf8:renderer},steps:spans,inverse_verified:true},
+ {role:"interface",before:{identity:H.pin(R["prior-interface"]),utf8:R["prior-interface"]},after:{identity:H.pin(interfaceRaw),utf8:interfaceRaw},steps:[{label:"Exact current caller data",count:1,before:R["prior-interface"],after:interfaceRaw,before_identity:H.pin(R["prior-interface"]),after_identity:H.pin(interfaceRaw)}],inverse_verified:true}];
+ const keys=[...Object.keys(staticFiles),...Object.keys(beforeFiles).map(p=>"before:"+p),"workflow-before","workflow-template"];
+ const rawByPath=Object.fromEntries(keys.map(k=>[k,R[k]]));rawByPath["CI-base"]=basisRaw;
+ const api=new Function(renderer)()(H,T,interfaceRaw,rawByPath);need(api.static_files===11&&api.positive_authority===null,"Inert initialization only");
+ return {schema:"p196.native11.caller-constructed.v1",renderer,interface:interfaceRaw,basis:basisRaw,pairs,rawByPath,conditions:checks.length,checks,counts:I.counts,protected_scopes:protectedScopes,positive_Root_render:null,Python_execution:false,original_endpoint_requests:0,ref_actions:0};
+};

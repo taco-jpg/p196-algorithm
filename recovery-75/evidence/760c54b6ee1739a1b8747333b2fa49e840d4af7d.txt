@@ -1,0 +1,19 @@
+return function(base,H,store,load){
+"use strict";
+const key="later350:version-immutable-read-journal";
+function append(row){const a=load(key)||[];a.push({sequence:a.length+1,...row});store(key,a);}
+return {...base,blob:async function(pin,retain=false){
+ for(let attempt=1;attempt<=3;attempt++){
+  try{
+   const raw=await base.blob(pin,retain);
+   if(attempt>1)append({identity:pin,attempt,status:"EXACT_WHOLE_READ_AFTER_RETAINED_TIMEOUT",observed:H.pin(raw)});
+   return raw;
+  }catch(error){
+   const message=String(error),timeout=message.startsWith("Error: PROVIDER_20S:");
+   append({identity:pin,attempt,status:"IMMUTABLE_READ_FAILED",error:message,eligible_for_same_pin_read:timeout&&attempt<3});
+   if(!timeout||attempt===3)throw error;
+  }
+ }
+ throw Error("FINITE_IMMUTABLE_READ_ATTEMPTS");
+}};
+};

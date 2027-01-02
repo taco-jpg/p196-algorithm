@@ -1,0 +1,68 @@
+name: P196 historical-origin 36-case tests
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-p196-historical-origins/**'
+      - '.github/workflows/verify-public-p196-historical-origins.yml'
+permissions:
+  contents: read
+concurrency:
+  group: p196-historical-origin-tests-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  origins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out exact isolated test controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+          sparse-checkout: |
+            .github/public-p196-historical-origins
+            .github/workflows
+      - name: Check out the exact installed maintenance source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: __SOURCE_COMMIT__
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: public-source
+      - name: Run all 36 real Python and Git cases with unchanged-source checks
+        id: cases
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-historical-origins"
+          printf '%s  %s\n' '__RUNNER_SHA256__' run_tests.py | sha256sum --check --strict
+          printf '%s  %s\n' '__ROOT_SHA256__' root_binding.json | sha256sum --check --strict
+          printf '%s  %s\n' '__MANIFEST_SHA256__' control_manifest.json | sha256sum --check --strict
+          python3 -I -B run_tests.py --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-historical-origin-evidence" --manifest-sha256 __MANIFEST_SHA256__ --root-sha256 __ROOT_SHA256__
+      - name: Preserve complete reports and test streams
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-historical-origin-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-historical-origin-evidence
+          if-no-files-found: error
+          retention-days: 30
+      - name: Export complete bounded diagnostics
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-historical-origins"
+          printf '%s  %s\n' '__EXPORTER_SHA256__' export_diagnostics.py | sha256sum --check --strict
+          python3 -I -B export_diagnostics.py --evidence "$RUNNER_TEMP/p196-historical-origin-evidence"

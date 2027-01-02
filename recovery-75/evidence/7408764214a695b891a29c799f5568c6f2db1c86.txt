@@ -1,0 +1,198 @@
+return function(H,T,INPUTraw,rawByRole){
+const I=JSON.parse(INPUTraw),checks=[],models=[];const ok=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+const eq=(a,b)=>canonical(a)===canonical(b),clone=v=>JSON.parse(JSON.stringify(v));
+ok(I.schema==="p196.independent.native11-fixture-input.v1"&&I.roles.length===20,"Exact twenty bounded whole roles");
+ok(eq(Object.keys(rawByRole).sort(),I.roles.map(x=>x.role).sort()),"Complete independent input domain");
+for(const x of I.roles)ok(eq(H.pin(rawByRole[x.role]),x.identity),"Whole input "+x.role);
+const sp=JSON.parse(rawByRole.source_pairs),cp=JSON.parse(rawByRole.caller_pairs);
+ok(sp.pairs.length===6&&cp.pairs.length===2,"Six static and two whole caller pairs");
+const all=[...sp.pairs,...cp.pairs],by={};
+let spanOccurrences=0;
+for(const p of all){
+ ok(!by[p.role],"Unique pair role "+p.role);by[p.role]=p;
+ ok(eq(H.pin(p.before.utf8),p.before.identity)&&eq(H.pin(p.after.utf8),p.after.identity),"Complete pair identities "+p.role);
+ let forward=p.before.utf8;
+ for(const [j,s]of p.steps.entries()){
+  ok(typeof s.before==="string"&&s.before.length>0&&typeof s.after==="string"&&Number.isSafeInteger(s.count)&&s.count>0,"Typed finite literal span "+p.role+":"+j);
+  if(s.before_identity)ok(eq(H.pin(forward),s.before_identity),"Whole intermediate before "+p.role+":"+j);
+  ok(forward.split(s.before).length-1===s.count,"Exact forward multiplicity "+p.role+":"+j);
+  forward=forward.split(s.before).join(s.after);spanOccurrences+=s.count;
+  if(s.after_identity)ok(eq(H.pin(forward),s.after_identity),"Whole intermediate after "+p.role+":"+j);
+ }
+ ok(forward===p.after.utf8,"Complete sequential forward "+p.role);
+ let inverse=p.after.utf8;
+ for(let j=p.steps.length-1;j>=0;j--){const s=p.steps[j];ok(s.after.length>0&&inverse.split(s.after).length-1===s.count,"Exact inverse multiplicity "+p.role+":"+j);inverse=inverse.split(s.after).join(s.before);}
+ ok(inverse===p.before.utf8,"Complete literal inverse "+p.role);
+}
+ok(by.renderer.after.utf8===rawByRole.renderer&&by.interface.after.utf8===rawByRole.interface,"Selected whole caller afterimages");
+const J=JSON.parse(rawByRole.interface),basis=JSON.parse(rawByRole.basis),P=J.directory+"/";
+const raws={};
+for(const[role,name]of [["driver","existence_native.py"],["delivery","existence_delivery.py"],["test","test_existence.py"],["config","configuration.json"],["controls","controls.json"]]){
+ raws[P+name]=by[role].after.utf8;raws["before:"+P+name]=by[role].before.utf8;
+}
+for(const[role,name]of [["helper","case_helpers.py"],["bootstrap","existence_bootstrap.py"],["core","existence_core.py"],["transport","existence_transport.py"],["source_data","source-repairs.json"],["providers","run8-providers.json"]]){
+ raws[P+name]=rawByRole[role];raws["before:"+P+name]=rawByRole[role];
+ ok(eq(H.pin(rawByRole[role]),J.static_files[P+name])&&eq(J.before_files[P+name],J.static_files[P+name]),"Literal production or provenance "+name);
+}
+raws["before:"+J.Root_input_path]=rawByRole.oldRoot;raws["workflow-before"]=by.workflow.before.utf8;raws["workflow-template"]=by.workflow.after.utf8;raws["CI-base"]=rawByRole.basis;
+ok(eq(Object.keys(raws).sort(),[...Object.keys(J.static_files),...Object.keys(J.before_files).map(p=>"before:"+p),"workflow-before","workflow-template","CI-base"].sort()),"Independent complete renderer input reconstruction");
+for(const[path,p]of Object.entries(J.static_files))ok(eq(H.pin(raws[path]),p),"Selected static identity "+path);
+for(const[path,p]of Object.entries(J.before_files))ok(eq(H.pin(raws["before:"+path]),p),"Selected before identity "+path);
+ok(by.driver.steps.length===1&&by.driver.steps[0].before==='("expected_run_number",10),("expected_attempt",1)'&&by.driver.steps[0].after==='("expected_run_number",11),("expected_attempt",1)',"Driver changes only run11 authority");
+const runtime=s=>{const i=s.indexOf("class Runtime(");ok(i>=0,"Runtime text boundary");return s.slice(i);};
+ok(runtime(by.driver.before.utf8)===runtime(by.driver.after.utf8),"Whole Runtime through main literal");
+const main=s=>{const i=s.indexOf("\ndef main():");ok(i>=0,"Owned case main text boundary");return s.slice(i);};
+ok(main(by.test.before.utf8)===main(by.test.after.utf8),"Complete owned case main/report completion literal");
+function methods(s){const m=[...s.matchAll(/^    def (test_[A-Za-z0-9_]+)\(/gm)];return m.map((x,i)=>({name:x[1],body:s.slice(x.index,i+1<m.length?m[i+1].index:s.indexOf("\nclass OwnedResult",x.index))}));}
+const oldMethods=methods(by.test.before.utf8),newMethods=methods(by.test.after.utf8);
+ok(oldMethods.length===20&&eq(oldMethods.map(x=>x.name),newMethods.map(x=>x.name)),"All twenty exact owned case identities retained");
+for(let i=0;i<20;i++)if(i!==16&&i!==17)ok(oldMethods[i].body===newMethods[i].body,"Literal unaffected case "+oldMethods[i].name);
+ok(newMethods[16].body!==oldMethods[16].body&&newMethods[17].body!==oldMethods[17].body,"Only cases17 and18 acquire fixture assertions");
+const C=JSON.parse(by.config.after.utf8),oldC=JSON.parse(by.config.before.utf8),project=clone(C);
+delete project.fixture_zip_retry;project.expected_run_number=10;
+ok(eq(project,oldC),"All prior source/resources/journal/loader configuration literal");
+ok(C.expected_run_number===11&&C.expected_attempt===1&&C.Root_acquisition_grant===null&&C.Root_native_acceptance===null&&C.prior_kernel_replay_credit===0,"Source configuration remains run11 attempt1 without grant");
+ok(eq(C.fixture_loader_retry.helper,J.static_files[P+"case_helpers.py"]),"Existing exact helper selected");
+const controls=JSON.parse(by.controls.after.utf8);
+ok(Object.keys(controls.files).length===10,"Complete ten-member controls manifest");
+for(const[name,p]of Object.entries(controls.files))ok(eq(p,H.pin(raws[P+name])),"Every operative whole control "+name);
+
+const tests=by.test.after.utf8,fixture=tests.slice(tests.indexOf("def diagnostic_fixture("),tests.indexOf("\ndef metadata_fixtures("));
+ok(fixture.includes("for i,module in enumerate([None]):")&&fixture.includes("        pin=None\n")&&!fixture.includes("enumerate([])"),"Exactly one synthetic noncompiling call fixture");
+for(const t of ['"compilation_module":module','"object_before":None','"object_after":None','"literal_source":None','"compilation_source_before":pin','"compilation_source_after":pin','["synthetic compiler","--version"]','"fresh_compiled_modules":0','"synthetic_not_actual_custody":True','save("native-call-index.json",{"calls":rows,"count":len(rows),"stream_bytes":0})','save("calls.json",{"count":len(rows),"bytes":0,"reserved":0})'])
+ ok(fixture.includes(t),"Explicit synthetic fixture predicate "+t);
+ok(fixture.includes('for stream in ("stdout","stderr"):')&&fixture.includes('(path.parent/(stream+".log")).write_bytes(b"")')&&fixture.includes('save(name,value);return value'),"Real receipt and complete empty stream files are created");
+const zip=tests.slice(tests.indexOf("def diagnostic_zip_fixture("),tests.indexOf("\nclass ExistenceTests("));
+ok(zip.includes('if p.is_file()')&&zip.includes('p.read_bytes()')&&zip.includes('write_zip('),"Real file-only ZIP construction retained");
+const t17=newMethods[16].body,t18=newMethods[17].body;
+for(const t of ['with zipfile.ZipFile(path) as archive:','("receipt.json","stdout.log","stderr.log")','self.assertTrue(all(not archive.getinfo(name).is_dir() for name in call_members))','acq.diagnostic_first(original,root/"decoded",args[3],args[4],args[6])','self.assertEqual(first["validation"]["compiled_modules"],0)','self.assertFalse(first["object_restoration_performed"])','restore.assert_not_called()','self.assertEqual(opened.call_count,2)','["synthetic compiler","--version"]'])
+ ok(t17.includes(t),"Case17 exact real-layout/no-restore assertion "+t);
+for(const t of ['"call-stream"','"call-index"','"call-budget"','"call-file"','"call-compilation"','with self.assertRaises(ValueError):acq.diagnostic_first','with self.assertRaises(ValueError):acq.archive','self.assertEqual(opened.call_count,1)','self.assertIsNone(acq.state["diagnostic_first"])','with self.assertRaises(ValueError):acq.finish()','census.update(files=files,file_count=len(files),total_bytes=sum(v["bytes"] for v in files.values()))'])
+ ok(t18.includes(t),"Case18 actual corrupt-ZIP refusal "+t);
+ok(t17.includes('mock.patch.object(X2.Acquisition,"open"')&&t18.includes('mock.patch.object(X2.Acquisition,"open"'),"Cases use local mocked responses, no actual endpoint request");
+ok(eq(C.fixture_zip_retry.predecessor.complete_stderr,H.pin(rawByRole.failure_stderr))&&eq(C.fixture_zip_retry.predecessor.closed_LOG,H.pin(rawByRole.failure_closure)),"Whole retained actual failure identities");
+ok(rawByRole.failure_stderr.includes("FileNotFoundError:")&&rawByRole.failure_stderr.includes("decoded/p196-public-evidence/calls")&&rawByRole.failure_stderr.includes("Ran 20 tests")&&rawByRole.failure_stderr.includes("FAILED (errors=1)")&&!rawByRole.failure_stderr.includes("MemoryError"),"Actual predecessor fixture failure remains distinct from older memory failure");
+ok(C.fixture_zip_retry.predecessor.observed_passes===19&&C.fixture_zip_retry.predecessor.observed_errors===1&&C.fixture_zip_retry.antecedent_cases===314&&C.fixture_zip_retry.total_cases===334,"Retained nineteen passes, one failure and full 314+20 domain");
+let localImports=0,bootstrapJoins=0;
+for(const path of Object.keys(J.static_files).filter(p=>p.endsWith(".py"))){
+ const raw=raws[path],constants={};
+ for(const m of raw.matchAll(/^([A-Z_]+_PIN)=(\{[^\n]+\})$/gm))constants[m[1]]=JSON.parse(m[2]);
+ if(constants.BOOTSTRAP_PIN){ok(eq(constants.BOOTSTRAP_PIN,H.pin(rawByRole.bootstrap)),"Current bootstrap whole pin "+path);bootstrapJoins++;}
+ for(const m of raw.matchAll(/^[^\s#].*B\.local_module\("([^"]+)",([A-Z_]+)\)/gm)){
+  ok(typeof raws[P+m[1]]==="string"&&eq(constants[m[2]],H.pin(raws[P+m[1]])),"Current top-level local import "+path+" -> "+m[1]);localImports++;
+ }
+}
+ok(localImports===9&&bootstrapJoins===5,"All nine top-level current imports and five bootstrap joins close");
+const template=by.workflow.after.utf8;
+for(const[pin,want,label]of [[H.pin(by.driver.after.utf8),33,"driver"],[H.pin(by.delivery.after.utf8),31,"delivery"],[H.pin(by.controls.after.utf8),64,"controls"]])
+ ok(template.split(pin.sha256).length-1===want,"All embedded selected "+label+" checksums");
+const jobs=s=>{const body=s.slice(s.indexOf("\njobs:")+7);return {names:body.match(/^  [A-Za-z0-9_-]+:\s*$/gm)||[],needs:body.split("\n").filter(x=>/^    needs:/.test(x))};};
+const jo=jobs(by.workflow.before.utf8),jn=jobs(template);
+ok(eq(jo,jn)&&jn.names.length===33,"All thirty-three jobs and dependency declarations remain literal");
+const edges=jn.needs.reduce((n,line)=>n+line.slice(line.indexOf("[")+1,line.indexOf("]")).split(",").filter(x=>x.trim()).length,0);
+ok(edges===491,"All491 dependency edges retained");
+ok(J.counts.compiled_prior===1239&&J.counts.fresh_suffix===6287&&J.counts.fresh_official_replays===7526&&J.counts.literal_audits===5,"Literal current source/full-replay/five-audit requirements");
+const authorS=JSON.parse(rawByRole.source_result),authorC=JSON.parse(rawByRole.caller_result);
+ok(authorS.conditions===508&&authorS.qualified_JS_models.length===22&&authorC.conditions===410&&authorC.constructor_conditions===344&&authorC.qualified_JS_refusals.length===34,"Exact independently replayed author boundaries retained separately");
+ok(JSON.parse(rawByRole.prior_review).status==="PASS_BOUNDED_SOURCE_CALLER_REVIEW","Retained antecedent Native10 mechanism review");
+
+const A=JSON.parse(rawByRole.actual),W=JSON.parse(rawByRole.work);
+ok(A.schema==="p196.native11.basic-CI-actual.v1"&&W.schema==="p196.bounded-native-tree-work.v1","Exact detached actual/work schemas");
+ok(eq(A.work,H.pin(rawByRole.work))&&eq(A.source,W.base)&&eq(A.source,basis.snapshot),"Actual work and current caller base join");
+ok(A.source.commit==="a8a55583198adf27d24660aabb2527c543981eac"&&A.source.tree==="af329392cea712aa267db14684cc219a04a92c6f"&&A.source.files===1026,"Exact genuine Fresh12 CI predecessor");
+ok(A.target.commit==="9a1ebd6731e0a8ba29ae36740f64f38edea888f1"&&A.target.tree==="5bb370e67d919fe1c9a5255e31b58065179b8423"&&A.target.files===1026,"Exact detached Native11 child");
+ok(eq(A.counts,{A:0,M:7,D:0,R:0})&&A.operations.length===7&&A.operations.every(o=>o.status==="M"),"Exactly seven modifications, no added or deleted leaves");
+ok(eq(A.expected_parents,[A.source.commit])&&eq(A.operations,W.operations),"Exact sole-parent and operations");
+ok(eq(H.pin(A.complete_commit_provider.complete_provider_utf8),A.complete_commit_provider.identity),"Complete actual commit provider identity");
+const commit=JSON.parse(A.complete_commit_provider.complete_provider_utf8);
+ok(commit.sha===A.target.commit&&commit.tree.sha===A.target.tree&&eq(commit.parents.map(p=>p.sha),A.expected_parents),"Actual native commit/root/sole parent");
+const api=new Function(rawByRole.renderer)()(H,T,rawByRole.interface,raws);
+const rootPin=H.pin(rawByRole.selectedRoot);
+ok(eq(rootPin,A.Root_input),"Genuine external Root input is exactly the actual selected body");
+const renderedRaw=api.render(rawByRole.selectedRoot,rootPin,A.source.commit),R=JSON.parse(renderedRaw);
+ok(eq(H.pin(renderedRaw),A.render),"Exact already-genuine detached Root render reproduced");
+const order=x=>x.slice().sort((a,b)=>a.path.localeCompare(b.path));
+ok(eq(order(R.operations),order(A.operations))&&R.expected_target.tree===A.target.tree&&R.expected_target.files===1026,"Selected render joins every actual operation and target");
+const norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});
+const rows=es=>es.map(norm).sort((a,b)=>a.path.localeCompare(b.path));
+const expectedPaths=["",".github",J.directory,".github/workflows"].sort();
+ok(eq(Object.keys(W.directories).sort(),expectedPaths)&&eq(Object.keys(A.complete_after_directory_providers).sort(),expectedPaths),"All four complete affected directories");
+const before={},after={};
+for(const path of expectedPaths){
+ const wd=W.directories[path],ap=A.complete_after_directory_providers[path];
+ const b=JSON.parse(wd.provider),a=JSON.parse(ap.complete_provider_utf8);
+ ok(eq(H.pin(ap.complete_provider_utf8),ap.identity),"Whole actual provider identity "+path);
+ ok(b.truncated===false&&a.truncated===false&&Array.isArray(b.tree)&&Array.isArray(a.tree),"Both complete nontruncated directories "+path);
+ ok(b.sha===wd.before_sha&&T(H,b.tree).sha===b.sha&&a.sha===wd.after_sha&&T(H,a.tree).sha===a.sha,"Both exact native tree hashes "+path);
+ ok(b.sha===JSON.parse(basis.complete_native_directory_providers[path]).sha,"Before directory reuses exact authentic caller provider "+path);
+ for(const [kind,tree]of [["before",b.tree],["after",a.tree]]){
+  ok(new Set(tree.map(e=>e.path)).size===tree.length,"Unique native entries "+kind+":"+path);
+  for(const e of tree)ok(typeof e.path==="string"&&e.path.length>0&&!e.path.includes("/")&&/^[0-9a-f]{40}$/.test(e.sha)&&
+    (e.type==="tree"&&e.mode==="040000"||e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0),"Typed complete native entry "+kind+":"+path+"/"+e.path);
+ }
+ before[path]=b;after[path]=a;
+}
+const expectedAfter={};
+for(const path of expectedPaths.slice().sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length)){
+ const b=before[path],next=b.tree.map(norm);
+ for(const op of A.operations){
+  const at=op.path.lastIndexOf("/"),parent=op.path.slice(0,at),name=op.path.slice(at+1);
+  if(parent!==path)continue;
+  const i=next.findIndex(e=>e.path===name),o=op.before,n=op.after;
+  ok(i>=0&&next[i].mode===o.mode&&next[i].type===o.type&&next[i].sha===o.git_blob&&next[i].size===o.bytes,"Every exact actual before tuple "+op.path);
+  ok(n.type==="blob"&&n.mode==="100644"&&Number.isSafeInteger(n.bytes)&&n.bytes>=0,"Every exact ordinary actual after tuple "+op.path);
+  next[i]={path:name,mode:n.mode,type:n.type,sha:n.git_blob,size:n.bytes};
+ }
+ for(const child of expectedPaths.filter(x=>x!==path&&x.slice(0,x.lastIndexOf("/"))===path&&x!=="" || path===""&&x===".github")){
+  if(child===path)continue;const name=child.slice(child.lastIndexOf("/")+1),i=next.findIndex(e=>e.path===name);
+  ok(i>=0&&next[i].type==="tree"&&next[i].mode==="040000"&&next[i].sha===before[child].sha,"Exact affected child before edge "+child);
+  ok(!!expectedAfter[child],"Bottom-up child closed "+child);next[i]={path:name,mode:"040000",type:"tree",sha:expectedAfter[child].sha};
+ }
+ const sha=T(H,next).sha;ok(sha===after[path].sha&&eq(rows(next),rows(after[path].tree)),"Whole forward native directory and all untouched entries "+path);
+ expectedAfter[path]={sha,tree:next};
+ const inverse=next.map(norm);
+ for(const op of A.operations){const at=op.path.lastIndexOf("/");if(op.path.slice(0,at)!==path)continue;const i=inverse.findIndex(e=>e.path===op.path.slice(at+1)),o=op.before;inverse[i]={path:inverse[i].path,mode:o.mode,type:o.type,sha:o.git_blob,size:o.bytes};}
+ for(const child of Object.keys(before).filter(x=>x!==""&&((x.includes("/")?x.slice(0,x.lastIndexOf("/")):"")===path))){
+  const name=child.slice(child.lastIndexOf("/")+1),i=inverse.findIndex(e=>e.path===name);inverse[i]={path:name,mode:"040000",type:"tree",sha:before[child].sha};
+ }
+ ok(T(H,inverse).sha===b.sha&&eq(rows(inverse),rows(b.tree)),"Complete actual native inverse "+path);
+}
+ok(before[""].sha===A.source.tree&&after[""].sha===A.target.tree&&W.expected_tree===A.target.tree&&W.expected_files===1026,"Complete source/target/count closure");
+for(const s of basis.protected_scopes){
+ const name=s.package.path.slice(".github/".length),b=before[".github"].tree.find(e=>e.path===name),a=after[".github"].tree.find(e=>e.path===name);
+ ok(eq(norm(b),norm(a))&&a.sha===s.package.tree,"Protected whole sibling "+s.name);
+ if(s.workflow){const n=s.workflow.path.slice(".github/workflows/".length),bb=before[".github/workflows"].tree.find(e=>e.path===n),aa=after[".github/workflows"].tree.find(e=>e.path===n);ok(eq(norm(bb),norm(aa))&&aa.sha===s.workflow.git_blob&&aa.size===s.workflow.bytes,"Protected actual workflow "+s.name);}
+}
+ok(A.all_other_prior_files_literal===1019&&A.whole_inverse===true&&A.protected_Fresh12_unchanged===true&&typeof A.activation_hold==="string"&&A.activation_hold.includes("before activation"),"Detached hold and complete1019-leaf preservation remain explicit");
+
+function refusal(name,fn){let error=null;try{fn();}catch(e){error=String(e.message||e);}ok(typeof error==="string"&&error.length>0,"Qualified JS refusal "+name);models.push({name,status:"REFUSED",error,scope:"Pure submitted-renderer source/caller model only; no Python, compiler, archive, network, Git mutation or authority grant."});}
+const root=JSON.parse(rawByRole.selectedRoot);
+for(const[name,mutate]of [
+ ["stale run10",r=>r.expected_run_number=10],
+ ["string run",r=>r.expected_run_number="11"],
+ ["singleton run",r=>r.expected_run_number=[11]],
+ ["attempt2",r=>r.expected_attempt=2],
+ ["extra authority field",r=>r.fabricated_native_acceptance=true],
+ ["missing source field",r=>delete r.current_snapshot],
+ ["stale controls pin",r=>r.controls_manifest=H.pin(by.controls.before.utf8)],
+ ["missing independent review",r=>r.root_review=null],
+ ["wrong first parent",r=>r.expected_ci_parents=[J.current_snapshot.commit]],
+ ["duplicate parents",r=>r.expected_ci_parents=[A.source.commit,A.source.commit]],
+ ["extra unrelated parent",r=>r.expected_ci_parents=[A.source.commit,"0".repeat(40)]]
+])refusal(name,()=>{const r=clone(root);mutate(r);const s=JSON.stringify(r,null,2)+"\n";api.render(s,H.pin(s),A.source.commit);});
+refusal("duplicate JSON key",()=>{const s=rawByRole.selectedRoot.replace(/"expected_run_number"\s*:\s*11/,'"expected_run_number":11,"expected_run_number":11');if(s===rawByRole.selectedRoot)throw Error("Observer duplicate-key model not constructed");api.render(s,H.pin(s),A.source.commit);});
+refusal("wrong externally supplied parent",()=>api.render(rawByRole.selectedRoot,rootPin,"0".repeat(40)));
+refusal("stale test delivery dependency",()=>{const r={...raws,[P+"test_existence.py"]:by.test.before.utf8};new Function(rawByRole.renderer)()(H,T,rawByRole.interface,r);});
+refusal("changed production core",()=>{const r={...raws,[P+"existence_core.py"]:rawByRole.core+"\n"};new Function(rawByRole.renderer)()(H,T,rawByRole.interface,r);});
+refusal("stale driver workflow checksum",()=>{const r={...raws,"workflow-template":template.replace(H.pin(by.driver.after.utf8).sha256,H.pin(by.driver.before.utf8).sha256)};new Function(rawByRole.renderer)()(H,T,rawByRole.interface,r);});
+refusal("missing retained fixture helper",()=>{const r={...raws};delete r[P+"case_helpers.py"];new Function(rawByRole.renderer)()(H,T,rawByRole.interface,r);});
+return JSON.stringify({schema:"p196.independent.native11-fixture-source-actual.v1",status:"PASS_BOUNDED_SOURCE_CALLER_AND_DETACHED_ACTUAL",INPUT:H.pin(INPUTraw),conditions:checks.length,checks,qualified_JS_models:models,
+ author_reproductions:{source:{result:H.pin(rawByRole.source_result),conditions:508,qualified_JS_models:22},caller:{result:H.pin(rawByRole.caller_result),constructor_conditions:344,conditions:410,qualified_JS_models:34}},
+ pairs:{static:6,caller:2,span_occurrences:spanOccurrences,whole_inverses:true},
+ selected:{renderer:H.pin(rawByRole.renderer),interface:H.pin(rawByRole.interface),actual:H.pin(rawByRole.actual),work:H.pin(rawByRole.work),Root_input:rootPin,existing_genuine_render:H.pin(renderedRaw),source:A.source,target:A.target},
+ scope:{fixture_case_ids:20,literal_unaffected_case_bodies:18,antecedent_cases:314,total_owned_cases:334,current_local_imports:localImports,bootstrap_joins:bootstrapJoins,jobs:33,dependency_edges:491,operations:{A:0,M:7,D:0},actual_directory_pairs:4,unchanged_prior_leaves:1019,protected_scopes:basis.protected_scopes},
+ findings:[],native_source_unchanged:J.current_snapshot,required_current_runtime:{fresh_suffix_compilations:6287,prior_compilation_scope:1239,fresh_same_object_official_replays:7526,literal_audits:5},
+ limitations:{Python_execution:false,actual_fixture_success:null,Lean_execution:false,native_acceptance:null,new_Root_grant:null,ref_actions:0,original_endpoint_requests:0,same_run_full7768_and_origin36_attachment:"NOT_IN_THIS_BASIC_DETACHED_PACKAGE"},
+ qualification:"The exact pre-existing genuine Root render is reproduced and joined to complete actual before/after directories. This source-only review does not execute tests, clear the activation hold, reopen any historical endpoint, or grant original custody or native acceptance."},null,2)+"\n";
+};

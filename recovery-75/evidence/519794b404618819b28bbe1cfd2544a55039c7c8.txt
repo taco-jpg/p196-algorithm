@@ -1,0 +1,83 @@
+return function(H,INPUTraw,R){
+ const checks=[],models=[];function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+ function norm(x){if(Array.isArray(x))return x.map(norm);if(x&&typeof x==="object")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])]));return x;}
+ function same(a,b,s){need(JSON.stringify(norm(a))===JSON.stringify(norm(b)),s);}
+ const I=JSON.parse(INPUTraw);need(I.schema==="p196.independent.historical-origins-local-git-input.v1","Exact bounded review input");
+ same(Object.keys(R).sort(),I.roles.map(x=>x.role).sort(),"Four complete review roles");
+ for(const r of I.roles)same(H.pin(R[r.role]),r.identity,"Whole source role "+r.role);
+ const p=JSON.parse(R.pairs);
+ same(H.pin(p.whole_before.complete_utf8),p.whole_before.identity,"Whole original draft");
+ same(H.pin(p.whole_after.complete_utf8),p.whole_after.identity,"Whole submitted successor");
+ same(p.whole_after.complete_utf8,R.helper,"Exact independently read helper after");
+ same(H.pin(R.prior_finding),p.peer_finding,"Exact accepted original local-Git finding");
+ same(H.pin(p.pre_local_git_complete_utf8),p.strict_local_git_spans.before,"Whole pre-policy intermediate");
+ same(p.strict_local_git_spans.after,H.pin(R.helper),"Whole final local-policy selection");
+ let forward=p.pre_local_git_complete_utf8;
+ need(p.strict_local_git_spans.sequential_spans.length===8,"Eight exact local-Git source spans");
+ for(const [i,s]of p.strict_local_git_spans.sequential_spans.entries()){
+  need(forward.split(s.before).length===2,"Exact forward local-policy span "+i);forward=forward.replace(s.before,s.after);
+ }
+ same(forward,R.helper,"Complete local-policy afterimage");
+ for(const[i,s]of [...p.strict_local_git_spans.sequential_spans].reverse().entries()){
+  need(forward.split(s.after).length===2,"Exact inverse local-policy span "+i);forward=forward.replace(s.after,s.before);
+ }
+ same(forward,p.pre_local_git_complete_utf8,"Exact whole local-policy inverse");
+ same(H.pin(p.qualified_tests_before.complete_utf8),p.qualified_tests_before.identity,"Whole test before");
+ same(H.pin(R.tests),p.qualified_tests_after.identity,"Whole test after");
+ same(R.tests,p.qualified_tests_after.complete_utf8,"Exact complete reviewed test source");
+ const h=R.helper,t=R.tests;
+ const fn=(raw,name)=>{const m=raw.match(new RegExp("^def "+name+"\\([^]*?(?=^def |^class |^_[A-Z])","m"));if(!m)throw Error("Missing function "+name);return m[0];};
+ const local=fn(h,"local_git"),environment=fn(h,"local_git_environment"),context=fn(h,"original_git_context"),verify=fn(h,"verify_source_tuples");
+ need(local.includes('["git", "--no-replace-objects", "--no-lazy-fetch", "--no-optional-locks",'),'All three strict Git global flags precede literal arguments');
+ need(local.includes('env=local_git_environment()')&&local.includes('cwd=Path(root).resolve()')&&local.includes('timeout=120, check=True'),'Every new Git child uses the guarded environment, bounded time and failure propagation');
+ need(!/\b(?:try|except)\s*:/.test(local)&&local.split("subprocess.run(").length===2,"Wrapper has one guarded child call and no exception fallback");
+ need(h.split("subprocess.run(").length-1===1,"All new child processes use the one wrapper");
+ need(environment.includes('if not key.startswith("GIT_")')&&environment.includes('environment.update(_GIT_POLICY)')&&environment.includes('return environment'),'Environment copy strips every inherited Git-prefixed variable and then applies exact policy');
+ for(const [key,value]of [["GIT_NO_REPLACE_OBJECTS","1"],["GIT_NO_LAZY_FETCH","1"],["GIT_OPTIONAL_LOCKS","0"],["GIT_TERMINAL_PROMPT","0"],["GIT_ALLOW_PROTOCOL",""],["GIT_PROTOCOL_FROM_USER","0"],["GIT_CONFIG_NOSYSTEM","1"]])
+  need(h.includes('"'+key+'": "'+value+'"'),"Exact Git policy "+key);
+ for(const key of ["GIT_CONFIG_GLOBAL","GIT_CONFIG_SYSTEM"])need(h.includes('"'+key+'": os.devnull'),"System-independent null configuration "+key);
+ for(const token of ['before = {key: value for key, value in os.environ.items() if key.startswith("GIT_")}','for key in before:','del os.environ[key]','os.environ.update(_GIT_POLICY)','try:','yield','finally:','for key in tuple(os.environ):','os.environ.update(before)'])
+  need(context.includes(token),"Sequential context save/restore "+token);
+ need(verify.includes('root, ["cat-file", "--batch-check=%(objectname) %(objecttype)"]')&&verify.includes('root, ["--literal-pathspecs", "ls-tree", "-r", "-l", "-z",'),'Both original tuple checks use guarded Git');
+ need(verify.includes('if inspected.stdout != "".join(commit + " commit\\n"')&&verify.includes('if found != {name: selected[commit][name] for name in chunk}'),'Commit type and complete exact source tuple predicates retained');
+ const historical=h.slice(h.indexOf("\nclass HistoricalGit:"),h.indexOf("\ndef measure_current"));
+ for(const token of ['if commit not in self.commits:','kind = local_git(self.root, ["cat-file", "-t", commit]).stdout','["rev-parse", "--verify", commit + "^{tree}"]','["--literal-pathspecs", "ls-tree", "-l", "-z",','raw = local_git(self.root, ["cat-file", "blob", blob]).stdout','if len(raw) != size or actual != blob:'])
+  need(historical.includes(token),"Qualified local reference reader "+token);
+ need(h.includes('if len(entries) > 1 and (source_commit is None or source_path is None):'),'Multiple origins require both context qualifiers');
+ const derive=fn(h,"derive_historical_origins");
+ for(const token of ['row = _row(raw, request=True)','actual = _measure(root, name)','row["sha256"] = actual["sha256"]','origin["sha256"] = actual["sha256"]','verify_source_tuples(root, rows)','if _measure(root, name) != before:'])
+  need(derive.includes(token),"Measured request derivation retains "+token);
+ const methods=raw=>Object.fromEntries([...raw.matchAll(/^    def (test_\w+)\(self\):([^]*?)(?=^    def test_|^EXPECTED_METHODS|^if __name__|^def main|^class )/gm)].map(x=>[x[1],x[0]]));
+ const old=methods(p.qualified_tests_before.complete_utf8),now=methods(t);
+ same(Object.keys(old),Object.keys(now),"All36 ordered case identifiers retained");need(Object.keys(now).length===36,"Exactly36 test methods");
+ const changed=[];for(const k of Object.keys(old))if(old[k]!==now[k])changed.push(k);
+ same(changed,["test_local_git_reader_preserves_versions_and_rejects_unselected_commits","test_original_manifest_views_are_separate_and_trees_release_between_commits","test_derivation_changes_no_git_ref_index_payload_or_old_manifest_fields"],"Only three bounded real-environment case methods extend");
+ for(const token of ['self.git("replace", self.one, self.two)','self.git("show", self.one + ":old/witness.txt")','reader.read_blob(first), b"first exact witness\\n"','reader.read_blob(second), b"second exact witness\\n"'])
+  need(t.includes(token),"Real replacement-ref regression source "+token);
+ for(const token of ['"GIT_CONFIG_COUNT": "1"','"GIT_CONFIG_KEY_0": "core.repositoryFormatVersion"','"GIT_CONFIG_VALUE_0": "999"','"GIT_TRACE": "/unselected-trace"','mock.patch("historical_origins.subprocess.run", wraps=original_run)','call.kwargs["env"]["GIT_ALLOW_PROTOCOL"], ""'])
+  need(t.includes(token),"Real child environment regression source "+token);
+ for(const token of ['with self.assertRaisesRegex(RuntimeError, "fixture interruption"):','with original_git_context():','raise RuntimeError("fixture interruption")','self.assertEqual(dict(os.environ), before)'])
+  need(t.includes(token),"Exceptional context restoration regression source "+token);
+ const policy={GIT_NO_REPLACE_OBJECTS:"1",GIT_NO_LAZY_FETCH:"1",GIT_OPTIONAL_LOCKS:"0",GIT_TERMINAL_PROMPT:"0",GIT_ALLOW_PROTOCOL:"",GIT_PROTOCOL_FROM_USER:"0",GIT_CONFIG_NOSYSTEM:"1",GIT_CONFIG_GLOBAL:"<os.devnull>",GIT_CONFIG_SYSTEM:"<os.devnull>"};
+ function env(source){return {...Object.fromEntries(Object.entries(source).filter(([k])=>!k.startsWith("GIT_"))),...policy};}
+ const values=[{}, {PATH:"/usr/bin",GIT_DIR:"foreign",GIT_WORK_TREE:"foreign"}, {GIT_CONFIG_COUNT:"1",GIT_CONFIG_KEY_0:"x",GIT_CONFIG_VALUE_0:"y",GIT_TRACE:"path"}, {GIT_NO_LAZY_FETCH:"0",GIT_NO_REPLACE_OBJECTS:"",GIT_ALLOW_PROTOCOL:"file"}, {GIT_OBJECT_DIRECTORY:"other",GIT_ALTERNATE_OBJECT_DIRECTORIES:"else",GIT_EXEC_PATH:"x",LANG:"C"}];
+ for(const[i,v]of values.entries()){
+  const before=JSON.stringify(v),safe=env(v);
+  for(const[k,value]of Object.entries(policy))same(safe[k],value,"Qualified policy model "+i+"/"+k);
+  need(JSON.stringify(v)===before,"Environment model leaves parent input literal "+i);
+  for(const k of Object.keys(v).filter(k=>k.startsWith("GIT_")&&!Object.hasOwn(policy,k)))need(!Object.hasOwn(safe,k),"Model removes injected Git key "+k);
+  models.push({name:"sanitized-environment-"+i,status:"PASS_JS_MODEL_ONLY"});
+ }
+ function restoreModel(original,throwing){
+  const current={...original},saved=Object.fromEntries(Object.entries(current).filter(([k])=>k.startsWith("GIT_")));
+  for(const k of Object.keys(saved))delete current[k];Object.assign(current,policy);
+  try{current.GIT_TRACE="temporary";if(throwing)throw Error("unit interruption");}catch{}finally{for(const k of Object.keys(current))if(k.startsWith("GIT_"))delete current[k];Object.assign(current,saved);}
+  return current;
+ }
+ for(const throwing of [false,true]){const v={PATH:"/usr/bin",GIT_DIR:"old",GIT_TRACE:"oldtrace",GIT_NO_LAZY_FETCH:"0"};same(restoreModel(v,throwing),v,"Qualified complete context restoration "+throwing);models.push({name:"context-restoration-"+throwing,status:"PASS_JS_MODEL_ONLY"});}
+ return {schema:"p196.independent.historical-origins-local-git-review.v1",status:"PASS_BOUNDED_SOURCE_ONLY",INPUT:H.pin(INPUTraw),roles:I.roles,conditions:checks.length,checks,qualified_JS_models:models,
+ previous_finding:p.peer_finding,source:H.pin(h),tests:H.pin(t),whole_pair:H.pin(R.pairs),
+ scope:"The accepted no-lazy-fetch/no-replacement/environment finding, exact eight local-policy spans/inverse, three actual test-method additions, new qualified local reader and both-qualifier boundary.",
+ qualification:"No Python/Git process was executed. Real replacement/env/context fixture outcomes, final maintained caller integration and full repository acceptance remain separate. No original endpoint, source write or ref action.",
+ no_remaining_submitted_finding_within_scope:true,Python_execution:false,original_endpoint_requests:0,ref_actions:0,native_acceptance:null};
+};

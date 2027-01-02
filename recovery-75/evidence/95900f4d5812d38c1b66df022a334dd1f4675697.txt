@@ -1,0 +1,115 @@
+const SELECTED={"input":{"bytes":8865,"sha256":"ec2d47c47da88876c00590e758620247eb624f33efb62a60de3ea0a4b09a149a","git_blob":"7b85548f8e941f038fd7ed5fd77325e3361e904b"},"builder":{"bytes":13304,"sha256":"77bddc47ab730438247896a05c9ee36baf76a9ec29c0edac226115b1c127b69f","git_blob":"7f4bdd204ca987e6cf721154371a227f6e29744d"},"renderer":{"bytes":18652,"sha256":"3101f39b6d92076372a898dcfcb543c7505e3ecb47527600974103738f6e647b","git_blob":"4cd82f2848838cace7ed4155c86daee572a2ac57"},"interface":{"bytes":26383,"sha256":"f625513886f5587e4a50f2404f67fe24e06d5e1985e72d768d3bec045049eb7f","git_blob":"733a9e95a2cc1b808978d082047576a185115d60"},"basis":{"bytes":42937,"sha256":"69acee8908a5a7f34e1a3bf7fc86d48a7c21fcc49e369e1a9c2822f052df256a","git_blob":"03e70590e10b5ce95973482f55f9fbfaf4173869"},"pairs":{"bytes":162032,"sha256":"6aec42444c714606e1378058343055de3dcc14ee6b136c2b629d6c63b474a7fa","git_blob":"de8b2867aa44c1779d748af22915bfe1f834cafe"}};
+return function(H,T,INPUTraw,R,builderRaw){
+ const conditions=[],refusals=[];function need(v,s){if(!v)throw Error(s);conditions.push(s);}
+ function norm(v){if(Array.isArray(v))return v.map(norm);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,norm(v[k])]));return v;}
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ function same(a,b,s){need(eq(a,b),s);}
+ same(H.pin(INPUTraw),SELECTED.input,"Exact caller INPUT");same(H.pin(builderRaw),SELECTED.builder,"Exact bounded caller constructor");
+ const input=JSON.parse(INPUTraw);need(input.roles.length===31,"Thirty-one complete caller roles");
+ for(const row of input.roles)same(H.pin(R[row.role]),row.identity,"Whole caller role "+row.role);
+ const B=new Function(builderRaw)()(H,T,INPUTraw,R);
+ for(const k of ["renderer","interface","basis"])same(H.pin(B[k]),SELECTED[k],"Exact constructed "+k);
+ same(H.pin(JSON.stringify({schema:"p196.native11.caller-whole-pairs.v1",pairs:B.pairs},null,2)+"\n"),SELECTED.pairs,"Whole renderer/interface pair envelope");
+ need(B.conditions===344,"Exact constructor condition domain");
+ const I=JSON.parse(B.interface),basis=JSON.parse(B.basis),actual=JSON.parse(R["CI-actual"]),priorActual=JSON.parse(R["Native10-actual"]),oldI=JSON.parse(R["prior-interface"]);
+ const dir=I.directory;
+ same(I.current_CI_snapshot,actual.target,"Actual current target");same(basis.snapshot,actual.target,"Whole caller basis target");
+ same(basis.selected_current_actual,H.pin(R["CI-actual"]),"Selected actual proof");
+ same(basis.retained_native10_actual,H.pin(R["Native10-actual"]),"Selected prior package proof");
+ same(basis.complete_commit_provider_utf8,actual.complete_commit_provider.complete_provider_utf8,"Whole actual commit body");
+ same(H.pin(basis.complete_commit_provider_utf8),actual.complete_commit_provider.identity,"Whole commit wrapper identity");
+ same(basis.expected_parents,actual.expected_parents,"Ordered actual parent set");
+ need(I.expected_existing_ci_parent==="a8a55583198adf27d24660aabb2527c543981eac"&&I.current_CI_snapshot.tree==="af329392cea712aa267db14684cc219a04a92c6f"&&I.current_CI_snapshot.files===1026,"Exact prepared Fresh12 actual CI");
+ const dirs={};for(const[path,raw]of Object.entries(basis.complete_native_directory_providers)){
+  const v=JSON.parse(raw);dirs[path]=v;need(v.truncated===false,"Whole untruncated directory "+path);same(T(H,v.tree).sha,v.sha,"Exact native hash "+path);
+  const source=path===dir?priorActual:actual,row=source.complete_after_directory_providers[path];
+  same(raw,row.complete_provider_utf8,"Whole selected original provider "+path);same(H.pin(raw),row.identity,"Provider identity "+path);
+  for(const e of v.tree)need(typeof e.path==="string"&&!e.path.includes("/")&&typeof e.sha==="string"&&/^[0-9a-f]{40}$/.test(e.sha)&&
+   (e.type==="tree"&&e.mode==="040000"||e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0),"Typed sized row "+path+"/"+e.path);
+ }
+ need(dirs[dir].tree.length===12,"Complete existing twelve-leaf package");
+ same(dirs[".github"].tree.find(e=>".github/"+e.path===dir).sha,dirs[dir].sha,"Current retained package exactly joins new parent");
+ for(const[path,pin]of Object.entries(I.before_files)){
+  const e=dirs[dir].tree.find(e=>dir+"/"+e.path===path);need(e?.mode==="100644"&&e.type==="blob"&&e.sha===pin.git_blob&&e.size===pin.bytes,"Actual beforeimage "+path);
+  same(H.pin(R["before:"+path]),pin,"Whole selected before body "+path);
+ }
+ same(I.before_files[dir+"/case_helpers.py"],I.static_files[dir+"/case_helpers.py"],"Installed helper remains literal");
+ const sourceResult=JSON.parse(R["source-result"]),sourcePairs=JSON.parse(R["source-pairs"]).pairs;
+ need(sourceResult.status==="PASS_SOURCE_ONLY_ACTUAL_PYTHON_PENDING"&&sourceResult.conditions===508&&sourceResult.qualified_JS_models.length===22,"Exact bounded source result, no Python credit");
+ same(sourceResult.pairs,H.pin(R["source-pairs"]),"Whole source-pair selection");
+ const names={driver:"existence_native.py",delivery:"existence_delivery.py",test:"test_existence.py",config:"configuration.json",controls:"controls.json"};
+ for(const p of sourcePairs){
+  let current=p.before.utf8;same(H.pin(current),p.before.identity,"Source pair whole before "+p.role);
+  for(const s of p.steps){need(current.split(s.before).length-1===s.count,"Exact source span "+p.role+"/"+s.label);current=current.split(s.before).join(s.after);}
+  need(current===p.after.utf8,"Complete source forward "+p.role);
+  for(const s of [...p.steps].reverse())current=current.split(s.after).join(s.before);
+  need(current===p.before.utf8,"Complete source inverse "+p.role);
+  if(p.role==="workflow"){same(p.before.utf8,R["workflow-before"],"Actual whole workflow before");same(p.after.utf8,R["workflow-template"],"Exact workflow source after");}
+  else{same(p.before.utf8,R["before:"+dir+"/"+names[p.role]],"Exact whole control before "+p.role);same(p.after.utf8,R[dir+"/"+names[p.role]],"Exact whole control after "+p.role);}
+ }
+ for(const[k,pin]of Object.entries(sourceResult.outputs))same(H.pin(k==="workflow-template"?R["workflow-template"]:R[dir+"/"+k]),pin,"Source-owned exact selected file "+k);
+ for(const p of B.pairs){
+  same(H.pin(p.before.utf8),p.before.identity,"Caller pair before "+p.role);same(H.pin(p.after.utf8),p.after.identity,"Caller pair after "+p.role);
+  let v=p.after.utf8;for(const s of [...p.steps].reverse()){need(v.split(s.after).length-1===s.count,"Caller inverse span "+s.label);v=v.split(s.after).join(s.before);}need(v===p.before.utf8,"Whole caller inverse "+p.role);
+ }
+ const renderer=B.renderer,priorRenderer=R["prior-renderer"];
+ need(renderer.slice(0,renderer.indexOf("  const I=JSON.parse(interfaceRaw);"))===priorRenderer.slice(0,priorRenderer.indexOf("  const I=JSON.parse(interfaceRaw);")),"Complete strict parser and exact identity helpers literal");
+ same(I.current_snapshot,oldI.current_snapshot,"Unchanged isolated old7526 source");
+ for(const key of ["journal_barrier","previous_failed_run8","run8_artifacts","closed_older_request_counts","required_native8_closed_request_counts","run8_request_counts_before","run8_Root_input","source_actual","source_repair_actual","early_source_precheck","validated_prior_compilation_modules","fresh_suffix_compilations","fresh_same_object_replays","literal_audits"])
+  same(I.expected_root[key],oldI.expected_root[key],"Literal original/runtime/source authority "+key);
+ need(I.expected_root.expected_run_number===11&&I.expected_root.expected_attempt===1,"Exact next genuine run11 attempt1");
+ same(I.external_root_fields,["expected_ci_parents","root_review"],"Only actual parents and independent review remain externally supplied");
+ same(I.counts,{A:0,M:7,D:0,operation_count:7,static_new_files:0,static_modified_files:5,static_literal_files:6,Root_input_modifications:1,workflow_modifications:1,files_before:1026,files_after:1026,unchanged_prior_leaves:1019,jobs:33,dependency_edges:491,compiled_prior:1239,fresh_suffix:6287,fresh_official_replays:7526,literal_audits:5,old_owned_cases:314,new_owned_cases:20,total_owned_cases:334},"Exact bounded operation/case/native domain");
+ for(const scope of I.preservation.protected_scopes){
+  const p=dirs[".github"].tree.find(e=>".github/"+e.path===scope.package.path);
+  need(p?.type==="tree"&&p.mode==="040000"&&p.sha===scope.package.tree,"Protected complete package "+scope.name);
+  if(scope.workflow){const w=dirs[".github/workflows"].tree.find(e=>".github/workflows/"+e.path===scope.workflow.path);need(w?.mode===scope.workflow.mode&&w.type===scope.workflow.type&&w.sha===scope.workflow.git_blob&&w.size===scope.workflow.bytes,"Protected exact workflow "+scope.name);}
+ }
+ need(I.preservation.protected_scopes[0].name==="fresh356run12","Current Fresh12 scope preserved explicitly");
+ const wf=R["workflow-template"],beforeWf=R["workflow-before"];
+ const jobs=raw=>[...raw.slice(raw.indexOf("jobs:\n")).matchAll(/^  [a-zA-Z][a-zA-Z0-9_]*:$/gm)].map(x=>x[0]);
+ same(jobs(wf),jobs(beforeWf),"Thirty-three workflow jobs remain literal");need(jobs(wf).length===33,"Exactly33 current jobs");
+ const deps=raw=>[...raw.matchAll(/^    needs: \[([^\]]*)\]$/gm)].reduce((n,m)=>n+(m[1].trim()?m[1].split(",").length:0),0);
+ need(deps(wf)===491&&deps(beforeWf)===491,"All491 exact job dependencies");
+ for(const pattern of [/^ *timeout-minutes:.*$/gm,/^ *permissions:.*$/gm,/^ *cancel-in-progress:.*$/gm,/^ *branches:.*$/gm,/^ *ref:.*$/gm])
+  same(wf.match(pattern),beforeWf.match(pattern),"Literal workflow resource/trigger syntax "+String(pattern));
+ for(const name of ["existence_native.py","existence_delivery.py","controls.json"]){
+  const before=I.before_files[dir+"/"+name],after=I.static_files[dir+"/"+name];
+  need(wf.split(after.sha256).length-1===beforeWf.split(before.sha256).length-1&&!wf.includes(before.sha256),"Every current checksum "+name);
+ }
+ need(wf.includes("sha256sum --check --strict"),"Literal SHA256 gate remains");
+ for(const token of ['operations.length===7','operations.filter(x=>x.status==="A").length===0','operations.filter(x=>x.status==="M").length===7',
+  'Exactly twelve current package leaves','Whole existing helper remains literal','Complete original current package inverse','Whole workflow inverse','Whole GitHub inverse','Whole root inverse',
+  'All other current workflows literal','All historical and additive native packages literal','All other current root boundaries literal','One genuine Root checksum substitution','Normal existing-branch parent lease','expected_target:{tree:rootHash,files:1026}'])
+  need(renderer.includes(token),"Strict whole caller guard "+token);
+ const api=new Function(renderer)()(H,T,B.interface,B.rawByPath);
+ same(api.interface_identity,H.pin(B.interface),"Exact inert initialization");need(api.static_files===11&&api.positive_authority===null,"Initialization supplies no positive authority");
+ function reject(name,raw,pin=H.pin(raw),parent=I.expected_existing_ci_parent){
+  let error=null;try{api.render(raw,pin,parent);}catch(e){error=String(e);}need(error!==null,"Executable inert refusal "+name);refusals.push({name,error});
+ }
+ reject("genuine-old-run10-Root",R["before:"+I.Root_input_path]);
+ for(const[name,raw]of [["duplicate-key",'{"x":1,"x":2}'],["fraction",'{"x":1.0}'],["exponent",'{"x":1e1}'],["negative-zero",'{"x":-0}'],["nonfinite",'{"x":NaN}'],["trailing",'{} trailing'],["too-deep","[".repeat(34)+"0"+"]".repeat(34)],["oversized"," ".repeat(1048577)]])reject(name,raw);
+ const base=()=>({...JSON.parse(JSON.stringify(I.expected_root)),expected_ci_parents:[I.expected_existing_ci_parent],root_review:{bytes:1,git_blob:"a".repeat(40),sha256:"b".repeat(64)}});
+ const bad=[
+  ["stale-run10",r=>r.expected_run_number=10],["attempt2",r=>r.expected_attempt=2],["foreign-source",r=>r.current_snapshot.commit="0".repeat(40)],
+  ["archive-repeat",r=>r.run8_request_counts_before["18431821588"]=1],["boolean-counter",r=>r.run8_request_counts_before["18431981290"]=false],
+  ["closed-old-request",r=>r.journal_barrier.current_ineligible_endpoint_requests["18424259969"]=1],
+  ["invent-journal-counters",r=>r.journal_barrier.observed_native8_historical_counts={"18424259969":1,"18426125607":1}],
+  ["restore-before-barrier",r=>r.journal_barrier.object_restore_before_barrier=true],["continue-before-barrier",r=>r.journal_barrier.continuation_before_barrier=true],
+  ["omit-replay",r=>r.fresh_same_object_replays=0],["omit-audit",r=>r.literal_audits=4],["extra-prefix",r=>r.validated_prior_compilation_modules=1240],
+  ["short-suffix",r=>r.fresh_suffix_compilations=6286],["new-ref-authority",r=>r.remote_ref_writes=true],["fabricated-acceptance",r=>r.native_acceptance="PASSED"],
+  ["missing-review",r=>delete r.root_review],["boolean-review-size",r=>r.root_review.bytes=true],["wrong-parent",r=>r.expected_ci_parents=["0".repeat(40)]],
+  ["nested-array-parent",r=>r.expected_ci_parents=[[I.expected_existing_ci_parent]]],["duplicate-parent",r=>r.expected_ci_parents=[I.expected_existing_ci_parent,I.expected_existing_ci_parent]],
+  ["extra-field",r=>r.extra=true],["stale-controls",r=>r.controls_manifest=oldI.controls_manifest],
+  ["wrong-artifact-size",r=>r.run8_artifacts[0].bytes++],["review-array",r=>r.root_review=[]]
+ ];
+ for(const[name,mutate]of bad){const v=base();mutate(v);reject(name,JSON.stringify(v));}
+ const impossible=JSON.stringify({...base(),expected_run_number:10});
+ reject("external-whole-pin-mismatch",impossible,{bytes:1,git_blob:"c".repeat(40),sha256:"d".repeat(64)});
+ need(refusals.length===34,"Thirty-four actual inert renderer refusals and no positive render");
+ return {schema:"p196.native11.fixture-caller-review.v1",status:"PASS_SOURCE_CALLER_ONLY_ROOT_PYTHON_PENDING",INPUT:H.pin(INPUTraw),builder:H.pin(builderRaw),
+  renderer:H.pin(renderer),interface:H.pin(B.interface),basis:H.pin(B.basis),source_result:H.pin(R["source-result"]),source_pairs:H.pin(R["source-pairs"]),
+  constructor_conditions:B.conditions,conditions:conditions.length,checks:conditions,qualified_JS_refusals:refusals,counts:I.counts,protected_scopes:I.preservation.protected_scopes,
+  original_endpoint_requests:0,ref_actions:0,Python_execution:false,Root_grant:null,positive_Root_render:null,native_acceptance:null,
+  qualification:"Complete actual source/CI provider and source/caller inverses; all34 renderer executions refuse. No actual current Python result, positive Root render, original acquisition or native acceptance."};
+};

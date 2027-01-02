@@ -1,0 +1,245 @@
+const INPUT_PIN={"bytes":6893,"sha256":"832e021f87be1e892bf28f060be8c9ec7184949e00da04c7c442c6959b5799af","git_blob":"391a7a4342c220511197be18b7b570d55b94ffa4"};
+"use strict";
+return function(H,T,INPUTraw,rawByRole){
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),json=s=>JSON.parse(s);
+ let checks=0;
+ const need=(v,s)=>{checks++;if(!v)throw Error(s);};
+ need(eq(H.pin(INPUTraw),INPUT_PIN),"Exact selected source INPUT");
+ const I=json(INPUTraw);
+ need(eq(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"Exact whole role domain");
+ const P={};
+ for(const [role,pin]of Object.entries(I.roles)){
+  need(typeof rawByRole[role]==="string"&&eq(H.pin(rawByRole[role]),pin),"Whole role "+role);
+  if(!role.startsWith("new/")&&role!=="original-request-builder")P[role]=json(rawByRole[role]);
+ }
+ const files={},pairs=[],spanRecords=[];
+ for(const role of Object.keys(I.roles).filter(x=>x.startsWith("pair/"))){
+  const p=P[role];need(p.path==="tools/"+role.slice(5),"Exact pair path");
+  need(eq(H.pin(p.before.complete_utf8),p.before.identity),"Complete pair before");
+  need(eq(H.pin(p.after.complete_utf8),p.after.identity),"Complete pair after");
+  need(Array.isArray(p.sequential_spans)&&p.sequential_spans.length>0,"Finite exact spans");
+  let text=p.before.complete_utf8;
+  for(const [i,s]of p.sequential_spans.entries()){
+   need(typeof s.before==="string"&&s.before&&typeof s.after==="string"&&s.after!==s.before,"Nonempty effective span");
+   need(text.split(s.before).length===2,"Unique forward span "+p.path+":"+i);
+   text=text.replace(s.before,s.after);
+   spanRecords.push({path:p.path,index:i,before:H.pin(s.before),after:H.pin(s.after)});
+  }
+  need(text===p.after.complete_utf8,"Whole pair forward");
+  for(const s of p.sequential_spans.slice().reverse()){
+   need(text.split(s.after).length===2,"Unique inverse span");
+   text=text.replace(s.after,s.before);
+  }
+  need(text===p.before.complete_utf8,"Whole pair inverse");
+  files[p.path]=p.after.complete_utf8;pairs.push(p);
+ }
+ for(const role of Object.keys(I.roles).filter(x=>x.startsWith("new/"))){
+  files["tools/"+role.slice(4)]=rawByRole[role];
+ }
+ need(eq(Object.keys(files).sort(),Object.keys(I.expected_after_files).sort()),"Exact six-file source domain");
+ for(const [path,pin]of Object.entries(I.expected_after_files))need(eq(H.pin(files[path]),pin),"Exact selected afterimage "+path);
+ const C=P["current-commit"],R=P["current-root"],D=P["current-tools"],O=P.operations;
+ need(C.sha===I.source.commit&&C.tree.sha===I.source.tree,"Actual source commit/root");
+ need(eq(C.parents.map(x=>x.sha),["28e9903603d5c33e46450919636cd85a9b963255"]),"Actual current99 sole parent");
+ function tree(p,wanted){
+  need(p.sha===wanted&&p.truncated===false&&Array.isArray(p.tree),"Complete native directory");
+  need(T(H,p.tree).sha===wanted,"Native tree identity");
+  const seen=new Set();
+  for(const e of p.tree){
+   need(typeof e.path==="string"&&!e.path.includes("/")&&!seen.has(e.path),"Immediate unique native name");
+   need(/^[0-9a-f]{40}$/.test(e.sha),"Native object identity");
+   need(e.type==="tree"?e.mode==="040000":e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0,"Native ordinary mode/size");
+   seen.add(e.path);
+  }
+ }
+ tree(R,I.source.tree);tree(D,I.source.tools_tree);
+ need(R.tree.find(x=>x.path==="tools")?.sha===D.sha,"Actual tools parent join");
+ need(D.tree.length===187,"Complete current tools entry population");
+ need(eq(O.source,I.source),"Operation base");
+ need(O.operations.length===6&&new Set(O.operations.map(x=>x.path)).size===6,"Six unique operations");
+ let next=D.tree.map(x=>({...x})),counts={A:0,M:0,D:0};
+ for(const op of O.operations){
+  need(Object.hasOwn(files,op.path)&&op.after.mode==="100644"&&op.after.type==="blob","Typed selected operation");
+  const n=op.path.slice(6),prior=D.tree.find(x=>x.path===n),pin=H.pin(files[op.path]);
+  need(eq(op.after,{mode:"100644",type:"blob",git_blob:pin.git_blob,bytes:pin.bytes}),"Complete operation after tuple");
+  if(op.operation==="A"){need(op.before===null&&!prior,"Actual new-source absence");counts.A++;}
+  else{
+   need(op.operation==="M"&&prior&&eq(op.before,{mode:prior.mode,type:prior.type,git_blob:prior.sha,bytes:prior.size}),"Actual old-source tuple");
+   const pair=pairs.find(p=>p.path===op.path);need(pair&&pair.before.identity.git_blob===prior.sha&&pair.before.identity.bytes===prior.size,"Whole current beforeimage");
+   counts.M++;
+  }
+  next=next.filter(x=>x.path!==n);next.push({path:n,mode:op.after.mode,type:"blob",sha:pin.git_blob,size:pin.bytes});
+ }
+ need(eq(counts,{A:2,M:4,D:0}),"Exact 2A4M scope");
+ const toolAfter=T(H,next).sha,rootAfter=T(H,R.tree.map(e=>e.path==="tools"?{...e,sha:toolAfter}:e)).sha;
+ need(O.computed_target.tools_tree===toolAfter&&O.computed_target.tree===rootAfter&&O.computed_target.leaf_delta===2&&O.computed_target.native_commit===null,"Computed target remains unadopted");
+ let inverse=next.slice();
+ for(const op of O.operations.slice().reverse()){
+  inverse=inverse.filter(x=>x.path!==op.path.slice(6));
+  if(op.before)inverse.push({path:op.path.slice(6),mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes});
+ }
+ need(T(H,inverse).sha===D.sha,"Complete directory inverse");
+ need(T(H,R.tree.map(e=>e.path==="tools"?{...e,sha:T(H,inverse).sha}:e)).sha===R.sha,"Complete root inverse");
+ const modified=new Set(O.operations.map(o=>o.path.slice(6)));
+ for(const e of D.tree.filter(x=>!modified.has(x.path)))need(eq(next.find(x=>x.path===e.path),e),"Every untouched tools entry literal");
+ const beforeBy=Object.fromEntries(pairs.map(p=>[p.path,p.before.complete_utf8]));
+ function block(source,kind,name,indent=0){
+  const prefix=" ".repeat(indent),lines=source.split("\n");
+  const hits=[];for(let i=0;i<lines.length;i++)if(lines[i].startsWith(prefix+kind+" "+name+(kind==="def"?"(":":")))hits.push(i);
+  if(hits.length!==1)throw Error("Unique Python source block "+kind+":"+name+":"+hits.length);
+  const begin=hits[0];let end=lines.length;
+  for(let i=begin+1;i<lines.length;i++){
+   if(lines[i].startsWith(prefix+"def ")||lines[i].startsWith(prefix+"class ")
+      ||lines[i].startsWith(prefix+"@")||lines[i].startsWith(prefix+'if __name__')){end=i;break;}
+  }
+  return lines.slice(begin,end).join("\n").trimEnd();
+ }
+ const preserved=[];
+ function sameBlock(path,name,indent=0){
+  const a=block(beforeBy[path],"def",name,indent),b=block(files[path],"def",name,indent);
+  need(a===b,"Literal antecedent function "+path+":"+name);
+  preserved.push({path,name,identity:H.pin(a)});
+ }
+ for(const n of ["_load_relocation_aliases","path_aliases","_check_record","resolve","original_path","baseline_entries","_path","_tree","_bind_before","_original_blob","read_before"])sameBlock("tools/physical_migration.py",n,4);
+ for(const n of ["identity","write_receipt","ensure_commit","manifest_role","repository_path","post_baseline_origins","frozen_post_baseline_origins","selected_manifests","generic_source_context","main"])sameBlock("tools/checkpoint_history.py",n);
+ for(const n of ["_post_baseline_original_path","_post_baseline_path","_build_post_baseline_view","_translate_post_baseline","_translate_historical","_explicit_historical","_structured_data","_failure","_identity_bytes"])sameBlock("tools/checkpoint_migration.py",n);
+ for(const n of ["plain_text_references","tex_links","load_dispositions","load_archive_reference_contexts","load_archive_member_aliases","load_online_checks","write_outputs"])sameBlock("tools/reference_audit_support.py",n);
+ sameBlock("tools/reference_audit_support.py","resolve_historical",4);
+ const cm=files["tools/checkpoint_migration.py"],ch=files["tools/checkpoint_history.py"],pm=files["tools/physical_migration.py"],ref=files["tools/reference_audit_support.py"],module=files["tools/historical_origins.py"],tests=files["tools/test_historical_origins.py"];
+ const oldPost=block(beforeBy["tools/checkpoint_migration.py"],"def","_post_baseline_contexts");
+ const newPost=block(cm,"def","_post_baseline_contexts");
+ need(newPost.replace('    if "historical_origins" in migration.document:\n        return _qualified_origin_contexts(root, migration, current, generated_manifest)\n',"")===oldPost,"Old singular context branch literal");
+ const oldTail=beforeBy["tools/reference_audit_support.py"].slice(beforeBy["tools/reference_audit_support.py"].indexOf("        existing = next("),beforeBy["tools/reference_audit_support.py"].indexOf("    for index, source in enumerate(docs):"));
+ const newTail=ref.slice(ref.indexOf("        existing = next("),ref.indexOf("    for index, source in enumerate(docs):"));
+ need(oldTail===newTail,"Existing live/archive reference and disposition tail literal");
+ const correction=P.corrections;
+ need(eq(H.pin(correction.whole_before.complete_utf8),correction.whole_before.identity)&&eq(H.pin(correction.whole_after.complete_utf8),correction.whole_after.identity),"Whole draft correction endpoints");
+ need(correction.whole_before.identity.git_blob==="d64fc4c5ca8c912073d0ed84b2644d07c8108820"&&correction.whole_after.complete_utf8===module,"Exact peer antecedent and final helper");
+ for(const n of ["_path","_hex","_size","_tuple","_row","_legacy_rows","_stamp","_measure","_match_current"])need(block(correction.whole_before.complete_utf8,"def",n)===block(module,"def",n),"Literal tuple/current primitive "+n);
+ let local=correction.pre_local_git_complete_utf8;
+ need(eq(H.pin(local),correction.strict_local_git_spans.before),"Whole pre-local-Git draft");
+ for(const s of correction.strict_local_git_spans.sequential_spans){need(local.split(s.before).length===2,"Unique local-Git correction");local=local.replace(s.before,s.after);}
+ need(local===module&&eq(H.pin(local),correction.strict_local_git_spans.after),"Local-Git correction exact forward");
+ for(const s of correction.strict_local_git_spans.sequential_spans.slice().reverse()){need(local.split(s.after).length===2,"Unique local-Git inverse");local=local.replace(s.after,s.before);}
+ need(local===correction.pre_local_git_complete_utf8,"Whole local-Git inverse");
+ need(eq(correction.peer_finding,I.roles["peer-finding"]),"Peer finding retained");
+ need(correction.qualified_tests_after.complete_utf8===tests&&eq(H.pin(tests),correction.qualified_tests_after.identity),"Complete local-Git regression afterimage");
+ const methods=[...tests.matchAll(/^    def (test_\w+)\(self\):$/gm)].map(x=>x[1]);
+ need(methods.length===36&&new Set(methods).size===36&&eq(methods,I.expected_test_methods),"All 36 actual Python method bodies selected");
+ need(!/@(?:unittest\.)?skip|expectedFailure|self\.skipTest/.test(tests),"No case skip/expected-failure mechanism");
+ const methodPins=methods.map(n=>({name:n,identity:H.pin(block(tests,"def",n,4))}));
+ for(const row of methodPins)need(row.identity.bytes>80,"Substantive concrete case "+row.name);
+
+ const guards=[
+ [module,'if type(row) is not dict or set(row) != fields:',"Exact row fields"],
+ [module,'if type(origin) is not dict or set(origin) != origin_fields:',"Exact origin fields"],
+ [module,'if key in self._qualified:',"One canonical owner per qualified original"],
+ [module,'if len(entries) > 1 and (source_commit is None or source_path is None):',"Both ambiguity qualifiers required"],
+ [module,'if matches and matches != [old]:',"No singular-origin relabel"],
+ [module,'if _tuple(row) != _tuple(legacy):',"Literal singular tuple"],
+ [module,'if key in identities and identities[key] != origin:',"Retained origin identity"],
+ [module,'document = dict({} if migration is None else migration)',"Old fields preserved without full manifest copy"],
+ [module,'actual = _measure(root, name)',"Actual canonical measurement"],
+ [module,'if (actual["git_blob_sha1"], actual["mode"], actual["bytes"]) != _tuple(row, digest=False):',"Requested tuple measured"],
+ [module,'origin["sha256"] = actual["sha256"]',"Measured digest only"],
+ [module,'verify_source_tuples(root, rows)',"Original tuple verification"],
+ [module,'if _measure(root, name) != before:',"Current after-measurement stability"],
+ [module,'if inspected.stdout != "".join(commit + " commit\\n" for commit in commits).encode("ascii"):',"Exact available commits"],
+ [module,'if found != {name: selected[commit][name] for name in chunk}:',"Complete selected original tuples"],
+ [module,'if chunk and (len(chunk) == 128 or amount + width > 65536):',"Bounded path batches"],
+ [module,'if commit not in self.commits:',"Reference commit selected"],
+ [module,'if len(raw) != size or actual != blob:',"Original full body identity"],
+ [module,'if len(self._entries) >= 2048:',"Bounded metadata cache"],
+ [module,'["git", "--no-replace-objects", "--no-lazy-fetch", "--no-optional-locks",',"Strict local Git flags"],
+ [module,'if not key.startswith("GIT_")',"Inherited Git overrides removed"],
+ [module,'"GIT_ALLOW_PROTOCOL": "", "GIT_PROTOCOL_FROM_USER": "0"',"No implicit transport"],
+ [module,'"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull',"External Git configuration disabled"],
+ [module,'env=local_git_environment(), stdout=subprocess.PIPE,',"Sanitized Git environment"],
+ [module,'stderr=subprocess.PIPE, timeout=120, check=True)',"Finite checked subprocess"],
+ [module,'        os.environ.update(before)',"Environment restored"],
+ [cm,'with (original_git_context() if context.get("bounded_origin_context") else nullcontext()):',"Qualified original-view guard"],
+ [cm,'context["source"]._baseline = None',"Per-commit tree release"],
+ [cm,'if "historical_origins" in migration.document:',"Explicit new context branch"],
+ [cm,'if name == generated_manifest or origin["source_path"] == generated_manifest:',"No generated manifest historical scope"],
+ [cm,'validator_roles={old: old for old in context["manifests"]}',"Original manifest roles retained"],
+ [ch,'if "historical_origins" in migration:',"Explicit required-history extension"],
+ [ch,'roles.update((name, origin["source_path"])',"Every original role selected"],
+ [pm,'index.bind_current(self.root)',"Physical current identity binding"],
+ [pm,'verify_source_tuples(self.root, index.rows())',"Physical original tuple binding"],
+ [ref,'origin_index.resolve(original, source_commit=commit)',"Commit-qualified reference"],
+ [ref,'entry["blob"], entry["mode"], entry["bytes"]',"Exact current target version"],
+ [ref,'if historical_context is not None and live_repo_path is None:',"Live URLs retain live behavior"],
+ [ref,'for origin_context in contexts:',"Every source context audited"],
+ [ref,'historical_context=origin_context)',"Qualified resolver invocation"],
+ [ref,'if len(qualified_text_cache) >= 64:',"Bounded text cache"],
+ [ref,'if len(qualified_current_cache) >= 2048:',"Bounded current cache"],
+ [ref,'row["historical_origin"] = dict(origin)',"Full origin in reference records"],
+ [tests,'self.git("replace", self.one, self.two)',"Real Git replacement regression"],
+ [tests,'with mock.patch("historical_origins.subprocess.run", wraps=original_run) as calls:',"Actual subprocess policy observation"],
+ [tests,'self.assertEqual(dict(os.environ), before)',"Environment restoration regression"],
+ [tests,'self.assertEqual(len(rows), 6)',"Three contexts retain six links"],
+ [tests,'self.assertEqual(len(selected_manifest_origins(document, set(self.current()))), 3)',"Repeated manifest role retains commits"],
+ [tests,'self.assertEqual(rows[0]["bytes"], 0)',"Zero-byte original evidence"]
+ ];
+ for(const [raw,token,label]of guards)need(raw.includes(token),label);
+ need((module.match(/subprocess\.run\(/g)||[]).length===1&&(module.match(/\blocal_git\(/g)||[]).length===7,"Six local Git sites share one strict implementation");
+ need(!/subprocess\.(check_output|Popen|call)\(/.test(module)&&!/\[\s*["']git["']\s*,\s*["']fetch["']/.test(module),"No alternate execution or acquisition");
+ need((cm.match(/_release_post_context_entries\(/g)||[]).length===3,"Both context lifetimes released");
+ const requestBuilder=rawByRole["original-request-builder"];
+ for(const token of ['row={path,blob:t.git_blob,mode:t.mode,bytes:t.bytes,reference_policy:"historical",immutable_evidence:true,origins:[]}','row.origins.push({source_commit:commit,source_path:source,source_blob:t.git_blob,source_mode:t.mode,bytes:t.bytes,reference_policy:"historical"})','schema:"p196.historical-origin-requests.v1"','historical_origin_requests:rows','operative_historical_origins:null'])need(requestBuilder.includes(token),"Root request shape "+token.slice(0,60));
+ need(module.includes('if requests.get("schema") != "p196.historical-origin-requests.v1":')&&module.includes('requests = requests.get("historical_origin_requests")'),"Exact Root request envelope without invented digest");
+
+ const models=[],fail=label=>{throw Error(label);},clone=x=>JSON.parse(JSON.stringify(x));
+ const keys=(o,w)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&eq(Object.keys(o).sort(),w.slice().sort());
+ const path=x=>typeof x==="string"&&x.length>0&&!x.startsWith("/")&&!/[\\\x00-\x1f\x7f]/.test(x)&&H.utf8(x).length<=4096&&x.split("/").every(p=>p&&p!=="."&&p!==".."&&p!==".git"&&H.utf8(p).length<=255);
+ const hex=(x,n)=>typeof x==="string"&&new RegExp("^[0-9a-f]{"+n+"}$").test(x);
+ const tup=(x,src,digest)=>{const p=src?"source_":"";if(!hex(x[p+"blob"],40)||!["100644","100755"].includes(x[p+"mode"])||typeof x[p+"mode"]!=="string"||!Number.isSafeInteger(x.bytes)||x.bytes<0||(digest&&!hex(x.sha256,64)))fail("typed-tuple");return[x[p+"blob"],x[p+"mode"],x.bytes,...(digest?[x.sha256]:[])];};
+ function project(rows,request=false){
+  if(!Array.isArray(rows))fail("rows");const canonical=new Map(),qualified=new Map();
+  const fields=["path","blob","mode","bytes","reference_policy","immutable_evidence","origins",...(request?[]:["sha256"])];
+  const originFields=["source_commit","source_path","source_blob","source_mode","bytes","reference_policy",...(request?[]:["sha256"])];
+  for(const r of rows){
+   if(!keys(r,fields)||!path(r.path)||r.reference_policy!=="historical"||r.immutable_evidence!==true||!Array.isArray(r.origins)||!r.origins.length)fail("row");
+   const t=tup(r,false,!request);if(canonical.has(r.path))fail("duplicate-canonical");canonical.set(r.path,r);
+   for(const o of r.origins){
+    if(!keys(o,originFields)||!hex(o.source_commit,40)||!path(o.source_path)||o.reference_policy!=="historical"||!eq(t,tup(o,true,!request)))fail("origin");
+    const key=o.source_commit+"\0"+o.source_path;if(qualified.has(key))fail("duplicate-qualified");qualified.set(key,r.path);
+   }
+  }
+  return{canonical,qualified};
+ }
+ function origin(rows,name,commit,source){
+  const row=project(rows).canonical.get(name),origins=row?row.origins:[];
+  if(origins.length>1&&(commit===undefined||source===undefined))fail("ambiguous");
+  const selected=origins.filter(o=>(commit===undefined||o.source_commit===commit)&&(source===undefined||o.source_path===source));
+  if(selected.length>1)fail("ambiguous");return selected[0]||null;
+ }
+ const base={path:"research/dynamics/example/evidence.txt",blob:"a".repeat(40),mode:"100644",bytes:0,sha256:H.pin("").sha256,reference_policy:"historical",immutable_evidence:true,origins:[
+ {source_commit:"1".repeat(40),source_path:"old/evidence.txt",source_blob:"a".repeat(40),source_mode:"100644",bytes:0,sha256:H.pin("").sha256,reference_policy:"historical"},
+ {source_commit:"2".repeat(40),source_path:"other/evidence.txt",source_blob:"a".repeat(40),source_mode:"100644",bytes:0,sha256:H.pin("").sha256,reference_policy:"historical"}]};
+ function model(name,fn,wantsError){
+  let error=null;try{fn();}catch(e){error=String(e.message||e);}
+  need(wantsError?error!==null:error===null,"Qualified JS metadata "+name);
+  models.push({name,status:"PASS_QUALIFIED_JS_METADATA_ONLY",error,authority:false,Python_executed:false});
+ }
+ model("zero-byte row and two exact contexts",()=>project([base]).qualified.size===2||fail("count"),false);
+ model("complete qualification selects second context",()=>origin([base],base.path,"2".repeat(40),"other/evidence.txt").source_commit==="2".repeat(40)||fail("selected"),false);
+ model("unqualified multi-origin refusal",()=>origin([base],base.path),true);
+ model("commit-only refusal",()=>origin([base],base.path,"1".repeat(40)),true);
+ model("path-only refusal",()=>origin([base],base.path,undefined,"old/evidence.txt"),true);
+ model("wrong complete context returns none",()=>origin([base],base.path,"1".repeat(40),"other/evidence.txt")===null||fail("guess"),false);
+ model("duplicate canonical refusal",()=>project([base,clone(base)]),true);
+ model("duplicate origin refusal",()=>{const x=clone(base);x.origins.push(clone(x.origins[0]));return project([x]);},true);
+ model("qualified original cannot map twice",()=>{const x=clone(base);x.path="another.txt";return project([base,x]);},true);
+ model("different original versions stay distinct",()=>{const x=clone(base);x.path="other.txt";x.blob="b".repeat(40);x.origins=x.origins.map(o=>({...o,source_path:"different.txt",source_blob:x.blob}));return project([base,x]).qualified.size===4||fail("count");},false);
+ for(const [name,key,value]of [["boolean count","bytes",true],["negative count","bytes",-1],["string count","bytes","0"],["array mode","mode",["100644"]],["symlink mode","mode","120000"],["null digest","sha256",null],["array digest","sha256",[base.sha256]],["nonhex digest","sha256","z".repeat(64)],["live policy","reference_policy","live"],["integer immutable flag","immutable_evidence",1],["escaping path","path","../x"],["Git metadata path","path",".git/config"]])model(name,()=>{const x=clone(base);x[key]=value;return project([x]);},true);
+ model("changed source tuple refusal",()=>{const x=clone(base);x.origins[0].source_blob="f".repeat(40);return project([x]);},true);
+ model("commit expression refusal",()=>{const x=clone(base);x.origins[0].source_commit="HEAD";return project([x]);},true);
+ model("request lacks digests",()=>{const x=clone(base);delete x.sha256;x.origins.forEach(o=>delete o.sha256);return project([x],true).qualified.size===2||fail("count");},false);
+ model("request injected digest refusal",()=>project([base],true),true);
+ model("operative missing digest refusal",()=>{const x=clone(base);delete x.sha256;return project([x]);},true);
+ model("extra origin authority refusal",()=>{const x=clone(base);x.origins[0].current_native_acceptance=true;return project([x]);},true);
+
+ const result={schema:"p196.historical-origins.source-check-result.v1",status:"PASS_SOURCE_AND_QUALIFIED_METADATA_MODELS_ONLY",INPUT:INPUT_PIN,conditions:checks,qualified_JS_models:models.length,models,whole_roles:Object.keys(I.roles).length,whole_input_bytes:Object.values(I.roles).reduce((n,p)=>n+p.bytes,0),operations:I.roles.operations,source:I.source,computed_target:O.computed_target,source_afterimages:I.expected_after_files,whole_pairs:pairs.map(p=>({path:p.path,before:p.before.identity,after:p.after.identity,spans:p.sequential_spans.length})),whole_spans:spanRecords,preserved_antecedent_functions:preserved,tests:{methods:methodPins,count:36,Python_executed:false},current_native_provider_scope:{root:R.sha,tools:D.sha,tools_entries:D.tree.length,exact_A:2,exact_M:4,complete_inverse:true},strict_original_Git:{new_call_sites:6,implementation:1,no_lazy_fetch:true,no_replace_objects:true,no_optional_locks:true,no_protocols:true,original_view_environment_restored:true},qualified_API:{original_key:["source_commit","source_path"],canonical_identity:["blob","mode","bytes","sha256"],request_digests:"forbidden",operative_digests:"measured-from-stable-current-bytes",legacy_fields:"retained literally",relocation_chains:"unchanged connected old contract",references:"every original commit/path context, no unqualified alias inference"},Python_executed:false,source_payloads_executed:false,derived_origin_table:null,physical_adoption:null,Root_grant:null,native_acceptance:null,original_endpoint_requests:0,ref_writes:0,qualification:"The checker authenticates complete source pairs, actual beforeimage/absence providers, exact request schema, literal protected legacy functions and meaningful36-case source. JavaScript cases model finite metadata shapes only and are not Python/Git execution or proof of all runtime behavior. The actual selected36-case gate and repository origin derivation remain separate obligations."};
+ return JSON.stringify(result,null,2)+"\n";
+};

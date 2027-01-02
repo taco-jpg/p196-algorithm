@@ -1,0 +1,17 @@
+return async function(H,inputRaw,readWhole){
+"use strict";const E=x=>JSON.stringify(x,null,2)+"\n",I=JSON.parse(inputRaw),same=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;let conditions=0;const C=(v,s)=>{conditions++;if(!v)throw Error(s);};
+C(I.schema==="p196.later350.eight-stage-recovery-projection-input.v1","INPUT_SCHEMA");
+C(JSON.stringify(I.rows.map(x=>x.stage))===JSON.stringify(["063","064","065","066","220","221","222","223"]),"EXACT_EIGHT_STAGE_DOMAIN");
+const records=[],events={A:[],B:[]},totals={A:0,M:0,D:0,conditions:0},allModifications=[];
+for(let at=0;at<I.rows.length;at+=2){
+ const chunk=I.rows.slice(at,at+2),fetched=await Promise.allSettled(chunk.map(x=>readWhole(x.summary.delta.identity)));
+ for(let j=0;j<chunk.length;j++){const q=chunk[j],f=fetched[j];C(f.status==="fulfilled","WHOLE_STAGE_READ:"+q.stage);const raw=f.value;C(typeof raw==="string"&&same(H.pin(raw),q.summary.delta.identity),"WHOLE_STAGE_IDENTITY:"+q.stage);const d=JSON.parse(raw),s=q.summary;
+ C(d.label===q.stage&&s.label===q.stage,"EXACT_STAGE:"+q.stage);C(JSON.stringify(d.before)===JSON.stringify(s.before)&&JSON.stringify(d.after)===JSON.stringify(s.after),"NATIVE_PARENT_EDGE:"+q.stage);C(Array.isArray(d.changes)&&Array.isArray(d.queue)&&d.queue.length===0,"COMPLETE_STAGE:"+q.stage);
+ const c={A:0,M:0,D:0};for(const x of d.changes){C(typeof x.path==="string"&&["A","M","D"].includes(x.kind),"TYPED_CHANGE:"+q.stage);c[x.kind]++;C(x.kind==="A"?x.before===null&&x.after!==null:x.kind==="D"?x.before!==null&&x.after===null:x.before!==null&&x.after!==null,"CHANGE_DOMAIN:"+q.stage);if(x.kind!=="A")allModifications.push({stage:q.stage,...x});}
+ C(JSON.stringify(c)===JSON.stringify(s.counts),"EXACT_STAGE_COUNTS:"+q.stage);const native=d.changes.filter(x=>x.path==="lean"||x.path.startsWith("lean/")),registry=d.changes.filter(x=>/(^|\/)registry(\/|\.|$)/i.test(x.path));
+ if(native.length)events[q.lane].push({stage:q.stage,before:d.before,after:d.after,changes:native});
+ for(const k of ["A","M","D"])totals[k]+=c[k];totals.conditions+=s.conditions;
+ records.push({lane:q.lane,stage:q.stage,checkpoint:q.checkpoint,delta:s.delta.identity,result:s.result.identity,before:d.before,after:d.after,counts:c,reused_pairwise_conditions:s.conditions,native_changes:native,registry_changes:registry});
+ }}
+return E({schema:"p196.later350.eight-stage-recovery-projection.v1",input:H.pin(inputRaw),conditions,complete_selected_stages:records.length,totals,records,native_events:events,all_non_addition_changes:allModifications,qualification:"Whole eight retained deltas are read and checked against their exact checkpoint summaries. Prior pairwise results are reused by identity, not rerun; no source-body, mathematical, current-owner or native-object acceptance is inferred."});
+};

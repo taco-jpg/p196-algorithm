@@ -1,0 +1,1813 @@
+{
+  "schema": "p196.later350.second-exact-publication-recovery-source.v1",
+  "progress114": {
+    "bytes": 17808,
+    "sha256": "cf4c42e7e94fe0e18b2739bd76433c7884eac318470c93b5b178ef63814af5b4",
+    "git_blob": "cdf1194aeffffe0f354e1afac518d4d3a458f082"
+  },
+  "pairs": [
+    {
+      "role": "driverA.js",
+      "before": {
+        "bytes": 10188,
+        "sha256": "479bb2ce58426ef2a665e56011b36410adfda01e8660a8b47197b270ea689fd2",
+        "git_blob": "5a2b151c1df4c6ba5c1bf54706c04d2d27d381a7"
+      },
+      "after": {
+        "bytes": 10287,
+        "sha256": "e5bfe82a279541ab743e7cbad49b526fe8f112656faf6207175dfbfdcb2bbc31",
+        "git_blob": "5e4ef6a6b932075ce705d365396751b1f8d0a941"
+      },
+      "before_utf8": "return async function(tools,H,T,store,load,options){\n\"use strict\";\noptions=options||{};\nconst LANES={later350:{first:1,last:350,count:350,prefix:\"later350:range:\",external:\"later350/\",controls:\"L350:\"}};\nif(typeof options.lane!==\"string\"||!Object.prototype.hasOwnProperty.call(LANES,options.lane))throw Error(\"EXACT_OWNED_LANE\");\nconst lane=LANES[options.lane],PREFIX=lane.prefix,EXTERNAL=lane.external,CONTROL=lane.controls;\nconst put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX));\nconst journalKey=CONTROL+\"provider-journal\";\nfunction start(kind,details){const a=load(journalKey)||[],i=a.length;a.push({sequence:i+1,kind,...details,status:\"DISPATCHED_PENDING\"});store(journalKey,a);return i;}\nfunction end(i,details){const a=load(journalKey)||[];a[i]={...a[i],...details};store(journalKey,a);}\nconst samePin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\nconst wrappedTools={\n mcp__codex_apps__github_fetch_blob:async args=>{const n=start(\"ordinary_blob_GET\",{git_blob:args.blob_sha});try{const r=await tools.mcp__codex_apps__github_fetch_blob(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_BODY_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_fetch:async args=>{const n=start(\"ordinary_native_tree_GET\",{url:args.url});try{const r=await tools.mcp__codex_apps__github_fetch(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_PROVIDER_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_create_blob:async args=>{const expected=H.pin(args.content),n=start(\"immutable_blob_CREATE\",{expected});try{const r=await tools.mcp__codex_apps__github_create_blob(args);end(n,{status:r.structuredContent?.sha===expected.git_blob?\"ACKNOWLEDGED_EXACT\":\"ACKNOWLEDGMENT_MISMATCH\",acknowledgment:r.structuredContent||r});return r;}catch(e){end(n,{status:\"THREW_OUTCOME_NOT_ASSUMED\",error:String(e)});throw e;}}\n};\nif(load(CONTROL+\"blocked-publication\"))throw Error(\"READ_ONLY_PUBLICATION_RESOLUTION_REQUIRED\");\nconst base=new Function(load(CONTROL+\"io-helper\"))()(wrappedTools,H,put,get);\nconst withPrefix={...base,publish:async(role,raw)=>{\n const external=EXTERNAL+role,pin=H.pin(raw),existing=(get(\"ULI:A946:roles\")||{})[external],resolved=(load(CONTROL+\"resolved-publications\")||{})[role];\n if(existing||resolved){\n  const selected=existing||resolved;if(!samePin(selected,pin))throw Error(\"EXISTING_PUBLICATION_PIN:\"+role);\n  const back=await base.blob(pin);if(back!==raw)throw Error(\"EXISTING_PUBLICATION_READBACK:\"+role);\n  const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n  const n=start(\"reuse_exact_whole_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"WHOLE_READBACK_MATCHED_NO_CREATE\"});return pin;\n }\n const currentLabel=Number(get(\"ULI:A946:collection\")?.current?.label||0);\n if(currentLabel>=70&&currentLabel<=85&&role.startsWith(\"history/\")){\n  const observed=await base.bounded(wrappedTools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:pin.git_blob}),\"RECOVER_UNCHECKPOINTED:\"+role);\n  const held=observed.structuredContent?.content;\n  if(typeof held===\"string\"){\n   if(held!==raw||!samePin(H.pin(held),pin))throw Error(\"UNCKPOINTED_RECONSTRUCTED_BODY_DIFFERENCE:\"+role);\n   const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n   const n=start(\"recovered_prior_uncertain_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"EXACT_WHOLE_PRESENT_NO_CREATE\"});return pin;\n  }\n  if(observed.structuredContent?.error_code!==\"NOT_FOUND\")throw Error(\"UNCERTAIN_PUBLICATION_READ_NOT_404:\"+role);\n  const n=start(\"uncertain_publication_absence_read\",{logical_role:role,expected:pin});end(n,{status:\"EXACT_RECONSTRUCTED_PIN_NOT_FOUND_BEFORE_CREATE\",complete_provider_result:observed});\n }\n store(CONTROL+\"active-publication\",{logical_role:role,external_role:external,expected:pin});\n try{const result=await base.publish(external,raw);store(CONTROL+\"active-publication\",null);return result;}\n catch(e){store(CONTROL+\"blocked-publication\",{...load(CONTROL+\"active-publication\"),error:String(e),resolution:null});throw e;}\n}};\nconst IO=new Function(load(CONTROL+\"large-delivery\"))()(H,withPrefix,put,get);\nconst C=new Function(load(CONTROL+\"collector\"))()(H,T,IO,put,get);\nconst check=new Function(load(CONTROL+\"checker\"))();\nasync function checkpoint(summary){\n const state=C.state(),b=load(CONTROL+\"checkpoint-before\");\n if(!b||state.current!==null||state.pending.length!==0||state.pending_bytes!==0)throw Error(\"DURABLE_CLOSED_STAGE_REQUIRED\");\n const oldKeys=new Set(b.provider_keys),added=Object.fromEntries(Object.entries(state.provider_index).filter(([k])=>!oldKeys.has(k)));\n const inv={...state,provider_index:{...state.provider_index},provider_packs:state.provider_packs.slice(0,b.pack_count),stages:state.stages.slice(0,b.stage_count),failures:state.failures.slice(0,b.failure_count)};\n for(const k of Object.keys(added))delete inv.provider_index[k];\n if(!samePin(H.pin(JSON.stringify(inv,null,2)+\"\\n\"),b.identity))throw Error(\"COMPLETE_ADDITIVE_CHECKPOINT_INVERSE\");\n const note={schema:\"p196.later350.additive-state-checkpoint.v1\",base_whole_state:load(CONTROL+\"recovery-base-state\"),previous_checkpoint:load(CONTROL+\"checkpoint-head\"),runtime_loss_record:load(CONTROL+\"runtime-incident-pin\"),stage:summary.label,before_state:b.identity,after_state:H.pin(JSON.stringify(state,null,2)+\"\\n\"),whole_after_state_hosted:false,provider_index_added:added,provider_packs_added:state.provider_packs.slice(b.pack_count),stages_added:state.stages.slice(b.stage_count),failures_added:state.failures.slice(b.failure_count),pending:[],pending_bytes:0,current:null,full_before_inverse:true,collector_unchanged:true,checker_unchanged:true,qualification:\"Complete additive state continuation. Reconstruct the whole after state from the genuine base and this ordered checkpoint chain; computed whole state is not asserted hosted.\"};\n const raw=JSON.stringify(note,null,2)+\"\\n\",pin=H.pin(raw);\n store(CONTROL+\"pending-checkpoint\",{identity:pin,whole_utf8:raw});\n notify({stage_checkpoint_prepared:summary.label,checkpoint:pin,status:\"PREPARED_BEFORE_IMMUTABLE_CREATE\"});\n const hosted=await IO.publish(\"history/state-after-\"+summary.label+\".json\",raw);\n store(CONTROL+\"checkpoint-head\",hosted);store(CONTROL+\"pending-checkpoint\",null);store(CONTROL+\"checkpoint-before\",null);\n const index=load(CONTROL+\"checkpoint-index\")||[];index.push({stage:summary.label,identity:hosted,after_state:note.after_state});store(CONTROL+\"checkpoint-index\",index);\n notify({stage_closed:summary.label,checkpoint:hosted,counts:summary.counts,conditions:summary.conditions});\n}\nconst D=JSON.parse(load(CONTROL+\"DAG\")),records=new Map(D.providers.map(r=>[JSON.parse(r.complete_provider_utf8).sha,r]));\nif(D.edges.length!==350||records.size!==351)throw Error(\"EXACT_FROZEN_DAG\");\nconst S=C.state();if(S.schema!==\"p196.fixed-later-main-complete-tree-collection.v1\"||S.stages.some(x=>Number(x.label)<lane.first||Number(x.label)>lane.last))throw Error(\"EXCLUSIVE_TRANSFER_STATE\");\nconst first=S.current?Number(S.current.label):(S.stages.length?Number(S.stages.at(-1).label)+1:lane.first);\nif(first<lane.first||first>lane.last+1)throw Error(\"EXACT_TRANSFER_NEXT_EDGE\");\nconst limit=Math.min(lane.last,options.last||lane.last,first+(options.maximum_stages||4)-1),completed=[];\nfor(let n=first;n<=limit;n++){\n const edge=D.edges[n-1],label=String(n).padStart(3,\"0\");\n const br=records.get(edge.parent),ar=records.get(edge.child);if(!br||!ar||JSON.parse(ar.complete_provider_utf8).parents[edge.parent_index].sha!==edge.parent)throw Error(\"EXACT_NATIVE_PARENT_EDGE:\"+label);\n try{\n  if(!C.state().current){const state=C.state();store(CONTROL+\"checkpoint-before\",{identity:H.pin(JSON.stringify(state,null,2)+\"\\n\"),provider_keys:Object.keys(state.provider_index),pack_count:state.provider_packs.length,stage_count:state.stages.length,failure_count:state.failures.length});await C.begin(label,records.get(edge.parent),records.get(edge.child));}\n  else if(!load(CONTROL+\"checkpoint-before\"))throw Error(\"RESUMPTION_NEEDS_RETAINED_CHECKPOINT_BASIS\");\n  const current=C.state().current;if(current.label!==label||current.before.commit!==edge.parent||current.after.commit!==edge.child)throw Error(\"NATIVE_EDGE_CURRENT_JOIN:\"+label);\n  while(current.queue.length)await C.step(32);\n  const native=current.changes.filter(c=>c.path===\"lean\"||c.path.startsWith(\"lean/\"));\n  if(native.length){const events=load(CONTROL+\"native-events\")||[];if(!events.some(x=>x.stage===label))events.push({stage:label,before:current.before,after:current.after,changes:native});store(CONTROL+\"native-events\",events);}\n  const summary=await C.finish(check);completed.push(summary);await checkpoint(summary);\n }catch(e){const state=C.state();if(state.current!==null)state.failures.push({phase:\"intake-\"+options.lane,stage:label,error:String(e),publication_blocked:!!load(CONTROL+\"blocked-publication\")});put(\"ULI:A946:collection\",state);return{status:\"RETAINED_BOUNDED_FAILURE\",stage:label,error:String(e),completed,blocked_publication:load(CONTROL+\"blocked-publication\"),state:{stages:state.stages.length,current:state.current?.label,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length}};}\n}\nconst state=C.state();\nreturn{status:state.stages.length===lane.count?\"COMPLETE_EXCLUSIVE_RANGE\":\"BOUNDED_BATCH_COMPLETE\",completed,state:{stages:state.stages.length,first:state.stages[0]?.label,last:state.stages.at(-1)?.label,current:state.current?.label||null,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length,failures:state.failures.length},original_Actions_requests:0,ref_writes:0};\n};",
+      "after_utf8": "return async function(tools,H,T,store,load,options){\n\"use strict\";\noptions=options||{};\nconst LANES={later350:{first:1,last:350,count:350,prefix:\"later350:range:\",external:\"later350/\",controls:\"L350:\"}};\nif(typeof options.lane!==\"string\"||!Object.prototype.hasOwnProperty.call(LANES,options.lane))throw Error(\"EXACT_OWNED_LANE\");\nconst lane=LANES[options.lane],PREFIX=lane.prefix,EXTERNAL=lane.external,CONTROL=lane.controls;\nconst put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX));\nconst journalKey=CONTROL+\"provider-journal\";\nfunction start(kind,details){const a=load(journalKey)||[],i=a.length;a.push({sequence:i+1,kind,...details,status:\"DISPATCHED_PENDING\"});store(journalKey,a);return i;}\nfunction end(i,details){const a=load(journalKey)||[];a[i]={...a[i],...details};store(journalKey,a);}\nconst samePin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\nconst wrappedTools={\n mcp__codex_apps__github_fetch_blob:async args=>{const n=start(\"ordinary_blob_GET\",{git_blob:args.blob_sha});try{const r=await tools.mcp__codex_apps__github_fetch_blob(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_BODY_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_fetch:async args=>{const n=start(\"ordinary_native_tree_GET\",{url:args.url});try{const r=await tools.mcp__codex_apps__github_fetch(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_PROVIDER_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_create_blob:async args=>{const expected=H.pin(args.content),n=start(\"immutable_blob_CREATE\",{expected});try{const r=await tools.mcp__codex_apps__github_create_blob(args);end(n,{status:r.structuredContent?.sha===expected.git_blob?\"ACKNOWLEDGED_EXACT\":\"ACKNOWLEDGMENT_MISMATCH\",acknowledgment:r.structuredContent||r});return r;}catch(e){end(n,{status:\"THREW_OUTCOME_NOT_ASSUMED\",error:String(e)});throw e;}}\n};\nif(load(CONTROL+\"blocked-publication\"))throw Error(\"READ_ONLY_PUBLICATION_RESOLUTION_REQUIRED\");\nconst base=new Function(load(CONTROL+\"io-helper\"))()(wrappedTools,H,put,get);\nconst withPrefix={...base,publish:async(role,raw)=>{\n const external=EXTERNAL+role,pin=H.pin(raw),existing=(get(\"ULI:A946:roles\")||{})[external],resolved=(load(CONTROL+\"resolved-publications\")||{})[role];\n if(existing||resolved){\n  const selected=existing||resolved;if(!samePin(selected,pin))throw Error(\"EXISTING_PUBLICATION_PIN:\"+role);\n  const back=await base.blob(pin);if(back!==raw)throw Error(\"EXISTING_PUBLICATION_READBACK:\"+role);\n  const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n  const n=start(\"reuse_exact_whole_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"WHOLE_READBACK_MATCHED_NO_CREATE\"});return pin;\n }\n const currentLabel=Number(get(\"ULI:A946:collection\")?.current?.label||0);\n if((currentLabel>=70&&currentLabel<=85||currentLabel>=67&&currentLabel<=70||/^history\\/state-after-(067|068|069|070)\\.json$/.test(role))&&role.startsWith(\"history/\")){\n  const observed=await base.bounded(wrappedTools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:pin.git_blob}),\"RECOVER_UNCHECKPOINTED:\"+role);\n  const held=observed.structuredContent?.content;\n  if(typeof held===\"string\"){\n   if(held!==raw||!samePin(H.pin(held),pin))throw Error(\"UNCKPOINTED_RECONSTRUCTED_BODY_DIFFERENCE:\"+role);\n   const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n   const n=start(\"recovered_prior_uncertain_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"EXACT_WHOLE_PRESENT_NO_CREATE\"});return pin;\n  }\n  if(observed.structuredContent?.error_code!==\"NOT_FOUND\")throw Error(\"UNCERTAIN_PUBLICATION_READ_NOT_404:\"+role);\n  const n=start(\"uncertain_publication_absence_read\",{logical_role:role,expected:pin});end(n,{status:\"EXACT_RECONSTRUCTED_PIN_NOT_FOUND_BEFORE_CREATE\",complete_provider_result:observed});\n }\n store(CONTROL+\"active-publication\",{logical_role:role,external_role:external,expected:pin});\n try{const result=await base.publish(external,raw);store(CONTROL+\"active-publication\",null);return result;}\n catch(e){store(CONTROL+\"blocked-publication\",{...load(CONTROL+\"active-publication\"),error:String(e),resolution:null});throw e;}\n}};\nconst IO=new Function(load(CONTROL+\"large-delivery\"))()(H,withPrefix,put,get);\nconst C=new Function(load(CONTROL+\"collector\"))()(H,T,IO,put,get);\nconst check=new Function(load(CONTROL+\"checker\"))();\nasync function checkpoint(summary){\n const state=C.state(),b=load(CONTROL+\"checkpoint-before\");\n if(!b||state.current!==null||state.pending.length!==0||state.pending_bytes!==0)throw Error(\"DURABLE_CLOSED_STAGE_REQUIRED\");\n const oldKeys=new Set(b.provider_keys),added=Object.fromEntries(Object.entries(state.provider_index).filter(([k])=>!oldKeys.has(k)));\n const inv={...state,provider_index:{...state.provider_index},provider_packs:state.provider_packs.slice(0,b.pack_count),stages:state.stages.slice(0,b.stage_count),failures:state.failures.slice(0,b.failure_count)};\n for(const k of Object.keys(added))delete inv.provider_index[k];\n if(!samePin(H.pin(JSON.stringify(inv,null,2)+\"\\n\"),b.identity))throw Error(\"COMPLETE_ADDITIVE_CHECKPOINT_INVERSE\");\n const note={schema:\"p196.later350.additive-state-checkpoint.v1\",base_whole_state:load(CONTROL+\"recovery-base-state\"),previous_checkpoint:load(CONTROL+\"checkpoint-head\"),runtime_loss_record:load(CONTROL+\"runtime-incident-pin\"),stage:summary.label,before_state:b.identity,after_state:H.pin(JSON.stringify(state,null,2)+\"\\n\"),whole_after_state_hosted:false,provider_index_added:added,provider_packs_added:state.provider_packs.slice(b.pack_count),stages_added:state.stages.slice(b.stage_count),failures_added:state.failures.slice(b.failure_count),pending:[],pending_bytes:0,current:null,full_before_inverse:true,collector_unchanged:true,checker_unchanged:true,qualification:\"Complete additive state continuation. Reconstruct the whole after state from the genuine base and this ordered checkpoint chain; computed whole state is not asserted hosted.\"};\n const raw=JSON.stringify(note,null,2)+\"\\n\",pin=H.pin(raw);\n store(CONTROL+\"pending-checkpoint\",{identity:pin,whole_utf8:raw});\n notify({stage_checkpoint_prepared:summary.label,checkpoint:pin,status:\"PREPARED_BEFORE_IMMUTABLE_CREATE\"});\n const hosted=await IO.publish(\"history/state-after-\"+summary.label+\".json\",raw);\n store(CONTROL+\"checkpoint-head\",hosted);store(CONTROL+\"pending-checkpoint\",null);store(CONTROL+\"checkpoint-before\",null);\n const index=load(CONTROL+\"checkpoint-index\")||[];index.push({stage:summary.label,identity:hosted,after_state:note.after_state});store(CONTROL+\"checkpoint-index\",index);\n notify({stage_closed:summary.label,checkpoint:hosted,counts:summary.counts,conditions:summary.conditions});\n}\nconst D=JSON.parse(load(CONTROL+\"DAG\")),records=new Map(D.providers.map(r=>[JSON.parse(r.complete_provider_utf8).sha,r]));\nif(D.edges.length!==350||records.size!==351)throw Error(\"EXACT_FROZEN_DAG\");\nconst S=C.state();if(S.schema!==\"p196.fixed-later-main-complete-tree-collection.v1\"||S.stages.some(x=>Number(x.label)<lane.first||Number(x.label)>lane.last))throw Error(\"EXCLUSIVE_TRANSFER_STATE\");\nconst first=S.current?Number(S.current.label):(S.stages.length?Number(S.stages.at(-1).label)+1:lane.first);\nif(first<lane.first||first>lane.last+1)throw Error(\"EXACT_TRANSFER_NEXT_EDGE\");\nconst limit=Math.min(lane.last,options.last||lane.last,first+(options.maximum_stages||4)-1),completed=[];\nfor(let n=first;n<=limit;n++){\n const edge=D.edges[n-1],label=String(n).padStart(3,\"0\");\n const br=records.get(edge.parent),ar=records.get(edge.child);if(!br||!ar||JSON.parse(ar.complete_provider_utf8).parents[edge.parent_index].sha!==edge.parent)throw Error(\"EXACT_NATIVE_PARENT_EDGE:\"+label);\n try{\n  if(!C.state().current){const state=C.state();store(CONTROL+\"checkpoint-before\",{identity:H.pin(JSON.stringify(state,null,2)+\"\\n\"),provider_keys:Object.keys(state.provider_index),pack_count:state.provider_packs.length,stage_count:state.stages.length,failure_count:state.failures.length});await C.begin(label,records.get(edge.parent),records.get(edge.child));}\n  else if(!load(CONTROL+\"checkpoint-before\"))throw Error(\"RESUMPTION_NEEDS_RETAINED_CHECKPOINT_BASIS\");\n  const current=C.state().current;if(current.label!==label||current.before.commit!==edge.parent||current.after.commit!==edge.child)throw Error(\"NATIVE_EDGE_CURRENT_JOIN:\"+label);\n  while(current.queue.length)await C.step(32);\n  const native=current.changes.filter(c=>c.path===\"lean\"||c.path.startsWith(\"lean/\"));\n  if(native.length){const events=load(CONTROL+\"native-events\")||[];if(!events.some(x=>x.stage===label))events.push({stage:label,before:current.before,after:current.after,changes:native});store(CONTROL+\"native-events\",events);}\n  const summary=await C.finish(check);completed.push(summary);await checkpoint(summary);\n }catch(e){const state=C.state();if(state.current!==null)state.failures.push({phase:\"intake-\"+options.lane,stage:label,error:String(e),publication_blocked:!!load(CONTROL+\"blocked-publication\")});put(\"ULI:A946:collection\",state);return{status:\"RETAINED_BOUNDED_FAILURE\",stage:label,error:String(e),completed,blocked_publication:load(CONTROL+\"blocked-publication\"),state:{stages:state.stages.length,current:state.current?.label,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length}};}\n}\nconst state=C.state();\nreturn{status:state.stages.length===lane.count?\"COMPLETE_EXCLUSIVE_RANGE\":\"BOUNDED_BATCH_COMPLETE\",completed,state:{stages:state.stages.length,first:state.stages[0]?.label,last:state.stages.at(-1)?.label,current:state.current?.label||null,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length,failures:state.failures.length},original_Actions_requests:0,ref_writes:0};\n};",
+      "spans": [
+        {
+          "offset_utf16": 3238,
+          "offset_utf8": 3238,
+          "before_utf8": "currentLabel>=70&&currentLabel<=85",
+          "after_utf8": "(currentLabel>=70&&currentLabel<=85||currentLabel>=67&&currentLabel<=70||/^history\\/state-after-(067|068|069|070)\\.json$/.test(role))"
+        }
+      ],
+      "whole_inverse": true
+    },
+    {
+      "role": "inputA.json",
+      "before": {
+        "bytes": 3459,
+        "sha256": "5f1159f0db681555e263a6b9c173fbb80470cc825e8d02f3df686240b4416a77",
+        "git_blob": "091937a8ae4811973bdb90dcef128422836060d4"
+      },
+      "after": {
+        "bytes": 3459,
+        "sha256": "e0d27a73032dd47a70933bcca14acc73cb4b0e050db7877babfae346877e9dce",
+        "git_blob": "83ba2581c223b4846688fd1101f96721892aa047"
+      },
+      "before_utf8": "{\n  \"schema\": \"p196.later350.exact-parent-edge-caller-input.v1\",\n  \"before\": {\n    \"commit\": \"534005cb99baf7d837df84f73d9c6eb4458262dd\",\n    \"tree\": \"2707486fb2e6956d614353b777a749525f00b830\"\n  },\n  \"after\": {\n    \"commit\": \"4f7344d0b8a11825287814853dc0651163a47c64\",\n    \"tree\": \"5cb41bf76386091f77ff1f5192d2860d0b60c643\"\n  },\n  \"parent_edges\": 350,\n  \"DAG\": {\n    \"bytes\": 631440,\n    \"sha256\": \"7384a3823ad52433bd1fa6652b047ae2e7b712f4e2e9b254c8a07bc70f3ea312\",\n    \"git_blob\": \"b8a1c949973df8067ef1c1e4dd5461f13652db8b\"\n  },\n  \"DAG_proof\": {\n    \"bytes\": 243890,\n    \"sha256\": \"128d9a60e94c889b11c0096c1e91e227e53956d751c5fd5687e517da43aae2fa\",\n    \"git_blob\": \"13ac6c6943f6f0e8aad9375610eea6464f90895e\"\n  },\n  \"seed\": {\n    \"bytes\": 2984738,\n    \"sha256\": \"49700074eb14576189d9373d0469863f538fa4ec3bff5d595cdd9f655c5c4211\",\n    \"git_blob\": \"e2dbd2925984c78f74f397a5349ee87c4d3b6a0d\"\n  },\n  \"seed_proof\": {\n    \"bytes\": 1016277,\n    \"sha256\": \"3d3f4c6a210ea565d028380ab272ef0e0420a9ead5fdc087f19448fcdac25eaa\",\n    \"git_blob\": \"67d4895fc4f97d5533b05c84d01e63f62258f43f\"\n  },\n  \"retained_endpoint_provider_map\": {\n    \"bytes\": 113347,\n    \"sha256\": \"6b80ad18fc534ddc2b2cc85979fa01c681bc80b5f6ea0129afb6edf363fdfde7\",\n    \"git_blob\": \"e401fed57f238e82dcca2dd63d34746db3cc8dae\"\n  },\n  \"Root_endpoint\": {\n    \"bytes\": 1623195,\n    \"sha256\": \"685d0c0f8ef95de003eae3173ad5063e355d2ad41004a5c66bfe09a5253e5b37\",\n    \"git_blob\": \"b56a2be4aac36a1bf88f7c16e1b8908ae976fab4\"\n  },\n  \"Root_endpoint_proof\": {\n    \"bytes\": 2568,\n    \"sha256\": \"3abb59171c3fedae9132bcd0d33f1d0bd7a3844041f586449de160ba72348cb4\",\n    \"git_blob\": \"da5fad53f34aa90fd7b5afd5bce825a4680d2b66\"\n  },\n  \"controls\": {\n    \"H\": {\n      \"bytes\": 8405,\n      \"sha256\": \"8ef5b8c1d0d8e80606c8a33ded8a01eb1aeaf07a7b4ce67a48cf5699bb11ff69\",\n      \"git_blob\": \"f1cc61934b36d3b67e21cd6e1249a0eafdfd756d\"\n    },\n    \"T\": {\n      \"bytes\": 881,\n      \"sha256\": \"21c009caa30c9d779f01565d2736588fc1ba65836e72932017ed7cb6d2cb77e1\",\n      \"git_blob\": \"7c61b0606afb01b39dfe75af47094ae04ac83449\"\n    },\n    \"driver\": {\n      \"bytes\": 10188,\n      \"sha256\": \"479bb2ce58426ef2a665e56011b36410adfda01e8660a8b47197b270ea689fd2\",\n      \"git_blob\": \"5a2b151c1df4c6ba5c1bf54706c04d2d27d381a7\"\n    },\n    \"IO\": {\n      \"bytes\": 2333,\n      \"sha256\": \"dbb68991563e795c24f00ac42a8c17aadd455b2efc3f9221e22d0aeafcf412f1\",\n      \"git_blob\": \"110711be5f8e92143297e25ef8d00f7d5fc0960b\"\n    },\n    \"collector\": {\n      \"bytes\": 5642,\n      \"sha256\": \"3d42c9aaef8897bc0c3efb23d0c32fb0d0c8e2281ef0333c061541ba1217fac5\",\n      \"git_blob\": \"d51e211982dd2b6183fd571827125ec4086a5cb8\"\n    },\n    \"checker\": {\n      \"bytes\": 4168,\n      \"sha256\": \"2e275e25bf4c002c34694cd82320675404ea19754d9533436a6f75464e9ed74b\",\n      \"git_blob\": \"3823300fbc36bccdf80e38e74d0e6b4b0ec143b1\"\n    },\n    \"large_delivery\": {\n      \"bytes\": 2920,\n      \"sha256\": \"7547d0dc0949205d4129474a96a46f15df759fdab65fef20e3f9e50e4bee3a5e\",\n      \"git_blob\": \"8a154ccced9d124bdceab0f11dd1722db53ee1c6\"\n    }\n  },\n  \"caller\": {\n    \"bytes\": 2674,\n    \"sha256\": \"3fa12a2b5bf7b0b4a8fddd6715bca54fb9871b3d8c49472a1c0ed3d60f8ba3da\",\n    \"git_blob\": \"cd239b375d06becc98a4c57aa4d43e01866ad31b\"\n  },\n  \"scope\": \"Exclusive read-only original350 parent-edge preservation. New namespace only; original273 completed stages are not recollected. Root retains all physical, current-owner, original Actions and ref authority.\",\n  \"original_Actions_requests\": 0,\n  \"ref_writes\": 0\n}\n",
+      "after_utf8": "{\n  \"schema\": \"p196.later350.exact-parent-edge-caller-input.v1\",\n  \"before\": {\n    \"commit\": \"534005cb99baf7d837df84f73d9c6eb4458262dd\",\n    \"tree\": \"2707486fb2e6956d614353b777a749525f00b830\"\n  },\n  \"after\": {\n    \"commit\": \"4f7344d0b8a11825287814853dc0651163a47c64\",\n    \"tree\": \"5cb41bf76386091f77ff1f5192d2860d0b60c643\"\n  },\n  \"parent_edges\": 350,\n  \"DAG\": {\n    \"bytes\": 631440,\n    \"sha256\": \"7384a3823ad52433bd1fa6652b047ae2e7b712f4e2e9b254c8a07bc70f3ea312\",\n    \"git_blob\": \"b8a1c949973df8067ef1c1e4dd5461f13652db8b\"\n  },\n  \"DAG_proof\": {\n    \"bytes\": 243890,\n    \"sha256\": \"128d9a60e94c889b11c0096c1e91e227e53956d751c5fd5687e517da43aae2fa\",\n    \"git_blob\": \"13ac6c6943f6f0e8aad9375610eea6464f90895e\"\n  },\n  \"seed\": {\n    \"bytes\": 2984738,\n    \"sha256\": \"49700074eb14576189d9373d0469863f538fa4ec3bff5d595cdd9f655c5c4211\",\n    \"git_blob\": \"e2dbd2925984c78f74f397a5349ee87c4d3b6a0d\"\n  },\n  \"seed_proof\": {\n    \"bytes\": 1016277,\n    \"sha256\": \"3d3f4c6a210ea565d028380ab272ef0e0420a9ead5fdc087f19448fcdac25eaa\",\n    \"git_blob\": \"67d4895fc4f97d5533b05c84d01e63f62258f43f\"\n  },\n  \"retained_endpoint_provider_map\": {\n    \"bytes\": 113347,\n    \"sha256\": \"6b80ad18fc534ddc2b2cc85979fa01c681bc80b5f6ea0129afb6edf363fdfde7\",\n    \"git_blob\": \"e401fed57f238e82dcca2dd63d34746db3cc8dae\"\n  },\n  \"Root_endpoint\": {\n    \"bytes\": 1623195,\n    \"sha256\": \"685d0c0f8ef95de003eae3173ad5063e355d2ad41004a5c66bfe09a5253e5b37\",\n    \"git_blob\": \"b56a2be4aac36a1bf88f7c16e1b8908ae976fab4\"\n  },\n  \"Root_endpoint_proof\": {\n    \"bytes\": 2568,\n    \"sha256\": \"3abb59171c3fedae9132bcd0d33f1d0bd7a3844041f586449de160ba72348cb4\",\n    \"git_blob\": \"da5fad53f34aa90fd7b5afd5bce825a4680d2b66\"\n  },\n  \"controls\": {\n    \"H\": {\n      \"bytes\": 8405,\n      \"sha256\": \"8ef5b8c1d0d8e80606c8a33ded8a01eb1aeaf07a7b4ce67a48cf5699bb11ff69\",\n      \"git_blob\": \"f1cc61934b36d3b67e21cd6e1249a0eafdfd756d\"\n    },\n    \"T\": {\n      \"bytes\": 881,\n      \"sha256\": \"21c009caa30c9d779f01565d2736588fc1ba65836e72932017ed7cb6d2cb77e1\",\n      \"git_blob\": \"7c61b0606afb01b39dfe75af47094ae04ac83449\"\n    },\n    \"driver\": {\n      \"bytes\": 10287,\n      \"sha256\": \"e5bfe82a279541ab743e7cbad49b526fe8f112656faf6207175dfbfdcb2bbc31\",\n      \"git_blob\": \"5e4ef6a6b932075ce705d365396751b1f8d0a941\"\n    },\n    \"IO\": {\n      \"bytes\": 2333,\n      \"sha256\": \"dbb68991563e795c24f00ac42a8c17aadd455b2efc3f9221e22d0aeafcf412f1\",\n      \"git_blob\": \"110711be5f8e92143297e25ef8d00f7d5fc0960b\"\n    },\n    \"collector\": {\n      \"bytes\": 5642,\n      \"sha256\": \"3d42c9aaef8897bc0c3efb23d0c32fb0d0c8e2281ef0333c061541ba1217fac5\",\n      \"git_blob\": \"d51e211982dd2b6183fd571827125ec4086a5cb8\"\n    },\n    \"checker\": {\n      \"bytes\": 4168,\n      \"sha256\": \"2e275e25bf4c002c34694cd82320675404ea19754d9533436a6f75464e9ed74b\",\n      \"git_blob\": \"3823300fbc36bccdf80e38e74d0e6b4b0ec143b1\"\n    },\n    \"large_delivery\": {\n      \"bytes\": 2920,\n      \"sha256\": \"7547d0dc0949205d4129474a96a46f15df759fdab65fef20e3f9e50e4bee3a5e\",\n      \"git_blob\": \"8a154ccced9d124bdceab0f11dd1722db53ee1c6\"\n    }\n  },\n  \"caller\": {\n    \"bytes\": 2674,\n    \"sha256\": \"3fa12a2b5bf7b0b4a8fddd6715bca54fb9871b3d8c49472a1c0ed3d60f8ba3da\",\n    \"git_blob\": \"cd239b375d06becc98a4c57aa4d43e01866ad31b\"\n  },\n  \"scope\": \"Exclusive read-only original350 parent-edge preservation. New namespace only; original273 completed stages are not recollected. Root retains all physical, current-owner, original Actions and ref authority.\",\n  \"original_Actions_requests\": 0,\n  \"ref_writes\": 0\n}\n",
+      "spans": [
+        {
+          "offset_utf16": 2081,
+          "offset_utf8": 2081,
+          "before_utf8": "188,\n      \"sha256\": \"479bb2ce58426ef2a665e56011b36410adfda01e8660a8b47197b270ea689fd2\",\n      \"git_blob\": \"5a2b151c1df4c6ba5c1bf54706c04d2d27d381a7",
+          "after_utf8": "287,\n      \"sha256\": \"e5bfe82a279541ab743e7cbad49b526fe8f112656faf6207175dfbfdcb2bbc31\",\n      \"git_blob\": \"5e4ef6a6b932075ce705d365396751b1f8d0a941"
+        }
+      ],
+      "whole_inverse": true
+    },
+    {
+      "role": "driverB.js",
+      "before": {
+        "bytes": 10314,
+        "sha256": "1f474b09f4763d77df5350e9e1640b574cdbbe88af168f1ec058e203e92a5e59",
+        "git_blob": "36625922b0e91461ccf161aa8fcf54fc8a653a24"
+      },
+      "after": {
+        "bytes": 10403,
+        "sha256": "cddf6a8a28676ee9e1433396b6169227e18fbde64f81530e65a7968d6fbe3b42",
+        "git_blob": "141ba797a67aa95a16cdb3583f2f686a698aeae2"
+      },
+      "before_utf8": "return async function(tools,H,T,store,load,options){\n\"use strict\";\noptions=options||{};\nconst LANES={later350b:{first:176,last:350,count:175,prefix:\"later350b:range:\",external:\"later350b/\",controls:\"L350B:\"}};\nif(typeof options.lane!==\"string\"||!Object.prototype.hasOwnProperty.call(LANES,options.lane))throw Error(\"EXACT_OWNED_LANE\");\nconst lane=LANES[options.lane],PREFIX=lane.prefix,EXTERNAL=lane.external,CONTROL=lane.controls;\nconst put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX));\nconst journalKey=CONTROL+\"provider-journal\";\nfunction start(kind,details){const a=load(journalKey)||[],i=a.length;a.push({sequence:i+1,kind,...details,status:\"DISPATCHED_PENDING\"});store(journalKey,a);return i;}\nfunction end(i,details){const a=load(journalKey)||[];a[i]={...a[i],...details};store(journalKey,a);}\nconst samePin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\nconst wrappedTools={\n mcp__codex_apps__github_fetch_blob:async args=>{const n=start(\"ordinary_blob_GET\",{git_blob:args.blob_sha});try{const r=await tools.mcp__codex_apps__github_fetch_blob(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_BODY_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_fetch:async args=>{const n=start(\"ordinary_native_tree_GET\",{url:args.url});try{const r=await tools.mcp__codex_apps__github_fetch(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_PROVIDER_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_create_blob:async args=>{const expected=H.pin(args.content),n=start(\"immutable_blob_CREATE\",{expected});try{const r=await tools.mcp__codex_apps__github_create_blob(args);end(n,{status:r.structuredContent?.sha===expected.git_blob?\"ACKNOWLEDGED_EXACT\":\"ACKNOWLEDGMENT_MISMATCH\",acknowledgment:r.structuredContent||r});return r;}catch(e){end(n,{status:\"THREW_OUTCOME_NOT_ASSUMED\",error:String(e)});throw e;}}\n};\nif(load(CONTROL+\"blocked-publication\"))throw Error(\"READ_ONLY_PUBLICATION_RESOLUTION_REQUIRED\");\nconst base=new Function(load(CONTROL+\"io-helper\"))()(wrappedTools,H,put,get);\nconst withPrefix={...base,publish:async(role,raw)=>{\n const external=EXTERNAL+role,pin=H.pin(raw),existing=(get(\"ULI:A946:roles\")||{})[external],resolved=(load(CONTROL+\"resolved-publications\")||{})[role];\n if(existing||resolved){\n  const selected=existing||resolved;if(!samePin(selected,pin))throw Error(\"EXISTING_PUBLICATION_PIN:\"+role);\n  const back=await base.blob(pin);if(back!==raw)throw Error(\"EXISTING_PUBLICATION_READBACK:\"+role);\n  const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n  const n=start(\"reuse_exact_whole_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"WHOLE_READBACK_MATCHED_NO_CREATE\"});return pin;\n }\n const currentLabel=Number(get(\"ULI:A946:collection\")?.current?.label||0);\n if((currentLabel>=70&&currentLabel<=85||currentLabel===210||currentLabel===211||role===\"history/state-after-210.json\"||role===\"history/state-after-211.json\")&&role.startsWith(\"history/\")){\n  const observed=await base.bounded(wrappedTools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:pin.git_blob}),\"RECOVER_UNCHECKPOINTED:\"+role);\n  const held=observed.structuredContent?.content;\n  if(typeof held===\"string\"){\n   if(held!==raw||!samePin(H.pin(held),pin))throw Error(\"UNCKPOINTED_RECONSTRUCTED_BODY_DIFFERENCE:\"+role);\n   const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n   const n=start(\"recovered_prior_uncertain_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"EXACT_WHOLE_PRESENT_NO_CREATE\"});return pin;\n  }\n  if(observed.structuredContent?.error_code!==\"NOT_FOUND\")throw Error(\"UNCERTAIN_PUBLICATION_READ_NOT_404:\"+role);\n  const n=start(\"uncertain_publication_absence_read\",{logical_role:role,expected:pin});end(n,{status:\"EXACT_RECONSTRUCTED_PIN_NOT_FOUND_BEFORE_CREATE\",complete_provider_result:observed});\n }\n store(CONTROL+\"active-publication\",{logical_role:role,external_role:external,expected:pin});\n try{const result=await base.publish(external,raw);store(CONTROL+\"active-publication\",null);return result;}\n catch(e){store(CONTROL+\"blocked-publication\",{...load(CONTROL+\"active-publication\"),error:String(e),resolution:null});throw e;}\n}};\nconst IO=new Function(load(CONTROL+\"large-delivery\"))()(H,withPrefix,put,get);\nconst C=new Function(load(CONTROL+\"collector\"))()(H,T,IO,put,get);\nconst check=new Function(load(CONTROL+\"checker\"))();\nasync function checkpoint(summary){\n const state=C.state(),b=load(CONTROL+\"checkpoint-before\");\n if(!b||state.current!==null||state.pending.length!==0||state.pending_bytes!==0)throw Error(\"DURABLE_CLOSED_STAGE_REQUIRED\");\n const oldKeys=new Set(b.provider_keys),added=Object.fromEntries(Object.entries(state.provider_index).filter(([k])=>!oldKeys.has(k)));\n const inv={...state,provider_index:{...state.provider_index},provider_packs:state.provider_packs.slice(0,b.pack_count),stages:state.stages.slice(0,b.stage_count),failures:state.failures.slice(0,b.failure_count)};\n for(const k of Object.keys(added))delete inv.provider_index[k];\n if(!samePin(H.pin(JSON.stringify(inv,null,2)+\"\\n\"),b.identity))throw Error(\"COMPLETE_ADDITIVE_CHECKPOINT_INVERSE\");\n const note={schema:\"p196.later350.additive-state-checkpoint.v1\",base_whole_state:load(CONTROL+\"recovery-base-state\"),previous_checkpoint:load(CONTROL+\"checkpoint-head\"),runtime_loss_record:load(CONTROL+\"runtime-incident-pin\"),stage:summary.label,before_state:b.identity,after_state:H.pin(JSON.stringify(state,null,2)+\"\\n\"),whole_after_state_hosted:false,provider_index_added:added,provider_packs_added:state.provider_packs.slice(b.pack_count),stages_added:state.stages.slice(b.stage_count),failures_added:state.failures.slice(b.failure_count),pending:[],pending_bytes:0,current:null,full_before_inverse:true,collector_unchanged:true,checker_unchanged:true,qualification:\"Complete additive state continuation. Reconstruct the whole after state from the genuine base and this ordered checkpoint chain; computed whole state is not asserted hosted.\"};\n const raw=JSON.stringify(note,null,2)+\"\\n\",pin=H.pin(raw);\n store(CONTROL+\"pending-checkpoint\",{identity:pin,whole_utf8:raw});\n notify({stage_checkpoint_prepared:summary.label,checkpoint:pin,status:\"PREPARED_BEFORE_IMMUTABLE_CREATE\"});\n const hosted=await IO.publish(\"history/state-after-\"+summary.label+\".json\",raw);\n store(CONTROL+\"checkpoint-head\",hosted);store(CONTROL+\"pending-checkpoint\",null);store(CONTROL+\"checkpoint-before\",null);\n const index=load(CONTROL+\"checkpoint-index\")||[];index.push({stage:summary.label,identity:hosted,after_state:note.after_state});store(CONTROL+\"checkpoint-index\",index);\n notify({stage_closed:summary.label,checkpoint:hosted,counts:summary.counts,conditions:summary.conditions});\n}\nconst D=JSON.parse(load(CONTROL+\"DAG\")),records=new Map(D.providers.map(r=>[JSON.parse(r.complete_provider_utf8).sha,r]));\nif(D.edges.length!==350||records.size!==351)throw Error(\"EXACT_FROZEN_DAG\");\nconst S=C.state();if(S.schema!==\"p196.fixed-later-main-complete-tree-collection.v1\"||S.stages.some(x=>Number(x.label)<lane.first||Number(x.label)>lane.last))throw Error(\"EXCLUSIVE_TRANSFER_STATE\");\nconst first=S.current?Number(S.current.label):(S.stages.length?Number(S.stages.at(-1).label)+1:lane.first);\nif(first<lane.first||first>lane.last+1)throw Error(\"EXACT_TRANSFER_NEXT_EDGE\");\nconst limit=Math.min(lane.last,options.last||lane.last,first+(options.maximum_stages||4)-1),completed=[];\nfor(let n=first;n<=limit;n++){\n const edge=D.edges[n-1],label=String(n).padStart(3,\"0\");\n const br=records.get(edge.parent),ar=records.get(edge.child);if(!br||!ar||JSON.parse(ar.complete_provider_utf8).parents[edge.parent_index].sha!==edge.parent)throw Error(\"EXACT_NATIVE_PARENT_EDGE:\"+label);\n try{\n  if(!C.state().current){const state=C.state();store(CONTROL+\"checkpoint-before\",{identity:H.pin(JSON.stringify(state,null,2)+\"\\n\"),provider_keys:Object.keys(state.provider_index),pack_count:state.provider_packs.length,stage_count:state.stages.length,failure_count:state.failures.length});await C.begin(label,records.get(edge.parent),records.get(edge.child));}\n  else if(!load(CONTROL+\"checkpoint-before\"))throw Error(\"RESUMPTION_NEEDS_RETAINED_CHECKPOINT_BASIS\");\n  const current=C.state().current;if(current.label!==label||current.before.commit!==edge.parent||current.after.commit!==edge.child)throw Error(\"NATIVE_EDGE_CURRENT_JOIN:\"+label);\n  while(current.queue.length)await C.step(32);\n  const native=current.changes.filter(c=>c.path===\"lean\"||c.path.startsWith(\"lean/\"));\n  if(native.length){const events=load(CONTROL+\"native-events\")||[];if(!events.some(x=>x.stage===label))events.push({stage:label,before:current.before,after:current.after,changes:native});store(CONTROL+\"native-events\",events);}\n  const summary=await C.finish(check);completed.push(summary);await checkpoint(summary);\n }catch(e){const state=C.state();if(state.current!==null)state.failures.push({phase:\"intake-\"+options.lane,stage:label,error:String(e),publication_blocked:!!load(CONTROL+\"blocked-publication\")});put(\"ULI:A946:collection\",state);return{status:\"RETAINED_BOUNDED_FAILURE\",stage:label,error:String(e),completed,blocked_publication:load(CONTROL+\"blocked-publication\"),state:{stages:state.stages.length,current:state.current?.label,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length}};}\n}\nconst state=C.state();\nreturn{status:state.stages.length===lane.count?\"COMPLETE_EXCLUSIVE_RANGE\":\"BOUNDED_BATCH_COMPLETE\",completed,state:{stages:state.stages.length,first:state.stages[0]?.label,last:state.stages.at(-1)?.label,current:state.current?.label||null,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length,failures:state.failures.length},original_Actions_requests:0,ref_writes:0};\n};",
+      "after_utf8": "return async function(tools,H,T,store,load,options){\n\"use strict\";\noptions=options||{};\nconst LANES={later350b:{first:176,last:350,count:175,prefix:\"later350b:range:\",external:\"later350b/\",controls:\"L350B:\"}};\nif(typeof options.lane!==\"string\"||!Object.prototype.hasOwnProperty.call(LANES,options.lane))throw Error(\"EXACT_OWNED_LANE\");\nconst lane=LANES[options.lane],PREFIX=lane.prefix,EXTERNAL=lane.external,CONTROL=lane.controls;\nconst put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX));\nconst journalKey=CONTROL+\"provider-journal\";\nfunction start(kind,details){const a=load(journalKey)||[],i=a.length;a.push({sequence:i+1,kind,...details,status:\"DISPATCHED_PENDING\"});store(journalKey,a);return i;}\nfunction end(i,details){const a=load(journalKey)||[];a[i]={...a[i],...details};store(journalKey,a);}\nconst samePin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\nconst wrappedTools={\n mcp__codex_apps__github_fetch_blob:async args=>{const n=start(\"ordinary_blob_GET\",{git_blob:args.blob_sha});try{const r=await tools.mcp__codex_apps__github_fetch_blob(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_BODY_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_fetch:async args=>{const n=start(\"ordinary_native_tree_GET\",{url:args.url});try{const r=await tools.mcp__codex_apps__github_fetch(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_PROVIDER_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_create_blob:async args=>{const expected=H.pin(args.content),n=start(\"immutable_blob_CREATE\",{expected});try{const r=await tools.mcp__codex_apps__github_create_blob(args);end(n,{status:r.structuredContent?.sha===expected.git_blob?\"ACKNOWLEDGED_EXACT\":\"ACKNOWLEDGMENT_MISMATCH\",acknowledgment:r.structuredContent||r});return r;}catch(e){end(n,{status:\"THREW_OUTCOME_NOT_ASSUMED\",error:String(e)});throw e;}}\n};\nif(load(CONTROL+\"blocked-publication\"))throw Error(\"READ_ONLY_PUBLICATION_RESOLUTION_REQUIRED\");\nconst base=new Function(load(CONTROL+\"io-helper\"))()(wrappedTools,H,put,get);\nconst withPrefix={...base,publish:async(role,raw)=>{\n const external=EXTERNAL+role,pin=H.pin(raw),existing=(get(\"ULI:A946:roles\")||{})[external],resolved=(load(CONTROL+\"resolved-publications\")||{})[role];\n if(existing||resolved){\n  const selected=existing||resolved;if(!samePin(selected,pin))throw Error(\"EXISTING_PUBLICATION_PIN:\"+role);\n  const back=await base.blob(pin);if(back!==raw)throw Error(\"EXISTING_PUBLICATION_READBACK:\"+role);\n  const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n  const n=start(\"reuse_exact_whole_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"WHOLE_READBACK_MATCHED_NO_CREATE\"});return pin;\n }\n const currentLabel=Number(get(\"ULI:A946:collection\")?.current?.label||0);\n if((currentLabel>=70&&currentLabel<=85||currentLabel===210||currentLabel===211||role===\"history/state-after-210.json\"||role===\"history/state-after-211.json\"||currentLabel>=224&&currentLabel<=227||/^history\\/state-after-22[4-7]\\.json$/.test(role))&&role.startsWith(\"history/\")){\n  const observed=await base.bounded(wrappedTools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:pin.git_blob}),\"RECOVER_UNCHECKPOINTED:\"+role);\n  const held=observed.structuredContent?.content;\n  if(typeof held===\"string\"){\n   if(held!==raw||!samePin(H.pin(held),pin))throw Error(\"UNCKPOINTED_RECONSTRUCTED_BODY_DIFFERENCE:\"+role);\n   const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n   const n=start(\"recovered_prior_uncertain_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"EXACT_WHOLE_PRESENT_NO_CREATE\"});return pin;\n  }\n  if(observed.structuredContent?.error_code!==\"NOT_FOUND\")throw Error(\"UNCERTAIN_PUBLICATION_READ_NOT_404:\"+role);\n  const n=start(\"uncertain_publication_absence_read\",{logical_role:role,expected:pin});end(n,{status:\"EXACT_RECONSTRUCTED_PIN_NOT_FOUND_BEFORE_CREATE\",complete_provider_result:observed});\n }\n store(CONTROL+\"active-publication\",{logical_role:role,external_role:external,expected:pin});\n try{const result=await base.publish(external,raw);store(CONTROL+\"active-publication\",null);return result;}\n catch(e){store(CONTROL+\"blocked-publication\",{...load(CONTROL+\"active-publication\"),error:String(e),resolution:null});throw e;}\n}};\nconst IO=new Function(load(CONTROL+\"large-delivery\"))()(H,withPrefix,put,get);\nconst C=new Function(load(CONTROL+\"collector\"))()(H,T,IO,put,get);\nconst check=new Function(load(CONTROL+\"checker\"))();\nasync function checkpoint(summary){\n const state=C.state(),b=load(CONTROL+\"checkpoint-before\");\n if(!b||state.current!==null||state.pending.length!==0||state.pending_bytes!==0)throw Error(\"DURABLE_CLOSED_STAGE_REQUIRED\");\n const oldKeys=new Set(b.provider_keys),added=Object.fromEntries(Object.entries(state.provider_index).filter(([k])=>!oldKeys.has(k)));\n const inv={...state,provider_index:{...state.provider_index},provider_packs:state.provider_packs.slice(0,b.pack_count),stages:state.stages.slice(0,b.stage_count),failures:state.failures.slice(0,b.failure_count)};\n for(const k of Object.keys(added))delete inv.provider_index[k];\n if(!samePin(H.pin(JSON.stringify(inv,null,2)+\"\\n\"),b.identity))throw Error(\"COMPLETE_ADDITIVE_CHECKPOINT_INVERSE\");\n const note={schema:\"p196.later350.additive-state-checkpoint.v1\",base_whole_state:load(CONTROL+\"recovery-base-state\"),previous_checkpoint:load(CONTROL+\"checkpoint-head\"),runtime_loss_record:load(CONTROL+\"runtime-incident-pin\"),stage:summary.label,before_state:b.identity,after_state:H.pin(JSON.stringify(state,null,2)+\"\\n\"),whole_after_state_hosted:false,provider_index_added:added,provider_packs_added:state.provider_packs.slice(b.pack_count),stages_added:state.stages.slice(b.stage_count),failures_added:state.failures.slice(b.failure_count),pending:[],pending_bytes:0,current:null,full_before_inverse:true,collector_unchanged:true,checker_unchanged:true,qualification:\"Complete additive state continuation. Reconstruct the whole after state from the genuine base and this ordered checkpoint chain; computed whole state is not asserted hosted.\"};\n const raw=JSON.stringify(note,null,2)+\"\\n\",pin=H.pin(raw);\n store(CONTROL+\"pending-checkpoint\",{identity:pin,whole_utf8:raw});\n notify({stage_checkpoint_prepared:summary.label,checkpoint:pin,status:\"PREPARED_BEFORE_IMMUTABLE_CREATE\"});\n const hosted=await IO.publish(\"history/state-after-\"+summary.label+\".json\",raw);\n store(CONTROL+\"checkpoint-head\",hosted);store(CONTROL+\"pending-checkpoint\",null);store(CONTROL+\"checkpoint-before\",null);\n const index=load(CONTROL+\"checkpoint-index\")||[];index.push({stage:summary.label,identity:hosted,after_state:note.after_state});store(CONTROL+\"checkpoint-index\",index);\n notify({stage_closed:summary.label,checkpoint:hosted,counts:summary.counts,conditions:summary.conditions});\n}\nconst D=JSON.parse(load(CONTROL+\"DAG\")),records=new Map(D.providers.map(r=>[JSON.parse(r.complete_provider_utf8).sha,r]));\nif(D.edges.length!==350||records.size!==351)throw Error(\"EXACT_FROZEN_DAG\");\nconst S=C.state();if(S.schema!==\"p196.fixed-later-main-complete-tree-collection.v1\"||S.stages.some(x=>Number(x.label)<lane.first||Number(x.label)>lane.last))throw Error(\"EXCLUSIVE_TRANSFER_STATE\");\nconst first=S.current?Number(S.current.label):(S.stages.length?Number(S.stages.at(-1).label)+1:lane.first);\nif(first<lane.first||first>lane.last+1)throw Error(\"EXACT_TRANSFER_NEXT_EDGE\");\nconst limit=Math.min(lane.last,options.last||lane.last,first+(options.maximum_stages||4)-1),completed=[];\nfor(let n=first;n<=limit;n++){\n const edge=D.edges[n-1],label=String(n).padStart(3,\"0\");\n const br=records.get(edge.parent),ar=records.get(edge.child);if(!br||!ar||JSON.parse(ar.complete_provider_utf8).parents[edge.parent_index].sha!==edge.parent)throw Error(\"EXACT_NATIVE_PARENT_EDGE:\"+label);\n try{\n  if(!C.state().current){const state=C.state();store(CONTROL+\"checkpoint-before\",{identity:H.pin(JSON.stringify(state,null,2)+\"\\n\"),provider_keys:Object.keys(state.provider_index),pack_count:state.provider_packs.length,stage_count:state.stages.length,failure_count:state.failures.length});await C.begin(label,records.get(edge.parent),records.get(edge.child));}\n  else if(!load(CONTROL+\"checkpoint-before\"))throw Error(\"RESUMPTION_NEEDS_RETAINED_CHECKPOINT_BASIS\");\n  const current=C.state().current;if(current.label!==label||current.before.commit!==edge.parent||current.after.commit!==edge.child)throw Error(\"NATIVE_EDGE_CURRENT_JOIN:\"+label);\n  while(current.queue.length)await C.step(32);\n  const native=current.changes.filter(c=>c.path===\"lean\"||c.path.startsWith(\"lean/\"));\n  if(native.length){const events=load(CONTROL+\"native-events\")||[];if(!events.some(x=>x.stage===label))events.push({stage:label,before:current.before,after:current.after,changes:native});store(CONTROL+\"native-events\",events);}\n  const summary=await C.finish(check);completed.push(summary);await checkpoint(summary);\n }catch(e){const state=C.state();if(state.current!==null)state.failures.push({phase:\"intake-\"+options.lane,stage:label,error:String(e),publication_blocked:!!load(CONTROL+\"blocked-publication\")});put(\"ULI:A946:collection\",state);return{status:\"RETAINED_BOUNDED_FAILURE\",stage:label,error:String(e),completed,blocked_publication:load(CONTROL+\"blocked-publication\"),state:{stages:state.stages.length,current:state.current?.label,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length}};}\n}\nconst state=C.state();\nreturn{status:state.stages.length===lane.count?\"COMPLETE_EXCLUSIVE_RANGE\":\"BOUNDED_BATCH_COMPLETE\",completed,state:{stages:state.stages.length,first:state.stages[0]?.label,last:state.stages.at(-1)?.label,current:state.current?.label||null,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length,failures:state.failures.length},original_Actions_requests:0,ref_writes:0};\n};",
+      "spans": [
+        {
+          "offset_utf16": 3397,
+          "offset_utf8": 3397,
+          "before_utf8": "",
+          "after_utf8": "||currentLabel>=224&&currentLabel<=227||/^history\\/state-after-22[4-7]\\.json$/.test(role)"
+        }
+      ],
+      "whole_inverse": true
+    },
+    {
+      "role": "inputB.json",
+      "before": {
+        "bytes": 3740,
+        "sha256": "ecb9bc60817c20a2f7be68a60447b6a7618f13188a92f89eb6f364697399c7a9",
+        "git_blob": "d876b71afee186ef0104bb8912d09b9a1e7f41de"
+      },
+      "after": {
+        "bytes": 3740,
+        "sha256": "2cf56cbf85bd336ea662f1b13d37b8e988ad1a5d70f6c51fc70fc7221d683dd8",
+        "git_blob": "65abe9e672068ea22e0083296e3176faf97d528d"
+      },
+      "before_utf8": "{\n  \"schema\": \"p196.later350.exclusive-suffix-caller-input.v1\",\n  \"before\": {\n    \"commit\": \"534005cb99baf7d837df84f73d9c6eb4458262dd\",\n    \"tree\": \"2707486fb2e6956d614353b777a749525f00b830\"\n  },\n  \"after\": {\n    \"commit\": \"4f7344d0b8a11825287814853dc0651163a47c64\",\n    \"tree\": \"5cb41bf76386091f77ff1f5192d2860d0b60c643\"\n  },\n  \"parent_edges\": 350,\n  \"DAG\": {\n    \"bytes\": 631440,\n    \"sha256\": \"7384a3823ad52433bd1fa6652b047ae2e7b712f4e2e9b254c8a07bc70f3ea312\",\n    \"git_blob\": \"b8a1c949973df8067ef1c1e4dd5461f13652db8b\"\n  },\n  \"DAG_proof\": {\n    \"bytes\": 243890,\n    \"sha256\": \"128d9a60e94c889b11c0096c1e91e227e53956d751c5fd5687e517da43aae2fa\",\n    \"git_blob\": \"13ac6c6943f6f0e8aad9375610eea6464f90895e\"\n  },\n  \"seed\": {\n    \"bytes\": 3021788,\n    \"sha256\": \"9a81a20eb2cc071ee8aed6fc98cc2650d28d21407bbbd00b491e934322e9602c\",\n    \"git_blob\": \"561abfde421bee385053a5d2bc03f045d1115961\"\n  },\n  \"seed_proof\": {\n    \"bytes\": 1016277,\n    \"sha256\": \"3d3f4c6a210ea565d028380ab272ef0e0420a9ead5fdc087f19448fcdac25eaa\",\n    \"git_blob\": \"67d4895fc4f97d5533b05c84d01e63f62258f43f\"\n  },\n  \"retained_endpoint_provider_map\": {\n    \"bytes\": 113347,\n    \"sha256\": \"6b80ad18fc534ddc2b2cc85979fa01c681bc80b5f6ea0129afb6edf363fdfde7\",\n    \"git_blob\": \"e401fed57f238e82dcca2dd63d34746db3cc8dae\"\n  },\n  \"Root_endpoint\": {\n    \"bytes\": 1623195,\n    \"sha256\": \"685d0c0f8ef95de003eae3173ad5063e355d2ad41004a5c66bfe09a5253e5b37\",\n    \"git_blob\": \"b56a2be4aac36a1bf88f7c16e1b8908ae976fab4\"\n  },\n  \"Root_endpoint_proof\": {\n    \"bytes\": 2568,\n    \"sha256\": \"3abb59171c3fedae9132bcd0d33f1d0bd7a3844041f586449de160ba72348cb4\",\n    \"git_blob\": \"da5fad53f34aa90fd7b5afd5bce825a4680d2b66\"\n  },\n  \"controls\": {\n    \"H\": {\n      \"bytes\": 8405,\n      \"sha256\": \"8ef5b8c1d0d8e80606c8a33ded8a01eb1aeaf07a7b4ce67a48cf5699bb11ff69\",\n      \"git_blob\": \"f1cc61934b36d3b67e21cd6e1249a0eafdfd756d\"\n    },\n    \"T\": {\n      \"bytes\": 881,\n      \"sha256\": \"21c009caa30c9d779f01565d2736588fc1ba65836e72932017ed7cb6d2cb77e1\",\n      \"git_blob\": \"7c61b0606afb01b39dfe75af47094ae04ac83449\"\n    },\n    \"driver\": {\n      \"bytes\": 10314,\n      \"sha256\": \"1f474b09f4763d77df5350e9e1640b574cdbbe88af168f1ec058e203e92a5e59\",\n      \"git_blob\": \"36625922b0e91461ccf161aa8fcf54fc8a653a24\"\n    },\n    \"IO\": {\n      \"bytes\": 2333,\n      \"sha256\": \"dbb68991563e795c24f00ac42a8c17aadd455b2efc3f9221e22d0aeafcf412f1\",\n      \"git_blob\": \"110711be5f8e92143297e25ef8d00f7d5fc0960b\"\n    },\n    \"collector\": {\n      \"bytes\": 5642,\n      \"sha256\": \"3d42c9aaef8897bc0c3efb23d0c32fb0d0c8e2281ef0333c061541ba1217fac5\",\n      \"git_blob\": \"d51e211982dd2b6183fd571827125ec4086a5cb8\"\n    },\n    \"checker\": {\n      \"bytes\": 4168,\n      \"sha256\": \"2e275e25bf4c002c34694cd82320675404ea19754d9533436a6f75464e9ed74b\",\n      \"git_blob\": \"3823300fbc36bccdf80e38e74d0e6b4b0ec143b1\"\n    },\n    \"large_delivery\": {\n      \"bytes\": 2920,\n      \"sha256\": \"7547d0dc0949205d4129474a96a46f15df759fdab65fef20e3f9e50e4bee3a5e\",\n      \"git_blob\": \"8a154ccced9d124bdceab0f11dd1722db53ee1c6\"\n    }\n  },\n  \"caller\": {\n    \"bytes\": 2674,\n    \"sha256\": \"3fa12a2b5bf7b0b4a8fddd6715bca54fb9871b3d8c49472a1c0ed3d60f8ba3da\",\n    \"git_blob\": \"cd239b375d06becc98a4c57aa4d43e01866ad31b\"\n  },\n  \"scope\": \"Exclusive read-only original350 parent-edge preservation. New namespace only; original273 completed stages are not recollected. Root retains all physical, current-owner, original Actions and ref authority.\",\n  \"original_Actions_requests\": 0,\n  \"ref_writes\": 0,\n  \"owned_edges\": [\n    176,\n    350\n  ],\n  \"qualification\": \"Exclusive edges176–350. Only immutable provider hints/packs are copied from the closed001–016 state. All parent-edge checks, 20-second I/O and publication guards remain literal. No original Actions or ref activity.\"\n}\n",
+      "after_utf8": "{\n  \"schema\": \"p196.later350.exclusive-suffix-caller-input.v1\",\n  \"before\": {\n    \"commit\": \"534005cb99baf7d837df84f73d9c6eb4458262dd\",\n    \"tree\": \"2707486fb2e6956d614353b777a749525f00b830\"\n  },\n  \"after\": {\n    \"commit\": \"4f7344d0b8a11825287814853dc0651163a47c64\",\n    \"tree\": \"5cb41bf76386091f77ff1f5192d2860d0b60c643\"\n  },\n  \"parent_edges\": 350,\n  \"DAG\": {\n    \"bytes\": 631440,\n    \"sha256\": \"7384a3823ad52433bd1fa6652b047ae2e7b712f4e2e9b254c8a07bc70f3ea312\",\n    \"git_blob\": \"b8a1c949973df8067ef1c1e4dd5461f13652db8b\"\n  },\n  \"DAG_proof\": {\n    \"bytes\": 243890,\n    \"sha256\": \"128d9a60e94c889b11c0096c1e91e227e53956d751c5fd5687e517da43aae2fa\",\n    \"git_blob\": \"13ac6c6943f6f0e8aad9375610eea6464f90895e\"\n  },\n  \"seed\": {\n    \"bytes\": 3021788,\n    \"sha256\": \"9a81a20eb2cc071ee8aed6fc98cc2650d28d21407bbbd00b491e934322e9602c\",\n    \"git_blob\": \"561abfde421bee385053a5d2bc03f045d1115961\"\n  },\n  \"seed_proof\": {\n    \"bytes\": 1016277,\n    \"sha256\": \"3d3f4c6a210ea565d028380ab272ef0e0420a9ead5fdc087f19448fcdac25eaa\",\n    \"git_blob\": \"67d4895fc4f97d5533b05c84d01e63f62258f43f\"\n  },\n  \"retained_endpoint_provider_map\": {\n    \"bytes\": 113347,\n    \"sha256\": \"6b80ad18fc534ddc2b2cc85979fa01c681bc80b5f6ea0129afb6edf363fdfde7\",\n    \"git_blob\": \"e401fed57f238e82dcca2dd63d34746db3cc8dae\"\n  },\n  \"Root_endpoint\": {\n    \"bytes\": 1623195,\n    \"sha256\": \"685d0c0f8ef95de003eae3173ad5063e355d2ad41004a5c66bfe09a5253e5b37\",\n    \"git_blob\": \"b56a2be4aac36a1bf88f7c16e1b8908ae976fab4\"\n  },\n  \"Root_endpoint_proof\": {\n    \"bytes\": 2568,\n    \"sha256\": \"3abb59171c3fedae9132bcd0d33f1d0bd7a3844041f586449de160ba72348cb4\",\n    \"git_blob\": \"da5fad53f34aa90fd7b5afd5bce825a4680d2b66\"\n  },\n  \"controls\": {\n    \"H\": {\n      \"bytes\": 8405,\n      \"sha256\": \"8ef5b8c1d0d8e80606c8a33ded8a01eb1aeaf07a7b4ce67a48cf5699bb11ff69\",\n      \"git_blob\": \"f1cc61934b36d3b67e21cd6e1249a0eafdfd756d\"\n    },\n    \"T\": {\n      \"bytes\": 881,\n      \"sha256\": \"21c009caa30c9d779f01565d2736588fc1ba65836e72932017ed7cb6d2cb77e1\",\n      \"git_blob\": \"7c61b0606afb01b39dfe75af47094ae04ac83449\"\n    },\n    \"driver\": {\n      \"bytes\": 10403,\n      \"sha256\": \"cddf6a8a28676ee9e1433396b6169227e18fbde64f81530e65a7968d6fbe3b42\",\n      \"git_blob\": \"141ba797a67aa95a16cdb3583f2f686a698aeae2\"\n    },\n    \"IO\": {\n      \"bytes\": 2333,\n      \"sha256\": \"dbb68991563e795c24f00ac42a8c17aadd455b2efc3f9221e22d0aeafcf412f1\",\n      \"git_blob\": \"110711be5f8e92143297e25ef8d00f7d5fc0960b\"\n    },\n    \"collector\": {\n      \"bytes\": 5642,\n      \"sha256\": \"3d42c9aaef8897bc0c3efb23d0c32fb0d0c8e2281ef0333c061541ba1217fac5\",\n      \"git_blob\": \"d51e211982dd2b6183fd571827125ec4086a5cb8\"\n    },\n    \"checker\": {\n      \"bytes\": 4168,\n      \"sha256\": \"2e275e25bf4c002c34694cd82320675404ea19754d9533436a6f75464e9ed74b\",\n      \"git_blob\": \"3823300fbc36bccdf80e38e74d0e6b4b0ec143b1\"\n    },\n    \"large_delivery\": {\n      \"bytes\": 2920,\n      \"sha256\": \"7547d0dc0949205d4129474a96a46f15df759fdab65fef20e3f9e50e4bee3a5e\",\n      \"git_blob\": \"8a154ccced9d124bdceab0f11dd1722db53ee1c6\"\n    }\n  },\n  \"caller\": {\n    \"bytes\": 2674,\n    \"sha256\": \"3fa12a2b5bf7b0b4a8fddd6715bca54fb9871b3d8c49472a1c0ed3d60f8ba3da\",\n    \"git_blob\": \"cd239b375d06becc98a4c57aa4d43e01866ad31b\"\n  },\n  \"scope\": \"Exclusive read-only original350 parent-edge preservation. New namespace only; original273 completed stages are not recollected. Root retains all physical, current-owner, original Actions and ref authority.\",\n  \"original_Actions_requests\": 0,\n  \"ref_writes\": 0,\n  \"owned_edges\": [\n    176,\n    350\n  ],\n  \"qualification\": \"Exclusive edges176–350. Only immutable provider hints/packs are copied from the closed001–016 state. All parent-edge checks, 20-second I/O and publication guards remain literal. No original Actions or ref activity.\"\n}\n",
+      "spans": [
+        {
+          "offset_utf16": 2080,
+          "offset_utf8": 2080,
+          "before_utf8": "314,\n      \"sha256\": \"1f474b09f4763d77df5350e9e1640b574cdbbe88af168f1ec058e203e92a5e59\",\n      \"git_blob\": \"36625922b0e91461ccf161aa8fcf54fc8a653a24",
+          "after_utf8": "403,\n      \"sha256\": \"cddf6a8a28676ee9e1433396b6169227e18fbde64f81530e65a7968d6fbe3b42\",\n      \"git_blob\": \"141ba797a67aa95a16cdb3583f2f686a698aeae2"
+        }
+      ],
+      "whole_inverse": true
+    },
+    {
+      "role": "plan.json",
+      "before": {
+        "bytes": 3252,
+        "sha256": "9ad8c2c639f6252468693b0839e0e44687f4a734341dc8bc993ef0d866ba9fc4",
+        "git_blob": "517a987a8c9a2b9b94f5146b160f0dd55c2d4939"
+      },
+      "after": {
+        "bytes": 3252,
+        "sha256": "1f30c54575d3f803c57cc5c09339ff024bc61fd2aac208e1ecf3f1b9ebbfc563",
+        "git_blob": "c8f59a617e5eb18c7e17fba80f13ad11db2f82d3"
+      },
+      "before_utf8": "{\n  \"schema\": \"p196.later350.disjoint-history-supervisor-plan.v1\",\n  \"interval\": {\n    \"base\": \"534005cb99baf7d837df84f73d9c6eb4458262dd\",\n    \"target\": \"4f7344d0b8a11825287814853dc0651163a47c64\"\n  },\n  \"DAG\": {\n    \"bytes\": 631440,\n    \"sha256\": \"7384a3823ad52433bd1fa6652b047ae2e7b712f4e2e9b254c8a07bc70f3ea312\",\n    \"git_blob\": \"b8a1c949973df8067ef1c1e4dd5461f13652db8b\"\n  },\n  \"shared\": {\n    \"H\": {\n      \"bytes\": 8405,\n      \"sha256\": \"8ef5b8c1d0d8e80606c8a33ded8a01eb1aeaf07a7b4ce67a48cf5699bb11ff69\",\n      \"git_blob\": \"f1cc61934b36d3b67e21cd6e1249a0eafdfd756d\"\n    },\n    \"T\": {\n      \"bytes\": 881,\n      \"sha256\": \"21c009caa30c9d779f01565d2736588fc1ba65836e72932017ed7cb6d2cb77e1\",\n      \"git_blob\": \"7c61b0606afb01b39dfe75af47094ae04ac83449\"\n    },\n    \"collector\": {\n      \"bytes\": 5642,\n      \"sha256\": \"3d42c9aaef8897bc0c3efb23d0c32fb0d0c8e2281ef0333c061541ba1217fac5\",\n      \"git_blob\": \"d51e211982dd2b6183fd571827125ec4086a5cb8\"\n    },\n    \"checker\": {\n      \"bytes\": 4168,\n      \"sha256\": \"2e275e25bf4c002c34694cd82320675404ea19754d9533436a6f75464e9ed74b\",\n      \"git_blob\": \"3823300fbc36bccdf80e38e74d0e6b4b0ec143b1\"\n    },\n    \"IO\": {\n      \"bytes\": 2333,\n      \"sha256\": \"dbb68991563e795c24f00ac42a8c17aadd455b2efc3f9221e22d0aeafcf412f1\",\n      \"git_blob\": \"110711be5f8e92143297e25ef8d00f7d5fc0960b\"\n    }\n  },\n  \"lanes\": [\n    {\n      \"name\": \"A\",\n      \"namespace\": \"later350:range:\",\n      \"control\": \"L350:\",\n      \"first\": 1,\n      \"last\": 175,\n      \"caller_key\": \"later350:range-caller\",\n      \"caller\": {\n        \"bytes\": 2674,\n        \"sha256\": \"3fa12a2b5bf7b0b4a8fddd6715bca54fb9871b3d8c49472a1c0ed3d60f8ba3da\",\n        \"git_blob\": \"cd239b375d06becc98a4c57aa4d43e01866ad31b\"\n      },\n      \"input_key\": \"L350:RUN_INPUT_RAW\",\n      \"input\": {\n        \"bytes\": 3459,\n        \"sha256\": \"5f1159f0db681555e263a6b9c173fbb80470cc825e8d02f3df686240b4416a77\",\n        \"git_blob\": \"091937a8ae4811973bdb90dcef128422836060d4\"\n      }\n    },\n    {\n      \"name\": \"B\",\n      \"namespace\": \"later350b:range:\",\n      \"control\": \"L350B:\",\n      \"first\": 176,\n      \"last\": 350,\n      \"caller_key\": \"later350b:range-caller\",\n      \"caller\": {\n        \"bytes\": 2744,\n        \"sha256\": \"f661739d1a53c2059adddd53230bb219728255bd2b0a18864baf9b202c305390\",\n        \"git_blob\": \"0f6c9c9dbff70e25589caabc3df772b3c4d5e496\"\n      },\n      \"input_key\": \"L350B:RUN_INPUT_RAW\",\n      \"input\": {\n        \"bytes\": 3740,\n        \"sha256\": \"ecb9bc60817c20a2f7be68a60447b6a7618f13188a92f89eb6f364697399c7a9\",\n        \"git_blob\": \"d876b71afee186ef0104bb8912d09b9a1e7f41de\"\n      }\n    }\n  ],\n  \"maximum_stages_per_lane_per_dispatch\": 8,\n  \"seed_proof\": {\n    \"bytes\": 10182,\n    \"sha256\": \"bcae0aef11cf30115bd9ce477256e526ccfb6aeb90908abd295818d3ed22964e\",\n    \"git_blob\": \"70104e32d9e42c257aab010aa5f7bfb129ace144\"\n  },\n  \"controls_pair\": {\n    \"bytes\": 34141,\n    \"sha256\": \"fbceb61f14ac4d05d322c0bd40b19eeca1c08709b166d3be74bda0b9e250a337\",\n    \"git_blob\": \"cf8159cd763e7dfa1d4b7c1378ae9c4e80c2cc8a\"\n  },\n  \"original_Actions_requests\": 0,\n  \"ref_writes\": 0,\n  \"qualification\": \"Two nonoverlapping ordinary immutable Git collection ranges within the already assigned frozen350 interval. No CI, source, native-object, or mathematical acceptance authority.\"\n}\n",
+      "after_utf8": "{\n  \"schema\": \"p196.later350.disjoint-history-supervisor-plan.v1\",\n  \"interval\": {\n    \"base\": \"534005cb99baf7d837df84f73d9c6eb4458262dd\",\n    \"target\": \"4f7344d0b8a11825287814853dc0651163a47c64\"\n  },\n  \"DAG\": {\n    \"bytes\": 631440,\n    \"sha256\": \"7384a3823ad52433bd1fa6652b047ae2e7b712f4e2e9b254c8a07bc70f3ea312\",\n    \"git_blob\": \"b8a1c949973df8067ef1c1e4dd5461f13652db8b\"\n  },\n  \"shared\": {\n    \"H\": {\n      \"bytes\": 8405,\n      \"sha256\": \"8ef5b8c1d0d8e80606c8a33ded8a01eb1aeaf07a7b4ce67a48cf5699bb11ff69\",\n      \"git_blob\": \"f1cc61934b36d3b67e21cd6e1249a0eafdfd756d\"\n    },\n    \"T\": {\n      \"bytes\": 881,\n      \"sha256\": \"21c009caa30c9d779f01565d2736588fc1ba65836e72932017ed7cb6d2cb77e1\",\n      \"git_blob\": \"7c61b0606afb01b39dfe75af47094ae04ac83449\"\n    },\n    \"collector\": {\n      \"bytes\": 5642,\n      \"sha256\": \"3d42c9aaef8897bc0c3efb23d0c32fb0d0c8e2281ef0333c061541ba1217fac5\",\n      \"git_blob\": \"d51e211982dd2b6183fd571827125ec4086a5cb8\"\n    },\n    \"checker\": {\n      \"bytes\": 4168,\n      \"sha256\": \"2e275e25bf4c002c34694cd82320675404ea19754d9533436a6f75464e9ed74b\",\n      \"git_blob\": \"3823300fbc36bccdf80e38e74d0e6b4b0ec143b1\"\n    },\n    \"IO\": {\n      \"bytes\": 2333,\n      \"sha256\": \"dbb68991563e795c24f00ac42a8c17aadd455b2efc3f9221e22d0aeafcf412f1\",\n      \"git_blob\": \"110711be5f8e92143297e25ef8d00f7d5fc0960b\"\n    }\n  },\n  \"lanes\": [\n    {\n      \"name\": \"A\",\n      \"namespace\": \"later350:range:\",\n      \"control\": \"L350:\",\n      \"first\": 1,\n      \"last\": 175,\n      \"caller_key\": \"later350:range-caller\",\n      \"caller\": {\n        \"bytes\": 2674,\n        \"sha256\": \"3fa12a2b5bf7b0b4a8fddd6715bca54fb9871b3d8c49472a1c0ed3d60f8ba3da\",\n        \"git_blob\": \"cd239b375d06becc98a4c57aa4d43e01866ad31b\"\n      },\n      \"input_key\": \"L350:RUN_INPUT_RAW\",\n      \"input\": {\n        \"bytes\": 3459,\n        \"sha256\": \"e0d27a73032dd47a70933bcca14acc73cb4b0e050db7877babfae346877e9dce\",\n        \"git_blob\": \"83ba2581c223b4846688fd1101f96721892aa047\"\n      }\n    },\n    {\n      \"name\": \"B\",\n      \"namespace\": \"later350b:range:\",\n      \"control\": \"L350B:\",\n      \"first\": 176,\n      \"last\": 350,\n      \"caller_key\": \"later350b:range-caller\",\n      \"caller\": {\n        \"bytes\": 2744,\n        \"sha256\": \"f661739d1a53c2059adddd53230bb219728255bd2b0a18864baf9b202c305390\",\n        \"git_blob\": \"0f6c9c9dbff70e25589caabc3df772b3c4d5e496\"\n      },\n      \"input_key\": \"L350B:RUN_INPUT_RAW\",\n      \"input\": {\n        \"bytes\": 3740,\n        \"sha256\": \"2cf56cbf85bd336ea662f1b13d37b8e988ad1a5d70f6c51fc70fc7221d683dd8\",\n        \"git_blob\": \"65abe9e672068ea22e0083296e3176faf97d528d\"\n      }\n    }\n  ],\n  \"maximum_stages_per_lane_per_dispatch\": 8,\n  \"seed_proof\": {\n    \"bytes\": 10182,\n    \"sha256\": \"bcae0aef11cf30115bd9ce477256e526ccfb6aeb90908abd295818d3ed22964e\",\n    \"git_blob\": \"70104e32d9e42c257aab010aa5f7bfb129ace144\"\n  },\n  \"controls_pair\": {\n    \"bytes\": 34141,\n    \"sha256\": \"fbceb61f14ac4d05d322c0bd40b19eeca1c08709b166d3be74bda0b9e250a337\",\n    \"git_blob\": \"cf8159cd763e7dfa1d4b7c1378ae9c4e80c2cc8a\"\n  },\n  \"original_Actions_requests\": 0,\n  \"ref_writes\": 0,\n  \"qualification\": \"Two nonoverlapping ordinary immutable Git collection ranges within the already assigned frozen350 interval. No CI, source, native-object, or mathematical acceptance authority.\"\n}\n",
+      "spans": [
+        {
+          "offset_utf16": 1814,
+          "offset_utf8": 1814,
+          "before_utf8": "5f1159f0db681555e263a6b9c173fbb80470cc825e8d02f3df686240b4416a77\",\n        \"git_blob\": \"091937a8ae4811973bdb90dcef128422836060d4\"\n      }\n    },\n    {\n      \"name\": \"B\",\n      \"namespace\": \"later350b:range:\",\n      \"control\": \"L350B:\",\n      \"first\": 176,\n      \"last\": 350,\n      \"caller_key\": \"later350b:range-caller\",\n      \"caller\": {\n        \"bytes\": 2744,\n        \"sha256\": \"f661739d1a53c2059adddd53230bb219728255bd2b0a18864baf9b202c305390\",\n        \"git_blob\": \"0f6c9c9dbff70e25589caabc3df772b3c4d5e496\"\n      },\n      \"input_key\": \"L350B:RUN_INPUT_RAW\",\n      \"input\": {\n        \"bytes\": 3740,\n        \"sha256\": \"ecb9bc60817c20a2f7be68a60447b6a7618f13188a92f89eb6f364697399c7a9\",\n        \"git_blob\": \"d876b71afee186ef0104bb8912d09b9a1e7f41de",
+          "after_utf8": "e0d27a73032dd47a70933bcca14acc73cb4b0e050db7877babfae346877e9dce\",\n        \"git_blob\": \"83ba2581c223b4846688fd1101f96721892aa047\"\n      }\n    },\n    {\n      \"name\": \"B\",\n      \"namespace\": \"later350b:range:\",\n      \"control\": \"L350B:\",\n      \"first\": 176,\n      \"last\": 350,\n      \"caller_key\": \"later350b:range-caller\",\n      \"caller\": {\n        \"bytes\": 2744,\n        \"sha256\": \"f661739d1a53c2059adddd53230bb219728255bd2b0a18864baf9b202c305390\",\n        \"git_blob\": \"0f6c9c9dbff70e25589caabc3df772b3c4d5e496\"\n      },\n      \"input_key\": \"L350B:RUN_INPUT_RAW\",\n      \"input\": {\n        \"bytes\": 3740,\n        \"sha256\": \"2cf56cbf85bd336ea662f1b13d37b8e988ad1a5d70f6c51fc70fc7221d683dd8\",\n        \"git_blob\": \"65abe9e672068ea22e0083296e3176faf97d528d"
+        }
+      ],
+      "whole_inverse": true
+    }
+  ],
+  "source_window_models": [
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 0,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 66,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 67,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 70,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 71,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 85,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 86,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 209,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 210,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 211,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 212,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 223,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 224,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 227,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "A",
+      "label": 228,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 0,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 66,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 67,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 70,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 71,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 85,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 86,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 209,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 210,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "history/providers-999.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "history/state-after-067.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "history/state-after-070.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "history/state-after-071.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "history/state-after-224.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "history/state-after-227.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "history/state-after-228.json",
+      "before": true,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 211,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 212,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 223,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 224,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 227,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "history/providers-999.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "history/state-after-067.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "history/state-after-070.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "history/state-after-071.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "history/state-after-224.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "history/state-after-227.json",
+      "before": false,
+      "after": true
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "history/state-after-228.json",
+      "before": false,
+      "after": false
+    },
+    {
+      "lane": "B",
+      "label": 228,
+      "role": "outside/stage-067.json",
+      "before": false,
+      "after": false
+    }
+  ],
+  "qualification": "Only exact remaining authorized A067–070 and B224–227 outputs gain the existing literal GET-before-CREATE behavior. Original recovery windows, all I/O limits, collector/checker, caller and range bounds remain literal. Both reconstructed windows retain the original prior runtime_loss_record value; this new incident remains separately pinned until those windows close."
+}

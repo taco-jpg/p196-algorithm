@@ -1,0 +1,157 @@
+const SELECTED={"builder":{"bytes":14243,"sha256":"e9f5060ee2cb02404fb7add81e31f4dcbc6912a7a7307c9e8fd65308132a0afb","git_blob":"2ec315c5e489b33e315f476d31dd433b3916a7be"},"input":{"bytes":4662,"sha256":"b54d3e1d62f5fed2fd6f5180dc1f228ff315add73efaab901f24278f39a388d2","git_blob":"2ea64962f2aa0fc169fde945a29f45703208e695"},"outputs":{"existence_native.py":{"bytes":32453,"sha256":"776bdf7755d728cca6225b6d5457b83daf2e8f5b6adeeded31e9e8ec1647414b","git_blob":"9c514009c9e4cc24c0f7cd0a60dbfae2f2978e6a"},"existence_delivery.py":{"bytes":4473,"sha256":"c723379c19844b81957d473e3dcceac772a43bc1fec1f9afdf12ad2392796bd3","git_blob":"9dfecd90e513e7ebc4f9cfcd0b34b961a05cd2f5"},"test_existence.py":{"bytes":73547,"sha256":"097ab8b7f2779f939cdda45269b7534f34271db0218ad5541a3f6bfe48193818","git_blob":"e3d3427b141cdda378e21dcaa80fb7cd208c049c"},"configuration.json":{"bytes":25858,"sha256":"dedaf7983ebe9b3de8c1cce36e12a828d81c2e7d3401a3c9f2d4316a479890ee","git_blob":"4f6957e7e9bca8cedaa7590be846a0bb31e3bca8"},"controls.json":{"bytes":2109,"sha256":"b9ae5ff32bd1b7ca7b2e9b095edcdebf8295079f0a6bd88a30ad5e34880853ea","git_blob":"af694fd438da77a915b63f8b34b5d917df049be4"},"workflow-template":{"bytes":194090,"sha256":"e8439fad2c48eef4ab2d4d618eb5b2594649f60647a4daf49d2afb947521af6d","git_blob":"4cc172209fbcb881482630b4ac1c0bf2fd622b8f"}},"pairs":{"bytes":761334,"sha256":"32cf1ba5622d94903e32c50e17e1a1c8652cf00a073b40a75bb4a191fd694a06","git_blob":"e9370df187963615d3f52f6374be3b457b712cec"}};
+return function(H,INPUTraw,R,builderRaw){
+ const checks=[];function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+ function canon(v){if(Array.isArray(v))return v.map(canon);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])]));return v;}
+ function eq(a,b){return JSON.stringify(canon(a))===JSON.stringify(canon(b));}
+ function same(a,b,label){need(eq(a,b),label);}
+ same(H.pin(builderRaw),SELECTED.builder,"Exact immutable current source constructor");
+ const I=JSON.parse(INPUTraw);same(H.pin(INPUTraw),SELECTED.input,"Exact immutable source INPUT");
+ need(I.schema==="p196.native11-diagnostic-fixture-input.v1"&&I.roles.length===19,"Nineteen whole current/predecessor/failure roles");
+ same(Object.keys(R).sort(),I.roles.map(x=>x.role).sort(),"No extra or missing raw role");
+ for(const row of I.roles)same(H.pin(R[row.role]),row.identity,"Whole role "+row.role);
+ const B=new Function(builderRaw)()(H,INPUTraw,R),F=B.files;
+ for(const [name,pin]of Object.entries(SELECTED.outputs))same(H.pin(name==="workflow-template"?B.workflow_template:F[name]),pin,"Exact selected afterimage "+name);
+ same(H.pin(JSON.stringify({schema:"p196.native11.complete-before-after-pairs.v1",pairs:B.pairs},null,2)+"\n"),SELECTED.pairs,"Whole six-pair source envelope");
+ need(B.pairs.length===6,"Six complete changed source/workflow roles");
+ for(const pair of B.pairs){
+  same(H.pin(pair.before.utf8),pair.before.identity,pair.role+" whole before");
+  same(H.pin(pair.after.utf8),pair.after.identity,pair.role+" whole after");
+  let forward=pair.before.utf8;
+  for(const s of pair.steps){
+   same(H.pin(forward),s.before_identity,pair.role+" step preimage "+s.label);
+   need(forward.split(s.before).length-1===s.count,pair.role+" exact forward occurrence "+s.label);
+   forward=forward.split(s.before).join(s.after);
+   same(H.pin(forward),s.after_identity,pair.role+" step afterimage "+s.label);
+  }
+  need(forward===pair.after.utf8,pair.role+" complete forward");
+  let reverse=pair.after.utf8;
+  for(const s of [...pair.steps].reverse()){
+   need(reverse.split(s.after).length-1===s.count,pair.role+" exact inverse occurrence "+s.label);
+   reverse=reverse.split(s.after).join(s.before);
+  }
+  need(reverse===pair.before.utf8,pair.role+" complete exact inverse");
+ }
+ const methods=s=>Object.fromEntries([...s.matchAll(/^    def (test_\w+)\(self\):([\s\S]*?)(?=^    def test_|^EXPECTED_METHODS=)/gm)].map(x=>[x[1],x[0]]));
+ const bm=methods(R.test),am=methods(F["test_existence.py"]);
+ same(Object.keys(am),Object.keys(bm),"Twenty ordered case names preserved");need(Object.keys(am).length===20,"Exactly twenty current cases");
+ for(const name of Object.keys(bm))if(!/^test_1[78]_/.test(name))need(bm[name]===am[name],"Complete unchanged case "+name);
+ need(R.test.slice(R.test.indexOf("\nEXPECTED_METHODS="))===F["test_existence.py"].slice(F["test_existence.py"].indexOf("\nEXPECTED_METHODS=")),"All test main/report/cleanup/exit predicates literal");
+ const fn=(raw,name)=>{const m=raw.match(new RegExp("^def "+name+"\\([^]*?(?=^def |^class |^EXPECTED_METHODS)","m"));if(!m)throw Error("Missing function "+name);return m[0];};
+ for(const name of ["observed_source","write_zip","good_phase","metadata_fixtures","restore_fixture","diagnostic_zip_fixture"]){
+  if(R.test.includes("def "+name+"("))need(fn(R.test,name)===fn(F["test_existence.py"],name),"Literal fixture helper "+name);
+ }
+ const beforeFixture=fn(R.test,"diagnostic_fixture"),afterFixture=fn(F["test_existence.py"],"diagnostic_fixture");
+ need(beforeFixture.includes("for i,module in enumerate([])")&&afterFixture.includes("for i,module in enumerate([None])"),"Old omitted empty call set becomes one explicit noncompiling call");
+ need(afterFixture.includes('pin=None')&&afterFixture.includes('["synthetic compiler","--version"]'),"Version-only synthetic arguments and null compilation input");
+ need(afterFixture.includes('if metadata is not None:value["metadata"]=metadata')&&afterFixture.includes('(path.parent/(stream+".log")).write_bytes(b"")'),"Fixture creates complete actual receipt and both empty files");
+ for(const token of ['"compilation_module":module','"object_before":None','"object_after":None','"literal_source":None','"compilation_source_before":pin','"compilation_source_after":pin','"per_module_wall_seconds":1200','"per_module_address_space":8589934592'])
+  need(afterFixture.includes(token),"Explicit synthetic native metadata "+token);
+ need(afterFixture.includes('save("native-call-index.json",{"calls":rows,"count":len(rows),"stream_bytes":0})')&&afterFixture.includes('save("calls.json",{"count":len(rows),"bytes":0,"reserved":0})'),"Exact nonempty call index and zero-byte closed budget");
+ need(afterFixture.includes('files={x.relative_to(evidence).as_posix():C.file_pin(x)')&&afterFixture.includes('C.atomic(root/"p196-public-runtime/diagnostic-census.json",census,initial=True)'),"Real file census includes call bytes");
+ const t17=am.test_17_real_small_diagnostic_precedes_single_product_request,t18=am.test_18_failed_diagnostic_never_opens_product_endpoint;
+ for(const token of ['with zipfile.ZipFile(path) as archive:','self.assertLessEqual(call_members,set(archive.namelist()))','not archive.getinfo(name).is_dir()','call=decoded/"calls/call-00000"','self.assertEqual(first["validation"]["compiled_modules"],0)','self.assertFalse(first["object_restoration_performed"])','restore.assert_not_called()','self.assertEqual(opened.call_count,2)'])
+  need(t17.includes(token),"Case17 actual file/archive and no-restore assertion "+token);
+ for(const fault of ["execution","case16","phase-stream","call-stream","call-index","call-budget","call-file","call-compilation"])
+  need(t18.includes('"'+fault+'"'),"Real refusal variant "+fault);
+ for(const token of ['value["metadata"]["compilation_module"]=self.boundary["completed_modules"][0]','index["calls"][0]["identity"]=C.file_pin(target)','census.update(files=files','broken=write_zip','with self.assertRaises(ValueError):acq.diagnostic_first','with self.assertRaises(ValueError):acq.archive(cfg["original"]["artifacts"][1])','self.assertEqual(opened.call_count,1)','self.assertIsNone(acq.state["diagnostic_first"])'])
+  need(t18.includes(token),"Case18 full re-census and original-request guard "+token);
+ const d=F["existence_native.py"],oldDriver=R.driver;
+ need(d===oldDriver.replace('("expected_run_number",10),("expected_attempt",1)','("expected_run_number",11),("expected_attempt",1)'),"Driver only changes exact genuine run number");
+ need(d.slice(d.indexOf("\nclass Runtime"))===oldDriver.slice(oldDriver.indexOf("\nclass Runtime")),"All Runtime and main bodies remain literal");
+ const dl=F["existence_delivery.py"];
+ need(dl===R.delivery.replace("NATIVE_PIN="+JSON.stringify(H.pin(R.driver)),"NATIVE_PIN="+JSON.stringify(H.pin(d))),"Delivery only changes exact driver binding");
+ const cfg=JSON.parse(F["configuration.json"]),oldCfg=JSON.parse(R.config),manifest=JSON.parse(F["controls.json"]),oldManifest=JSON.parse(R.controls);
+ const without={...cfg};delete without.fixture_zip_retry;without.expected_run_number=10;same(without,oldCfg,"Every prior configuration field literal except run11 and appended failure record");
+ need(cfg.expected_run_number===11&&cfg.expected_attempt===1,"Run11 attempt1 only");
+ same(cfg.fixture_loader_retry,oldCfg.fixture_loader_retry,"Complete corrected memory-loader history remains literal");
+ for(const key of ["artifact_limits","exact_domain","journal_barrier","original","current","current_actual","toolchain","execution_pins","source_repair_history","source_repair_actual","data","independent_source","early_precheck"])
+  same(cfg[key],oldCfg[key],"Protected exact configuration "+key);
+ need(cfg.exact_domain.modules===7526&&cfg.exact_domain.completed_modules===1239&&cfg.exact_domain.fresh_suffix_modules===6287&&cfg.exact_domain.required_fresh_official_replays===7526&&cfg.exact_domain.required_literal_audits===5,"Literal 1239/6287/7526/five domain");
+ same(cfg.fixture_zip_retry.production_transport,H.pin(R.transport),"Literal production diagnostic-first validator");
+ same(cfg.fixture_zip_retry.production_core,H.pin(R.core),"Literal original journal/restore barrier");
+ same(cfg.fixture_zip_retry.case_helpers,H.pin(R.helper),"Literal verified bounded helper projection");
+ need(cfg.fixture_zip_retry.predecessor.observed_methods===20&&cfg.fixture_zip_retry.predecessor.observed_passes===19&&cfg.fixture_zip_retry.predecessor.observed_errors===1&&!cfg.fixture_zip_retry.predecessor.MemoryError_observed,"No promotion of failed current method");
+ const map={"existence_native.py":d,"existence_delivery.py":dl,"test_existence.py":F["test_existence.py"],"configuration.json":F["configuration.json"],
+ "existence_bootstrap.py":R.bootstrap,"existence_core.py":R.core,"existence_transport.py":R.transport,"case_helpers.py":R.helper,"source-repairs.json":R["source-data"],"run8-providers.json":R.providers};
+ same(Object.keys(manifest.files).sort(),Object.keys(map).sort(),"Complete ten-body current control map");
+ for(const [name,body]of Object.entries(map))same(manifest.files[name],H.pin(body),"Complete selected body "+name);
+ for(const name of ["existence_bootstrap.py","existence_core.py","existence_transport.py","case_helpers.py","source-repairs.json","run8-providers.json"])
+  same(manifest.files[name],oldManifest.files[name],"Six retained control roles "+name);
+ function pin(raw,name){const m=raw.match(new RegExp("^"+name+"\\s*=\\s*(\\{[^\\n]+\\})","m"));if(!m)throw Error("Missing pin "+name);return JSON.parse(m[1]);}
+ for(const [role,raw,entries]of [
+  ["driver",d,{BOOTSTRAP_PIN:R.bootstrap,CORE_PIN:R.core,TRANSPORT_PIN:R.transport,CASE_HELPERS_PIN:R.helper}],
+  ["test",F["test_existence.py"],{BOOTSTRAP_PIN:R.bootstrap,NATIVE_PIN:d,CORE_PIN:R.core,TRANSPORT_PIN:R.transport,DELIVERY_PIN:dl}],
+  ["delivery",dl,{BOOTSTRAP_PIN:R.bootstrap,NATIVE_PIN:d}],
+  ["core",R.core,{BOOTSTRAP_PIN:R.bootstrap}],["transport",R.transport,{BOOTSTRAP_PIN:R.bootstrap}]
+ ])for(const [key,body]of Object.entries(entries))same(pin(raw,key),H.pin(body),"Exact local binding "+role+"."+key);
+ const w=B.workflow_template;need(w.split("__EXISTENCE_ROOT_SHA256__").length-1===1,"One genuine Root checksum remains inert");
+ for(const [role,body]of [["driver",d],["delivery",dl],["controls",F["controls.json"]]]){
+  const old=H.pin(R[role]).sha256,newHash=H.pin(body).sha256,count=R.workflow.split(old).length-1;
+  need(count>0&&w.split(newHash).length-1===count,"Every current "+role+" workflow checksum");
+  need(!w.includes(old),"No stale current "+role+" checksum");
+ }
+ function jobs(raw){const section=raw.slice(raw.indexOf("\njobs:\n")+7);return [...section.matchAll(/^  ([a-z][a-z0-9_-]*):\s*$/gm)].map(x=>x[1]);}
+ same(jobs(w),jobs(R.workflow),"Every workflow job and order unchanged");need(jobs(w).length===33,"Thirty-three current job names");
+ const needs=raw=>[...raw.matchAll(/^    needs:[^\n]*$/gm)].map(x=>x[0]);
+ same(needs(w),needs(R.workflow),"Every predecessor dependency expression literal");
+ const oldLines=R.workflow.split("\n"),newLines=w.split("\n");need(oldLines.length===newLines.length,"Workflow line count literal");
+ for(let i=0;i<oldLines.length;i++)if(/timeout-minutes|RLIMIT|ulimit|--(job-seconds|command-seconds)|cancel-in-progress|^on:|paths:/.test(oldLines[i]))need(oldLines[i]===newLines[i],"Protected workflow trigger/resource line "+(i+1));
+ need(w.includes("sha256sum --check --strict")&&d.includes('B.PACKAGE,600,"existence-owned-cases"')&&d.includes("8589934592")&&d.includes("20880"),"Literal checksum and resource gates retained");
+ const testRows=[...R["failure-stderr"].matchAll(/^(test_\w+) \([^\n]+\) \.\.\. ([^\n]*)/gm)];
+ same(testRows.map(x=>x[1]),Object.keys(bm),"Complete actual20 method start order");
+ need(testRows.filter(x=>x[2]==="ERROR").length===1&&testRows.find(x=>x[2]==="ERROR")[1].startsWith("test_17_"),"Only exact test17 errored");
+ need(R["failure-stderr"].includes("Ran 20 tests in 62.935s")&&R["failure-stderr"].includes("FAILED (errors=1)")&&!R["failure-stderr"].includes("MemoryError"),"Actual failure remains layout-only at this observed boundary");
+ need(R.transport.includes('for directory in sorted((evidence/"calls").iterdir()):')&&R.transport.includes('C.need(compiled==[],"Zero P196 compilation calls in the old prefix validation job")'),"Production refuses missing layout and any P196 compilation");
+ need(R.transport.includes('value=stream_receipt(evidence,relative,cap=16777216)')&&R.transport.includes('S.same(index_body,{"calls":call_rows,"count":len(calls),"stream_bytes":bytes_total}'),"Production complete streams and whole index preserved");
+ const modelCases=[];
+ function model(v){
+  function must(b){if(!b)throw Error("Qualified fixture model refusal");}
+  const required=["receipt.json","stderr.log","stdout.log"];
+  must(eq(Object.keys(v.members).sort(),required));
+  const r=v.receipt,m=r.metadata;
+  must(r.status==="PASSED"&&r.returncode===0&&r.complete_streams===true&&r.overflow===false&&r.interrupted_signal===null&&eq(r.cleanup,{killed:[],remaining:{}}));
+  must(m.kind==="lean"&&m.compilation_module===null&&m.compilation_source_before===null&&m.compilation_source_after===null&&m.object_before===null&&m.object_after===null&&m.literal_source===null);
+  must(eq(m.native,v.runtime.compiler)&&eq(m.context,v.runtime.context));
+  let bytes=0;
+  for(const s of ["stdout","stderr"]){must(eq(r.streams[s],{path:s+".log",...H.pin(v.members[s+".log"])}));bytes+=H.pin(v.members[s+".log"]).bytes;}
+  must(v.members["receipt.json"]===JSON.stringify(r,null,2)+"\n");
+  must(eq(v.index,{calls:[{path:"calls/call-00000/receipt.json",identity:H.pin(v.members["receipt.json"]),kind:"lean",returncode:0}],count:1,stream_bytes:bytes}));
+  must(eq(v.budget,{count:1,bytes,reserved:0})&&bytes<=1073741824);
+  return {calls:1,compiled:0,restored:0};
+ }
+ const runtime={compiler:H.pin("synthetic compiler"),context:H.pin("synthetic context")};
+ const receipt={status:"PASSED",returncode:0,complete_streams:true,overflow:false,interrupted_signal:null,cleanup:{killed:[],remaining:{}},
+  argv:["synthetic compiler","--version"],streams:{stdout:{path:"stdout.log",...H.pin("")},stderr:{path:"stderr.log",...H.pin("")}},
+  metadata:{kind:"lean",compilation_module:null,compilation_source_before:null,compilation_source_after:null,object_before:null,object_after:null,literal_source:null,native:runtime.compiler,context:runtime.context}};
+ const base={runtime,receipt,members:{"receipt.json":JSON.stringify(receipt,null,2)+"\n","stdout.log":"","stderr.log":""}};
+ base.index={calls:[{path:"calls/call-00000/receipt.json",identity:H.pin(base.members["receipt.json"]),kind:"lean",returncode:0}],count:1,stream_bytes:0};
+ base.budget={count:1,bytes:0,reserved:0};
+ const clone=v=>JSON.parse(JSON.stringify(v));const reindex=v=>{v.members["receipt.json"]=JSON.stringify(v.receipt,null,2)+"\n";v.index.calls[0].identity=H.pin(v.members["receipt.json"]);};
+ same(model(clone(base)),{calls:1,compiled:0,restored:0},"Qualified complete synthetic fixture model");modelCases.push({name:"complete-real-file-layout-model",expected:"PASS",observed:"PASS"});
+ const changes=[
+ ["missing-receipt",v=>delete v.members["receipt.json"]],["missing-stdout",v=>delete v.members["stdout.log"]],["extra-call-file",v=>v.members["extra"]=""],
+ ["unreported-stream",v=>v.members["stdout.log"]="unreported"],["call-index-empty",v=>{v.index.calls=[];v.index.count=0;}],
+ ["call-budget-zero",v=>v.budget.count=0],["reserved-budget",v=>v.budget.reserved=1],
+ ["wrong-call-identity",v=>v.index.calls[0].identity=H.pin("other")],
+ ["P196-compilation",v=>{v.receipt.metadata.compilation_module="P196.Unit";reindex(v);}],
+ ["source-before",v=>{v.receipt.metadata.compilation_source_before=H.pin("source");reindex(v);}],
+ ["source-after",v=>{v.receipt.metadata.compilation_source_after=H.pin("source");reindex(v);}],
+ ["object-before",v=>{v.receipt.metadata.object_before=H.pin("object");reindex(v);}],
+ ["object-after",v=>{v.receipt.metadata.object_after=H.pin("object");reindex(v);}],
+ ["literal-source",v=>{v.receipt.metadata.literal_source=H.pin("source");reindex(v);}],
+ ["wrong-native",v=>{v.receipt.metadata.native=H.pin("foreign");reindex(v);}],
+ ["wrong-context",v=>{v.receipt.metadata.context=H.pin("foreign");reindex(v);}],
+ ["incomplete-streams",v=>{v.receipt.complete_streams=false;reindex(v);}],
+ ["nonzero-return",v=>{v.receipt.returncode=1;reindex(v);}],
+ ["overflow",v=>{v.receipt.overflow=true;reindex(v);}],
+ ["interrupted",v=>{v.receipt.interrupted_signal=15;reindex(v);}],
+ ["child-survives",v=>{v.receipt.cleanup.remaining={123:"child"};reindex(v);}]
+ ];
+ for(const [name,mutate]of changes){const v=clone(base);mutate(v);let refused=false;try{model(v);}catch{refused=true;}need(refused,"Qualified refusal "+name);modelCases.push({name,expected:"REFUSED",observed:"REFUSED"});}
+ return {schema:"p196.native11.diagnostic-fixture-source-review.v1",status:"PASS_SOURCE_ONLY_ACTUAL_PYTHON_PENDING",INPUT:H.pin(INPUTraw),builder:H.pin(builderRaw),
+  inputs:I.roles.map(x=>({role:x.role,identity:x.identity})),outputs:SELECTED.outputs,pairs:SELECTED.pairs,
+  conditions:checks.length,checks,qualified_JS_models:modelCases,
+  domain:{antecedent_cases:314,current_cases:20,total_cases:334,literal_current_methods:18,extended_current_methods:2,old_modules:7526,prior_compilation_members:1239,fresh_suffix_members:6287,fresh_official_same_object_replays:7526,literal_audits:5},
+  qualification:"JS source/inverse/refusal models only; no Python ZIP parsing, no actual current-case result, no original endpoint request, no positive Root input/render, no native acceptance.",
+  Python_executed:false,original_endpoint_requests:0,Root_grant:null,CI_parent:null,native_acceptance:null};
+};

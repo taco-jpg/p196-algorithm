@@ -1,0 +1,137 @@
+return function(H,INPUTraw,rawByRole){
+ function need(ok,label){if(!ok)throw Error(label);}
+ function sorted(v){if(Array.isArray(v))return v.map(sorted);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])]));return v;}
+ function same(a,b,label){need(JSON.stringify(sorted(a))===JSON.stringify(sorted(b)),label);}
+ function encoded(v){return JSON.stringify(sorted(v),null,2)+"\n";}
+ const I=JSON.parse(INPUTraw);need(I.schema==="p196.native11-diagnostic-fixture-input.v1","Exact source input");
+ same(Object.keys(rawByRole).sort(),I.roles.map(x=>x.role).sort(),"Complete exact source roles");
+ for(const row of I.roles){need(typeof rawByRole[row.role]==="string","Whole role "+row.role);same(H.pin(rawByRole[row.role]),row.identity,"Exact role identity "+row.role);}
+ const prior=JSON.parse(rawByRole["native10-SOURCE"]),closure=JSON.parse(rawByRole["failure-closure"]),diagnostics=JSON.parse(rawByRole["failure-index"]);
+ need(closure.status==="CLOSED_NEVER_REOPEN"&&closure.original_requests===1&&closure.run_id===53234486182&&closure.job_id===164855103972,"Exact closed Native10 failure");
+ same(closure.whole_log,H.pin(rawByRole["failure-log"]),"Whole closed LOG identity");
+ same(diagnostics.whole_log,closure.whole_log,"Diagnostic index whole LOG");
+ same(diagnostics.closure,H.pin(rawByRole["failure-closure"]),"Diagnostic index closed receipt");
+ need(diagnostics.files.length===4,"All four retained diagnostic bodies selected in index");
+ same(diagnostics.files.find(x=>x.path.endsWith("/stderr.log")).identity,H.pin(rawByRole["failure-stderr"]),"Whole actual failed stderr");
+ const stderr=rawByRole["failure-stderr"];
+ need(stderr.includes("Ran 20 tests in 62.935s")&&stderr.includes("FAILED (errors=1)")&&!stderr.includes("MemoryError"),"Twenty methods executed without the prior loading MemoryError");
+ need(stderr.includes('line 808, in test_17_real_small_diagnostic_precedes_single_product_request')&&stderr.includes('line 477, in verify_diagnostic_first')&&stderr.includes('FileNotFoundError:')&&stderr.includes('/decoded/p196-public-evidence/calls'),"Exact real fixture-layout failure");
+ const files={},traces={};
+ function edit(role,before,after,label,count=1){
+  const current=files[role]===undefined?rawByRole[role]:files[role];
+  need(typeof before==="string"&&before.length>0&&current.split(before).length-1===count,label+" exact multiplicity");
+  const next=current.split(before).join(after);
+  (traces[role]??=[]).push({label,count,before,after,before_identity:H.pin(current),after_identity:H.pin(next)});
+  files[role]=next;
+ }
+ edit("driver",'("expected_run_number",10),("expected_attempt",1)',
+      '("expected_run_number",11),("expected_attempt",1)',"Only new genuine run11 authority selector");
+ const driverPin=H.pin(files.driver);
+ edit("delivery","NATIVE_PIN="+JSON.stringify(H.pin(rawByRole.driver)),"NATIVE_PIN="+JSON.stringify(driverPin),"Current delivery authenticates exact current driver");
+ edit("test","NATIVE_PIN="+JSON.stringify(H.pin(rawByRole.driver)),"NATIVE_PIN="+JSON.stringify(driverPin),"Current tests authenticate exact current driver");
+ edit("test","DELIVERY_PIN="+JSON.stringify(H.pin(rawByRole.delivery)),"DELIVERY_PIN="+JSON.stringify(H.pin(files.delivery)),"Current tests authenticate exact current delivery");
+ edit("test",'"expected_run_number":10,"expected_attempt":1','"expected_run_number":11,"expected_attempt":1',"Inert unit authority follows new genuine run selector");
+ edit("test",'    for i,module in enumerate([]):\n        relative_call="calls/call-%05d/receipt.json"%i\n        pin=S.module_pins(prior["source"]["files"])[module]\n',
+      '    # A synthetic version-only call gives the file-only ZIP a complete calls directory.\n    for i,module in enumerate([None]):\n        relative_call="calls/call-%05d/receipt.json"%i\n        pin=None\n',"One explicitly noncompiling synthetic compiler-version receipt");
+ edit("test",'        value=receipt(relative_call,["synthetic compiler",module],metadata);calls.append(value)\n',
+      '        value=receipt(relative_call,["synthetic compiler","--version"],metadata);calls.append(value)\n',"Synthetic argv has no P196 compilation target");
+ edit("test",'            root=Path(tmp);args,cfg,path=diagnostic_zip_fixture(root,self.cfg,self.held,self.prior)\n            product=write_zip',
+      '            root=Path(tmp);args,cfg,path=diagnostic_zip_fixture(root,self.cfg,self.held,self.prior)\n'
+     +'            call_members={"p196-public-evidence/calls/call-00000/"+name\n'
+     +'                          for name in ("receipt.json","stdout.log","stderr.log")}\n'
+     +'            with zipfile.ZipFile(path) as archive:\n'
+     +'                self.assertLessEqual(call_members,set(archive.namelist()))\n'
+     +'                self.assertTrue(all(not archive.getinfo(name).is_dir() for name in call_members))\n'
+     +'            product=write_zip',"Case17 checks the three real ZIP file members");
+ edit("test",'                self.assertEqual(first["validation"]["scope"],"DIAGNOSTIC_ONLY_NO_PRODUCT_OR_RESTORE")\n',
+      '                self.assertEqual(first["validation"]["scope"],"DIAGNOSTIC_ONLY_NO_PRODUCT_OR_RESTORE")\n'
+     +'                decoded=root/"decoded/p196-public-evidence"\n'
+     +'                call=decoded/"calls/call-00000"\n'
+     +'                self.assertEqual({p.name for p in call.iterdir()},{"receipt.json","stdout.log","stderr.log"})\n'
+     +'                value=B.regular_json(call/"receipt.json")[1]\n'
+     +'                self.assertEqual(value["argv"],["synthetic compiler","--version"])\n'
+     +'                for key in ("compilation_module","compilation_source_before","compilation_source_after",\n'
+     +'                            "object_before","object_after","literal_source"):\n'
+     +'                    self.assertIsNone(value["metadata"][key])\n'
+     +'                self.assertEqual(B.regular_json(decoded/"native-call-index.json")[1],\n'
+     +'                    {"calls":[{"path":"calls/call-00000/receipt.json","identity":C.file_pin(call/"receipt.json"),\n'
+     +'                               "kind":"lean","returncode":0}],"count":1,"stream_bytes":0})\n'
+     +'                self.assertEqual(B.regular_json(decoded/"calls.json")[1],{"count":1,"bytes":0,"reserved":0})\n'
+     +'                self.assertEqual(first["validation"]["compiled_modules"],0)\n'
+     +'                self.assertFalse(first["object_restoration_performed"])\n',
+      "Case17 validates the extracted complete call and zero compilation or restore");
+ edit("test",'        for fault in ("execution","case16","phase-stream"):\n',
+      '        for fault in ("execution","case16","phase-stream","call-stream","call-index",\n'
+     +'                      "call-budget","call-file","call-compilation"):\n',
+      "Case18 adds five actual ZIP call-layout and no-compilation refusals");
+ edit("test",'                else:(evidence/"phases/000-wrapped-compiler-version/stderr.log").write_bytes(b"unaccounted stream")\n',
+      '                elif fault=="phase-stream":(evidence/"phases/000-wrapped-compiler-version/stderr.log").write_bytes(b"unaccounted stream")\n'
+     +'                elif fault=="call-stream":(evidence/"calls/call-00000/stdout.log").write_bytes(b"unaccounted call stream")\n'
+     +'                elif fault=="call-index":\n'
+     +'                    target=evidence/"native-call-index.json";value=B.regular_json(target)[1]\n'
+     +'                    value["calls"]=[];value["count"]=0;C.atomic(target,value)\n'
+     +'                elif fault=="call-budget":\n'
+     +'                    target=evidence/"calls.json";value=B.regular_json(target)[1];value["count"]=0;C.atomic(target,value)\n'
+     +'                elif fault=="call-file":(evidence/"calls/call-00000/stdout.log").unlink()\n'
+     +'                else:\n'
+     +'                    target=evidence/"calls/call-00000/receipt.json";value=B.regular_json(target)[1]\n'
+     +'                    value["metadata"]["compilation_module"]=self.boundary["completed_modules"][0];C.atomic(target,value)\n'
+     +'                    target_index=evidence/"native-call-index.json";index=B.regular_json(target_index)[1]\n'
+     +'                    index["calls"][0]["identity"]=C.file_pin(target);C.atomic(target_index,index)\n',
+      "Case18 mutates real member bytes or exact index while retaining re-census and no product request");
+ const cfg=JSON.parse(rawByRole.config);
+ need(cfg.expected_run_number===10&&cfg.expected_attempt===1,"Exact failed run10 configuration");
+ cfg.expected_run_number=11;
+ cfg.fixture_zip_retry={
+  schema:"p196.native11.synthetic-diagnostic-call-layout.v1",
+  predecessor:{run:53234486182,job:164855103972,head:"dbba67749c4df793af31b8cc702ffaa2f4f9caa2",
+   configuration:H.pin(rawByRole.config),controls:H.pin(rawByRole.controls),Root_input:H.pin(rawByRole["Root-before"]),
+   complete_LOG:H.pin(rawByRole["failure-log"]),closed_LOG:H.pin(rawByRole["failure-closure"]),
+   diagnostic_index:H.pin(rawByRole["failure-index"]),complete_stderr:H.pin(stderr),
+   observed_methods:20,observed_passes:19,observed_errors:1,MemoryError_observed:false,
+   failure:"test17 synthetic file-only diagnostic ZIP omitted the empty calls directory; production diagnostic-first validation refused before product acquisition"},
+  production_transport:H.pin(rawByRole.transport),production_core:H.pin(rawByRole.core),case_helpers:H.pin(rawByRole.helper),
+  fixture:{call_count:1,call_directory:"p196-public-evidence/calls/call-00000",files:["receipt.json","stdout.log","stderr.log"],
+   kind:"synthetic compiler version only",compilation_module:null,compilation_source_before:null,compilation_source_after:null,
+   object_before:null,object_after:null,literal_source:null,stream_bytes:0,compiled_modules:0,original_endpoint_requests:0},
+  retained_method_ids:20,antecedent_cases:314,total_cases:334,
+  changed_method_ids:["test_17_real_small_diagnostic_precedes_single_product_request","test_18_failed_diagnostic_never_opens_product_endpoint"],
+  literal_method_bodies:18,production_validation_changes:0,resource_changes:0,original_acquisition_changes:0,
+  historical_journal_counter_qualification:"The skipped prefix made no current selected archive request. Earlier pending native8 journal counters remain unobserved until the unchanged genuine barrier.",
+  Python_execution:null,Root_grant:null,native_acceptance:null
+ };
+ files.config=encoded(cfg);
+ traces.config=[{label:"Only genuine run11 selector and exact retained fixture-failure history",count:1,before:rawByRole.config,after:files.config,before_identity:H.pin(rawByRole.config),after_identity:H.pin(files.config)}];
+ const m=JSON.parse(rawByRole.controls);need(m.schema==="p196.public-native.completed-run8-controls.v1"&&Object.keys(m.files).length===10,"Ten exact original body roles");
+ const names={driver:"existence_native.py",delivery:"existence_delivery.py",test:"test_existence.py",config:"configuration.json"};
+ for(const [role,name]of Object.entries(names))m.files[name]=H.pin(files[role]);
+ files.controls=encoded(m);traces.controls=[{label:"All four dependent current control pins, all six other roles literal",count:1,before:rawByRole.controls,after:files.controls,before_identity:H.pin(rawByRole.controls),after_identity:H.pin(files.controls)}];
+ edit("workflow",H.pin(rawByRole["Root-before"]).sha256,"__EXISTENCE_ROOT_SHA256__","Only inert genuine new Root checksum placeholder");
+ for(const [role,label]of [["driver","Exact selected driver SHA256"],["delivery","Exact selected delivery SHA256"],["controls","Exact selected controls SHA256"]]){
+  const old=H.pin(rawByRole[role]).sha256,count=files.workflow.split(old).length-1;
+  need(count>0,"Existing workflow checksum sites");edit("workflow",old,H.pin(files[role]).sha256,label,count);
+ }
+ const pairs=[];
+ for(const role of ["driver","delivery","test","config","controls","workflow"]){
+  const before=rawByRole[role],after=files[role];let inverse=after;
+  for(const step of [...traces[role]].reverse()){
+   same(H.pin(inverse),step.after_identity,"Exact inverse image");
+   need(inverse.split(step.after).length-1===step.count,"Exact inverse occurrence");
+   inverse=inverse.split(step.after).join(step.before);same(H.pin(inverse),step.before_identity,"Exact inverse predecessor");
+  }
+  need(inverse===before,"Whole inverse "+role);
+  pairs.push({role,before:{identity:H.pin(before),utf8:before},after:{identity:H.pin(after),utf8:after},steps:traces[role],inverse_verified:true});
+ }
+ const methods=s=>Object.fromEntries([...s.matchAll(/^    def (test_\w+)\(self\):([\s\S]*?)(?=^    def test_|^EXPECTED_METHODS=)/gm)].map(x=>[x[1],x[0]]));
+ const bm=methods(rawByRole.test),am=methods(files.test);same(Object.keys(bm),Object.keys(am),"All twenty ordered case identifiers literal");
+ need(Object.keys(bm).length===20,"Exactly twenty current cases");
+ for(const name of Object.keys(bm))if(!name.startsWith("test_17_")&&!name.startsWith("test_18_"))need(bm[name]===am[name],"Literal whole case "+name);
+ need(rawByRole.test.slice(rawByRole.test.indexOf("\nEXPECTED_METHODS="))===files.test.slice(files.test.indexOf("\nEXPECTED_METHODS=")),"Complete owned main, method domain and report gates literal");
+ need(rawByRole.driver.slice(rawByRole.driver.indexOf("\nclass Runtime"))===files.driver.slice(files.driver.indexOf("\nclass Runtime")),"Complete Runtime and main remain literal");
+ const output={};for(const [role,name]of Object.entries(names))output[name]=files[role];output["controls.json"]=files.controls;
+ return {schema:"p196.native11-diagnostic-fixture-built.v1",files:output,workflow_template:files.workflow,pairs,
+ counts:{modified_static_controls:5,modified_workflow:1,Root_input_pending:1,antecedent_cases:314,current_cases:20,total_cases:334,
+  literal_current_method_bodies:18,extended_current_method_bodies:2,synthetic_version_calls:1,synthetic_compilation_calls:0},
+ production_transport_unchanged:H.pin(rawByRole.transport),production_core_unchanged:H.pin(rawByRole.core),case_helpers_unchanged:H.pin(rawByRole.helper),
+ source_unchanged:cfg.current,Python_executed:false,original_endpoint_requests:0,Root_grant:null,native_acceptance:null};
+};

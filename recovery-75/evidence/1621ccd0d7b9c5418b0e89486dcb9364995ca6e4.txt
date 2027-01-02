@@ -1,0 +1,35 @@
+return function(H,versionsRaw,queryRaw){
+"use strict";
+const E=JSON.stringify,V=JSON.parse(versionsRaw),Q=JSON.parse(queryRaw),checks=[];
+function ok(name,value){checks.push({name,pass:!!value});if(!value)throw Error("LATER350_PROJECTION:"+name);}
+ok("exact-interval",V.before==="534005cb99baf7d837df84f73d9c6eb4458262dd"&&V.after==="4f7344d0b8a11825287814853dc0651163a47c64");
+ok("complete-parent-domain",V.parent_edge_count===350&&V.original_commit_count===350&&V.ordered_commit_count===351&&V.merge_count===0&&V.side_branch_commit_count===0&&V.stage_summaries.length===350);
+ok("whole-query-input",E(Q.versions)===E(H.pin(versionsRaw))&&Q.before===V.before&&Q.after===V.after);
+ok("query-cardinality",Q.tuples.length===V.counts.unique_typed_contents&&V.versions.length===V.counts.unique_path_versions);
+const covered=new Set();
+for(const q of Q.tuples){
+ for(const i of q.version_indexes){const v=V.versions[i];ok("exact-query-version:"+q.index+":"+i,!!v&&v.index===i&&!covered.has(i)&&E(v.tuple)===E(q.tuple)&&q.original_paths.includes(v.path));covered.add(i);}
+}
+ok("complete-query-domain",covered.size===V.versions.length);
+const stageByLabel=new Map(V.stage_summaries.map((s,i)=>{ok("stage-order:"+i,s.label===String(i+1).padStart(3,"0"));return[s.label,s];}));
+const native=new Map(),controls=[];
+for(const v of V.versions){
+ const path=v.path,isNative=path==="lean"||path.startsWith("lean/"),base=path.slice(path.lastIndexOf("/")+1);
+ ok("typed-version:"+v.index,Array.isArray(v.tuple)&&v.tuple.length===4&&/^(100644|100755|120000)$/.test(v.tuple[0])&&v.tuple[1]==="blob"&&/^[0-9a-f]{40}$/.test(v.tuple[2])&&Number.isSafeInteger(v.tuple[3])&&v.tuple[3]>=0);
+ for(const o of v.occurrences){
+  const s=stageByLabel.get(o.stage);
+  ok("occurrence-parent-edge:"+v.index+":"+o.stage+":"+o.side,!!s&&o.parent_commit===s.before.commit&&o.child_commit===s.after.commit&&o.original_parent_index===s.original_parent_index&&o.edge_kind===s.edge_kind&&o.child_on_main_first_parent===s.child_on_main_first_parent&&(o.side==="before"?o.commit===s.before.commit:o.side==="after"&&o.commit===s.after.commit));
+  if(isNative){
+   const key=E([o.stage,path]);let row=native.get(key);
+   if(!row){row={stage:o.stage,path,kind:o.kind,before:null,after:null,parent_commit:o.parent_commit,child_commit:o.child_commit,original_parent_index:o.original_parent_index,edge_kind:o.edge_kind};native.set(key,row);}
+   ok("one-native-side:"+key+":"+o.side,row.kind===o.kind&&row[o.side]===null);row[o.side]=v.tuple;
+  }
+ }
+ if(/\.json$/i.test(base)&&/(manifest|selection|cache)/i.test(base))controls.push({version_index:v.index,path,tuple:v.tuple,occurrences:v.occurrences});
+}
+const nativeEvents=[...native.values()].sort((a,b)=>Number(a.stage)-Number(b.stage)||a.path.localeCompare(b.path));
+for(const n of nativeEvents)ok("native-kind:"+n.stage+":"+n.path,n.kind===(n.before===null?"A":n.after===null?"D":"M")&&E(n.before)!==E(n.after));
+const nativeVersions=V.versions.filter(v=>v.path==="lean"||v.path.startsWith("lean/"));
+const result={schema:"p196.later350.finite-native-and-lexical-control-projection.v1",before:V.before,after:V.after,inputs:{versions:H.pin(versionsRaw),query:H.pin(queryRaw)},counts:{native_events:nativeEvents.length,native_path_versions:nativeVersions.length,native_paths:new Set(nativeVersions.map(v=>v.path)).size,lexical_control_versions:controls.length,lexical_control_contents:new Set(controls.map(v=>E(v.tuple))).size},native_events:nativeEvents,native_versions:nativeVersions,lexical_control_versions:controls,qualification:"All native events and original before/after versions come from the complete350-edge version ledger. JSON basenames containing manifest, selection or cache are a finite lexical locator only; no automatic discovery, original-owner role, schema admission, current destination, origin profile or native acceptance is inferred. Original source bytes and their later canonical migrations remain separate.",original_Actions_requests:0};
+return {result,proof:{schema:"p196.later350.finite-projection-proof.v1",status:"PASS",conditions:checks.length,inputs:result.inputs,output:H.pin(E(result,null,2)+"\n"),checks}};
+};
