@@ -1,0 +1,877 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.OriginalCountObserver.PositiveEvenZeroStockInverse",
+  "source": {
+    "bytes": 9108,
+    "sha256": "4b6dff19450173bc7afb4203b0718cd7e2e4af7b1afc10edbb9ed55c58108740",
+    "git_blob": "bcff0e43307c0af89a742d33e27528b662327515"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.EvenZeroStockInverse\n\n/-!\nThe exact positive-padding extension of the even zero-stock inverse grammar.\nAt padding one, terminalExtra may consume the entire zero suffix; a genuine\ncenter-ten predecessor must then be retained. The >=2 theorem is imported.\n-/\nnamespace P196.OriginalCountObserver.PositiveEvenZeroStockInverse\n\nopen Lean Elab\nopen Lean.Elab.Command (modifyScope)\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.EvenZeroStockInverse\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 3000000\n\nuse_inverse_stock st z0 z1 port PortShape zero_edge_mem path_nil path_cons\n  path_length path_overflow path_end_shape path_append repeat_path\n  path_split_output ready_pair_path word_eta\n\nelab \"use_even_zero_stock \" ids:ident* : command => do\n  for id in ids do\n    let nm := Lean.mkPrivateNameCore\n      `P196.OriginalCountObserver.EvenZeroStockInverse\n      (`P196.OriginalCountObserver.EvenZeroStockInverse ++ id.getId)\n    let _ ← Lean.getConstInfo nm\n    modifyScope fun scope =>\n      { scope with openDecls := OpenDecl.explicit id.getId nm :: scope.openDecls }\n\nuse_even_zero_stock even_zero_tail\n\ndef centerTenPort : State := ⟨1,0,1,0,true⟩\n\nprivate theorem extra_zero_checked :\n    ∀ g l h : Fin 2, ∀ d : Fin 10, ∀ v : Fin 19,\n      Terminal (port g l h d) (some v.val) →\n      terminalExtra (port g l h d) (some v.val) = some 0 →\n      (port g l h d = z1 ∧ v.val = 0) ∨\n      (port g l h d = centerTenPort ∧ v.val = 10) := by\n  decide +kernel\n\nprivate theorem extra_zero_cases (s : State) (c : Option Nat)\n    (hs : PortShape s) (ht : Terminal s c)\n    (hx : terminalExtra s c = some 0) :\n    (s = z1 ∧ c = some 0) ∨\n    (s = centerTenPort ∧ c = some 10) := by\n  obtain ⟨g,l,h,d,rfl⟩ := hs\n  cases c with\n  | none => simp [terminalExtra] at hx\n  | some v =>\n    let v' : Fin 19 := ⟨v,by have hv : v ≤ 18 := ht.2.1; omega⟩\n    rcases extra_zero_checked g l h d v' ht hx with ⟨hs,hv⟩ | ⟨hs,hv⟩\n    · exact Or.inl ⟨hs,congrArg some hv⟩\n    · exact Or.inr ⟨hs,congrArg some hv⟩\n\ndef PositiveEvenZeroGrammar (cap : List Nat) (k : Nat) (p : Word) : Prop :=\n  ∃ front : List Nat, front.length = cap.length ∧\n    ((PairPath (initial 0) front cap z0 ∧\n        p = ⟨front ++ List.replicate (k+1) 0,none⟩) ∨\n     (PairPath (initial 0) front cap n0 ∧\n        p = ⟨front ++ List.replicate (k+1) 9,none⟩) ∨\n     (PairPath (initial 1) front cap z1 ∧\n        p = ⟨front ++ List.replicate k 0,some 0⟩) ∨\n     (k = 0 ∧ PairPath (initial 1) front cap centerTenPort ∧\n        p = ⟨front,some 10⟩))\n\nprivate theorem single_zero_inverse_grammar\n    (cap : List Nat) (hcap : 0 < cap.length) (p : Word) :\n    (Ready p ∧ stepWord p = ⟨cap ++ [0],none⟩) ↔\n      PositiveEvenZeroGrammar cap 0 p := by\n  constructor\n  · rintro ⟨hr,he⟩\n    obtain ⟨b,ys,t,hb,hpath,ht,hstep⟩ := ready_pair_path p hr\n    have hout := hstep.symm.trans he\n    have hc := congrArg Word.center hout\n    change terminalCenter t p.center = none at hc\n    have hys := congrArg Word.pairs hout\n    change ys ++ (terminalExtra t p.center).toList = cap ++ [0] at hys\n    cases hextra : terminalExtra t p.center with\n    | none =>\n      simp only [hextra,Option.toList_none,List.append_nil] at hys\n      rw [hys] at hpath\n      obtain ⟨front,back,u,hpairs,hfront,hback⟩ :=\n        path_split_output cap [0] hpath\n      have hlen := path_length hfront\n      have hne : front ≠ [] := by\n        intro hz; simp only [hz,List.length_nil] at hlen; omega\n      have hshape := path_end_shape hfront hb (by change 0 ≤ 1; decide) hne\n      have hg := path_overflow hfront\n      refine ⟨front,hlen,?_⟩\n      rcases even_zero_tail 0 u t back p.center hshape hback ht hc\n        (Or.inl hextra) with\n        ⟨hu,hstock,ht0,hcenter⟩ | ⟨hu,hstock,ht0,hcenter⟩ | ⟨hu,hstock,ht0,hcenter⟩\n      · have hb0 : b = 0 := by simpa only [initial,hu,z0,st] using hg\n        exact Or.inl ⟨by simpa only [hb0,hu] using hfront,\n          word_eta (hpairs.trans (congrArg (fun xs => front ++ xs) hstock)) hcenter⟩\n      · have hb0 : b = 0 := by simpa only [initial,hu,n0,st] using hg\n        exact Or.inr (Or.inl ⟨by simpa only [hb0,hu] using hfront,\n          word_eta (hpairs.trans (congrArg (fun xs => front ++ xs) hstock)) hcenter⟩)\n      · simp [ht0,hcenter,terminalExtra,z1,st] at hextra\n    | some a =>\n      simp only [hextra,Option.toList_some] at hys\n      have hs := List.append_inj' hys (by rfl)\n      have ha : a = 0 := (List.cons.inj hs.2).1\n      have hx : terminalExtra t p.center = some 0 := by\n        simpa only [ha] using hextra\n      rw [hs.1] at hpath\n      have hlen := path_length hpath\n      have hne : p.pairs ≠ [] := by\n        intro hz; simp only [hz,List.length_nil] at hlen; omega\n      have hshape := path_end_shape hpath hb (by change 0 ≤ 1; decide) hne\n      have hg := path_overflow hpath\n      refine ⟨p.pairs,hlen,?_⟩\n      rcases extra_zero_cases t p.center hshape ht hx with ⟨ht0,hcenter⟩ | ⟨ht0,hcenter⟩\n      · have hb1 : b = 1 := by simpa only [initial,ht0,z1,st] using hg\n        refine Or.inr (Or.inr (Or.inl ⟨?_,?_⟩))\n        · simpa only [hb1,ht0] using hpath\n        · simpa only [List.replicate_zero,List.append_nil] using\n            (word_eta (w := p) rfl hcenter : p = ⟨p.pairs,some 0⟩)\n      · have hb1 : b = 1 := by simpa only [initial,ht0,centerTenPort] using hg\n        exact Or.inr (Or.inr (Or.inr ⟨rfl,\n          by simpa only [hb1,ht0] using hpath,word_eta rfl hcenter⟩))\n  · rintro ⟨front,_,hcases⟩\n    rcases hcases with ⟨hp,rfl⟩ | ⟨hp,rfl⟩ | ⟨hp,rfl⟩ | ⟨_,hp,rfl⟩\n    · have hs := pairPath_semantics 0 (by decide)\n        (front ++ List.replicate 1 0) (cap ++ List.replicate 1 0)\n        z0 none (path_append hp (repeat_path z0 0 0 (by decide) (by decide) 1))\n        (by decide)\n      change Ready (⟨front ++ [0],none⟩ : Word) ∧\n        stepWord ⟨front ++ [0],none⟩ = ⟨(cap ++ [0]) ++ [],none⟩ at hs\n      simpa only [List.replicate_succ,List.replicate_zero,List.append_nil] using hs\n    · have hs := pairPath_semantics 0 (by decide)\n        (front ++ List.replicate 1 9) (cap ++ List.replicate 1 0)\n        n0 none (path_append hp (repeat_path n0 9 0 (by decide) (by decide) 1))\n        (by decide)\n      change Ready (⟨front ++ [9],none⟩ : Word) ∧\n        stepWord ⟨front ++ [9],none⟩ = ⟨(cap ++ [0]) ++ [],none⟩ at hs\n      simpa only [List.replicate_succ,List.replicate_zero,List.append_nil] using hs\n    · have hs := pairPath_semantics 1 (by decide) front cap z1 (some 0) hp (by decide)\n      change Ready (⟨front,some 0⟩ : Word) ∧\n        stepWord ⟨front,some 0⟩ = ⟨cap ++ [0],none⟩ at hs\n      simpa only [List.replicate_zero,List.append_nil] using hs\n    · exact pairPath_semantics 1 (by decide) front cap centerTenPort (some 10) hp (by decide)\n\n/-- Complete original grammar at every positive zero-stock length, including\nthe genuine terminal-only center-ten exception when the stock length is one. -/\ntheorem positive_even_zero_inverse_grammar\n    (cap : List Nat) (hcap : 0 < cap.length) (k : Nat) (p : Word) :\n    (Ready p ∧ stepWord p = ⟨cap ++ List.replicate (k+1) 0,none⟩) ↔\n      PositiveEvenZeroGrammar cap k p := by\n  cases k with\n  | zero => exact single_zero_inverse_grammar cap hcap p\n  | succ k =>\n    have h := even_zero_inverse_grammar cap hcap k p\n    simpa only [PositiveEvenZeroGrammar,EvenZeroInverseGrammar,\n      show k+1 ≠ 0 from by omega,false_and,or_false] using h\n\ntheorem positive_even_zero_parent_normal_form\n    (cap : List Nat) (hcap : 0 < cap.length) (k : Nat) (p : Word)\n    (hr : Ready p)\n    (he : stepWord p = ⟨cap ++ List.replicate (k+1) 0,none⟩) :\n    ∃ front : List Nat, front.length = cap.length ∧\n      (p = ⟨front ++ List.replicate (k+1) 0,none⟩ ∨\n       p = ⟨front ++ List.replicate (k+1) 9,none⟩ ∨\n       p = ⟨front ++ List.replicate k 0,some 0⟩ ∨\n       (k = 0 ∧ p = ⟨front,some 10⟩)) := by\n  obtain ⟨front,hlen,h⟩ := (positive_even_zero_inverse_grammar cap hcap k p).mp ⟨hr,he⟩\n  refine ⟨front,hlen,?_⟩\n  rcases h with ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩ | ⟨hk,_,h⟩\n  · exact Or.inl h\n  · exact Or.inr (Or.inl h)\n  · exact Or.inr (Or.inr (Or.inl h))\n  · exact Or.inr (Or.inr (Or.inr ⟨hk,h⟩))\n\ntheorem single_zero_center_ten_witness :\n    Ready (⟨[9],some 10⟩ : Word) ∧\n      stepWord ⟨[9],some 10⟩ = ⟨[10,0],none⟩ := by\n  exact pairPath_semantics 1 (by decide) [9] [10] centerTenPort (some 10)\n    (PairPath.cons (by decide : Transition (initial 1) 9 centerTenPort)\n      (PairPath.nil centerTenPort)) (by decide)\n\n#print axioms positive_even_zero_inverse_grammar\n#print axioms positive_even_zero_parent_normal_form\n#print axioms single_zero_center_ten_witness\n\nend P196.OriginalCountObserver.PositiveEvenZeroStockInverse\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_NAMESPACE_REPAIR",
+  "proof_claim": "For any nonempty cap and every k>=0, exact SAME Ready predecessors of cap++0^(k+1), true center none, satisfy the complete three stock alternatives plus a fourth terminal-only G alternative precisely when k=0, ending at (1,0,1,0,true) with true center some10.",
+  "expected_public_theorem_audits": 3,
+  "expected_imported_axiom_reports": 3,
+  "expected_existing_api_type_checks": [
+    "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_inverse_grammar",
+    "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_parent_normal_form",
+    "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_single_zero_center_ten_witness"
+  ],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 79493,
+    "sha256": "7ceb3af6457583c1c73a2de0d302807385f2cb0d6de8f527d22f3ec3b729f21e",
+    "git_blob": "d6a2975982b869f8f6907645e88b452e7da0e064"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 82802,
+    "sha256": "263779948ec009275d65ad0e8455b1232674212d8ab40500b7ee5c3f008f4bae",
+    "git_blob": "a19f8b17585b678d152f6d8b70d05121f5d29e78"
+  },
+  "source_commit": "ecce17b17934ef5160c820625dd3460f47ed8b50",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "P196.OriginalCountObserver.EvenZeroStockInverse"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/context/P196/OriginalCountObserver/PositiveEvenZeroStockInverse.olean",
+        "P196/OriginalCountObserver/PositiveEvenZeroStockInverse.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/context",
+      "pid": 2318,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.274486660000008,
+      "stdout": "'P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_inverse_grammar' depends on axioms: [propext,\n Quot.sound]\n'P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_parent_normal_form' depends on axioms: [propext,\n Quot.sound]\n'P196.OriginalCountObserver.PositiveEvenZeroStockInverse.single_zero_center_ten_witness' depends on axioms: [propext,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 404,
+        "sha256": "639406cac40eb54ce0248874da433db2785aaac2d8b70838f1920668be892a1a",
+        "git_blob": "f00ed1516e22c4a14ec441b0a0797b36a7d0b3c8"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target002-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.OriginalCountObserver.PositiveEvenZeroStockInverse"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/context",
+      "pid": 2335,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.8774680759999853,
+      "stdout": "replaying P196.OriginalCountObserver.PositiveEvenZeroStockInverse\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 66,
+        "sha256": "51c0045f860870d9add7872bfc1c0b92b211b05c68953d0bd839c77afa45c851",
+        "git_blob": "a1edf35269c09befea0205f040be6696a15f4f01"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target002-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/Audit2.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/context",
+      "pid": 2344,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.37269041400000447,
+      "stdout": "'P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_inverse_grammar' depends on axioms: [propext,\n Quot.sound]\n'P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_parent_normal_form' depends on axioms: [propext,\n Quot.sound]\n'P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_single_zero_center_ten_witness' depends on axioms: [propext,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 431,
+        "sha256": "b1d191f2ee3b354e18657afc0162b777c06e952f8fba5c233b307090708ab864",
+        "git_blob": "6a47dc33f33edf80074fa14aef6f71da64c0f22d"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bcff0e43307c0af89a742d33e27528b662327515.json",
+  "original_entry": {
+    "commit": "bd3d4857e34d44d3fad02c521e4044cdb4c81860",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bcff0e43307c0af89a742d33e27528b662327515.json",
+    "binding_identity": {
+      "bytes": 14524,
+      "sha256": "4cac3caaee4ffebc13b828b20c196d69dd7ef1b8cf904c1793e38eca4d511b7b",
+      "git_blob": "cd17363bb2b320cc5c34cf1f292bf131a185d2f3"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53344577047",
+      "run_attempt": 1,
+      "head": "ecce17b17934ef5160c820625dd3460f47ed8b50",
+      "workflow_id": 478159323,
+      "workflow_path": ".github/workflows/original196-even-zero-namespace-repair-two-source-current27-artifact-only.yml",
+      "job_id": 165204727798,
+      "job_name": "Original196 even-zero namespace-repair two current27 artifact-only",
+      "owner_anchor": 8308936759,
+      "claim_marker": "ORIGINAL196_EVEN_ZERO_NAMESPACE_REPAIR_TWO_CURRENT27_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 82802,
+        "sha256": "263779948ec009275d65ad0e8455b1232674212d8ab40500b7ee5c3f008f4bae",
+        "git_blob": "a19f8b17585b678d152f6d8b70d05121f5d29e78"
+      },
+      "controller": {
+        "bytes": 1277238,
+        "sha256": "9c6500abe8cee99db03366b2c4d348f1b0c9d59bb4368c0037d4e5b18c50b07d",
+        "git_blob": "9493828fdfba65e92cd4f1503485199f9c6b16f4"
+      },
+      "source_catalog": {
+        "bytes": 79493,
+        "sha256": "7ceb3af6457583c1c73a2de0d302807385f2cb0d6de8f527d22f3ec3b729f21e",
+        "git_blob": "d6a2975982b869f8f6907645e88b452e7da0e064"
+      },
+      "provider_catalog": {
+        "bytes": 97981,
+        "sha256": "fb2e96c55b70ca441f49a2b5b87d4b2ebf9cb8f2c4e9f21e8e3d4182a532cbea",
+        "git_blob": "fb23782ff6c73098799e5eb87e0858e0b2ff622b"
+      },
+      "module": "P196.OriginalCountObserver.PositiveEvenZeroStockInverse",
+      "source": {
+        "bytes": 9108,
+        "sha256": "4b6dff19450173bc7afb4203b0718cd7e2e4af7b1afc10edbb9ed55c58108740",
+        "git_blob": "bcff0e43307c0af89a742d33e27528b662327515"
+      },
+      "ordered_audits": [
+        "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_inverse_grammar",
+        "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_parent_normal_form",
+        "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.single_zero_center_ten_witness"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_NAMESPACE_REPAIR",
+      "proof_claim": "For any nonempty cap and every k>=0, exact SAME Ready predecessors of cap++0^(k+1), true center none, satisfy the complete three stock alternatives plus a fourth terminal-only G alternative precisely when k=0, ending at (1,0,1,0,true) with true center some10.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18484641466,
+      "initial_context_artifact": 18485006311,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "PLANNED_EARLIER_FRESH_TARGET",
+          "module": "P196.OriginalCountObserver.EvenZeroStockInverse",
+          "source": {
+            "bytes": 16359,
+            "sha256": "b8b707c00903c0f677cb1e377a05dda930012860abaaaf2cf625d3f95fca8e66",
+            "git_blob": "fc940acc0ca110949a20538961ce4c6c59d77cef"
+          },
+          "target_index": 1,
+          "ordered_audits": [
+            "P196.OriginalCountObserver.EvenZeroStockInverse.even_zero_inverse_grammar",
+            "P196.OriginalCountObserver.EvenZeroStockInverse.even_zero_parent_normal_form",
+            "P196.OriginalCountObserver.EvenZeroStockInverse.none_nine_parent_step",
+            "P196.OriginalCountObserver.EvenZeroStockInverse.nonzero_carry_safe_two_step_predecessor"
+          ],
+          "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_NAMESPACE_REPAIR",
+          "required_status": "REQUIRE_FULL_PASS",
+          "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3",
+        "bcc6e37845e38b79d19f76624d9a71be148ff7c9",
+        "358afe43829f10bb0a64179c2eb3875e44a39f61",
+        "d27f9d79fb4526557efda01c6de45736e71461f2",
+        "4574ec3d8d3a86efc5210b19c3714c761f57d780",
+        "52a20d0ab91c4eaf509007603a416f1876ab014e",
+        "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4",
+        "595341b060a99fa758a1d9ccd1f08f0e79ccc003",
+        "8610cc84df29e818dbf7169ff52bf5093696adf1",
+        "4352d49a986003e9fe1dab52714233109faf099a",
+        "3909b7a1d8a2e90fd84dc0aa376965aa60342407",
+        "48e519de0dbdbcdeb43144a855bc56de75e0bb3e",
+        "ebc1388c7ac2776911ea7f8224180d89d18bf9fb",
+        "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c",
+        "bb74ce90df3360b483ac3db167bcdabd4175ba3e",
+        "b8cbeabbe2e037a3d2c899002acb4b447609b163",
+        "e44b8bfe5361720837db4ebccad28e9d7ac8a2da",
+        "aa53a52fc6d4303d5159678e05e26d092df3f56d",
+        "cec139129bd249c277312632f7dc9a6589dd71ab",
+        "0bbb3d636457794a2c78b871bd5b1232e62509af",
+        "4b576fab1b14778cc36d19d0cd9961ea0fc9e2bb",
+        "936e2df6389e74e4d020f2faee2bf9aea77d8f0f",
+        "9db953ecf6fdbe4ab107beeda095cc908102065d",
+        "d4345497be977509ee01f9f9fad20ac249d169c5",
+        "4bc0ed5e9cd28ce8f1eda68126aa948730d789e1",
+        "7a6c51b38ea907c087e0b225400186ec61bffb79",
+        "9afd9e9e1dcf71a2d3ce0f16765c5147e65fd8ab",
+        "6c50ae21375785baf7a50bb111901d632795f878",
+        "72f84996bd55006839ad1d316733b646d7b154b0",
+        "994a7e69a80cafe30ba2e1c873d86e76fa3ee70b",
+        "deefa852a33bb36b3453898fae41bbe482581f65",
+        "81c24ad8b1b0c5de670a61e5593f8c045ab45866",
+        "fd1088211e103ef6515b33f4a6dbf776a8517bca",
+        "b1541ba84c30f9b2231fa7801b059e185fb31495",
+        "e24bac79d6c5a973ea760bbc2f8d4bd9e4ac4b71",
+        "27a2eeb40209a286211c29655cb4267722821a76",
+        "0090cae452815e673d5cae15f407dfadf7060fd1",
+        "eb6427cbfece9037750ae3695212b676c13b1303",
+        "d144cb12e030ff07054a1e98d8aeba520c99434f",
+        "ca2bc2ba5d45e0abe14dbc5e2faecd9f9dfc78df",
+        "f3a427d6ce67df47a97ba017262a57f2b4ae0703",
+        "11f662e83c3c16df27b27e6f4b54f593f7ec8532",
+        "e8a024aa48c4b31741c0ecfbd69d05a3580af427",
+        "2d9ffa9ee27f4d9b3e86cbec3471f25ca21f672a",
+        "8caeee1750a4a215143583713f785010618b5e02",
+        "8cc71805ad7009bd698a8f78d9960bd8eceff325",
+        "ee5198cc2dae7b14bb2b6075bf717bf83cae8238",
+        "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "c7405852744dc641967344df5da46c808046bad2",
+        "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "17176b4bdfd78391adb319c1f1188b84f23479ec",
+        "fc449d9439d46150ef53831c387c9193625c0b7a",
+        "0da6458bd5f104e230522520da5220d7a671663a",
+        "544a3eaefcee1d7be43e7379253c783bea3f09a0",
+        "039d278a466d6a2187e24bd19e49291d6eb5d022",
+        "0c6439f9430276197b75b7cc83476517cce30a10",
+        "67ca3fa2530fac439e961c9697d3ed2e6b6cf417",
+        "cf685a091b22e7116c322823da51fb8f976e2d20",
+        "344ae6a960590aee0f2db4039118f4e4cc49a795",
+        "475ddd78923ee3db29c8fad5dbce0f402c3e9d9e",
+        "b8793e9fed75c86dab6dc105d5de0cca80a4bb6e",
+        "c842eb7d70e36df9323422fc58bc3d663440352f",
+        "b37e9c8f027c62caea1303e2ff60627435e086c9",
+        "317723ae45bcec0ee9ad1ebca71a80f36ed19e46",
+        "8509c9be71558534f3da646b2010ff8261c9d106",
+        "0e83e3138abd098a9586d01fefed7f1e11720399",
+        "0c8571043cc690dde5674659e7744cd3bafd7b57",
+        "2cdc5d07783312706f0a13fa6e3e5785c382ca65",
+        "e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834",
+        "bb8304c111a062c91683b7657688d6809d4380c0",
+        "bd1e5f2560a223b948c44cf2f289e1e5c375eced",
+        "e51142036763ba5b78d3bb5e5c1f7483ca1032e4",
+        "83dbf60a1da6767bf67ecfe9613a80a5895f66ca",
+        "94c30d014a6f630498f894fb69770df94fd3cec2",
+        "2dbf4e6cf9163d7af09be7b8af8bbd242d9f8d74",
+        "0692c93f15b5126aa19731925ed20be868b6da77",
+        "c41e3172ca2f2e0df5b23d9ebc7ed01612d0146a",
+        "2cdea3cdf22c084f1923c41770e45eb50d04a9cd",
+        "2bbb2ad5dcc60e70531c8ede6a1fa94e553d99a2",
+        "09bcada84ba17a3badeafbda6f0a091e2c5a9212",
+        "254c25062dc82d016a7abf0e12675cfd348e13c3",
+        "78268db70b64ab9c6854d971555bd785f0248dda",
+        "212212cdf29195e26527d1cbfe402ba606d699f9",
+        "df0ea2543133a96afc72475ade4fee5a9b8848b6",
+        "47610b83cabab30167e44671b31dda05482ae4f3",
+        "b0b2e9bb96d71e74ff3f1954b970e7586418771c",
+        "93c25b48129af28753f3f57034b49a53bf5c02bc"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bcff0e43307c0af89a742d33e27528b662327515.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "bcff0e43307c0af89a742d33e27528b662327515",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bcff0e43307c0af89a742d33e27528b662327515.json",
+          "content_identity": {
+            "bytes": 14524,
+            "sha256": "4cac3caaee4ffebc13b828b20c196d69dd7ef1b8cf904c1793e38eca4d511b7b",
+            "git_blob": "cd17363bb2b320cc5c34cf1f292bf131a185d2f3"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "bd3d4857e34d44d3fad02c521e4044cdb4c81860"
+        }
+      },
+      "commit": "bd3d4857e34d44d3fad02c521e4044cdb4c81860",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "PLANNED_EARLIER_FRESH_TARGET",
+        "module": "P196.OriginalCountObserver.EvenZeroStockInverse",
+        "source": {
+          "bytes": 16359,
+          "sha256": "b8b707c00903c0f677cb1e377a05dda930012860abaaaf2cf625d3f95fca8e66",
+          "git_blob": "fc940acc0ca110949a20538961ce4c6c59d77cef"
+        },
+        "target_index": 1,
+        "ordered_audits": [
+          "P196.OriginalCountObserver.EvenZeroStockInverse.even_zero_inverse_grammar",
+          "P196.OriginalCountObserver.EvenZeroStockInverse.even_zero_parent_normal_form",
+          "P196.OriginalCountObserver.EvenZeroStockInverse.none_nine_parent_step",
+          "P196.OriginalCountObserver.EvenZeroStockInverse.nonzero_carry_safe_two_step_predecessor"
+        ],
+        "verification_scope": "FRESH_REVIEWED_ORIGINAL196_EVEN_ZERO_NAMESPACE_REPAIR",
+        "required_status": "REQUIRE_FULL_PASS",
+        "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY",
+        "object": {
+          "bytes": 518336,
+          "sha256": "bb9f24c581bf119fa10d138b6e93e896b12e1f25b2ec247653cff889f7ca4623",
+          "git_blob": "853dd1f7b855803c6910235c90a96c4ab785cc91"
+        },
+        "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+        "original_binding_commit": "510d0559eed44be0ff6766a90b00350d18f69f87",
+        "final_local_receipt": {
+          "bytes": 54682,
+          "sha256": "a383342bac68381fe0efeb5a862c05a807232e8ac58c789efb2f22ad9110621e",
+          "git_blob": "54d3f0ca8aa9969802218c093078baaae5d67fe2"
+        },
+        "compile_carrier": {
+          "artifact_id": 18484986616,
+          "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target001-compile",
+          "run": "53344577047",
+          "head": "ecce17b17934ef5160c820625dd3460f47ed8b50",
+          "outer_archive": {
+            "bytes": 186094,
+            "sha256": "1b3bcc3d6818a3770b44fb4bcf3e2f03792523a9a43ab4b7601a00b7604f6269"
+          },
+          "package": {
+            "bytes": 185932,
+            "sha256": "e13ab3240b504b514860fbf0583d5ad04db74433c6961700e5b58961d1d94cf0",
+            "git_blob": "806f1a02e87929fff816ce0219853f49ed3ef2fb"
+          },
+          "package_member": "target001-compile.tar.gz",
+          "transport": {
+            "label": "target001-compile",
+            "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target001-compile",
+            "package": {
+              "bytes": 185932,
+              "sha256": "e13ab3240b504b514860fbf0583d5ad04db74433c6961700e5b58961d1d94cf0",
+              "git_blob": "806f1a02e87929fff816ce0219853f49ed3ef2fb"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 0.8666234320000115,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 4009,
+                  "sha256": "025d8b8282521de24cffb3d783c45bab5d64f3a0e5bf3a4eec643378629d5ed8",
+                  "git_blob": "cc5ab101983ba08f2fcb097e6a0bac3ac1acab8d"
+                },
+                "published_identity": {
+                  "bytes": 3469,
+                  "sha256": "53c6ae3c2b4d561008b7e533db051125af2faf22cf84d61bf91107cd61161133",
+                  "git_blob": "96347c34d719a8d7e90dfc2c6f46ae060f0090b5"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-compile.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "1c6ae9cbf90aca7932f5fcd8800572f7bb0fffb5cab507d0cd7dd92f9285d879",
+                  "git_blob": "40509c1bc2557646ce10a5104c8d144de84fb79f"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "1c6ae9cbf90aca7932f5fcd8800572f7bb0fffb5cab507d0cd7dd92f9285d879",
+                  "git_blob": "40509c1bc2557646ce10a5104c8d144de84fb79f"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-compile.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        },
+        "final_carrier": {
+          "artifact_id": 18483999862,
+          "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target001-result",
+          "run": "53344577047",
+          "head": "ecce17b17934ef5160c820625dd3460f47ed8b50",
+          "outer_archive": {
+            "bytes": 16513,
+            "sha256": "82e0652593a25bd453fe10a908d83cf66c95e0533588d8aa6037c6f1c84b9e25"
+          },
+          "package": {
+            "bytes": 16353,
+            "sha256": "42a236a7be66ac9b5f9df516a51271897b5ff8ad3000b0444952947affc176c0",
+            "git_blob": "ee31c74f94f46f176f76846ae7a72e075ffbdd4c"
+          },
+          "package_member": "target001-result.tar.gz",
+          "transport": {
+            "label": "target001-result",
+            "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target001-result",
+            "package": {
+              "bytes": 16353,
+              "sha256": "42a236a7be66ac9b5f9df516a51271897b5ff8ad3000b0444952947affc176c0",
+              "git_blob": "ee31c74f94f46f176f76846ae7a72e075ffbdd4c"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 0.766410943000011,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 3997,
+                  "sha256": "830eb8d388fb6e34d493c7bcc0148b01e7456bbdfb819ccf42736d23b5fdfd5d",
+                  "git_blob": "02bc8fbd86f7583d0c369692f94646356a0f37c8"
+                },
+                "published_identity": {
+                  "bytes": 3461,
+                  "sha256": "acd3920b60da6bfdee99cc7950ea4c15e4b3ab4ef2f2a16e16f9909801ae4d76",
+                  "git_blob": "d1748416fa09e73ac7b6ab83694c357b263d3338"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-result.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "86a1fb9a188cee15ea5d6c972455a33ecc69949c7c784cd3bc29a9454545c5a5",
+                  "git_blob": "dea29a72f1783152cdeb464d3d054e70cb341df9"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "86a1fb9a188cee15ea5d6c972455a33ecc69949c7c784cd3bc29a9454545c5a5",
+                  "git_blob": "dea29a72f1783152cdeb464d3d054e70cb341df9"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-result.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        }
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_inverse_grammar",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_parent_normal_form",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.single_zero_center_ten_witness",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_inverse_grammar",
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_parent_normal_form",
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverse.single_zero_center_ten_witness"
+    ]
+  },
+  "source_after": {
+    "bytes": 9108,
+    "sha256": "4b6dff19450173bc7afb4203b0718cd7e2e4af7b1afc10edbb9ed55c58108740",
+    "git_blob": "bcff0e43307c0af89a742d33e27528b662327515"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 334784,
+        "sha256": "b3c719de2172e42a160e5d2c62fd1a30ff93e4b0a482bfbc56f43cc6434b16ea",
+        "git_blob": "34c6d0192b5a802c297028e01b4073b8a37dcf62"
+      },
+      "path": "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/quarantine/bcff0e43307c0af89a742d33e27528b662327515/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 334784,
+    "sha256": "b3c719de2172e42a160e5d2c62fd1a30ff93e4b0a482bfbc56f43cc6434b16ea",
+    "git_blob": "34c6d0192b5a802c297028e01b4073b8a37dcf62"
+  },
+  "compile_carrier": {
+    "artifact_id": 18484652605,
+    "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target002-compile",
+    "run": "53344577047",
+    "head": "ecce17b17934ef5160c820625dd3460f47ed8b50",
+    "outer_archive": {
+      "bytes": 126632,
+      "sha256": "ef8f8b30b0649e4c34666f800e76a13cd07a8e1784e0bfd81be9285441ec6e5a"
+    },
+    "package": {
+      "bytes": 126470,
+      "sha256": "977add567a8e31f390af69e4c1bfb3e6c04e3c2f8a064617bd3f7f3f3cd4d002",
+      "git_blob": "860f61c65e2fc600ff1e84323a786561dddd7141"
+    },
+    "package_member": "target002-compile.tar.gz",
+    "transport": {
+      "label": "target002-compile",
+      "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target002-compile",
+      "package": {
+        "bytes": 126470,
+        "sha256": "977add567a8e31f390af69e4c1bfb3e6c04e3c2f8a064617bd3f7f3f3cd4d002",
+        "git_blob": "860f61c65e2fc600ff1e84323a786561dddd7141"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.8165781539999841,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 4001,
+            "sha256": "2a2ce05c9d86972380377a2e54c403daab20d45b97aa5c9280c2c59d1a790bd6",
+            "git_blob": "7700c736d62c586d6b86b069db2690f123eaa6c6"
+          },
+          "published_identity": {
+            "bytes": 3465,
+            "sha256": "25a70ebb7ff23d966b705974a9712f41c040b73ebb77cc3e6e138bce909ea9f2",
+            "git_blob": "28432fc97bc438c77ceec592d068bac4b4c9c75d"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "70da8a4f7ba11dc01b6fd89af3a7b71a6ac946bd9c87ad1325e34b2197c8a004",
+            "git_blob": "626bd96e1e851eaa482c045d3c88b7b68f618031"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "70da8a4f7ba11dc01b6fd89af3a7b71a6ac946bd9c87ad1325e34b2197c8a004",
+            "git_blob": "626bd96e1e851eaa482c045d3c88b7b68f618031"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047/Audit2.lean",
+  "imported_audit_source_utf8": "import P196.OriginalCountObserver.PositiveEvenZeroStockInverse\nnamespace P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.PositiveEvenZeroStockInverse\n\ndef api_positive_even_zero_inverse_grammar :\n    ∀ (cap : List Nat), 0 < cap.length → ∀ (k : Nat) (p : Word),\n      (Ready p ∧ stepWord p = ⟨cap ++ List.replicate (k+1) 0,none⟩) ↔\n        PositiveEvenZeroGrammar cap k p :=\n  @P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_inverse_grammar\n\ndef api_positive_even_zero_parent_normal_form :\n    ∀ (cap : List Nat), 0 < cap.length → ∀ (k : Nat) (p : Word),\n      Ready p → stepWord p = ⟨cap ++ List.replicate (k+1) 0,none⟩ →\n      ∃ front : List Nat, front.length = cap.length ∧\n        (p = ⟨front ++ List.replicate (k+1) 0,none⟩ ∨\n         p = ⟨front ++ List.replicate (k+1) 9,none⟩ ∨\n         p = ⟨front ++ List.replicate k 0,some 0⟩ ∨\n         (k = 0 ∧ p = ⟨front,some 10⟩)) :=\n  @P196.OriginalCountObserver.PositiveEvenZeroStockInverse.positive_even_zero_parent_normal_form\n\ndef api_single_zero_center_ten_witness :\n    Ready (⟨[9],some 10⟩ : Word) ∧\n      stepWord ⟨[9],some 10⟩ = ⟨[10,0],none⟩ :=\n  @P196.OriginalCountObserver.PositiveEvenZeroStockInverse.single_zero_center_ten_witness\n\n#print axioms api_positive_even_zero_inverse_grammar\n#print axioms api_positive_even_zero_parent_normal_form\n#print axioms api_single_zero_center_ten_witness\nend P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_inverse_grammar",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_parent_normal_form",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_single_zero_center_ten_witness",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_inverse_grammar",
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_parent_normal_form",
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_single_zero_center_ten_witness"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_inverse_grammar",
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_positive_even_zero_parent_normal_form",
+      "P196.OriginalCountObserver.PositiveEvenZeroStockInverseAudit.api_single_zero_center_ten_witness"
+    ],
+    "command_template": "LITERAL_REVIEWED_FULL_TYPE_ASSERTIONS_AND_EXACT_AXIOM_NAMES",
+    "passed": true,
+    "source": {
+      "bytes": 1637,
+      "sha256": "0fe83d822355363e0af483228054ab3454612f36f169c1df5b50eacd2e35ab76",
+      "git_blob": "0a91b88787c270bfbe8217e9a5c45f0e14fb4b27"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "final_carrier": {
+    "artifact_id": 18484312612,
+    "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target002-result",
+    "run": "53344577047",
+    "head": "ecce17b17934ef5160c820625dd3460f47ed8b50",
+    "outer_archive": {
+      "bytes": 16172,
+      "sha256": "a62120aedc337f550fc892d31ec1303e306bf665a35cc739e5f30c8a46a6c9aa"
+    },
+    "package": {
+      "bytes": 16012,
+      "sha256": "67800790f52efafb389af8ed91a2e9c0240cc8cfc2f85164bf647dafbf562813",
+      "git_blob": "522db64c29ae348d73708e183d4968f85048cfbe"
+    },
+    "package_member": "target002-result.tar.gz",
+    "transport": {
+      "label": "target002-result",
+      "artifact_name": "original196-even-zero-namespace-repair-two-source-current27-artifact-only-53344577047-target002-result",
+      "package": {
+        "bytes": 16012,
+        "sha256": "67800790f52efafb389af8ed91a2e9c0240cc8cfc2f85164bf647dafbf562813",
+        "git_blob": "522db64c29ae348d73708e183d4968f85048cfbe"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.8166109109999979,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 4013,
+            "sha256": "0836cb370ced402fed3dbb9783532d449294dc464b366d7704be6e857c194d18",
+            "git_blob": "4baccda487c46204666657a58db967df8cebb3a5"
+          },
+          "published_identity": {
+            "bytes": 3469,
+            "sha256": "d984dd4318f9e2782c36708269762f6b396d1d1e155e898b1c85e78603a685ca",
+            "git_blob": "da7908fa1c8a24ae69beccb76fec087d7d9c56dc"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "8771cfcec1f5f129f067eb7595d768524d0363f09818ded318e0c617fbcf330e",
+            "git_blob": "c71c492bc651e0d5bfe5ceccd93f669f3d6d3a0a"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "8771cfcec1f5f129f067eb7595d768524d0363f09818ded318e0c617fbcf330e",
+            "git_blob": "c71c492bc651e0d5bfe5ceccd93f669f3d6d3a0a"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}
