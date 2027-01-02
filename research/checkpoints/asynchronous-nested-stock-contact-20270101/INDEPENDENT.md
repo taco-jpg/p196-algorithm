@@ -2,24 +2,24 @@
 
 Each long stock receives its own independent nonnegative integer parameter rather than sharing m. Full symmetric coefficient word retained; each run length is a vector of integer affine coefficients (constant first). Compare coordinatewise, abort if unresolved. Actual digit normalization and physical folded sum including final carry and true center. Uniform nonpalindromicity certified via reflected run mismatch. Thus each completed row is a finite-duration all-parameter certificate in the elementary affine calculus, not an all-time existence proof. Initial seed has leading 1 and trailing 0; independent ordinary-integer controls use unequal parameter values. No Lean kernel verification. Exact executed data below. Run node independent.js. Long reserve minimum 512, fixed short initial separator/reserve 1..4. No claim of necessity or complete contact-class enumeration.
 
+Correction: the first execution failed both independent integer controls because shallow copying the run entries caused center insertion to mutate the reflected source run. Fixed by deep copying entries and coefficient vectors before inserting the actual odd center. The earlier output is superseded, not evidence for the stated odd-center family. Corrected executed result:
+
 ```json
 {
   "families": 24,
-  "completed": 22,
-  "steps": 7920,
-  "controls": 0,
-  "aborts": {
-    "integer discrepancy": 2
-  },
+  "completed": 24,
+  "steps": 8640,
+  "controls": 40,
+  "aborts": {},
   "snapshots": [
     {
       "copies": 2,
       "mode": 0,
-      "t": 0,
+      "t": 360,
       "v": [
         {
           "value": 9,
-          "offset": 512,
+          "offset": 602,
           "terms": [
             [
               1,
@@ -29,7 +29,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 18,
-          "offset": 512,
+          "offset": 422,
           "terms": [
             [
               2,
@@ -38,8 +38,8 @@ Each long stock receives its own independent nonnegative integer parameter rathe
           ]
         },
         {
-          "value": 9,
-          "offset": 512,
+          "value": 0,
+          "offset": 426,
           "terms": [
             [
               3,
@@ -48,8 +48,8 @@ Each long stock receives its own independent nonnegative integer parameter rathe
           ]
         },
         {
-          "value": 9,
-          "offset": 515,
+          "value": 0,
+          "offset": 429,
           "terms": [
             [
               4,
@@ -59,7 +59,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 18,
-          "offset": 519,
+          "offset": 429,
           "terms": [
             [
               5,
@@ -69,7 +69,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 9,
-          "offset": 517,
+          "offset": 607,
           "terms": [
             [
               6,
@@ -79,7 +79,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 1048,
+          "offset": 957,
           "terms": [
             [
               7,
@@ -89,7 +89,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 9,
-          "offset": 517,
+          "offset": 607,
           "terms": [
             [
               6,
@@ -99,7 +99,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 18,
-          "offset": 519,
+          "offset": 429,
           "terms": [
             [
               5,
@@ -108,8 +108,8 @@ Each long stock receives its own independent nonnegative integer parameter rathe
           ]
         },
         {
-          "value": 9,
-          "offset": 515,
+          "value": 0,
+          "offset": 429,
           "terms": [
             [
               4,
@@ -118,8 +118,8 @@ Each long stock receives its own independent nonnegative integer parameter rathe
           ]
         },
         {
-          "value": 9,
-          "offset": 512,
+          "value": 0,
+          "offset": 426,
           "terms": [
             [
               3,
@@ -129,7 +129,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 18,
-          "offset": 512,
+          "offset": 422,
           "terms": [
             [
               2,
@@ -139,7 +139,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 9,
-          "offset": 512,
+          "offset": 602,
           "terms": [
             [
               1,
@@ -152,11 +152,11 @@ Each long stock receives its own independent nonnegative integer parameter rathe
     {
       "copies": 2,
       "mode": 1,
-      "t": 0,
+      "t": 360,
       "v": [
         {
-          "value": 9,
-          "offset": 512,
+          "value": 18,
+          "offset": 426,
           "terms": [
             [
               1,
@@ -165,8 +165,8 @@ Each long stock receives its own independent nonnegative integer parameter rathe
           ]
         },
         {
-          "value": 9,
-          "offset": 512,
+          "value": 18,
+          "offset": 426,
           "terms": [
             [
               2,
@@ -176,7 +176,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 512,
+          "offset": 422,
           "terms": [
             [
               3,
@@ -186,7 +186,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 9,
-          "offset": 515,
+          "offset": 605,
           "terms": [
             [
               4,
@@ -196,7 +196,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 18,
-          "offset": 519,
+          "offset": 429,
           "terms": [
             [
               5,
@@ -206,7 +206,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 9,
-          "offset": 517,
+          "offset": 607,
           "terms": [
             [
               6,
@@ -216,7 +216,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 1048,
+          "offset": 957,
           "terms": [
             [
               7,
@@ -226,7 +226,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 9,
-          "offset": 517,
+          "offset": 607,
           "terms": [
             [
               6,
@@ -236,7 +236,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 18,
-          "offset": 519,
+          "offset": 429,
           "terms": [
             [
               5,
@@ -246,7 +246,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 9,
-          "offset": 515,
+          "offset": 605,
           "terms": [
             [
               4,
@@ -256,7 +256,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 512,
+          "offset": 422,
           "terms": [
             [
               3,
@@ -265,8 +265,8 @@ Each long stock receives its own independent nonnegative integer parameter rathe
           ]
         },
         {
-          "value": 9,
-          "offset": 512,
+          "value": 18,
+          "offset": 426,
           "terms": [
             [
               2,
@@ -275,8 +275,8 @@ Each long stock receives its own independent nonnegative integer parameter rathe
           ]
         },
         {
-          "value": 9,
-          "offset": 512,
+          "value": 18,
+          "offset": 426,
           "terms": [
             [
               1,
@@ -393,7 +393,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 980,
+          "offset": 979,
           "terms": [
             [
               11,
@@ -610,7 +610,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 980,
+          "offset": 979,
           "terms": [
             [
               11,
@@ -867,7 +867,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 1002,
+          "offset": 1001,
           "terms": [
             [
               15,
@@ -1164,7 +1164,7 @@ Each long stock receives its own independent nonnegative integer parameter rathe
         },
         {
           "value": 0,
-          "offset": 1002,
+          "offset": 1001,
           "terms": [
             [
               15,
