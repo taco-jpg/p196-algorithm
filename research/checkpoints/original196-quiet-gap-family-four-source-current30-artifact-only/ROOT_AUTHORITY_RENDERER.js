@@ -1,0 +1,60 @@
+// Inert Root-only typed renderer. This file performs no network, source entry, or native action.
+function renderFamilyFourAuthority(input, identityOf){
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
+ const ensure=(test,label)=>{if(!test)throw Error(label);};
+ const {prepared_manifest:prepared,manifest:m,manifest_utf8,manifest_identity:mid,catalog,providers,run,jobs,probe,context}=input;
+ ensure(typeof identityOf==="function","Exact identity helper required");
+ ensure(eq(identityOf(manifest_utf8),mid)&&eq(JSON.parse(manifest_utf8),m),"Frozen manifest bytes or identity differ");
+ ensure(typeof input.catalog_utf8==="string"&&typeof input.provider_catalog_utf8==="string"&&eq(identityOf(input.catalog_utf8),m.source_catalog)&&eq(identityOf(input.provider_catalog_utf8),m.provider_catalog)&&eq(JSON.parse(input.catalog_utf8),catalog)&&eq(JSON.parse(input.provider_catalog_utf8),providers),"Exact source/provider catalog bytes required");
+ ensure(m.status==="ROOT_FROZEN_FOR_ONE_EXECUTION","Exact frozen status required");
+ const a=JSON.parse(JSON.stringify(prepared)),b=JSON.parse(JSON.stringify(m));
+ for(const v of [a,b]){delete v.status;delete v.review_evidence.current_distinct_control_review;delete v.review_evidence.Root_freeze_review;}
+ ensure(eq(a,b),"Only the three declared freeze fields may differ");
+ ensure(m.repository==="taco-jpg/p196-algorithm"&&m.branch==="main"&&m.owner_anchor===8308936759,"Repository/owner differs");
+ ensure(Number.isSafeInteger(run.id)&&run.run_attempt===1&&run.status==="in_progress"&&run.event==="push"&&run.head_branch==="main"&&run.repository.full_name===m.repository&&run.path===m.workflow_path,"Actual original run metadata differs");
+ ensure(jobs.total_count===1&&jobs.jobs.length===1,"Exactly one original job required");
+ const job=jobs.jobs[0];
+ ensure(Number.isSafeInteger(job.id)&&job.run_id===run.id&&job.status==="in_progress"&&job.name===m.workflow_job_name&&job.head_sha===run.head_sha,"Actual original job metadata differs");
+ for(const [artifact,suffix]of [[probe,"audit-probe"],[context,"initial-context-metadata"]]){
+ ensure(Number.isSafeInteger(artifact.id)&&artifact.expired===false&&artifact.workflow_run.id===run.id&&artifact.workflow_run.head_sha===run.head_sha&&artifact.name==="original196-quiet-gap-family-four-source-current30-artifact-only-"+String(run.id)+"-"+suffix,"Exact pre-entry artifact metadata differs");
+ }
+ ensure(catalog.sources.length===4&&providers.count===30&&providers.accepted_pairs.length===12&&providers.compiled_proof_providers.length===18&&providers.native_inline_providers.length===0&&providers.donors.length===0,"Family four-source/thirty-copy cardinality differs");
+ const ordered=["2cdc5d07783312706f0a13fa6e3e5785c382ca65","e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834","bb8304c111a062c91683b7657688d6809d4380c0","bd1e5f2560a223b948c44cf2f289e1e5c375eced"];
+ ensure(eq(catalog.sources.map(t=>t.source_identity.git_blob),ordered),"Selected source order differs");
+ const sr=m.review_evidence.source_review;
+ const exactSourceReview={"status":"FOUR_EXACT_FAMILY_SOURCES_DISTINCT_REVIEWS_CLOSED_NATIVE_PENDING","selected_source_ids":["2cdc5d07783312706f0a13fa6e3e5785c382ca65","e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834","bb8304c111a062c91683b7657688d6809d4380c0","bd1e5f2560a223b948c44cf2f289e1e5c375eced"],"rows":[{"source":{"bytes":40866,"sha256":"b9ce29bc3415557f09c32188b94d660c935f9084327d36aa8fac0b9cf82f3f41","git_blob":"2cdc5d07783312706f0a13fa6e3e5785c382ca65"},"driver":{"bytes":5080,"sha256":"24a9f686da98c0ca66aed460648268e7b76a588442078b204ca1880fb09b8905","git_blob":"6b24af40c24a6e44edc0a455b7565fe4723c2cab"},"peer":{"bytes":2584,"sha256":"8a4a0fe93a2f8428440d7269e5ccc8663a4ae827b9b97701231e4996fae36fdf","git_blob":"10b2b48b1e703376089b758aaa088b90a5c11a14"},"status":"CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING","reviewer":"Root","complete_source_API":{"bytes":2100413,"sha256":"390c6ddb30c5b82e3d93c0e84e3723d7aaa704127fd9650d8f2efe686d7cf28e","git_blob":"04a764c0694a88f5340e07290069f8e3a85c1a37"},"mandatory_source_route":null},{"source":{"bytes":22283,"sha256":"8d1bb09d83287e3a36637920dcdd1ae484c7562772592d2c76ca1bd3060a403f","git_blob":"e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834"},"driver":{"bytes":3233,"sha256":"bdc4ff1a8ac014b2529bf982d29eed206d1fce9262e7db3f325ce2806316089a","git_blob":"8ef76c1abd00b0e96f447e4c66f1e47c70b3d16c"},"peer":{"bytes":4011,"sha256":"f58ab674d608e035dd1f6dc7b57f061318be8e7ab5cdccc549fbec9bed94ffd1","git_blob":"2a3f69182ec3a294329c1fd5e7fde41f37773b92"},"status":"CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING","reviewer":"Root","complete_source_API":{"bytes":49450,"sha256":"569782303662ddd238645ac1117e0d077f17130f833c54011830f4e48c13fc1f","git_blob":"4110fc49f5a6fad71d70e3ff0258cddcc3cd061a"},"mandatory_source_route":{"bytes":2847,"sha256":"11cac8ea07b0b78910124f7675b1394731fe2e3cd5e11a843fb4424aabbf03c1","git_blob":"e16efdb8e906c6d806c9b33f22c4d314b5c716cd"}},{"source":{"bytes":7112,"sha256":"196e9dfc4e544f5b280003d85e3a4fee130f428a54265532788ce3c67270b7e7","git_blob":"bb8304c111a062c91683b7657688d6809d4380c0"},"driver":{"bytes":2623,"sha256":"0051dd38f51f807d37c39ed03995011c1b115bd352f48edc4ae7f587e1b89110","git_blob":"4825ac1157cf47acc2fa70e2fde8f8a76717369e"},"peer":{"bytes":3092,"sha256":"11037c60abd00d43ecc6e05a5917a207b9477cab3e5fe6ebda68f160db050dc3","git_blob":"0e0c4c3d4243dcbd8f81df4946dafc942dcb5dba"},"status":"CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING","reviewer":"Root","complete_source_API":{"bytes":1395275,"sha256":"d236f4eac4b57b22666c96ac553675cc816c4a6746ff7bb4177eae05dd179417","git_blob":"6b2d4fdcefb8d262653bb9ba0cf0c4f286820422"},"mandatory_source_route":{"bytes":1862,"sha256":"59b5202e6af4eb79e24c5e571935f2f28c37a251ce93e7b81dd201faecd79843","git_blob":"68b3043ffbc90ec6d9df2b7330fe49a2a223a345"}},{"source":{"bytes":8920,"sha256":"6a0351696e87479a559e847cb101c2fbd5ff890bcc74061f99374a416aaeab3d","git_blob":"bd1e5f2560a223b948c44cf2f289e1e5c375eced"},"driver":{"bytes":1275,"sha256":"555a94bae41dbcb00e890290156e480e910d4a7ec8ff2fe3413a34788975f7d1","git_blob":"baf7e5ec3633e383ac7f71556653bd4d734037b3"},"peer":{"bytes":5292,"sha256":"bf7906de25d23e4d56bcef6f7ca354a16a213824f0a613b98d6c48cffc1c87f6","git_blob":"53f49c91fe38f413ef5ee53eb89267e104e6a7f9"},"status":"CLOSED_DISTINCT_SOURCE_API_REVIEW_NATIVE_PENDING","reviewer":"Root","complete_source_API":{"bytes":160864,"sha256":"9d40b5befd19e8f4a8ce8c4d49d1c8cf929fd1e051c540d970937436014b1e96","git_blob":"be1bb80d998be5dcc0a01adf02de5b70f56c365a"},"mandatory_source_route":{"bytes":2847,"sha256":"11cac8ea07b0b78910124f7675b1394731fe2e3cd5e11a843fb4424aabbf03c1","git_blob":"e16efdb8e906c6d806c9b33f22c4d314b5c716cd"}}]};
+ ensure(eq(sr,exactSourceReview),"Exact four-source distinct review map is required");
+ const initial=new Map([...providers.accepted_pairs,...providers.compiled_proof_providers].map(p=>[p.module,p])),selected=new Map(catalog.sources.map((t,i)=>[t.module,[i+1,t]]));
+ const expectedKeys=["schema","status","repository","branch","run_id","run_attempt","head","workflow_id","workflow_path","job_id","job_name","owner_anchor","claim_marker","manifest","controller","source_catalog","provider_catalog","module","source","ordered_audits","verification_scope","proof_claim","max_original_compiler_entries","probe_artifact","initial_context_artifact","direct_project_dependency_plan","fresh_dependency_policy","excluded_prior_sources","prior_http403_not_resolved_or_retried","root_create_only_file_required","global_entry_path"];
+ const files=catalog.sources.map((t,i)=>{
+  const plan=t.imports.filter(m=>m.startsWith("P196.")).map(module=>{
+   if(initial.has(module)){const p=initial.get(module);return{kind:"COPIED_EXACT_PROVIDER",module,source:p.source,object:p.object};}
+   const pair=selected.get(module);ensure(pair&&pair[0]<i+1,"Fresh parent must precede consumer");
+   const [target_index,p]=pair;
+   return{kind:"PLANNED_EARLIER_FRESH_TARGET",module,source:p.source_identity,target_index,ordered_audits:p.exact_ordered_audit_names,verification_scope:p.verification_scope,required_status:"REQUIRE_FULL_PASS",object_resolution:"CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"};
+  });
+  const path=m.global_source_entry_prefix+"/"+t.source_identity.git_blob+".json";
+  const binding={schema:"FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",status:"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",repository:m.repository,branch:m.branch,run_id:String(run.id),run_attempt:1,head:run.head_sha,workflow_id:run.workflow_id,workflow_path:m.workflow_path,job_id:job.id,job_name:m.workflow_job_name,owner_anchor:m.owner_anchor,claim_marker:m.claim_marker,manifest:mid,controller:m.controller_identity,source_catalog:m.source_catalog,provider_catalog:m.provider_catalog,module:t.module,source:t.source_identity,ordered_audits:t.exact_ordered_audit_names,verification_scope:t.verification_scope,proof_claim:t.proof_claim,max_original_compiler_entries:1,probe_artifact:probe.id,initial_context_artifact:context.id,direct_project_dependency_plan:plan,fresh_dependency_policy:"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",excluded_prior_sources:m.excluded_prior_source_ids,prior_http403_not_resolved_or_retried:true,root_create_only_file_required:true,global_entry_path:path};
+  ensure(eq(Object.keys(binding).sort(),expectedKeys.slice().sort())&&typeof binding.run_id==="string"&&Number.isInteger(binding.run_attempt),"Binding field-set or scalar types differ");
+  const content=JSON.stringify(binding,null,2)+"\n";
+  return{target_index:i+1,path,binding,content_utf8:content,content_identity:identityOf(content)};
+ });
+ let admission=null,raw_admission=null;
+ if(input.original_successes!==undefined){
+  ensure(input.original_successes.length===4,"Exactly four supported original create-file successes required");
+  const entries=input.original_successes.map((s,i)=>{
+   const f=files[i],args=s.arguments,res=s.original_response;
+   ensure(s.tool==="mcp__codex_apps__github_create_file"&&s.source_git_blob===ordered[i],"Original tool/source order differs");
+   ensure(eq(Object.keys(args).sort(),["repository_full_name","branch","path","message","content"].sort())&&args.repository_full_name===m.repository&&args.branch===m.branch&&args.path===f.path&&args.content===f.content_utf8,"Original create_file arguments differ");
+   ensure(res.isError===false&&eq(Object.keys(res.structuredContent),["commit_sha"])&&/^[0-9a-f]{40}$/.test(res.structuredContent.commit_sha),"Original supported success response required");
+   const commit=s.full_creation_commit,fs=commit.files;
+   ensure(commit.sha===res.structuredContent.commit_sha&&commit.parents.length===1&&fs.length===1&&fs[0].filename===f.path&&fs[0].status==="added"&&fs[0].sha===f.content_identity.git_blob,"Exact sole-added creation commit required");
+   return{source_git_blob:ordered[i],tool:s.tool,request:{repository_full_name:m.repository,branch:m.branch,path:f.path,content_identity:f.content_identity,sha_argument_supplied:false},response_disposition:"ORIGINAL_SUCCESS_RESULT_COLLECTED",response:{commit_sha:res.structuredContent.commit_sha}};
+  });
+  admission={schema:"FFBA_ROOT_QUIET_GAP_FAMILY_FOUR_CURRENT30_FIRST_ENTRY_ADMISSIONS_V1",repository:m.repository,run_id:String(run.id),run_attempt:1,head:run.head_sha,manifest:mid,entries};
+  ensure(eq(Object.keys(admission).sort(),["schema","repository","run_id","run_attempt","head","manifest","entries"].sort())&&typeof admission.run_id==="string"&&Number.isInteger(admission.run_attempt),"Exact current seven-field admission required");
+  raw_admission="<!-- FFBA_ROOT_QUIET_GAP_FAMILY_FOUR_CURRENT30_FIRST_ENTRY_ADMISSIONS_V1 -->\n"+JSON.stringify(admission,null,2)+"\n<!-- /FFBA_ROOT_QUIET_GAP_FAMILY_FOUR_CURRENT30_FIRST_ENTRY_ADMISSIONS_V1 -->";
+ }
+ return{files,admission,raw_admission,repository_mutations_performed:0,native_processes_performed:0};
+}
