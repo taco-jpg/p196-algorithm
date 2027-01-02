@@ -27,3 +27,11 @@ At units, a_0=−1, so d_0=9 and e_0=1. Under the true-width guard the top digit
 The shared sum has units0 (outer raw sum10), final leading carry1 (top raw sum10 forces overflow regardless of its incoming bit), and width L+1. Its leading1 is unequal to its units0, so the common successor is also nonpalindromic. Thus the two genuine original safe edges end at the same protected integer.
 
 This yields an exact arbitrarily large family of ×9 component links, including overlapping palindromic masks, and in the disjoint all-ones case recovers K/9↔K for K=(10^a−1)(10^b−1), a≥b≥2. It does not by itself yield a rank-renewal or an unbounded component. Independent checker uses literal BigInt arithmetic and width/center/raw-sum equality, testing all binary palindromes with 2≤t≤15 and all 1≤r≤t+3, including failed padded-width cases separately.
+
+## Original-definition Lean verification
+
+The exact proof module `BinaryPalBorrowGauge.lean` formalizes the all-width theorem above using the repository's original `DecimalDigits.value`, `Canonical`, `columnSum`, `Lychrel196.step`, and `Palindrome`. Its borrow indexing uses incoming bit `borrow c r i`, so the guard `borrow c r (t+r-1)=0` is the same as the preceding mathematical convention's `b_(L−2)=0`.
+
+The proof establishes a balanced natural-number digit equation for both multipliers 1 and 9, telescopes it to exact positional values, and uses the padded binary palindrome to reflect the shifted source digits. The exact width guard is an equivalence with `10^(t+r-1) ≤ N`; sufficient disjoint and leading-11 guards are proved separately. The principal theorem supplies both true canonical source numerals, their equal full physical column sums, literal common original next value, nonpalindromicity of both inputs and their common successor, and a canonical representation of that successor at width `t+r+1`.
+
+Exact source SHA `23feda340c73d9554e5239b7e6069e7c34ec3eb0` independently passed hash-matched strict Lean 4.19, warnings-as-errors, and official kernel replay (exit 0). All five printed endpoints (`width_guard_iff`, `raw_eq`, `disjoint_guard`, `leading11_guard`, `binary_pal_mask_gauge`) use only standard axioms. This confirms the exact finite safe coalescence for every admitted width; it does not establish an unbounded component.
