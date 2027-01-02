@@ -1,0 +1,11 @@
+function decodeOriginal532876(log,H,U){
+ const rows=[];for(const line of log.split(/\r?\n/)){const m=line.match(/^\uFEFF?\d{4}-\d\d-\d\dT[0-9:.]+Z P196_ORIGINAL532876_V1 (\{.*\})$/);if(m)rows.push(JSON.parse(m[1]));}
+ const files={};let i=0;
+ const need=(x,m)=>{if(!x)throw Error(m)};
+ while(i<rows.length){const b=rows[i++];need(b.event==="FILE_BEGIN"&&!files[b.path],"begin");const bytes=new Uint8Array(b.pin.bytes);let offset=0;
+ for(let k=0;k<b.chunks;k++){const c=rows[i++];need(c&&c.event==="CHUNK"&&c.path===b.path&&c.index===k&&c.chunks===b.chunks&&c.offset===offset&&c.file_sha256===b.pin.sha256,"chunk metadata");const raw=U.b64decode(c.base64);bytes.set(raw,offset);offset+=raw.length;}
+ const e=rows[i++];need(e&&e.event==="FILE_END"&&e.path===b.path&&JSON.stringify(e.pin)===JSON.stringify(b.pin)&&e.chunks===b.chunks&&offset===b.pin.bytes,"end");
+ const value=U.utf8decode(bytes),pin=H(value);need(pin.bytes===b.pin.bytes&&pin.sha256===b.pin.sha256&&pin.git_blob===b.pin.git_blob,"complete text identity");files[b.path]=value;}
+ const events=log.split(/\r?\n/).map(l=>l.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[0-9:.]+Z /,"")).filter(l=>l.startsWith('{"schema":"p196-original532876-evidence-recovery-offline-tests-v1"')||l.startsWith("P196_ORIGINAL532876_FAILURE ")||l.startsWith("P196_ORIGINAL532876_SUCCESS "));
+ return {files,records:rows.length,events:events.map(l=>JSON.parse(l.startsWith("{")?l:l.slice(l.indexOf(" ")+1)))};
+}
