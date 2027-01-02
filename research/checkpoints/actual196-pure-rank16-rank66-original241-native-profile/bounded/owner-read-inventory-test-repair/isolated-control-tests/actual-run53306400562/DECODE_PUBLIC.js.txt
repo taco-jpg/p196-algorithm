@@ -1,0 +1,9 @@
+module.exports=function(log,H,U){
+const prefix="P196_PUBLIC_DATA_EVENT ",lines=log.split(/\r?\n/).filter(l=>/^\S+\s+P196_PUBLIC_DATA_EVENT \{/.test(l)).map(l=>l.slice(l.indexOf(prefix)));
+const ev=lines.map(l=>JSON.parse(l.slice(prefix.length))),manifest=ev[0],trailer=ev.at(-1);
+if(manifest.schema!=="p196-isolated-data-public-manifest-v1"||trailer.schema!=="p196-isolated-data-public-complete-v1")throw Error("event boundaries");
+const stream=lines.slice(0,-1).join("\n")+"\n";if(H(stream).sha256!==trailer.stream_sha256_before_trailer||H(stream).bytes!==trailer.stream_bytes_before_trailer||ev.length-1!==trailer.events_before_trailer)throw Error("event stream");
+const files={},pins={};for(const row of manifest.files){const chunks=ev.filter(e=>e.schema==="p196-isolated-data-public-chunk-v1"&&e.path===row.path);if(chunks.length!==row.chunks)throw Error("chunk count");
+const all=new Uint8Array(row.pin.bytes);let at=0;for(let i=0;i<chunks.length;i++){const c=chunks[i],bytes=U.b64decode(c.base64);if(c.index!==i||c.offset!==at||bytes.length!==c.bytes||U.sha256(bytes)!==c.sha256)throw Error("chunk pin");all.set(bytes,at);at+=bytes.length;}
+const s=U.utf8decode(all),h=H(s);if(at!==row.pin.bytes||!["bytes","sha256","git_blob"].every(k=>h[k]===row.pin[k]))throw Error("file pin "+row.path);files[row.path]=s;pins[row.path]=h;}
+return{files,pins,events:ev.length,manifest,trailer};};
