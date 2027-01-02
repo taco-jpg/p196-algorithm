@@ -1,0 +1,1 @@
+function get(t,n){const re=new RegExp("^(?:private )?(?:def|theorem|abbrev|inductive|structure) "+n+"(?=[\\s:{(])","m"),m=re.exec(t);if(!m)return null;const a=m.index;const rest=t.slice(a+m[0].length);const e=/\n(?:private )?(?:def|theorem|abbrev|inductive|structure|instance|#check|#print|end)\b/.exec(rest);return t.slice(a,e?a+m[0].length+e.index:t.length).trimEnd();}
