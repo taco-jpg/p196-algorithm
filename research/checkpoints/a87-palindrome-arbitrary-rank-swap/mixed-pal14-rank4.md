@@ -38,3 +38,12 @@ Input numbers end in zero but have nonzero lead, so are nonpalindromic. The firs
 ## Replay and scope
 
 `node mixed-pal14-rank4.js` checks six independently chosen parameter pairs, quotient palindromicity, complete raw rows, actual numeric equalities, exact clocks and safety (up to 575/576/576 digits). Immutable checker blob `7f378b7442f9f1b78df9b4286b4062a753770732` was independently replayed successfully. This is a mixed rank-four role bridge, not a width-growing component cycle or existence proof. The distinct outer and inner stocks can vary independently, but no second stock translation is established.
+
+## Original Lean 4.19 physical relay
+
+Two independently hash-matched strict compilation and official kernel replay passes:
+
+* `MixedPalRankFourFlat.lean`, blob `2ac12c600accc83f94e9e79b4dd42b82bfce7ea9`: three original complete folded carry walks for the half words V, Y, M, a87, for arbitrary independent natural nine-stock and scalar-stock lengths, with true even matched terminal. Six endpoints use only `propext`.
+* `MixedPalRankFourFlatOriginal.lean`, blob `31d07d4747ceb22f1b21b6b3e9bf6d3da930d9b8`: `actual_all` transfers those three paths to every original admissible representative of V; `actual_realized` gives a genuine representative via the exact original physical adapter. Both endpoints use only `propext, Quot.sound`.
+
+Imports are the original `SingletonRelay` and `RunCoverCertificate` dependency closures and the just-listed core module. The Lean scope is the flat carry relay and original realization, not a kernel proof of the literal palindromic rank-four quotient identities or of the separate initial FG from N. No infinite claim.
