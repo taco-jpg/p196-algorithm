@@ -1,0 +1,711 @@
+{
+  "schema": "P196_EXTERNAL_LOWER_TIGHT_CAP_CALENDAR_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "root_checkpoint": "a8d23b9b40cad394c40fddda61105ca3e8d5e9c0",
+  "authority": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+  "modules": [
+    {
+      "name": "P196.OriginalMotifLowerTightCalendar",
+      "source": "52cd25acd9c8d181434f4601ef5001912928f3f4",
+      "driver": "304ba0e9edc7beb8f237edd3b8115788849872a5",
+      "types": 6,
+      "audits": 2,
+      "source_text": "import P196.SaturatedProfile.WholeWordBridge\n\n/-! SOURCE_ONLY_UNCOMPILED. Lower-width equality, using the existing\nDecimalWidthGrowth.lowerPotential. A new rank on its tight outer edges\nremoves the transient branches; it is not another lower-width bound.\nExact original three-column projection connects the result to actual\nwhole-word dynamics. No cap cycle or original196 ancestry is asserted. -/\nnamespace P196.OriginalMotifLowerTightCalendar\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nopen DecimalWidthGrowth (lowerPotential)\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\ndef outerGrow (a r : Nat) : Nat := (a+r)/10\ndef outerNext (a r : Nat) : Nat :=\n  if outerGrow a r=0 then a%10+(a+r)%10 else a%10+1\n\ndef tightRank : Nat → Nat\n  | 3 | 11 => 0\n  | 4 | 12 | 13 | 14 | 15 => 2\n  | 8 | 9 => 3\n  | 16 | 17 | 18 => 4\n  | _ => 1\n\ndef tightPhase : Nat → Nat\n  | 1 => 0\n  | 2 => 1\n  | 5 => 2\n  | 10 => 3\n  | _ => 4\n\n/-- The 36 original outer arithmetic cases, with the existing lower\npotential. Among tight edges every equal-rank edge is on the same\n1,2,5,10 circuit. No new global growth estimate is needed. -/\nprivate theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  decide\n\nprivate theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  exact tightTable a (by simp; omega) r (by simp; omega) ha.1\n\nprivate theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by\n  induction p with\n  | zero => simp [total]\n  | succ p ih =>\n    have hpre := ih (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total]\n    omega\n\nprivate theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i) := by\n  induction p with\n  | zero => intro i hi; omega\n  | succ p ih =>\n    have hpre := prefixBudget a r p (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total] at he\n    have hpeq : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by omega\n    have hlast : lowerPotential (a (p+1))+1=\n      lowerPotential (a p)+4*outerGrow (a p) (r p) := by omega\n    intro i hi\n    by_cases h : i<p\n    · exact ih (fun j hj => ha j (by omega)) (fun j hj => hr j (by omega))\n        (fun j hj => hn j (by omega)) hpeq i h\n    · have h' : i=p := by omega\n      subst i\n      exact hlast\n\n/-- Every positive lower-saturated closed original outer itinerary is\na rotation of FFFG repeated. This conclusion is about the full\nsupplied temporal path, not just a selected short subcycle. -/\ntheorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) := by\n  have hbudget : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by rw [hc,←ht]\n  have htight := tightEach a r p ha hr hn hbudget\n  have hshape : ∀ i, i<p →\n      tightRank (a i)≤tightRank (a (i+1)) ∧\n      (tightRank (a i)=tightRank (a (i+1)) →\n        tightPhase (a i)<4 ∧\n        tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n        outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0)) := by\n    intro i hi\n    have ht := (localTable (a i) (r i) (ha i hi) (hr i hi)).2\n    rw [hn i hi] at ht\n    exact ht (htight i hi)\n  have hmon : ∀ k, k≤p → ∀ j, j≤k →\n      tightRank (a j)≤tightRank (a k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro hk j hj\n      have he : j=0 := by omega\n      rw [he]\n    | succ k ih =>\n      intro hk j hj\n      by_cases he : j=k+1\n      · rw [he]\n      · exact Nat.le_trans (ih (by omega) j (by omega)) (hshape k (by omega)).1\n  have hrank : ∀ i, i≤p → tightRank (a i)=tightRank (a 0) := by\n    intro i hi\n    have h1 := hmon i hi 0 (by omega)\n    have h2 := hmon p (by omega) i hi\n    rw [hc] at h2\n    omega\n  have hphase : ∀ i, i<p → tightPhase (a i)<4 ∧\n      tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n      outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0) := by\n    intro i hi\n    apply (hshape i hi).2\n    rw [hrank i (by omega),hrank (i+1) (by omega)]\n  let o := tightPhase (a 0)\n  have ho : o<4 := (hphase 0 hp).1\n  have hclock : ∀ i, i≤p → tightPhase (a i)=(o+i)%4 := by\n    intro i\n    induction i with\n    | zero => intro _; simpa [o,Nat.mod_eq_of_lt ho]\n    | succ i ih =>\n      intro hi\n      rw [(hphase i (by omega)).2.1,ih (by omega)]\n      omega\n  have hclose := hclock p (by omega)\n  rw [hc] at hclose\n  change o=(o+p)%4 at hclose\n  refine ⟨o,ho,by omega,?_⟩\n  intro i hi\n  have hh := hclock i (by omega)\n  exact ⟨hh,by simpa only [hh] using (hphase i hi).2.2⟩\n\n/-- Exact outer projection of the already-qualified three-column edge. -/\nprivate theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r := by\n  dsimp only\n  unfold advance outerNext outerGrow\n  dsimp only\n  split <;> simp_all\n\n/-- Whole-word consumer; all input states and carry bits are the\noriginal iterPairs values. -/\ntheorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  let a := fun i => (s i).a\n  let r := fun i => ((s i).b+((s i).c+e i)/10)/10\n  have hv : ∀ i, Valid (s i) := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i, e i≤1 := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hr : ∀ i, r i≤1 := by\n    intro i\n    have h1 := (hv i).2.2.1\n    have h2 := (hv i).2.2.2\n    have h3 := he i\n    dsimp only [r]\n    omega\n  have hnext : ∀ i, outerNext (a i) (r i)=a (i+1) := by\n    intro i\n    have h := congrArg (fun z : Prefix × Nat => z.1.a)\n      (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).1.a=a (i+1) at h\n    exact (outerProjection (s i) (e i)).1.symm.trans h\n  have hg : (fun i => outerGrow (a i) (r i))=overflowAt q L := by\n    funext i\n    have h := congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).2=overflowAt q L i at h\n    exact (outerProjection (s i) (e i)).2.symm.trans h\n  have hclose : a p=a 0 := by\n    have h := congrArg Prefix.a hc\n    simpa only [a,s,prefix3,iterPairs] using h\n  have hid := actual_width_overflow_identity q L p ha\n  have hs : p=4*total (fun i => outerGrow (a i) (r i)) p := by\n    rw [hg]\n    omega\n  obtain ⟨o,ho,hp4,hcal⟩ := lower_tight_closed_outer_calendar a r p hp\n    (fun i _ => ⟨(hv i).1,(hv i).2.1⟩) (fun i _ => hr i)\n    (fun i _ => hnext i) hclose hs\n  refine ⟨o,ho,hp4,?_⟩\n  intro i hi\n  have h := hcal i hi\n  rw [congrFun hg i] at h\n  exact h\n\n#print axioms lower_tight_closed_outer_calendar\n#print axioms lower_tight_actual_calendar\nend P196.OriginalMotifLowerTightCalendar\n",
+      "driver_text": "import P196.OriginalMotifLowerTightCalendar\nopen P196.OriginalMotifLowerTightCalendar\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nset_option autoImplicit false\nexample : Nat → Nat → Nat := outerGrow\nexample : Nat → Nat → Nat := outerNext\nexample : Nat → Nat := tightRank\nexample : Nat → Nat := tightPhase\nexample : ∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_closed_outer_calendar\nexample : ∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_actual_calendar\n#print axioms P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar\n#print axioms P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar\n",
+      "forbiddenProofTokens": false
+    },
+    {
+      "name": "P196.OriginalMotifScalarLowerTight",
+      "source": "8dd8baec3b7bdd6dc5bb864c58087a97f0ccd6b1",
+      "driver": "4358a371cab6ec5d416a1122c6d2821f511b44dc",
+      "types": 2,
+      "audits": 2,
+      "source_text": "import P196.OriginalMotifLowerTightCalendar\nimport P196.OriginalMotifSaturatedAlternation\nimport P196.OriginalMotifScalarSpacedFourReturn\n\n/-! SOURCE_ONLY_UNCOMPILED. The opposite width-budget endpoint\np=4G is forced into the already-developed arbitrary-period FFFG\nphysical obstruction. This composes the lower-potential tight\ncalendar with the existing finite-return periodic extension; no\nnew spatial graph is computed. Both pending source suppliers must\nbe qualified before this consumer. -/\nnamespace P196.OriginalMotifScalarLowerTight\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarFiniteReturn\nopen P196.OriginalMotifSaturatedAlternation\nopen P196.OriginalMotifLowerTightCalendar\nopen P196.OriginalMotifScalarSpacedFourReturn\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem middleGe (g : Nat → Nat) (L t : Nat) :\n    L≤grownMiddle g L t := by\n  induction t with\n  | zero => exact Nat.le_refl L\n  | succ t ih => simp only [grownMiddle]; omega\n\n/-- A lower-saturated finite legal cap return has a four-phase\ncalendar. The growth clock uses the same packed original word;\nthe original cap endpoint seam, not equality of carry streams at\ndifferent widths, supplies the closed prefix. -/\ntheorem scalar_legal_lower_tight_calendar\n    (S p : Nat) (x y d g : Nat → Nat) (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x (i+1)) (y (i+1)) (d (i+1)) (g i))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0)\n    (ht : p=4*(grownMiddle g 3 p-3)) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      g i=(if (o+i)%4=3 then 1 else 0) := by\n  let X := fun t => x (t%p)\n  let Y := fun t => y (t%p)\n  let D := fun t => d (t%p)\n  let G := fun t => g (t%p)\n  have he : ∀ t, LegalScalarBoundary S (X t) (Y t) (D t)\n      (X (t+1)) (Y (t+1)) (D (t+1)) (G t) :=\n    scalar_legal_finite_return_periodic S p x y d g hp h hx hy hd\n  let W := S+3+S\n  let q := columnSum (scalarPackedDigits S 3 (X 0) (Y 0) (D 0)) W\n  obtain ⟨ha,hw,hg,hret⟩ := scalar_legal_prefix_overflow\n    S 3 X Y D G hS (Nat.le_refl 3) he\n  have hx' : X p=X 0 := by simp [X]\n  have hy' : Y p=Y 0 := by simp [Y]\n  have hd' : D p=D 0 := by simp [D]\n  have hc := hret p hx' hy' hd'\n  have hm := grownMiddle_periodic_prefix g 3 p p (Nat.le_refl p)\n  have hW : 4*(iterPairs q W p).1=4*W+p := by\n    change 4*(iterPairs q W p).1=4*W+p\n    rw [hw p]\n    change 4*(S+grownMiddle G 3 p+S)=4*W+p\n    rw [show grownMiddle G 3 p=grownMiddle g 3 p from hm]\n    have hge := middleGe g 3 p\n    dsimp only [W]\n    omega\n  obtain ⟨o,ho,hp4,hcal⟩ := lower_tight_actual_calendar\n    q W p hp ha (by dsimp [W]; omega) hc hW\n  refine ⟨o,ho,hp4,?_⟩\n  intro i hi\n  have hgi := (hcal i hi).2\n  rw [hg i] at hgi\n  simpa only [G,Nat.mod_eq_of_lt hi] using hgi\n\n/-- No positive finite legal cap return can attain the opposite\nwidth-budget endpoint p=4G. Rotate the exact finite return rather\nthan replacing it by a shorter cycle. The spatial theorem retains\narbitrary S and an arbitrary positive number of FFFG blocks. -/\ntheorem scalar_legal_lower_tight_return_impossible\n    (S p : Nat) (x y d g : Nat → Nat) (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x (i+1)) (y (i+1)) (d (i+1)) (g i))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0)\n    (ht : p=4*(grownMiddle g 3 p-3)) : False := by\n  obtain ⟨o,ho,hp4,hcal⟩ := scalar_legal_lower_tight_calendar\n    S p x y d g hS hp h hx hy hd ht\n  let n := p/4\n  have hn : 0<n := by dsimp [n]; omega\n  have hpEq : p=4*n := by dsimp [n]; omega\n  let shift := (4-o)%4\n  have hsmod : (o+shift)%4=0 := by dsimp [shift]; omega\n  let X := fun t => x ((shift+t)%p)\n  let Y := fun t => y ((shift+t)%p)\n  let D := fun t => d ((shift+t)%p)\n  let G := fun t => g ((shift+t)%p)\n  have he : ∀ t, LegalScalarBoundary S (X t) (Y t) (D t)\n      (X (t+1)) (Y (t+1)) (D (t+1)) (G t) := by\n    intro t\n    have hh := scalar_legal_finite_return_periodic S p x y d g hp h hx hy hd\n      (shift+t)\n    simpa only [X,Y,D,G,Nat.add_assoc] using hh\n  have hperiod : (shift+4*n)%p=(shift+0)%p := by\n    rw [←hpEq,Nat.add_zero,Nat.add_mod]\n    simp\n  have hx' : X (4*n)=X 0 := by dsimp only [X]; rw [hperiod]\n  have hy' : Y (4*n)=Y 0 := by dsimp only [Y]; rw [hperiod]\n  have hd' : D (4*n)=D 0 := by dsimp only [D]; rw [hperiod]\n  have hcal' : ∀ t, G t=(if t%4=3 then 1 else 0) := by\n    intro t\n    have hi := Nat.mod_lt (shift+t) hp\n    have hgt := hcal ((shift+t)%p) hi\n    have hm : (shift+t)%p%4=(shift+t)%4 :=\n      Nat.mod_mod_of_dvd _ (show 4∣p from ⟨n,hpEq⟩)\n    have hphase : (o+(shift+t)%p)%4=t%4 := by omega\n    change g ((shift+t)%p)=(if t%4=3 then 1 else 0)\n    rw [hgt,hphase]\n  exact spaced_four_legal_return_impossible S n hS hn X Y D G he hcal' hx' hy' hd'\n\n#print axioms scalar_legal_lower_tight_calendar\n#print axioms scalar_legal_lower_tight_return_impossible\nend P196.OriginalMotifScalarLowerTight\n",
+      "driver_text": "import P196.OriginalMotifScalarLowerTight\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarLowerTight\nset_option autoImplicit false\nexample : ∀ (S p : Nat) (x y d g : Nat → Nat), 0<S → 0<p →\n    (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x (i+1)) (y (i+1)) (d (i+1)) (g i)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p=4*(grownMiddle g 3 p-3) →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      g i=(if (o+i)%4=3 then 1 else 0) :=\n  scalar_legal_lower_tight_calendar\nexample : ∀ (S p : Nat) (x y d g : Nat → Nat), 0<S → 0<p →\n    (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x (i+1)) (y (i+1)) (d (i+1)) (g i)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p=4*(grownMiddle g 3 p-3) → False :=\n  scalar_legal_lower_tight_return_impossible\n#print axioms P196.OriginalMotifScalarLowerTight.scalar_legal_lower_tight_calendar\n#print axioms P196.OriginalMotifScalarLowerTight.scalar_legal_lower_tight_return_impossible\n",
+      "forbiddenProofTokens": false
+    }
+  ],
+  "dependencies": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT"
+    },
+    {
+      "module": "P196.SaturatedProfile.PrefixModel",
+      "source": {
+        "git_blob": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+        "bytes": 23188,
+        "sha256": "8ea1199dbd413869efd8e48955119361cb44c6d7cc69722d276cb1c825da37b0"
+      },
+      "object": {
+        "bytes": 1827928,
+        "git_blob": "d1cb780feefca328bd83e49f005444ab46287d26",
+        "sha256": "7309bb6d9ec6452099fb6e620c989db2507c5cf26958dcd36bbe0767ffa12863"
+      },
+      "driver": {
+        "git_blob": "0b028d4ab8eba76906e8a503a97c5b012780d554",
+        "bytes": 2351,
+        "sha256": "6dd32227c2b7cacc20a0d20238409e54871ad42110687ee016e7244ffdec5720"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.SaturatedProfile.SaturationCertificate",
+      "source": {
+        "git_blob": "8537223b837b6279b8e9e8a8fbc28923e6aa771e",
+        "bytes": 2263,
+        "sha256": "838e87308114057c6e2db67166d912b1574e0cbb4944a3a5cfec4427910d6167"
+      },
+      "object": {
+        "bytes": 54848,
+        "git_blob": "4ea7e4f37844a4164901655397899f98be8c6ff2",
+        "sha256": "3660bfcd1f9bd7f652b3bebc3817e176610e1c83405d787a77b4654046eba56c"
+      },
+      "driver": {
+        "git_blob": "f3b441c0c44fddf6bcf54d96654211c14fb1da6e",
+        "bytes": 2822,
+        "sha256": "b2ef4a85efbf5b1dfac5b5de4bafb6c983194e86cefaf8becdad9117208eff6c"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.SaturatedProfile.SaturationTheorem",
+      "source": {
+        "git_blob": "1c6a285182b0beddfe25d5599fe50ac23d2b3169",
+        "bytes": 7754,
+        "sha256": "d33ccb70ac48ce491686c036a48611a1128c58268261079f1c4684cdcb2cbd94"
+      },
+      "object": {
+        "bytes": 1038456,
+        "git_blob": "f35756fd7ba9dbff12ca006106b980e4a3131dca",
+        "sha256": "18a991b25ed3c8dc5b4f2a0d4f2ce616b20cf8b6416fe7b772e4c922e45f5453"
+      },
+      "driver": {
+        "git_blob": "3f81c5979bd3f34f1d2de6c970cbc9b256fa01a5",
+        "bytes": 3657,
+        "sha256": "aa8652efe9a89d285ab0626fbe49c4cf1e564b747f0f9b6c7300110cb3a009a1"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "object": {
+        "bytes": 372584,
+        "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+        "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+      },
+      "driver": {
+        "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+        "bytes": 2250,
+        "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "object": {
+        "bytes": 1407104,
+        "git_blob": "90c7f505dfe531e58fac431e5c1bfbeec424073c",
+        "sha256": "7d6f48c7eda1cf3bce8dbcefab3d910912dda4e34f7a0aca54ac840e1c6197c3"
+      },
+      "driver": {
+        "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+        "bytes": 3569,
+        "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalMotifScalarFiniteReturn",
+      "source": {
+        "git_blob": "bda833bf189400e82a75c75a95940e6f5204b44a",
+        "bytes": 3281,
+        "sha256": "6275a086b75609baa14606155fc4b3977cf2c1d8fe8e20940cca61842840650f"
+      },
+      "object": {
+        "bytes": 105672,
+        "git_blob": "f47919f40ac2d8499df981d6c28a2612711bcee0",
+        "sha256": "286f8ae4915bdedf493245e8682279820256b3160245644184746c8df9b49fb4"
+      },
+      "driver": {
+        "git_blob": "4eb9dc85c93238799f166c42d5e1be91508e67ee",
+        "bytes": 1405,
+        "sha256": "ede0b12226e064fdab88f86f8b8a2e67f1f8932a49d46e861d7029b113ea7222"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    }
+  ],
+  "contracts": {
+    "lowerPotential": {
+      "source": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "text": "def lowerPotential : Nat → Nat\n  | 1 => 4\n  | 2 => 3\n  | 3 | 4 | 5 => 2\n  | 6 | 7 | 8 | 9 | 10 => 1\n  | _ => 0\n\ntheorem lowerPotential_bounded (a : Nat) : lowerPotential a ≤ 4 := by\n  unfold lowerPotential\n  split <;> omega\n\nprivate theorem finite_no_overflow :\n    ∀ a ∈ List.range 19, ∀ b ∈ [0,1], 0<a → a+b<10 →\n      lowerPotential (2*a+b)+1 ≤ lowerPotential a := by decide\n\nprivate theorem finite_overflow :\n    ∀ a ∈ List.range 19, ∀ b ∈ [0,1], 0<a → 10≤a+b →\n      lowerPotential (a+1-10*(a/10))+1 ≤ lowerPotential a+4 := by decide\n\n/-- Every actual addition pays for one unit of time with four units per overflow. -/\ntheorem lower_potential_step (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    lowerPotential (nextColumns q L 0)+1+4*L ≤\n      lowerPotential (q 0)+4*nextWidth q L := by\n  have hL := ha.1\n  have houter := ha.2.1\n  have hbound := ha.2.2.1 0 hL\n  have hs := ha.2.2.2.1 0 hL\n  simp only [Nat.sub_zero] at hs\n  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hfinal := carry_bounded q L ha.2.2.1 L (by omega)\n  have hind : L=(L-1)+1 := by omega\n  have hlast : carry q L=(q 0+carry q (L-1))/10 := by\n    calc\n      carry q L = carry q ((L-1)+1) := congrArg (carry q) hind\n      _ = (q (L-1)+carry q (L-1))/10 := rfl\n      _ = (q 0+carry q (L-1))/10 := by rw [←hs]\n  have hmem : q 0 ∈ List.range 19 := by simp; omega\n  have hbmem : carry q (L-1) ∈ [0,1] := by simp; omega\n  by_cases hover : carry q L=0\n  · have hsmall : q 0+carry q (L-1)<10 := by omega\n    have hfirst : carry q 1=0 := by simp only [carry]; omega\n    have he := next_column_no_overflow q L 0 hL ha.2.2.2.1 hover\n    simp only [Nat.zero_add,Nat.sub_zero,carry,hover,hfirst] at he\n    have hv := finite_no_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall\n    have hout : nextColumns q L 0=2*q 0+carry q (L-1) := by omega\n    rw [hout, nextWidth, if_pos hover]\n    omega\n  · have hsmall : 10≤q 0+carry q (L-1) := by omega\n    have hc : carry q L=1 := by omega\n    have he := next_column_overflow_outer q L hL hc\n    have hf : carry q 1=q 0/10 := by simp [carry]\n    rw [hf] at he\n    have hout : nextColumns q L 0=q 0+1-10*(q 0/10) := by omega\n    have hv := finite_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall\n    rw [hout, nextWidth, if_neg hover]\n    omega\n\n"
+    },
+    "advance": {
+      "source": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+      "text": "structure Prefix where\n  a : Nat\n  b : Nat\n  c : Nat\n  deriving DecidableEq, Repr\n\ndef advance (s : Prefix) (e : Nat) : Prefix × Nat :=\n  let l1 := s.a / 10\n  let l2 := (s.b + l1) / 10\n  let d0 := s.a % 10\n  let d1 := (s.b + l1) % 10\n  let d2 := (s.c + l2) % 10\n  let r2 := (s.c + e) / 10\n  let r1 := (s.b + r2) / 10\n  let gamma := (s.a + r1) / 10\n  let h0 := (s.a + r1) % 10\n  let h1 := (s.b + r2) % 10\n  let h2 := (s.c + e) % 10\n  if gamma = 0 then (⟨d0+h0, d1+h1, d2+h2⟩, gamma)\n  else (⟨d0+1, d1+h0, d2+h1⟩, gamma)\n\n"
+    },
+    "prefix_support": {
+      "source": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+      "text": "def prefix3 (q : Nat → Nat) : Prefix := ⟨q 0,q 1,q 2⟩\n\n/-- Exact three-column projection of the existing whole-word normalization map.\nNo choice of a carry word or approximate transition is assumed. -/\ntheorem nextColumns_prefix3 (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)) :\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L) := by\n  have hr2 : carry q (L-2) = (q 2+carry q (L-3))/10 := by\n    have h := (folded_carry_transition q L 2 (by omega) hs).2\n    simpa only [Nat.sub_sub, Nat.reduceAdd] using h\n  have hr1 : carry q (L-1) = (q 1+carry q (L-2))/10 := by\n    have h := (folded_carry_transition q L 1 (by omega) hs).2\n    simpa only [Nat.sub_sub, Nat.reduceAdd] using h\n  have hr0 : carry q L = (q 0+carry q (L-1))/10 := by\n    have h := (folded_carry_transition q L 0 (by omega) hs).2\n    simpa only [Nat.sub_zero] using h\n  have hl1 : carry q 1 = q 0/10 := by simp [carry]\n  have hl2 : carry q 2 = (q 1+carry q 1)/10 := rfl\n  have hbit := carry_bounded q L hb L (by omega)\n  unfold advance prefix3\n  dsimp only\n  rw [←hr2, ←hr1, ←hr0, ←hl1, ←hl2]\n  by_cases hg : carry q L = 0\n  · rw [if_pos hg]\n    have h0 := folded_emission_no_overflow q L 0 (by omega) hs hg\n    have h1 := folded_emission_no_overflow q L 1 (by omega) hs hg\n    have h2 := folded_emission_no_overflow q L 2 (by omega) hs hg\n    simp only [Nat.sub_zero, Nat.sub_sub, Nat.reduceAdd, carry,\n      Nat.add_zero] at h0\n    simp only [Nat.sub_sub, Nat.reduceAdd] at h1 h2\n    rw [h0, h1, h2]\n  · have hgone : carry q L = 1 := by omega\n    rw [if_neg hg]\n    have h0 := folded_emission_overflow q L 0 (by omega) hgone\n    have h1 := folded_emission_overflow q L 1 (by omega) hgone\n    have h2 := folded_emission_overflow q L 2 (by omega) hgone\n    have hd0 := folded_delay_update q L 0 (by omega) hs\n    have hd1 := folded_delay_update q L 1 (by omega) hs\n    simp only [Nat.zero_add, Nat.sub_zero] at hd0\n    simp only [Nat.reduceAdd, Nat.sub_sub] at hd1\n    simp only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false,\n      hgone, carry, Nat.add_zero] at h0\n    rw [hd0] at h1\n    rw [hd1] at h2\n    rw [h0, h1, h2]\n\n\n/-- Canonical width never decreases, even if the orbit is continued past a palindrome. -/\ntheorem iterPairs_width_ge (q : Nat → Nat) (L n : Nat) :\n    L ≤ (iterPairs q L n).1 := by\n  induction n with\n  | zero => simp [iterPairs]\n  | succ n ih =>\n    simp only [iterPairs, nextWidth]\n    split <;> omega\n\ndef overflowAt (q : Nat → Nat) (L i : Nat) : Nat :=\n  carry (iterPairs q L i).2 (iterPairs q L i).1\n\ntheorem actual_width_overflow_identity (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) :\n    (iterPairs q L n).1 = L + total (overflowAt q L) n := by\n  induction n with\n  | zero => simp [iterPairs, total]\n  | succ n ih =>\n    have had := CarryHistory.iterPairs_admissible q L n ha\n    have hc := carry_bounded (iterPairs q L n).2 (iterPairs q L n).1\n      had.2.2.1 (iterPairs q L n).1 (by omega)\n    simp only [iterPairs, nextWidth, total, overflowAt]\n    split <;> omega\n\n/-- Exact projection along every actual iterated whole-word state. -/\ntheorem iterPairs_prefix_evolution (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) := by\n  have had := CarryHistory.iterPairs_admissible q L i ha\n  have hw := iterPairs_width_ge q L i\n  exact nextColumns_prefix3 (iterPairs q L i).2 (iterPairs q L i).1\n    (by omega) had.2.2.1 had.2.2.2.1\n\n"
+    },
+    "pending_scalar_prefix": {
+      "source": "5b0454e6e5a7efa9c4d007a1ef6348f22fe1388c",
+      "text": "theorem scalar_legal_prefix_overflow\n    (S L : Nat) (x y d g : Nat → Nat) (hS : 0 < S) (hL : 3 ≤ L)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t + 1)) (y (t + 1)) (d (t + 1)) (g t)) :\n    let W := S + L + S\n    let q := columnSum (scalarPackedDigits S L (x 0) (y 0) (d 0)) W\n    Admissible W q ∧\n      (∀ t, (iterPairs q W t).1 = S + grownMiddle g L t + S) ∧\n      (∀ t, overflowAt q W t = g t) ∧\n      (∀ p, x p = x 0 → y p = y 0 → d p = d 0 →\n        prefix3 (iterPairs q W p).2 = prefix3 q) := by\n  let n := scalarPacked S L (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S L (x 0) (y 0) (d 0)\n  let W := S + L + S\n  let q := columnSum a W\n  have hc : Canonical n a W := by\n    simpa only [Lychrel196.orbit, grownMiddle] using\n      legal_path_canonical S L x y d g hS h 0\n  have ha : Admissible W q :=\n    NormalizationBridge.canonical_admissible n a W hc\n  have hw : ∀ t, (iterPairs q W t).1 = S + grownMiddle g L t + S := by\n    intro t\n    obtain ⟨v, hv, _⟩ :=\n      iterPairs_representation n a q W t hc (fun _ _ => rfl)\n    have ht := legal_path_canonical S L x y d g hS h t\n    exact (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hv).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ ht)\n  have hg : ∀ t, overflowAt q W t = g t := by\n    intro t\n    have hnow := actual_width_overflow_identity q W t ha\n    have hnext := actual_width_overflow_identity q W (t + 1) ha\n    rw [hw t] at hnow\n    rw [hw (t + 1)] at hnext\n    simp only [grownMiddle, total] at hnext\n    omega\n  refine ⟨ha, hw, hg, ?_⟩\n  intro p hx hy hd\n  let M := grownMiddle g L p\n  let N := S + M + S\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  have hm : 3 ≤ M := by\n    have hmL := middle_length_ge g L p\n    dsimp only [M]\n    omega\n  have hb : Canonical (Lychrel196.orbit n p) b N := by\n    have ht := legal_path_canonical S L x y d g hS h p\n    rw [hx, hy, hd] at ht\n    exact ht\n  obtain ⟨v, hv, hr⟩ :=\n    iterPairs_representation n a q W p hc (fun _ _ => rfl)\n  have hN : (iterPairs q W p).1 = N := hw p\n  have hvalue : value v N = Lychrel196.orbit n p := by\n    simpa only [hN] using hv.2.2.2\n  have hdigits : ∀ i, i < N → v i ≤ 9 := by\n    simpa only [hN] using hv.2.1\n  have heq := value_injective v b N hdigits hb.2.1\n    (hvalue.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i < 3 → (iterPairs q W p).2 i = q i := by\n    intro i hi\n    have hiN : i < N := by dsimp only [N]; omega\n    have hh := hr i (by omega)\n    rw [hN] at hh\n    rw [← hh]\n    have hcol : columnSum v N i = columnSum b N i := by\n      unfold columnSum reflected\n      rw [heq i hiN, heq (N - 1 - i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M L _ _ _ i hm hL hi\n  unfold prefix3\n  rw [hpoint 0 (by omega), hpoint 1 (by omega), hpoint 2 (by omega)]\n\n"
+    },
+    "finite_return": {
+      "source": "bda833bf189400e82a75c75a95940e6f5204b44a",
+      "text": "theorem scalar_legal_finite_return_periodic\n    (S p : Nat) (x y d g : Nat → Nat) (hp : 0 < p)\n    (h : ∀ j, j < p →\n      LegalScalarBoundary S (x j) (y j) (d j)\n        (x (j+1)) (y (j+1)) (d (j+1)) (g j))\n    (hx : x p = x 0) (hy : y p = y 0) (hd : d p = d 0) :\n    ∀ t, LegalScalarBoundary S (x (t%p)) (y (t%p)) (d (t%p))\n      (x ((t+1)%p)) (y ((t+1)%p)) (d ((t+1)%p)) (g (t%p)) := by\n  have hmod : ∀ j, j < p →\n      LegalScalarBoundary S (x j) (y j) (d j)\n        (x ((j+1)%p)) (y ((j+1)%p)) (d ((j+1)%p)) (g j) := by\n    intro j hj\n    by_cases hn : j+1 < p\n    · simpa only [Nat.mod_eq_of_lt hn] using h j hj\n    · have he : j+1 = p := by omega\n      simpa only [he, Nat.mod_self, hx, hy, hd] using h j hj\n  intro t\n  have ht := hmod (t%p) (Nat.mod_lt t hp)\n  rw [Nat.mod_add_mod] at ht\n  exact ht\n\n/-- Periodic extension preserves every growth prefix of the supplied segment. -/\ntheorem grownMiddle_periodic_prefix\n    (g : Nat → Nat) (L p : Nat) :\n    ∀ t, t ≤ p →\n      grownMiddle (fun j => g (j%p)) L t = grownMiddle g L t := by\n  intro t\n  induction t with\n  | zero =>\n      intro _\n      rfl\n  | succ t ih =>\n      intro ht\n      have htp : t < p := by omega\n      simp only [grownMiddle, ih (by omega), Nat.mod_eq_of_lt htp]\n\n"
+    },
+    "pending_spaced_four": {
+      "source": "d7eddb710d76a0490debbef6710fe10bddb64222",
+      "text": "theorem spaced_four_legal_return_impossible\n    (S n : Nat) (hS : 0<S) (hn : 0<n)\n    (x y d g : Nat → Nat)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hcal : ∀ t, g t=(if t%4=3 then 1 else 0))\n    (hx : x (4*n)=x 0) (hy : y (4*n)=y 0)\n    (hd : d (4*n)=d 0) : False := by\n"
+    }
+  },
+  "finite_evidence": {
+    "edges": [
+      {
+        "a": 1,
+        "r": 0,
+        "b": 2,
+        "g": 0,
+        "potential": 4,
+        "nextPotential": 3,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 1,
+        "phase": 0,
+        "nextPhase": 1,
+        "valid": true
+      },
+      {
+        "a": 1,
+        "r": 1,
+        "b": 3,
+        "g": 0,
+        "potential": 4,
+        "nextPotential": 2,
+        "tight": false,
+        "rank": 1,
+        "nextRank": 0,
+        "phase": 0,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 2,
+        "r": 0,
+        "b": 4,
+        "g": 0,
+        "potential": 3,
+        "nextPotential": 2,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 2,
+        "phase": 1,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 2,
+        "r": 1,
+        "b": 5,
+        "g": 0,
+        "potential": 3,
+        "nextPotential": 2,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 1,
+        "phase": 1,
+        "nextPhase": 2,
+        "valid": true
+      },
+      {
+        "a": 3,
+        "r": 0,
+        "b": 6,
+        "g": 0,
+        "potential": 2,
+        "nextPotential": 1,
+        "tight": true,
+        "rank": 0,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 3,
+        "r": 1,
+        "b": 7,
+        "g": 0,
+        "potential": 2,
+        "nextPotential": 1,
+        "tight": true,
+        "rank": 0,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 4,
+        "r": 0,
+        "b": 8,
+        "g": 0,
+        "potential": 2,
+        "nextPotential": 1,
+        "tight": true,
+        "rank": 2,
+        "nextRank": 3,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 4,
+        "r": 1,
+        "b": 9,
+        "g": 0,
+        "potential": 2,
+        "nextPotential": 1,
+        "tight": true,
+        "rank": 2,
+        "nextRank": 3,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 5,
+        "r": 0,
+        "b": 10,
+        "g": 0,
+        "potential": 2,
+        "nextPotential": 1,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 1,
+        "phase": 2,
+        "nextPhase": 3,
+        "valid": true
+      },
+      {
+        "a": 5,
+        "r": 1,
+        "b": 11,
+        "g": 0,
+        "potential": 2,
+        "nextPotential": 0,
+        "tight": false,
+        "rank": 1,
+        "nextRank": 0,
+        "phase": 2,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 6,
+        "r": 0,
+        "b": 12,
+        "g": 0,
+        "potential": 1,
+        "nextPotential": 0,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 2,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 6,
+        "r": 1,
+        "b": 13,
+        "g": 0,
+        "potential": 1,
+        "nextPotential": 0,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 2,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 7,
+        "r": 0,
+        "b": 14,
+        "g": 0,
+        "potential": 1,
+        "nextPotential": 0,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 2,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 7,
+        "r": 1,
+        "b": 15,
+        "g": 0,
+        "potential": 1,
+        "nextPotential": 0,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 2,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 8,
+        "r": 0,
+        "b": 16,
+        "g": 0,
+        "potential": 1,
+        "nextPotential": 0,
+        "tight": true,
+        "rank": 3,
+        "nextRank": 4,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 8,
+        "r": 1,
+        "b": 17,
+        "g": 0,
+        "potential": 1,
+        "nextPotential": 0,
+        "tight": true,
+        "rank": 3,
+        "nextRank": 4,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 9,
+        "r": 0,
+        "b": 18,
+        "g": 0,
+        "potential": 1,
+        "nextPotential": 0,
+        "tight": true,
+        "rank": 3,
+        "nextRank": 4,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 9,
+        "r": 1,
+        "b": 10,
+        "g": 1,
+        "potential": 1,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 3,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 3,
+        "valid": true
+      },
+      {
+        "a": 10,
+        "r": 0,
+        "b": 1,
+        "g": 1,
+        "potential": 1,
+        "nextPotential": 4,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 1,
+        "phase": 3,
+        "nextPhase": 0,
+        "valid": true
+      },
+      {
+        "a": 10,
+        "r": 1,
+        "b": 1,
+        "g": 1,
+        "potential": 1,
+        "nextPotential": 4,
+        "tight": true,
+        "rank": 1,
+        "nextRank": 1,
+        "phase": 3,
+        "nextPhase": 0,
+        "valid": true
+      },
+      {
+        "a": 11,
+        "r": 0,
+        "b": 2,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 3,
+        "tight": true,
+        "rank": 0,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 1,
+        "valid": true
+      },
+      {
+        "a": 11,
+        "r": 1,
+        "b": 2,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 3,
+        "tight": true,
+        "rank": 0,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 1,
+        "valid": true
+      },
+      {
+        "a": 12,
+        "r": 0,
+        "b": 3,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 2,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 0,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 12,
+        "r": 1,
+        "b": 3,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 2,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 0,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 13,
+        "r": 0,
+        "b": 4,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 2,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 2,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 13,
+        "r": 1,
+        "b": 4,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 2,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 2,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 14,
+        "r": 0,
+        "b": 5,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 2,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 2,
+        "valid": true
+      },
+      {
+        "a": 14,
+        "r": 1,
+        "b": 5,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 2,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 2,
+        "valid": true
+      },
+      {
+        "a": 15,
+        "r": 0,
+        "b": 6,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 15,
+        "r": 1,
+        "b": 6,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 2,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 16,
+        "r": 0,
+        "b": 7,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 4,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 16,
+        "r": 1,
+        "b": 7,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 4,
+        "nextRank": 1,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 17,
+        "r": 0,
+        "b": 8,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 4,
+        "nextRank": 3,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 17,
+        "r": 1,
+        "b": 8,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 4,
+        "nextRank": 3,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 18,
+        "r": 0,
+        "b": 9,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 4,
+        "nextRank": 3,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      },
+      {
+        "a": 18,
+        "r": 1,
+        "b": 9,
+        "g": 1,
+        "potential": 0,
+        "nextPotential": 1,
+        "tight": false,
+        "rank": 4,
+        "nextRank": 3,
+        "phase": 4,
+        "nextPhase": 4,
+        "valid": true
+      }
+    ],
+    "checked": 36,
+    "tight": 19,
+    "equalRank": 5,
+    "failures": 0
+  },
+  "mathematics": "At p=4G the existing lowerPotential inequalities are all tight. A new nondecreasing rank on the 19 tight edges forces all edges on the closed path to have equal rank, leaving only 1->2->5->10->1. Growth occurs on 10->1, hence the entire calendar is a rotation of FFFG. Rotate exact periodic finite return and consume pending all-width spaced-four theorem.",
+  "pending": [
+    "actual Lean4.19 source/full type/axiom qualification",
+    "independent SDK and proof review",
+    "SaturatedAlternation scalar_legal_prefix_overflow qualification",
+    "SpacedFourReturn qualification"
+  ],
+  "not_claimed": [
+    "all-period mixed calendar exclusion",
+    "actual196 ancestry",
+    "Lychrel existence",
+    "unrestricted all-N DFA"
+  ],
+  "native_calls": 0,
+  "ref_mutations": 0
+}
