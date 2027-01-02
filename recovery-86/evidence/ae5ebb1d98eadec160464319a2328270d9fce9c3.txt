@@ -1,0 +1,49 @@
+const INPUT_PIN={"bytes":10029,"sha256":"17252fb72f8ea95737f0ac2fa5fce7e4ff11fb07c744277a8f69d59590d4ba74","git_blob":"efdfbb805dd0bdde72078fe6464f52d2b521e4b3"};
+return function(H,T,U,inputRaw,raw){
+"use strict";
+let conditions=0;const need=(v,m)=>{conditions++;if(!v)throw Error("physical122-actual-addendum: "+m);},eq=U.equal;
+const pin=(s,p,m)=>{const q=H.pin(s);need(["bytes","sha256","git_blob"].every(k=>q[k]===p[k]),m);return q;};
+pin(inputRaw,INPUT_PIN,"Exact independently selected input");
+const I=U.strictJSON(inputRaw),J=k=>U.strictJSON(raw[k]);
+need(I.schema==="p196.physical122.independent-actual-addendum-input.v1"&&I.issuer==="/root/union_lean_inputs","Read-only addendum scope");
+need(eq(Object.keys(raw).sort(),Object.keys(I.roles).sort()),"Exact complete role domain");
+let bytes=0;for(const[k,p]of Object.entries(I.roles)){need(typeof raw[k]==="string"&&p.bytes<=33554432,"Bounded complete role");pin(raw[k],p,"Whole role "+k);bytes+=p.bytes;}
+need(bytes===I.whole_role_bytes&&bytes<=I.maximum_bytes&&Object.keys(raw).length===44,"Complete input aggregate");
+const O=J("review_result_raw"),OI=J("review_input"),A=J("root_actual"),RI=J("root_actual_input"),RR=J("root_actual_result");
+need(eq(O.input,H.pin(raw.review_input))&&O.status==="PASS_BOUNDED_SOURCE_ACTUAL_NATIVE_AND_NAVIGATION"&&O.conditions===137468,"Exact completed independent source/native result");
+need(eq(I.base,O.base)&&eq(I.target,O.target)&&eq(OI.base,I.base)&&eq(OI.target,I.target),"Exact current independent source domain");
+for(const[k,r]of [["root_actual_input","root_actual_input"],["root_actual_checker","root_actual_checker"],["root_actual_result","root_actual_result"],["source_precheck","root_precheck"]])pin(raw[r],A[k],"Root handoff complete role "+k);
+need(eq(A.base,I.base)&&eq(A.target,I.target)&&eq(RI.base,I.base)&&eq(RI.target,I.target)&&eq(RR.target,I.target),"Root exact base/target correspondence");
+need(eq(A.result,RR)&&RR.fresh_conditions===34475&&RR.reused_source_conditions===38884,"Root exact bounded recorded result");
+need(eq(RI.protected_subtrees,O.actual.protected_subtrees),"Same literal protected root domain");
+function parts(d){need(d.encoding==="UTF8_CONTIGUOUS_TEXT"&&d.whole_hosted===false,"Explicit logical-only parts delivery");let s="",bytes=0;for(let n=0;n<d.parts.length;n++){const p=d.parts[n],r=raw["part:"+p.identity.git_blob];need(p.ordinal===n&&p.start_utf16===s.length&&p.start_byte===bytes&&p.whole_hosted===true,"Contiguous whole part");pin(r,p.identity,"Exact complete part");s+=r;bytes+=p.identity.bytes;need(p.end_utf16===s.length&&p.end_byte===bytes,"Complete part endpoint");}pin(s,d.logical_whole,"Reconstructed logical identity");return s;}
+const Wraw=parts(J("work_delivery")),Praw=parts(J("plan_delivery")),Lraw=parts(J("links_delivery"));
+pin(Wraw,RI.WORK,"Root exact logical WORK");pin(Praw,RI.EXTRA_source_plan,"Root exact logical source plan");pin(Lraw,RI.LINKS,"Root exact logical links");
+const W=U.strictJSON(Wraw),P=U.strictJSON(Praw),L=U.strictJSON(Lraw),B=J("batch_plan"),BL=J("actual_bundle_locator").resolution_complete;
+pin(raw.actual_bundle_locator,RI.ACTUAL_providers,"Root complete provider locator");
+const rows=[];for(const b of BL.bundles){need(b.ordinal===rows._nextOrdinal||b.ordinal===0,"Ordered provider arrays");const r=b.whole_hosted===false?parts(J("bundle_delivery:"+b.ordinal)):raw["bundle:"+b.ordinal];pin(r,b.identity,"Whole actual provider array");const a=U.strictJSON(r);need(Array.isArray(a)&&a.length===b.rows&&b.selector_offset===rows.length,"Complete ordered array domain");rows.push(...a);rows._nextOrdinal=b.ordinal+1;}
+delete rows._nextOrdinal;
+need(rows.length===707&&BL.complete_providers===707,"Complete actual provider census");
+pin(raw.actual_commit,RI.COMMIT,"Root same complete commit provider");
+const C={identity:H.pin(raw.actual_commit),complete_provider_utf8:raw.actual_commit,parsed:J("actual_commit")};
+need(eq(C,A.commit_provider)&&eq(C.parsed.parents.map(x=>x.sha),[I.base.commit])&&C.parsed.tree.sha===I.target.tree,"Exact independent native commit/ancestry");
+const LP=RI.protected_lean_provider;
+pin(LP.complete_provider_utf8,LP.identity,"Complete direct protected Lean provider");
+const lean=U.strictJSON(LP.complete_provider_utf8);
+need(eq(lean,LP.parsed)&&lean.truncated===false&&lean.sha===O.actual.protected_subtrees.lean&&T(H,lean.tree).sha===lean.sha,"Whole direct native Lean identity");
+const names=new Set();for(const e of lean.tree){need(e.path&&!e.path.includes("/")&&!names.has(e.path),"Unique Lean immediate name");names.add(e.path);need(e.type==="tree"?e.mode==="040000":e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0,"Native Lean mode/type/size");}
+const child=lean.tree.find(x=>x.path==="P196");
+need(child&&child.type==="tree"&&child.mode==="040000"&&child.sha===O.actual.protected_subtrees["lean/P196"],"Direct unchanged P196 child identity");
+const rootRow=rows.find(r=>r.role==="affected"&&r.path==="");
+need(rootRow&&H.pin(rootRow.complete_provider_utf8).git_blob===rootRow.identity.git_blob,"Independent complete root body");
+const root=U.strictJSON(rootRow.complete_provider_utf8),before=U.strictJSON(W.directories[""].provider);
+need(root.truncated===false&&root.sha===I.target.tree&&T(H,root.tree).sha===root.sha,"Exact actual whole root");
+for(const p of [".github","lean","tools"]){const a=root.tree.find(e=>e.path===p),b=before.tree.find(e=>e.path===p);need(a&&b&&eq([a.path,a.mode,a.type,a.sha],[b.path,b.mode,b.type,b.sha])&&a.type==="tree"&&a.mode==="040000"&&a.sha===O.actual.protected_subtrees[p],"Complete literal root edge "+p);}
+const pre={body:raw.root_precheck,identity:H.pin(raw.root_precheck)};
+const replay=new Function(raw.root_actual_checker)()(H,T,raw.root_actual_input,W,P.extra_current_link_directories,L,B,rows,C,pre);
+pin(JSON.stringify(replay,null,2)+"\n",I.roles.root_actual_result,"Byte-identical complete Root actual replay");
+need(eq(replay,RR),"Same full parsed Root actual result");
+need(eq(replay.operations,O.actual.operations)&&replay.directories.actual===O.actual.complete_native_provider_bodies&&replay.directories.inverses===O.actual.full_native_inverses&&replay.directories.siblings===O.actual.literal_immediate_siblings,"No widened native domain");
+for(const[k,v]of Object.entries({original_contents:1384,original_bytes:163563785,selected_aliases:190,typed_contents:1574,catalogue_rows:1866,selected_context_rows:1876,original_versions:2022,original_native_headers:237,whole_supports:133}))need(replay.preservation[k]===v,"Same complete selected preservation count "+k);
+return{schema:"p196.physical122.independent-actual-addendum-result.v1",status:"PASS_FRESH_PROTECTED_LEAN_AND_ROOT_ACTUAL_SEAL",conditions,input:H.pin(inputRaw),base:I.base,target:I.target,prior_independent_result:H.pin(raw.review_result_raw),root_actual_handoff:H.pin(raw.root_actual),Root_actual_conditions:34475,Root_source_conditions_reused:38884,Root_replay_result:H.pin(JSON.stringify(replay,null,2)+"\n"),protected_lean_provider:LP.identity,protected_roots:RI.protected_subtrees,complete_actual_provider_rows:707,full_inventory_expansion:false,source_edit:0,program_execution:0,original_endpoint_requests:0,ref_writes:0,qualification:"This additive review authenticates the newly sealed Root actual receipt and complete direct Lean provider, then reproduces its exact current native result. It does not expand the independent selected1574 source domain into a fresh full8218 completeness or mathematical execution claim."};
+};

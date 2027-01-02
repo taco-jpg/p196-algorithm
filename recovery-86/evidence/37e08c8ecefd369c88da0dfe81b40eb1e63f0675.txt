@@ -1,0 +1,55 @@
+return function(H,R,Q,rawByBlob,specRaw,current){
+let n=0;const checks=[];function ck(v,m,save=true){n++;if(!v)throw Error("final-programs: "+m);if(save)checks.push(m)}
+function can(x){return Array.isArray(x)?x.map(can):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,can(x[k])])):x}
+const enc=x=>JSON.stringify(can(x))+"\n",eq=(a,b)=>enc(a)===enc(b),spec=JSON.parse(specRaw);
+ck(H.pin(specRaw).git_blob==="adc96a8ea6112ce3ad033d2c6b71b11818fe6683","exact authored program specification");
+const expected=[271,613,658,732,1086,1214,1363,1717,2101,2135,2211,2226,3205,3583,3626,3701,3862,3975,4011,4300,4378,4656,4998,5999,6079,6186,6253,6514,7365,7466,7935,8052,8163],routes=R.routes.filter(r=>r.kind==="reproduction");
+ck(eq(routes.map(r=>r.content_index),expected)&&eq(Object.keys(spec).map(Number).sort((a,b)=>a-b),expected),"exact33 mathematical program routes and specifications");
+const rows=[];let js=0,py=0,cpp=0;
+for(const r of routes){
+ const s=spec[r.content_index],w=Q.witnesses.find(x=>x.content_index===r.content_index),body=rawByBlob[r.leaf.git_blob];ck(w&&typeof body==="string"&&eq(H.pin(body),w.identity),"whole program source "+r.content_index,false);
+ ck(w.identity.git_blob===r.leaf.git_blob&&w.identity.bytes===r.leaf.bytes,"whole program route tuple "+r.content_index,false);
+ const contexts=R.programs.filter(p=>p.content_index===r.content_index);ck(contexts.length>0&&contexts.every(p=>p.current_path===r.path&&p.executed===false&&p.execution_argv===null),"literal historical retrieval contexts "+r.content_index,false);
+ const required=[],sourceImports=[],a=r.path.split("/").slice(0,-1);
+ for(let i=0;i<=a.length;i++)ck(!current[[...a.slice(0,i),"package.json"].join("/")],"no current ancestor package-mode override "+r.content_index,false);
+ if(s.runtime==="Node.js"){
+   js++;new Function(body);
+   for(const m of body.matchAll(/\brequire\s*\(\s*(["'])([^"']+)\1\s*\)/g)){ck(m[2]==="node:assert/strict","only reviewed built-in Node import "+r.content_index);required.push(m[2]);sourceImports.push({literal:m[0],utf16_start:m.index,byte_start:H.utf8(body.slice(0,m.index)).length})}
+   ck(!/^\s*(?:import|export)\s/m.test(body)&&!/\bimport\s*\(/.test(body),"standalone script parse and no external module imports "+r.content_index,false);
+ }else if(s.runtime==="Python 3"){
+   py++;const allowed=new Set(["random","itertools","collections","sys","ctypes","ctypes.util","time","json","re"]);
+   for(const m of body.matchAll(/^(?:import\s+([^\r\n]+)|from\s+([A-Za-z0-9_.]+)\s+import\s+[^\r\n]+)/gm)){
+     const mods=m[2]?[m[2]]:m[1].split(",").map(x=>x.trim().split(/\s+as\s+/)[0].trim());
+     for(const name of mods){ck(allowed.has(name),"reviewed Python standard-library import "+r.content_index+":"+name,false);required.push(name)}
+     sourceImports.push({literal:m[0],utf16_start:m.index,byte_start:H.utf8(body.slice(0,m.index)).length})
+   }
+   ck(!/\b(?:open|__import__)\s*\(/.test(body)&&!/\b(?:pathlib|subprocess|importlib)\b/.test(body),"no Python repository-file or subprocess dependency "+r.content_index,false);
+ }else{
+   cpp++;ck(r.content_index===3205&&body.startsWith("#include <bits/stdc++.h>")&&!/\b(?:fopen|ifstream|freopen)\b/.test(body),"exact single GNU C++ standalone source");
+   required.push("GNU bits/stdc++.h");
+ }
+ ck(!/\b(?:readFileSync|readFile|writeFileSync|writeFile|fetch|XMLHttpRequest)\s*\(/.test(body),"no source-file or network dependency "+r.content_index,false);
+ const compile=s.runtime==="GNU C++17"?["g++","-std=c++17","-O2",r.path,"-o",".p196-replay/opp9-fgff-periodic-exterior"]:null;
+ const executable=s.runtime==="Node.js"?["node",r.path]:s.runtime==="Python 3"?["python3",r.path]:[".p196-replay/opp9-fgff-periodic-exterior"];
+ const commands=s.args.map(args=>({cwd:".",argv:[...executable,...args],executed:false}));
+ rows.push({content_index:r.content_index,current_path:r.path,leaf:r.leaf,source_identity:w.identity,source_contexts:contexts,runtime:s.runtime,dependency:s.dependency,source_imports:sourceImports,required_runtime_components:[...new Set(required)],repository_file_dependencies:[],prepare_directory:compile?["mkdir","-p",".p196-replay"]:null,compile_argv:compile,commands,source_syntax:s.runtime==="Node.js"?"PARSED_WITH_FUNCTION_CONSTRUCTOR_NOT_INVOKED":"SOURCE_READ_ONLY_NO_COMPILER_OR_INTERPRETER_RUN",status:"PREPARED_CURRENT_ENTRYPOINT_UNRUN",notes:s.notes,source_programs_executed:0});
+}
+const byId=new Map(rows.map(r=>[r.content_index,r]));
+ck(eq(byId.get(7365).commands[0].argv.slice(2),["4","100000","64","384"]),"explicit autonomous reported arguments");
+ck(byId.get(6514).commands[0].argv.length===59&&byId.get(6514).commands[0].argv[2]==="4000","explicit56 SMT task selection");
+ck(new Set(byId.get(6514).commands[0].argv.slice(3)).size===56,"unique56 task triples");
+ck(rawByBlob[byId.get(6514).leaf.git_blob].includes("if len(sys.argv)>2:tasks=[tuple(map(int,x.split(','))) for x in sys.argv[2:]]"),"literal SMT task parser");
+ck(rawByBlob[byId.get(6514).leaf.git_blob].includes("if x['result']=='sat':break"),"literal SMT stop-on-SAT guard");
+ck(rawByBlob[byId.get(4656).leaf.git_blob].includes("C.CDLL('libz3.so.4')")&&byId.get(4656).commands.length===5,"exact libz3 and five center-strip queries");
+ck(rawByBlob[byId.get(3205).leaf.git_blob].includes("size_t limit=3000000")&&byId.get(3205).commands.length===6,"literal C++ cap and six periods");
+const search=R.routes.find(r=>r.content_index===1363),paper=R.routes.find(r=>r.content_index===7780),b=rawByBlob[search.leaf.git_blob],p=rawByBlob[paper.leaf.git_blob];
+ck(typeof p==="string"&&H.pin(p).git_blob===paper.leaf.git_blob,"whole bidirectional README");
+const matches=[...p.matchAll(/```js\n(function closure\(T\)\{[^\n]+\})\n```/g)];ck(matches.length===1,"one literal supplied closure function");
+const m=matches[0],functionText=m[1],offset=m.index+6;
+ck(p.slice(offset,offset+functionText.length)===functionText,"exact README closure byte range");
+const append="\n"+functionText+"\nconsole.log(JSON.stringify([12,24,36,48].map(closure),null,2));\n",after=b+append,path=search.path.slice(0,search.path.lastIndexOf("/")+1)+"prepared-closure-d044-c561.cjs";
+ck(!current[path]&&!R.operations.some(o=>o.path===path),"prepared counterpart absent from current and original A domain");
+new Function(after);ck(after.slice(0,b.length)===b&&after.slice(b.length)===append&&after.slice(0,after.length-append.length)===b,"whole original prefix and exact append inverse");
+const counterpart={path,raw:after,identity:H.pin(after),role:"prepared-bidirectional-closure-counterpart",original_source:{path:search.path,identity:H.pin(b)},supplied_function:{paper_path:paper.path,paper_identity:H.pin(p),utf16_start:offset,utf16_end:offset+functionText.length,byte_start:H.utf8(p.slice(0,offset)).length,byte_end:H.utf8(p.slice(0,offset+functionText.length)).length,literal:functionText},pair:{before_utf8:b,after_utf8:after,before:H.pin(b),after:H.pin(after),spans:[{start:b.length,before:"",after:append}],inverse:[{start:b.length,before:append,after:""}]},commands:[{cwd:".",argv:["node",path],executed:false}],qualification:"The exact original search body runs main first, followed by the unchanged README-supplied closure function and the literal requested [12,24,36,48] invocation. Source syntax is parsed only. The original search and README bytes remain separately preserved. This prepared counterpart is unrun and confers no reported-result or native acceptance."};
+return {schema:"p196.latest663.prepared-current-program-entrypoints.v1",conditions:n,checks,counts:{original_programs:rows.length,node_sources_syntax_parsed:js,python_sources_read:py,cpp_sources_read:cpp,prepared_counterparts:1,original_programs_executed:0,compilers_invoked:0},rows,counterpart,qualification:"Exact source/data/import-path closure of these33 mathematical programs only. Runtime components must be installed; no program or compiler has run. The348 historical control contexts, prior81 repunit obligations, original owner profiles and native verification remain separate."};
+};

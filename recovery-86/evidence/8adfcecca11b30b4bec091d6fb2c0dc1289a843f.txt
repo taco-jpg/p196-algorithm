@@ -1,0 +1,139 @@
+return function(H,T,inputRaw,raw){
+"use strict";
+let checks=0;
+const need=(x,m)=>{checks++;if(!x)throw Error("tail624 independent: "+m)};
+const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+const eq=(a,b,m)=>need(canon(a)===canon(b),m);
+const I=JSON.parse(inputRaw),A=JSON.parse(raw.AUTHOR_INPUT);
+need(I.schema==="p196.tail624.independent-source-review-input.v1","input schema");
+eq(Object.keys(raw).sort(),I.roles.map(x=>x.role).sort(),"complete role domain");
+for(const r of I.roles)eq(H.pin(raw[r.role]),r.identity,"whole input "+r.role);
+const F=JSON.parse(raw.interface),O=JSON.parse(raw.old_interface),M=JSON.parse(raw.metadata);
+eq(I.interval,F.interval,"interval");
+eq([M.base,M.target,M.total_commits],[I.interval.base,I.interval.target,624],"metadata interval");
+const pageRows=[];
+for(let n=1;n<=7;n++){
+ const p=JSON.parse(raw["compare_page"+n]),commits=p.commits;
+ eq([p.status,p.ahead_by,p.behind_by,p.total_commits],["ahead",624,0,624],"page interval "+n);
+ eq([p.base_commit.sha,p.merge_base_commit.sha],[I.interval.base,I.interval.base],"page base "+n);
+ need(commits.length===(n===7?24:100),"complete page length "+n);
+ eq(M.provenance.pages[n-1],{page:n,per_page:100,rows:commits.length,whole:H.pin(raw["compare_page"+n])},"page provenance "+n);
+ for(const c of commits)pageRows.push({sha:c.sha,tree:c.commit.tree.sha,parents:c.parents.map(p=>p.sha)});
+ need(n===1?p.files.length===300:!Object.hasOwn(p,"files"),"capped file data not a full history "+n);
+}
+eq(pageRows,M.commits,"all original commit metadata");
+let previous=I.interval.base;const seen=new Set([previous]);
+for(const r of M.commits){
+ eq(Object.keys(r).sort(),["parents","sha","tree"],"exact metadata fields");
+ need(/^[0-9a-f]{40}$/.test(r.sha)&&/^[0-9a-f]{40}$/.test(r.tree),"typed metadata selectors");
+ eq(r.parents,[previous],"single-parent continuity");
+ need(!seen.has(r.sha),"unique finite commit");seen.add(r.sha);previous=r.sha;
+}
+eq([M.commits.length,seen.size,previous,M.commits.at(-1).tree],[624,625,I.interval.target,I.interval.target_tree],"full finite metadata closure");
+eq(M.provenance.base_native_record.sha,I.interval.base,"retained boundary SHA");
+eq([M.provenance.base_native_record.native_bytes,M.provenance.base_native_record.native_sha256],[349,"82f6b3c6f35b168073238c66564bf576c2a29ab1deec54eb57b87283b3a41351"],"whole original boundary pin");
+eq(Object.keys(O.files).length,25,"old control domain");
+eq(Object.keys(F.files).length,28,"old25 plus new3");
+for(const [p,pin]of Object.entries(O.files))eq(F.files[p],pin,"literal old control "+p);
+const sourceByPath={[F.new_source_paths[0]]:raw.collector,[F.new_source_paths[1]]:raw.metadata,[F.new_source_paths[2]]:raw.tests20};
+for(const[p,b]of Object.entries(sourceByPath))eq(F.files[p],H.pin(b),"new complete source "+p);
+eq(F.limits,O.limits,"unchanged old limits");
+eq(F.partition_profile,O.partition_profile,"unchanged old partition policy");
+eq([F.limits.address_space,F.limits.stack,F.limits.cpu_seconds,F.limits.git_seconds,F.limits.git_stdout,F.limits.git_stderr,F.limits.file_bytes,F.limits.evidence_bytes,F.limits.evidence_files,F.limits.pack_bytes,F.limits.inventory_paths],
+ [8589934592,67108864,600,120,67108864,1048576,100663296,2147483648,4096,524288,200000],"exact process/file/envelope limits");
+function fn(source,name){
+ const marker="def "+name+"(",start=source.indexOf(marker);need(start>=0,"function "+name);
+ const tail=source.slice(start+marker.length),next=/\n(?:def |class |if __name__)/.exec(tail);
+ return source.slice(start,next?start+marker.length+next.index:source.length);
+}
+function ordered(body,tokens,label){
+ let prev=-1;
+ for(const t of tokens){const n=body.indexOf(t);need(n>=0&&n>prev,label+": "+t);prev=n;}
+}
+function contains(body,tokens,label){for(const t of tokens)need(body.includes(t),label+": "+t);}
+const signatures=[...raw.collector.matchAll(/^def ([A-Za-z_]+)\(/gm)].map(m=>m[1]);
+eq(signatures,["metadata_rows","capture_commits","capture_base","validate_binding","ensure_paths","run_collection","verify_ci_domain","main"],"new entrypoint domain");
+const functions=Object.fromEntries(signatures.map(n=>[n,fn(raw.collector,n)]));
+ordered(raw.collector,["OLD_PATH=","old_raw=OLD_PATH.read_bytes()","if len(old_raw)","spec.loader.exec_module(R)","C.require(C.pin(old_raw)==OLD"],"authenticated old import");
+ordered(functions.capture_commits,["len(selected)==len(set(selected))","C.batch_objects(source,ids,'commit')","len(records)==len(rows)+1","actual['parents']==[previous]","raw=base64.b64decode(records[0]['raw_base64'],validate=True)"],"complete native records");
+contains(fn(raw.old_collect,"native_commit"),["object_id('commit',raw)==sha","raw_base64=base64.b64encode(raw).decode()"],"native object custody");
+contains(fn(raw.old_collect,"batch_objects"),["object_id(expected_kind,body)==sha","offset==len(raw)"],"complete typed batch");
+ordered(functions.capture_base,["plain=C.git","sized=C.git","raw_streams=dict","base/observed-streams.json","R.partitioned_inventory(plain,False)","R.partitioned_inventory(sized,True)","set(a)==set(b)","forest=R.Forest(b)","forest.root==tree and forest.count==files","forest.stream_bytes==[len(plain),len(sized)]","base/manifest.json"],"base observation before acceptance");
+ordered(functions.run_collection,["records=capture_commits","len(records)==625","delivery.packs('native-commits',records)","capture_base(","R.collect_partitioned(","counts['edges']==624"],"fresh base/new chronology order");
+ordered(functions.main,["resource.setrlimit","validate_binding(","ensure_paths(","for name,identity","GITHUB_REPOSITORY","before=C.observe","ci_native=C.native_commit","ci_native['parents']==[binding['expected_ci_parent']]","parent['tree']==binding['existing_CI_tree']","verify_ci_domain(","rows=metadata_rows(raw)","delivery=C.Delivery(out)","counts=run_collection(","after=C.observe","before==after and ci_before==ci_after","receipt=dict(","delivery.write('receipt.json'"],"runtime source/CI authority before capture");
+contains(functions.verify_ci_domain,["len(expected)==6","set(expected)==set(interface['operation_paths'])","len(parent_inventory)==binding['existing_CI_files']","len(ops)==6","op['kind']=='A' and op['before'] is None","op['after']==dict(mode='100644',type='blob',git_blob=p['git_blob'],bytes=p['bytes'])"],"exact runtime6A");
+contains(functions.validate_binding,["set(r)==ROOT_KEYS","type(r['base_files']) is int","type(r['expected_run_number']) is int","type(r['expected_attempt']) is int","type(r['original_Actions_requests']) is int","r['source_mutations'] is False","r['current_Lean_acceptance'] is None"],"strict input scope");
+contains(fn(raw.old_resume,"collect_partitioned"),[
+ "observed==[r['sha'] for r in rows]","current.root==row['tree']","current.root==previous_tree and current.count==before_count","current.equals(endpoint)","all(d[side] is None or d[side] in seen","delivery.packs('endpoint-changes',changes)","delivery.packs('lean-and-registry-events',lexical)"],"literal complete partition mechanism");
+contains(fn(raw.old_resume,"close_providers"),["C.batch_objects(source,subset,'tree')","raw==wanted[sha]"],"whole native directory equality");
+contains(fn(raw.old_collect,"git"),["'GIT_TERMINAL_PROMPT':'0'","'GIT_NO_REPLACE_OBJECTS':'1'","'protocol.allow=never'","timeout=LIMITS['git_seconds']","len(result.stdout)<=LIMITS['git_stdout']","len(result.stderr)<=LIMITS['git_stderr']"],"local bounded Git observation");
+for(const token of ["R.main(","C.main(","R.restore_seed(","requests.","urllib","socket","subprocess.run","C.LIMITS.update("])need(!raw.collector.includes(token),"no unrelated new path "+token);
+const methods=s=>[...s.matchAll(/^    def (test[A-Za-z0-9_]+)\(/gm)].map(m=>m[1]);
+eq([methods(raw.old_tests16).length,methods(raw.old_tests22).length,methods(raw.tests20).length],[16,22,20],"all original/new methods");
+eq(methods(raw.tests20).map(x=>x.slice(0,6)),Array.from({length:20},(_,i)=>"test"+String(i+1).padStart(2,"0")),"twenty unfiltered IDs");
+need(!/@unittest\.skip|skipTest\(|expectedFailure|load_tests\s*=/.test(raw.tests20),"no test suppression");
+eq(raw.workflow,F.workflow_template_text,"complete literal template");
+ordered(raw.workflow,["sha256sum --check --strict","antecedent/test_collect.py >","test_resume.py >","test_tail.py >","collect_tail.py --source","if: always()","uses: actions/upload-artifact@v4"],"checks,58 cases,production,retained failure output");
+const checksumRows=[...raw.workflow.matchAll(/^          ([0-9a-f]{64})  controls\/([^\n]+)$/gm)].map(m=>[m[2],m[1]]);
+eq(checksumRows.length,28,"all28 one-time checksum rows");
+for(const[p,pin]of Object.entries(F.files))eq(checksumRows.filter(x=>x[0]===p),[[p,pin.sha256]],"exact source SHA "+p);
+eq([...raw.workflow.matchAll(/timeout-minutes: (\d+)/g)].map(x=>+x[1]),[25,5,12],"unchanged three timeouts");
+eq([...raw.workflow.matchAll(/fetch-depth: (\d+)/g)].map(x=>+x[1]),[2,625],"CI parent and finite source checkout");
+contains(raw.workflow,["persist-credentials: false","contents: read","include-hidden-files: true","if-no-files-found: error","compression-level: 0","cancel-in-progress: false","ulimit -v 8388608","ulimit -s 65536","ulimit -t 600"],"caller resource/delivery boundaries");
+const api=new Function(raw.renderer)()(H,T,raw.interface,sourceByPath);
+const models=[];
+function refuse(name,f){let message=null;try{f();}catch(e){message=String(e);}need(message!==null,"qualified refusal "+name);models.push({name,result:"REFUSED",message});}
+for(const [name,value] of [["duplicate",'{"x":1,"x":2}'],["escaped-duplicate",'{"a":1,"\\u0061":2}'],["nested-duplicate",'{"x":{"k":1,"k":2}}'],["trailing","{} x"],["finite-overflow",'{"x":1e999}'],["array-comma","[1,]"]])refuse(name,()=>api.strict(value));
+const fixtureRows=Object.fromEntries(Object.entries(O.files).map(([p,pin])=>[p,{mode:"100644",type:"blob",git_blob:pin.git_blob,bytes:pin.bytes}]));
+const fixtureTree=T.build(fixtureRows),basis={commit:"1".repeat(40),tree:fixtureTree.ids[""],files:25,rows:fixtureRows};
+const root={schema:F.Root_schema,status:"ROOT_SELECTED_SEPARATE_FINITE_HISTORY",interval:F.interval,base_files:F.base_files,limits:F.limits,partition_profile:F.partition_profile,collector:F.files[F.new_source_paths[0]],metadata:F.files[F.new_source_paths[1]],interface:H.pin(raw.interface),expected_branch:"refs/heads/organization/owned-tail624-review-fixture",expected_ci_parent:basis.commit,existing_CI_tree:basis.tree,existing_CI_files:basis.files,expected_run_number:1,expected_attempt:1,original_Actions_requests:0,source_mutations:false,ref_mutations:false,current_Lean_acceptance:null,manifest_admission:false};
+const ser=x=>JSON.stringify(x,null,2)+"\n",rr=ser(root),br=ser(basis);
+const synthetic=JSON.parse(api.render(rr,H.pin(rr),br,H.pin(br)));
+eq(synthetic.operations.map(x=>x.path),F.operation_paths,"qualified six-add output domain");
+eq([synthetic.operations.length,synthetic.before.files,synthetic.after.files],[6,25,31],"qualified count delta");
+need(synthetic.parent===basis.commit,"sole selected current parent");
+for(const op of synthetic.operations){need(op.kind==="A"&&op.before===null,"exact addition");eq(op.after,{mode:"100644",type:"blob",git_blob:H.pin(op.utf8).git_blob,bytes:H.pin(op.utf8).bytes},"whole afterimage");}
+const current={...basis.rows};for(const op of synthetic.operations)current[op.path]=op.after;
+eq(T.build(current).ids[""],synthetic.after.tree,"native synthetic after root");
+for(const op of synthetic.inverse){eq(current[op.path],op.before,"inverse preimage");delete current[op.path];}
+eq(current,basis.rows,"all prior synthetic leaves literal");eq(T.build(current).ids[""],basis.tree,"whole synthetic inverse");
+const wf=synthetic.operations.find(x=>x.path===F.workflow_path).utf8;
+eq(wf,F.workflow_template_text.replace("@EXISTING_BRANCH@",root.expected_branch.slice("refs/heads/".length)).replace("@ROOT_SHA256@",H.pin(rr).sha256),"only two template substitutions");
+need(H.pin(wf).bytes<500000,"workflow below established500000 boundary");
+const lines=wf.split("\n"),runBlocks=[];
+for(let n=0;n<lines.length;n++)if(/^        run: \|$/.test(lines[n])){let out=[];for(n++;n<lines.length&&(/^          /.test(lines[n])||!lines[n]);n++)out.push(lines[n].slice(10));n--;runBlocks.push(out.join("\n"));}
+eq(runBlocks.length,2,"two complete shell blocks");for(const block of runBlocks)need(block.length<=21000,"bounded shell block");
+models.push({name:"owned-synthetic-six-add-and-full-inverse",result:"PASS",qualification:"Synthetic25-leaf basis; computed render only, not a genuine Root grant or actual current CI."});
+for(const [name,key,value]of[
+ ["wrong interval","interval",{...root.interval,commits:663}],["wrong count","base_files",true],
+ ["wrong run","expected_run_number",2],["wrong attempt","expected_attempt",2],["main branch","expected_branch","refs/heads/main"],
+ ["parent traversal","expected_branch","refs/heads/organization/../main"],["relaxed caps","limits",{...F.limits,git_stdout:F.limits.git_stdout+1}],
+ ["Actions authority","original_Actions_requests",1],["source write","source_mutations",true],["native authority","current_Lean_acceptance",{}],
+ ["extra Root field","extra",true]
+]){
+ const x=ser({...root,[key]:value});refuse(name,()=>api.render(x,H.pin(x),br,H.pin(br)));
+}
+refuse("external Root pin",()=>api.render(rr,{...H.pin(rr),sha256:"0".repeat(64)},br,H.pin(br)));
+refuse("external basis pin",()=>api.render(rr,H.pin(rr),br,{...H.pin(br),git_blob:"0".repeat(40)}));
+const wrongRoot=ser({...basis,tree:"2".repeat(40)});refuse("wrong actual tree",()=>api.render(rr,H.pin(rr),wrongRoot,H.pin(wrongRoot)));
+const missing={...basis,rows:{...basis.rows}};delete missing.rows[Object.keys(missing.rows)[0]];const mr=ser(missing);refuse("missing before leaf",()=>api.render(rr,H.pin(rr),mr,H.pin(mr)));
+const collisionRows={...basis.rows,[F.operation_paths[0]]:{mode:"100644",type:"blob",git_blob:H.pin("owned collision").git_blob,bytes:H.pin("owned collision").bytes}};
+const cb={...basis,rows:collisionRows,files:26,tree:T.build(collisionRows).ids[""]},cr={...root,existing_CI_files:26,existing_CI_tree:cb.tree};
+refuse("existing destination",()=>api.render(ser(cr),H.pin(ser(cr)),ser(cb),H.pin(ser(cb))));
+const changedRows={...basis.rows,[Object.keys(basis.rows)[0]]:{...basis.rows[Object.keys(basis.rows)[0]],git_blob:"3".repeat(40)}};
+const db={...basis,rows:changedRows,tree:T.build(changedRows).ids[""]},dr={...root,existing_CI_tree:db.tree};
+refuse("changed antecedent control",()=>api.render(ser(dr),H.pin(ser(dr)),ser(db),H.pin(ser(db))));
+const authorRaw=Object.fromEntries(A.roles.map(x=>[x.role,raw[x.role]]));
+const author=new Function(raw.AUTHOR_CHECKER)()(H,T,raw.AUTHOR_INPUT,authorRaw);
+need(author===raw.AUTHOR_RESULT,"byte-identical author replay");
+const result={schema:"p196.tail624.independent-source-review-result.v1",status:"PASS_SOURCE_AND_QUALIFIED_MODELS_ONLY",input:H.pin(inputRaw),checks,
+ whole_roles:I.roles.length,whole_bytes:I.roles.reduce((s,x)=>s+x.identity.bytes,0),
+ metadata:{pages:7,edges:624,records:625,base_files:202409,prior663_edges_replayed:0},
+ controls:{old_literal:25,new_source_bodies:3,proposed_additions:6,existing_methods_literal:38,new_cases_unrun:20},
+ function_witnesses:Object.entries(functions).map(([name,text])=>({name,identity:H.pin(text)})),
+ qualified_JS_models:models,model_count:models.length,qualified_refusals:models.filter(x=>x.result==="REFUSED").length,
+ workflow_model:{bytes:H.pin(wf).bytes,run_blocks:runBlocks.length,maximum_run_characters:Math.max(...runBlocks.map(x=>x.length)),production_binding:false},
+ author_reproduction:{identity:H.pin(author),conditions:JSON.parse(author).checks,refusals:JSON.parse(author).qualified_JS_refusals.length},
+ source_executed:false,Python_cases:"UNRUN",native624_history:"PENDING",genuine_current_Root:false,actual_current_CI:false,original_Actions_requests:0,ref_mutations:0};
+return ser(result);
+};

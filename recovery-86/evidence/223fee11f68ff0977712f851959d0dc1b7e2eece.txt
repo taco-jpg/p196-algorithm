@@ -1,0 +1,197 @@
+const INPUT_PIN={"bytes":69187,"sha256":"f9b5a433b9626677f5c3f23b4ac34bb81b74b06e9306fe96bb83f0f09ffc8a36","git_blob":"02c1d07b51c29967d77c84aa45587c4cf318add6"};
+return function(H,T,U,inputRaw,raw){
+let conditions=0;const sections={};let section="inputs";
+const need=(v,m)=>{conditions++;sections[section]=(sections[section]||0)+1;if(!v)throw Error("physical121-independent: "+m);};
+const eq=(a,b)=>U.equal(a,b),pin=(s,p,m)=>{const q=H.pin(s);need(["bytes","sha256","git_blob"].every(k=>q[k]===p[k]),m);return q;};
+need(eq(H.pin(inputRaw),INPUT_PIN),"Selected whole independent INPUT");
+const I=U.strictJSON(inputRaw);
+need(I.schema==="p196.physical121.independent-review-input.v1"&&I.issuer==="/root/union_lean_inputs","Independent INPUT authority");
+need(eq(Object.keys(raw).sort(),Object.keys(I.roles).sort()),"Complete exact raw role domain");
+let total=0;for(const [r,p]of Object.entries(I.roles)){need(typeof raw[r]==="string"&&p.bytes<=33554432,"Whole bounded role "+r);pin(raw[r],p,"Whole identity "+r);total+=p.bytes;}
+need(total===I.whole_role_bytes&&total<=I.maximum_input_bytes&&Object.keys(raw).length===316,"Aggregate exact source bound");
+const J=r=>U.strictJSON(raw[r]),M=J("manifest"),S=J("source"),IX=J("index"),old=J("prior120_decision"),PDEL=J("plan_delivery"),WDEL=J("work_delivery");
+need(eq(M.base,I.base)&&eq(M.target,I.target)&&eq(M.parents,[I.base.commit]),"Exact actual121 scope");
+need(old.status==="PASS_BOUNDED_ACTUAL_PRESERVATION_NAVIGATION_INSTALLATION"&&eq(old.exact_target,I.base),"Exact reused independent120 acceptance");
+need(eq(M.protected_subtrees,old.actual_scope.protected_subtrees)&&eq(S.preservation.protected_subtrees,M.protected_subtrees),"Exact protected prior/current subtree selection");
+const rebuilt={};let partCount=0;
+section="parts";
+for(const r of PDEL.records){
+ need(["PLAN","RESULT","LINKS"].includes(r.role)&&r.availability==="PARTS_ONLY"&&r.whole_hosted===false,"Logical-only author record");
+ let body="",bytes=0;
+ for(let i=0;i<r.parts.length;i++){const p=r.parts[i],b=raw["part:"+p.identity.git_blob];need(p.ordinal===i&&p.offset_code_units===body.length&&p.offset_utf8_bytes===bytes&&b.length===p.code_units,"Complete ordered author part");pin(b,p.identity,"Author part identity");body+=b;bytes+=p.identity.bytes;partCount++;}
+ pin(body,r.logical,"Complete author logical identity");need(body.length===r.code_units,"Complete code units");rebuilt[r.role]=body;
+}
+need(Object.keys(rebuilt).length===3&&WDEL.whole_hosted===false&&WDEL.availability==="PARTS_ONLY","Exact logical recovery domain");
+let wb="",wbytes=0;
+for(let i=0;i<WDEL.parts.length;i++){const p=WDEL.parts[i],b=raw["part:"+p.identity.git_blob];need(p.ordinal===i&&p.char_offset===wb.length&&p.byte_offset===wbytes,"Ordered actual work part");pin(b,p.identity,"Work part identity");wb+=b;wbytes+=p.identity.bytes;partCount++;}
+pin(wb,WDEL.whole_identity,"Complete work logical identity");need(partCount===17,"Exactly17 selected text parts");
+const P=U.strictJSON(rebuilt.PLAN),W=U.strictJSON(wb),L=U.strictJSON(rebuilt.LINKS),B=J("batch_plan"),ops=J("operations"),pairs=J("pairs"),composition=J("composition");
+need(eq(P.base,I.base)&&eq(W.base,I.base)&&W.expected_tree===I.target.tree&&W.expected_files===I.target.files,"Plan/work actual tuple");
+need(P.target.tree===I.target.tree&&P.target.files===I.target.files&&eq(P.operations,ops),"Whole author plan operation vector");
+need(eq(W.operations,ops.map(o=>({path:o.path,before:o.before,after:o.after}))),"Exact full actual operation vector");
+need(eq(W.counts,{A:1527,M:2,D:0,R:0})&&ops.length===1529&&I.base.files+1527===I.target.files,"Exact unchanged-cardinality derivation");
+section="native";
+const parent=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"",name=p=>p.slice(p.lastIndexOf("/")+1),depth=p=>p?p.split("/").length:0;
+const validPath=p=>typeof p==="string"&&p&&!p.startsWith("/")&&!p.includes("\\")&&!/[\u0000-\u001f\u007f]/.test(p)&&p.split("/").every(x=>x&&x!=="."&&x!=="..");
+const leaf=e=>e?{mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size}:null;
+const tuple=x=>x?[x.mode,x.type,x.git_blob,x.bytes]:null,leq=(a,b)=>eq(tuple(a),tuple(b));
+const norm=es=>es.map(e=>[e.path,e.mode,e.type,e.sha,e.type==="blob"?e.size:null]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+function directory(p,label){need(p&&p.truncated===false&&Array.isArray(p.tree)&&/^[0-9a-f]{40}$/.test(p.sha),"Complete native frame "+label);const names=new Set();for(const e of p.tree){need(typeof e.path==="string"&&e.path&&!e.path.includes("/")&&e.path!=="."&&e.path!==".."&&!e.path.includes("\0")&&!names.has(e.path),"Distinct native immediate name");names.add(e.path);need(/^[0-9a-f]{40}$/.test(e.sha),"Native child object");need(e.type==="tree"&&e.mode==="040000"||e.type==="blob"&&["100644","100755","120000"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0,"Exact native mode/type/size");}need(T(H,p.tree).sha===p.sha,"Whole native Git tree "+label);return p;}
+const domain=new Map();for(const [p,d]of Object.entries(W.directories))domain.set("affected:"+p,{path:p,sha:d.after_sha});
+for(const d of P.extra_current_link_directories){need(!Object.hasOwn(W.directories,d.path),"Disjoint extra current directory");domain.set("extra:"+d.path,{path:d.path,sha:d.provider.sha});}
+for(const b of B.batches)domain.set("prefix:"+b.ordinal,{path:String(b.ordinal),sha:b.expected_tree});
+const actual=new Map(),rows=[],seen=new Set();let offset=0;
+for(let i=0;i<M.native_provider_bundles.length;i++){const b=M.native_provider_bundles[i];need(b.ordinal===i&&b.selector_offset===offset,"Exact ordered native bundle");pin(raw["provider_bundle_"+i],b.identity,"Complete native bundle identity");const rr=J("provider_bundle_"+i);need(rr.length===b.rows,"Whole native bundle row count");offset+=rr.length;rows.push(...rr);}
+need(offset===633&&domain.size===633,"Complete445+172+16 native domain");
+for(const r of rows){const key=r.role+":"+r.path,d=domain.get(key);need(d&&!seen.has(key),"Unique selected native provider");seen.add(key);pin(r.complete_provider_utf8,r.identity,"Whole provider body");const p=directory(U.strictJSON(r.complete_provider_utf8),key);need(p.sha===r.tree_sha&&p.sha===d.sha,"Exact selected actual tree");if(r.role!=="prefix"){need(!actual.has(r.path),"Unique active directory path");actual.set(r.path,p);}}
+need(actual.size===617&&seen.size===633,"No omitted current provider");
+const opMap=new Map(),affected=new Set([""]),direct=new Map(),mods=[];
+for(const o of ops){need(validPath(o.path)&&!opMap.has(o.path),"Unique safe operation path");opMap.set(o.path,o);need(!/^(?:lean|tools|\.github|registry)(?:\/|$)/.test(o.path)&&!o.path.startsWith("verification/registry/"),"Inactive historical/navigation route");need(o.after&&o.after.type==="blob"&&["100644","100755"].includes(o.after.mode)&&/^[0-9a-f]{40}$/.test(o.after.git_blob)&&Number.isSafeInteger(o.after.bytes)&&o.after.bytes>=0&&o.after.bytes<=100663296,"Unchanged strict typed-file limit");need(o.kind==="A"&&o.before===null||o.kind==="M"&&o.before!==null,"Only explicit additions and maintained replacements");if(o.kind==="M")mods.push(o.path);const p=parent(o.path);if(!direct.has(p))direct.set(p,[]);direct.get(p).push(o);let a=p;while(a){affected.add(a);a=parent(a);}}
+need(eq(mods.slice().sort(),["research/README.md","research/automata/closed-safe-dfa/arithmetic-guard/motif-certificates/README.md"].sort()),"Only two maintained paths");
+need(eq([...affected].sort(),Object.keys(W.directories).sort())&&affected.size===445,"Complete independently derived affected directory domain");
+const before=new Map();let oldDirs=0,newDirs=0,siblings=0;
+for(const p of affected){const d=W.directories[p];need(d.path===p,"Exact work directory path");if(d.before_sha===null){need(d.provider===null&&d.before_entries.length===0,"Actual absence before new directory");before.set(p,[]);newDirs++;}else{const q=directory(U.strictJSON(d.provider),"before:"+p);need(q.sha===d.before_sha&&eq(norm(q.tree),norm(d.before_entries)),"Whole original native beforeimage");before.set(p,q.tree);oldDirs++;}}
+need(oldDirs===26&&newDirs===419,"Exact old/new directory split");
+const descending=[...affected].sort((a,b)=>depth(b)-depth(a)||(a<b?-1:a>b?1:0));
+const children=new Map();for(const p of affected)if(p){const q=parent(p);if(!children.has(q))children.set(q,[]);children.get(q).push(p);}
+let inverseCount=0;
+for(const p of descending){const d=W.directories[p],oldEntries=before.get(p),map=new Map(oldEntries.map(e=>[e.path,{...e}])),now=actual.get(p);need(now,"Actual affected provider");
+ for(const o of direct.get(p)||[]){const found=map.get(name(o.path));need(o.before===null?!found:leq(leaf(found),o.before),"Exact complete leaf absence/preimage");map.set(name(o.path),{path:name(o.path),mode:o.after.mode,type:"blob",sha:o.after.git_blob,size:o.after.bytes});}
+ for(const c of children.get(p)||[]){const prior=W.directories[c].before_sha,found=map.get(name(c));need(prior===null?!found:found&&found.type==="tree"&&found.mode==="040000"&&found.sha===prior,"Exact prior child edge");map.set(name(c),{path:name(c),mode:"040000",type:"tree",sha:actual.get(c).sha});}
+ need(eq(norm([...map.values()]),norm(now.tree))&&T(H,[...map.values()]).sha===d.after_sha,"Independent full sparse forward tree");
+ const back=new Map(now.tree.map(e=>[e.path,{...e}]));
+ for(const o of direct.get(p)||[]){need(leq(leaf(back.get(name(o.path))),o.after),"Exact changed afterimage");if(o.before===null)back.delete(name(o.path));else back.set(name(o.path),{path:name(o.path),mode:o.before.mode,type:"blob",sha:o.before.git_blob,size:o.before.bytes});}
+ for(const c of children.get(p)||[]){const oldsha=W.directories[c].before_sha;if(oldsha===null)back.delete(name(c));else back.set(name(c),{path:name(c),mode:"040000",type:"tree",sha:oldsha});}
+ need(eq(norm([...back.values()]),norm(oldEntries)),"Whole independently reconstructed inverse");need(d.before_sha===null?back.size===0:T(H,[...back.values()]).sha===d.before_sha,"Inverse Git identity");inverseCount++;
+ const changedNames=new Set([...(direct.get(p)||[]).map(o=>name(o.path)),...(children.get(p)||[]).map(name)]);
+ for(const e of oldEntries)if(!changedNames.has(e.path)){need(eq(norm([e]),norm([now.tree.find(x=>x.path===e.path)])),"Literal untouched native sibling");siblings++;}
+}
+need(inverseCount===445&&siblings===406&&actual.get("").sha===I.target.tree&&W.directories[""].before_sha===I.base.tree,"Complete native forward/inverse accounting");
+for(const [p,d]of actual)if(p){const a=actual.get(parent(p));need(a,"Actual parent provider");const e=a.tree.find(x=>x.path===name(p));need(e&&e.type==="tree"&&e.sha===d.sha,"Every directory reaches actual root");}
+function currentLeaf(p){const d=actual.get(parent(p));need(d,"Complete leaf parent "+p);const e=d.tree.find(x=>x.path===name(p));need(e&&e.type==="blob","Actual leaf membership "+p);return leaf(e);}
+for(const d of P.extra_current_link_directories)need(eq(norm(actual.get(d.path).tree),norm(d.provider.tree)),"Complete extra unchanged native frame");
+for(const o of ops)need(leq(currentLeaf(o.path),o.after),"All1529 current afterimages");
+for(const [p,sha]of Object.entries(M.protected_subtrees)){const d=actual.get(parent(p));if(d){const e=d.tree.find(x=>x.path===name(p));need(e&&e.type==="tree"&&e.sha===sha,"Exact protected subtree "+p);}else need(p==="lean/P196"&&actual.get("").tree.some(e=>e.path==="lean"&&e.sha===M.protected_subtrees.lean)&&sha===old.actual_scope.protected_subtrees[p],"Reused literal protected nested Lean subtree");}
+pin(M.whole_commit.complete_provider_utf8,M.whole_commit.identity,"Whole actual commit provider");
+const commit=U.strictJSON(M.whole_commit.complete_provider_utf8);need(eq(commit,M.whole_commit.parsed)&&commit.sha===I.target.commit&&commit.tree.sha===I.target.tree&&eq(commit.parents.map(p=>p.sha),[I.base.commit]),"Actual exact sole-parent commit");
+section="prefix";
+function prefix(cut){const subset=ops.slice(0,cut),dirty=new Set([""]),byParent=new Map();for(const o of subset){const p=parent(o.path);if(!byParent.has(p))byParent.set(p,[]);byParent.get(p).push(o);let q=p;while(q){dirty.add(q);q=parent(q);}}
+ const child=new Map();for(const p of dirty)if(p){const q=parent(p);if(!child.has(q))child.set(q,[]);child.get(q).push(p);}const ids=new Map();
+ for(const p of [...dirty].sort((a,b)=>depth(b)-depth(a)||(a<b?-1:a>b?1:0))){const m=new Map(before.get(p).map(e=>[e.path,{...e}]));for(const o of byParent.get(p)||[])m.set(name(o.path),{path:name(o.path),mode:o.after.mode,type:"blob",sha:o.after.git_blob,size:o.after.bytes});for(const c of child.get(p)||[])m.set(name(c),{path:name(c),mode:"040000",type:"tree",sha:ids.get(c)});ids.set(p,T(H,[...m.values()]).sha);}
+ return{tree:ids.get(""),files:I.base.files+subset.filter(o=>o.kind==="A").length,dirs:dirty.size};
+}
+need(B.maximum_entries===100&&B.batches.length===16&&eq(B.base,I.base),"Exact bounded batch installation");
+let consumed=0,lastTree=I.base.tree;
+for(let i=0;i<B.batches.length;i++){const b=B.batches[i],take=ops.slice(consumed,consumed+b.tree_elements.length);need(b.ordinal===i&&b.offset===consumed&&b.base_tree===lastTree&&take.length>0&&take.length<=100,"Exact batch lease/order");need(eq(b.tree_elements,take.map(o=>({path:o.path,mode:o.after.mode,type:"blob",sha:o.after.git_blob}))),"Complete batch path/object vector");consumed+=take.length;const q=prefix(consumed);need(q.tree===b.expected_tree&&q.files===b.expected_files&&q.dirs===b.affected_directories,"Independent exact installation prefix");lastTree=q.tree;}
+need(consumed===1529&&lastTree===I.target.tree&&B.final_tree===I.target.tree&&B.final_files===I.target.files,"All16 installation prefixes close");
+
+section="historical-source";
+const Z=new Function(raw.gzip_codec)()();
+function unpack(role,selectedName,partRole){const delivery=J(role),r=delivery.outputs.find(x=>x.role===selectedName);need(r&&r.whole_hosted===false&&r.compressed_whole_hosted===false&&r.availability==="PARTS_ONLY"&&r.parts.length===1,"Exact bounded historical source delivery");need(r.parts[0].offset===0&&r.parts[0].whole_hosted===true,"Whole canonical compressed part");pin(raw[partRole],r.parts[0].identity,"Complete compressed source carrier");const compressed=Z.b64decode(raw[partRole]);need(eq(H.identity(compressed),r.parts[0].raw)&&eq(H.identity(compressed),r.compressed_whole),"Whole compressed byte identity");need(r.logical_whole.bytes<=100663296,"Original decoded96MiB limit");const body=Z.utf8(Z.gunzip(compressed,r.logical_whole.bytes,100663296));pin(body,r.logical_whole,"Whole decoded source identity");return U.strictJSON(body);}
+const C=unpack("C_delivery","CURRENT108_COMPARISON.json","C_compressed_part"),V=unpack("V_delivery","VERSIONS.json","V_compressed_part"),K=J("K"),groups=J("NEXTMOTIF_GROUPS");
+need(C.rows.length===8218&&V.versions.length===9703&&K.records.length===664&&groups.length===115,"Exact frozen historical record populations");
+for(let i=0;i<K.records.length;i++){const k=K.records[i];need(k.index===i&&/^[0-9a-f]{40}$/.test(k.sha),"Ordered original native header");if(i)need(eq(k.parents,[K.records[i-1].sha]),"Original single-parent occurrence order");}
+const supportRows=IX.support_files,bySupport=new Map(),supportRawByPath=new Map();
+need(supportRows.length===132&&new Set(supportRows.map(r=>r.path)).size===132,"Complete132 support paths");
+for(let i=0;i<supportRows.length;i++){const s=supportRows[i],body=raw["support:"+String(i).padStart(3,"0")];pin(body,s.identity,"Whole support afterimage");need(s.availability==="WHOLE_HOSTED_READ_BACK"&&validPath(s.path),"Exact whole support selector");const o=opMap.get(s.path);need(o&&leq(o.after,{mode:"100644",type:"blob",git_blob:s.identity.git_blob,bytes:s.identity.bytes}),"Support exact current operation");need(leq(currentLeaf(s.path),o.after),"Support actual current native leaf");bySupport.set(s.path,s);supportRawByPath.set(s.path,body);}
+need(eq(pairs.map(p=>p.path).sort(),mods.slice().sort()),"Complete two-pair domain");
+for(const p of pairs){pin(p.before,p.before_identity,"Whole maintained before body");pin(p.after,p.after_identity,"Whole maintained after body");need(p.spans.length===1&&p.inverse_spans.length===1,"One complete append per maintained file");const s=p.spans[0],v=p.inverse_spans[0];need(s.offset===p.before.length&&s.before===""&&p.before+s.after===p.after,"Literal terminal append forward");need(v.offset===s.offset&&v.before===s.after&&v.after===""&&p.after.slice(0,v.offset)+p.after.slice(v.offset+v.before.length)===p.before,"Complete terminal append inverse");const o=opMap.get(p.path);need(o.kind==="M"&&o.before.git_blob===p.before_identity.git_blob&&o.before.bytes===p.before_identity.bytes&&o.after.git_blob===p.after_identity.git_blob&&o.after.bytes===p.after_identity.bytes&&supportRawByPath.get(p.path)===p.after,"Actual README full pair");}
+const cataloguePaths=supportRows.filter(r=>r.path.includes("/CONTENTS-"));
+need(cataloguePaths.length===115,"Complete115 original subject catalogues");
+const routes=new Map(),catalogues=new Map();let catalogueRows=0,contextRows=0;
+for(const s of cataloguePaths){const c=U.strictJSON(supportRawByPath.get(s.path)),g=groups.find(x=>x.group===c.group);need(g&&c.original_prefix===g.original_prefix&&c.subject_prefix===g.prefix&&!catalogues.has(c.group),"Fixed subject catalogue context");catalogues.set(c.group,c);need(c.schema==="p196.original-subject-contents.v1"&&c.rows.length===c.counts.selected_typed_contents,"Complete typed catalogue rows");catalogueRows+=c.rows.length;
+ for(const r of c.rows){need(r.selected_contexts.length>0&&r.selected_contexts.every(x=>x.group===c.group&&x.prefix===g.prefix&&x.original_path===g.original_prefix+x.relative_path),"Exact original path-context relation");const copy={...r};delete copy.selected_contexts;if(routes.has(r.content_index)){const previous=routes.get(r.content_index);need(eq(previous.base,copy),"Repeated context retains every original field");for(const x of r.selected_contexts)previous.contexts.set(x.group+"\0"+x.original_path,x);}else routes.set(r.content_index,{base:copy,contexts:new Map(r.selected_contexts.map(x=>[x.group+"\0"+x.original_path,x]))});}
+}
+need(routes.size===1562&&catalogueRows===1707&&catalogues.size===115,"Exact unique/catalogue populations");
+const selected=C.rows.filter(c=>c.original_paths.some(p=>groups.some(g=>p.startsWith(g.original_prefix))));
+need(eq(selected.map(c=>c.index).sort((a,b)=>a-b),[...routes.keys()].sort((a,b)=>a-b)),"Complete frozen selected typed-content domain");
+const vmap=new Map(V.versions.map(v=>[v.index,v])),versions=new Map(),used=new Set(),Rroutes=[],originalOps=[],aliasSet=new Set();let originalBytes=0;
+for(const c of selected){const r0=routes.get(c.index),r={...r0.base,selected_contexts:[...r0.contexts.values()].sort((a,b)=>a.group-b.group||a.original_path.localeCompare(b.original_path))};contextRows+=r.selected_contexts.length;
+ need(leq(r.leaf,c.leaf)&&eq(r.original_paths,c.original_paths)&&eq(r.original_versions.map(v=>v.index),c.versions),"Exact original content/path/version tuple");
+ need(eq(r.selected_contexts,c.original_paths.flatMap(p=>groups.filter(g=>p.startsWith(g.original_prefix)).map(g=>({group:g.group,original_path:p,relative_path:p.slice(g.original_prefix.length),prefix:g.prefix}))).sort((a,b)=>a.group-b.group||a.original_path.localeCompare(b.original_path))),"No omitted or added selected historical context");
+ need(validPath(r.path)&&leq(currentLeaf(r.path),r.leaf),"Exact selected current destination membership");
+ if(r.disposition==="ADD_UNCHANGED_ORIGINAL"){const o=opMap.get(r.path);need(o&&o.kind==="A"&&o.payload_source==="UNCHANGED_ORIGINAL_GIT_BLOB"&&leq(o.after,r.leaf)&&r.existing_paths.length===0,"Unchanged original addition");need(!/(^|\/)[Aa]gent[0-9]/.test(r.path)&&!r.path.endsWith(".lean"),"Inactive canonical source naming");originalOps.push(o);originalBytes+=r.leaf.bytes;}
+ else{need(r.disposition==="EXISTING_EXACT_TYPED_ALIAS"&&!opMap.has(r.path)&&r.existing_paths.length>0&&r.existing_paths.slice().sort()[0]===r.path,"Selected exact existing alias");aliasSet.add(r.path);}
+ for(const v of r.original_versions){need(eq(v,vmap.get(v.index))&&leq(v.leaf,r.leaf)&&r.original_paths.includes(v.path),"Complete selected original version identity");need(!versions.has(v.index)||eq(versions.get(v.index),v),"One exact record per version");versions.set(v.index,v);
+  for(const e of v.events){need(["before","after"].includes(e.side)&&Number.isInteger(e.edge)&&e.edge>=1&&e.edge<=663,"Original finite event domain");const k=K.records[e.side==="before"?e.edge-1:e.edge];need(k&&k.sha===e.commit,"Event exact original commit");used.add(e.commit);}
+  for(const z of v.lifetimes)need(z.length===2&&z.every(Number.isInteger)&&0<=z[0]&&z[0]<=z[1]&&z[1]<=663,"Complete finite original lifetime");
+ }
+ Rroutes.push(r);
+}
+need(originalOps.length===1397&&aliasSet.size===165&&originalBytes===281335836&&versions.size===2068&&contextRows===1746,"Exact original preservation totals");
+need(eq(originalOps,ops.filter(o=>o.payload_source==="UNCHANGED_ORIGINAL_GIT_BLOB")),"No additional or omitted original operation");
+need(composition.selected_typed_contents===1562&&composition.new_original_bodies===1397&&composition.existing_typed_aliases===165&&composition.original_versions===2068&&composition.original_headers===53&&composition.current_original_owner_profile_selected===false,"No synthetic aggregate origin authority");
+need(eq(composition.canonical_base,I.base)&&eq(composition.rows,Rroutes.map(r=>({content_index:r.content_index,current_path:r.path,leaf:r.leaf,original_paths:r.original_paths,version_indices:r.original_versions.map(v=>v.index),placement_disposition:r.disposition}))),"Exact full original composition correspondence");
+const programDoc=J("support:003"),programs=programDoc.rows,routeById=new Map(Rroutes.map(r=>[r.content_index,r]));
+need(programs.length===95&&programDoc.source_programs_executed===0,"Exactly95 inactive program contexts");
+for(const p of programs){const r=routeById.get(p.content_index);need(r&&r.path===p.current_path&&leq(r.leaf,p.leaf)&&r.original_paths.includes(p.original_path),"Original program exact current source");need(p.original_cwd===parent(p.original_path)&&p.execution_argv===null&&p.executed===false&&p.status==="HISTORICAL_CONTROL_OR_FUNCTION_FRAGMENT; NOT_SELECTED_FOR_EXECUTION","No invented executable caller");need(eq(p.read_only_source_argv,["git","show",p.source_commit+":"+p.original_path]),"Literal source retrieval argv");const k=K.records[p.source_edge];need(k&&k.sha===p.source_commit&&r.original_versions.some(v=>v.path===p.original_path&&v.lifetimes.some(([a,b])=>a<=p.source_edge&&p.source_edge<=b)),"Exact program original occurrence");used.add(p.source_commit);}
+const headers=J("original_commits").headers;
+need(headers.length===53&&eq(headers,K.records.filter(k=>used.has(k.sha)))&&used.size===53,"Complete exact original header domain");
+for(const k of headers){const native="tree "+k.tree+"\n"+k.parents.map(p=>"parent "+p+"\n").join("")+k.author_header+"\n"+k.committer_header+"\n\n"+k.message,bytes=H.utf8(native);need(bytes.length===k.native_bytes&&H.sha256(bytes)===k.native_sha256,"Complete original native header bytes");need(H.sha1(H.utf8("commit "+bytes.length+"\0"+native))===k.sha,"Original Git commit identity");}
+const Q=J("support:000"),F=J("support:001"),g58=J("group58_review");
+need(Q.schema==="p196.latest663.remaining-motif.source-reading-qualification.v1"&&Q.witnesses.length===129&&Q.families.length===7&&Q.scope.all_proof_bodies_reviewed===false&&Q.scope.source_programs_executed===0,"Qualified source reading retained");
+pin(raw.group58_review,Q.separate_Root_group58_decision,"Exact separately authored Group58 boundary");
+need(g58.counts.conditions===127&&g58.scope.length>0&&Q.separate_Root_group58_reproduction.historical_sources_compiled===false&&Q.separate_Root_group58_reproduction.current_owner_or_native_acceptance===false,"No compiled or current authority from Group58");
+const witnessByIndex=new Map();let witnessBytes=0;
+for(const w of Q.witnesses){const body=raw["original:witness_"+w.identity.git_blob];pin(body,w.identity,"Complete original reading witness");need(!witnessByIndex.has(w.index),"Unique qualified witness index");witnessByIndex.set(w.index,{meta:w,body});witnessBytes+=w.identity.bytes;const candidates=Rroutes.filter(r=>r.leaf.git_blob===w.identity.git_blob);need(candidates.some(r=>r.leaf.bytes===w.identity.bytes&&w.contexts.every(x=>r.original_paths.includes(x.original_path))),"Every witness maps to preserved original content");}
+need(witnessByIndex.size===129&&witnessBytes===S.reading.whole_witness_bytes,"Complete selected original witness bytes");
+need(F.scope.whole_witnesses===129&&F.references.length===66&&F.imports.length===115&&F.public_scopes.length===55&&F.historical_source_observations.length===58,"Exact source reference/import/status domains");
+for(const r of F.source_rows){const w=witnessByIndex.get(r.index);need(w&&eq(r.identity,w.meta.identity)&&eq(r.contexts,w.meta.contexts)&&r.whole_body_authenticated===true&&r.proof_body_review_or_execution===false,"Source witness qualification remains literal");}
+for(const r of F.references){const w=witnessByIndex.get(r.source_index);need(w&&eq(w.meta.identity,r.source_identity)&&w.body.slice(r.utf16_start,r.utf16_end)===r.literal,"Exact original lexical reference span");need(H.utf8(w.body.slice(0,r.utf16_start)).length===r.byte_start&&H.utf8(w.body.slice(0,r.utf16_end)).length===r.byte_end,"Exact original lexical byte coordinates");
+ if(r.kind==="ABBREVIATED_HEX_LEXEME_IN_ORIGINAL_REPORT")need(r.candidate_full_hashes.every(h=>h.startsWith(r.literal))&&r.qualification.includes("not silently promoted"),"Partial hash candidates retain qualification");
+}
+for(const r of F.imports){const w=witnessByIndex.get(r.source_index);need(w&&eq(w.meta.identity,r.source_identity)&&w.body.slice(r.utf16_start,r.utf16_start+r.literal.length)===r.literal&&H.utf8(w.body.slice(0,r.utf16_start)).length===r.byte_start,"Exact unchanged historical import");need(r.actual_import_closure_selected===false,"No selected new compiler cone");}
+let publicPrefixes=0;for(const r of F.public_scopes){const w=witnessByIndex.get(r.source_index);need(w&&eq(w.meta.identity,r.identity),"Exact source for literal public prefixes");for(const s of r.scopes){need(w.body.slice(s.utf16_start,s.utf16_end)===s.literal&&H.utf8(w.body.slice(0,s.utf16_start)).length===s.byte_start,"Complete written declaration region");need(s.qualification.includes("NOT_KERNEL_ELABORATED")||s.qualification.includes("NOT_PARSED_AS_A_COMPLETE_TYPE"),"No inferred proof/type execution");publicPrefixes++;}}
+
+section="historical-status";
+const A=J("original:status27_32"),D=J("original:root_status33_37"),N=J("original:status37"),routeHashes=new Set(Rroutes.map(r=>r.leaf.git_blob)),expectedStatus=[];
+function statusPush(batch,status,s,projection,pointer,origin){if(routeHashes.has(s.source.git_blob))expectedStatus.push({batch,status,source:s.source,module:s.module??null,index:s.index??null,projection,pointer,origin:origin??null});}
+const ap=H.pin(raw["original:status27_32"]),dp=H.pin(raw["original:root_status33_37"]),np=H.pin(raw["original:status37"]);
+for(let j=0;j<A.rows.length;j++){const r=A.rows[j];for(const f of ["source_and_type_admissions","rejected_sources","uninvoked","unresolved_sources","no_source_entry"])for(let k=0;k<(r[f]||[]).length;k++)statusPush(r.batch,f,r[f][k],ap,"/rows/"+j+"/"+f+"/"+k,r.adoption.origin);}
+for(let k=0;k<D.interpretation.native33.exact_sources.length;k++)statusPush(33,D.interpretation.native33.status,D.interpretation.native33.exact_sources[k],dp,"/interpretation/native33/exact_sources/"+k,D.interpretation.native33.origin);
+for(const f of ["historical_admissions","rejected"])for(let k=0;k<D.interpretation.native34[f].length;k++)statusPush(34,f,D.interpretation.native34[f][k],dp,"/interpretation/native34/"+f+"/"+k,D.interpretation.native34.origin);
+for(const batch of [35,36])for(let k=0;k<D.interpretation.native36.exact_source_driver_pairs.length;k++)statusPush(batch,D.interpretation["native"+batch].status,D.interpretation.native36.exact_source_driver_pairs[k],dp,"/interpretation/native36/exact_source_driver_pairs/"+k,D.interpretation["native"+batch].origin);
+for(let k=0;k<N.rows.length;k++)statusPush(37,N.rows[k].disposition,N.rows[k],np,"/rows/"+k,N.original_batch);
+need(expectedStatus.length===58,"Complete independently selected historical status domain");
+for(let i=0;i<expectedStatus.length;i++){const e=expectedStatus[i],o=F.historical_source_observations[i];need(eq(e,{batch:o.batch,status:o.status,source:o.source,module:o.module,index:o.index,projection:o.source_record.projection,pointer:o.source_record.json_pointer,origin:o.origin}),"Exact historical outcome/source/occurrence join");need(o.current_native_acceptance===false&&o.current_original_owner_admission===false,"No transferred runtime or origin admission");if(o.batch===35||o.batch===36)need(o.source_record.same_native35_pairs===D.interpretation.native36.same_nine_source_driver_pairs_as_native35,"Original same-source qualification");}
+need(eq(J("support:005").rows,F.historical_source_observations)&&J("support:004").rows.length===0&&J("support:004").aggregate_original_owner_profile_selected===false,"Complete maintained status/role records");
+section="navigation";
+const LINKS=new Map();for(const l of L){if(!LINKS.has(l.from))LINKS.set(l.from,[]);LINKS.get(l.from).push(l);}
+let parsedLinks=0;const endpoints=new Set(),targets=new Set();
+for(const s of supportRows.filter(s=>s.path.endsWith(".md"))){const pair=pairs.find(p=>p.path===s.path),body=pair?pair.spans[0].after:supportRawByPath.get(s.path),found=[...body.matchAll(/\[([^\]\r\n]*)\]\(([^)\r\n]+)\)/g)].map(m=>({label:m[1],href:m[2]})),selected=LINKS.get(s.path)||[];
+ need(found.length===selected.length&&eq(found,selected.map(l=>({label:l.label.replace(/\[/g,"(").replace(/\]/g,")"),href:l.href}))),"Every new Markdown link exactly accounted");parsedLinks+=found.length;
+}
+function resolve(from,href){need(typeof href==="string"&&!href.startsWith("/")&&!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href),"Local maintained reference");const decoded=decodeURIComponent(href.split("#")[0]),a=parent(from).split("/");for(const part of decoded.split("/")){if(part===""||part===".")continue;if(part===".."){need(a.length>0,"No link escape");a.pop();}else{need(part!==".."&&!part.includes("\\")&&!part.includes("\0"),"Ordinary reference component");a.push(part);}}return a.join("/");}
+for(const l of L){need(supportRawByPath.has(l.from)&&resolve(l.from,l.href)===l.to,"Exact maintained relative link");need(leq(currentLeaf(l.from),l.from_leaf)&&leq(currentLeaf(l.to),l.to_leaf),"Both actual sized link endpoints");endpoints.add(l.from);endpoints.add(l.to);targets.add(l.to);}
+need(parsedLinks===1875&&L.length===1875&&endpoints.size===1694&&targets.size===1692,"Complete maintained link population");
+const ROOT="research/automata/closed-safe-dfa/arithmetic-guard/motif-certificates/";
+for(const f of Q.families){const p=ROOT+f.family+"/source-packets-d044-c561.md",body=supportRawByPath.get(p);need(typeof body==="string"&&body.startsWith("# "+f.title+"\n")&&body.includes(f.scope)&&body.includes(f.status),"Exact subject scope and historical qualification");need(body.includes("Historical control sources and function fragments have no execution argv selected here")&&body.includes("The earlier 81 repunit program replay obligations remain open and separate."),"Inactive program and prior obligation boundary");}
+const main=supportRawByPath.get(ROOT+"source-packets-d044-c561.md"),reset=routeById.get(7890);
+need(reset&&reset.leaf.git_blob==="f4d077dc7ea489a214806c4676fa45fba50aa056"&&reset.leaf.bytes===5478&&opMap.get(reset.path)?.kind==="A","Exact previously placement-open Reset original");
+need(main.includes("native35/36 non-entry and native37 dependency-uninvoked")&&main.includes("no current source/object acceptance")&&main.includes("source-only and uncompiled"),"No expansion of Reset or RawSuccessor historical outcome");
+section="support-reproduction";
+const sparse={};for(const [p,frame]of actual){const entries=before.has(p)?before.get(p):frame.tree;for(const e of entries)if(e.type==="blob")sparse[p?p+"/"+e.path:e.path]=leaf(e);}
+for(const g of groups){const c=catalogues.get(g.group),rr=Rroutes.filter(r=>r.selected_contexts.some(x=>x.group===g.group)),derived={...g,selected_typed_contents:rr.length,selected_path_content_rows:rr.reduce((n,r)=>n+r.selected_contexts.filter(x=>x.group===g.group).length,0),canonical_additions_assigned:rr.filter(r=>r.existing_paths.length===0&&r.selected_contexts[0].group===g.group).length,existing_aliases:rr.filter(r=>r.existing_paths.length>0).length,cross_context_aliases:rr.filter(r=>r.existing_paths.length===0&&r.selected_contexts[0].group!==g.group).length};need(eq(c.counts,derived),"Independent complete subject-context counts");}
+const authorResult=J("NEXTMOTIF_SOURCE_RESULT_RAW"),R={conditions:authorResult.source_phases.routes,routes:Rroutes,operations:originalOps,
+original_commit_headers:headers,programs,control_role_candidates:[],family_counts:groups.map(g=>catalogues.get(g.group).counts),witnesses:J("NEXTMOTIF_WITNESSES"),
+counts:{selected_typed_contents:1562,new_originals:1397,existing_typed_aliases:165,original_bytes:281335836,selected_path_content_rows:1746,original_versions:2068,original_commit_headers:53,program_contexts:95,control_role_candidates:0}};
+const G=new Function(raw.NEXTMOTIF_SUPPORT_BUILDER)()(H,raw.author_input,R,F,{qualification:raw["support:000"],motif_before:pairs.find(p=>p.path===ROOT+"README.md").before,research_before:pairs.find(p=>p.path==="research/README.md").before},sparse);
+need(G.conditions===8646&&eq(G.operations,ops)&&eq(G.pairs,pairs)&&eq(G.links,L),"Complete source support/operation/link reconstruction");
+need(G.supports.length===132,"Complete regenerated support domain");for(const s of G.supports)need(s.raw===supportRawByPath.get(s.path)&&eq(s.identity,bySupport.get(s.path).identity),"Every support byte reproduces exactly");
+need(G.counts.new_originals===1397&&G.counts.new_support===130&&G.counts.maintained_modifications===2&&G.counts.additions===1527&&G.counts.open_prior_repunit_programs===81,"No expanded support or reproduction scope");
+section="parent-replay";
+const rootResult=new Function(raw.recovered_checker)()(H,T,W,P,L,B,rows,M.whole_commit);
+need(JSON.stringify(rootResult,null,2)+"\n"===raw.recovered_result&&rootResult.conditions===28982,"Exact retained recovered Root result reproduction");
+need(S.preservation.original_Actions_requests===0&&S.preservation.ref_writes===0&&S.preservation.source_programs_executed===0&&composition.ref_writes===0&&composition.original_Actions_requests===0,"No inferred execution or external action");
+return{schema:"p196.physical121.independent-review-result.v1",status:"PASS_BOUNDED_SOURCE_ACTUAL_NATIVE_AND_NAVIGATION",conditions,sections,
+base:I.base,target:I.target,parents:[I.base.commit],input_identity:H.pin(inputRaw),whole_roles:Object.keys(raw).length,whole_role_bytes:total,
+actual:{operations:{A:1527,M:2,D:0,R:0},complete_provider_bodies:633,affected_directories:445,old_directories:26,new_directories:419,extra_link_directories:172,installation_prefix_roots:16,full_native_inverses:445,literal_immediate_siblings:406,other_preexisting_leaves_literal:152423,protected_subtrees:M.protected_subtrees},
+preservation:{unchanged_original_contents:1397,unchanged_original_bytes:281335836,selected_typed_aliases:165,unique_typed_contents:1562,selected_contexts:1746,catalogue_rows:1707,original_versions:2068,original_native_headers:53,whole_source_witnesses:129,whole_source_witness_bytes:witnessBytes,literal_public_declaration_regions:publicPrefixes,whole_support_afterimages:132,complete_append_pairs:2},
+navigation:{parsed_new_links:parsedLinks,endpoint_occurrences:L.length*2,unique_endpoints:endpoints.size,unique_targets:targets.size,historical_status_joins:58,original_import_occurrences:115,lexical_original_references:66,inactive_program_contexts:95},
+reproductions:{retained_Root_conditions:rootResult.conditions,retained_Root_result:H.pin(raw.recovered_result),support_constructor_conditions:G.conditions,all132_support_bodies_literal:true,full_vector_and_link_reproduction:true},
+reused_prior_acceptance:{identity:H.pin(raw.prior120_decision),target:old.exact_target,scope:"Accepted complete120 source/tree and unchanged protected roots; no expansion of its native/program/origin scope."},
+bounded_reading:"Complete original native commit/version/typed-identity catalogues and129 source witnesses are authenticated. Preserved281335836 original payload bytes are joined by exact typed Git identity and current sized membership; no reread or execution of all original payloads, no fresh proof elaboration. Alternate alias-candidate lists are retained literally; the selected165 destinations have complete actual membership.",
+logical_delivery:{text_parts:17,selected_compressed_parts:2,full_current_inventory_restored:false,logical_whole_GETs:0},
+remaining:{new_original_owner_selection:false,current_Lean_or_native_acceptance:false,full39_or_format:false,main_publication:false,prior_repunit81:"SEPARATE_UNEXECUTED_OBLIGATION_AT_SOURCE_BOUNDARY",later_main_or_remaining1384:"SEPARATE_INTAKE_SCOPE"},
+submitted_findings:[],source_edits:0,program_execution:0,original_Actions_requests:0,ref_writes:0};
+};

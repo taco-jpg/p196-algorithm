@@ -1,0 +1,65 @@
+return function(H,T,INPUTraw,W,EXTRA,LINKS,BATCH,ROWS,COMMIT,PRE){
+"use strict";
+let conditions=0;const need=(x,s)=>{conditions++;if(!x)throw Error(s);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pinEq=(a,b)=>a&&b&&["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+const I=JSON.parse(INPUTraw),dirs=W.directories,norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}),sort=a=>a.map(norm).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),par=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"",name=p=>p.slice(p.lastIndexOf("/")+1);
+need(pinEq(H.pin(JSON.stringify(W)+"\n"),I.WORK),"Exact whole selected WORK");
+need(pinEq(H.pin(JSON.stringify(EXTRA)+"\n"),I.EXTRA),"Exact extracted extra providers");
+need(pinEq(H.pin(JSON.stringify(LINKS)+"\n"),I.LINKS),"Exact whole link table");
+need(pinEq(H.pin(JSON.stringify(BATCH,null,2)+"\n"),I.BATCH),"Exact batch plan");
+need(pinEq(H.pin(PRE.body),I.PRECHECK)&&pinEq(PRE.identity,I.PRECHECK),"Exact prior source precheck");
+const P=JSON.parse(PRE.body);
+need(P.status==="PASS_PREINSTALL_PHYSICAL_PRESERVATION_AND_NAVIGATION"&&P.conditions===38884,"Selected prior source result");
+need(eq(P.base,W.base)&&P.target.tree===W.expected_tree&&P.target.files===W.expected_files&&eq(P.operations,W.counts),"Same selected source target");
+need(W.base.commit===I.base.commit&&W.base.tree===I.base.tree&&W.expected_tree===I.target.tree&&W.expected_files===I.target.files,"Caller target binding");
+need(Object.keys(dirs).length===552&&W.operations.length===1517&&EXTRA.length===139&&LINKS.length===2225&&ROWS.length===707,"Exact bounded domains");
+const ops=new Map();for(const o of W.operations){need(!ops.has(o.path),"Distinct operation");ops.set(o.path,o);}
+const current=new Map(),prefix=new Map();let actualAffected=0,actualExtra=0;
+for(const r of ROWS){
+ need(["affected","extra","prefix"].includes(r.role),"Known provider role");
+ need(pinEq(H.pin(r.complete_provider_utf8),r.identity),"Whole actual provider bytes");
+ const p=JSON.parse(r.complete_provider_utf8);need(p.truncated===false&&p.sha===r.tree_sha&&T(H,p.tree).sha===p.sha,"Complete actual native tree");
+ for(const e of p.tree)need(e.type==="tree"?e.mode==="040000":["100644","100755"].includes(e.mode)&&e.type==="blob"&&Number.isSafeInteger(e.size)&&e.size>=0,"Complete native sized entry");
+ if(r.role==="prefix"){need(!prefix.has(r.path),"Unique prefix provider");prefix.set(r.path,p);}
+ else{need(!current.has(r.path),"Unique current provider");current.set(r.path,p);if(r.role==="affected"){need(Object.hasOwn(dirs,r.path),"Exact affected domain");actualAffected++;}else{need(EXTRA.some(x=>x.path===r.path),"Exact extra domain");actualExtra++;}}
+}
+need(actualAffected===552&&actualExtra===139&&prefix.size===16,"Exact actual provider role counts");
+let old=0,newdirs=0,siblings=0;
+const depths=Object.keys(dirs).sort((a,b)=>b.split("/").filter(Boolean).length-a.split("/").filter(Boolean).length||a.localeCompare(b));
+for(const path of depths){
+ const d=dirs[path];need(d.path===path,"Exact directory path");
+ if(d.before_sha===null){newdirs++;need(d.provider===null&&d.before_entries.length===0,"New directory absence");}
+ else{old++;const q=JSON.parse(d.provider);need(q.truncated===false&&q.sha===d.before_sha&&T(H,q.tree).sha===q.sha&&eq(sort(q.tree),sort(d.before_entries)),"Complete selected before tree");}
+ const forward=new Map(d.before_entries.map(e=>[e.path,e])),touched=new Set();
+ for(const [n,o]of Object.entries(d.leaves)){need(par(o.path)===path&&name(o.path)===n&&eq(ops.get(o.path),o),"Exact leaf operation");const b=forward.get(n);need(o.before===null?!b:b&&b.mode===o.before.mode&&b.type==="blob"&&b.sha===o.before.git_blob&&b.size===o.before.bytes,"Exact leaf beforeimage");forward.set(n,{path:n,mode:o.after.mode,type:"blob",sha:o.after.git_blob,size:o.after.bytes});touched.add(n);}
+ for(const [n,ch]of Object.entries(d.children)){const cd=dirs[ch];need(cd&&par(ch)===path&&name(ch)===n,"Exact affected child");const b=forward.get(n);need(cd.before_sha===null?!b:b&&b.type==="tree"&&b.mode==="040000"&&b.sha===cd.before_sha,"Exact child beforeimage");forward.set(n,{path:n,mode:"040000",type:"tree",sha:cd.after_sha});touched.add(n);}
+ const entries=[...forward.values()];need(T(H,entries).sha===d.after_sha&&eq(sort(entries),sort(d.after_entries)),"Complete planned forward");
+ const a=current.get(path);need(a&&a.sha===d.after_sha&&eq(sort(a.tree),sort(entries)),"Complete actual afterimage");
+ const inverse=new Map(a.tree.map(e=>[e.path,e]));for(const n of touched){const b=d.before_entries.find(e=>e.path===n);if(b)inverse.set(n,b);else inverse.delete(n);}
+ need(d.before_sha===null?inverse.size===0:T(H,[...inverse.values()]).sha===d.before_sha,"Complete actual inverse");
+ for(const e of d.before_entries)if(!touched.has(e.path)){need(eq(norm(e),norm(a.tree.find(x=>x.path===e.path))),"Literal sibling");siblings++;}
+}
+need(old===47&&newdirs===505&&siblings===792,"Exact before/new/sibling counts");
+for(const x of EXTRA){need(x.provider.truncated===false&&T(H,x.provider.tree).sha===x.provider.sha,"Exact selected extra native tree");const a=current.get(x.path);need(a&&a.sha===x.provider.sha&&eq(sort(a.tree),sort(x.provider.tree)),"Actual complete extra correspondence");}
+for(const [p,v]of current){if(p==="")continue;const parent=current.get(par(p)),e=parent?.tree.find(x=>x.path===name(p));need(e&&e.type==="tree"&&e.mode==="040000"&&e.sha===v.sha,"Actual ancestor closure");}
+need(current.get("").sha===I.target.tree,"Actual final root");
+for(const o of W.operations){const a=current.get(par(o.path)),e=a?.tree.find(x=>x.path===name(o.path));need(e&&e.type==="blob"&&e.mode===o.after.mode&&e.sha===o.after.git_blob&&e.size===o.after.bytes,"Actual operation member");}
+const endpoints=new Set();for(const l of LINKS){
+ for(const k of ["from","to"]){const p=l[k],want=l[k+"_leaf"],e=current.get(par(p))?.tree.find(x=>x.path===name(p));need(e&&e.type==="blob"&&e.mode===want.mode&&e.sha===want.git_blob&&e.size===want.bytes,"Actual maintained link endpoint");endpoints.add(p);}
+ const stack=par(l.from).split("/").filter(Boolean);for(const bit of l.href.split("/")){if(bit==="."||bit==="")continue;if(bit===".."){need(stack.length>0,"Relative link stays in repository");stack.pop();}else stack.push(bit);}need(stack.join("/")===l.to,"Exact relative link resolution");
+}
+need(endpoints.size===1693,"Exact unique maintained endpoint count");
+need(eq(BATCH.base,W.base)&&BATCH.final_tree===W.expected_tree&&BATCH.final_files===W.expected_files&&pinEq(BATCH.work_identity,I.WORK)&&BATCH.maximum_entries===100&&BATCH.batches.length===16,"Exact batch header");
+const stage=new Map(Object.entries(dirs).map(([p,d])=>[p,new Map(d.before_entries.map(e=>[e.path,e]))])),active=new Set(Object.entries(dirs).filter(([,d])=>d.before_sha!==null).map(([p])=>p));
+let offset=0,baseTree=W.base.tree,files=W.base.files;
+for(let i=0;i<BATCH.batches.length;i++){
+ const b=BATCH.batches[i];need(b.ordinal===i&&b.offset===offset&&b.base_tree===baseTree&&b.tree_elements.length>0&&b.tree_elements.length<=100,"Exact batch order and bound");
+ for(const el of b.tree_elements){const o=W.operations[offset++];need(o&&eq({path:el.path,mode:el.mode,type:el.type,sha:el.sha},{path:o.path,mode:o.after.mode,type:"blob",sha:o.after.git_blob}),"Exact batched operation");stage.get(par(o.path)).set(name(o.path),{path:name(o.path),mode:o.after.mode,type:"blob",sha:o.after.git_blob,size:o.after.bytes});if(o.before===null)files++;let p=par(o.path);for(;;){active.add(p);if(!p)break;p=par(p);}}
+ const stageSha=new Map();for(const p of depths){if(!active.has(p))continue;const m=stage.get(p);for(const [n,ch]of Object.entries(dirs[p].children))if(active.has(ch))m.set(n,{path:n,mode:"040000",type:"tree",sha:stageSha.get(ch)});stageSha.set(p,T(H,[...m.values()]).sha);}
+ baseTree=stageSha.get("");need(baseTree===b.expected_tree&&files===b.expected_files&&prefix.get(String(i))?.sha===baseTree,"Actual exact prefix root");
+}
+need(offset===1517&&baseTree===W.expected_tree&&files===W.expected_files,"Complete batch transition");
+need(pinEq(H.pin(COMMIT.complete_provider_utf8),COMMIT.identity)&&eq(JSON.parse(COMMIT.complete_provider_utf8),COMMIT.parsed),"Whole native commit response");
+const C=COMMIT.parsed;need(C.sha===I.target.commit&&C.tree.sha===I.target.tree&&eq(C.parents.map(x=>x.sha),[I.base.commit]),"Actual commit tree and ordered parent");
+for(const [p,sha]of Object.entries(I.protected_subtrees)){const e=current.get(par(p))?.tree.find(x=>x.path===name(p));need(e&&e.type==="tree"&&e.sha===sha,"Literal protected subtree");}
+return{schema:"p196.physical122.bounded-actual-result.v1",status:"PASS_ACTUAL_PHYSICAL_PRESERVATION_NAVIGATION",fresh_conditions:conditions,reused_source_conditions:38884,base:W.base,target:I.target,operations:W.counts,directories:{affected:552,old,new:newdirs,extra:139,actual:707,prefixes:16,inverses:552,siblings},preservation:P.preservation,navigation:P.navigation,source_precheck:I.PRECHECK,qualification:"Fresh complete current native forward/inverse, commit ancestry, exact operation membership, prefix roots and maintained endpoint checks. The exact earlier source-content precheck is reused only for this identical frozen target; its full source hashes are not reread here. This proves no mathematical execution, Lean compilation, kernel replay, later-main coverage or final main acceptance. Complete Git commit JSON is authenticated as a provider response, not reconstructed raw commit bytes."};
+};

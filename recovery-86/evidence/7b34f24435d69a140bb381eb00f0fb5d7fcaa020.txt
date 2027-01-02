@@ -1,0 +1,118 @@
+return function review(H,E,INPUTraw,rawByRole){
+"use strict";
+const I=JSON.parse(INPUTraw);
+let checks=0;
+function ok(x,label){checks++;if(!x)throw new Error("RANK_SOURCE_REVIEW:"+label);}
+function eq(a,b,label){ok(E(a)===E(b),label);}
+function pin(raw,p,label){ok(typeof raw==="string",label+":whole");eq(H.pin(raw),p,label+":identity");}
+ok(I.schema==="p196.later-main.rank-crossing-source-review-input.v1","input schema");
+eq(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort(),"exact role domain");
+for(const [k,p] of Object.entries(I.roles))pin(rawByRole[k],p,k);
+function mask(raw){
+ let out="",depth=0,line=false,str=false;
+ for(let i=0;i<raw.length;i++){
+  const a=raw[i],b=raw[i+1];
+  if(line){if(a==="\n"){line=false;out+="\n";}else out+=" ";continue;}
+  if(depth){if(a==="/"&&b==="-"){depth++;out+="  ";i++;continue;}
+   if(a==="-"&&b==="/"){depth--;out+="  ";i++;continue;}
+   out+=a==="\n"?"\n":" ";continue;}
+  if(str){if(a==="\\"&&b!==undefined){out+="  ";i++;continue;}
+   if(a==='"')str=false;out+=a==="\n"?"\n":" ";continue;}
+  if(a==="-"&&b==="-"){line=true;out+="  ";i++;continue;}
+  if(a==="/"&&b==="-"){depth=1;out+="  ";i++;continue;}
+  if(a==='"'){str=true;out+=" ";continue;}out+=a;
+ }
+ ok(depth===0&&!str,"selected source lexical comment/string closure");
+ ok(out.length===raw.length,"mask preserves UTF16 positions");
+ return out;
+}
+function line(raw,pos){return raw.slice(0,pos).split("\n").length;}
+function commandMatches(code,re){return [...code.matchAll(re)];}
+function identitySpan(raw,start,end){const body=raw.slice(start,end);return{start_utf16:start,end_utf16:end,identity:H.pin(body)};}
+const files={};let totals={declarations:0,theorems:0,definitions:0,inductives:0,constructors:0,queries:0,source_bytes:0};
+for(const m of I.modules){
+ const raw=rawByRole[m.role],code=mask(raw);
+ const ns=commandMatches(code,/^namespace +([A-Za-z0-9_.]+)[ \t]*$/gm);
+ const ends=commandMatches(code,/^end +([A-Za-z0-9_.]+)[ \t]*$/gm);
+ eq(ns.map(x=>x[1]),[m.namespace],m.role+":namespace");
+ eq(ends.map(x=>x[1]),[m.namespace],m.role+":end namespace");
+ const imports=commandMatches(code,/^import +([A-Za-z0-9_.]+)[ \t]*$/gm).map(x=>({module:x[1],line:line(raw,x.index),source_line:raw.slice(x.index,raw.indexOf("\n",x.index))}));
+ eq(imports.map(x=>x.module),[m.import],m.role+":literal import");
+ const options=commandMatches(code,/^set_option +(\w+) +([^\n]+)$/gm).map(x=>({name:x[1],value:x[2].trim(),line:line(raw,x.index)}));
+ eq(options.map(x=>[x.name,x.value]),[["autoImplicit","false"],["warningAsError","true"],["maxHeartbeats","0"],["maxRecDepth",m.role==="ConstantRankCrossingOdd"?"10000":"100000"]],m.role+":literal options");
+ const starts=commandMatches(code,/^(?:(private|protected|noncomputable) +)?(def|theorem|inductive) +([A-Za-z_][A-Za-z0-9_']*)\b/gm);
+ const commands=commandMatches(code,/^(?:(?:private|protected|noncomputable) +)?(?:def|theorem|inductive|namespace|end|open|set_option|#print)\b/gm).map(x=>x.index);
+ const declarations=[],constructors=[];
+ for(const s of starts){
+  const next=commands.find(x=>x>s.index)??raw.length,region=raw.slice(s.index,next),regionCode=code.slice(s.index,next);
+  ok(!s[1],m.role+":"+s[3]+":public written command");
+  let endHeader;
+  if(s[2]==="inductive"){const q=regionCode.indexOf(" where");ok(q>=0,"inductive where");endHeader=q+" where".length;}
+  else if(s[2]==="def"&&!regionCode.includes(":=")){const q=regionCode.search(/^\s*\|/m);ok(q>=0,"equation-style definition");endHeader=q;}
+  else{
+   const by=regionCode.search(/:=\s*by\b/),term=regionCode.indexOf(":=");
+   endHeader=s[2]==="theorem"&&by>=0?by:term;ok(endHeader>=0,"definition/theorem assignment");
+  }
+  const header=region.slice(0,endHeader),qname=m.namespace+"."+s[3];
+  ok(header.startsWith(s[2]+" "+s[3]),qname+":header start");
+  ok(!declarations.some(d=>d.qualified_name===qname),qname+":unique written name");
+  const d={kind:s[2],name:s[3],qualified_name:qname,visibility:"public",line:line(raw,s.index),header_exact:header,header_identity:H.pin(header),header_trimmed:header.trimEnd(),
+   source_interval_to_next_top_level_command:identitySpan(raw,s.index,next),
+   interval_qualification:"Exact lexical source interval; may include trailing whitespace/comments. It is not an elaborated Lean AST."};
+  declarations.push(d);
+  if(s[2]==="inductive"){
+   const cms=commandMatches(regionCode,/^ *\| +([A-Za-z_][A-Za-z0-9_']*)\b/gm);
+   for(let z=0;z<cms.length;z++){const c=cms[z],ce=z+1<cms.length?cms[z+1].index:region.length;
+    constructors.push({parent:qname,name:c[1],qualified_name:qname+"."+c[1],line:line(raw,s.index+c.index),source_exact:region.slice(c.index,ce),source_span:identitySpan(raw,s.index+c.index,s.index+ce)});
+   }
+  }
+ }
+ const queries=commandMatches(code,/^#print +axioms +([A-Za-z0-9_.']+)[ \t]*$/gm).map(x=>({name:x[1],qualified_name:m.namespace+"."+x[1],line:line(raw,x.index),source_exact:raw.slice(x.index,x.index+x[0].length)}));
+ eq(queries.map(x=>x.name),m.queries,m.role+":all original query commands");
+ for(const q of queries)ok(declarations.some(d=>d.name===q.name),q.qualified_name+":query refers to local written declaration");
+ const counts={declarations:declarations.length,theorems:declarations.filter(d=>d.kind==="theorem").length,definitions:declarations.filter(d=>d.kind==="def").length,inductives:declarations.filter(d=>d.kind==="inductive").length,constructors:constructors.length,queries:queries.length};
+ eq(counts,m.counts,m.role+":exact written counts");
+ const markers=commandMatches(code,/\b(?:sorry|admit|axiom|opaque|unsafe)\b/g).map(x=>({token:x[0],line:line(raw,x.index)}));
+ eq(markers,[],m.role+":selected unproved-declaration markers absent");
+ const external=commandMatches(raw,/(?:https?:\/\/|(?:\.{0,2}\/)?[A-Za-z0-9_-]+\/[A-Za-z0-9_./-]+\.(?:lean|md|json|txt))\S*/g).map(x=>({text:x[0],line:line(raw,x.index)}));
+ eq(external,[],m.role+":no explicit external file or URL citation");
+ for(const k of Object.keys(counts))totals[k]+=counts[k];totals.source_bytes+=I.roles[m.role].bytes;
+ files[m.role]={path:I.source_path_prefix+m.role+".lean",source_identity:I.roles[m.role],line_count:raw.split("\n").length,namespace:m.namespace,imports,options,
+  opens:commandMatches(code,/^open +[^\n]+$/gm).map(x=>({line:line(raw,x.index),source_exact:raw.slice(x.index,x.index+x[0].length)})),
+  declarations,constructors,queries,counts,explicit_external_file_or_url_citations:external,unproved_declaration_markers:markers,
+  authorship:"Not established by these source bodies; original commit/path attribution is supplied separately by Root/Intake.",
+  proposed_path:m.proposed,proposed_import:m.proposed_import};
+}
+eq(totals,{declarations:215,theorems:152,definitions:62,inductives:1,constructors:2,queries:31,source_bytes:83403},"complete three-file totals");
+function decl(role,name){const d=files[role].declarations.find(x=>x.name===name);ok(!!d,role+":"+name+":witness present");return d;}
+const headerChecks=[
+["PlusRankCrossing","safe_crossing",["(hH : ∀ i,i<t+2→H i≤9)","step (step (N0 (t+2) H))=N2 (t+2)","step (10*P (t+2))=N2 (t+2)"]],
+["PlusRankCrossing","exact_plus_factor",["(T s^7+1)"]],
+["PlusRankCrossing","retained_minus_factor",["(T s^6-1)"]],
+["ConstantRankCrossing","constant_rank_crossing",["(hd : 1≤d)","(hd9 : d≤9)","step (step (N k d))=11*Q (k+2)"]],
+["ConstantRankCrossing","literal_widths",["4*(k+2)+1","4*(k+2)+2"]],
+["ConstantRankCrossing","smallest_rank",["let n:=99*(101+10*d)","step n=109890","step (step n)=208791","step 189810=208791","208791<10^6"]],
+["ConstantRankCrossingOdd","strict_g_shadow",["(hL : 0<L)","(db : ∀ i,i<L→d i≤9)","(dl : 0<d (L-1))","(pb : ∀ i,i<L→p i≤9)","(pp : ∀ i,i<L→0<p i)","(ps : ∀ i,i<L→p i=p (L-1-i))","(ab : ∀ i,i<L→a i≤1)","(asym : ∀ i,i<L→a i=a (L-1-i))","(ast : ∀ i,i<L→a i=0→p i≤8)","(a0 : a 0=1)","(hq : ∀ i,i<L→columnSum d L i=p i+9*a i)","step (step (value d L))=11*value p L"]],
+["ConstantRankCrossingOdd","odd_rank_crossing",["(ht : 0<t)","(hh : 6≤h)","(hh9 : h≤9)","(hk : h≤k)","(hk9 : k≤9)"]],
+["ConstantRankCrossingOdd","N2_width",["L t+1+(if h=9 then 1 else 0)"]],
+["ConstantRankCrossingOdd","next_dense_overlap",["(ht : 0<t)","(hk : 9≤k)","(hk9 : k≤9)","N t 9 k"]]
+];
+const witnesses=[];
+for(const [role,name,tokens] of headerChecks){const d=decl(role,name);for(const x of tokens)ok(d.header_exact.includes(x),role+":"+name+":hypothesis/conclusion token");witnesses.push({role,name,header_identity:d.header_identity,line:d.line});}
+for(const n of ["evalB","tape"])ok(!decl("PlusRankCrossing",n).header_exact.includes("=>"),n+":equation body excluded from header");
+eq(files.PlusRankCrossing.constructors.map(x=>x.qualified_name),["Fusion196.PlusRankCrossing.Rel.nil","Fusion196.PlusRankCrossing.Rel.cons"],"two written constructors");
+ok(rawByRole.PlusRankCrossing.includes("| @cons "), "constructor application retained, not a citation");
+const dep=rawByRole.CANONICAL_PAL5,depCode=mask(dep);
+ok(depCode.includes("namespace "+I.canonical_dependency.namespace),"canonical dependency namespace");
+const depSymbols=commandMatches(depCode,/^(?:def|theorem|inductive) +([A-Za-z_][A-Za-z0-9_']*)\b/gm).map(x=>x[1]);
+for(const name of I.canonical_dependency.required_written_symbols)ok(depSymbols.includes(name),"canonical Pal5 selected API:"+name);
+const inventory={schema:"p196.rank-crossing.source-declaration-inventory.v2",issuer:I.issuer,source_commit:I.source_commit,
+ scope:I.scope,files,totals,semantic_header_witnesses:witnesses,
+ canonical_dependency:{...I.canonical_dependency,identity:I.roles.CANONICAL_PAL5,whole_body_authenticated:true,review_scope:"Selected public written symbols and namespace only; no repeated full proof or native membership review."},
+ generated_names:"Only the two written Rel constructors are enumerated. Generated recursors/projections and actual public environment require later whole-module native verification."};
+const inventory_raw=E(inventory);
+const result_raw=E({schema:"p196.rank-crossing.source-review-result.v1",status:"PASS_SOURCE_INVENTORY_ONLY",checks,input_identity:H.pin(INPUTraw),inventory_identity:H.pin(inventory_raw),totals,
+ whole_roles:Object.entries(I.roles).map(([role,identity])=>({role,identity})),whole_bytes:Object.values(I.roles).reduce((a,p)=>a+p.bytes,0),
+ scope:{proof_execution:false,new_proofs:false,canonical_source_edits:false,native_membership:false,kernel_type_axiom_acceptance:false,caller_acceptance:false}});
+return{inventory_raw,result_raw};
+};

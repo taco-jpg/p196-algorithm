@@ -1,0 +1,9 @@
+return function(H,role,whole,maxBytes=491520){
+if(typeof whole!=="string"||!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes>491520)throw Error("bounded UTF8 delivery input");
+const pin=H.pin(whole),parts=[];let at=0,byteAt=0;
+while(at<whole.length){let end=Math.min(whole.length,at+393216);if(end<whole.length&&/[\uD800-\uDBFF]/.test(whole[end-1]))end--;let text=whole.slice(at,end),identity=H.pin(text);while(identity.bytes>maxBytes){end=at+Math.floor((end-at)*0.8);if(end<whole.length&&/[\uD800-\uDBFF]/.test(whole[end-1]))end--;if(end<=at)throw Error("part cannot advance");text=whole.slice(at,end);identity=H.pin(text)}parts.push({ordinal:parts.length,start_utf16:at,end_utf16:end,start_byte:byteAt,end_byte:byteAt+identity.bytes,identity,whole_hosted:false});at=end;byteAt+=identity.bytes}
+if(byteAt!==pin.bytes)throw Error("whole byte coverage");
+const state=H.stream.identityStart(pin.bytes);for(const p of parts)H.stream.identityUpdate(state,H.utf8(whole.slice(p.start_utf16,p.end_utf16)));const inverse=H.stream.identityFinish(state);
+if(JSON.stringify(inverse)!==JSON.stringify(pin))throw Error("exact streamed whole inverse");
+return {schema:"p196.contiguous-utf8-parts-delivery.v1",role,encoding:"UTF8_CONTIGUOUS_TEXT",logical_whole:pin,whole_hosted:false,max_part_bytes:maxBytes,parts,complete_forward_inverse:true,qualification:"The logical whole is reconstructed by exact ordinal concatenation of these whole Git blobs. It is not advertised as a remotely hosted whole Git blob."};
+};
