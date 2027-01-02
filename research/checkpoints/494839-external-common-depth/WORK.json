@@ -1,0 +1,50 @@
+{
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifScalarCommonDepth",
+  "checkpoint": "ce1aa1d133bdb7eff1b057b0d8b083e80be8e296",
+  "recovery": "7e17bde64fa7df9b860cc15667d2dd6f45001cea",
+  "source": "ecdb87e27763ccf74b07d6e3663df714b081b4aa",
+  "driver": "d6644a2e9f8ceb060577597f28689509bf58beb9",
+  "source_readback": true,
+  "driver_readback": true,
+  "source_text": "import P196.OriginalMotifScalarPackedColumns\n\n/-! SOURCE_ONLY_UNCOMPILED.\nExact common-depth boundary for arbitrary legal calendars.\nUnlike the existing S+1 terminal-port extraction, carry equality holds\non the whole CLOSED middle interval [S,S+L], including the actual\nfirst cap cut S. The delayed high slot at S is determined on every G.\nNo homogeneous calendar, return period, or cap-width bound. -/\nnamespace P196.OriginalMotifScalarCommonDepth\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarPackedColumns\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 6000000\n\ntheorem packed_closed_middle_carry\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0<S) (hL : 0<L)\n    (h : LegalScalarBoundary S x y d x' y' d' g) :\n    let q := columnSum (scalarPackedDigits S L x y d) (S+L+S)\n    let c := if d=6 then 1 else 0\n    (∀ j, S≤j → j≤S+L → carry q j=c) ∧\n    (g=1 → output q (S+L)=d') := by\n  let e := scalarPackedDigits S L x y d\n  let W := S+L+S\n  let q := columnSum e W\n  let c : Nat := if d=6 then 1 else 0\n  have edge := packed_legal_edge_columns S L x y d x' y' d' g hS h\n  obtain ⟨hx,hyl,hyu,_,_,_,hd,hd',hg,_,_,_⟩ := h\n  have hc : Canonical (scalarPacked S L x y d) e W :=\n    scalar_packed_canonical S L _ _ _ hS hx hyl hyu (by omega)\n  have hbound (j : Nat) (hj : j≤W) : carry q j≤1 :=\n    carry_bounded _ _ (columnSum_bounded _ _ hc.2.1) j hj\n  have hnext (j : Nat) (hlo : S≤j) (hhi : j<S+L+g) (hw : j<W) :\n      output q j=d' := by\n    have he := edge.2.1 j hw\n    change output q j=scalarPackedDigits S (L+g) x' y' d' j at he\n    rw [he]\n    change (if j<S then x'/10^j%10 else if j<S+(L+g) then d'\n      else y'/10^(j-(S+(L+g)))%10)=d'\n    simp only [if_neg (show ¬ j<S by omega),if_pos (show j<S+(L+g) by omega)]\n  have hinside (j : Nat) (hlo : S≤j) (hhi : j<S+L) : carry q j=c := by\n    have hb := hbound j (by dsimp [W]; omega)\n    have he := hnext j hlo (by omega) (by dsimp [W]; omega)\n    have hq : q j=2*d := packed_middle_column S L x y d j hlo hhi\n    change (q j+carry q j)%10=d' at he\n    rw [hq] at he\n    rcases hd with h3|h6\n    · have hp : d'=6 := by omega\n      rw [h3,hp] at he\n      change carry q j=(if d=6 then 1 else 0)\n      rw [h3,if_neg (by decide : (3:Nat)≠6)]\n      omega\n    · have hp : d'=3 := by omega\n      rw [h6,hp] at he\n      change carry q j=(if d=6 then 1 else 0)\n      rw [h6,if_pos rfl]\n      omega\n  change (∀ j, S≤j → j≤S+L → carry q j=c) ∧\n    (g=1 → output q (S+L)=d')\n  constructor\n  · intro j hlo hhi\n    by_cases hj : j<S+L\n    · exact hinside j hlo hj\n    · have hlast : j=S+L := by omega\n      have hi : S+L-1+1=S+L := by omega\n      have hb := hinside (S+L-1) (by omega) (by omega)\n      have hq : q (S+L-1)=2*d :=\n        packed_middle_column S L x y d (S+L-1) (by omega) (by omega)\n      rw [hlast,←hi]\n      change (q (S+L-1)+carry q (S+L-1))/10=c\n      rw [hq,hb]\n      rcases hd with h3|h6\n      · simp [c,h3]\n      · simp [c,h6]\n  · intro hg1\n    exact hnext (S+L) (by omega) (by omega) (by dsimp [W]; omega)\n\n/-- The same cut S supplies BOTH phase-aligned carry bits and the\ngrowth-delayed digit, not independently chosen terminal-component\nletters. This holds simultaneously on every clock of any legal path. -/\ntheorem common_depth_terminal\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) :\n    let M := grownMiddle g 7\n    let W := fun t => S+M t+S\n    let e := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    ∀ t, let q := columnSum (e t) (W t)\n      let c := if d t=6 then 1 else 0\n      carry q S=c ∧ carry q (W t-S)=c ∧\n        (g t=1 → output q (W t-S)=d (t+1)) := by\n  let M := grownMiddle g 7\n  let W := fun t => S+M t+S\n  let e := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n  have hM : ∀ t, 7≤M t := by\n    intro t\n    induction t with\n    | zero => decide\n    | succ t ih =>\n      change 7≤M t+g t\n      omega\n  intro t\n  let q := columnSum (e t) (W t)\n  let c : Nat := if d t=6 then 1 else 0\n  have ht := hM t\n  have hc := packed_closed_middle_carry S (M t) (x t) (y t) (d t)\n    (x (t+1)) (y (t+1)) (d (t+1)) (g t) hS (by omega) (h t)\n  change (∀ j, S≤j → j≤S+M t → carry q j=c) ∧\n    (g t=1 → output q (S+M t)=d (t+1)) at hc\n  change carry q S=c ∧ carry q (W t-S)=c ∧\n    (g t=1 → output q (W t-S)=d (t+1))\n  have hi : W t-S=S+M t := by dsimp [W]; omega\n  rw [hi]\n  exact ⟨hc.1 S (by omega) (by omega),hc.1 _ (by omega) (by omega),hc.2⟩\n\n#print axioms packed_closed_middle_carry\n#print axioms common_depth_terminal\nend P196.OriginalMotifScalarCommonDepth\n",
+  "driver_text": "import P196.OriginalMotifScalarCommonDepth\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarCommonDepth\nset_option autoImplicit false\n#check (packed_closed_middle_carry :\n    ∀ (S L x y d x' y' d' g : Nat),\n    0<S → 0<L →\n    LegalScalarBoundary S x y d x' y' d' g →\n    let q := columnSum (scalarPackedDigits S L x y d) (S+L+S)\n    let c := if d=6 then 1 else 0\n    (∀ j, S≤j → j≤S+L → carry q j=c) ∧\n    (g=1 → output q (S+L)=d'))\n#check (common_depth_terminal :\n    ∀ (S : Nat) (x y d g : Nat → Nat), 0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    let M := grownMiddle g 7\n    let W := fun t => S+M t+S\n    let e := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    ∀ t, let q := columnSum (e t) (W t)\n      let c := if d t=6 then 1 else 0\n      carry q S=c ∧ carry q (W t-S)=c ∧\n        (g t=1 → output q (W t-S)=d (t+1)))\n#print axioms packed_closed_middle_carry\n#print axioms common_depth_terminal\n",
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarPackedColumns",
+      "sha": "76c327c4269e955bd9627e75431c8f639062f787",
+      "status": "SOURCE_ONLY_UNCOMPILED"
+    }
+  ],
+  "arithmetic": [
+    {
+      "d": 3,
+      "c": 0,
+      "out": 6,
+      "carry": 0,
+      "target": 6
+    },
+    {
+      "d": 3,
+      "c": 1,
+      "out": 7,
+      "carry": 0,
+      "target": 6
+    },
+    {
+      "d": 6,
+      "c": 0,
+      "out": 2,
+      "carry": 1,
+      "target": 3
+    },
+    {
+      "d": 6,
+      "c": 1,
+      "out": 3,
+      "carry": 1,
+      "target": 3
+    }
+  ],
+  "scope": "Closed middle interval exact carries and growth delay at same cut S for all clocks. No mixed cross-edge exclusion, no generic synchronized backward reachability proof, no kernel qualification or new native entry."
+}

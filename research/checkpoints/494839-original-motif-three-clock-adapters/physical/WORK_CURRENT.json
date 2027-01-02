@@ -1,0 +1,114 @@
+{
+  "schema": "P196_THREE_ADAPTER_CURRENT_WORK_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifScalarSpacedThreePhysical",
+  "source": {
+    "git_blob": "3d62ad7eebd4f83f1c58fa92cb0abcd91d2e634a",
+    "bytes": 8924,
+    "sha256": "ea375e181890c08a6d5a66f93eb5c58c51f4f6640ef86398f640d99e787f0de4"
+  },
+  "driver": {
+    "git_blob": "0e11f8c2a02a59c8fddbaaf212ac766de575393e",
+    "bytes": 1953,
+    "sha256": "1103d3dbd2a86a5b70ae3d25a2406fb56a58e0f971fd14aa36953267292afd23"
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarSpacedThreeLanguage\nimport P196.OriginalMotifScalarPackedColumns\n\n/-! SOURCE_ONLY_UNCOMPILED. Actual F,F,G block at true changing width.\nThe stored upper digit is the final G output. Both end-digit seams\nare retained; no temporal carry periodicity is assumed. -/\nnamespace P196.OriginalMotifScalarSpacedThreePhysical\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarSpacedThreeLanguage\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 30000\nset_option maxHeartbeats 10000000\n\ntheorem mask3_bound (f : Nat → Nat) (h : ∀ t, t<3 → f t≤1) :\n    mask3 f<8 := by\n  have h0 := h 0 (by decide)\n  have h1 := h 1 (by decide)\n  have h2 := h 2 (by decide)\n  unfold mask3\n  omega\n\ntheorem mask3_decode (f : Nat → Nat) (h : ∀ t, t<3 → f t≤1)\n    (t : Nat) (ht : t<3) : mask3 f/2^t%2=f t := by\n  have h0 := h 0 (by decide)\n  have h1 := h 1 (by decide)\n  have h2 := h 2 (by decide)\n  have hh : t=0 ∨ t=1 ∨ t=2 := by omega\n  rcases hh with r|r|r <;> subst t <;> simp [mask3] <;> omega\n\ntheorem blockPort_decode (l h : Nat → Nat) (d : Nat)\n    (hl : ∀ t, t<3 → l t≤1) (hh : ∀ t, t<3 → h t≤1)\n    (hd : d<10) :\n    let s := blockPort l h d\n    (∀ t, t<3 → (s/10/8)/2^t%2=l t ∧ (s/10%8)/2^t%2=h t) ∧\n      s%10=d := by\n  have hmb := mask3_bound h hh\n  let s := blockPort l h d\n  have hq : s/10=mask3 l*8+mask3 h := by dsimp [s,blockPort]; omega\n  have hll : s/10/8=mask3 l := by rw [hq]; omega\n  have hhh : s/10%8=mask3 h := by rw [hq]; omega\n  refine ⟨?_,?_⟩\n  · intro t ht\n    change (s/10/8)/2^t%2=l t ∧ (s/10%8)/2^t%2=h t\n    rw [hll,hhh]\n    exact ⟨mask3_decode l hl t ht,mask3_decode h hh t ht⟩\n  · change s%10=d\n    dsimp [s,blockPort]\n    omega\n\ndef physicalBlockPort (e : Nat → Nat → Nat) (W : Nat → Nat)\n    (i T : Nat) : Nat :=\n  blockPort\n    (fun t => carry (columnSum (e (T+t)) (W (T+t))) i)\n    (fun t => carry (columnSum (e (T+t)) (W (T+t))) (W (T+t)-i))\n    (if i=0 then 1 else output (columnSum (e (T+2)) (W (T+2))) (W (T+2)-i))\n\ndef physicalSeam (e : Nat → Nat → Nat) (W : Nat → Nat)\n    (i T : Nat) : Nat := seam (e T i) (e T (W T-1-i))\n\n/-- The block membership requires no return assumption. The upper\nstored digit of the old spatial port is the actual end digit at\nT+3. The inverse scan retains, rather than guesses, both end digits. -/\ntheorem packed_spaced_three_block\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (T i : Nat) (hi : i≤S)\n    (hcal : ∀ t, t<3 → g (T+t)=(if t=2 then 1 else 0)) :\n    let M := grownMiddle g 7\n    let W := fun t => S+M t+S\n    let e := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    (physicalSeam e W i T,physicalBlockPort e W i T) ∈\n      blockBack (physicalBlockPort e W (i+1) T) (physicalSeam e W i (T+3)) := by\n  let M := grownMiddle g 7\n  let W := fun t => S+M t+S\n  let e := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n  let q := fun t => columnSum (e t) (W t)\n  let A := fun t => e t i\n  let B := fun t => e t (W t-1-i)\n  let L := fun t => carry (q t) i\n  let H := fun t => carry (q t) (W t-i)\n  let Ln := fun t => carry (q t) (i+1)\n  let Hn := fun t => carry (q t) (W t-(i+1))\n  let D := fun t => if i=0 then 1 else output (q t) (W t-i)\n  let Dn := fun t => if i+1=0 then 1 else output (q t) (W t-(i+1))\n  have hM : ∀ t, 7≤M t := by\n    intro t\n    induction t with\n    | zero => decide\n    | succ t ih =>\n      change 7≤M t+g t\n      omega\n  have hg : ∀ t, g t≤1 := by\n    intro t\n    obtain ⟨_,_,_,_,_,_,_,_,hg,_,_,_⟩ := h t\n    exact hg\n  have hcanon : ∀ t,\n      Canonical (scalarPacked S (M t) (x t) (y t) (d t)) (e t) (W t) := by\n    intro t\n    obtain ⟨hxt,hyl,hyu,_,_,_,hdt,_,_,_,_,_⟩ := h t\n    exact scalar_packed_canonical S (M t) _ _ _ hS hxt hyl hyu (by omega)\n  have hb : ∀ t j, j≤W t → carry (q t) j≤1 := by\n    intro t j hj\n    exact carry_bounded _ _ (columnSum_bounded _ _ (hcanon t).2.1) j hj\n  have hA : ∀ t, A t<10 := by\n    intro t\n    have ht := hM t\n    have he := (hcanon t).2.1 i (by dsimp [W]; omega)\n    change e t i<10\n    omega\n  have hB : ∀ t, B t<10 := by\n    intro t\n    have ht := hM t\n    have he := (hcanon t).2.1 (W t-1-i) (by dsimp [W]; omega)\n    change e t (W t-1-i)<10\n    omega\n  have hL : ∀ t, L t≤1 := by\n    intro t\n    have ht := hM t\n    exact hb t i (by dsimp [W]; omega)\n  have hH : ∀ t, H t≤1 := by\n    intro t\n    exact hb t (W t-i) (by omega)\n  have hLn : ∀ t, Ln t≤1 := by\n    intro t\n    have ht := hM t\n    exact hb t (i+1) (by dsimp [W]; omega)\n  have hHn : ∀ t, Hn t≤1 := by\n    intro t\n    exact hb t (W t-(i+1)) (by omega)\n  have hD : ∀ t, D t<10 := by\n    intro t\n    dsimp only [D]\n    split\n    · decide\n    · unfold output\n      omega\n  have hDn : ∀ t, Dn t<10 := by\n    intro t\n    dsimp only [Dn]\n    split\n    · decide\n    · unfold output\n      omega\n  have cells : ∀ t,\n      Ln t=(A t+B t+L t)/10 ∧\n      H t=(A t+B t+Hn t)/10 ∧\n      A (t+1)=(A t+B t+L t)%10 ∧\n      Dn t=(A t+B t+Hn t)%10 ∧\n      B (t+1)=(if g t=1 then D t else Dn t) := by\n    intro t\n    have hm := hM t\n    have hw : i<W t := by dsimp [W]; omega\n    have hq : q t i=A t+B t := rfl\n    have hr : q t (W t-1-i)=A t+B t :=\n      (columnSum_symmetric (e t) (W t) i hw).symm.trans hq\n    have hidx : W t-(i+1)=W t-1-i := by omega\n    have hwidth : W (t+1)=W t+g t := by\n      change S+(M t+g t)+S=S+M t+S+g t\n      omega\n    have edge := P196.OriginalMotifScalarPackedColumns.packed_legal_edge_columns S (M t) _ _ _ _ _ _ _ hS (h t)\n    have hout : ∀ j, j<W t → output (q t) j=e (t+1) j := edge.2.1\n    have hlead : g t=1 → e (t+1) (W t)=1 := edge.2.2\n    refine ⟨?_,?_,?_,?_,?_⟩\n    · change (q t i+carry (q t) i)/10=_\n      rw [hq]\n    · change carry (q t) (W t-i)=_\n      rw [show W t-i=(W t-1-i)+1 by omega]\n      change (q t (W t-1-i)+carry (q t) (W t-1-i))/10=_\n      rw [hr,←hidx]\n    · change e (t+1) i=_\n      rw [←hout i hw]\n      change (q t i+carry (q t) i)%10=_\n      rw [hq]\n    · change (if i+1=0 then 1 else output (q t) (W t-(i+1)))=_\n      simp only [show i+1≠0 by omega,if_false,hidx,output,hr]\n      rw [←hidx]\n    · change e (t+1) (W (t+1)-1-i)=_\n      by_cases hg1 : g t=1\n      · rw [if_pos hg1]\n        by_cases hz : i=0\n        · rw [show W (t+1)-1-i=W t by omega,hlead hg1]\n          simp [D,hz]\n        · rw [show W (t+1)-1-i=W t-i by omega,\n            ←hout (W t-i) (by omega)]\n          simp [D,hz]\n      · have hg0 : g t=0 := by have := hg t; omega\n        rw [if_neg hg1,show W (t+1)-1-i=W t-1-i by omega,\n          ←hout (W t-1-i) (by omega)]\n        simp only [Dn,show i+1≠0 by omega,if_false,hidx]\n  let a := fun t => A (T+t)\n  let b := fun t => B (T+t)\n  let lin := fun t => L (T+t)\n  let hout := fun t => H (T+t)\n  let s := physicalBlockPort e W (i+1) T\n  have hs : s=blockPort (fun t => Ln (T+t)) (fun t => Hn (T+t)) (Dn (T+2)) := rfl\n  have dec := blockPort_decode (fun t => Ln (T+t)) (fun t => Hn (T+t))\n    (Dn (T+2)) (fun t _ => hLn _) (fun t _ => hHn _) (hDn _)\n  change (∀ t, t<3 → (s/10/8)/2^t%2=Ln (T+t) ∧\n    (s/10%8)/2^t%2=Hn (T+t)) ∧ s%10=Dn (T+2) at dec\n  have hg3 : g (T+2)=1 := by simpa using hcal 2 (by decide)\n  have hdelay : B (T+3)=D (T+2) := by\n    have hc := (cells (T+2)).2.2.2.2\n    rw [hg3] at hc\n    simpa only [if_pos rfl,show T+2+1=T+3 by omega] using hc\n  have back := blockBack_of_cells s a b lin hout\n    (fun t _ => hA _) (fun t _ => hB _) (fun t _ => hL _)\n    (fun t ht => by\n      rw [(dec.1 t ht).1]\n      exact (cells (T+t)).1.symm)\n    (fun t ht => by\n      change A (T+(t+1))=_\n      rw [show T+(t+1)=T+t+1 by omega]\n      exact (cells (T+t)).2.2.1)\n    (fun t ht => by\n      rw [(dec.1 t ht).2]\n      exact (cells (T+t)).2.1)\n    (fun t ht => by\n      rw [(dec.1 t ht).2]\n      change (A (T+t)+B (T+t)+Hn (T+t))%10=_\n      rw [←(cells (T+t)).2.2.2.1]\n      by_cases ht3 : t=2\n      · subst t\n        rw [if_pos rfl,dec.2]\n      · rw [if_neg ht3]\n        have hg0 : g (T+t)=0 := by simpa [ht3] using hcal t ht\n        have hc := (cells (T+t)).2.2.2.2\n        rw [hg0,if_neg (by decide : (0:Nat)≠1)] at hc\n        change Dn (T+t)=B (T+(t+1))\n        rw [show T+(t+1)=T+t+1 by omega]\n        exact hc.symm)\n  change (seam (A (T+0)) (B (T+0)),\n    blockPort lin hout (B (T+3))) ∈ blockBack s (seam (A (T+3)) (B (T+3))) at back\n  rw [Nat.add_zero] at back\n  have hp : blockPort lin hout (B (T+3))=physicalBlockPort e W i T := by\n    rw [hdelay]\n    rfl\n  rw [hp] at back\n  exact back\n\n#print axioms mask3_bound\n#print axioms mask3_decode\n#print axioms blockPort_decode\n#print axioms physicalBlockPort\n#print axioms physicalSeam\n#print axioms packed_spaced_three_block\nend P196.OriginalMotifScalarSpacedThreePhysical\n",
+  "full_driver_utf8": "import P196.OriginalMotifScalarSpacedThreePhysical\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarSpacedThreeLanguage\nopen P196.OriginalMotifScalarSpacedThreePhysical\nset_option autoImplicit false\nexample (f : Nat → Nat) (h : ∀ t, t<3 → f t≤1) : mask3 f<8 :=\n  mask3_bound f h\nexample (f : Nat → Nat) (h : ∀ t, t<3 → f t≤1)\n    (t : Nat) (ht : t<3) : mask3 f/2^t%2=f t :=\n  mask3_decode f h t ht\nexample (l h : Nat → Nat) (d : Nat)\n    (hl : ∀ t, t<3 → l t≤1) (hh : ∀ t, t<3 → h t≤1)\n    (hd : d<10) :\n    let s := blockPort l h d\n    (∀ t, t<3 → (s/10/8)/2^t%2=l t ∧ (s/10%8)/2^t%2=h t) ∧\n      s%10=d :=\n  blockPort_decode l h d hl hh hd\nexample : (Nat → Nat → Nat) → (Nat → Nat) → Nat → Nat → Nat :=\n  physicalBlockPort\nexample : (Nat → Nat → Nat) → (Nat → Nat) → Nat → Nat → Nat :=\n  physicalSeam\nexample (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (T i : Nat) (hi : i≤S)\n    (hcal : ∀ t, t<3 → g (T+t)=(if t=2 then 1 else 0)) :\n    let M := grownMiddle g 7\n    let W := fun t => S+M t+S\n    let e := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    (physicalSeam e W i T,physicalBlockPort e W i T) ∈\n      blockBack (physicalBlockPort e W (i+1) T) (physicalSeam e W i (T+3)) :=\n  packed_spaced_three_block S x y d g hS h T i hi hcal\n#print axioms P196.OriginalMotifScalarSpacedThreePhysical.mask3_bound\n#print axioms P196.OriginalMotifScalarSpacedThreePhysical.mask3_decode\n#print axioms P196.OriginalMotifScalarSpacedThreePhysical.blockPort_decode\n#print axioms P196.OriginalMotifScalarSpacedThreePhysical.physicalBlockPort\n#print axioms P196.OriginalMotifScalarSpacedThreePhysical.physicalSeam\n#print axioms P196.OriginalMotifScalarSpacedThreePhysical.packed_spaced_three_block\n",
+  "original_WORK": {
+    "git_blob": "71a6de52b405c70033b5c04d619a803ab9876e33",
+    "bytes": 19048,
+    "sha256": "b24fad4f40404af41e365d22a5005d0b8ddbf8c09b7f1097b307de708b59388f"
+  },
+  "driver_inverse": {
+    "git_blob": "98c59e046689d3f5ed778e531c1bc1d9db819be2",
+    "bytes": 11550,
+    "sha256": "9261658ccb681a112e8e6bb2b10234c879203227909edeebcf793c5458a5bab1"
+  },
+  "body_peer": {
+    "git_blob": "f6cb152ae4638b297452e3feaf4a913937bbafbb",
+    "bytes": 17754,
+    "sha256": "f427e6f521809339513b7e67d87c9f0b944b5611b37b141aea8839be75ca5151"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarSpacedThreeLanguage",
+      "source": {
+        "git_blob": "562f867669f4b79ff52651a07a27b16dbf5da053",
+        "bytes": 5669,
+        "sha256": "83ba77941bc184537100c7df2f0efe1a13c8ed9854242b82cc2a84ffe40f10f3"
+      },
+      "driver": {
+        "git_blob": "1224fd4ebc83ae7a7245f34448277c950a536734",
+        "bytes": 1855,
+        "sha256": "d1eeef21247e7ef2235086f20cf59e5fd9d928aef9f4665458c9918b1984b37f"
+      },
+      "API": {
+        "git_blob": "d790b61952268ddc59d4538278bf9b268bfe8444",
+        "bytes": 1374878,
+        "sha256": "d0d2536d5847d8a396b34afb9fe94bf9488c10955032b51d6b2a2a3d52806eda"
+      },
+      "closure": {
+        "git_blob": "2734b497f862c6c0230d201f2cc77ccc134cf346",
+        "bytes": 237487,
+        "sha256": "45c8fb626236384fbacb5b4e952bba5a196263efc4c2e63d10da415c2c572164"
+      },
+      "peer": {
+        "git_blob": "5f3bc149c5f1545620cd0159443e2c43849ee2c1",
+        "bytes": 4503,
+        "sha256": "7ae9cec2541d82bb2e1fbab278ff042303571e41265f8487e2ce94ab6792d83a"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+      "current_review_join": {
+        "git_blob": "8ff1ec58c3ed4cc3847f8700943e1df1900b566b",
+        "bytes": 1530,
+        "sha256": "d4b2d7cfe21708331dbd712d03b7e1f909ca0afddefcebf51f5c0e026b55cf0e"
+      },
+      "source_compiler_invocations": 0
+    },
+    {
+      "module": "P196.OriginalMotifScalarPackedColumns",
+      "source": {
+        "git_blob": "76c327c4269e955bd9627e75431c8f639062f787",
+        "bytes": 4364,
+        "sha256": "fc55ac92b15ba872cf01128b01b111d5b8940e2d62fbea330a153a166d5f7778"
+      },
+      "driver": {
+        "git_blob": "6f64565efd228913c1585a19f4a2bf23036fda2d",
+        "bytes": 1216,
+        "sha256": "510e04272405dca2294096046c378d0147384712daf30462206e2e90fbe8ab25"
+      },
+      "API": {
+        "git_blob": "e58880a24401667cea3c480d2d5118b9538a3115",
+        "bytes": 1477891,
+        "sha256": "b03041a86d5e5c7c39076c75e9d026c5c3697bcd3415d745bc32ff4f1dffb1e3"
+      },
+      "closure": {
+        "git_blob": "eae40140a32d8aa1d66d082a11e6c36abc4dc187",
+        "bytes": 263469,
+        "sha256": "a8b392a7ca12ef7418ff63461087a3d541b4f743764cdb92b5111b472b6c8231"
+      },
+      "peer": {
+        "git_blob": "6567c68cd2208c2ad6b996b941f58950f86acaf1",
+        "bytes": 5440,
+        "sha256": "f454e72d9f84b3bbb62334478f4dfd122fb216b6db56adfc3c8df2ec0b2917a7"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+      "current_review_join": {
+        "git_blob": "afcc0d738afe0eeaec5d30a8452e4c2733374f31",
+        "bytes": 1700,
+        "sha256": "179fe553ad7a2ea96ad54311056e570e0fbc2649cca5a9e4513717e51b558522"
+      },
+      "source_compiler_invocations": 0
+    }
+  ],
+  "scope": [
+    "Exact actual packed F-F-G block membership, retaining the independently supplied start and end temporal digit-pair seams.",
+    "All carries and output digits come from the same true-width canonical packed word at each actual time.",
+    "The final growth is at T+2, its high stored digit is consumed at T+3, and i=0 retains the actual leading-one overflow branch.",
+    "Six complete public types and audits include both four-argument physical-array definitions; their explicit arrow drivers are definitionally the same nondependent forall types.",
+    "No return premise, carry periodicity, inverse uniqueness, graph enumeration, whole cap exclusion, safety or ancestry is inferred by this local adapter."
+  ],
+  "source_author": "/root",
+  "metadata_packager": "/root/semantic_review",
+  "native_invocations": 0
+}

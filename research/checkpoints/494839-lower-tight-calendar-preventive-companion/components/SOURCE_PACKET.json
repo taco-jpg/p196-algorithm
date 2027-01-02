@@ -1,0 +1,72 @@
+{
+  "schema": "LOWER_TIGHT_CALENDAR_PREVENTIVE_CURRENT_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_PREVENTIVE_SAME_STATEMENT_REPAIR",
+  "subject": {
+    "module": "P196.OriginalMotifLowerTightCalendar",
+    "source": {
+      "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+      "bytes": 9554,
+      "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+    },
+    "driver": {
+      "git_blob": "304ba0e9edc7beb8f237edd3b8115788849872a5",
+      "bytes": 1320,
+      "sha256": "66e8e8442d61c1af59db18bc0e84975019e7542b81523d1b7c88174394223abf"
+    }
+  },
+  "source_text": "import P196.SaturatedProfile.WholeWordBridge\n\n/-! SOURCE_ONLY_UNCOMPILED. Lower-width equality, using the existing\nDecimalWidthGrowth.lowerPotential. A new rank on its tight outer edges\nremoves the transient branches; it is not another lower-width bound.\nExact original three-column projection connects the result to actual\nwhole-word dynamics. No cap cycle or original196 ancestry is asserted. -/\nnamespace P196.OriginalMotifLowerTightCalendar\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nopen DecimalWidthGrowth (lowerPotential)\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\ndef outerGrow (a r : Nat) : Nat := (a+r)/10\ndef outerNext (a r : Nat) : Nat :=\n  if outerGrow a r=0 then a%10+(a+r)%10 else a%10+1\n\ndef tightRank : Nat → Nat\n  | 3 | 11 => 0\n  | 4 | 12 | 13 | 14 | 15 => 2\n  | 8 | 9 => 3\n  | 16 | 17 | 18 => 4\n  | _ => 1\n\ndef tightPhase : Nat → Nat\n  | 1 => 0\n  | 2 => 1\n  | 5 => 2\n  | 10 => 3\n  | _ => 4\n\n/-- The 36 original outer arithmetic cases, with the existing lower\npotential. Among tight edges every equal-rank edge is on the same\n1,2,5,10 circuit. No new global growth estimate is needed. -/\nprivate theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  decide\n\nprivate theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  exact tightTable a (by simp; omega) r (by simp; omega) ha.1\n\nprivate theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by\n  induction p with\n  | zero => simp [total]\n  | succ p ih =>\n    have hpre := ih (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total]\n    omega\n\nprivate theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i) := by\n  induction p with\n  | zero => intro i hi; omega\n  | succ p ih =>\n    have hpre := prefixBudget a r p (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total] at he\n    have hpeq : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by omega\n    have hlast : lowerPotential (a (p+1))+1=\n      lowerPotential (a p)+4*outerGrow (a p) (r p) := by omega\n    intro i hi\n    by_cases h : i<p\n    · exact ih (fun j hj => ha j (by omega)) (fun j hj => hr j (by omega))\n        (fun j hj => hn j (by omega)) hpeq i h\n    · have h' : i=p := by omega\n      subst i\n      exact hlast\n\n/-- Every positive lower-saturated closed original outer itinerary is\na rotation of FFFG repeated. This conclusion is about the full\nsupplied temporal path, not just a selected short subcycle. -/\ntheorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) := by\n  have hbudget : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by rw [hc,←ht]\n  have htight := tightEach a r p ha hr hn hbudget\n  have hshape : ∀ i, i<p →\n      tightRank (a i)≤tightRank (a (i+1)) ∧\n      (tightRank (a i)=tightRank (a (i+1)) →\n        tightPhase (a i)<4 ∧\n        tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n        outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0)) := by\n    intro i hi\n    have ht := (localTable (a i) (r i) (ha i hi) (hr i hi)).2\n    rw [hn i hi] at ht\n    exact ht (htight i hi)\n  have hmon : ∀ k, k≤p → ∀ j, j≤k →\n      tightRank (a j)≤tightRank (a k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro hk j hj\n      have he : j=0 := by omega\n      rw [he] <;> exact Nat.le_refl _\n    | succ k ih =>\n      intro hk j hj\n      by_cases he : j=k+1\n      · rw [he] <;> exact Nat.le_refl _\n      · exact Nat.le_trans (ih (by omega) j (by omega)) (hshape k (by omega)).1\n  have hrank : ∀ i, i≤p → tightRank (a i)=tightRank (a 0) := by\n    intro i hi\n    have h1 := hmon i hi 0 (by omega)\n    have h2 := hmon p (by omega) i hi\n    rw [hc] at h2\n    omega\n  have hphase : ∀ i, i<p → tightPhase (a i)<4 ∧\n      tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n      outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0) := by\n    intro i hi\n    apply (hshape i hi).2\n    rw [hrank i (by omega),hrank (i+1) (by omega)]\n  let o := tightPhase (a 0)\n  have ho : o<4 := (hphase 0 hp).1\n  have hclock : ∀ i, i≤p → tightPhase (a i)=(o+i)%4 := by\n    intro i\n    induction i with\n    | zero => intro _; simpa [o,Nat.mod_eq_of_lt ho]\n    | succ i ih =>\n      intro hi\n      rw [(hphase i (by omega)).2.1,ih (by omega)]\n      omega\n  have hclose := hclock p (by omega)\n  rw [hc] at hclose\n  change o=(o+p)%4 at hclose\n  refine ⟨o,ho,by omega,?_⟩\n  intro i hi\n  have hh := hclock i (by omega)\n  exact ⟨hh,by simpa only [hh] using (hphase i hi).2.2⟩\n\n/-- Exact outer projection of the already-qualified three-column edge. -/\nprivate theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r := by\n  dsimp only\n  unfold advance outerNext outerGrow\n  dsimp only\n  split <;> simp_all\n\n/-- Whole-word consumer; all input states and carry bits are the\noriginal iterPairs values. -/\ntheorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  let a := fun i => (s i).a\n  let r := fun i => ((s i).b+((s i).c+e i)/10)/10\n  have hv : ∀ i, Valid (s i) := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i, e i≤1 := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hr : ∀ i, r i≤1 := by\n    intro i\n    have h1 := (hv i).2.2.1\n    have h2 := (hv i).2.2.2\n    have h3 := he i\n    dsimp only [r]\n    omega\n  have hnext : ∀ i, outerNext (a i) (r i)=a (i+1) := by\n    intro i\n    have h := congrArg (fun z : Prefix × Nat => z.1.a)\n      (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).1.a=a (i+1) at h\n    exact (outerProjection (s i) (e i)).1.symm.trans h\n  have hg : (fun i => outerGrow (a i) (r i))=overflowAt q L := by\n    funext i\n    have h := congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).2=overflowAt q L i at h\n    exact (outerProjection (s i) (e i)).2.symm.trans h\n  have hclose : a p=a 0 := by\n    have h := congrArg Prefix.a hc\n    simpa only [a,s,prefix3,iterPairs] using h\n  have hid := actual_width_overflow_identity q L p ha\n  have hs : p=4*total (fun i => outerGrow (a i) (r i)) p := by\n    rw [hg]\n    omega\n  obtain ⟨o,ho,hp4,hcal⟩ := lower_tight_closed_outer_calendar a r p hp\n    (fun i _ => ⟨(hv i).1,(hv i).2.1⟩) (fun i _ => hr i)\n    (fun i _ => hnext i) hclose hs\n  refine ⟨o,ho,hp4,?_⟩\n  intro i hi\n  have h := hcal i hi\n  rw [congrFun hg i] at h\n  exact h\n\n#print axioms lower_tight_closed_outer_calendar\n#print axioms lower_tight_actual_calendar\nend P196.OriginalMotifLowerTightCalendar\n",
+  "driver_text": "import P196.OriginalMotifLowerTightCalendar\nopen P196.OriginalMotifLowerTightCalendar\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nset_option autoImplicit false\nexample : Nat → Nat → Nat := outerGrow\nexample : Nat → Nat → Nat := outerNext\nexample : Nat → Nat := tightRank\nexample : Nat → Nat := tightPhase\nexample : ∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_closed_outer_calendar\nexample : ∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_actual_calendar\n#print axioms P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar\n#print axioms P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar\n",
+  "predecessor": {
+    "source": {
+      "git_blob": "52cd25acd9c8d181434f4601ef5001912928f3f4",
+      "bytes": 9506,
+      "sha256": "5e313512dcd8a4dcf138a37795f1e6b3eef552f6bf448ad9de8e231f8d8453f2"
+    },
+    "API": {
+      "git_blob": "69bfea225f2c6790e89b407b46bdf0b3daf8cb1d",
+      "bytes": 144683,
+      "sha256": "46ddc8b2ba0a246299316c192eeb6d79e665be0b2b640b0c3fa7e89973fc0071"
+    },
+    "source_packet": {
+      "git_blob": "06b29be934d5a376c1d3e5d7039a95b3912723dd",
+      "bytes": 45465,
+      "sha256": "8a92cad4ac18e77dfc396c2a9b68e83da7e7ec2c9a3db8ebf3fd91075910d52b"
+    }
+  },
+  "whole_source_inverse": {
+    "git_blob": "70cc09b98ea9cef42e92db69b44673b7d8ce457e",
+    "bytes": 21185,
+    "sha256": "c3158ed659257cc7a8160a292c7568d9aea3f086d91d66beec2d211f6f0e996a"
+  },
+  "source_finding": {
+    "git_blob": "43e2c3fb0e8adb7416bbda61eaa66c4c54255b55",
+    "bytes": 4772,
+    "sha256": "c0654ed43b33053d27156a21d941c3a8df014ad1afbd086b6070a3ebb0d9a97f"
+  },
+  "retained_whole_review": {
+    "git_blob": "b5b71bb1e2cc16f58d6c45a715b4c15542e19805",
+    "bytes": 7272,
+    "sha256": "6c654d0a85460202f9f2eed1699d3d8434fcde3e09427eb20a07ebfb1e2bcfe3"
+  },
+  "candidate_delta_checks": {
+    "git_blob": "52f43eaa5e8ab3f3a300213782370d288e7883dd",
+    "bytes": 4186,
+    "sha256": "0434073b6502531e39ea1ab74aaa8cb881f327353f630935f44c6459f6507626"
+  },
+  "candidate_work": {
+    "git_blob": "b24b941a5117bd07f800500c577a373b60863ecb",
+    "bytes": 3276,
+    "sha256": "ec81fe82c854c5c4773d31d5c762f7aea69bc0ed3bf03b28e940ffe7e91928cb"
+  },
+  "types": 6,
+  "audits": 2,
+  "scope": "Two explicit Nat.le_refl closures only. All eleven headers, ten other declarations, six complete public types, two audits and the complete driver remain literal. No mathematical enumeration or compiler execution.",
+  "execution": {
+    "compiler": 0,
+    "native": 0,
+    "graph_enumeration": 0,
+    "certificate_evaluation": 0,
+    "original_endpoint": 0,
+    "refs": 0
+  }
+}

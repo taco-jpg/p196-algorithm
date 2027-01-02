@@ -1,0 +1,28 @@
+function buildLowerTightPreventiveCompanion(I,H){
+ const D=I.documents,J=k=>JSON.parse(D[k].raw),copy=x=>JSON.parse(JSON.stringify(x));
+ for(const[k,w]of Object.entries(D))if(!H.equal(H.textPin(w.raw),w.pin))throw Error("Whole input "+k);
+ if(D.source.pin.git_blob!=="5f33a3b8459741eb6c9663f56744cac213126126"||D.driver.pin.git_blob!=="304ba0e9edc7beb8f237edd3b8115788849872a5")throw Error("Frozen candidate");
+ const old=J("old_DECLARATIONS"),rows=H.contractDeclarations(D.source.raw),subject={...old.subject,source:D.source.pin,driver:D.driver.pin};
+ if(rows.length!==11||!H.equal(rows.map(x=>x.name),old.declarations.map(x=>x.name)))throw Error("Declaration set");
+ const declarations=old.declarations.map((o,i)=>{const n=rows[i],header=o.full_header;if(!n.full_declaration.startsWith(header)||D.source.raw.slice(n.source_start_utf16,n.source_end_utf16)!==n.full_declaration)throw Error("Complete current extent "+n.name);return{...o,source:D.source.pin,source_start_utf16:n.source_start_utf16,source_end_utf16:n.source_end_utf16,source_start_byte:H.utf8(D.source.raw.slice(0,n.source_start_utf16)).length,source_end_byte:H.utf8(D.source.raw.slice(0,n.source_end_utf16)).length,full_header:header,full_declaration:n.full_declaration,header_identity:H.textPin(header),declaration_identity:H.textPin(n.full_declaration)};});
+ const dec={...copy(old),schema:"LOWER_TIGHT_CALENDAR_PREVENTIVE_COMPLETE_DECLARATIONS_V2",subject,full_source_utf8:D.source.raw,declarations,source_unchanged:false,historical_source:D.old_SOURCE.pin,source_repair_inverse:D.inverse.pin,complete_public_headers_unchanged:true,source_mutated_by_metadata_generator:false};
+ const types=copy(J("old_TYPES"));types.schema="LOWER_TIGHT_CALENDAR_PREVENTIVE_COMPLETE_IMPORTED_TYPES_V2";types.subject=subject;
+ types.types=types.types.map(t=>{const n=declarations.find(d=>d.name===t.name);if(!n||t.complete_source_type!==n.full_header)throw Error("Literal full type "+t.name);return{...t,source:D.source.pin,source_start_utf16:n.source_start_utf16,source_end_utf16:n.source_start_utf16+n.full_header.length,source_start_byte:n.source_start_byte,source_end_byte:n.source_start_byte+H.utf8(n.full_header).length};});
+ const contracts=copy(J("old_CONTRACTS"));contracts.schema="LOWER_TIGHT_CALENDAR_PREVENTIVE_COMPLETE_PROJECT_CONTRACTS_V2";contracts.subject=subject;
+ const sdk=copy(J("old_SDK")),supp=J("supplement");sdk.schema="LOWER_TIGHT_CALENDAR_PREVENTIVE_SELECTED_SDK_V2";
+ if(sdk.contracts.some(c=>c.qualified_name==="Nat.le_refl"))throw Error("Duplicate SDK locator");
+ const owner=sdk.whole_sources.find(s=>s.module===supp.complete_owner.module);
+ if(!owner||!H.equal(owner,supp.complete_owner)||!H.equal(H.textPin(owner.full_source_utf8),owner.source))throw Error("Exact retained SDK owner");
+ const c=supp.contract;
+ if(owner.full_source_utf8.slice(c.source_start_utf16,c.source_end_utf16)!==c.full_declaration)throw Error("Nat.le_refl exact span");
+ sdk.contracts.push({...c,index:sdk.contracts.length,namespace:"",name:"Nat.le_refl",kind:"theorem",private:false,visibility:"public",current_qualification:{status:"OFFICIAL_LEAN_4_19_SOURCE_CONTRACT"},official_url:owner.official_url,lookup:"Exact full official Nat.le_refl declaration from the already retained Init.Prelude owner.",literal_reuse:{supplement:D.supplement.pin}});
+ sdk.counts.contracts=sdk.contracts.length;sdk.retained_predecessor_SDK=D.old_SDK.pin;sdk.preventive_supplement=D.supplement.pin;sdk.scope=J("old_SDK").scope+" The current companion appends only the exact Nat.le_refl locator; all 106 prior rows, 16 whole owners and 16 generated bindings remain literal.";
+ const closure=copy(J("old_CLOSURE"));closure.schema="LOWER_TIGHT_CALENDAR_PREVENTIVE_SOURCE_CLOSURE_V2";closure.subject=subject;
+ const own=closure.nodes.find(n=>n.module===subject.module);if(!own||own.status!=="OWN_SOURCE_ONLY_UNCOMPILED")throw Error("Own closure node");own.source=D.source.pin;own.full_source_utf8=D.source.raw;
+ const qualification=copy(J("old_QUALIFICATION"));qualification.schema="LOWER_TIGHT_CALENDAR_PREVENTIVE_CURRENT233_QUALIFICATION_V2";qualification.subject=subject;
+ const parser_note=copy(J("old_PARSER_NOTE"));parser_note.schema="LOWER_TIGHT_CALENDAR_PREVENTIVE_HEADER_EXTRACTION_V2";parser_note.source=D.source.pin;
+ const outer=declarations.find(x=>x.name==="outerProjection");parser_note.complete_header=outer.full_header;parser_note.complete_header_identity=outer.header_identity;parser_note.complete_declaration=outer.full_declaration;
+ parser_note.scope="The predecessor's exact private result-let header projection is retained. Only its current source identity is refreshed; its full header and whole declaration remain literal. The two preventive proof edits occur in lower_tight_closed_outer_calendar.";
+ const source_packet={schema:"LOWER_TIGHT_CALENDAR_PREVENTIVE_CURRENT_SOURCE_PACKET_V1",status:"SOURCE_ONLY_UNCOMPILED_PREVENTIVE_SAME_STATEMENT_REPAIR",subject,source_text:D.source.raw,driver_text:D.driver.raw,predecessor:{source:D.old_SOURCE.pin,API:D.old_API.pin,source_packet:J("old_API").source_packet},whole_source_inverse:D.inverse.pin,source_finding:D.finding.pin,retained_whole_review:D.old_peer.pin,candidate_delta_checks:D.delta_checks.pin,candidate_work:D.candidate_work.pin,types:6,audits:2,scope:"Two explicit Nat.le_refl closures only. All eleven headers, ten other declarations, six complete public types, two audits and the complete driver remain literal. No mathematical enumeration or compiler execution.",execution:{compiler:0,native:0,graph_enumeration:0,certificate_evaluation:0,original_endpoint:0,refs:0}};
+ return{declarations:dec,types,contracts,sdk,closure,qualification,parser_note,source_packet};
+}

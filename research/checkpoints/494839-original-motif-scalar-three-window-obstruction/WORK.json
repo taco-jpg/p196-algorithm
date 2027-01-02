@@ -1,0 +1,52 @@
+{
+  "schema": "P196_ROOT494839_CYCLIC_THREE_WINDOW_OBSTRUCTION_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifScalarThreeWindowObstruction",
+  "source": {
+    "git_blob": "fb8649ab6bd1f30d6df1af5141fa835c86ab6582",
+    "bytes": 3573,
+    "sha256": "2f17777c81aa1369459b0211d6f2cc53bd01db22e2e413304bfe5eaa1769ad9d"
+  },
+  "driver": {
+    "git_blob": "65ed97bf64fb338430d3a013eadc7573b214341c",
+    "bytes": 927,
+    "sha256": "12053648ed60f84e25cd15251b8e9b2cf10b0047ebb9567887c5562f149dc6c9"
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarSpacedThreeReturn\n\n/-! SOURCE_ONLY_UNCOMPILED. Remove the distinguished clock phase from\nthe FFG obstruction using the same original finite returned cap path. -/\nnamespace P196.OriginalMotifScalarThreeWindowObstruction\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarSpacedThreeReturn\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\ntheorem three_window_phase (f : Nat → Nat)\n    (hwin : ∀ t, f t+f (t+1)+f (t+2)=1) :\n    ∃ b, b<3 ∧ ∀ t, f (t+b)=(if t%3=2 then 1 else 0) := by\n  have hp3 : ∀ t, f (t+3)=f t := by\n    intro t\n    have h0 := hwin t\n    have h1 := hwin (t+1)\n    have e1 : t+1+1=t+2 := by omega\n    have e2 : t+1+2=t+3 := by omega\n    rw [e1,e2] at h1\n    omega\n  have hmod : ∀ t, f t=f (t%3) := by\n    intro t\n    induction t using Nat.strongRecOn with\n    | ind t ih =>\n      by_cases ht : t<3\n      · rw [Nat.mod_eq_of_lt ht]\n      · have hlt : t-3<t := by omega\n        calc\n          f t=f (t-3+3) := congrArg f (by omega)\n          _=f (t-3) := hp3 (t-3)\n          _=f ((t-3)%3) := ih (t-3) hlt\n          _=f (t%3) := congrArg f (by omega)\n  have hrem : ∀ t, t%3=0 ∨ t%3=1 ∨ t%3=2 := by\n    intro t\n    have hm := Nat.mod_lt t (by decide : 0<3)\n    omega\n  have hsum : f 0+f 1+f 2=1 := by simpa using hwin 0\n  have hcases :\n      (f 0=1 ∧ f 1=0 ∧ f 2=0) ∨\n      (f 0=0 ∧ f 1=1 ∧ f 2=0) ∨\n      (f 0=0 ∧ f 1=0 ∧ f 2=1) := by omega\n  rcases hcases with ⟨h0,h1,h2⟩|⟨h0,h1,h2⟩|⟨h0,h1,h2⟩\n  · refine ⟨1,by decide,?_⟩\n    intro t\n    rw [hmod (t+1)]\n    rcases hrem t with r|r|r\n    · have hr : (t+1)%3=1 := by omega\n      simp [hr,h1,r]\n    · have hr : (t+1)%3=2 := by omega\n      simp [hr,h2,r]\n    · have hr : (t+1)%3=0 := by omega\n      simp [hr,h0,r]\n  · refine ⟨2,by decide,?_⟩\n    intro t\n    rw [hmod (t+2)]\n    rcases hrem t with r|r|r\n    · have hr : (t+2)%3=2 := by omega\n      simp [hr,h2,r]\n    · have hr : (t+2)%3=0 := by omega\n      simp [hr,h0,r]\n    · have hr : (t+2)%3=1 := by omega\n      simp [hr,h1,r]\n  · refine ⟨0,by decide,?_⟩\n    intro t\n    rw [Nat.add_zero,hmod t]\n    rcases hrem t with r|r|r <;> simp [r,h0,h1,h2]\n\ntheorem scalar_legal_return_not_three_windows\n    (S p : Nat) (hS : 0<S) (hp : 0<p)\n    (x y d g : Nat → Nat)\n    (h : ∀ t, t<p → LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0)\n    (hclock : ∀ t, t<p →\n      g t+g ((t+1)%p)+g ((t+2)%p)=1) : False := by\n  have he := P196.OriginalMotifScalarFiniteReturn.scalar_legal_finite_return_periodic\n    S p x y d g hp h hx hy hd\n  let f := fun t => g (t%p)\n  have hf : ∀ t, f t+f (t+1)+f (t+2)=1 := by\n    intro t\n    have hc := hclock (t%p) (Nat.mod_lt _ hp)\n    have hm (c : Nat) : (t%p+c)%p=(t+c)%p := by\n      rw [Nat.add_mod t c p,Nat.add_mod (t%p) c p,Nat.mod_mod]\n    change g (t%p)+g ((t+1)%p)+g ((t+2)%p)=1\n    simpa only [hm 1,hm 2] using hc\n  obtain ⟨b,hb,hphase⟩ := three_window_phase f hf\n  apply spaced_three_legal_return_impossible S p hS hp\n    (fun t => x ((t+b)%p)) (fun t => y ((t+b)%p))\n    (fun t => d ((t+b)%p)) (fun t => g ((t+b)%p))\n  · intro t\n    have hi : t+b+1=t+1+b := by omega\n    simpa only [hi] using he (t+b)\n  · exact hphase\n  · simp [Nat.add_mod,Nat.mul_mod]\n  · simp [Nat.add_mod,Nat.mul_mod]\n  · simp [Nat.add_mod,Nat.mul_mod]\n\n#print axioms three_window_phase\n#print axioms scalar_legal_return_not_three_windows\nend P196.OriginalMotifScalarThreeWindowObstruction\n",
+  "full_driver_utf8": "import P196.OriginalMotifScalarThreeWindowObstruction\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarThreeWindowObstruction\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (f : Nat → Nat)\n    (hwin : ∀ t, f t+f (t+1)+f (t+2)=1) :\n    ∃ b, b<3 ∧ ∀ t, f (t+b)=(if t%3=2 then 1 else 0) :=\n  three_window_phase f hwin\n\nexample (S p : Nat) (hS : 0<S) (hp : 0<p)\n    (x y d g : Nat → Nat)\n    (h : ∀ t, t<p → LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0)\n    (hclock : ∀ t, t<p →\n      g t+g ((t+1)%p)+g ((t+2)%p)=1) : False :=\n  scalar_legal_return_not_three_windows S p hS hp x y d g h hx hy hd hclock\n\n#print axioms P196.OriginalMotifScalarThreeWindowObstruction.three_window_phase\n#print axioms P196.OriginalMotifScalarThreeWindowObstruction.scalar_legal_return_not_three_windows\n",
+  "full_types": 2,
+  "ordered_audits": 2,
+  "parents": {
+    "returned_source": {
+      "git_blob": "44749a30f40a50a648a82a3d0f10ec9f9307457f",
+      "bytes": 11211,
+      "sha256": "30ea94c6a95a96db1d2e3b0491475812d20f0da0f5ff2851709146ffe26c37b8"
+    },
+    "finite_return_source": "bda833bf189400e82a75c75a95940e6f5204b44a"
+  },
+  "mathematics": {
+    "phase": "Every Nat-valued infinite f with f(t)+f(t+1)+f(t+2)=1 is a rotation of 001.",
+    "finite_return": "Any positive original finite legal scalar cap return whose every cyclic three-edge window has exactly one growth is impossible.",
+    "period": "The original cap period p is retained. The reduction uses its actual repeated path of length3*p, then a shift b<3. No assumption that p is divisible by3 or that the cap itself has period3 is introduced.",
+    "scope": "A rotation-free strengthening of this same Root uniform FFG lane; it does not cover general mixed calendars."
+  },
+  "history": {
+    "initial": {
+      "git_blob": "7fc2ea4716691fac58a4a9e8bfedb28660a4b9d7",
+      "bytes": 3571,
+      "sha256": "6b2df38723e801637077a527927462856843ca33bfc2294b99b57d9d91c7ef07"
+    },
+    "unentered_identifier_rename": "cases to hcases, no statement or proof-expression change"
+  },
+  "verification": {
+    "body_review_pending": true,
+    "API_pending": true,
+    "native_invocations": 0,
+    "graph_enumerations": 0
+  },
+  "remaining": [
+    "Independent whole-body/full-type/API review",
+    "Compile against the exact pending ThreeReturn and qualified FiniteReturn parents",
+    "Original196 and unrestricted all-N original DFA remain open"
+  ]
+}

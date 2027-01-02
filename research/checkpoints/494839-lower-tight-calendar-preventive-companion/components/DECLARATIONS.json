@@ -1,0 +1,418 @@
+{
+  "schema": "LOWER_TIGHT_CALENDAR_PREVENTIVE_COMPLETE_DECLARATIONS_V2",
+  "subject": {
+    "module": "P196.OriginalMotifLowerTightCalendar",
+    "source": {
+      "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+      "bytes": 9554,
+      "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+    },
+    "driver": {
+      "git_blob": "304ba0e9edc7beb8f237edd3b8115788849872a5",
+      "bytes": 1320,
+      "sha256": "66e8e8442d61c1af59db18bc0e84975019e7542b81523d1b7c88174394223abf"
+    }
+  },
+  "full_source_utf8": "import P196.SaturatedProfile.WholeWordBridge\n\n/-! SOURCE_ONLY_UNCOMPILED. Lower-width equality, using the existing\nDecimalWidthGrowth.lowerPotential. A new rank on its tight outer edges\nremoves the transient branches; it is not another lower-width bound.\nExact original three-column projection connects the result to actual\nwhole-word dynamics. No cap cycle or original196 ancestry is asserted. -/\nnamespace P196.OriginalMotifLowerTightCalendar\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nopen DecimalWidthGrowth (lowerPotential)\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\ndef outerGrow (a r : Nat) : Nat := (a+r)/10\ndef outerNext (a r : Nat) : Nat :=\n  if outerGrow a r=0 then a%10+(a+r)%10 else a%10+1\n\ndef tightRank : Nat → Nat\n  | 3 | 11 => 0\n  | 4 | 12 | 13 | 14 | 15 => 2\n  | 8 | 9 => 3\n  | 16 | 17 | 18 => 4\n  | _ => 1\n\ndef tightPhase : Nat → Nat\n  | 1 => 0\n  | 2 => 1\n  | 5 => 2\n  | 10 => 3\n  | _ => 4\n\n/-- The 36 original outer arithmetic cases, with the existing lower\npotential. Among tight edges every equal-rank edge is on the same\n1,2,5,10 circuit. No new global growth estimate is needed. -/\nprivate theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  decide\n\nprivate theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  exact tightTable a (by simp; omega) r (by simp; omega) ha.1\n\nprivate theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by\n  induction p with\n  | zero => simp [total]\n  | succ p ih =>\n    have hpre := ih (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total]\n    omega\n\nprivate theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i) := by\n  induction p with\n  | zero => intro i hi; omega\n  | succ p ih =>\n    have hpre := prefixBudget a r p (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total] at he\n    have hpeq : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by omega\n    have hlast : lowerPotential (a (p+1))+1=\n      lowerPotential (a p)+4*outerGrow (a p) (r p) := by omega\n    intro i hi\n    by_cases h : i<p\n    · exact ih (fun j hj => ha j (by omega)) (fun j hj => hr j (by omega))\n        (fun j hj => hn j (by omega)) hpeq i h\n    · have h' : i=p := by omega\n      subst i\n      exact hlast\n\n/-- Every positive lower-saturated closed original outer itinerary is\na rotation of FFFG repeated. This conclusion is about the full\nsupplied temporal path, not just a selected short subcycle. -/\ntheorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) := by\n  have hbudget : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by rw [hc,←ht]\n  have htight := tightEach a r p ha hr hn hbudget\n  have hshape : ∀ i, i<p →\n      tightRank (a i)≤tightRank (a (i+1)) ∧\n      (tightRank (a i)=tightRank (a (i+1)) →\n        tightPhase (a i)<4 ∧\n        tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n        outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0)) := by\n    intro i hi\n    have ht := (localTable (a i) (r i) (ha i hi) (hr i hi)).2\n    rw [hn i hi] at ht\n    exact ht (htight i hi)\n  have hmon : ∀ k, k≤p → ∀ j, j≤k →\n      tightRank (a j)≤tightRank (a k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro hk j hj\n      have he : j=0 := by omega\n      rw [he] <;> exact Nat.le_refl _\n    | succ k ih =>\n      intro hk j hj\n      by_cases he : j=k+1\n      · rw [he] <;> exact Nat.le_refl _\n      · exact Nat.le_trans (ih (by omega) j (by omega)) (hshape k (by omega)).1\n  have hrank : ∀ i, i≤p → tightRank (a i)=tightRank (a 0) := by\n    intro i hi\n    have h1 := hmon i hi 0 (by omega)\n    have h2 := hmon p (by omega) i hi\n    rw [hc] at h2\n    omega\n  have hphase : ∀ i, i<p → tightPhase (a i)<4 ∧\n      tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n      outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0) := by\n    intro i hi\n    apply (hshape i hi).2\n    rw [hrank i (by omega),hrank (i+1) (by omega)]\n  let o := tightPhase (a 0)\n  have ho : o<4 := (hphase 0 hp).1\n  have hclock : ∀ i, i≤p → tightPhase (a i)=(o+i)%4 := by\n    intro i\n    induction i with\n    | zero => intro _; simpa [o,Nat.mod_eq_of_lt ho]\n    | succ i ih =>\n      intro hi\n      rw [(hphase i (by omega)).2.1,ih (by omega)]\n      omega\n  have hclose := hclock p (by omega)\n  rw [hc] at hclose\n  change o=(o+p)%4 at hclose\n  refine ⟨o,ho,by omega,?_⟩\n  intro i hi\n  have hh := hclock i (by omega)\n  exact ⟨hh,by simpa only [hh] using (hphase i hi).2.2⟩\n\n/-- Exact outer projection of the already-qualified three-column edge. -/\nprivate theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r := by\n  dsimp only\n  unfold advance outerNext outerGrow\n  dsimp only\n  split <;> simp_all\n\n/-- Whole-word consumer; all input states and carry bits are the\noriginal iterPairs values. -/\ntheorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  let a := fun i => (s i).a\n  let r := fun i => ((s i).b+((s i).c+e i)/10)/10\n  have hv : ∀ i, Valid (s i) := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i, e i≤1 := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hr : ∀ i, r i≤1 := by\n    intro i\n    have h1 := (hv i).2.2.1\n    have h2 := (hv i).2.2.2\n    have h3 := he i\n    dsimp only [r]\n    omega\n  have hnext : ∀ i, outerNext (a i) (r i)=a (i+1) := by\n    intro i\n    have h := congrArg (fun z : Prefix × Nat => z.1.a)\n      (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).1.a=a (i+1) at h\n    exact (outerProjection (s i) (e i)).1.symm.trans h\n  have hg : (fun i => outerGrow (a i) (r i))=overflowAt q L := by\n    funext i\n    have h := congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).2=overflowAt q L i at h\n    exact (outerProjection (s i) (e i)).2.symm.trans h\n  have hclose : a p=a 0 := by\n    have h := congrArg Prefix.a hc\n    simpa only [a,s,prefix3,iterPairs] using h\n  have hid := actual_width_overflow_identity q L p ha\n  have hs : p=4*total (fun i => outerGrow (a i) (r i)) p := by\n    rw [hg]\n    omega\n  obtain ⟨o,ho,hp4,hcal⟩ := lower_tight_closed_outer_calendar a r p hp\n    (fun i _ => ⟨(hv i).1,(hv i).2.1⟩) (fun i _ => hr i)\n    (fun i _ => hnext i) hclose hs\n  refine ⟨o,ho,hp4,?_⟩\n  intro i hi\n  have h := hcal i hi\n  rw [congrFun hg i] at h\n  exact h\n\n#print axioms lower_tight_closed_outer_calendar\n#print axioms lower_tight_actual_calendar\nend P196.OriginalMotifLowerTightCalendar\n",
+  "declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "outerGrow",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerGrow",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 688,
+      "source_end_utf16": 731,
+      "source_start_byte": 688,
+      "source_end_byte": 731,
+      "full_header": "def outerGrow (a r : Nat) : Nat",
+      "full_declaration": "def outerGrow (a r : Nat) : Nat := (a+r)/10",
+      "header_identity": {
+        "git_blob": "c911a400d4e9fdaebfcc129b663b68c8ce8286a6",
+        "bytes": 31,
+        "sha256": "f16b0d9e857879584824a74bf0f99c5c1eef353aa990ba6d85e456c906e13cfa"
+      },
+      "declaration_identity": {
+        "git_blob": "af525223d90ea42b67a2092adb967b63c516d96c",
+        "bytes": 43,
+        "sha256": "2497109fc8b654eb5255c2f6311080867ea0f8310d3c59773c47fb953feab68a"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "outerNext",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerNext",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 732,
+      "source_end_utf16": 818,
+      "source_start_byte": 732,
+      "source_end_byte": 818,
+      "full_header": "def outerNext (a r : Nat) : Nat",
+      "full_declaration": "def outerNext (a r : Nat) : Nat :=\n  if outerGrow a r=0 then a%10+(a+r)%10 else a%10+1",
+      "header_identity": {
+        "git_blob": "10b4612992e2bafe40e2e292dc243a3dd5cfb5a2",
+        "bytes": 31,
+        "sha256": "86172de34177666ac1d2ee7bcffdf219d8320269efbd6013bca09c4dddf2a716"
+      },
+      "declaration_identity": {
+        "git_blob": "1cf66c53d624c082bdca6e287dbffa4d321f1df8",
+        "bytes": 86,
+        "sha256": "3ada574a7cc425c9c5b7c03ae67ef772ca07fc5afe9e028b4dc86b290043ec24"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightRank",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightRank",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 820,
+      "source_end_utf16": 940,
+      "source_start_byte": 820,
+      "source_end_byte": 942,
+      "full_header": "def tightRank : Nat → Nat",
+      "full_declaration": "def tightRank : Nat → Nat\n  | 3 | 11 => 0\n  | 4 | 12 | 13 | 14 | 15 => 2\n  | 8 | 9 => 3\n  | 16 | 17 | 18 => 4\n  | _ => 1",
+      "header_identity": {
+        "git_blob": "6ddbc4b4d22c4d360582a58658433bde6779560e",
+        "bytes": 27,
+        "sha256": "4fe745a2de52d9db0a89f70bb61dd54efe8ea4594c0523dc06a0f0ac5f757013"
+      },
+      "declaration_identity": {
+        "git_blob": "8bd89390419df044361453070ce4e7ae69efde97",
+        "bytes": 122,
+        "sha256": "1050a3a9bfec84903dfb4239a702c23eb8b4989a9733c9b12ad1d0cb43a756c2"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightPhase",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightPhase",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 942,
+      "source_end_utf16": 1024,
+      "source_start_byte": 944,
+      "source_end_byte": 1028,
+      "full_header": "def tightPhase : Nat → Nat",
+      "full_declaration": "def tightPhase : Nat → Nat\n  | 1 => 0\n  | 2 => 1\n  | 5 => 2\n  | 10 => 3\n  | _ => 4",
+      "header_identity": {
+        "git_blob": "329bfb942c52c3eb3e8011e75f3b6d554a1fc904",
+        "bytes": 28,
+        "sha256": "8f26ca23452af91ff80bc48041d5392df56a615d9eb2a3e98810c0ab5b7eaa21"
+      },
+      "declaration_identity": {
+        "git_blob": "435987b25658b61c985334d465b4c797af492443",
+        "bytes": 84,
+        "sha256": "77d3e22973fe1f359ff848f8aaea5e2f3ad3e127cb207917d64d4cdf84452bb2"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightTable",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightTable",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 1222,
+      "source_end_utf16": 1702,
+      "source_start_byte": 1226,
+      "source_end_byte": 1732,
+      "full_header": "private theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0)))",
+      "full_declaration": "private theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  decide",
+      "header_identity": {
+        "git_blob": "0f8b0e22daf7aa20124166e61ec4d509d5b661f0",
+        "bytes": 491,
+        "sha256": "686dce0edfdb54445c91b2a01a113c2fdbc663d77636d3b361e774d0b6d217f1"
+      },
+      "declaration_identity": {
+        "git_blob": "5c245a6ebf9b4f615313b3bc32d2346941373389",
+        "bytes": 506,
+        "sha256": "0e453796432f437d87fc595dcd2d88b10f70772322246eded82fc9807c5b7e47"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "localTable",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.localTable",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 1704,
+      "source_end_utf16": 2234,
+      "source_start_byte": 1734,
+      "source_end_byte": 2286,
+      "full_header": "private theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0)))",
+      "full_declaration": "private theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  exact tightTable a (by simp; omega) r (by simp; omega) ha.1",
+      "header_identity": {
+        "git_blob": "460ed4b9ad8fcd9d91e505db06e97f754b94a82d",
+        "bytes": 484,
+        "sha256": "9b82fe0e1f786506357b391ad95a175d2869c7ee98cfb7f34a938a9fff9d4e25"
+      },
+      "declaration_identity": {
+        "git_blob": "23b3b803d8f0c780d6fe5aad15ee0f571f0b3333",
+        "bytes": 552,
+        "sha256": "c14489a8fe3cc28d61762303eab8fc3c2cbdbb849e0bf2c5abb26e16b2de07a3"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "prefixBudget",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.prefixBudget",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 2236,
+      "source_end_utf16": 2839,
+      "source_start_byte": 2288,
+      "source_end_byte": 2913,
+      "full_header": "private theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p",
+      "full_declaration": "private theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by\n  induction p with\n  | zero => simp [total]\n  | succ p ih =>\n    have hpre := ih (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total]\n    omega",
+      "header_identity": {
+        "git_blob": "ecd078546bc21ea8fa3c41a2ce0bd2233c137e9a",
+        "bytes": 295,
+        "sha256": "fb0164488c59366240f5d19366cdc0dc72d0480bc53bb5ad33ed03081e87fc64"
+      },
+      "declaration_identity": {
+        "git_blob": "3226514dba98c8d576189bbb43457cde2a9834f5",
+        "bytes": 625,
+        "sha256": "c6c8a252abe003e1b541a5a294a97bcd6df7348ed63fe7a5bd53aae4cf2dd69f"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightEach",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightEach",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 2841,
+      "source_end_utf16": 4011,
+      "source_start_byte": 2915,
+      "source_end_byte": 4111,
+      "full_header": "private theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i)",
+      "full_declaration": "private theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i) := by\n  induction p with\n  | zero => intro i hi; omega\n  | succ p ih =>\n    have hpre := prefixBudget a r p (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total] at he\n    have hpeq : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by omega\n    have hlast : lowerPotential (a (p+1))+1=\n      lowerPotential (a p)+4*outerGrow (a p) (r p) := by omega\n    intro i hi\n    by_cases h : i<p\n    · exact ih (fun j hj => ha j (by omega)) (fun j hj => hr j (by omega))\n        (fun j hj => hn j (by omega)) hpeq i h\n    · have h' : i=p := by omega\n      subst i\n      exact hlast",
+      "header_identity": {
+        "git_blob": "3bcc7908e5952307bb001e87f0742966862dadbb",
+        "bytes": 395,
+        "sha256": "20151a26eef22c3b3dcd9799e2bb3e43b2072a7013e8aeecd7c5e6833bc1e63f"
+      },
+      "declaration_identity": {
+        "git_blob": "2b5566eac14dfd2664b3653f3c92497768e4f37a",
+        "bytes": 1196,
+        "sha256": "27046a7502dcdb3e792d931b04c759ab5f2f82739190279289be78f9d0650480"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "lower_tight_closed_outer_calendar",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 4209,
+      "source_end_utf16": 6564,
+      "source_start_byte": 4309,
+      "source_end_byte": 6756,
+      "full_header": "theorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+      "full_declaration": "theorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) := by\n  have hbudget : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by rw [hc,←ht]\n  have htight := tightEach a r p ha hr hn hbudget\n  have hshape : ∀ i, i<p →\n      tightRank (a i)≤tightRank (a (i+1)) ∧\n      (tightRank (a i)=tightRank (a (i+1)) →\n        tightPhase (a i)<4 ∧\n        tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n        outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0)) := by\n    intro i hi\n    have ht := (localTable (a i) (r i) (ha i hi) (hr i hi)).2\n    rw [hn i hi] at ht\n    exact ht (htight i hi)\n  have hmon : ∀ k, k≤p → ∀ j, j≤k →\n      tightRank (a j)≤tightRank (a k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro hk j hj\n      have he : j=0 := by omega\n      rw [he] <;> exact Nat.le_refl _\n    | succ k ih =>\n      intro hk j hj\n      by_cases he : j=k+1\n      · rw [he] <;> exact Nat.le_refl _\n      · exact Nat.le_trans (ih (by omega) j (by omega)) (hshape k (by omega)).1\n  have hrank : ∀ i, i≤p → tightRank (a i)=tightRank (a 0) := by\n    intro i hi\n    have h1 := hmon i hi 0 (by omega)\n    have h2 := hmon p (by omega) i hi\n    rw [hc] at h2\n    omega\n  have hphase : ∀ i, i<p → tightPhase (a i)<4 ∧\n      tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n      outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0) := by\n    intro i hi\n    apply (hshape i hi).2\n    rw [hrank i (by omega),hrank (i+1) (by omega)]\n  let o := tightPhase (a 0)\n  have ho : o<4 := (hphase 0 hp).1\n  have hclock : ∀ i, i≤p → tightPhase (a i)=(o+i)%4 := by\n    intro i\n    induction i with\n    | zero => intro _; simpa [o,Nat.mod_eq_of_lt ho]\n    | succ i ih =>\n      intro hi\n      rw [(hphase i (by omega)).2.1,ih (by omega)]\n      omega\n  have hclose := hclock p (by omega)\n  rw [hc] at hclose\n  change o=(o+p)%4 at hclose\n  refine ⟨o,ho,by omega,?_⟩\n  intro i hi\n  have hh := hclock i (by omega)\n  exact ⟨hh,by simpa only [hh] using (hphase i hi).2.2⟩",
+      "header_identity": {
+        "git_blob": "57ddb1cbb2b2df7b23a72267d30fa6f5142122d1",
+        "bytes": 432,
+        "sha256": "4d4ebdfd0c98a81c4494435b2f5ed977511089964544a3f1a0ca64f827b67f85"
+      },
+      "declaration_identity": {
+        "git_blob": "096fb3317e06aeb061cbef42244b8d0b28f240f2",
+        "bytes": 2447,
+        "sha256": "738c057f2de4951da87ed430ccbae36ca6e7de7a65d8eee76d8e55639739d750"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "outerProjection",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerProjection",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 6640,
+      "source_end_utf16": 6895,
+      "source_start_byte": 6832,
+      "source_end_byte": 7089,
+      "full_header": "private theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r",
+      "full_declaration": "private theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r := by\n  dsimp only\n  unfold advance outerNext outerGrow\n  dsimp only\n  split <;> simp_all",
+      "header_identity": {
+        "git_blob": "a51544893e7a21d3d4171ccd185efdca10f3098b",
+        "bytes": 167,
+        "sha256": "ec8531ec0966e6c317350bef35947dd92631b5e492c5a8f6bbfa003d77db77b8"
+      },
+      "declaration_identity": {
+        "git_blob": "cd23c61056510b23d2f57324e1e93fc97d83d5b1",
+        "bytes": 257,
+        "sha256": "236d4ee0ad401eaa8b16ff6fcf60a7983403b4cac3d5cacfdd7027cb122bbc6a"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "lower_tight_actual_calendar",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 6992,
+      "source_end_utf16": 9182,
+      "source_start_byte": 7186,
+      "source_end_byte": 9421,
+      "full_header": "theorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+      "full_declaration": "theorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  let a := fun i => (s i).a\n  let r := fun i => ((s i).b+((s i).c+e i)/10)/10\n  have hv : ∀ i, Valid (s i) := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i, e i≤1 := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hr : ∀ i, r i≤1 := by\n    intro i\n    have h1 := (hv i).2.2.1\n    have h2 := (hv i).2.2.2\n    have h3 := he i\n    dsimp only [r]\n    omega\n  have hnext : ∀ i, outerNext (a i) (r i)=a (i+1) := by\n    intro i\n    have h := congrArg (fun z : Prefix × Nat => z.1.a)\n      (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).1.a=a (i+1) at h\n    exact (outerProjection (s i) (e i)).1.symm.trans h\n  have hg : (fun i => outerGrow (a i) (r i))=overflowAt q L := by\n    funext i\n    have h := congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).2=overflowAt q L i at h\n    exact (outerProjection (s i) (e i)).2.symm.trans h\n  have hclose : a p=a 0 := by\n    have h := congrArg Prefix.a hc\n    simpa only [a,s,prefix3,iterPairs] using h\n  have hid := actual_width_overflow_identity q L p ha\n  have hs : p=4*total (fun i => outerGrow (a i) (r i)) p := by\n    rw [hg]\n    omega\n  obtain ⟨o,ho,hp4,hcal⟩ := lower_tight_closed_outer_calendar a r p hp\n    (fun i _ => ⟨(hv i).1,(hv i).2.1⟩) (fun i _ => hr i)\n    (fun i _ => hnext i) hclose hs\n  refine ⟨o,ho,hp4,?_⟩\n  intro i hi\n  have h := hcal i hi\n  rw [congrFun hg i] at h\n  exact h",
+      "header_identity": {
+        "git_blob": "703e2c834271f6b688fddac539bbc33b1658a497",
+        "bytes": 354,
+        "sha256": "34bf30d7411768a159f233b1fd451087abf947191f37832e645a397ec36e074e"
+      },
+      "declaration_identity": {
+        "git_blob": "703eb8f51ce7bca9ec1d7c166d3f638ff571429a",
+        "bytes": 2235,
+        "sha256": "b07bf674223eebbadfa1724c3cc03ce3cdab9929b765cb762dce694fc8d90b7e"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    }
+  ],
+  "counts": {
+    "total": 11,
+    "public": 6,
+    "private": 5
+  },
+  "source_unchanged": false,
+  "execution": {
+    "source_compiler_invocations": 0,
+    "imported_driver_invocations": 0,
+    "native": 0,
+    "original_endpoints": 0,
+    "ref_mutations": 0
+  },
+  "historical_source": {
+    "git_blob": "52cd25acd9c8d181434f4601ef5001912928f3f4",
+    "bytes": 9506,
+    "sha256": "5e313512dcd8a4dcf138a37795f1e6b3eef552f6bf448ad9de8e231f8d8453f2"
+  },
+  "source_repair_inverse": {
+    "git_blob": "70cc09b98ea9cef42e92db69b44673b7d8ce457e",
+    "bytes": 21185,
+    "sha256": "c3158ed659257cc7a8160a292c7568d9aea3f086d91d66beec2d211f6f0e996a"
+  },
+  "complete_public_headers_unchanged": true,
+  "source_mutated_by_metadata_generator": false
+}

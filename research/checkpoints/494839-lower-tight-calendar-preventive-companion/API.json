@@ -1,0 +1,2943 @@
+{
+  "schema": "LOWER_TIGHT_CALENDAR_PREVENTIVE_FULL_API_V2",
+  "status": "SOURCE_TYPE_API_COMPLETE_PENDING_DISTINCT_REPAIR_API_REVIEW_AND_NATIVE",
+  "subject": {
+    "module": "P196.OriginalMotifLowerTightCalendar",
+    "source": {
+      "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+      "bytes": 9554,
+      "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+    },
+    "driver": {
+      "git_blob": "304ba0e9edc7beb8f237edd3b8115788849872a5",
+      "bytes": 1320,
+      "sha256": "66e8e8442d61c1af59db18bc0e84975019e7542b81523d1b7c88174394223abf"
+    }
+  },
+  "full_source_utf8": "import P196.SaturatedProfile.WholeWordBridge\n\n/-! SOURCE_ONLY_UNCOMPILED. Lower-width equality, using the existing\nDecimalWidthGrowth.lowerPotential. A new rank on its tight outer edges\nremoves the transient branches; it is not another lower-width bound.\nExact original three-column projection connects the result to actual\nwhole-word dynamics. No cap cycle or original196 ancestry is asserted. -/\nnamespace P196.OriginalMotifLowerTightCalendar\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nopen DecimalWidthGrowth (lowerPotential)\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\ndef outerGrow (a r : Nat) : Nat := (a+r)/10\ndef outerNext (a r : Nat) : Nat :=\n  if outerGrow a r=0 then a%10+(a+r)%10 else a%10+1\n\ndef tightRank : Nat → Nat\n  | 3 | 11 => 0\n  | 4 | 12 | 13 | 14 | 15 => 2\n  | 8 | 9 => 3\n  | 16 | 17 | 18 => 4\n  | _ => 1\n\ndef tightPhase : Nat → Nat\n  | 1 => 0\n  | 2 => 1\n  | 5 => 2\n  | 10 => 3\n  | _ => 4\n\n/-- The 36 original outer arithmetic cases, with the existing lower\npotential. Among tight edges every equal-rank edge is on the same\n1,2,5,10 circuit. No new global growth estimate is needed. -/\nprivate theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  decide\n\nprivate theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  exact tightTable a (by simp; omega) r (by simp; omega) ha.1\n\nprivate theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by\n  induction p with\n  | zero => simp [total]\n  | succ p ih =>\n    have hpre := ih (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total]\n    omega\n\nprivate theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i) := by\n  induction p with\n  | zero => intro i hi; omega\n  | succ p ih =>\n    have hpre := prefixBudget a r p (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total] at he\n    have hpeq : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by omega\n    have hlast : lowerPotential (a (p+1))+1=\n      lowerPotential (a p)+4*outerGrow (a p) (r p) := by omega\n    intro i hi\n    by_cases h : i<p\n    · exact ih (fun j hj => ha j (by omega)) (fun j hj => hr j (by omega))\n        (fun j hj => hn j (by omega)) hpeq i h\n    · have h' : i=p := by omega\n      subst i\n      exact hlast\n\n/-- Every positive lower-saturated closed original outer itinerary is\na rotation of FFFG repeated. This conclusion is about the full\nsupplied temporal path, not just a selected short subcycle. -/\ntheorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) := by\n  have hbudget : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by rw [hc,←ht]\n  have htight := tightEach a r p ha hr hn hbudget\n  have hshape : ∀ i, i<p →\n      tightRank (a i)≤tightRank (a (i+1)) ∧\n      (tightRank (a i)=tightRank (a (i+1)) →\n        tightPhase (a i)<4 ∧\n        tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n        outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0)) := by\n    intro i hi\n    have ht := (localTable (a i) (r i) (ha i hi) (hr i hi)).2\n    rw [hn i hi] at ht\n    exact ht (htight i hi)\n  have hmon : ∀ k, k≤p → ∀ j, j≤k →\n      tightRank (a j)≤tightRank (a k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro hk j hj\n      have he : j=0 := by omega\n      rw [he] <;> exact Nat.le_refl _\n    | succ k ih =>\n      intro hk j hj\n      by_cases he : j=k+1\n      · rw [he] <;> exact Nat.le_refl _\n      · exact Nat.le_trans (ih (by omega) j (by omega)) (hshape k (by omega)).1\n  have hrank : ∀ i, i≤p → tightRank (a i)=tightRank (a 0) := by\n    intro i hi\n    have h1 := hmon i hi 0 (by omega)\n    have h2 := hmon p (by omega) i hi\n    rw [hc] at h2\n    omega\n  have hphase : ∀ i, i<p → tightPhase (a i)<4 ∧\n      tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n      outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0) := by\n    intro i hi\n    apply (hshape i hi).2\n    rw [hrank i (by omega),hrank (i+1) (by omega)]\n  let o := tightPhase (a 0)\n  have ho : o<4 := (hphase 0 hp).1\n  have hclock : ∀ i, i≤p → tightPhase (a i)=(o+i)%4 := by\n    intro i\n    induction i with\n    | zero => intro _; simpa [o,Nat.mod_eq_of_lt ho]\n    | succ i ih =>\n      intro hi\n      rw [(hphase i (by omega)).2.1,ih (by omega)]\n      omega\n  have hclose := hclock p (by omega)\n  rw [hc] at hclose\n  change o=(o+p)%4 at hclose\n  refine ⟨o,ho,by omega,?_⟩\n  intro i hi\n  have hh := hclock i (by omega)\n  exact ⟨hh,by simpa only [hh] using (hphase i hi).2.2⟩\n\n/-- Exact outer projection of the already-qualified three-column edge. -/\nprivate theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r := by\n  dsimp only\n  unfold advance outerNext outerGrow\n  dsimp only\n  split <;> simp_all\n\n/-- Whole-word consumer; all input states and carry bits are the\noriginal iterPairs values. -/\ntheorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  let a := fun i => (s i).a\n  let r := fun i => ((s i).b+((s i).c+e i)/10)/10\n  have hv : ∀ i, Valid (s i) := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i, e i≤1 := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hr : ∀ i, r i≤1 := by\n    intro i\n    have h1 := (hv i).2.2.1\n    have h2 := (hv i).2.2.2\n    have h3 := he i\n    dsimp only [r]\n    omega\n  have hnext : ∀ i, outerNext (a i) (r i)=a (i+1) := by\n    intro i\n    have h := congrArg (fun z : Prefix × Nat => z.1.a)\n      (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).1.a=a (i+1) at h\n    exact (outerProjection (s i) (e i)).1.symm.trans h\n  have hg : (fun i => outerGrow (a i) (r i))=overflowAt q L := by\n    funext i\n    have h := congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).2=overflowAt q L i at h\n    exact (outerProjection (s i) (e i)).2.symm.trans h\n  have hclose : a p=a 0 := by\n    have h := congrArg Prefix.a hc\n    simpa only [a,s,prefix3,iterPairs] using h\n  have hid := actual_width_overflow_identity q L p ha\n  have hs : p=4*total (fun i => outerGrow (a i) (r i)) p := by\n    rw [hg]\n    omega\n  obtain ⟨o,ho,hp4,hcal⟩ := lower_tight_closed_outer_calendar a r p hp\n    (fun i _ => ⟨(hv i).1,(hv i).2.1⟩) (fun i _ => hr i)\n    (fun i _ => hnext i) hclose hs\n  refine ⟨o,ho,hp4,?_⟩\n  intro i hi\n  have h := hcal i hi\n  rw [congrFun hg i] at h\n  exact h\n\n#print axioms lower_tight_closed_outer_calendar\n#print axioms lower_tight_actual_calendar\nend P196.OriginalMotifLowerTightCalendar\n",
+  "complete_declarations": {
+    "git_blob": "f161a74db51535234a857bd9d24112087e7b8a57",
+    "bytes": 35701,
+    "sha256": "87f8930f84a1bde729dfb09709a1ed76d485944a9df7db0596d4f49aae9811e0"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "outerGrow",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerGrow",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 688,
+      "source_end_utf16": 731,
+      "source_start_byte": 688,
+      "source_end_byte": 731,
+      "full_header": "def outerGrow (a r : Nat) : Nat",
+      "full_declaration": "def outerGrow (a r : Nat) : Nat := (a+r)/10",
+      "header_identity": {
+        "git_blob": "c911a400d4e9fdaebfcc129b663b68c8ce8286a6",
+        "bytes": 31,
+        "sha256": "f16b0d9e857879584824a74bf0f99c5c1eef353aa990ba6d85e456c906e13cfa"
+      },
+      "declaration_identity": {
+        "git_blob": "af525223d90ea42b67a2092adb967b63c516d96c",
+        "bytes": 43,
+        "sha256": "2497109fc8b654eb5255c2f6311080867ea0f8310d3c59773c47fb953feab68a"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "outerNext",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerNext",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 732,
+      "source_end_utf16": 818,
+      "source_start_byte": 732,
+      "source_end_byte": 818,
+      "full_header": "def outerNext (a r : Nat) : Nat",
+      "full_declaration": "def outerNext (a r : Nat) : Nat :=\n  if outerGrow a r=0 then a%10+(a+r)%10 else a%10+1",
+      "header_identity": {
+        "git_blob": "10b4612992e2bafe40e2e292dc243a3dd5cfb5a2",
+        "bytes": 31,
+        "sha256": "86172de34177666ac1d2ee7bcffdf219d8320269efbd6013bca09c4dddf2a716"
+      },
+      "declaration_identity": {
+        "git_blob": "1cf66c53d624c082bdca6e287dbffa4d321f1df8",
+        "bytes": 86,
+        "sha256": "3ada574a7cc425c9c5b7c03ae67ef772ca07fc5afe9e028b4dc86b290043ec24"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightRank",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightRank",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 820,
+      "source_end_utf16": 940,
+      "source_start_byte": 820,
+      "source_end_byte": 942,
+      "full_header": "def tightRank : Nat → Nat",
+      "full_declaration": "def tightRank : Nat → Nat\n  | 3 | 11 => 0\n  | 4 | 12 | 13 | 14 | 15 => 2\n  | 8 | 9 => 3\n  | 16 | 17 | 18 => 4\n  | _ => 1",
+      "header_identity": {
+        "git_blob": "6ddbc4b4d22c4d360582a58658433bde6779560e",
+        "bytes": 27,
+        "sha256": "4fe745a2de52d9db0a89f70bb61dd54efe8ea4594c0523dc06a0f0ac5f757013"
+      },
+      "declaration_identity": {
+        "git_blob": "8bd89390419df044361453070ce4e7ae69efde97",
+        "bytes": 122,
+        "sha256": "1050a3a9bfec84903dfb4239a702c23eb8b4989a9733c9b12ad1d0cb43a756c2"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightPhase",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightPhase",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 942,
+      "source_end_utf16": 1024,
+      "source_start_byte": 944,
+      "source_end_byte": 1028,
+      "full_header": "def tightPhase : Nat → Nat",
+      "full_declaration": "def tightPhase : Nat → Nat\n  | 1 => 0\n  | 2 => 1\n  | 5 => 2\n  | 10 => 3\n  | _ => 4",
+      "header_identity": {
+        "git_blob": "329bfb942c52c3eb3e8011e75f3b6d554a1fc904",
+        "bytes": 28,
+        "sha256": "8f26ca23452af91ff80bc48041d5392df56a615d9eb2a3e98810c0ab5b7eaa21"
+      },
+      "declaration_identity": {
+        "git_blob": "435987b25658b61c985334d465b4c797af492443",
+        "bytes": 84,
+        "sha256": "77d3e22973fe1f359ff848f8aaea5e2f3ad3e127cb207917d64d4cdf84452bb2"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightTable",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightTable",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 1222,
+      "source_end_utf16": 1702,
+      "source_start_byte": 1226,
+      "source_end_byte": 1732,
+      "full_header": "private theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0)))",
+      "full_declaration": "private theorem tightTable :\n    ∀ a ∈ List.range 19, ∀ r ∈ [0,1], 0<a →\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  decide",
+      "header_identity": {
+        "git_blob": "0f8b0e22daf7aa20124166e61ec4d509d5b661f0",
+        "bytes": 491,
+        "sha256": "686dce0edfdb54445c91b2a01a113c2fdbc663d77636d3b361e774d0b6d217f1"
+      },
+      "declaration_identity": {
+        "git_blob": "5c245a6ebf9b4f615313b3bc32d2346941373389",
+        "bytes": 506,
+        "sha256": "0e453796432f437d87fc595dcd2d88b10f70772322246eded82fc9807c5b7e47"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "localTable",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.localTable",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 1704,
+      "source_end_utf16": 2234,
+      "source_start_byte": 1734,
+      "source_end_byte": 2286,
+      "full_header": "private theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0)))",
+      "full_declaration": "private theorem localTable (a r : Nat) (ha : 0<a ∧ a≤18) (hr : r≤1) :\n      lowerPotential (outerNext a r)+1 ≤ lowerPotential a+4*outerGrow a r ∧\n      (lowerPotential (outerNext a r)+1=lowerPotential a+4*outerGrow a r →\n        tightRank a≤tightRank (outerNext a r) ∧\n        (tightRank a=tightRank (outerNext a r) →\n          tightPhase a<4 ∧\n          tightPhase (outerNext a r)=(tightPhase a+1)%4 ∧\n          outerGrow a r=(if tightPhase a=3 then 1 else 0))) := by\n  exact tightTable a (by simp; omega) r (by simp; omega) ha.1",
+      "header_identity": {
+        "git_blob": "460ed4b9ad8fcd9d91e505db06e97f754b94a82d",
+        "bytes": 484,
+        "sha256": "9b82fe0e1f786506357b391ad95a175d2869c7ee98cfb7f34a938a9fff9d4e25"
+      },
+      "declaration_identity": {
+        "git_blob": "23b3b803d8f0c780d6fe5aad15ee0f571f0b3333",
+        "bytes": 552,
+        "sha256": "c14489a8fe3cc28d61762303eab8fc3c2cbdbb849e0bf2c5abb26e16b2de07a3"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "prefixBudget",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.prefixBudget",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 2236,
+      "source_end_utf16": 2839,
+      "source_start_byte": 2288,
+      "source_end_byte": 2913,
+      "full_header": "private theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p",
+      "full_declaration": "private theorem prefixBudget (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1)) :\n    lowerPotential (a p)+p≤lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by\n  induction p with\n  | zero => simp [total]\n  | succ p ih =>\n    have hpre := ih (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total]\n    omega",
+      "header_identity": {
+        "git_blob": "ecd078546bc21ea8fa3c41a2ce0bd2233c137e9a",
+        "bytes": 295,
+        "sha256": "fb0164488c59366240f5d19366cdc0dc72d0480bc53bb5ad33ed03081e87fc64"
+      },
+      "declaration_identity": {
+        "git_blob": "3226514dba98c8d576189bbb43457cde2a9834f5",
+        "bytes": 625,
+        "sha256": "c6c8a252abe003e1b541a5a294a97bcd6df7348ed63fe7a5bd53aae4cf2dd69f"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "tightEach",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightEach",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 2841,
+      "source_end_utf16": 4011,
+      "source_start_byte": 2915,
+      "source_end_byte": 4111,
+      "full_header": "private theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i)",
+      "full_declaration": "private theorem tightEach (a r : Nat → Nat) (p : Nat)\n    (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (he : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∀ i, i<p → lowerPotential (a (i+1))+1=\n      lowerPotential (a i)+4*outerGrow (a i) (r i) := by\n  induction p with\n  | zero => intro i hi; omega\n  | succ p ih =>\n    have hpre := prefixBudget a r p (fun i hi => ha i (by omega))\n      (fun i hi => hr i (by omega)) (fun i hi => hn i (by omega))\n    have hstep := (localTable (a p) (r p) (ha p (by omega)) (hr p (by omega))).1\n    rw [hn p (by omega)] at hstep\n    simp only [total] at he\n    have hpeq : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by omega\n    have hlast : lowerPotential (a (p+1))+1=\n      lowerPotential (a p)+4*outerGrow (a p) (r p) := by omega\n    intro i hi\n    by_cases h : i<p\n    · exact ih (fun j hj => ha j (by omega)) (fun j hj => hr j (by omega))\n        (fun j hj => hn j (by omega)) hpeq i h\n    · have h' : i=p := by omega\n      subst i\n      exact hlast",
+      "header_identity": {
+        "git_blob": "3bcc7908e5952307bb001e87f0742966862dadbb",
+        "bytes": 395,
+        "sha256": "20151a26eef22c3b3dcd9799e2bb3e43b2072a7013e8aeecd7c5e6833bc1e63f"
+      },
+      "declaration_identity": {
+        "git_blob": "2b5566eac14dfd2664b3653f3c92497768e4f37a",
+        "bytes": 1196,
+        "sha256": "27046a7502dcdb3e792d931b04c759ab5f2f82739190279289be78f9d0650480"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "lower_tight_closed_outer_calendar",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 4209,
+      "source_end_utf16": 6564,
+      "source_start_byte": 4309,
+      "source_end_byte": 6756,
+      "full_header": "theorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+      "full_declaration": "theorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) := by\n  have hbudget : lowerPotential (a p)+p=lowerPotential (a 0)+\n      4*total (fun i => outerGrow (a i) (r i)) p := by rw [hc,←ht]\n  have htight := tightEach a r p ha hr hn hbudget\n  have hshape : ∀ i, i<p →\n      tightRank (a i)≤tightRank (a (i+1)) ∧\n      (tightRank (a i)=tightRank (a (i+1)) →\n        tightPhase (a i)<4 ∧\n        tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n        outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0)) := by\n    intro i hi\n    have ht := (localTable (a i) (r i) (ha i hi) (hr i hi)).2\n    rw [hn i hi] at ht\n    exact ht (htight i hi)\n  have hmon : ∀ k, k≤p → ∀ j, j≤k →\n      tightRank (a j)≤tightRank (a k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro hk j hj\n      have he : j=0 := by omega\n      rw [he] <;> exact Nat.le_refl _\n    | succ k ih =>\n      intro hk j hj\n      by_cases he : j=k+1\n      · rw [he] <;> exact Nat.le_refl _\n      · exact Nat.le_trans (ih (by omega) j (by omega)) (hshape k (by omega)).1\n  have hrank : ∀ i, i≤p → tightRank (a i)=tightRank (a 0) := by\n    intro i hi\n    have h1 := hmon i hi 0 (by omega)\n    have h2 := hmon p (by omega) i hi\n    rw [hc] at h2\n    omega\n  have hphase : ∀ i, i<p → tightPhase (a i)<4 ∧\n      tightPhase (a (i+1))=(tightPhase (a i)+1)%4 ∧\n      outerGrow (a i) (r i)=(if tightPhase (a i)=3 then 1 else 0) := by\n    intro i hi\n    apply (hshape i hi).2\n    rw [hrank i (by omega),hrank (i+1) (by omega)]\n  let o := tightPhase (a 0)\n  have ho : o<4 := (hphase 0 hp).1\n  have hclock : ∀ i, i≤p → tightPhase (a i)=(o+i)%4 := by\n    intro i\n    induction i with\n    | zero => intro _; simpa [o,Nat.mod_eq_of_lt ho]\n    | succ i ih =>\n      intro hi\n      rw [(hphase i (by omega)).2.1,ih (by omega)]\n      omega\n  have hclose := hclock p (by omega)\n  rw [hc] at hclose\n  change o=(o+p)%4 at hclose\n  refine ⟨o,ho,by omega,?_⟩\n  intro i hi\n  have hh := hclock i (by omega)\n  exact ⟨hh,by simpa only [hh] using (hphase i hi).2.2⟩",
+      "header_identity": {
+        "git_blob": "57ddb1cbb2b2df7b23a72267d30fa6f5142122d1",
+        "bytes": 432,
+        "sha256": "4d4ebdfd0c98a81c4494435b2f5ed977511089964544a3f1a0ca64f827b67f85"
+      },
+      "declaration_identity": {
+        "git_blob": "096fb3317e06aeb061cbef42244b8d0b28f240f2",
+        "bytes": 2447,
+        "sha256": "738c057f2de4951da87ed430ccbae36ca6e7de7a65d8eee76d8e55639739d750"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "outerProjection",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerProjection",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 6640,
+      "source_end_utf16": 6895,
+      "source_start_byte": 6832,
+      "source_end_byte": 7089,
+      "full_header": "private theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r",
+      "full_declaration": "private theorem outerProjection (s : Prefix) (e : Nat) :\n    let r := (s.b+(s.c+e)/10)/10\n    (advance s e).1.a=outerNext s.a r ∧\n    (advance s e).2=outerGrow s.a r := by\n  dsimp only\n  unfold advance outerNext outerGrow\n  dsimp only\n  split <;> simp_all",
+      "header_identity": {
+        "git_blob": "a51544893e7a21d3d4171ccd185efdca10f3098b",
+        "bytes": 167,
+        "sha256": "ec8531ec0966e6c317350bef35947dd92631b5e492c5a8f6bbfa003d77db77b8"
+      },
+      "declaration_identity": {
+        "git_blob": "cd23c61056510b23d2f57324e1e93fc97d83d5b1",
+        "bytes": 257,
+        "sha256": "236d4ee0ad401eaa8b16ff6fcf60a7983403b4cac3d5cacfdd7027cb122bbc6a"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifLowerTightCalendar",
+      "namespace": "P196.OriginalMotifLowerTightCalendar",
+      "name": "lower_tight_actual_calendar",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "source_start_utf16": 6992,
+      "source_end_utf16": 9182,
+      "source_start_byte": 7186,
+      "source_end_byte": 9421,
+      "full_header": "theorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+      "full_declaration": "theorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  let a := fun i => (s i).a\n  let r := fun i => ((s i).b+((s i).c+e i)/10)/10\n  have hv : ∀ i, Valid (s i) := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i, e i≤1 := by\n    intro i\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hr : ∀ i, r i≤1 := by\n    intro i\n    have h1 := (hv i).2.2.1\n    have h2 := (hv i).2.2.2\n    have h3 := he i\n    dsimp only [r]\n    omega\n  have hnext : ∀ i, outerNext (a i) (r i)=a (i+1) := by\n    intro i\n    have h := congrArg (fun z : Prefix × Nat => z.1.a)\n      (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).1.a=a (i+1) at h\n    exact (outerProjection (s i) (e i)).1.symm.trans h\n  have hg : (fun i => outerGrow (a i) (r i))=overflowAt q L := by\n    funext i\n    have h := congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n    change (advance (s i) (e i)).2=overflowAt q L i at h\n    exact (outerProjection (s i) (e i)).2.symm.trans h\n  have hclose : a p=a 0 := by\n    have h := congrArg Prefix.a hc\n    simpa only [a,s,prefix3,iterPairs] using h\n  have hid := actual_width_overflow_identity q L p ha\n  have hs : p=4*total (fun i => outerGrow (a i) (r i)) p := by\n    rw [hg]\n    omega\n  obtain ⟨o,ho,hp4,hcal⟩ := lower_tight_closed_outer_calendar a r p hp\n    (fun i _ => ⟨(hv i).1,(hv i).2.1⟩) (fun i _ => hr i)\n    (fun i _ => hnext i) hclose hs\n  refine ⟨o,ho,hp4,?_⟩\n  intro i hi\n  have h := hcal i hi\n  rw [congrFun hg i] at h\n  exact h",
+      "header_identity": {
+        "git_blob": "703e2c834271f6b688fddac539bbc33b1658a497",
+        "bytes": 354,
+        "sha256": "34bf30d7411768a159f233b1fd451087abf947191f37832e645a397ec36e074e"
+      },
+      "declaration_identity": {
+        "git_blob": "703eb8f51ce7bca9ec1d7c166d3f638ff571429a",
+        "bytes": 2235,
+        "sha256": "b07bf674223eebbadfa1724c3cc03ce3cdab9929b765cb762dce694fc8d90b7e"
+      },
+      "current_qualification": {
+        "status": "OWN_SOURCE_ONLY_UNCOMPILED"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "outerGrow",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerGrow",
+      "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "complete_source_type": "def outerGrow (a r : Nat) : Nat",
+      "declaration_quantified_type": "∀ (a r : Nat),\n    Nat",
+      "complete_imported_type": "Nat → Nat → Nat",
+      "complete_imported_header": "example : Nat → Nat → Nat",
+      "complete_imported_example": "example : Nat → Nat → Nat := outerGrow",
+      "driver_presentation": "Exact two-Nat binder-to-arrow presentation.",
+      "source_start_utf16": 688,
+      "source_end_utf16": 719,
+      "source_start_byte": 688,
+      "source_end_byte": 719,
+      "driver_start_utf16": 226,
+      "driver_end_utf16": 264,
+      "driver_start_byte": 226,
+      "driver_end_byte": 268,
+      "source_type_identity": {
+        "git_blob": "c911a400d4e9fdaebfcc129b663b68c8ce8286a6",
+        "bytes": 31,
+        "sha256": "f16b0d9e857879584824a74bf0f99c5c1eef353aa990ba6d85e456c906e13cfa"
+      },
+      "type_identity": {
+        "git_blob": "dab398adc92da9a0746da069b34b614cec63c802",
+        "bytes": 19,
+        "sha256": "17f828c0761a02d0a8b1dff41cabbf24a2edb7c2295812a41d23a8388f1bd541"
+      },
+      "example_identity": {
+        "git_blob": "6301bce3517b8b4841e2b0c676e6af12c5890d3f",
+        "bytes": 42,
+        "sha256": "5a60f36d2de6e1cea2bbba870b569215a4cbc2d8ed34037331bfbb10121ef74c"
+      },
+      "source_axiom_audit": null,
+      "fully_qualified_axiom_audit": null
+    },
+    {
+      "index": 1,
+      "name": "outerNext",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerNext",
+      "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "complete_source_type": "def outerNext (a r : Nat) : Nat",
+      "declaration_quantified_type": "∀ (a r : Nat),\n    Nat",
+      "complete_imported_type": "Nat → Nat → Nat",
+      "complete_imported_header": "example : Nat → Nat → Nat",
+      "complete_imported_example": "example : Nat → Nat → Nat := outerNext",
+      "driver_presentation": "Exact two-Nat binder-to-arrow presentation.",
+      "source_start_utf16": 732,
+      "source_end_utf16": 763,
+      "source_start_byte": 732,
+      "source_end_byte": 763,
+      "driver_start_utf16": 265,
+      "driver_end_utf16": 303,
+      "driver_start_byte": 269,
+      "driver_end_byte": 311,
+      "source_type_identity": {
+        "git_blob": "10b4612992e2bafe40e2e292dc243a3dd5cfb5a2",
+        "bytes": 31,
+        "sha256": "86172de34177666ac1d2ee7bcffdf219d8320269efbd6013bca09c4dddf2a716"
+      },
+      "type_identity": {
+        "git_blob": "dab398adc92da9a0746da069b34b614cec63c802",
+        "bytes": 19,
+        "sha256": "17f828c0761a02d0a8b1dff41cabbf24a2edb7c2295812a41d23a8388f1bd541"
+      },
+      "example_identity": {
+        "git_blob": "466fee38ab79dcf41d3fc77fcdd237e85530fa67",
+        "bytes": 42,
+        "sha256": "f3a96d18dcfd13be76f7ddaeca742262f2f391a918b2dac6efe62160a203e949"
+      },
+      "source_axiom_audit": null,
+      "fully_qualified_axiom_audit": null
+    },
+    {
+      "index": 2,
+      "name": "tightRank",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightRank",
+      "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "complete_source_type": "def tightRank : Nat → Nat",
+      "declaration_quantified_type": "Nat → Nat",
+      "complete_imported_type": "Nat → Nat",
+      "complete_imported_header": "example : Nat → Nat",
+      "complete_imported_example": "example : Nat → Nat := tightRank",
+      "driver_presentation": "Exact unary function type.",
+      "source_start_utf16": 820,
+      "source_end_utf16": 845,
+      "source_start_byte": 820,
+      "source_end_byte": 847,
+      "driver_start_utf16": 304,
+      "driver_end_utf16": 336,
+      "driver_start_byte": 312,
+      "driver_end_byte": 346,
+      "source_type_identity": {
+        "git_blob": "6ddbc4b4d22c4d360582a58658433bde6779560e",
+        "bytes": 27,
+        "sha256": "4fe745a2de52d9db0a89f70bb61dd54efe8ea4594c0523dc06a0f0ac5f757013"
+      },
+      "type_identity": {
+        "git_blob": "0819d6570b8e3fadc52b8c438ea1552d4f889a51",
+        "bytes": 11,
+        "sha256": "b0b879081b10d4db0bb0b5342fd04e755305af4417f8fc99b231ba8365e8c44d"
+      },
+      "example_identity": {
+        "git_blob": "8e21ba1077ed9c7aa25e5ff9ff6eb7653c93866d",
+        "bytes": 34,
+        "sha256": "9b2505e15dd5ed41bd00c964580234a23f9869c7a72c77bfcf2bac95cdb1b06c"
+      },
+      "source_axiom_audit": null,
+      "fully_qualified_axiom_audit": null
+    },
+    {
+      "index": 3,
+      "name": "tightPhase",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightPhase",
+      "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "complete_source_type": "def tightPhase : Nat → Nat",
+      "declaration_quantified_type": "Nat → Nat",
+      "complete_imported_type": "Nat → Nat",
+      "complete_imported_header": "example : Nat → Nat",
+      "complete_imported_example": "example : Nat → Nat := tightPhase",
+      "driver_presentation": "Exact unary function type.",
+      "source_start_utf16": 942,
+      "source_end_utf16": 968,
+      "source_start_byte": 944,
+      "source_end_byte": 972,
+      "driver_start_utf16": 337,
+      "driver_end_utf16": 370,
+      "driver_start_byte": 347,
+      "driver_end_byte": 382,
+      "source_type_identity": {
+        "git_blob": "329bfb942c52c3eb3e8011e75f3b6d554a1fc904",
+        "bytes": 28,
+        "sha256": "8f26ca23452af91ff80bc48041d5392df56a615d9eb2a3e98810c0ab5b7eaa21"
+      },
+      "type_identity": {
+        "git_blob": "0819d6570b8e3fadc52b8c438ea1552d4f889a51",
+        "bytes": 11,
+        "sha256": "b0b879081b10d4db0bb0b5342fd04e755305af4417f8fc99b231ba8365e8c44d"
+      },
+      "example_identity": {
+        "git_blob": "5f21f147465cfd251da01ddd1c104a5fe6f25d8a",
+        "bytes": 35,
+        "sha256": "7a3867c57690f66c6da2e07787bcd9baab9a596a6ba74c3d32720353c759fecc"
+      },
+      "source_axiom_audit": null,
+      "fully_qualified_axiom_audit": null
+    },
+    {
+      "index": 4,
+      "name": "lower_tight_closed_outer_calendar",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar",
+      "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "complete_source_type": "theorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+      "declaration_quantified_type": "∀ (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p),\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+      "complete_imported_type": "∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+      "complete_imported_header": "example : ∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+      "complete_imported_example": "example : ∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_closed_outer_calendar",
+      "driver_presentation": "Complete source parameters and hypotheses, with named proof binders presented as implication arrows; all premises and conclusions retained in order.",
+      "source_start_utf16": 4209,
+      "source_end_utf16": 4609,
+      "source_start_byte": 4309,
+      "source_end_byte": 4741,
+      "driver_start_utf16": 371,
+      "driver_end_utf16": 751,
+      "driver_start_byte": 383,
+      "driver_end_byte": 809,
+      "source_type_identity": {
+        "git_blob": "57ddb1cbb2b2df7b23a72267d30fa6f5142122d1",
+        "bytes": 432,
+        "sha256": "4d4ebdfd0c98a81c4494435b2f5ed977511089964544a3f1a0ca64f827b67f85"
+      },
+      "type_identity": {
+        "git_blob": "d8c84ad18d04f258830da3ed4e701024ade2ea7e",
+        "bytes": 377,
+        "sha256": "bca1eae1783008a3d70ccb56b9e81c20f7e781f8a8141062957d7772f08044c3"
+      },
+      "example_identity": {
+        "git_blob": "0c7a88f667e33266f9b79a35fccea8e46c2d1880",
+        "bytes": 426,
+        "sha256": "bb7ea820558b39f0b1137df0e47c5f821043231b7ae7b46e6af9421596e7735d"
+      },
+      "source_axiom_audit": "lower_tight_closed_outer_calendar",
+      "fully_qualified_axiom_audit": "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar"
+    },
+    {
+      "index": 5,
+      "name": "lower_tight_actual_calendar",
+      "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar",
+      "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+      "source": {
+        "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+        "bytes": 9554,
+        "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+      },
+      "complete_source_type": "theorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+      "declaration_quantified_type": "∀ (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p),\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+      "complete_imported_type": "∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+      "complete_imported_header": "example : ∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+      "complete_imported_example": "example : ∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_actual_calendar",
+      "driver_presentation": "Complete source parameters and hypotheses, with named proof binders presented as implication arrows; all premises and conclusions retained in order.",
+      "source_start_utf16": 6992,
+      "source_end_utf16": 7330,
+      "source_start_byte": 7186,
+      "source_end_byte": 7540,
+      "driver_start_utf16": 752,
+      "driver_end_utf16": 1069,
+      "driver_start_byte": 810,
+      "driver_end_byte": 1155,
+      "source_type_identity": {
+        "git_blob": "703e2c834271f6b688fddac539bbc33b1658a497",
+        "bytes": 354,
+        "sha256": "34bf30d7411768a159f233b1fd451087abf947191f37832e645a397ec36e074e"
+      },
+      "type_identity": {
+        "git_blob": "c29b1f3ec333fe2082dd9171388f7a383728ae8e",
+        "bytes": 302,
+        "sha256": "fef0f8a0979e6b29f4f6b0e4ee9f32f8df95d5394c9d0d681cef0334d533f492"
+      },
+      "example_identity": {
+        "git_blob": "b2e7fd2966ea45318dff59316ec5ad8a1a30032c",
+        "bytes": 345,
+        "sha256": "6c1c78e2a6bad1ddbc03223f34004f8436a8c28f400e3880a52849a33801aac8"
+      },
+      "source_axiom_audit": "lower_tight_actual_calendar",
+      "fully_qualified_axiom_audit": "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "1b6281f9f04a5551586b460e219d7c416346e2c6",
+    "bytes": 17216,
+    "sha256": "fac38fe35814446e08fdcf5f4b7879ee82987bf881c052c02529c7e8056bb489"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "304ba0e9edc7beb8f237edd3b8115788849872a5",
+      "bytes": 1320,
+      "sha256": "66e8e8442d61c1af59db18bc0e84975019e7542b81523d1b7c88174394223abf"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifLowerTightCalendar\nopen P196.OriginalMotifLowerTightCalendar\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation P196.Agent4.WholeWord\nset_option autoImplicit false\nexample : Nat → Nat → Nat := outerGrow\nexample : Nat → Nat → Nat := outerNext\nexample : Nat → Nat := tightRank\nexample : Nat → Nat := tightPhase\nexample : ∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_closed_outer_calendar\nexample : ∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_actual_calendar\n#print axioms P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar\n#print axioms P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar\n",
+    "types": [
+      {
+        "index": 0,
+        "name": "outerGrow",
+        "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerGrow",
+        "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+          "bytes": 9554,
+          "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+        },
+        "complete_source_type": "def outerGrow (a r : Nat) : Nat",
+        "declaration_quantified_type": "∀ (a r : Nat),\n    Nat",
+        "complete_imported_type": "Nat → Nat → Nat",
+        "complete_imported_header": "example : Nat → Nat → Nat",
+        "complete_imported_example": "example : Nat → Nat → Nat := outerGrow",
+        "driver_presentation": "Exact two-Nat binder-to-arrow presentation.",
+        "source_start_utf16": 688,
+        "source_end_utf16": 719,
+        "source_start_byte": 688,
+        "source_end_byte": 719,
+        "driver_start_utf16": 226,
+        "driver_end_utf16": 264,
+        "driver_start_byte": 226,
+        "driver_end_byte": 268,
+        "source_type_identity": {
+          "git_blob": "c911a400d4e9fdaebfcc129b663b68c8ce8286a6",
+          "bytes": 31,
+          "sha256": "f16b0d9e857879584824a74bf0f99c5c1eef353aa990ba6d85e456c906e13cfa"
+        },
+        "type_identity": {
+          "git_blob": "dab398adc92da9a0746da069b34b614cec63c802",
+          "bytes": 19,
+          "sha256": "17f828c0761a02d0a8b1dff41cabbf24a2edb7c2295812a41d23a8388f1bd541"
+        },
+        "example_identity": {
+          "git_blob": "6301bce3517b8b4841e2b0c676e6af12c5890d3f",
+          "bytes": 42,
+          "sha256": "5a60f36d2de6e1cea2bbba870b569215a4cbc2d8ed34037331bfbb10121ef74c"
+        },
+        "source_axiom_audit": null,
+        "fully_qualified_axiom_audit": null
+      },
+      {
+        "index": 1,
+        "name": "outerNext",
+        "qualified_name": "P196.OriginalMotifLowerTightCalendar.outerNext",
+        "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+          "bytes": 9554,
+          "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+        },
+        "complete_source_type": "def outerNext (a r : Nat) : Nat",
+        "declaration_quantified_type": "∀ (a r : Nat),\n    Nat",
+        "complete_imported_type": "Nat → Nat → Nat",
+        "complete_imported_header": "example : Nat → Nat → Nat",
+        "complete_imported_example": "example : Nat → Nat → Nat := outerNext",
+        "driver_presentation": "Exact two-Nat binder-to-arrow presentation.",
+        "source_start_utf16": 732,
+        "source_end_utf16": 763,
+        "source_start_byte": 732,
+        "source_end_byte": 763,
+        "driver_start_utf16": 265,
+        "driver_end_utf16": 303,
+        "driver_start_byte": 269,
+        "driver_end_byte": 311,
+        "source_type_identity": {
+          "git_blob": "10b4612992e2bafe40e2e292dc243a3dd5cfb5a2",
+          "bytes": 31,
+          "sha256": "86172de34177666ac1d2ee7bcffdf219d8320269efbd6013bca09c4dddf2a716"
+        },
+        "type_identity": {
+          "git_blob": "dab398adc92da9a0746da069b34b614cec63c802",
+          "bytes": 19,
+          "sha256": "17f828c0761a02d0a8b1dff41cabbf24a2edb7c2295812a41d23a8388f1bd541"
+        },
+        "example_identity": {
+          "git_blob": "466fee38ab79dcf41d3fc77fcdd237e85530fa67",
+          "bytes": 42,
+          "sha256": "f3a96d18dcfd13be76f7ddaeca742262f2f391a918b2dac6efe62160a203e949"
+        },
+        "source_axiom_audit": null,
+        "fully_qualified_axiom_audit": null
+      },
+      {
+        "index": 2,
+        "name": "tightRank",
+        "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightRank",
+        "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+          "bytes": 9554,
+          "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+        },
+        "complete_source_type": "def tightRank : Nat → Nat",
+        "declaration_quantified_type": "Nat → Nat",
+        "complete_imported_type": "Nat → Nat",
+        "complete_imported_header": "example : Nat → Nat",
+        "complete_imported_example": "example : Nat → Nat := tightRank",
+        "driver_presentation": "Exact unary function type.",
+        "source_start_utf16": 820,
+        "source_end_utf16": 845,
+        "source_start_byte": 820,
+        "source_end_byte": 847,
+        "driver_start_utf16": 304,
+        "driver_end_utf16": 336,
+        "driver_start_byte": 312,
+        "driver_end_byte": 346,
+        "source_type_identity": {
+          "git_blob": "6ddbc4b4d22c4d360582a58658433bde6779560e",
+          "bytes": 27,
+          "sha256": "4fe745a2de52d9db0a89f70bb61dd54efe8ea4594c0523dc06a0f0ac5f757013"
+        },
+        "type_identity": {
+          "git_blob": "0819d6570b8e3fadc52b8c438ea1552d4f889a51",
+          "bytes": 11,
+          "sha256": "b0b879081b10d4db0bb0b5342fd04e755305af4417f8fc99b231ba8365e8c44d"
+        },
+        "example_identity": {
+          "git_blob": "8e21ba1077ed9c7aa25e5ff9ff6eb7653c93866d",
+          "bytes": 34,
+          "sha256": "9b2505e15dd5ed41bd00c964580234a23f9869c7a72c77bfcf2bac95cdb1b06c"
+        },
+        "source_axiom_audit": null,
+        "fully_qualified_axiom_audit": null
+      },
+      {
+        "index": 3,
+        "name": "tightPhase",
+        "qualified_name": "P196.OriginalMotifLowerTightCalendar.tightPhase",
+        "kind": "COMPLETE_DEFINITION_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+          "bytes": 9554,
+          "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+        },
+        "complete_source_type": "def tightPhase : Nat → Nat",
+        "declaration_quantified_type": "Nat → Nat",
+        "complete_imported_type": "Nat → Nat",
+        "complete_imported_header": "example : Nat → Nat",
+        "complete_imported_example": "example : Nat → Nat := tightPhase",
+        "driver_presentation": "Exact unary function type.",
+        "source_start_utf16": 942,
+        "source_end_utf16": 968,
+        "source_start_byte": 944,
+        "source_end_byte": 972,
+        "driver_start_utf16": 337,
+        "driver_end_utf16": 370,
+        "driver_start_byte": 347,
+        "driver_end_byte": 382,
+        "source_type_identity": {
+          "git_blob": "329bfb942c52c3eb3e8011e75f3b6d554a1fc904",
+          "bytes": 28,
+          "sha256": "8f26ca23452af91ff80bc48041d5392df56a615d9eb2a3e98810c0ab5b7eaa21"
+        },
+        "type_identity": {
+          "git_blob": "0819d6570b8e3fadc52b8c438ea1552d4f889a51",
+          "bytes": 11,
+          "sha256": "b0b879081b10d4db0bb0b5342fd04e755305af4417f8fc99b231ba8365e8c44d"
+        },
+        "example_identity": {
+          "git_blob": "5f21f147465cfd251da01ddd1c104a5fe6f25d8a",
+          "bytes": 35,
+          "sha256": "7a3867c57690f66c6da2e07787bcd9baab9a596a6ba74c3d32720353c759fecc"
+        },
+        "source_axiom_audit": null,
+        "fully_qualified_axiom_audit": null
+      },
+      {
+        "index": 4,
+        "name": "lower_tight_closed_outer_calendar",
+        "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar",
+        "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+          "bytes": 9554,
+          "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+        },
+        "complete_source_type": "theorem lower_tight_closed_outer_calendar (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p) :\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+        "declaration_quantified_type": "∀ (a r : Nat → Nat) (p : Nat)\n    (hp : 0<p) (ha : ∀ i, i<p → 0<a i ∧ a i≤18)\n    (hr : ∀ i, i<p → r i≤1)\n    (hn : ∀ i, i<p → outerNext (a i) (r i)=a (i+1))\n    (hc : a p=a 0)\n    (ht : p=4*total (fun i => outerGrow (a i) (r i)) p),\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+        "complete_imported_type": "∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+        "complete_imported_header": "example : ∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0)",
+        "complete_imported_example": "example : ∀ (a r : Nat → Nat) (p : Nat),\n    0<p → (∀ i, i<p → 0<a i ∧ a i≤18) →\n    (∀ i, i<p → r i≤1) →\n    (∀ i, i<p → outerNext (a i) (r i)=a (i+1)) →\n    a p=a 0 → p=4*total (fun i => outerGrow (a i) (r i)) p →\n    ∃ o, o<4 ∧ p%4=0 ∧\n      ∀ i, i<p → tightPhase (a i)=(o+i)%4 ∧\n        outerGrow (a i) (r i)=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_closed_outer_calendar",
+        "driver_presentation": "Complete source parameters and hypotheses, with named proof binders presented as implication arrows; all premises and conclusions retained in order.",
+        "source_start_utf16": 4209,
+        "source_end_utf16": 4609,
+        "source_start_byte": 4309,
+        "source_end_byte": 4741,
+        "driver_start_utf16": 371,
+        "driver_end_utf16": 751,
+        "driver_start_byte": 383,
+        "driver_end_byte": 809,
+        "source_type_identity": {
+          "git_blob": "57ddb1cbb2b2df7b23a72267d30fa6f5142122d1",
+          "bytes": 432,
+          "sha256": "4d4ebdfd0c98a81c4494435b2f5ed977511089964544a3f1a0ca64f827b67f85"
+        },
+        "type_identity": {
+          "git_blob": "d8c84ad18d04f258830da3ed4e701024ade2ea7e",
+          "bytes": 377,
+          "sha256": "bca1eae1783008a3d70ccb56b9e81c20f7e781f8a8141062957d7772f08044c3"
+        },
+        "example_identity": {
+          "git_blob": "0c7a88f667e33266f9b79a35fccea8e46c2d1880",
+          "bytes": 426,
+          "sha256": "bb7ea820558b39f0b1137df0e47c5f821043231b7ae7b46e6af9421596e7735d"
+        },
+        "source_axiom_audit": "lower_tight_closed_outer_calendar",
+        "fully_qualified_axiom_audit": "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar"
+      },
+      {
+        "index": 5,
+        "name": "lower_tight_actual_calendar",
+        "qualified_name": "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar",
+        "kind": "COMPLETE_THEOREM_TYPE_EXAMPLE",
+        "source": {
+          "git_blob": "5f33a3b8459741eb6c9663f56744cac213126126",
+          "bytes": 9554,
+          "sha256": "56381622ce3d5a8c1180eb06351e91ebbf21bc5feaabaf015aef4a6589863278"
+        },
+        "complete_source_type": "theorem lower_tight_actual_calendar (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p) :\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+        "declaration_quantified_type": "∀ (q : Nat → Nat) (L p : Nat)\n    (hp : 0<p) (ha : Admissible L q) (hL : 3≤L)\n    (hc : prefix3 (iterPairs q L p).2=prefix3 q)\n    (ht : 4*(iterPairs q L p).1=4*L+p),\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+        "complete_imported_type": "∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+        "complete_imported_header": "example : ∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0)",
+        "complete_imported_example": "example : ∀ (q : Nat → Nat) (L p : Nat), 0<p → Admissible L q →\n    3≤L → prefix3 (iterPairs q L p).2=prefix3 q →\n    4*(iterPairs q L p).1=4*L+p →\n    ∃ o, o<4 ∧ p%4=0 ∧ ∀ i, i<p →\n      tightPhase ((iterPairs q L i).2 0)=(o+i)%4 ∧\n      overflowAt q L i=(if (o+i)%4=3 then 1 else 0) :=\n  lower_tight_actual_calendar",
+        "driver_presentation": "Complete source parameters and hypotheses, with named proof binders presented as implication arrows; all premises and conclusions retained in order.",
+        "source_start_utf16": 6992,
+        "source_end_utf16": 7330,
+        "source_start_byte": 7186,
+        "source_end_byte": 7540,
+        "driver_start_utf16": 752,
+        "driver_end_utf16": 1069,
+        "driver_start_byte": 810,
+        "driver_end_byte": 1155,
+        "source_type_identity": {
+          "git_blob": "703e2c834271f6b688fddac539bbc33b1658a497",
+          "bytes": 354,
+          "sha256": "34bf30d7411768a159f233b1fd451087abf947191f37832e645a397ec36e074e"
+        },
+        "type_identity": {
+          "git_blob": "c29b1f3ec333fe2082dd9171388f7a383728ae8e",
+          "bytes": 302,
+          "sha256": "fef0f8a0979e6b29f4f6b0e4ee9f32f8df95d5394c9d0d681cef0334d533f492"
+        },
+        "example_identity": {
+          "git_blob": "b2e7fd2966ea45318dff59316ec5ad8a1a30032c",
+          "bytes": 345,
+          "sha256": "6c1c78e2a6bad1ddbc03223f34004f8436a8c28f400e3880a52849a33801aac8"
+        },
+        "source_axiom_audit": "lower_tight_actual_calendar",
+        "fully_qualified_axiom_audit": "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar"
+      }
+    ],
+    "audits": [
+      "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar",
+      "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar",
+    "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar"
+  ],
+  "source_axiom_commands": [
+    "lower_tight_closed_outer_calendar",
+    "lower_tight_actual_calendar"
+  ],
+  "driver_axiom_commands": [
+    "P196.OriginalMotifLowerTightCalendar.lower_tight_closed_outer_calendar",
+    "P196.OriginalMotifLowerTightCalendar.lower_tight_actual_calendar"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "76a0db8c0f035e6c9f6cdc5a227535d575fece7c",
+      "bytes": 394309,
+      "sha256": "eb2c85ff40f2d7caf63f007b9d2e138d45f64907834f3e3ac28a13d0b8b04a71"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 18,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "prefix3",
+      "qualified_name": "P196.Agent4.WholeWord.prefix3",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 210,
+      "source_end_utf16": 263,
+      "source_start_byte": 210,
+      "source_end_byte": 269,
+      "full_header": "def prefix3 (q : Nat → Nat) : Prefix",
+      "full_declaration": "def prefix3 (q : Nat → Nat) : Prefix := ⟨q 0,q 1,q 2⟩",
+      "header_identity": {
+        "git_blob": "cce276539de9fdbdffd88521fdee7ee3883ca272",
+        "bytes": 38,
+        "sha256": "fc6ccd96f1cede593140352da9013552d531584f1dc3b098984a95893f2e423b"
+      },
+      "declaration_identity": {
+        "git_blob": "6951e5b5cff1041bc886e3249a423d2df543e34c",
+        "bytes": 59,
+        "sha256": "20b4fc5c2263112545223707eeb49d9be46117839fabaa4e4821f02bc718ed01"
+      },
+      "current_qualification": {
+        "status": "ACTUAL233_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 113,
+        "providers": {
+          "git_blob": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+          "bytes": 1169447,
+          "sha256": "0b3a4bc90841f846ab42fbf2c397d23dcbd74bd86abe5ce9b6a46d817e56b848"
+        },
+        "provider_row": {
+          "index": 4,
+          "module": "P196.SaturatedProfile.WholeWordBridge",
+          "source": {
+            "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+            "bytes": 6573,
+            "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+          },
+          "object": {
+            "bytes": 372584,
+            "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+            "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53138552122,
+            "job_id": 164550882147,
+            "head": "ba5b7616f623593b3b94f8bf3799f341382339db",
+            "stage": "ed753216970ba65e6657c9ebf2fd70e68964b7c4",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 8,
+          "ordered_source_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "ordered_type_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.Agent4.WholeWord.nextColumns_prefix3",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_width_ge",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+            "bytes": 2250,
+            "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "546ec5d96952f0b915e07ae194854c5ed2a99a30",
+              "bytes": 3206,
+              "sha256": "70e1d9219681b03c642cb34dc05f63b33a55c210fc3ea91a5adaebb53f866fe5"
+            },
+            "started": {
+              "git_blob": "c474d3e17d68022faed9e5047cc371be5711d878",
+              "bytes": 372,
+              "sha256": "61988018976f88fd71b7d553ddbd2748fd8a107249f5c40f04d8321c4fd3c207"
+            },
+            "source_receipt": {
+              "git_blob": "a434c6618ca44090c6d5b1125fcfa80ab585d4e1",
+              "bytes": 2104,
+              "sha256": "017a6e870d4cf700f741ce4bbe32348b77aa8ed3ecd55ec4cbd45dd83e441266"
+            },
+            "qualified_receipt": {
+              "git_blob": "445e3bf1b50c466160c06fb0c46a49f91324eed8",
+              "bytes": 5070,
+              "sha256": "fc03785e9ece2aadb4d23a250317aade3cd5ef0326c8701236048b13292fe77a"
+            },
+            "source_stdout": {
+              "git_blob": "5fecd787549d2e614b5f1a53c6d9fd6541f8219b",
+              "bytes": 555,
+              "sha256": "d9f2c9be9e8bd6e4d7a28fb163082519d3d48a02802b9321a26bdba3892f5064"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "3bf9abbcc1b2fa9b4307b483f703bac5b31799ae",
+              "bytes": 822,
+              "sha256": "987c730187b336e928e2a45887e05b4b9c04c6210d2767ce0babd2ad480a339f"
+            },
+            "type_receipt": {
+              "git_blob": "a19f73beaecaaaa6c69b6337cf40cfbaa9b7d901",
+              "bytes": 2219,
+              "sha256": "649bebf4383d7b154d0365d6e5689dc54d5d2c61901e369f754d41aad209c307"
+            },
+            "type_stdout": {
+              "git_blob": "e430bc65e46342f64058120d859ff994f23661f4",
+              "bytes": 3431,
+              "sha256": "fe183ff02fb1f0fca8be54dc1d2b17c90cca8b726ffb6ef9adf94a33561b649a"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_4/WholeWordBridge.olean",
+            "pin": {
+              "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+              "bytes": 372584,
+              "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+            }
+          },
+          "type_object_member": {
+            "path": "source_4_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "9a1c16e76dc06c4af6347bb7870e884c06ec173d",
+              "bytes": 17656,
+              "sha256": "24bd878ed22f929ffb7d48dc84b29f2241999bc58a311c55dd67da8004dc0769"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "753fe74b9a00be933947ebd6ef3db796b020b09c",
+            "bytes": 2330,
+            "sha256": "bd8f9a4bf2844b22a7cb65ce5da27a0dd5977c2b4870135d5646144c2f31a569"
+          },
+          "source_API": {
+            "git_blob": "a1ceebd25da040d277defeae47d76a8a4358b946",
+            "bytes": 50473,
+            "sha256": "fb952e4017c8e2dfe1acd5f96a00b44b203fb88055dbf324dbcaaf487506923b"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.SaturatedProfile.SaturationTheorem"
+          ]
+        },
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.SaturatedProfile.SaturationTheorem"
+        ]
+      },
+      "literal_defining_contract_reuse": {
+        "document": {
+          "git_blob": "0b6f5a4457e2efa5d7080030b9e728b186bb56b6",
+          "bytes": 367033,
+          "sha256": "942571eb4f0e99e12c0dee4626e7bc18255b2c7c4c996372a80603fdf6df552f"
+        },
+        "index": 18,
+        "header_identity": {
+          "git_blob": "cce276539de9fdbdffd88521fdee7ee3883ca272",
+          "bytes": 38,
+          "sha256": "fc6ccd96f1cede593140352da9013552d531584f1dc3b098984a95893f2e423b"
+        },
+        "declaration_identity": {
+          "git_blob": "6951e5b5cff1041bc886e3249a423d2df543e34c",
+          "bytes": 59,
+          "sha256": "20b4fc5c2263112545223707eeb49d9be46117839fabaa4e4821f02bc718ed01"
+        }
+      }
+    },
+    {
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "overflowAt",
+      "qualified_name": "P196.Agent4.WholeWord.overflowAt",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 2702,
+      "source_end_utf16": 2801,
+      "source_start_byte": 2734,
+      "source_end_byte": 2835,
+      "full_header": "def overflowAt (q : Nat → Nat) (L i : Nat) : Nat",
+      "full_declaration": "def overflowAt (q : Nat → Nat) (L i : Nat) : Nat :=\n  carry (iterPairs q L i).2 (iterPairs q L i).1",
+      "header_identity": {
+        "git_blob": "864af4ce725b2d60c9f754f20ecd31aa82a6fafe",
+        "bytes": 50,
+        "sha256": "d102cbaf4cad25359ac2899faaa9d01e6337a163abb047c597a85961a94d7750"
+      },
+      "declaration_identity": {
+        "git_blob": "e2e30e69e8e43a2cf9f614fce936114dc17bb141",
+        "bytes": 101,
+        "sha256": "59e33099ba5df673c711102ea4784002379d0d215c80e8a6692dcb71c4848cba"
+      },
+      "current_qualification": {
+        "status": "ACTUAL233_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 113,
+        "providers": {
+          "git_blob": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+          "bytes": 1169447,
+          "sha256": "0b3a4bc90841f846ab42fbf2c397d23dcbd74bd86abe5ce9b6a46d817e56b848"
+        },
+        "provider_row": {
+          "index": 4,
+          "module": "P196.SaturatedProfile.WholeWordBridge",
+          "source": {
+            "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+            "bytes": 6573,
+            "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+          },
+          "object": {
+            "bytes": 372584,
+            "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+            "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53138552122,
+            "job_id": 164550882147,
+            "head": "ba5b7616f623593b3b94f8bf3799f341382339db",
+            "stage": "ed753216970ba65e6657c9ebf2fd70e68964b7c4",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 8,
+          "ordered_source_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "ordered_type_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.Agent4.WholeWord.nextColumns_prefix3",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_width_ge",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+            "bytes": 2250,
+            "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "546ec5d96952f0b915e07ae194854c5ed2a99a30",
+              "bytes": 3206,
+              "sha256": "70e1d9219681b03c642cb34dc05f63b33a55c210fc3ea91a5adaebb53f866fe5"
+            },
+            "started": {
+              "git_blob": "c474d3e17d68022faed9e5047cc371be5711d878",
+              "bytes": 372,
+              "sha256": "61988018976f88fd71b7d553ddbd2748fd8a107249f5c40f04d8321c4fd3c207"
+            },
+            "source_receipt": {
+              "git_blob": "a434c6618ca44090c6d5b1125fcfa80ab585d4e1",
+              "bytes": 2104,
+              "sha256": "017a6e870d4cf700f741ce4bbe32348b77aa8ed3ecd55ec4cbd45dd83e441266"
+            },
+            "qualified_receipt": {
+              "git_blob": "445e3bf1b50c466160c06fb0c46a49f91324eed8",
+              "bytes": 5070,
+              "sha256": "fc03785e9ece2aadb4d23a250317aade3cd5ef0326c8701236048b13292fe77a"
+            },
+            "source_stdout": {
+              "git_blob": "5fecd787549d2e614b5f1a53c6d9fd6541f8219b",
+              "bytes": 555,
+              "sha256": "d9f2c9be9e8bd6e4d7a28fb163082519d3d48a02802b9321a26bdba3892f5064"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "3bf9abbcc1b2fa9b4307b483f703bac5b31799ae",
+              "bytes": 822,
+              "sha256": "987c730187b336e928e2a45887e05b4b9c04c6210d2767ce0babd2ad480a339f"
+            },
+            "type_receipt": {
+              "git_blob": "a19f73beaecaaaa6c69b6337cf40cfbaa9b7d901",
+              "bytes": 2219,
+              "sha256": "649bebf4383d7b154d0365d6e5689dc54d5d2c61901e369f754d41aad209c307"
+            },
+            "type_stdout": {
+              "git_blob": "e430bc65e46342f64058120d859ff994f23661f4",
+              "bytes": 3431,
+              "sha256": "fe183ff02fb1f0fca8be54dc1d2b17c90cca8b726ffb6ef9adf94a33561b649a"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_4/WholeWordBridge.olean",
+            "pin": {
+              "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+              "bytes": 372584,
+              "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+            }
+          },
+          "type_object_member": {
+            "path": "source_4_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "9a1c16e76dc06c4af6347bb7870e884c06ec173d",
+              "bytes": 17656,
+              "sha256": "24bd878ed22f929ffb7d48dc84b29f2241999bc58a311c55dd67da8004dc0769"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "753fe74b9a00be933947ebd6ef3db796b020b09c",
+            "bytes": 2330,
+            "sha256": "bd8f9a4bf2844b22a7cb65ce5da27a0dd5977c2b4870135d5646144c2f31a569"
+          },
+          "source_API": {
+            "git_blob": "a1ceebd25da040d277defeae47d76a8a4358b946",
+            "bytes": 50473,
+            "sha256": "fb952e4017c8e2dfe1acd5f96a00b44b203fb88055dbf324dbcaaf487506923b"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.SaturatedProfile.SaturationTheorem"
+          ]
+        },
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.SaturatedProfile.SaturationTheorem"
+        ]
+      },
+      "index": 27,
+      "literal_defining_contract_reuse": {
+        "document": {
+          "git_blob": "0b6f5a4457e2efa5d7080030b9e728b186bb56b6",
+          "bytes": 367033,
+          "sha256": "942571eb4f0e99e12c0dee4626e7bc18255b2c7c4c996372a80603fdf6df552f"
+        },
+        "index": 27,
+        "header_identity": {
+          "git_blob": "864af4ce725b2d60c9f754f20ecd31aa82a6fafe",
+          "bytes": 50,
+          "sha256": "d102cbaf4cad25359ac2899faaa9d01e6337a163abb047c597a85961a94d7750"
+        },
+        "declaration_identity": {
+          "git_blob": "e2e30e69e8e43a2cf9f614fce936114dc17bb141",
+          "bytes": 101,
+          "sha256": "59e33099ba5df673c711102ea4784002379d0d215c80e8a6692dcb71c4848cba"
+        }
+      }
+    },
+    {
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "iterPairs_width_ge",
+      "qualified_name": "P196.Agent4.WholeWord.iterPairs_width_ge",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 2488,
+      "source_end_utf16": 2700,
+      "source_start_byte": 2516,
+      "source_end_byte": 2732,
+      "full_header": "theorem iterPairs_width_ge (q : Nat → Nat) (L n : Nat) :\n    L ≤ (iterPairs q L n).1",
+      "full_declaration": "theorem iterPairs_width_ge (q : Nat → Nat) (L n : Nat) :\n    L ≤ (iterPairs q L n).1 := by\n  induction n with\n  | zero => simp [iterPairs]\n  | succ n ih =>\n    simp only [iterPairs, nextWidth]\n    split <;> omega",
+      "header_identity": {
+        "git_blob": "2d3d2eb41f79689a20307e6ebeb272551ed2d86c",
+        "bytes": 88,
+        "sha256": "b46792eeee8993541f4147da084f79f00110c7c4898ba19c73ecb8e0cd1ea252"
+      },
+      "declaration_identity": {
+        "git_blob": "de0c0ecfe6e53974770f59d8493f83e4eff7997b",
+        "bytes": 216,
+        "sha256": "ee52eb0b9b194ad07fdd62d6b9e4ae5f9ba45c8f3643a0f164a6f0b809d88338"
+      },
+      "current_qualification": {
+        "status": "ACTUAL233_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 113,
+        "providers": {
+          "git_blob": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+          "bytes": 1169447,
+          "sha256": "0b3a4bc90841f846ab42fbf2c397d23dcbd74bd86abe5ce9b6a46d817e56b848"
+        },
+        "provider_row": {
+          "index": 4,
+          "module": "P196.SaturatedProfile.WholeWordBridge",
+          "source": {
+            "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+            "bytes": 6573,
+            "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+          },
+          "object": {
+            "bytes": 372584,
+            "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+            "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53138552122,
+            "job_id": 164550882147,
+            "head": "ba5b7616f623593b3b94f8bf3799f341382339db",
+            "stage": "ed753216970ba65e6657c9ebf2fd70e68964b7c4",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 8,
+          "ordered_source_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "ordered_type_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.Agent4.WholeWord.nextColumns_prefix3",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_width_ge",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+            "bytes": 2250,
+            "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "546ec5d96952f0b915e07ae194854c5ed2a99a30",
+              "bytes": 3206,
+              "sha256": "70e1d9219681b03c642cb34dc05f63b33a55c210fc3ea91a5adaebb53f866fe5"
+            },
+            "started": {
+              "git_blob": "c474d3e17d68022faed9e5047cc371be5711d878",
+              "bytes": 372,
+              "sha256": "61988018976f88fd71b7d553ddbd2748fd8a107249f5c40f04d8321c4fd3c207"
+            },
+            "source_receipt": {
+              "git_blob": "a434c6618ca44090c6d5b1125fcfa80ab585d4e1",
+              "bytes": 2104,
+              "sha256": "017a6e870d4cf700f741ce4bbe32348b77aa8ed3ecd55ec4cbd45dd83e441266"
+            },
+            "qualified_receipt": {
+              "git_blob": "445e3bf1b50c466160c06fb0c46a49f91324eed8",
+              "bytes": 5070,
+              "sha256": "fc03785e9ece2aadb4d23a250317aade3cd5ef0326c8701236048b13292fe77a"
+            },
+            "source_stdout": {
+              "git_blob": "5fecd787549d2e614b5f1a53c6d9fd6541f8219b",
+              "bytes": 555,
+              "sha256": "d9f2c9be9e8bd6e4d7a28fb163082519d3d48a02802b9321a26bdba3892f5064"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "3bf9abbcc1b2fa9b4307b483f703bac5b31799ae",
+              "bytes": 822,
+              "sha256": "987c730187b336e928e2a45887e05b4b9c04c6210d2767ce0babd2ad480a339f"
+            },
+            "type_receipt": {
+              "git_blob": "a19f73beaecaaaa6c69b6337cf40cfbaa9b7d901",
+              "bytes": 2219,
+              "sha256": "649bebf4383d7b154d0365d6e5689dc54d5d2c61901e369f754d41aad209c307"
+            },
+            "type_stdout": {
+              "git_blob": "e430bc65e46342f64058120d859ff994f23661f4",
+              "bytes": 3431,
+              "sha256": "fe183ff02fb1f0fca8be54dc1d2b17c90cca8b726ffb6ef9adf94a33561b649a"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_4/WholeWordBridge.olean",
+            "pin": {
+              "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+              "bytes": 372584,
+              "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+            }
+          },
+          "type_object_member": {
+            "path": "source_4_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "9a1c16e76dc06c4af6347bb7870e884c06ec173d",
+              "bytes": 17656,
+              "sha256": "24bd878ed22f929ffb7d48dc84b29f2241999bc58a311c55dd67da8004dc0769"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "753fe74b9a00be933947ebd6ef3db796b020b09c",
+            "bytes": 2330,
+            "sha256": "bd8f9a4bf2844b22a7cb65ce5da27a0dd5977c2b4870135d5646144c2f31a569"
+          },
+          "source_API": {
+            "git_blob": "a1ceebd25da040d277defeae47d76a8a4358b946",
+            "bytes": 50473,
+            "sha256": "fb952e4017c8e2dfe1acd5f96a00b44b203fb88055dbf324dbcaaf487506923b"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.SaturatedProfile.SaturationTheorem"
+          ]
+        },
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.SaturatedProfile.SaturationTheorem"
+        ]
+      },
+      "index": 28,
+      "literal_defining_contract_reuse": {
+        "document": {
+          "git_blob": "0b6f5a4457e2efa5d7080030b9e728b186bb56b6",
+          "bytes": 367033,
+          "sha256": "942571eb4f0e99e12c0dee4626e7bc18255b2c7c4c996372a80603fdf6df552f"
+        },
+        "index": 28,
+        "header_identity": {
+          "git_blob": "2d3d2eb41f79689a20307e6ebeb272551ed2d86c",
+          "bytes": 88,
+          "sha256": "b46792eeee8993541f4147da084f79f00110c7c4898ba19c73ecb8e0cd1ea252"
+        },
+        "declaration_identity": {
+          "git_blob": "de0c0ecfe6e53974770f59d8493f83e4eff7997b",
+          "bytes": 216,
+          "sha256": "ee52eb0b9b194ad07fdd62d6b9e4ae5f9ba45c8f3643a0f164a6f0b809d88338"
+        }
+      }
+    },
+    {
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "iterPairs_prefix_evolution",
+      "qualified_name": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 3353,
+      "source_end_utf16": 3822,
+      "source_start_byte": 3389,
+      "source_end_byte": 3862,
+      "full_header": "theorem iterPairs_prefix_evolution (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i)",
+      "full_declaration": "theorem iterPairs_prefix_evolution (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) := by\n  have had := CarryHistory.iterPairs_admissible q L i ha\n  have hw := iterPairs_width_ge q L i\n  exact nextColumns_prefix3 (iterPairs q L i).2 (iterPairs q L i).1\n    (by omega) had.2.2.1 had.2.2.2.1",
+      "header_identity": {
+        "git_blob": "e5c73880e48eb41efefedb94954b49e0f41f568c",
+        "bytes": 267,
+        "sha256": "bb2887598d51fec883cb631539f6d285c848baa194ab5d58094f2e5fb6a5870c"
+      },
+      "declaration_identity": {
+        "git_blob": "671341e5b61e1bbd98f53d1039ef27d1ef20e731",
+        "bytes": 473,
+        "sha256": "8ba721ef1fbf092fff496081b6bedbc5f8e0be699a886b09c681b46da3a36d45"
+      },
+      "current_qualification": {
+        "status": "ACTUAL233_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 113,
+        "providers": {
+          "git_blob": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+          "bytes": 1169447,
+          "sha256": "0b3a4bc90841f846ab42fbf2c397d23dcbd74bd86abe5ce9b6a46d817e56b848"
+        },
+        "provider_row": {
+          "index": 4,
+          "module": "P196.SaturatedProfile.WholeWordBridge",
+          "source": {
+            "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+            "bytes": 6573,
+            "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+          },
+          "object": {
+            "bytes": 372584,
+            "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+            "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53138552122,
+            "job_id": 164550882147,
+            "head": "ba5b7616f623593b3b94f8bf3799f341382339db",
+            "stage": "ed753216970ba65e6657c9ebf2fd70e68964b7c4",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 8,
+          "ordered_source_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "ordered_type_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.Agent4.WholeWord.nextColumns_prefix3",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_width_ge",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+            "bytes": 2250,
+            "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "546ec5d96952f0b915e07ae194854c5ed2a99a30",
+              "bytes": 3206,
+              "sha256": "70e1d9219681b03c642cb34dc05f63b33a55c210fc3ea91a5adaebb53f866fe5"
+            },
+            "started": {
+              "git_blob": "c474d3e17d68022faed9e5047cc371be5711d878",
+              "bytes": 372,
+              "sha256": "61988018976f88fd71b7d553ddbd2748fd8a107249f5c40f04d8321c4fd3c207"
+            },
+            "source_receipt": {
+              "git_blob": "a434c6618ca44090c6d5b1125fcfa80ab585d4e1",
+              "bytes": 2104,
+              "sha256": "017a6e870d4cf700f741ce4bbe32348b77aa8ed3ecd55ec4cbd45dd83e441266"
+            },
+            "qualified_receipt": {
+              "git_blob": "445e3bf1b50c466160c06fb0c46a49f91324eed8",
+              "bytes": 5070,
+              "sha256": "fc03785e9ece2aadb4d23a250317aade3cd5ef0326c8701236048b13292fe77a"
+            },
+            "source_stdout": {
+              "git_blob": "5fecd787549d2e614b5f1a53c6d9fd6541f8219b",
+              "bytes": 555,
+              "sha256": "d9f2c9be9e8bd6e4d7a28fb163082519d3d48a02802b9321a26bdba3892f5064"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "3bf9abbcc1b2fa9b4307b483f703bac5b31799ae",
+              "bytes": 822,
+              "sha256": "987c730187b336e928e2a45887e05b4b9c04c6210d2767ce0babd2ad480a339f"
+            },
+            "type_receipt": {
+              "git_blob": "a19f73beaecaaaa6c69b6337cf40cfbaa9b7d901",
+              "bytes": 2219,
+              "sha256": "649bebf4383d7b154d0365d6e5689dc54d5d2c61901e369f754d41aad209c307"
+            },
+            "type_stdout": {
+              "git_blob": "e430bc65e46342f64058120d859ff994f23661f4",
+              "bytes": 3431,
+              "sha256": "fe183ff02fb1f0fca8be54dc1d2b17c90cca8b726ffb6ef9adf94a33561b649a"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_4/WholeWordBridge.olean",
+            "pin": {
+              "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+              "bytes": 372584,
+              "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+            }
+          },
+          "type_object_member": {
+            "path": "source_4_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "9a1c16e76dc06c4af6347bb7870e884c06ec173d",
+              "bytes": 17656,
+              "sha256": "24bd878ed22f929ffb7d48dc84b29f2241999bc58a311c55dd67da8004dc0769"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "753fe74b9a00be933947ebd6ef3db796b020b09c",
+            "bytes": 2330,
+            "sha256": "bd8f9a4bf2844b22a7cb65ce5da27a0dd5977c2b4870135d5646144c2f31a569"
+          },
+          "source_API": {
+            "git_blob": "a1ceebd25da040d277defeae47d76a8a4358b946",
+            "bytes": 50473,
+            "sha256": "fb952e4017c8e2dfe1acd5f96a00b44b203fb88055dbf324dbcaaf487506923b"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.SaturatedProfile.SaturationTheorem"
+          ]
+        },
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.SaturatedProfile.SaturationTheorem"
+        ]
+      },
+      "index": 29,
+      "literal_defining_contract_reuse": {
+        "document": {
+          "git_blob": "0b6f5a4457e2efa5d7080030b9e728b186bb56b6",
+          "bytes": 367033,
+          "sha256": "942571eb4f0e99e12c0dee4626e7bc18255b2c7c4c996372a80603fdf6df552f"
+        },
+        "index": 29,
+        "header_identity": {
+          "git_blob": "e5c73880e48eb41efefedb94954b49e0f41f568c",
+          "bytes": 267,
+          "sha256": "bb2887598d51fec883cb631539f6d285c848baa194ab5d58094f2e5fb6a5870c"
+        },
+        "declaration_identity": {
+          "git_blob": "671341e5b61e1bbd98f53d1039ef27d1ef20e731",
+          "bytes": 473,
+          "sha256": "8ba721ef1fbf092fff496081b6bedbc5f8e0be699a886b09c681b46da3a36d45"
+        }
+      }
+    },
+    {
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "actual_width_overflow_identity",
+      "qualified_name": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 2803,
+      "source_end_utf16": 3281,
+      "source_start_byte": 2837,
+      "source_end_byte": 3317,
+      "full_header": "theorem actual_width_overflow_identity (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) :\n    (iterPairs q L n).1 = L + total (overflowAt q L) n",
+      "full_declaration": "theorem actual_width_overflow_identity (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) :\n    (iterPairs q L n).1 = L + total (overflowAt q L) n := by\n  induction n with\n  | zero => simp [iterPairs, total]\n  | succ n ih =>\n    have had := CarryHistory.iterPairs_admissible q L n ha\n    have hc := carry_bounded (iterPairs q L n).2 (iterPairs q L n).1\n      had.2.2.1 (iterPairs q L n).1 (by omega)\n    simp only [iterPairs, nextWidth, total, overflowAt]\n    split <;> omega",
+      "header_identity": {
+        "git_blob": "87f5d5b5fba312000104e2f2a25b50f1af17e35c",
+        "bytes": 151,
+        "sha256": "6b41480257c2c71439409b7bdd655cf163c56f0fb9a0eb994de6f647eb2fcce7"
+      },
+      "declaration_identity": {
+        "git_blob": "8ef065bb0560a119c6e017f8f67f1539545b5ebb",
+        "bytes": 480,
+        "sha256": "707db5a034d5b8f003047a35530c8c3a74e53a389b165402019698b79ed09687"
+      },
+      "current_qualification": {
+        "status": "ACTUAL233_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 113,
+        "providers": {
+          "git_blob": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+          "bytes": 1169447,
+          "sha256": "0b3a4bc90841f846ab42fbf2c397d23dcbd74bd86abe5ce9b6a46d817e56b848"
+        },
+        "provider_row": {
+          "index": 4,
+          "module": "P196.SaturatedProfile.WholeWordBridge",
+          "source": {
+            "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+            "bytes": 6573,
+            "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+          },
+          "object": {
+            "bytes": 372584,
+            "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+            "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53138552122,
+            "job_id": 164550882147,
+            "head": "ba5b7616f623593b3b94f8bf3799f341382339db",
+            "stage": "ed753216970ba65e6657c9ebf2fd70e68964b7c4",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 8,
+          "ordered_source_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "ordered_type_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.Agent4.WholeWord.nextColumns_prefix3",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_width_ge",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+            "bytes": 2250,
+            "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "546ec5d96952f0b915e07ae194854c5ed2a99a30",
+              "bytes": 3206,
+              "sha256": "70e1d9219681b03c642cb34dc05f63b33a55c210fc3ea91a5adaebb53f866fe5"
+            },
+            "started": {
+              "git_blob": "c474d3e17d68022faed9e5047cc371be5711d878",
+              "bytes": 372,
+              "sha256": "61988018976f88fd71b7d553ddbd2748fd8a107249f5c40f04d8321c4fd3c207"
+            },
+            "source_receipt": {
+              "git_blob": "a434c6618ca44090c6d5b1125fcfa80ab585d4e1",
+              "bytes": 2104,
+              "sha256": "017a6e870d4cf700f741ce4bbe32348b77aa8ed3ecd55ec4cbd45dd83e441266"
+            },
+            "qualified_receipt": {
+              "git_blob": "445e3bf1b50c466160c06fb0c46a49f91324eed8",
+              "bytes": 5070,
+              "sha256": "fc03785e9ece2aadb4d23a250317aade3cd5ef0326c8701236048b13292fe77a"
+            },
+            "source_stdout": {
+              "git_blob": "5fecd787549d2e614b5f1a53c6d9fd6541f8219b",
+              "bytes": 555,
+              "sha256": "d9f2c9be9e8bd6e4d7a28fb163082519d3d48a02802b9321a26bdba3892f5064"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "3bf9abbcc1b2fa9b4307b483f703bac5b31799ae",
+              "bytes": 822,
+              "sha256": "987c730187b336e928e2a45887e05b4b9c04c6210d2767ce0babd2ad480a339f"
+            },
+            "type_receipt": {
+              "git_blob": "a19f73beaecaaaa6c69b6337cf40cfbaa9b7d901",
+              "bytes": 2219,
+              "sha256": "649bebf4383d7b154d0365d6e5689dc54d5d2c61901e369f754d41aad209c307"
+            },
+            "type_stdout": {
+              "git_blob": "e430bc65e46342f64058120d859ff994f23661f4",
+              "bytes": 3431,
+              "sha256": "fe183ff02fb1f0fca8be54dc1d2b17c90cca8b726ffb6ef9adf94a33561b649a"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_4/WholeWordBridge.olean",
+            "pin": {
+              "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+              "bytes": 372584,
+              "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+            }
+          },
+          "type_object_member": {
+            "path": "source_4_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "9a1c16e76dc06c4af6347bb7870e884c06ec173d",
+              "bytes": 17656,
+              "sha256": "24bd878ed22f929ffb7d48dc84b29f2241999bc58a311c55dd67da8004dc0769"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "753fe74b9a00be933947ebd6ef3db796b020b09c",
+            "bytes": 2330,
+            "sha256": "bd8f9a4bf2844b22a7cb65ce5da27a0dd5977c2b4870135d5646144c2f31a569"
+          },
+          "source_API": {
+            "git_blob": "a1ceebd25da040d277defeae47d76a8a4358b946",
+            "bytes": 50473,
+            "sha256": "fb952e4017c8e2dfe1acd5f96a00b44b203fb88055dbf324dbcaaf487506923b"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.SaturatedProfile.SaturationTheorem"
+          ]
+        },
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.SaturatedProfile.SaturationTheorem"
+        ]
+      },
+      "index": 30,
+      "literal_defining_contract_reuse": {
+        "document": {
+          "git_blob": "0b6f5a4457e2efa5d7080030b9e728b186bb56b6",
+          "bytes": 367033,
+          "sha256": "942571eb4f0e99e12c0dee4626e7bc18255b2c7c4c996372a80603fdf6df552f"
+        },
+        "index": 30,
+        "header_identity": {
+          "git_blob": "87f5d5b5fba312000104e2f2a25b50f1af17e35c",
+          "bytes": 151,
+          "sha256": "6b41480257c2c71439409b7bdd655cf163c56f0fb9a0eb994de6f647eb2fcce7"
+        },
+        "declaration_identity": {
+          "git_blob": "8ef065bb0560a119c6e017f8f67f1539545b5ebb",
+          "bytes": 480,
+          "sha256": "707db5a034d5b8f003047a35530c8c3a74e53a389b165402019698b79ed09687"
+        }
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "8eda788bc43c780daa89be7897519204844699b8",
+      "bytes": 1016650,
+      "sha256": "8c34e1cec9ad6356651733f964877d1192ebffd9e57c7551f5a5f86f759bc043"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "generated_SDK_bindings": [
+    {
+      "name": "Nat.zero",
+      "parent": "Nat",
+      "contract_index": 29,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Nat.succ",
+      "parent": "Nat",
+      "contract_index": 29,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Eq.refl",
+      "parent": "Eq",
+      "contract_index": 30,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "And.intro",
+      "parent": "And",
+      "contract_index": 31,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "And.left",
+      "parent": "And",
+      "contract_index": 31,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "And.right",
+      "parent": "And",
+      "contract_index": 31,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Or.inl",
+      "parent": "Or",
+      "contract_index": 32,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Or.inr",
+      "parent": "Or",
+      "contract_index": 32,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "name": "Exists.intro",
+      "parent": "Exists",
+      "contract_index": 33,
+      "module": "Init.Core",
+      "source": {
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "bytes": 95659,
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      },
+      "kind": "GENERATED_FROM_COMPLETE_DEFINING_CONTRACT"
+    },
+    {
+      "kind": "GENERATED_CONSTRUCTOR",
+      "name": "List.Mem.head",
+      "owner": "List.Mem",
+      "owner_contract_index": 84,
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "full_owner": "inductive Mem (a : α) : List α → Prop\n  /-- The head of a list is a member: `a ∈ a :: as`. -/\n  | head (as : List α) : Mem a (a::as)\n  /-- A member of the tail of a list is a member of the list: `a ∈ l → a ∈ b :: l`. -/\n  | tail (b : α) {as : List α} : Mem a as → Mem a (b::as)"
+    },
+    {
+      "kind": "GENERATED_CONSTRUCTOR",
+      "name": "List.Mem.tail",
+      "owner": "List.Mem",
+      "owner_contract_index": 84,
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "full_owner": "inductive Mem (a : α) : List α → Prop\n  /-- The head of a list is a member: `a ∈ a :: as`. -/\n  | head (as : List α) : Mem a (a::as)\n  /-- A member of the tail of a list is a member of the list: `a ∈ l → a ∈ b :: l`. -/\n  | tail (b : α) {as : List α} : Mem a as → Mem a (b::as)"
+    },
+    {
+      "name": "Nat.rec",
+      "parent": "Nat",
+      "contract_index": 29,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_RECURSOR_FROM_COMPLETE_INDUCTIVE",
+      "full_owner": "inductive Nat where\n  /--\n  Zero, the smallest natural number.\n\n  Using `Nat.zero` explicitly should usually be avoided in favor of the literal `0`, which is the\n  [simp normal form](lean-manual://section/simp-normal-forms).\n  -/\n  | zero : Nat\n  /--\n  The successor of a natural number `n`.\n\n  Using `Nat.succ n` should usually be avoided in favor of `n + 1`, which is the [simp normal\n  form](lean-manual://section/simp-normal-forms).\n  -/\n  | succ (n : Nat) : Nat"
+    },
+    {
+      "name": "Prod.mk",
+      "parent": "Prod",
+      "contract_index": 54,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_CONSTRUCTOR_FROM_COMPLETE_STRUCTURE",
+      "full_owner": "structure Prod (α : Type u) (β : Type v) where\n  /--\n  Constructs a pair. This is usually written `(x, y)` instead of `Prod.mk x y`.\n  -/\n  mk ::\n  /-- The first element of a pair. -/\n  fst : α\n  /-- The second element of a pair. -/\n  snd : β"
+    },
+    {
+      "name": "Prod.fst",
+      "parent": "Prod",
+      "contract_index": 54,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_PROJECTION_FROM_COMPLETE_STRUCTURE",
+      "full_owner": "structure Prod (α : Type u) (β : Type v) where\n  /--\n  Constructs a pair. This is usually written `(x, y)` instead of `Prod.mk x y`.\n  -/\n  mk ::\n  /-- The first element of a pair. -/\n  fst : α\n  /-- The second element of a pair. -/\n  snd : β"
+    },
+    {
+      "name": "Prod.snd",
+      "parent": "Prod",
+      "contract_index": 54,
+      "module": "Init.Prelude",
+      "source": {
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "kind": "GENERATED_PROJECTION_FROM_COMPLETE_STRUCTURE",
+      "full_owner": "structure Prod (α : Type u) (β : Type v) where\n  /--\n  Constructs a pair. This is usually written `(x, y)` instead of `Prod.mk x y`.\n  -/\n  mk ::\n  /-- The first element of a pair. -/\n  fst : α\n  /-- The second element of a pair. -/\n  snd : β"
+    },
+    {
+      "name": "List.range.loop",
+      "parent": "List.range",
+      "contract_index": 104,
+      "module": "Init.Data.List.Basic",
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "kind": "NESTED_DEFINITION_IN_COMPLETE_OWNER",
+      "full_owner": "def range (n : Nat) : List Nat :=\n  loop n []\nwhere\n  loop : Nat → List Nat → List Nat\n  | 0,   acc => acc\n  | n+1, acc => loop n (n::acc)"
+    }
+  ],
+  "generated_project_bindings": [
+    {
+      "name": "P196.Agent4.Saturation.Prefix.mk",
+      "parent": "P196.Agent4.Saturation.Prefix",
+      "contract_index": 3,
+      "module": "P196.SaturatedProfile.PrefixModel",
+      "source": {
+        "git_blob": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+        "bytes": 23188,
+        "sha256": "8ea1199dbd413869efd8e48955119361cb44c6d7cc69722d276cb1c825da37b0"
+      },
+      "kind": "GENERATED_CONSTRUCTOR_FROM_COMPLETE_STRUCTURE",
+      "full_owner": "structure Prefix where\n  a : Nat\n  b : Nat\n  c : Nat\n  deriving DecidableEq, Repr"
+    },
+    {
+      "name": "P196.Agent4.Saturation.Prefix.a",
+      "parent": "P196.Agent4.Saturation.Prefix",
+      "contract_index": 3,
+      "module": "P196.SaturatedProfile.PrefixModel",
+      "source": {
+        "git_blob": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+        "bytes": 23188,
+        "sha256": "8ea1199dbd413869efd8e48955119361cb44c6d7cc69722d276cb1c825da37b0"
+      },
+      "kind": "GENERATED_PROJECTION_FROM_COMPLETE_STRUCTURE",
+      "full_owner": "structure Prefix where\n  a : Nat\n  b : Nat\n  c : Nat\n  deriving DecidableEq, Repr"
+    },
+    {
+      "name": "P196.Agent4.Saturation.Prefix.b",
+      "parent": "P196.Agent4.Saturation.Prefix",
+      "contract_index": 3,
+      "module": "P196.SaturatedProfile.PrefixModel",
+      "source": {
+        "git_blob": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+        "bytes": 23188,
+        "sha256": "8ea1199dbd413869efd8e48955119361cb44c6d7cc69722d276cb1c825da37b0"
+      },
+      "kind": "GENERATED_PROJECTION_FROM_COMPLETE_STRUCTURE",
+      "full_owner": "structure Prefix where\n  a : Nat\n  b : Nat\n  c : Nat\n  deriving DecidableEq, Repr"
+    },
+    {
+      "name": "P196.Agent4.Saturation.Prefix.c",
+      "parent": "P196.Agent4.Saturation.Prefix",
+      "contract_index": 3,
+      "module": "P196.SaturatedProfile.PrefixModel",
+      "source": {
+        "git_blob": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+        "bytes": 23188,
+        "sha256": "8ea1199dbd413869efd8e48955119361cb44c6d7cc69722d276cb1c825da37b0"
+      },
+      "kind": "GENERATED_PROJECTION_FROM_COMPLETE_STRUCTURE",
+      "full_owner": "structure Prefix where\n  a : Nat\n  b : Nat\n  c : Nat\n  deriving DecidableEq, Repr"
+    }
+  ],
+  "dependency_closure": {
+    "git_blob": "b77cfedb5261fd82065b13b5d5588dda507270f1",
+    "bytes": 317699,
+    "sha256": "b66044bc23d4e54b4e71d4ece1266d07976ceb056fdc5e9c0f388f7ced652f8f"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+      "bytes": 1169447,
+      "sha256": "0b3a4bc90841f846ab42fbf2c397d23dcbd74bd86abe5ce9b6a46d817e56b848"
+    },
+    "current": {
+      "git_blob": "92b8207df04ecebcdb76162b21f6ea06bb3efe41",
+      "bytes": 62254,
+      "sha256": "3d5d7047cef9367892f96344fcb463cee976fd39c7131adf1796d6160cd4cce3"
+    },
+    "adoption": {
+      "git_blob": "355ab1c542eb20d0bd409a94be82d65dc0d37d4e",
+      "bytes": 387110,
+      "sha256": "27e9a3722ffb1fe4acdbfb1c44b0c542a4ad2fcbcd875eac2949e4730ef68a8b"
+    },
+    "ratification": {
+      "git_blob": "f5671515130b47ad2b98ce4219812b7a290f8832",
+      "bytes": 8109,
+      "sha256": "42107b484a270dfbd327cc1e957ce44c7060da39c8eae42f2488bbd5e6ab7d3a"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "99a93fc58a6ec51886d7dd9bdcdda00c854b1621",
+    "bytes": 35856,
+    "sha256": "2be71cde815a62e88eb9834a412b4ffd88207e2972d7a6c73209652fe0d4c3a2"
+  },
+  "parents": [],
+  "direct_parents": [
+    {
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "status": "ACTUAL233_QUALIFIED_EXACT_SOURCE_OBJECT",
+      "qualification": {
+        "status": "ACTUAL233_QUALIFIED_EXACT_SOURCE_OBJECT",
+        "provider_index": 113,
+        "providers": {
+          "git_blob": "1a48a0d4651e4b3e0bfe5e5f832c462839f112ae",
+          "bytes": 1169447,
+          "sha256": "0b3a4bc90841f846ab42fbf2c397d23dcbd74bd86abe5ce9b6a46d817e56b848"
+        },
+        "provider_row": {
+          "index": 4,
+          "module": "P196.SaturatedProfile.WholeWordBridge",
+          "source": {
+            "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+            "bytes": 6573,
+            "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+          },
+          "object": {
+            "bytes": 372584,
+            "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+            "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53138552122,
+            "job_id": 164550882147,
+            "head": "ba5b7616f623593b3b94f8bf3799f341382339db",
+            "stage": "ed753216970ba65e6657c9ebf2fd70e68964b7c4",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 8,
+          "ordered_source_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "ordered_type_audits": [
+            "P196.Agent4.WholeWord.nextColumns_prefix3",
+            "P196.Agent4.WholeWord.iterPairs_width_ge",
+            "P196.Agent4.WholeWord.actual_width_overflow_identity",
+            "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+            "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+            "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.Agent4.WholeWord.nextColumns_prefix3",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_width_ge",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+            "bytes": 2250,
+            "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "546ec5d96952f0b915e07ae194854c5ed2a99a30",
+              "bytes": 3206,
+              "sha256": "70e1d9219681b03c642cb34dc05f63b33a55c210fc3ea91a5adaebb53f866fe5"
+            },
+            "started": {
+              "git_blob": "c474d3e17d68022faed9e5047cc371be5711d878",
+              "bytes": 372,
+              "sha256": "61988018976f88fd71b7d553ddbd2748fd8a107249f5c40f04d8321c4fd3c207"
+            },
+            "source_receipt": {
+              "git_blob": "a434c6618ca44090c6d5b1125fcfa80ab585d4e1",
+              "bytes": 2104,
+              "sha256": "017a6e870d4cf700f741ce4bbe32348b77aa8ed3ecd55ec4cbd45dd83e441266"
+            },
+            "qualified_receipt": {
+              "git_blob": "445e3bf1b50c466160c06fb0c46a49f91324eed8",
+              "bytes": 5070,
+              "sha256": "fc03785e9ece2aadb4d23a250317aade3cd5ef0326c8701236048b13292fe77a"
+            },
+            "source_stdout": {
+              "git_blob": "5fecd787549d2e614b5f1a53c6d9fd6541f8219b",
+              "bytes": 555,
+              "sha256": "d9f2c9be9e8bd6e4d7a28fb163082519d3d48a02802b9321a26bdba3892f5064"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "3bf9abbcc1b2fa9b4307b483f703bac5b31799ae",
+              "bytes": 822,
+              "sha256": "987c730187b336e928e2a45887e05b4b9c04c6210d2767ce0babd2ad480a339f"
+            },
+            "type_receipt": {
+              "git_blob": "a19f73beaecaaaa6c69b6337cf40cfbaa9b7d901",
+              "bytes": 2219,
+              "sha256": "649bebf4383d7b154d0365d6e5689dc54d5d2c61901e369f754d41aad209c307"
+            },
+            "type_stdout": {
+              "git_blob": "e430bc65e46342f64058120d859ff994f23661f4",
+              "bytes": 3431,
+              "sha256": "fe183ff02fb1f0fca8be54dc1d2b17c90cca8b726ffb6ef9adf94a33561b649a"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_4/WholeWordBridge.olean",
+            "pin": {
+              "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+              "bytes": 372584,
+              "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+            }
+          },
+          "type_object_member": {
+            "path": "source_4_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "9a1c16e76dc06c4af6347bb7870e884c06ec173d",
+              "bytes": 17656,
+              "sha256": "24bd878ed22f929ffb7d48dc84b29f2241999bc58a311c55dd67da8004dc0769"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "753fe74b9a00be933947ebd6ef3db796b020b09c",
+            "bytes": 2330,
+            "sha256": "bd8f9a4bf2844b22a7cb65ce5da27a0dd5977c2b4870135d5646144c2f31a569"
+          },
+          "source_API": {
+            "git_blob": "a1ceebd25da040d277defeae47d76a8a4358b946",
+            "bytes": 50473,
+            "sha256": "fb952e4017c8e2dfe1acd5f96a00b44b203fb88055dbf324dbcaaf487506923b"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.SaturatedProfile.SaturationTheorem"
+          ]
+        },
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.SaturatedProfile.SaturationTheorem"
+        ]
+      }
+    }
+  ],
+  "literal_reuse": [
+    {
+      "kind": "QUALIFIED_PROJECT_DEFINING_CONTRACTS",
+      "document": {
+        "git_blob": "0b6f5a4457e2efa5d7080030b9e728b186bb56b6",
+        "bytes": 367033,
+        "sha256": "942571eb4f0e99e12c0dee4626e7bc18255b2c7c4c996372a80603fdf6df552f"
+      },
+      "contracts": 14
+    },
+    {
+      "kind": "SELECTED_OFFICIAL_SDK_CONTRACTS",
+      "document": {
+        "git_blob": "c406ddbb11e32b47b3029656409f9098d4e27e22",
+        "bytes": 976397,
+        "sha256": "ba805b86449f4112ad4b6275de1fd3f06e5d671d76047f05b44a831d849fc49b"
+      },
+      "contracts": 101
+    },
+    {
+      "kind": "ADDITIONAL_OFFICIAL_SDK_CONTRACTS",
+      "document": {
+        "git_blob": "ec1bbc6d802ff0bfa98798a50a8b472b6e7dc078",
+        "bytes": 615942,
+        "sha256": "5f6211d3db16284ffdec8696abc2c6ffd0f10efa82ecfa588b8107f74dc59d11"
+      },
+      "names": [
+        "congrFun",
+        "Eq.trans"
+      ]
+    },
+    {
+      "kind": "PREVENTIVE_NAT_LE_REFL_OFFICIAL_SDK_LOCATOR",
+      "document": {
+        "git_blob": "89929a2bef6f469a46533d57fcda8399ce2bc643",
+        "bytes": 213941,
+        "sha256": "50f986c1262f5928cea28957a7f8bdd07c43a82a8bccbb65a0a432cc00ce3471"
+      },
+      "qualified_name": "Nat.le_refl",
+      "owner_already_present": true
+    }
+  ],
+  "source_packet": {
+    "git_blob": "92bc87ba62ef2874e68e51f8a8191adf86568220",
+    "bytes": 13751,
+    "sha256": "102cc77e3b7e40ddd8b89e6ef30c8f123831cafaf4f3b903686f7550407dc310"
+  },
+  "WORK": {
+    "git_blob": "611b409c2d447cb4e8de5ab62696cfdc92078b75",
+    "bytes": 7189,
+    "sha256": "269e874388bbd5233fcb292dfcf6e91bef9e31592de57e870608e523d3212555"
+  },
+  "authorship": {
+    "source": "External source owner retains all mathematical authorship of source52cd. The current5f33 successor contains only the two Root-authorized explicit Nat.le_refl tactic closures.",
+    "driver": "Exact original external driver304ba remains literal, including six complete examples and two fully-qualified theorem audits.",
+    "API_contract_SDK_closure_assembly": "frontier_audit refreshes the original runtime_setup metadata, retaining every prior supplier contract and adding only the exact Nat.le_refl locator; no new theorem or proof credit."
+  },
+  "mathematical_scope": "Exact lower-width equality forces the entire closed original outer itinerary to follow the four-phase calendar. The whole-word consumer derives all outer states and carries from actual iterPairs and preserves exact prefix3 closure and width-equality premises.",
+  "proof_interfaces": {
+    "existing_lower_potential": true,
+    "complete_finite_outer_path": true,
+    "exact_original_iterPairs": true,
+    "original_carry_bounds": true,
+    "exact_three_column_projection": true,
+    "prefix3_closure_is_a_premise": true,
+    "lower_width_equality_is_a_premise": true,
+    "whole_word_periodicity_is_not_assumed_or_inferred": true,
+    "ordinary_decide_only": true,
+    "actual196_ancestry": false,
+    "all_period_exclusion": false,
+    "new_graph_enumeration": false
+  },
+  "open_obligations": [
+    "Distinct full current source/type/API successor review by Root.",
+    "Fresh authorized source and full imported-type compilation with the two original ordered axiom audits; neither predecessor nor candidate has been invoked in this packet."
+  ],
+  "counts": {
+    "declarations": 11,
+    "private_declarations": 5,
+    "public_declarations": 6,
+    "full_public_types": 6,
+    "theorem_types": 2,
+    "definition_type_examples": 4,
+    "axiom_audits": 2,
+    "project_contracts": 15,
+    "whole_project_suppliers": 5,
+    "SDK_contracts": 107,
+    "whole_SDK_sources": 16,
+    "generated_SDK_bindings": 16,
+    "generated_project_bindings": 4,
+    "qualified_parents": 5,
+    "pending_parents": 0,
+    "own": 1,
+    "closure_modules": 6,
+    "source_bytes": 9554,
+    "driver_bytes": 1320
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "b5cc76555adb518a9a940d77807ba4b453d3e183",
+      "bytes": 13536,
+      "sha256": "5080d16f87934fc2469f4d289c47eca37d34994e82216881f877994b86f4d305"
+    },
+    "entry_point": "checkLowerTightPreventiveCompanion(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "metadata_generator": {
+      "git_blob": "a60507b0ab9c745cfab49138891f0f2c63aa4a23",
+      "bytes": 5686,
+      "sha256": "782b3d96b796133c5ebec5a308d4e6fd6a09f20588c009e512d61c0d1413375e"
+    },
+    "generator_input_map": {
+      "git_blob": "730a9713730721c1cde812c2e5719a3928246495",
+      "bytes": 4446,
+      "sha256": "d28a8b1470f8248b5e1f74be4af324272939fe52ab36626baf7e2c61a647b807"
+    },
+    "input_map": {
+      "git_blob": "465baf929efe23b20c771f6599f77d7f34589f27",
+      "bytes": 6613,
+      "sha256": "53277d37e6bb5f9ca20ccdc190b205fff262aa30b1e1e70998d66f97167c06db"
+    },
+    "checks": {
+      "git_blob": "baafedb919ba703be4321a31985f83243af0bd2f",
+      "bytes": 224730,
+      "sha256": "0e63f7633d056a28ed73ecca3b888b9a7bc1610fae647ad6996db35bde27fa2c"
+    },
+    "comparisons": 1474,
+    "findings": [],
+    "scope": "Whole immutable identity, complete declaration/header/type spans, unchanged defining contracts, one exact official SDK addition and current233 closure checks. No source proof, decide, omega, graph, compiler, observer or adopter is executed."
+  },
+  "distinct_peer": null,
+  "history": {
+    "original_source_and_driver_packet": {
+      "git_blob": "06b29be934d5a376c1d3e5d7039a95b3912723dd",
+      "bytes": 45465,
+      "sha256": "8a92cad4ac18e77dfc396c2a9b68e83da7e7ec2c9a3db8ebf3fd91075910d52b"
+    },
+    "original_source": {
+      "git_blob": "52cd25acd9c8d181434f4601ef5001912928f3f4",
+      "bytes": 9506,
+      "sha256": "5e313512dcd8a4dcf138a37795f1e6b3eef552f6bf448ad9de8e231f8d8453f2"
+    },
+    "original_driver": {
+      "git_blob": "304ba0e9edc7beb8f237edd3b8115788849872a5",
+      "bytes": 1320,
+      "sha256": "66e8e8442d61c1af59db18bc0e84975019e7542b81523d1b7c88174394223abf"
+    },
+    "private_let_header_projection": {
+      "git_blob": "101f03fcfd26ec4c5fc4ef35a94a328e33f02815",
+      "bytes": 1557,
+      "sha256": "3850e1b371769bf8aac655a1e55231644f5bd71afd2fbb876a00c5895cf98671"
+    },
+    "checker_projection_history": {
+      "git_blob": "5e01a06cf373b06f01c6a82162791c079d24eb60",
+      "bytes": 4358,
+      "sha256": "34bce64644afd73a50d6c1bb8031f3ff3909609af1104edad254f63cbb3fccb7"
+    },
+    "checker_projection_inverse": {
+      "git_blob": "f7b673aabc70146a3d8bf12a1ef14bb0352e931b",
+      "bytes": 47722,
+      "sha256": "0d6e08e4c59ebcb6a3450113846a713aaa45f49d5da6ef1bdfcd9739bb3ca947"
+    },
+    "original_actual233_snapshot_retained": true,
+    "subject_source_changes": 2,
+    "subject_driver_changes": 0,
+    "subject_public_statement_changes": 0,
+    "predecessor_API": {
+      "git_blob": "69bfea225f2c6790e89b407b46bdf0b3daf8cb1d",
+      "bytes": 144683,
+      "sha256": "46ddc8b2ba0a246299316c192eeb6d79e665be0b2b640b0c3fa7e89973fc0071"
+    },
+    "prior_history": {
+      "original_source_and_driver_packet": {
+        "git_blob": "06b29be934d5a376c1d3e5d7039a95b3912723dd",
+        "bytes": 45465,
+        "sha256": "8a92cad4ac18e77dfc396c2a9b68e83da7e7ec2c9a3db8ebf3fd91075910d52b"
+      },
+      "original_source": {
+        "git_blob": "52cd25acd9c8d181434f4601ef5001912928f3f4",
+        "bytes": 9506,
+        "sha256": "5e313512dcd8a4dcf138a37795f1e6b3eef552f6bf448ad9de8e231f8d8453f2"
+      },
+      "original_driver": {
+        "git_blob": "304ba0e9edc7beb8f237edd3b8115788849872a5",
+        "bytes": 1320,
+        "sha256": "66e8e8442d61c1af59db18bc0e84975019e7542b81523d1b7c88174394223abf"
+      },
+      "private_let_header_projection": {
+        "git_blob": "0f9467c6dd47e450df97cdda30c373aa0af735c6",
+        "bytes": 1560,
+        "sha256": "dd9c3ac479c814213c4f2706471e024852d215eca2bfe8776ab7451fb9a92bae"
+      },
+      "checker_projection_history": {
+        "git_blob": "5e01a06cf373b06f01c6a82162791c079d24eb60",
+        "bytes": 4358,
+        "sha256": "34bce64644afd73a50d6c1bb8031f3ff3909609af1104edad254f63cbb3fccb7"
+      },
+      "checker_projection_inverse": {
+        "git_blob": "f7b673aabc70146a3d8bf12a1ef14bb0352e931b",
+        "bytes": 47722,
+        "sha256": "0d6e08e4c59ebcb6a3450113846a713aaa45f49d5da6ef1bdfcd9739bb3ca947"
+      },
+      "original_actual233_snapshot_retained": true,
+      "subject_source_changes": 0,
+      "subject_driver_changes": 0,
+      "subject_public_statement_changes": 0
+    },
+    "predecessor_full_review_with_source_finding": {
+      "git_blob": "b5b71bb1e2cc16f58d6c45a715b4c15542e19805",
+      "bytes": 7272,
+      "sha256": "6c654d0a85460202f9f2eed1699d3d8434fcde3e09427eb20a07ebfb1e2bcfe3"
+    },
+    "source_level_finding": {
+      "git_blob": "43e2c3fb0e8adb7416bbda61eaa66c4c54255b55",
+      "bytes": 4772,
+      "sha256": "c0654ed43b33053d27156a21d941c3a8df014ad1afbd086b6070a3ebb0d9a97f"
+    },
+    "preventive_source_inverse": {
+      "git_blob": "70cc09b98ea9cef42e92db69b44673b7d8ce457e",
+      "bytes": 21185,
+      "sha256": "c3158ed659257cc7a8160a292c7568d9aea3f086d91d66beec2d211f6f0e996a"
+    },
+    "preventive_exact_delta_checks": {
+      "git_blob": "52f43eaa5e8ab3f3a300213782370d288e7883dd",
+      "bytes": 4186,
+      "sha256": "0434073b6502531e39ea1ab74aaa8cb881f327353f630935f44c6459f6507626"
+    },
+    "preventive_candidate_work": {
+      "git_blob": "b24b941a5117bd07f800500c577a373b60863ecb",
+      "bytes": 3276,
+      "sha256": "ec81fe82c854c5c4773d31d5c762f7aea69bc0ed3bf03b28e940ffe7e91928cb"
+    },
+    "original_metadata_work": {
+      "git_blob": "9b3525ec35b513d054f7b65c17d88edd1a722456",
+      "bytes": 9556,
+      "sha256": "424250e9335e8f03b4ae0e13c77c6680e6f551d961345fafabc51b852df3a786"
+    },
+    "original_private_let_header_projection": {
+      "git_blob": "0f9467c6dd47e450df97cdda30c373aa0af735c6",
+      "bytes": 1560,
+      "sha256": "dd9c3ac479c814213c4f2706471e024852d215eca2bfe8776ab7451fb9a92bae"
+    },
+    "SDK_supplement": {
+      "git_blob": "89929a2bef6f469a46533d57fcda8399ce2bc643",
+      "bytes": 213941,
+      "sha256": "50f986c1262f5928cea28957a7f8bdd07c43a82a8bccbb65a0a432cc00ce3471"
+    },
+    "measured_compiler_failure_claimed": false
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "finite_table_evaluations": 0,
+  "graph_enumerations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": [],
+  "current_source_review": {
+    "retained_whole_predecessor": {
+      "git_blob": "b5b71bb1e2cc16f58d6c45a715b4c15542e19805",
+      "bytes": 7272,
+      "sha256": "6c654d0a85460202f9f2eed1699d3d8434fcde3e09427eb20a07ebfb1e2bcfe3"
+    },
+    "exact_preventive_delta": {
+      "git_blob": "52f43eaa5e8ab3f3a300213782370d288e7883dd",
+      "bytes": 4186,
+      "sha256": "0434073b6502531e39ea1ab74aaa8cb881f327353f630935f44c6459f6507626"
+    },
+    "scope": "The current proof change has no statement or mathematical scope change. The predecessor concern was source-level, not a measured compiler failure."
+  }
+}
