@@ -51,8 +51,10 @@ def run(K,limit=2000000):
     for i,row in enumerate(E):
         for g,j in row: R[j].append(i)
     d=list(map(len,E)); Q=deque(i for i,x in enumerate(d) if not x); dead=set(Q)
+    rank=[0]*len(S)
     while Q:
         j=Q.popleft()
+        rank[j]=1+max((rank[v] for g,v in E[j]),default=0)
         for i in R[j]:
             d[i]-=1
             if not d[i]: dead.add(i); Q.append(i)
@@ -61,6 +63,10 @@ def run(K,limit=2000000):
     assert {S[i] for i in live}==set(cycle)
     for i,u in enumerate(cycle):
         assert [(g,S[j]) for g,j in E[ids[u]] if j in live]==[(1-i%2,cycle[(i+1)%4])]
+    deviations=[rank[j] for u in cycle for g,j in E[ids[u]] if j not in live]
+    assert deviations=={3:[16,12,19,12],4:[37,18,37,18],5:[45,25,45,27],6:[51,43,73,45],7:[83,53,93,60]}[K]
+    assert max(rank)==max(deviations)
+    print("deviation ranks",deviations,"global max",max(rank),flush=True)
     result=(len(S),sum(map(len,E)),len(live))
     expected={3:(681,684,4),4:(4663,4681,4),5:(32205,32270,4),6:(196902,197204,4),7:(1304625,1305990,4)}
     assert result==expected[K]
