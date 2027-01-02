@@ -1,0 +1,15 @@
+import fs from 'node:fs';import path from 'node:path';
+const [RootFile,externalRootPinFile,outDir,...extra]=process.argv.slice(2);
+if(!RootFile||!externalRootPinFile||!outDir||extra.length)throw Error('Usage: node postproposal-capacity4/render.mjs <genuine-Root-source.json> <externally-selected-whole-pin.json> <output-dir>');
+const read=p=>fs.readFileSync(p,'utf8'),D='postproposal-capacity4';
+const H=new Function(read('verified-blobs/fb1d8f7a79ac1b97d5690640b02aea647dd2e311.txt'))();
+const raw=Object.fromEntries(Object.entries(JSON.parse(read(D+'/static-file-map.json'))).map(([r,p])=>[r,read(p)]));
+const selected=Object.fromEntries(Object.entries(JSON.parse(read(D+'/selected-file-map.json'))).map(([r,p])=>[r,read(p)]));
+const templates=Object.fromEntries(Object.entries(selected).filter(([r])=>r.startsWith('template/')).map(([r,b])=>[r.slice(9),b]));
+const dependencies=Object.fromEntries(Object.entries(selected).filter(([r])=>r.startsWith('dependent/')).map(([r,b])=>[r.slice(10),b]));
+const api=new Function(read(D+'/source_binder.js'))()(H,read(D+'/STATIC.json'),raw);
+const bound=api.bind(templates,selected.origin200_configuration,dependencies,read(RootFile),JSON.parse(read(externalRootPinFile)));
+fs.mkdirSync(outDir,{recursive:true});const enc=x=>JSON.stringify(x,null,2)+'\n';
+fs.writeFileSync(path.join(outDir,'BOUND.json'),enc(bound));fs.writeFileSync(path.join(outDir,'transformer.js'),bound.source);fs.writeFileSync(path.join(outDir,'INTERFACE.json'),bound.interface);
+const receipt={schema:'p196.postproposal.capacity4.genuine-source-bind-receipt.v1',status:bound.status,Root_source:bound.Root_source_binding,source:bound.identity,interface:bound.interface_identity,bound:H.pin(enc(bound)),source_pair:bound.source_pair.after,whole_inverse:bound.source_pair.whole_inverse,capacity_successor:bound.correspondence.capacity_successor,CI:bound.correspondence.actual_inspection_CI,target:bound.correspondence.target,source_conditions:bound.correspondence.conditions,actual_records:null,format_selection:null,publisher_INPUT:null,full39_acceptance:null,native_acceptance:false,ref_writes:0};
+fs.writeFileSync(path.join(outDir,'RECEIPT.json'),enc(receipt));console.log(enc(receipt));

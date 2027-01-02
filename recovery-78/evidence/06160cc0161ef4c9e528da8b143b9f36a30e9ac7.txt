@@ -1,0 +1,224 @@
+"""Render the exact nine-control correction with an external genuine Root run4 input.
+
+This module never constructs a Root binding, fetches a remote object, or writes a
+repository/ref. Its output is an inert eleven-M proposal for Root installation.
+"""
+from pathlib import Path
+import argparse, copy, hashlib, importlib.util, json, re
+
+_prepare_path=Path(__file__).resolve().with_name('prepare.py')
+_prepare_raw=_prepare_path.read_bytes()
+if (len(_prepare_raw)!=17068
+    or hashlib.sha256(_prepare_raw).hexdigest()!='ba617d746baf812704a99cd8d28ff52656e170406df51c587ae08b03f6fd0def'
+    or hashlib.sha1(b'blob '+str(len(_prepare_raw)).encode()+b'\0'+_prepare_raw).hexdigest()!='911c8bed38254d95af8e4cd9eb116bd483f73dc9'):
+    raise ValueError('EXACT_LOCAL_SOURCE_BUILDER')
+_spec=importlib.util.spec_from_file_location('inspection_capacity_source_builder',_prepare_path)
+if _spec is None or _spec.loader is None:raise ValueError('EXACT_LOCAL_SOURCE_LOADER')
+_module=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(_module)
+ROOT,OUT,BASE,CONTROL,WORKFLOW,SOURCE=(_module.ROOT,_module.OUT,_module.BASE,_module.CONTROL,_module.WORKFLOW,_module.SOURCE)
+pin,encoded,parsed,need,full_pair=(_module.pin,_module.encoded,_module.parsed,_module.need,_module.full_pair)
+
+PATCH_PIN={'bytes':3534164,'sha256':'a40be37fa88f6f0586217cb6b4fa80948dcb4b43f094e4fe54f4ecf533c2ef99',
+           'git_blob':'89a3698c6878f53d9a6f13c1f1ca956aaf90aecf'}
+OLD_ROOT_PIN={'bytes':4585,'sha256':'97b2c53fa380d02baf1fc4f52dcbd38e83ccd8afb01c2975b7e11ef89bd7499c',
+              'git_blob':'6b460b1ca5f375215cd913d2fc5070c47dd13fab'}
+ROLES={'root':'','github':'.github','controls':'.github/public-p196-format-inspection','workflows':'.github/workflows'}
+
+def same(a,b):
+    if type(a) is not type(b):return False
+    if type(a) is dict:return set(a)==set(b) and all(same(a[k],b[k]) for k in a)
+    if type(a) is list:return len(a)==len(b) and all(same(x,y) for x,y in zip(a,b))
+    return a==b
+
+def valid_pin(value):
+    return (type(value) is dict and set(value)=={'bytes','sha256','git_blob'}
+            and type(value['bytes']) is int and 0<=value['bytes']<=2147483648
+            and type(value['sha256']) is str and re.fullmatch('[0-9a-f]{64}',value['sha256']) is not None
+            and type(value['git_blob']) is str and re.fullmatch('[0-9a-f]{40}',value['git_blob']) is not None)
+
+def source_patch():
+    raw=(OUT/'SOURCE_PATCH.json').read_bytes()
+    need(pin(raw)==PATCH_PIN, 'EXACT_SELECTED_CAPACITY_PATCH')
+    patch=parsed(raw)
+    need(patch['source']==SOURCE and patch['tracked_paths']==146904 and patch['changed_files']==9
+         and patch['failed_run']=={'run_id':53261560711,'job_id':164941541273,'run_number':3,'attempt':1}, 'EXACT_CORRECTION_SCOPE')
+    need(patch['new_Root_binding'] is None and patch['actual_run4'] is None, 'NO_SYNTHETIC_ROOT_OR_EXECUTION')
+    for row in patch['whole_pairs']:
+        before=row['before']['whole_utf8'].encode();after=row['after']['whole_utf8'].encode()
+        need(pin(before)==row['before']['identity'] and pin(after)==row['after']['identity'], 'EXACT_PAIR_WHOLE_BYTES')
+        need((BASE/(CONTROL+row['label'])).read_bytes()==before, 'ACTUAL_FAILED_CONTROL_PREIMAGE')
+        s=row['spans'][0];a=before.decode().encode('utf-16-le');z=after.decode().encode('utf-16-le')
+        at=s['at_utf16']*2;b=s['before'].encode('utf-16-le');c=s['after'].encode('utf-16-le')
+        need(a[at:at+len(b)]==b and a[:at]+c+a[at+len(b):]==z
+             and z[at:at+len(c)]==c and z[:at]+b+z[at+len(c):]==a, 'COMPLETE_PATCH_FORWARD_INVERSE')
+        need(patch['files'][CONTROL+row['label']]==after.decode(), 'COMPLETE_PATCH_BODY_JOIN')
+    return patch
+
+def root_scope(raw, selected_pin, patch):
+    need(valid_pin(selected_pin) and pin(raw)==selected_pin, 'EXTERNAL_GENUINE_ROOT_WHOLE_PIN')
+    root=parsed(raw)
+    old_raw=(BASE/(CONTROL+'caller-Root-binding.json')).read_bytes()
+    need(pin(old_raw)==OLD_ROOT_PIN, 'LITERAL_FAILED_ROOT_SOURCE')
+    old=parsed(old_raw)
+    extra={'prior_inspection_Root','capacity_binding_successor','failed_capacity_report'}
+    need(type(root) is dict and set(root)==set(old)|extra, 'EXACT_RUN4_ROOT_FIELDS')
+    for key in set(old)-{'CI','CI_providers','expected_ci_parents','source_review','expected_run_number'}:
+        need(same(root[key],old[key]), 'LITERAL_PREDECESSOR_ROOT_FIELD_'+key)
+    need(root['source']==SOURCE and root['tracked_paths']==146904 and root['issuer']=='Root'
+         and root['repository']=='taco-jpg/p196-algorithm'
+         and root['branch']=='organization/physical-reorganization-checkpoint-35', 'EXACT_SOURCE101_EXISTING_BRANCH')
+    need(root['expected_run_number']==4 and type(root['expected_run_number']) is int
+         and root['expected_attempt']==1, 'EXACT_RUN4_ATTEMPT1')
+    need(same(root['prior_inspection_Root'],OLD_ROOT_PIN) and same(root['capacity_binding_successor'],PATCH_PIN)
+         and same(root['failed_capacity_report'],patch['failed_runtime_report']), 'EXPLICIT_SOURCE_CORRECTION_AND_FAILURE_CUSTODY')
+    need(valid_pin(root['source_review']) and root['source_review']!=old['source_review'], 'SEPARATE_GENUINE_SUCCESSOR_SOURCE_REVIEW')
+    ci=root['CI']
+    need(type(ci) is dict and set(ci)=={'commit','tree','files'}
+         and all(type(ci[k]) is str and re.fullmatch('[0-9a-f]{40}',ci[k]) is not None for k in ('commit','tree'))
+         and type(ci['files']) is int and same(ci,patch['failed_CI']), 'EXACT_ACTUAL_CURRENT_CI_SELECTION')
+    need(root['expected_ci_parents']==[ci['commit']], 'SINGLE_EXACT_CURRENT_PARENT_LEASE')
+    need(type(root['CI_providers']) is dict and set(root['CI_providers'])==set(ROLES)
+         and all(valid_pin(x) and x['bytes']<=8388608 for x in root['CI_providers'].values()), 'EXACT_FOUR_CURRENT_NATIVE_PROVIDERS')
+    for name in ('format_selection','production_DATA','publisher_INPUT','native_acceptance','activation'):
+        need(root[name] is None, 'NO_NEW_AUTHORITY_'+name)
+    need(root['ref_writes']==root['original_endpoint_requests']==0, 'NO_EXTERNAL_ACTION_GRANT')
+    return root
+
+def native(rows):
+    need(type(rows) is list and len({x.get('path') for x in rows})==len(rows), 'UNIQUE_NATIVE_ROWS')
+    for row in rows:
+        need(type(row.get('path')) is str and row['path'] not in ('','.','..')
+             and '/' not in row['path'] and '\0' not in row['path'], 'EXACT_NATIVE_LEAF_NAME')
+        need(row['mode'] in ('040000','100644','100755')
+             and row['type']==('tree' if row['mode']=='040000' else 'blob')
+             and type(row['sha']) is str and re.fullmatch('[0-9a-f]{40}',row['sha']) is not None, 'EXACT_NATIVE_MODE_TYPE_SHA')
+        if row['type']=='blob':
+            need(type(row.get('size')) is int and 0<=row['size']<=100663296, 'EXACT_BOUNDED_NATIVE_BLOB_SIZE')
+    ordered=sorted(rows,key=lambda x:x['path'].encode()+(b'/' if x['type']=='tree' else b'\0'))
+    raw=b''.join(x['mode'].lstrip('0').encode()+b' '+x['path'].encode()+b'\0'+bytes.fromhex(x['sha']) for x in ordered)
+    return hashlib.sha1(b'tree '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+
+def current_basis(root, provider_raw):
+    need(type(provider_raw) is dict and set(provider_raw)==set(ROLES), 'COMPLETE_FOUR_PROVIDER_BODY_DOMAIN')
+    values={}
+    for role,raw in provider_raw.items():
+        need(type(raw) is str and pin(raw.encode())==root['CI_providers'][role], 'WHOLE_ROOT_SELECTED_PROVIDER_'+role)
+        value=parsed(raw)
+        need(value.get('truncated') is False and native(value['tree'])==value['sha'], 'COMPLETE_NATIVE_HASH_'+role)
+        values[role]=value
+    need(values['root']['sha']==root['CI']['tree'], 'GENUINE_CURRENT_CI_ROOT')
+    for parent,child,name in [('root','github','.github'),('github','controls','public-p196-format-inspection'),('github','workflows','workflows')]:
+        selected=[x for x in values[parent]['tree'] if x['path']==name]
+        need(len(selected)==1 and selected[0]['type']=='tree' and selected[0]['sha']==values[child]['sha'], 'EXACT_CURRENT_PARENT_JOIN_'+child)
+    return values
+
+def replace_workflow_constant(text, name, before, after, count=1):
+    pattern=re.compile(r'^(          '+re.escape(name)+r'=)(\{[^\n]+\})$',re.M)
+    rows=list(pattern.finditer(text));need(len(rows)==count, 'EXACT_WORKFLOW_CONSTANT_COUNT_'+name)
+    for row in reversed(rows):
+        need(parsed(row.group(2))==before, 'EXACT_WORKFLOW_CONSTANT_PREIMAGE_'+name)
+        text=text[:row.start(2)]+json.dumps(after,separators=(',',':'))+text[row.end(2):]
+    return text
+
+def render(root_raw, root_pin, provider_raw):
+    patch=source_patch();root=root_scope(root_raw,root_pin,patch);basis=current_basis(root,provider_raw)
+    changed={name:body.encode() for name,body in patch['files'].items()}
+    changed[CONTROL+'caller-Root-binding.json']=root_raw
+    workflow_raw=(BASE/WORKFLOW).read_bytes()
+    need(pin(workflow_raw)==patch['old_workflow'], 'LITERAL_FAILED_WORKFLOW')
+    workflow=workflow_raw.decode()
+    workflow=replace_workflow_constant(workflow,'expected',patch['complete_before_file_pins'][CONTROL+'operative-file-map.json'],pin(changed[CONTROL+'operative-file-map.json']))
+    workflow=replace_workflow_constant(workflow,'configuration_pin',patch['complete_before_file_pins'][CONTROL+'origin200-configuration.json'],pin(changed[CONTROL+'origin200-configuration.json']))
+    for name in ('selected_root','source_root_pin'):
+        workflow=replace_workflow_constant(workflow,name,OLD_ROOT_PIN,root_pin)
+    anchor='              or os.environ.get("GITHUB_REPOSITORY")!="taco-jpg/p196-algorithm"'
+    need(workflow.count(anchor)==1, 'ONE_RUNTIME_ROOT_AUTHORITY_BOUNDARY')
+    guards='\n'.join('              or binding['+json.dumps(k)+']!='+json.dumps(v,separators=(',',':')) for k,v in [
+        ('prior_inspection_Root',OLD_ROOT_PIN),('capacity_binding_successor',PATCH_PIN),('failed_capacity_report',patch['failed_runtime_report'])])
+    workflow=workflow.replace(anchor,guards+'\n'+anchor,1)
+    changed[WORKFLOW]=workflow.encode()
+    need(len(changed)==11, 'EXACT_ELEVEN_M_SUCCESSOR')
+    operations=[];tree_changes={role:copy.deepcopy(value['tree']) for role,value in basis.items()}
+    for name,raw in changed.items():
+        before=(BASE/name).read_bytes()
+        need(pin(before)==patch['complete_before_file_pins'][name], 'EXACT_FAILED_BASE_BEFORE_'+name)
+        role='workflows' if name==WORKFLOW else 'controls';basename=name.rsplit('/',1)[1]
+        rows=[x for x in tree_changes[role] if x['path']==basename]
+        need(len(rows)==1 and rows[0]['mode']=='100644' and rows[0]['type']=='blob'
+             and rows[0]['sha']==pin(before)['git_blob'] and rows[0]['size']==len(before), 'GENUINE_CURRENT_LEAF_PREIMAGE_'+name)
+        old=copy.deepcopy(rows[0]);rows[0]['sha']=pin(raw)['git_blob'];rows[0]['size']=len(raw)
+        if 'url' in rows[0]:rows[0]['url']=rows[0]['url'].rsplit('/',1)[0]+'/'+rows[0]['sha']
+        operations.append({'status':'M','path':name,
+            'before':{'mode':'100644','type':'blob','git_blob':pin(before)['git_blob'],'bytes':len(before)},
+            'after':{'mode':'100644','type':'blob','git_blob':pin(raw)['git_blob'],'bytes':len(raw)}})
+    after_sha={role:native(tree_changes[role]) for role in ('controls','workflows')}
+    for role,name in [('controls','public-p196-format-inspection'),('workflows','workflows')]:
+        row=next(x for x in tree_changes['github'] if x['path']==name);row['sha']=after_sha[role]
+        if 'url' in row:row['url']=row['url'].rsplit('/',1)[0]+'/'+row['sha']
+    after_sha['github']=native(tree_changes['github'])
+    row=next(x for x in tree_changes['root'] if x['path']=='.github');row['sha']=after_sha['github']
+    if 'url' in row:row['url']=row['url'].rsplit('/',1)[0]+'/'+row['sha']
+    after_sha['root']=native(tree_changes['root'])
+    frames=[]
+    for role in ('controls','workflows','github','root'):
+        back=copy.deepcopy(tree_changes[role]);prior={r['path']:r for r in basis[role]['tree']}
+        touched=[op['path'].rsplit('/',1)[1] for op in operations if ('workflows' if op['path']==WORKFLOW else 'controls')==role] if role in ('controls','workflows') else (['public-p196-format-inspection','workflows'] if role=='github' else ['.github'])
+        for i,row in enumerate(back):
+            if row['path'] in touched:back[i]=prior[row['path']]
+        need(back==basis[role]['tree'] and native(back)==basis[role]['sha'], 'COMPLETE_NATIVE_BEFORE_INVERSE_'+role)
+        frames.append({'path':ROLES[role],'before':basis[role]['sha'],'after':after_sha[role],
+                       'complete_before':basis[role]['tree'],'complete_after':tree_changes[role],
+                       'complete_inverse':True})
+    total=sum((len(changed[n]) if n in changed else p['bytes']) for n,p in patch['complete_before_file_pins'].items())
+    need(total<=2147483648 and all(len(b)<=100663296 for b in changed.values()), 'UNCHANGED_FULL_FILE_ENVELOPE')
+    return {'schema':'p196.current-inspection.capacity-binding.render.v1',
+            'status':'GENUINE_ROOT_BOUND_SOURCE_READY_ACTUAL_INSTALL_AND_RUN4_PENDING',
+            'source':SOURCE,'tracked_paths':146904,'Root_input':root_pin,'source_successor':PATCH_PIN,
+            'failed_report':patch['failed_runtime_report'],'prior_Root_binding':OLD_ROOT_PIN,
+            'CI_before':root['CI'],'CI_after':{'commit':None,'tree':after_sha['root'],'files':root['CI']['files'],'parents':root['expected_ci_parents']},
+            'operations':operations,'complete_native_directories':frames,'complete_native_inverse':True,
+            'unchanged_prior_files':root['CI']['files']-11,
+            'files':{n:b.decode() for n,b in changed.items()},'file_pins':{n:pin(b) for n,b in changed.items()},
+            'workflow_pair':full_pair(WORKFLOW,workflow_raw,workflow.encode()),
+            'Root_pair':full_pair(CONTROL+'caller-Root-binding.json',(BASE/(CONTROL+'caller-Root-binding.json')).read_bytes(),root_raw),
+            'expected_run_number':4,'expected_attempt':1,'complete_selected_input_bytes':total,
+            'literal_case_domains':patch['literal_case_domains'],'commands_literal':patch['commands_literal'],
+            'actual190':None,'actual12':None,'actual_run4':None,'actual_CI':None,'format_selection':None,
+            'full39_acceptance':None,'publisher_INPUT':None,'native_acceptance':None,'activation':None,
+            'ref_writes':0,'original_endpoint_requests':0}
+
+def interface():
+    old=parsed((BASE/(CONTROL+'caller-Root-binding.json')).read_bytes())
+    patch=source_patch()
+    return {'schema':'p196.current-inspection.capacity-binding.interface.v1','status':'INERT_REQUIRES_GENUINE_ROOT_INPUT',
+            'source':SOURCE,'tracked_paths':146904,'source_patch':PATCH_PIN,
+            'Root_fields':list(old)+['prior_inspection_Root','capacity_binding_successor','failed_capacity_report'],
+            'exact_new_fields':{'prior_inspection_Root':OLD_ROOT_PIN,'capacity_binding_successor':PATCH_PIN,'failed_capacity_report':patch['failed_runtime_report']},
+            'changed_Root_fields':{'CI':patch['failed_CI'],
+                                  'CI_providers':'Four exact whole native provider identities: root/github/controls/workflows.',
+                                  'expected_ci_parents':'Exactly [CI.commit].','expected_run_number':4,
+                                  'source_review':'Genuine separate Root review of this successor.'},
+            'literal_Root_fields':[k for k in old if k not in {'CI','CI_providers','expected_ci_parents','expected_run_number','source_review'}],
+            'provider_input':'JSON object root/github/controls/workflows, each value the complete native provider UTF-8 string.',
+            'command':['python3','-I','-B','inspection-capacity-run4/render_run4.py','--root','<Root.json>','--root-pin','<Root.pin.json>','--providers','<CI-providers.json>','--out','<fresh-external-output>'],
+            'output':'RESULT.json, RECEIPT.json, eleven files under files/, complete four-directory forward/inverse and exact operations.',
+            'new_Root_input':None,'actual_CI':None,'actual_run4':None,'ref_writes':0,'original_endpoint_requests':0}
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--interface',action='store_true')
+    for name in ('root','root-pin','providers','out'):ap.add_argument('--'+name,type=Path)
+    args=ap.parse_args()
+    if args.interface:
+        raw=encoded(interface());(OUT/'INTERFACE.json').write_bytes(raw);print(json.dumps(pin(raw)));return
+    need(all((args.root,args.root_pin,args.providers,args.out)), 'EXTERNAL_ROOT_AND_PROVIDER_ARGUMENTS_REQUIRED')
+    need(not args.out.exists(), 'NEW_RENDER_OUTPUT_ONLY')
+    result=render(args.root.read_bytes(),parsed(args.root_pin.read_bytes()),parsed(args.providers.read_bytes()))
+    args.out.mkdir(parents=True)
+    raw=encoded(result);(args.out/'RESULT.json').write_bytes(raw)
+    for name,body in result['files'].items():
+        path=args.out/'files'/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(body,encoding='utf-8')
+    receipt={k:result[k] for k in ['schema','status','source','tracked_paths','Root_input','source_successor','CI_before','CI_after','expected_run_number','expected_attempt','complete_native_inverse','unchanged_prior_files','literal_case_domains','commands_literal','actual_CI','actual_run4','full39_acceptance','native_acceptance','ref_writes','original_endpoint_requests']}
+    receipt.update(result=pin(raw),renderer=pin(Path(__file__).read_bytes()),operations=len(result['operations']))
+    (args.out/'RECEIPT.json').write_bytes(encoded(receipt));print(json.dumps(receipt,separators=(',',':')))
+
+if __name__=='__main__':main()

@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Enumerate the exact finite delivery and seal wrappers after whole publication."""
+from pathlib import Path
+import argparse
+import json
+from prepare import ROOT, HERE, encoded, pin, strict, need
+
+
+def write(name, value):
+    raw = encoded(value)
+    path = HERE / name
+    if path.exists():
+        need(path.read_bytes() == raw, "Refuse a different sealed wrapper: " + name)
+    else:
+        path.write_bytes(raw)
+    return pin(raw)
+
+
+def components():
+    records = []
+    def add(role, path, reused=False):
+        path = Path(path)
+        raw = path.read_bytes()
+        records.append({"role": role, "local_path": str(path.resolve()), "identity": pin(raw),
+                        "publication": "REUSED_PRIOR_WHOLE_GIT_BODY" if reused else "NEW_WHOLE_PUBLICATION_REQUIRED"})
+    for name in ("prepare.py", "prepare_bridge.py", "bind_actual.py", "build_controls.py", "render.py",
+                 "check_source.py", "run_local_cases.py", "seal_package.py", "SOURCE_INPUT.json", "INTERFACE.json",
+                 "PREPARATION.json", "PREPARATION105.json", "PROPOSED_NATIVE_INPUTS.json", "SOURCE_BINDING106.json",
+                 "ACTUAL106_REVIEW.json", "CHECK_RESULT.json", "LABEL_CORRECTION.json", "PREPARATION_OBSERVATIONS.json"):
+        add("source/" + name, HERE / name)
+    for path in sorted((HERE / "output").iterdir()):
+        if path.is_file():
+            add("controls/" + path.name, path, path.name in ("public_common.py", "public_products.py", "public_native_call.py"))
+    for name in ("RECEIPT.json", "CASES.json", "stdout.log", "stderr.log"):
+        add("actual-local40/" + name, HERE / "evidence106" / name)
+    add("history/prior-source106-local40.json", HERE / "evidence106-before-labels/RECEIPT.json")
+    add("history/qualified-synthetic-local40.json", HERE / "evidence-synthetic/RECEIPT.json")
+    add("history/builder-before-label-correction.py", HERE / "build_controls.before-labels.py")
+    for name in ("selection.json", "canonical_delta_contract.py", "canonical_delta_verify.py", "test_canonical_delta.py",
+                 "workflow-template.yml", "public_common.py", "public_products.py", "public_native_call.py"):
+        add("antecedent/" + name, ROOT / "fresh15/output" / name, True)
+    for name in ("SOURCE.json", "PLAN.json", "PAIRS.json", "QUERY_INVENTORY.json", "REGISTRY_PROPOSAL.json", "DEPENDENCY_CORRESPONDENCE.json"):
+        add("original-proposal/" + name, ROOT / "latest-catchup-c561/new-lean" / name, True)
+    add("baseline104/native-inventory.json", ROOT / "clean7768-source104/public-p196-clean7768/current-inventory.json", True)
+    add("baseline104/ACTUAL.json", ROOT / "physical104/ACTUAL.json", True)
+    add("bridge105/ACTUAL.json", ROOT / "physical105/ACTUAL.json", True)
+    add("actual106/ACTUAL.json", ROOT / "verified-blobs/2a4e6b48c2d900217d62fbcfbeec42e659f9b96c.txt", True)
+    add("currentCI/CI_BASIS1067.json", ROOT / "root-latest663/CI_BASIS1067.json", True)
+    add("literal-tools/lean_source.py", ROOT / "source100-tools/tools/lean_source.py", True)
+    selection = strict((HERE / "output/selection.json").read_bytes())
+    for row in selection["new_sources"]:
+        add("actual-native/" + row["path"], ROOT / "latest-catchup-c561/new-lean/proposed" / row["path"], True)
+    for row in selection["registry"]:
+        add("actual-native/" + row["path"], ROOT / "latest-catchup-c561/new-lean/proposed" / row["path"], True)
+    for row in selection["current_dependencies"]:
+        add("actual-native/" + row["path"], ROOT / "verified-blobs" / (row["source"]["git_blob"] + ".txt"), True)
+    need(len(records) == len({row["role"] for row in records}), "Unique complete source roles")
+    return records
+
+
+def enumerate_inputs():
+    rows = components()
+    value = {"schema": "p196.latest12.complete-component-list.v1", "records": rows,
+             "new_roles": sum(row["publication"] == "NEW_WHOLE_PUBLICATION_REQUIRED" for row in rows),
+             "reused_roles": sum(row["publication"] == "REUSED_PRIOR_WHOLE_GIT_BODY" for row in rows),
+             "reused_qualification": "These complete bodies were already whole-hosted by their authors/Root, or are exact native blob leaves in actual104/106. Local complete bodies are remeasured here; no fresh connector-readback or new publication is inferred for reused roles.",
+             "original_Actions_requests": 0, "remote_ref_writes": 0}
+    write("COMPONENTS.json", value)
+    write("LOCAL_INPUT_MAP.json", {"schema": "p196.latest12.local-complete-input-map.v1", "records": rows})
+    print(json.dumps({"roles": len(rows), "new": value["new_roles"], "reused": value["reused_roles"],
+                      "bytes": sum(row["identity"]["bytes"] for row in rows)}))
+
+
+def seal():
+    rows = strict((HERE / "COMPONENTS.json").read_bytes())["records"]
+    journal = strict((HERE / "PUBLICATION.json").read_bytes())
+    closed = journal["records"]
+    need(components() == rows, "All finite source components remain exact after delivery")
+    records = []
+    for row in rows:
+        if row["publication"] == "NEW_WHOLE_PUBLICATION_REQUIRED":
+            observed = closed.get(row["identity"]["git_blob"])
+            need(observed and observed["status"] == "WHOLE_HOSTED_READ_BACK"
+                 and observed["identity"] == row["identity"], "Complete new whole publication/readback")
+            status = "WHOLE_HOSTED_READ_BACK"
+        else:
+            status = "REUSED_PRIOR_WHOLE_GIT_BODY_LOCAL_REMEASURED"
+        records.append({"role": row["role"], "identity": row["identity"], "availability": status,
+                        "local_path": row["local_path"]})
+    index = {"schema": "p196.latest12.complete-delivery-index.v1", "records": records,
+             "whole_roles": len(records), "parts_only": [], "original_Actions_requests": 0, "remote_ref_writes": 0,
+             "reused_qualification": strict((HERE / "COMPONENTS.json").read_bytes())["reused_qualification"]}
+    index_pin = write("INDEX.json", index)
+    interface = strict((HERE / "INTERFACE.json").read_bytes())
+    check = strict((HERE / "CHECK_RESULT.json").read_bytes())
+    local_cases = strict((HERE / "evidence106/RECEIPT.json").read_bytes())
+    source = {
+        "schema": "p196.latest12.fresh13-source.v1", "status": "SEALED_ACTUAL106_SOURCE_AND_INERT10A_CALLER",
+        "index": index_pin, "interface": pin((HERE / "INTERFACE.json").read_bytes()),
+        "source_input": pin((HERE / "SOURCE_INPUT.json").read_bytes()),
+        "renderer": pin((HERE / "render.py").read_bytes()), "constructor": pin((HERE / "build_controls.py").read_bytes()),
+        "checker": pin((HERE / "check_source.py").read_bytes()), "result": pin((HERE / "CHECK_RESULT.json").read_bytes()),
+        "source_binding": pin((HERE / "SOURCE_BINDING106.json").read_bytes()),
+        "source": interface["source"], "baseline": interface["baseline"], "source_parent": interface["immediate_source_parent"],
+        "native_identical_bridge_parents": interface["native_identical_bridge_parents"],
+        "physical_actual_and_source_adoption": interface["actual_source_metadata_roles"],
+        "current_CI": interface["current_CI"], "complete_CI_basis": interface["complete_CI_basis"],
+        "controls": strict((HERE / "output/RESULT.json").read_bytes())["files"],
+        "complete_five_pairs": check["pairs"], "pair_spans": check["five_pair_spans"],
+        "source_counts": interface["source_counts"], "required_execution": interface["required_execution"],
+        "source_conditions": check["conditions"], "qualified_local_refusals": check["qualified_refusals"],
+        "actual40_local_cases": {"receipt": pin((HERE / "evidence106/RECEIPT.json").read_bytes()),
+                                 "case_report": pin((HERE / "evidence106/CASES.json").read_bytes()),
+                                 "returncode": local_cases["returncode"], "count": 40,
+                                 "unchanged_whole_controls": local_cases["unchanged"],
+                                 "qualification": local_cases["qualification"]},
+        "preservation": {"literal_shared_compiler_call_common_products": True,
+                         "exact_literal_Runtime_methods": check["exact_literal_Runtime_methods"],
+                         "domain_only_Runtime_methods": check["domain_only_Runtime_methods"],
+                         "literal_main_deadline_cleanup": True,
+                         "resource_policy": interface["required_resource_policy"],
+                         "all8477_baseline_inputs": True, "all7768_baseline_modules": True,
+                         "all_source_public_declarations_original_queries_and_registry_obligations": True,
+                         "all1067_CI_leaves_literal": True,
+                         "all_closed_original_artifact_budgets_untouched": True},
+        "observations": {"preparation": pin((HERE / "PREPARATION_OBSERVATIONS.json").read_bytes()),
+                         "label_correction": check["label_correction"],
+                         "note": "Unselected synthetic/preparation checks remain qualified. The final source106 case execution and corrected exporter method domain are the selected local evidence. No prior native run success is inferred."},
+        "api": interface["api"], "Root_input": None, "positive_production_render": None,
+        "native_compilation": False, "official_same_object_replay": False,
+        "original_Actions_requests": 0, "remote_ref_writes": 0,
+        "whole_repository_native_acceptance": None,
+    }
+    source_pin = write("SOURCE.json", source)
+    handoff = {"schema": "p196.latest12.fresh13-handoff.v1", "status": "READY_FOR_INDEPENDENT_REVIEW_AND_GENUINE_ROOT_SELECTION",
+               "SOURCE": source_pin, "INDEX": index_pin, "INTERFACE": source["interface"],
+               "source_input": source["source_input"], "renderer": source["renderer"], "constructor": source["constructor"],
+               "checker": source["checker"], "result": source["result"], "complete_five_pairs": source["complete_five_pairs"],
+               "source": source["source"], "baseline": source["baseline"], "current_CI": source["current_CI"],
+               "physical_actual": interface["actual_source_metadata_roles"]["physical_actual"],
+               "local_root": str(HERE), "local_controls": str(HERE / "output"),
+               "api": source["api"], "reproduce": "python3 -B latest12/check_source.py; actual40 cases are separately retained under latest12/evidence106/",
+               "conditions": check["conditions"], "qualified_refusals": check["qualified_refusals"],
+               "actual_local_cases": source["actual40_local_cases"],
+               "native_scope": source["required_execution"], "caller_operations": "10A, no M/D, all1067 prior CI leaves literal",
+               "Root_input": None, "native_acceptance": None, "original_Actions_requests": 0, "remote_ref_writes": 0}
+    handoff_pin = write("HANDOFF.json", handoff)
+    print(json.dumps({"SOURCE": source_pin, "INDEX": index_pin, "HANDOFF": handoff_pin}))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["enumerate", "seal"])
+    args = parser.parse_args()
+    enumerate_inputs() if args.mode == "enumerate" else seal()

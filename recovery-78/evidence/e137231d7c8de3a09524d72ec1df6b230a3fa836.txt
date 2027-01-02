@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Lossless local-only delivery of the already closed original ZIP; no downloads."""
+import base64,gzip,hashlib,json
+from pathlib import Path
+D=Path(__file__).resolve().parent; ROOT=D.parents[1]
+OUT=D/'resume/failure-archive'; OUT.mkdir(parents=True,exist_ok=True)
+def pin(b):return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def enc(v):return (json.dumps(v,sort_keys=True,indent=2)+'\n').encode()
+custody=(ROOT/'runtime-native-artifacts/latest663-run1/CUSTODY.json').read_bytes(); C=json.loads(custody)
+raw=(ROOT/'runtime-native-artifacts/latest663-run1/artifact.zip').read_bytes()
+assert len(raw)==C['archive']['bytes']==100887727 and hashlib.sha256(raw).hexdigest()==C['archive']['sha256']=='fa7147dfa9b883d386518edd62379c6906f85b2b55703003cf1a8edfac49f2f5'
+compressed=gzip.compress(raw,compresslevel=6,mtime=0); parts=[]
+for number,start in enumerate(range(0,len(compressed),524288)):
+    b=compressed[start:start+524288]; text=base64.b64encode(b)+b'\n'; name=f'{number:04}.b64'; (OUT/name).write_bytes(text)
+    assert (OUT/name).read_bytes()==text
+    parts.append(dict(path=name,offset=start,compressed_piece=pin(b),file=pin(text),whole_hosted=False))
+joined=b''.join(base64.b64decode((OUT/p['path']).read_bytes(),validate=False) for p in parts)
+assert joined==compressed and gzip.decompress(joined)==raw
+index=dict(schema='p196.latest663.closed-failed-archive-lossless-delivery.v1',status='LOCAL_PARTS_ROUNDTRIP_VERIFIED_REMOTE_PARTS_PENDING',
+ artifact_id=18451284591,original_archive=pin(raw),whole_hosted=False,compression='gzip',compressed=pin(compressed),compressed_whole_hosted=False,
+ raw_piece_bound=524288,parts=parts,custody=pin(custody),whole_original_archive_roundtrip=True,original_Actions_requests=0,ref_writes=0,
+ qualification='The ZIP was acquired once by Root and is reused locally. Only explicitly published base64 parts and their index may be claimed remotely hosted; neither computed raw nor compressed whole is a hosted Git blob. Existing member CRC/hash custody is retained separately.')
+(OUT/'LOCAL_INDEX.json').write_bytes(enc(index))
+print(json.dumps(dict(index=pin(enc(index)),archive=pin(raw),compressed=pin(compressed),parts=len(parts))))

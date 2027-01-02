@@ -1,0 +1,32 @@
+"""Compose the source-only run5 postproposal constructor; no Root or CI grant."""
+from pathlib import Path
+import hashlib,json
+R=Path(__file__).resolve().parent; W=R.parent
+def enc(v):return json.dumps(v,ensure_ascii=False,indent=2)+'\n'
+def pin(v):
+ b=v.encode() if isinstance(v,str) else v
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def read(p):return (W/p).read_text()
+def put(p,s):
+ q=R/p;q.parent.mkdir(parents=True,exist_ok=True);q.write_text(s);return pin(s)
+def main():
+ prior=read('postproposal-capacity4/source_binder.js'); assert pin(prior)['git_blob']=='02e47c3ff7e43f51b41a0b548f71f28c2b997098'
+ constants=read('postproposal-capacity4/STATIC.json');assert pin(constants)['git_blob']=='c4b14e8d02932516058d252e33874e2b2a0ff61d'
+ patch_raw=read('inspection-relocation-run5/SOURCE_PATCH.json');assert pin(patch_raw)['git_blob']=='80a5f4ba7ccba677b6baae052937f74a5d831a3c';patch=json.loads(patch_raw)
+ roles={'prior/constructor':'postproposal-capacity4/source_binder.js','prior/constants':'postproposal-capacity4/STATIC.json','prior/source_package':'postproposal-capacity4/SOURCE.json','native/tree_hash':'verified-blobs/7c61b0606afb01b39dfe75af47094ae04ac83449.txt','relocation/source_patch':'inspection-relocation-run5/SOURCE_PATCH.json','relocation/CLI_pair':'inspection-relocation-run5/CLI_FIVE_SPANS.json','relocation/source_result':'inspection-relocation-run5/SOURCE_RESULT.json','relocation/actual_normalization':'inspection-relocation-run5/ACTUAL_NORMALIZATION.json'}
+ for role,path in json.loads(read('postproposal-capacity4/static-file-map.json')).items():roles['old/'+role]=path
+ old_selected=json.loads(read('postproposal-capacity4/selected-file-map.json'))
+ names={'plan.json':'public_binding_plan.json','full39.json':'final39-configuration.json','inspection-configuration.json':'configuration.json','receipt-contract.json':'receipt-contract.json','operative-map.json':'operative-file-map.json','core.py':'public_manifest_rebind_core.py','CLI.py':'public_manifest_binding_cli.py','publisher.py':'publish_public_outputs.py'}
+ selected={};before={}
+ for role,path in old_selected.items():
+  raw=read(path);name=names[role[9:]] if role.startswith('template/') else 'origin200-configuration.json' if role=='origin200_configuration' else role[10:]
+  after=patch['files'].get('.github/public-p196-format-inspection/'+name,raw)
+  put('current/'+name,after);selected[role]='postproposal-relocation5/current/'+name;roles['selected-before/'+role]=path;before[role]=path
+ K={'schema':'p196.postproposal.relocation5.constants.v1','target':json.loads(constants)['target'],'prior_CI':patch['failed_CI'],'roles':{r:pin(read(p)) for r,p in roles.items()},'selected':{r:pin(read(p)) for r,p in selected.items()},'changed_files':[p['label'] for p in patch['whole_pairs']],'current_cli':patch['file_pins']['.github/public-p196-format-inspection/public_manifest_binding_cli.py'],'external_actual_CI':None,'external_Root_binding':None,'format_selection':None,'actual_records':None}
+ static=enc(K);put('STATIC.json',static);put('static-file-map.json',enc(roles));put('selected-file-map.json',enc(selected));put('before-selected-file-map.json',enc(before))
+ template=(R/'source_binder.template.js').read_text();assert template.count('const EXPECTED_STATIC=null;')==1
+ source=template.replace('const EXPECTED_STATIC=null;','const EXPECTED_STATIC='+json.dumps(pin(static),separators=(',',':'))+';');put('source_binder.js',source)
+ pair={'schema':'p196.postproposal.relocation5.constructor-pair.v1','before':{'identity':pin(prior),'whole_utf8':prior},'after':{'identity':pin(source),'whole_utf8':source},'spans':[{'at_utf16':0,'before':prior,'after':source}],'inverse':[{'at_utf16':0,'before':source,'after':prior}],'predecessor_retained_as_exact_called_module':pin(prior),'complete_previous_inspectSources_called':True,'whole_inverse':True,'runtime_transformer_literal':json.loads(constants)['roles']['template']}
+ put('CONSTRUCTOR_PAIR.json',enc(pair));put('BUILD_RESULT.json',enc({'schema':'p196.postproposal.relocation5.build.v1','status':'SOURCE_ONLY_EXTERNAL_ACTUAL_ROOT_REQUIRED','constructor':pin(source),'constants':pin(static),'constructor_pair':pin(enc(pair)),'static_roles':len(roles),'selected_roles':len(selected),'complete_predecessor_reused':pin(prior),'runtime_transformer_changed':False,'actual_CI':None,'Root_binding':None,'format_selection':None,'actual_records':None,'original_endpoint_requests':0,'ref_writes':0}))
+ print(enc({'constructor':pin(source),'constants':pin(static),'roles':len(roles),'selected':len(selected)}))
+if __name__=='__main__':main()

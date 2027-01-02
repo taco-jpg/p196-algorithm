@@ -1,0 +1,63 @@
+"""Independent source-delta, command, pin, and file-envelope verification."""
+import ast,copy,hashlib,json
+from pathlib import Path
+P=Path(__file__).resolve().parent;W=P.parent;checks=0
+pin=lambda b:{'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+def need(v,m):
+ global checks
+ if not v:raise ValueError(m)
+ checks+=1
+r=json.loads((P/'RESULT.json').read_bytes());a=(W/'root-exact200/AMENDMENT.json').read_bytes();old=json.loads(a)
+need(r['antecedent']['whole_utf8'].encode()==a,'Literal complete ten-pair antecedent');need(r['antecedent']['identity']==pin(a),'Exact original result pin')
+lookup={}
+for pair in r['pairs']:
+ name=pair['label'];before=pair['before']['whole_utf8'];after=pair['after']['whole_utf8'];need(pin(before.encode())==pair['before']['identity'] and pin(after.encode())==pair['after']['identity'],'Whole control pairs')
+ need(r['files'][name]==after,'Output equals complete afterimage')
+ # Apply the exact declared UTF16 offsets independently of UTF8 encoding.
+ def utf16(s):return s.encode('utf-16-le')
+ for left,spans,right in [(before,pair['spans'],after),(after,pair['inverse'],before)]:
+  data=utf16(left)
+  for span in reversed(spans):
+   at=span['at_utf16']*2;x=utf16(span['before']);y=utf16(span['after']);need(data[at:at+len(x)]==x,'Independent exact span');data=data[:at]+y+data[at+len(x):]
+  need(data==utf16(right),'Independent complete forward/inverse')
+ lookup[json.dumps(pair['after']['identity'],sort_keys=True)]=pair['before']['identity']
+for n,b in r['files'].items():need(pin(b.encode())==r['file_pins'][n],'Every complete delivered body')
+def undo(v):
+ k=json.dumps(v,sort_keys=True)
+ if k in lookup:return copy.deepcopy(lookup[k])
+ if isinstance(v,list):return [undo(x) for x in v]
+ if isinstance(v,dict):return {k:undo(x) for k,x in v.items()}
+ return v
+class PinUndo(ast.NodeTransformer):
+ def visit_Dict(self,node):
+  try:value=ast.literal_eval(node)
+  except (ValueError,TypeError,SyntaxError):return self.generic_visit(node)
+  k=json.dumps(value,sort_keys=True)
+  if k in lookup:
+   p=lookup[k];return ast.copy_location(ast.Dict(keys=copy.deepcopy(node.keys),values=[ast.Constant(p[ast.literal_eval(key)]) for key in node.keys]),node)
+  return self.generic_visit(node)
+for name in ['run_optional_row_format_cases.py','run_all_eligible_format_cases.py','summarize_format_inspection.py']:
+ before=ast.parse(old['files'][name]);after=PinUndo().visit(ast.parse(r['files'][name]));need(ast.dump(before,include_attributes=False)==ast.dump(after,include_attributes=False),'Entire executable AST pin-only '+name)
+sel=json.loads((W/'root-origin-adoption/ROOT_SELECTION.json').read_bytes());newpaths={x['file'] for x in sel['inputs'].values()}|{'public_historical_origin_insertion.py'}
+for name in ['public_binding_plan.json','final39-configuration.json','configuration.json','origin200-configuration.json']:
+ b=json.loads(old['files'][name]);q=json.loads(r['files'][name])
+ need(q['source_pins']==b['source_pins'],'All51 source pins literal')
+ if 'commands' in b:need(q['commands']==b['commands'],'Every literal argv and its embedded execution bounds')
+ if 'limits' in b:need(q['limits']==b['limits'],'All declared top-level bounds literal')
+ if name=='public_binding_plan.json':
+  need(q['context'].pop('historical_origin_selection')==sel,'Exact separate genuine selection');need(q['context']['map_before']==b['context']['map_before'],'Unchanged whole map before')
+ for p in newpaths:need(p in q['control_pins'],'Every explicit native/validator control');q['control_pins'].pop(p)
+ need(undo(q)==b,'Complete metadata pin/insertion inverse '+name)
+for name in ['row_format_case_profile.json','receipt-contract.json']:need(undo(json.loads(r['files'][name]))==json.loads(old['files'][name]),'All other dependent metadata literal')
+oldmap=json.loads(old['files']['operative-file-map.json']);newmap=json.loads(r['files']['operative-file-map.json']);o={x['path']:x for x in oldmap['files']};n={x['path']:x for x in newmap['files']}
+need(len(o)==139 and len(n)==186 and set(n)-set(o)==newpaths and set(o)<=set(n),'Exact139→186 complete domain')
+for path,row in n.items():
+ need(row['mode']=='100644','Ordinary mode retained')
+ if path in o:need(undo(row)==o[path],'Exact old operative row')
+ else:need(pin(r['files'][path].encode())==row['identity'],'Complete native addition body')
+for role,desc in sel['inputs'].items():need(n[desc['file']]['identity']==desc['identity'] and pin(r['files'][desc['file']].encode())==desc['identity'],'All46 actual native role tuples')
+need(sum(x['identity']['bytes'] for x in n.values())==r['operative_envelope']['bytes']==44725643,'Exact full operative byte envelope')
+need(len(r['pairs'])==13 and len(r['additions'])==47,'Exact13M47A source-control delta')
+need(r['literal_domains']==old['literal_domains'] and r['fixture_files_unchanged']==old['fixture_files'],'Old75/200 fixture files and190/separate12 domains literal')
+report={'schema':'p196.measured-origin.control-amender.independent-structure-check.v1','status':'PASS','checks':checks,'result':pin((P/'RESULT.json').read_bytes()),'amender':pin((P/'amender.js').read_bytes()),'whole_pairs':13,'additions':47,'native_input_roles':46,'operative_files':186,'operative_bytes':44725643,'all_old_argv_and_limits_literal':True,'dependent_executable_AST_pin_only':True,'prior_ten_pairs_literal':True,'format_acceptance':False,'owner_acceptance':False,'full39_acceptance':False,'native_acceptance':False}
+(P/'STRUCTURE_RESULT.json').write_text(json.dumps(report,indent=2)+'\n');print(report)

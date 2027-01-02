@@ -1,0 +1,262 @@
+"""Independent actual-render/tree review; no author renderer or workflow execution."""
+from pathlib import Path
+import ast,collections,hashlib,json,re,stat,subprocess,yaml
+ROOT=Path(__file__).resolve().parents[2]
+HERE=Path(__file__).resolve().parent
+B=ROOT/'current-inspection'
+S={'commit':'419a37812e510982de971e1de158d37c63638e4e','tree':'bce0789485d22b7207784916ddfc6db099c1bd29'}
+CI={'commit':'43df3e57f22ae68c52949d3580333f884b4bf179','tree':'a22f7081bd2ab1ef6d3e5119b2fba8d1fe492d70','files':25016}
+P='.github/public-p196-format-inspection/'
+W='.github/workflows/inspect-public-p196-row-format.yml'
+C=collections.Counter();INPUT={}
+def need(ok,label,g='whole'):
+ if not ok:raise ValueError(label)
+ C[g]+=1
+def ident(raw):
+ return {'bytes':len(raw),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),'sha256':hashlib.sha256(raw).hexdigest()}
+def unique(pairs):
+ d={}
+ for k,v in pairs:
+  if k in d:raise ValueError('Duplicate key '+k)
+  d[k]=v
+ return d
+def parse(raw):return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
+def load(path,pin=None):
+ p=ROOT/path;a=p.stat();need(stat.S_ISREG(a.st_mode) and not p.is_symlink(),'ordinary '+path)
+ raw=p.read_bytes();z=p.stat();need((a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns),'stable '+path)
+ got=ident(raw)
+ if pin is not None:need(got['git_blob']==pin if isinstance(pin,str) else got==pin,'whole pin '+path)
+ INPUT[path]=got;return raw
+def body(text,pin,label):need(type(text)is str and ident(text.encode())==pin,label,'body')
+def safe(path):need(type(path)is str and path and not path.startswith('/') and '\\' not in path and '\0' not in path and all(x not in ('','.','..') for x in path.split('/')),'safe '+str(path),'path')
+def pair(p,label):
+ before=p['before']['whole_utf8'];after=p['after']['whole_utf8'];body(before,p['before']['identity'],label+' before');body(after,p['after']['identity'],label+' after')
+ raw=before.encode('utf-16-le');out=raw;inv=[]
+ for s in p['spans']:
+  at=s['at_utf16']*2;old=s['before'].encode('utf-16-le');new=s['after'].encode('utf-16-le')
+  need(type(s['at_utf16'])is int and 0<=at<=len(out) and out[at:at+len(old)]==old,label+' exact sequential span','inverse')
+  inv.append((at,old,new));out=out[:at]+new+out[at+len(old):]
+ need(out.decode('utf-16-le')==after,label+' forward','inverse');back=out
+ for at,old,new in reversed(inv):
+  need(back[at:at+len(new)]==new,label+' inverse span','inverse');back=back[:at]+old+back[at+len(new):]
+ need(back==raw,label+' complete inverse','inverse');return before,after
+def rows(seq):
+ d={}
+ for x in seq:
+  n=x['path'];need(n and '/' not in n and '\0' not in n and n not in d,'native unique '+n,'native')
+  need(x['mode'] in ('040000','100644','100755') and x['type']==('tree' if x['mode']=='040000' else 'blob') and re.fullmatch('[a-f0-9]{40}',x['sha']) is not None,'native tuple '+n,'native')
+  d[n]={k:x[k] for k in ('path','mode','type','sha')}
+ return d
+def native(seq):
+ d=rows(seq);a=sorted(d.values(),key=lambda x:x['path'].encode()+(b'/' if x['type']=='tree' else b'\0'))
+ raw=b''.join(x['mode'].lstrip('0').encode()+b' '+x['path'].encode()+b'\0'+bytes.fromhex(x['sha']) for x in a)
+ return hashlib.sha1(b'tree '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),len(raw)
+class Y(yaml.BaseLoader):pass
+Y.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,lambda l,n:unique(l.construct_pairs(n)))
+def main():
+ caller=load('current-inspection/caller.optional.js','02fd77114a0c95177e56423de7e47dd7b4c872ef')
+ cp=parse(load('current-inspection/OPTIONAL_PAIR.json','8e22f96b9ff1777dbe62e0a04452bb1dce05376f'));old,now=pair(cp,'caller')
+ need(now.encode()==caller and ident(old.encode())['git_blob']=='5fb97dcef9c2482137f5cc9a316af57f43f88f7a' and len(cp['spans'])==13,'selected caller inverse')
+ review=load('current-inspection/ROOT_SOURCE_REVIEW.json','95faf2c53a862171787bc350817705f78b992cd8')
+ gr=load('current-inspection/ROOT_BINDING.json','6b460b1ca5f375215cd913d2fc5070c47dd13fab');g=parse(gr)
+ need(ident(gr)==parse(load('current-inspection/ROOT_BINDING.pin.json')) and g['source_review']==ident(review),'external genuine Root pin','authority')
+ need(g['schema']=='p196.current-preservation.inspection-caller.binding.v1' and g['issuer']=='Root' and g['repository']=='taco-jpg/p196-algorithm','Root contract','authority')
+ need(g['source']==S and g['tracked_paths']==146904 and g['CI']==CI and g['expected_ci_parents']==[CI['commit']],'source101/CI77','authority')
+ need(g['expected_run_number']==3 and g['expected_attempt']==1 and g['branch']=='organization/physical-reorganization-checkpoint-35','exact run3','authority')
+ for n in ('format_selection','production_DATA','publisher_INPUT','native_acceptance','activation'):need(g[n] is None,'no Root '+n,'authority')
+ st=parse(load('current-inspection/STATIC_OPTIONAL.json'));sp=parse(load('current-inspection/STATIC_FILE_MAP.json'));need(set(st)==set(sp) and len(st)==16,'all16 static roles')
+ sr={k:load(sp[k],v) for k,v in st.items()};sm=parse(sr['source_map51'])
+ for k in ('historical_amender','historical_INPUT','historical_Root_selection','historical_source_review'):need(g[k]==st[k],'Root '+k,'authority')
+ need(g['maintenance_source_map']==st['source_map51'] and sm['source_pin_count']==51,'actual source51','authority')
+ receipt=parse(load('current-inspection/render-root/RECEIPT.json'));rr=load('current-inspection/render-root/RESULT.json',receipt['result']);r=parse(rr)
+ need(len(rr)==51169800 and ident(rr)['git_blob']=='66e92581fbcc9f8476840c993bacd9a94ca2e4dd','actual complete51MB render')
+ need(r['Root_input']==receipt['genuine_Root_input']==ident(gr) and receipt['caller']==ident(caller),'actual positive provenance','authority')
+ need(r['status']==receipt['status']=='ROOT_SELECTED_SOURCE_READY_ACTUAL_INSTALL_AND_EXECUTION_PENDING' and r['source']==S and r['CI_before']==CI and r['tracked_paths']==146904,'actual domain','authority')
+ need(r['expected_run_number']==3 and r['expected_attempt']==1 and r['workflow_name']==g['expected_workflow_name'],'actual workflow run scope','authority')
+ for n in ('current_map_fit','current_owner_admission','format_selection','production_DATA','publisher_INPUT','actual190','actual12','full39_acceptance','native_acceptance','actual_CI','activation'):need(r[n] is None,'no inferred '+n,'authority')
+ need(r['ref_writes']==r['original_endpoint_requests']==g['ref_writes']==g['original_endpoint_requests']==0,'no external action','authority')
+ original=parse(load('current-inspection/operative.json'));f75=parse(load('current-inspection/fixture75.json'));f200=parse(load('current-inspection/fixture200.json'))
+ layout=parse(load('current-inspection/INPUT_LAYOUT.json'))
+ for key,values in (('operative',original),('fixture75',f75),('fixture200',f200)):
+  declared=layout['rows'][key];need(set(values)=={x['path'] for x in declared},'complete layout '+key)
+  for row in declared:body(values[row['path']],row['identity'],'layout '+key+'/'+row['path'])
+ hr=load('origin-control-amendment/RESULT.json',g['historical_amendment']);h=parse(hr)
+ ar=load('root-exact200/AMENDMENT.json',g['origin200_amendment'])
+ need(h['antecedent']['whole_utf8'].encode()==ar and h['antecedent']['identity']==ident(ar) and h['antecedent']['prior_ten_pairs_retained_literal'] is True,'whole literal93a/ten pairs')
+ need(len(h['pairs'])==13 and len(h['additions'])==47 and h['target']==S and h['tracked_paths']==146904,'actual13M47A/source101')
+ changed={};added={}
+ for pp in h['pairs']:
+  n=pp['label'];a,z=pair(pp,'historical/'+n)
+  need(n not in changed and original[n]==a and h['files'][n]==z,'whole before/after '+n);changed[n]=z
+ for row in h['additions']:
+  n=row['path'];safe(n);need(n not in original and n not in changed and n not in added and row['before'] is None and row['mode']=='100644','strict addition '+n)
+  body(h['files'][n],row['identity'],'added '+n);added[n]=h['files'][n]
+ final={**original,**changed,**added}
+ need(len(original)==140 and len(final)==187 and len(h['files'])==61 and set(h['files'])==set(changed)|set(added)|{'publish_public_outputs.py'},'complete140/187/61 domains','domain')
+ for n,v in h['files'].items():body(v,h['file_pins'][n],'delivered61 '+n);need(final[n]==v,'final61 '+n)
+ need(final['publish_public_outputs.py']==original['publish_public_outputs.py'] and ident(final['publish_public_outputs.py'].encode())['git_blob']=='2e81979cea6a9bd6d9734b4ff3ad96a209eae724','literal publisher44 source','domain')
+ selected=parse(sr['historical_Root_selection']);need(len(selected['inputs'])==46,'46 native roles','domain');np=set()
+ for role,row in selected['inputs'].items():
+  n=row['file'];need(n not in np and n in added,'unique native role '+role,'domain');body(final[n],row['identity'],'native '+role);np.add(n)
+ need(set(added)==np|{'public_historical_origin_insertion.py'} and sum(final[x]=='' for x in np)==36,'exact46 native+validator/36 empty diagnostics','domain')
+ m=parse(final['operative-file-map.json'])
+ need(len(m['files'])==186 and len({x['path'] for x in m['files']})==186 and set(final)=={x['path'] for x in m['files']}|{'operative-file-map.json'},'186 map187 bodies','domain')
+ for row in m['files']:
+  safe(row['path']);need(row['mode']=='100644','map mode','domain');body(final[row['path']],row['identity'],'map '+row['path'])
+ need(sum(len(final[x['path']].encode()) for x in m['files'])==44725643,'complete operative bytes','bounds')
+ plan=parse(final['public_binding_plan.json']);oldplan=parse(original['public_binding_plan.json'])
+ ctx=dict(plan['context']);sel=ctx.pop('historical_origin_selection')
+ need(ctx==oldplan['context'] and sel==selected and ctx['map_before']==selected['map_before'],'exact context inverse/f07/mapbefore','domain')
+ need(plan['extensions']==oldplan['extensions'] and all(final[n]==v for n,v in original.items() if n.startswith('extensions/')),'all old physical extensions literal','domain')
+ configs={}
+ for n in ('configuration.json','final39-configuration.json','origin200-configuration.json'):
+  now=parse(final[n]);old=parse(original[n]);configs[n]=now
+  need({k:v for k,v in now.items() if k not in ('control_pins','row_format_integration')}=={k:v for k,v in old.items() if k not in ('control_pins','row_format_integration')},'every non-control/non-integration config field '+n,'domain')
+  need(now['source_pins']==sm['source_pins'] and len(now['source_pins'])==51,'exact source51 '+n,'domain')
+  for path,pin in now['control_pins'].items():need(path in final,'selected control exists '+path);body(final[path],pin,'control '+n+'/'+path)
+ need(configs['configuration.json']['commands']==parse(sr['inspection'])['commands'] and len(configs['configuration.json']['commands'])==7,'original seven argv/order/flags','domain')
+ need(configs['final39-configuration.json']['commands']==parse(sr['full39'])['commands'] and len(configs['final39-configuration.json']['commands'])==39,'original39 argv/order/flags','domain')
+ need(len(configs['origin200-configuration.json']['commands'])==1 and configs['origin200-configuration.json']['commands'][0]['stage']=='origin200-profile12','separate12 command','domain')
+ for n,sha in [('public_maintenance.py','d453f18fbad5710fafe7f0251812d5bf065d0162'),('process_runtime.py','0b77d79c464f2f2cbd13db85ceb8bf11071d03a6')]:
+  need(final[n]==original[n] and ident(final[n].encode())['git_blob']==sha,'actual resource controller '+n,'bounds')
+ need(plan['limits']==oldplan['limits']=={'manifest_bytes':100663296,'tracked_paths':146904,'evidence_bytes':2147483648},'literal finite limits','bounds')
+ need(parse(final['capacity_profile.json'])['retained_limits']=={'manifest_bytes':100663296,'evidence_bytes':2147483648,'publisher_output_bytes':2147483648,'stream_bytes':67108864,'address_space_bytes':8589934592,'stack_bytes':67108864,'cpu_seconds':1200,'maintenance_wall_seconds':1800,'publisher_max_directories':200000,'publisher_max_changed_directories':64},'every actual retained cap','bounds')
+ need(len(ctx['post_baseline_origins'])==200 and ctx['post_baseline_origins']==oldplan['context']['post_baseline_origins'] and f75['origin75-requests.json']==f200['origin75-requests.json'],'literal200/75 requests','domain')
+ expected={P+k:v for k,v in final.items()};expected[P+'caller-Root-binding.json']=gr.decode()
+ for prefix,fixture in [('.github/public-p196-origin75/',f75),('.github/public-p196-origin200/',f200)]:expected.update({prefix+k:v for k,v in fixture.items()})
+ expected[W]=r['workflow_pair']['after_utf8']
+ need(len(expected)==228 and r['files']==expected and set(r['file_pins'])==set(expected),'complete derived228 bodies','body')
+ need(len(r['operations'])==len({x['path'] for x in r['operations']})==228,'complete228 unique operations','native')
+ for op in r['operations']:
+  n=op['path'];safe(n);pin=ident(expected[n].encode())
+  need(op=={'operation':'A','path':n,'before':None,'after':{'mode':'100644','blob':pin['git_blob'],'bytes':pin['bytes']},'identity':pin},'exact operation '+n,'native')
+ disk={p.relative_to(B/'render-root/files').as_posix():p for p in (B/'render-root/files').rglob('*') if p.is_file()}
+ need(set(disk)==set(expected),'complete physical local file set','body');py=[];js=[]
+ for n,v in expected.items():
+  raw=v.encode();need(ident(raw)==r['file_pins'][n] and len(raw)<=100663296,'whole bounded file '+n,'body')
+  need(not disk[n].is_symlink() and disk[n].read_bytes()==raw,'whole local readback '+n,'body')
+  if n.endswith('.py'):ast.parse(v,filename=n);py.append(n);need(True,'Python AST '+n,'syntax')
+  elif n.endswith('.json'):parse(raw);js.append(n);need(True,'strict JSON '+n,'syntax')
+ total=sum(len(v.encode()) for v in expected.values())
+ need(total==r['complete_source_input_bytes']==receipt['complete_source_input_bytes']==46727101 and total<=2147483648,'all bodies fixtures map Root workflow included under2GiB','bounds')
+ need(len(f75)==20 and sum(len(v.encode()) for v in f75.values())==660703 and len(f200)==19 and sum(len(v.encode()) for v in f200.values())==1231119,'whole unchanged fixture domains','domain')
+ providers=parse(load('current-inspection/CI77_PROVIDERS.json','3522cd0b7f9a1b7d54e6bca13efc73c525f07449'));before={};pdirs={'root':'','github':'.github','workflows':'.github/workflows'}
+ for role,p in providers.items():
+  raw=p['complete_provider_utf8'].encode();need(ident(raw)==p['identity']==g['CI_providers'][role]==r['whole_provider_inputs'][role],'whole before provider '+role,'native')
+  x=parse(raw);need(x==p['parsed'] and x['truncated'] is False and native(x['tree'])[0]==x['sha'],'native before hash '+role,'native');before[pdirs[role]]=rows(x['tree'])
+ need(providers['root']['parsed']['sha']==CI['tree'] and before['']['.github']['sha']==providers['github']['parsed']['sha'] and before['.github']['workflows']['sha']==providers['workflows']['parsed']['sha'],'whole root github workflow joins','native')
+ needed=set()
+ for path in expected:
+  parts=path.split('/')[:-1];needed.update('/'.join(parts[:i]) for i in range(len(parts)+1))
+ ds={d['path']:d for d in r['directories']};need(set(ds)==needed and len(ds)==11,'all11 affected directories','native')
+ frames={d:dict(before.get(d,{})) for d in needed}
+ for d in needed-set(before):
+  need(ds[d]['before'] is None,'new directory absent '+d,'native');parent,_,name=d.rpartition('/')
+  if parent in before:need(name not in before[parent],'actual parent absence '+d,'native')
+ for path,text in expected.items():
+  parent,_,name=path.rpartition('/');need(name not in frames[parent],'native leaf absent '+path,'native')
+  frames[parent][name]={'path':name,'mode':'100644','type':'blob','sha':ident(text.encode())['git_blob']}
+ order=sorted(needed,key=lambda x:(-len(x.split('/')) if x else 0,x));aftertrees={}
+ for d in order:
+  sha,size=native(list(frames[d].values()))
+  need(frames[d]==rows(ds[d]['entries']) and sha==ds[d]['after'],'complete independently derived after '+d,'native')
+  if 'native_bytes' in ds[d]:need(ds[d]['native_bytes']==size,'native byte count '+d,'native')
+  if d in before:need(before[d]==rows(ds[d]['before_entries']) and ds[d]['before']==native(list(before[d].values()))[0],'complete literal before '+d,'native')
+  aftertrees[d]=sha
+  if d:
+   parent,_,name=d.rpartition('/');frames[parent][name]={'path':name,'mode':'040000','type':'tree','sha':sha}
+ need(aftertrees['']==r['CI_after']['tree']=='bc3bb4b487c99f66909532497618dabb26732d4a','independent expected root','native')
+ for path in expected:
+  parent,_,name=path.rpartition('/');del frames[parent][name]
+ restored={}
+ for d in order:
+  if d not in before:
+   need(frames[d]=={},'only new empty directory removed '+d,'native');parent,_,name=d.rpartition('/');del frames[parent][name]
+  else:
+   need(frames[d]==before[d],'full inverse literal siblings '+d,'native');sha,_=native(list(frames[d].values()));restored[d]=sha
+   if d:
+    parent,_,name=d.rpartition('/');frames[parent][name]={'path':name,'mode':'040000','type':'tree','sha':sha}
+ need(restored['']==CI['tree'] and r['CI_after']['files']==CI['files']+228==25244 and r['CI_after']['commit'] is None and r['CI_after']['parents']==[CI['commit']],'complete inverse/count/lease','native')
+ wp=r['workflow_pair'];body(wp['before_utf8'],wp['before'],'workflow before');body(wp['after_utf8'],wp['after'],'workflow after')
+ need(wp['before_utf8'].encode()==sr['workflow'] and wp['after']==r['workflow']==r['file_pins'][W],'whole workflow antecedent/selected','syntax')
+ text=wp['before_utf8']
+ for span in wp['spans']:
+  need(text.count(span['before'])==span['count']==1,'unique workflow forward '+span['label'],'inverse');text=text.replace(span['before'],span['after'],1)
+ need(text==wp['after_utf8'],'whole workflow forward','inverse')
+ for span in reversed(wp['spans']):
+  need(text.count(span['after'])==1,'unique workflow inverse '+span['label'],'inverse');text=text.replace(span['after'],span['before'],1)
+ need(text==wp['before_utf8'],'whole workflow inverse','inverse')
+ w=yaml.load(wp['after_utf8'],Loader=Y);ow=yaml.load(wp['before_utf8'],Loader=Y)
+ need(w['name']==g['expected_workflow_name'] and w['permissions']=={'contents':'read'},'workflow exact name/read permission','syntax')
+ need(w['on']=={'push':{'branches':[g['branch']],'paths':[P+'**','.github/public-p196-origin75/**','.github/public-p196-origin200/**',W]}},'exact path scoped existing branch','syntax')
+ need(w['concurrency']==ow['concurrency'] and w['concurrency']['cancel-in-progress']=='false','unchanged noncancelling concurrency','syntax')
+ need(list(w['jobs'])==['inspect-format'],'only existing inspection job','syntax');job=w['jobs']['inspect-format'];steps=job['steps'];os=ow['jobs']['inspect-format']['steps']
+ need(job['runs-on']=='ubuntu-24.04' and job['timeout-minutes']=='120','unchanged environment/resource bound','bounds')
+ need(len(steps)==len(os)+3 and all('continue-on-error' not in x for x in steps),'only three separate12 steps/no failure waiver','syntax')
+ need(steps[0]==os[0],'literal controls checkout','syntax');checkout=dict(steps[1]);checkout['with']=dict(checkout['with']);checkout['with']['ref']=os[1]['with']['ref']
+ need(checkout==os[1] and steps[1]['with']['ref']==S['commit'],'only exact source checkout ref','syntax')
+ need(steps[-1]==os[-1] and steps[-1]['if']=='always()' and steps[-1]['with']['include-hidden-files']=='true' and steps[-1]['with']['retention-days']=='30','literal whole hidden evidence upload','syntax')
+ by={x['name']:x for x in steps};ob={x['name']:x for x in os}
+ for name in ('Run finite cases then inspect and propose all eligible rows','Close complete read-only evidence and print compact identities','Print bounded failure diagnostics without changing the result'):
+  need(by[name]==ob[name],'literal old executed step '+name,'syntax')
+ shells=[];embedded=[];inline=[]
+ for index,step in enumerate(steps):
+  if 'run' not in step:continue
+  command=step['run'];need(step.get('shell')=='bash','explicit shell '+step['name'],'syntax')
+  p=subprocess.run(['bash','-n'],input=command.encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10,check=False)
+  need(p.returncode==0 and p.stdout==p.stderr==b'','actual bash syntax '+step['name'],'syntax');shells.append({'name':step['name'],'pin':ident(command.encode())})
+  ls=command.splitlines();i=0
+  while i<len(ls):
+   match=re.search(r"<<\s*(['\"]?)([A-Za-z_][A-Za-z_0-9]*)\1",ls[i])
+   if match:
+    delimiter=match.group(2);header=ls[i];start=i+1;i=start
+    while i<len(ls) and ls[i]!=delimiter:i+=1
+    need(i<len(ls),'complete heredoc '+step['name'],'syntax')
+    if 'python' in header:
+     code='\n'.join(ls[start:i])+'\n';ast.parse(code,filename=step['name']);embedded.append({'name':step['name'],'pin':ident(code.encode())});need(True,'embedded Python AST','syntax')
+   i+=1
+ for name,config in configs.items():
+  for row in config['commands']:
+   argv=row['argv']
+   if argv[0]=='python3' and '-c' in argv:
+    code=argv[argv.index('-c')+1];ast.parse(code,filename=name+'/'+row['stage']);inline.append({'configuration':name,'stage':row['stage'],'pin':ident(code.encode())});need(True,'inline configuration Python AST','syntax')
+ need(len(py)==57 and len(embedded)==4 and len(shells)==8,'complete actual syntax domain','syntax')
+ closure=by['Close separate exact200 cases and complete combined evidence bound']['run']
+ for marker in ('"cpu_seconds":1200','"wall_seconds":1800','"address_space_bytes":8589934592','"stack_bytes":67108864','"affinity_count":1','"stream_bytes_combined":67108864','total<=2147483648','len(encoded)<=4194304','"complete_phase_count":10','"literal_inspection_cases":190','"separate_actual_cases":12'):
+  need(marker in closure,'actual fixed closure requirement '+marker,'bounds')
+ need(r['byte_limits']=={'source_file':100663296,'evidence':2147483648,'case_input':1048576,'case_report':4194304},'actual limit contract','bounds')
+ need(r['archive_member_roots']=={'inspection':'execution/','origin200':'origin200-execution/'},'separate whole evidence roots','domain')
+ fetch=by['Obtain exact original baseline and adopted transition objects']['run'];need(fetch.split()[-1]==S['commit'] and 'actions' not in fetch,'finite ordinary Git endpoint scope','domain')
+ actual=parse(load('current-inspection/ACTUAL_CI.json','a7d60e3e011b51043919b7a66da6012f78a39c29'))
+ need(actual['schema']=='p196.current-inspection.actual-CI-installation.v1' and actual['status']=='ACTUAL_IMMUTABLE_TREE_INSTALLED_REF_ACTIVATION_PENDING','actual installed pending activation','actual')
+ need(actual['before']==CI and actual['after']=={'commit':'0a4a612111d1a3676da5abfcfe01acd9929a1f7b','tree':aftertrees[''],'files':25244} and actual['parents']==[CI['commit']],'actual exact commit/root/parent/count','actual')
+ need(actual['Root_input']==ident(gr) and actual['source_review']==ident(review) and actual['operations']=={'A':228,'M':0,'D':0,'R':0} and actual['unchanged_files']==25016,'actual Root/228A/preserved domain','actual')
+ need(set(actual['complete_after_providers'])==needed,'all11 actual complete providers','actual');actualpins={};actualrows=0;sized=0
+ for d,p in actual['complete_after_providers'].items():
+  raw=p['complete_provider_utf8'].encode();need(ident(raw)==p['identity'],'whole actual provider '+d,'actual');x=parse(raw)
+  need(x==p['parsed'] and x['truncated'] is False and x['sha']==aftertrees[d] and native(x['tree'])[0]==aftertrees[d] and rows(x['tree'])==rows(ds[d]['entries']),'complete actual after/native equality '+d,'actual')
+  actualpins[d]=p['identity'];actualrows+=len(x['tree'])
+  for row in x['tree']:
+   if row['type']!='blob':continue
+   path=d+'/'+row['path'] if d else row['path']
+   need(type(row['size'])is int and row['size']>=0,'sized actual blob '+path,'actual');sized+=1
+   if path in expected:need(row['size']==len(expected[path].encode()) and row['sha']==r['file_pins'][path]['git_blob'],'actual sized new leaf '+path,'actual')
+   else:
+    provider=next(p['parsed']['tree'] for role,p in providers.items() if pdirs[role]==d)
+    oldrow=next(z for z in provider if z['path']==row['path'])
+    need(row['size']==oldrow['size'],'actual sized old leaf literal '+path,'actual')
+ cp=actual['complete_actual_commit'];raw=cp['complete_provider_utf8'].encode();need(ident(raw)==cp['identity'] and parse(raw)==cp['parsed'],'whole actual commit provider','actual');commit=cp['parsed']
+ need(commit['sha']==actual['after']['commit'] and commit['tree']['sha']==aftertrees[''] and [p['sha'] for p in commit['parents']]==[CI['commit']],'actual commit tree/ancestry','actual')
+ # The complete Git API commit provider authenticates this exact locator and
+ # ancestry. Its normalized dates are not the original raw commit object.
+ # Native tree bytes above are independently rebuilt; no commit-byte hash is
+ # inferred from normalized API fields.
+ need(actualrows==299 and sized==236,'complete actual299 rows236 sized blobs','actual')
+ for n in ('actual190','actual12','format_selection','full39_acceptance','native_acceptance','main_publication'):need(actual[n] is None,'no installed runtime '+n,'actual')
+ need(actual['ref_writes']==0,'actual ref remains unmodified','actual')
+ result={'schema':'p196.current-inspection.independent-actual-render-review.v1','status':'PASS_GENUINE_ROOT_RENDER_AND_ACTUAL_INSTALLATION_REF_PENDING','reviewer':'union_lean_inputs','prior_authorship':'Reviewer authored the frozen caller. This review recomputes the genuine Root output and actual native trees independently without invoking the caller or renderer.','conditions':sum(C.values()),'condition_groups':dict(sorted(C.items())),'Root_binding':ident(gr),'Root_source_review':ident(review),'source':S,'tracked_paths':146904,'render':ident(rr),'render_delivery':'COMPLETE_LOCAL_VALUE; no standalone whole Git delivery asserted','actual_installation':INPUT['current-inspection/ACTUAL_CI.json'],'CI_before':CI,'CI_after':actual['after'],'parents':actual['parents'],'workflow':r['workflow'],'whole_files':228,'operative_map_rows':186,'operative_bodies':187,'native_roles':46,'fixture_files':{'old75':20,'exact200':19},'complete_source_input_bytes':total,'historical_pairs':13,'historical_additions':47,'caller_spans':13,'workflow_spans':len(wp['spans']),'source_pins':51,'native':{'directories':11,'actual_rows':actualrows,'sized_blob_rows':sized,'before_native_hashes':restored,'after_native_hashes':aftertrees,'actual_provider_pins':actualpins,'actual_commit_provider':cp['identity'],'actual_commit_locator_from_complete_provider':commit['sha'],'raw_commit_object_reconstruction':None,'unchanged_prior_files':25016,'operations':actual['operations']},'syntax':{'python_files':py,'strict_json_files':len(js),'bash_syntax_only':shells,'Python_heredocs':embedded,'inline_configuration_programs':inline},'domains':{'original_inspection_cases':190,'separate_exact200_cases':12,'publisher_cases':44,'inspection_commands':7,'maintenance_commands':39},'expected_run_number':3,'expected_attempt':1,'scope':'Actual Root-selected source-only render and installed immutable tree, complete whole-body and native inverse joins, syntax only. No workflow/Python-suite/format/full39/native acceptance or ref activation is asserted.','actual190':None,'actual12':None,'format_selection':None,'full39_acceptance':None,'native_acceptance':None,'activation':None,'original_endpoint_requests':0,'ref_writes':0}
+ HERE.mkdir(parents=True,exist_ok=True)
+ (HERE/'RESULT.json').write_text(json.dumps(result,sort_keys=True,indent=2,ensure_ascii=False)+'\n')
+ (HERE/'INPUT.json').write_text(json.dumps({'schema':'p196.current-inspection.independent-actual-render-input.v1','files':INPUT,'paths_workspace_relative':True,'whole_render_local_complete_only':True},sort_keys=True,indent=2)+'\n')
+ print(json.dumps({'status':result['status'],'conditions':result['conditions'],'groups':result['condition_groups'],'result':ident((HERE/'RESULT.json').read_bytes()),'input':ident((HERE/'INPUT.json').read_bytes()),'actual_commit':actual['after']['commit'],'syntax_python':len(py)},sort_keys=True))
+if __name__=='__main__':main()

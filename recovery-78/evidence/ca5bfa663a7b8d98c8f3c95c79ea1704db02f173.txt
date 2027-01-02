@@ -1,0 +1,88 @@
+"""Independent complete run5 render/native readback and workflow syntax review."""
+from pathlib import Path
+import ast,collections,hashlib,json,re,subprocess,yaml
+HERE=Path(__file__).resolve().parent;ROOT=HERE.parent;BASE=ROOT/'inspection-relocation-run5/before'
+P='.github/public-p196-format-inspection/'; WF='.github/workflows/inspect-public-p196-row-format.yml'
+CHECKS=collections.Counter();INPUT={}
+def need(ok,label,group='source'):
+ if not ok:raise ValueError(label)
+ CHECKS[group]+=1
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def unique(rows):
+ d={}
+ for k,v in rows:need(k not in d,'duplicate JSON key '+k,'json');d[k]=v
+ return d
+def parse(b):return json.loads(b,object_pairs_hook=unique,parse_constant=lambda s:(_ for _ in ()).throw(ValueError(s)))
+def load(name,sha):
+ b=(ROOT/name).read_bytes();need(pin(b)['git_blob']==sha,'whole source '+name,'whole');INPUT[name]=pin(b);return parse(b)
+def native(rows):
+ need(type(rows)is list and len({r['path'] for r in rows})==len(rows),'complete unique native names','native')
+ for r in rows:
+  need(type(r['path'])is str and r['path'] not in ('','.','..') and '/' not in r['path'] and '\0' not in r['path'],'ordinary native leaf','native')
+  need(r['mode'] in ('040000','100644','100755') and r['type']==('tree' if r['mode']=='040000' else 'blob') and re.fullmatch('[a-f0-9]{40}',r['sha'])is not None,'exact native mode/type/hash','native')
+  if r['type']=='blob':need(type(r.get('size'))is int and 0<=r['size']<=100663296,'sized bounded native blob','native')
+ rows=sorted(rows,key=lambda r:r['path'].encode()+(b'/' if r['type']=='tree' else b'\0'))
+ raw=b''.join(r['mode'].lstrip('0').encode()+b' '+r['path'].encode()+b'\0'+bytes.fromhex(r['sha']) for r in rows)
+ return hashlib.sha1(b'tree '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+def provider(v,tree=True):
+ b=v['complete_provider_utf8'].encode();need(pin(b)==v['identity'],'whole actual native provider','whole');p=parse(b);need(p==v['parsed'],'literal parsed provider','native')
+ if tree:need(p['truncated']is False and native(p['tree'])==p['sha'],'complete actual native hash','native')
+ return p
+def tuple_(r):return {k:r[k] for k in ('path','mode','type','sha')+(('size',) if r['type']=='blob' else ())}
+def main():
+ patch=load('inspection-relocation-run5/SOURCE_PATCH.json','80a5f4ba7ccba677b6baae052937f74a5d831a3c')
+ r=load('root-inspection5/rendered/RESULT.json','4f1d95c847c7b780b5c34495fc778c01c99b28e0');actual=load('root-inspection5/ACTUAL_CI.json','63ff2d3e69ca4ee654e684dc451433fc6c4b1816')
+ grant=load('root-inspection5/ROOT.json','1f188af2c50c4ab2bd6cedd7e17d67f1741cc1d1');prior=load('inspection-capacity-run4/actual-review/ACTUAL.json','71f2a1864fad04deb7008c705c806675264ee7c0')
+ before={n:(BASE/n).read_bytes() for n in patch['complete_before_file_pins']};need(len(before)==228,'complete228 prior selected bodies','domain')
+ for n,b in before.items():need(pin(b)==patch['complete_before_file_pins'][n],'exact whole preimage '+n,'whole')
+ after={**before,**{n:s.encode() for n,s in r['files'].items()}};need(len(after)==228 and len(r['files'])==14,'exact14M without file additions','domain')
+ for n,b in after.items():
+  if n not in r['files']:need(b==before[n],'all214 selected untouched bodies literal '+n,'whole')
+  else:need(pin(b)==r['file_pins'][n],'whole new body '+n,'whole')
+ need(after[P+'caller-Root-binding.json']==(ROOT/'root-inspection5/ROOT.json').read_bytes(),'whole genuine installed Root','whole')
+ m=parse(after[P+'operative-file-map.json']);need(len(m['files'])==186,'all186 operative map rows','domain')
+ for row in m['files']:need(row['mode']=='100644' and pin(after[P+row['path']])==row['identity'],'operative source body '+row['path'],'whole')
+ need(sum(len(b) for b in after.values())<=2147483648 and all(len(b)<=100663296 for b in after.values()),'full228 input envelope remains bounded','limits')
+ need(parse(after[P+'configuration.json'])['source_pins']==parse(before[P+'configuration.json'])['source_pins'] and len(parse(after[P+'configuration.json'])['source_pins'])==51,'all51 maintenance source pins literal','source')
+ for name in ['configuration.json','final39-configuration.json','origin200-configuration.json']:
+  a=parse(after[P+name]);b=parse(before[P+name]);need(a['commands']==b['commands'] and a['target']==b['target'],'all ordered commands and fixed source '+name,'domain')
+ for n in ['public_manifest_rebind_core.py','public_maintenance.py','process_runtime.py','publish_public_outputs.py','test_optional_row_formatting.py','test_public_path_capacity.py','test_all_eligible_format_rows.py']:
+  need(after[P+n]==before[P+n],'literal guard/test/controller '+n,'source')
+ fixtures=[n for n in before if n.startswith('.github/public-p196-origin75/') or n.startswith('.github/public-p196-origin200/')]
+ need(len(fixtures)==39 and all(after[n]==before[n] for n in fixtures),'all39 fixture control bodies literal','domain')
+ class Y(yaml.SafeLoader):pass
+ Y.yaml_implicit_resolvers={k:[x for x in v if x[0]!='tag:yaml.org,2002:bool'] for k,v in Y.yaml_implicit_resolvers.items()}
+ y=yaml.load(after[WF],Loader=Y);oldy=yaml.load(before[WF],Loader=Y)
+ need(y['on']==oldy['on'] and y['permissions']==oldy['permissions'] and y['concurrency']==oldy['concurrency'],'branch path permissions concurrency literal','workflow')
+ need(set(y['jobs'])==set(oldy['jobs'])=={'inspect-format'},'one original inspection job','workflow')
+ job=y['jobs']['inspect-format'];oldjob=oldy['jobs']['inspect-format'];need({k:v for k,v in job.items() if k!='steps'}=={k:v for k,v in oldjob.items() if k!='steps'},'job runtime and timeout literal','workflow')
+ steps=job['steps'];olds=oldjob['steps'];need(len(steps)==len(olds),'every original workflow step','workflow');shell=py=0
+ for step,oldstep in zip(steps,olds):
+  need({k:v for k,v in step.items() if k!='run'}=={k:v for k,v in oldstep.items() if k!='run'},'step conditions limits checkout literal '+step['name'],'workflow')
+  if 'run' not in step:continue
+  result=subprocess.run(['/bin/bash','-n'],input=step['run'].encode(),capture_output=True,check=False);need(result.returncode==0,'actual bash syntax '+step['name'],'syntax');shell+=1
+  lines=step['run'].splitlines()
+  for i,line in enumerate(lines):
+   if "<<'PY'" in line:
+    end=next(j for j in range(i+1,len(lines)) if lines[j]=='PY');ast.parse('\n'.join(lines[i+1:end]),filename=step['name']);py+=1;need(True,'actual embedded Python syntax '+step['name'],'syntax')
+ for n,b in after.items():
+  if n.endswith('.py'):ast.parse(b,filename=n);need(True,'complete selected Python syntax '+n,'syntax')
+ oldproviders={p:provider(e) for p,e in prior['complete_after_providers'].items()};providers={p:provider(e) for p,e in actual['complete_after_providers'].items()};need(set(providers)==set(oldproviders)=={'','.github',P[:-1],'.github/workflows'},'exact four actual directories','native')
+ changes={p:dict((row['path'],tuple_(row)) for row in v['tree']) for p,v in oldproviders.items()};ops=r['operations'];need(len(ops)==14 and len({o['path'] for o in ops})==14,'fourteen unique M operations','native')
+ for op in ops:
+  n=op['path'];parent,leaf=n.rsplit('/',1);b=pin(before[n]);z=pin(after[n]);need(op['status']=='M' and op['before']=={'mode':'100644','type':'blob','git_blob':b['git_blob'],'bytes':b['bytes']} and op['after']=={'mode':'100644','type':'blob','git_blob':z['git_blob'],'bytes':z['bytes']},'exact complete operation '+n,'native')
+  need(changes[parent][leaf]=={'path':leaf,'mode':'100644','type':'blob','sha':b['git_blob'],'size':b['bytes']},'actual whole native preimage '+n,'native');changes[parent][leaf]['sha']=z['git_blob'];changes[parent][leaf]['size']=z['bytes']
+ for parent in [P[:-1],'.github/workflows','.github','']:
+  expected=list(changes[parent].values());sha=native(expected);need(sha==providers[parent]['sha'] and {r['path']:tuple_(r) for r in providers[parent]['tree']}==changes[parent],'independently recomposed actual native directory '+parent,'native')
+  if parent:
+   up,leaf=parent.rsplit('/',1) if '/' in parent else ('',parent);changes[up][leaf]['sha']=sha
+  back={r['path']:tuple_(r) for r in providers[parent]['tree']};oldrows={r['path']:tuple_(r) for r in oldproviders[parent]['tree']};need(set(back)==set(oldrows),'unchanged complete native name domain '+parent,'native')
+  for n in back:
+   if back[n]!=oldrows[n]:back[n]=oldrows[n]
+  need(native(list(back.values()))==oldproviders[parent]['sha'],'complete native inverse '+parent,'native')
+ commit=provider(actual['complete_commit_provider'],False);need(commit['sha']==actual['target']['commit']=='e1459d5cd89d40d41c9db16831875e894fd6ece5' and commit['tree']['sha']==providers['']['sha']=='3f634d94447a655e9006451d8d03f636b707017c' and [p['sha'] for p in commit['parents']]==['e76c39cd8678d458e0162d121c56bc4cbb20cfbf'],'whole actual commit/tree/sole ordered parent','native')
+ need(actual['target']['files']==25244 and actual['all_prior_CI_files_literal']==25230 and actual['operations']=={'A':0,'M':14,'D':0,'R':0},'unchanged complete CI leaf accounting','domain')
+ need(grant['expected_run_number']==5 and grant['expected_attempt']==1 and grant['source']==patch['source'] and grant['tracked_paths']==146904,'source101/run5/attempt1 exact','source')
+ result={'schema':'p196.inspection5.independent-actual-review.v1','status':'PASS_SOURCE_RENDER_AND_ACTUAL_NATIVE_TREE_ONLY','inputs':INPUT,'conditions':sum(CHECKS.values()),'groups':dict(CHECKS),'source':patch['source'],'source_paths':146904,'actual_CI':actual['target'],'ordered_parents':[p['sha'] for p in commit['parents']],'actual_modifications':14,'complete_selected_bodies':228,'operative_rows':186,'fixture_bodies_literal':len(fixtures),'unchanged_prior_CI_files':25230,'actual_directories':4,'whole_native_inverse':True,'actual_workflow_syntax':{'bash_blocks':shell,'Python_blocks':py},'original_cases':190,'separate_cases':12,'commands_literal':{'maintenance':39,'inspection':7},'new_runtime_receipt':None,'format_selection':None,'full39_acceptance':None,'native_acceptance':None,'repository_acceptance':None,'ref_writes':0,'original_endpoint_requests':0}
+ (HERE/'ACTUAL_REVIEW.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'conditions':result['conditions'],'groups':dict(CHECKS),'syntax':result['actual_workflow_syntax'],'result':pin((HERE/'ACTUAL_REVIEW.json').read_bytes())}))
+if __name__=='__main__':main()

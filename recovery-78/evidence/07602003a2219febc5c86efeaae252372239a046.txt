@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Independently join the actual106 native providers to the frozen17-A proposal."""
+from pathlib import Path
+from prepare import BASELINE, HERE, ROOT, encoded, exact, need, pin, strict, tree_hash, tree_of
+
+
+def main():
+    preparation_raw = exact(HERE / "PREPARATION105.json", ("8660ff5ceb0c532afbda7971a7271ee4c2852a88", 88040))
+    preparation = strict(preparation_raw)
+    actual_raw = exact(ROOT / "verified-blobs/2a4e6b48c2d900217d62fbcfbeec42e659f9b96c.txt",
+                       ("2a4e6b48c2d900217d62fbcfbeec42e659f9b96c", 143581))
+    actual = strict(actual_raw)
+    need(actual["schema"] == "p196.physical-subject-migration.actual106.v1"
+         and actual["status"] == "ACTUAL_TWELVE_MODULE_SUBJECT_INTEGRATION_READ_BACK", "Selected actual106 receipt")
+    parent = preparation["source_parent"]
+    need(actual["source"] == {key: parent[key] for key in ("commit", "tree", "files")}, "Exact actual105 source")
+    target = actual["target"]
+    need(target == {"commit": "93c5555ae92525d158e72c7896157c6dc6c7f19b",
+                    "tree": preparation["proposed_pure17A_tree"]["tree"], "files": parent["files"] + 17,
+                    "active_Lean_modules": 7780}, "Actual106 equals independently composed target")
+    need(actual["active_Lean"] == preparation["proposed_native_trees"]["lean_tree"]
+         and actual["P196"] == preparation["proposed_native_trees"]["P196_tree"]
+         and actual["all_prior_files_literal"] == parent["files"], "Exact native trees and previous-file preservation")
+    expected_operations = [{"path": row["path"], "before": row["before"], "after": row["after"]}
+                           for row in preparation["operations"]]
+    need(actual["operations"] == expected_operations, "Every complete actual17 operation matches the source proposal")
+    need([actual[key] for key in ("public_named_declarations", "all_named_declarations", "preserved_original_axiom_queries",
+                                  "import_only_spans", "new_registries")] == [288, 296, 51, 7, 5],
+         "Exact original declaration/query/import/registry domain")
+    files = strict((HERE / "PROPOSED_NATIVE_INPUTS.json").read_bytes())
+    lean, directories = tree_of(files, "lean/")
+    need(lean == actual["active_Lean"] and len(files) == 8494, "Complete proposed native domain")
+    expected_directories = {""}
+    for row in expected_operations:
+        bits = row["path"].split("/")
+        expected_directories.update("/".join(bits[:index]) for index in range(1, len(bits)))
+    providers = actual["complete_after_providers"]
+    need(set(providers) == expected_directories and len(providers) == 25, "All25 actual affected directories")
+    checked_entries = 0
+    for directory, record in providers.items():
+        raw = record["complete_provider_utf8"].encode()
+        need(pin(raw) == record["identity"], "Whole after-directory provider bytes")
+        provider = strict(raw)
+        need(provider == record["parsed"] and provider["truncated"] is False, "Complete exact parsed native provider")
+        rows = [{"path": row["path"], "mode": row["mode"], "type": row["type"], "git_blob": row["sha"]}
+                for row in provider["tree"]]
+        expected_sha = target["tree"] if not directory else directories[directory[5:] if directory != "lean" else ""]
+        need(tree_hash(rows) == provider["sha"] == expected_sha, "Independently reconstructed complete native directory")
+        for row in provider["tree"]:
+            checked_entries += 1
+            path = (directory + "/" if directory else "") + row["path"]
+            if row["type"] == "blob" and directory:
+                need(path in files and row["mode"] == files[path]["mode"]
+                     and row["sha"] == files[path]["identity"]["git_blob"]
+                     and row["size"] == files[path]["identity"]["bytes"], "Every sized actual native leaf")
+    commit_record = actual["complete_commit_provider"]
+    commit_raw = commit_record["complete_provider_utf8"].encode()
+    commit = strict(commit_raw)
+    need(pin(commit_raw) == commit_record["identity"] and commit == commit_record["parsed"], "Whole actual commit provider")
+    need(commit["sha"] == target["commit"] and commit["tree"]["sha"] == target["tree"]
+         and [row["sha"] for row in commit["parents"]] == [parent["commit"]], "Actual106 sole native parent and root")
+    binding = {
+        "schema": "p196.latest12.actual-source-binding.v1",
+        "baseline": {key: BASELINE[key] for key in ("commit", "tree", "lean_tree", "files")},
+        "target": {"commit": target["commit"], "tree": target["tree"], "lean_tree": actual["active_Lean"], "files": target["files"]},
+        "physical_actual": pin(actual_raw), "Root_source_adoption": pin(actual_raw),
+        "expected_source_parents": [parent["commit"]],
+    }
+    (HERE / "SOURCE_BINDING106.json").write_bytes(encoded(binding))
+    receipt = {"schema": "p196.latest12.actual106-source-correspondence.v1", "status": "PASS_SOURCE_ONLY",
+               "preparation": pin(preparation_raw), "actual": pin(actual_raw), "binding": pin(encoded(binding)),
+               "native_inputs": 8494, "retained_baseline_inputs": 8477, "retained_baseline_modules": 7768,
+               "new_modules": 12, "registry_additions": 5, "complete_after_directories": 25,
+               "sized_after_entries": checked_entries, "all17operations_literal": True,
+               "source_adoption_role": "Root explicitly selected the same complete actual106 receipt for physical_actual and Root_source_adoption; no synthetic extension.",
+               "genuine_CI_Root_binding": None, "native_acceptance": None, "remote_ref_writes": 0, "original_Actions_requests": 0}
+    (HERE / "ACTUAL106_REVIEW.json").write_bytes(encoded(receipt))
+    print(receipt)
+
+
+if __name__ == "__main__":
+    main()

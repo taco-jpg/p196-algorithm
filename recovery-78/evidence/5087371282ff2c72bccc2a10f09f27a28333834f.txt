@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Inert additive caller for the exact source106 thirteen-module fresh closure."""
+from pathlib import Path, PurePosixPath
+import argparse
+import hashlib
+import importlib.util
+import json
+import re
+
+HERE = Path(__file__).resolve().parent
+PACKAGE = ".github/public-p196-latest-twelve-delta"
+WORKFLOW = ".github/workflows/verify-public-p196-latest-twelve-delta.yml"
+WORKFLOW_NAME = "Fresh latest twelve canonical additions"
+STATIC = ("canonical_delta_contract.py", "canonical_delta_verify.py", "test_canonical_delta.py",
+          "public_common.py", "public_products.py", "public_native_call.py", "selection.json")
+CI = {"commit": "13e9fa824e1b33dd0bea6825212501d8adc8260b",
+      "tree": "18fabc3bff967512941c569da43c6d0ee981dfb3", "files": 1067}
+CI_PIN = {"bytes": 212954, "git_blob": "c82df73c1e0476f1603a4e5618c4fe7a58c170ba",
+          "sha256": "68798b7b63dbb7dce5240e10550ca8cf038b6821694dc59c8bba47ce45fea206"}
+
+
+def need(condition, label):
+    if not condition:
+        raise ValueError(label)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def encoded(value):
+    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+
+
+def strict(raw):
+    def unique(rows):
+        out = {}
+        for key, value in rows:
+            need(key not in out, "Duplicate JSON key")
+            out[key] = value
+        return out
+    return json.loads(raw, object_pairs_hook=unique,
+                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+
+
+def valid_pin(value):
+    return (type(value) is dict and set(value) == {"bytes", "git_blob", "sha256"}
+            and type(value["bytes"]) is int and value["bytes"] >= 0
+            and type(value["git_blob"]) is str and re.fullmatch("[0-9a-f]{40}", value["git_blob"]) is not None
+            and type(value["sha256"]) is str and re.fullmatch("[0-9a-f]{64}", value["sha256"]) is not None)
+
+
+def ordinary(name):
+    return (type(name) is str and name and not any(c in name for c in "\0\r\n\\")
+            and not name.startswith("/") and PurePosixPath(name).as_posix() == name
+            and all(bit not in ("", ".", "..") for bit in name.split("/")))
+
+
+def native_root(files):
+    need(type(files) is dict, "Complete typed native-file map")
+    directories = {}
+    for name, row in files.items():
+        need(ordinary(name) and type(row) is dict and set(row) == {"mode", "type", "git_blob", "bytes"}
+             and row["mode"] in ("100644", "100755", "120000") and row["type"] == "blob"
+             and type(row["git_blob"]) is str and re.fullmatch("[0-9a-f]{40}", row["git_blob"])
+             and type(row["bytes"]) is int and row["bytes"] >= 0, "Exact complete native before tuple")
+        node = directories
+        bits = name.split("/")
+        for bit in bits[:-1]:
+            need(bit not in node or type(node[bit]) is dict, "No native file/directory collision")
+            node = node.setdefault(bit, {})
+        need(bits[-1] not in node, "Unique complete native path")
+        node[bits[-1]] = (row["mode"], row["git_blob"])
+    def tree(node):
+        rows = []
+        for name, value in node.items():
+            if type(value) is dict:
+                rows.append(((name + "/").encode(), b"40000 " + name.encode() + b"\0" + bytes.fromhex(tree(value))))
+            else:
+                rows.append((name.encode(), value[0].encode() + b" " + name.encode() + b"\0" + bytes.fromhex(value[1])))
+        raw = b"".join(value for _, value in sorted(rows))
+        return hashlib.sha1(b"tree " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    return tree(directories)
+
+
+def inspect_sources():
+    raw = (HERE / "SOURCE_INPUT.json").read_bytes()
+    source = strict(raw)
+    need(raw == encoded(source), "Canonical source-input serialization")
+    need(set(source) == {"schema", "files", "source_binding", "CI_basis", "case_receipt", "pair_identity"}
+         and source["schema"] == "p196.latest12.caller-source-input.v1", "Exact source-only renderer input")
+    need(set(source["files"]) == set(STATIC) | {"workflow-template.yml"}, "Complete eight operative source bodies")
+    bodies = {}
+    for name, expected in source["files"].items():
+        path = HERE / "output" / name
+        need(path.is_file() and not path.is_symlink() and valid_pin(expected), "Exact ordinary selected control")
+        body = path.read_bytes()
+        need(pin(body) == expected, "Whole selected control: " + name)
+        bodies[name] = body
+    need(source["CI_basis"] == CI_PIN, "Frozen complete current CI evidence pin")
+    need(pin((HERE / "SOURCE_BINDING106.json").read_bytes()) == source["source_binding"], "Actual source106 binding")
+    need(pin((HERE / "output/PAIRS.json").read_bytes()) == source["pair_identity"], "Complete antecedent/control inverse")
+    receipt_raw = (HERE / "evidence106/RECEIPT.json").read_bytes()
+    need(pin(receipt_raw) == source["case_receipt"], "Whole actual local forty-case observation")
+    receipt = strict(receipt_raw)
+    need(receipt["returncode"] == 0 and receipt["unchanged"] is True
+         and receipt["before"] == receipt["after"]
+         and all(receipt["before"].get(name) == identity for name, identity in source["files"].items())
+         and receipt["source_binding"] == source["source_binding"]
+         and receipt["exact_cases"]["ran"] == receipt["exact_cases"]["expected"] == 40
+         and receipt["exact_cases"]["skipped"] == receipt["exact_cases"]["errors"] == receipt["exact_cases"]["failures"] == 0,
+         "All forty selected local cases, qualified separately from Lean")
+    spec = importlib.util.spec_from_file_location("latest12_renderer_contract", HERE / "output/canonical_delta_contract.py")
+    contract = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(contract)
+    selection = strict(bodies["selection.json"])
+    contract.validate_selection(selection)
+    return source, contract, selection, bodies
+
+
+def render(root_raw, expected_root, basis_raw, source_review_raw):
+    source, contract, selection, bodies = inspect_sources()
+    need(type(root_raw) is bytes and valid_pin(expected_root) and pin(root_raw) == expected_root,
+         "Separately pinned genuine external Root selection")
+    binding = strict(root_raw)
+    need(root_raw == encoded(binding), "Exact canonical Root selection serialization")
+    contract.validate_binding(binding, selection)
+    need(binding["selection"] == pin(bodies["selection.json"])
+         and binding["source_review"] == pin(source_review_raw), "Exact selected profile and whole source-review body")
+    need({"commit": binding["ci_parent"], "tree": binding["ci_tree"], "files": binding["ci_files"]} == CI
+         and binding["expected_run_number"] == binding["expected_attempt"] == 1,
+         "Only the genuine frozen current caller basis and new workflow run one")
+    need(pin(basis_raw) == CI_PIN, "Exact whole current CI evidence")
+    basis = strict(basis_raw)
+    need(set(basis) == {"schema", "commit", "tree", "files"}
+         and basis["schema"] == "p196.clean7768.current-ci-basis.v1"
+         and basis["commit"] == CI["commit"] and basis["tree"] == CI["tree"]
+         and len(basis["files"]) == CI["files"]
+         and native_root(basis["files"]) == CI["tree"], "Complete1067-leaf native CI beforeimage")
+    current = {name: bodies[name] for name in STATIC}
+    current["root_binding.json"] = root_raw
+    manifest = {"schema": "p196.public-latest-twelve-delta.controls.v1",
+                "files": {name: pin(raw) for name, raw in current.items()}}
+    manifest_raw = encoded(manifest)
+    current["control_manifest.json"] = manifest_raw
+    template = bodies["workflow-template.yml"].decode()
+    for marker in ("__LATEST_MANIFEST_SHA256__", "__LATEST_ROOT_SHA256__"):
+        need(template.count(marker) == 1, "One exact complete workflow control marker")
+    driver_sha = pin(bodies["canonical_delta_verify.py"])["sha256"]
+    need(template.count(driver_sha) == 1 and "sha256sum --check --strict" in template,
+         "Actual driver whole checksum precedes execution")
+    workflow = template.replace("__LATEST_MANIFEST_SHA256__", pin(manifest_raw)["sha256"]).replace(
+        "__LATEST_ROOT_SHA256__", expected_root["sha256"])
+    need("__LATEST_" not in workflow and "__UNIFORM_" not in workflow, "No remaining caller substitution marker")
+    outputs = {PACKAGE + "/" + name: raw for name, raw in current.items()}
+    outputs[WORKFLOW] = workflow.encode()
+    need(len(outputs) == 10 and not (set(outputs) & set(basis["files"])),
+         "Exactly ten absent ordinary additive paths")
+    after = dict(basis["files"])
+    operations = []
+    for path, raw in sorted(outputs.items()):
+        identity = pin(raw)
+        row = {"mode": "100644", "type": "blob", "git_blob": identity["git_blob"], "bytes": identity["bytes"]}
+        after[path] = row
+        operations.append({"operation": "A", "path": path, "before": None, "after": row, "identity": identity})
+    need({name: row for name, row in after.items() if name not in outputs} == basis["files"],
+         "Exact complete additive inverse and all1067 protected sibling leaves")
+    return {"schema": "p196.latest12.inert-additive-render.v1", "status": "SOURCE_ONLY_REVIEWABLE_10A",
+            "Root_input": expected_root, "source_input": pin(encoded(source)), "basis": CI_PIN,
+            "source_review": pin(source_review_raw), "source": binding["target"],
+            "parents": binding["expected_ci_parents"], "before_tree": CI["tree"], "after_tree": native_root(after),
+            "before_files": len(basis["files"]), "after_files": len(after), "operations": operations,
+            "files": {name: {"mode": "100644", "identity": pin(raw), "content": raw.decode()}
+                      for name, raw in sorted(outputs.items())},
+            "complete_inverse": True, "fresh_compilations_required": 13, "fresh_same_object_replays_required": 13,
+            "new_public_queries_required": 288, "original_queries_retained": 51, "new_registry_projects": 5,
+            "retained_baseline_inputs": 8477, "old_object_restore": False,
+            "native_acceptance": None, "remote_ref_writes": 0, "original_Actions_requests": 0}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--root-pin", required=True)
+    parser.add_argument("--basis", required=True)
+    parser.add_argument("--source-review", required=True)
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args()
+    result = render(Path(args.root).read_bytes(), strict(Path(args.root_pin).read_bytes()),
+                    Path(args.basis).read_bytes(), Path(args.source_review).read_bytes())
+    out = Path(args.out)
+    need(not out.exists() and not out.is_symlink(), "New inert proposal output directory")
+    out.mkdir(parents=True)
+    for name, row in result["files"].items():
+        path = out / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(row["content"].encode())
+        need(pin(path.read_bytes()) == row["identity"], "Whole inert file readback")
+    raw = encoded(result)
+    (out / "RENDER.json").write_bytes(raw)
+    print(json.dumps({"render": pin(raw), "operations": len(result["operations"]), "runtime": False}))
+
+
+if __name__ == "__main__":
+    main()

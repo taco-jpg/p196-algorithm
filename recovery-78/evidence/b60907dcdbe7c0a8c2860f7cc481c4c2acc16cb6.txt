@@ -1,0 +1,51 @@
+def measured_scope_keys(plan, scope):
+    """Join the prior validated CLI scope; grant no formatting authority."""
+    keys = {"inspected_commit", "target_commit", "current_inventory"}
+    if "historical_origin_selection" not in plan["context"]:
+        return keys
+    selected = plan["context"]["historical_origin_selection"]
+    need(type(selected) is dict and set(selected) == {
+        "schema", "selection_status", "Root_review", "producer_driver", "producer_tests",
+        "helper", "source", "map_before", "inputs"}, "EXACT_MEASURED_SELECTION_FIELDS")
+    need(selected["schema"] == "p196.public-map.measured-historical-origin-selection.v1"
+         and selected["selection_status"] == "ROOT_SELECTED_NATIVE_MEASURED_HISTORICAL_ORIGINS",
+         "SEPARATELY_SELECTED_NATIVE_MEASUREMENT")
+    for field in ("Root_review", "producer_driver", "producer_tests", "helper"):
+        need(exact_pin(selected[field])["bytes"] > 0, "POSITIVE_SELECTED_SOURCE_IDENTITY")
+    need(selected["map_before"] == plan["context"]["map_before"], "LITERAL_SELECTED_MAP_BEFORE")
+    source = selected["source"]
+    need(type(source) is dict and set(source) == {"commit", "tree", "files"}
+         and type(source["files"]) is int and source["files"] == plan["limits"]["tracked_paths"]
+         and {key: source[key] for key in ("commit", "tree")} == plan["target"],
+         "EXACT_SELECTED_CURRENT_SOURCE")
+    inputs = selected["inputs"]
+    roles = {"contract", "root_binding", "plan", "journal", "events", "receipt", "table",
+             "insertion", "inverse", "request"}
+    roles.update("fetch-%03d.%s.log" % (i, stream)
+                 for i in range(18) for stream in ("stdout", "stderr"))
+    need(type(inputs) is dict and set(inputs) == roles, "EXACT_FORTY_SIX_NATIVE_INPUT_ROLES")
+    files = set()
+    for row in inputs.values():
+        need(type(row) is dict and set(row) == {"file", "identity"}, "EXACT_NATIVE_INPUT_DESCRIPTOR")
+        path = row["file"]
+        need(type(path) is str and path and not path.startswith("/") and "\\" not in path
+             and all(part not in ("", ".", "..", ".git") for part in path.split("/"))
+             and all(ord(c) >= 32 and ord(c) != 127 for c in path)
+             and path not in files, "UNIQUE_SAFE_NATIVE_INPUT_FILE")
+        files.add(path)
+        exact_pin(row["identity"])
+    expected = {"selection": identity(canonical(selected)), "Root_review": selected["Root_review"],
+                "source": source, "table": inputs["table"]["identity"],
+                "inserted": inputs["insertion"]["identity"],
+                "native_receipt": inputs["receipt"]["identity"],
+                "native_inverse": inputs["inverse"]["identity"],
+                "native_plan": inputs["plan"]["identity"],
+                "native_journal": inputs["journal"]["identity"]}
+    observed = scope.get("historical_origins")
+    need(type(observed) is dict, "EXACT_MEASURED_SCOPE_OBJECT")
+    for field in set(expected) - {"source"}:
+        need(exact_pin(observed.get(field))["bytes"] > 0, "POSITIVE_MEASURED_SCOPE_IDENTITY")
+    need(observed == expected, "EXACT_COMPLETE_MEASURED_SCOPE_CORRESPONDENCE")
+    return keys | {"historical_origins"}
+
+

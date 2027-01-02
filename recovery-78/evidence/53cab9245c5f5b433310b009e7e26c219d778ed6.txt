@@ -1,0 +1,83 @@
+"""Twelve unchanged cases plus separately qualified selector-scope models."""
+import copy,hashlib,importlib.util,json,sys,unittest
+from pathlib import Path
+P=Path(__file__).resolve().parent;W=P.parent.parent
+sys.path.insert(0,str(P))
+import select_all_eligible_format_rows as S
+import test_all_eligible_format_rows as F
+before_path=W/'verified-blobs/c444421d6ea89ea6f463220cf8509814972e139f.txt'
+old={};exec(compile(before_path.read_bytes(),str(before_path),'exec'),old)
+checks=0;models=[]
+def need(ok,label):
+ global checks
+ if not ok:raise AssertionError(label)
+ checks+=1
+names=unittest.defaultTestLoader.getTestCaseNames(F.AllEligibleSelectorTests);need(len(names)==12,'Literal twelve-case domain')
+result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(F.AllEligibleSelectorTests))
+need(result.wasSuccessful() and result.testsRun==12 and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses,'All twelve actual cases pass')
+plain=F.inputs(*F.fixture());need(S.make_selectors(*plain)==old['make_selectors'](*plain),'Absent selection byte-identical outputs')
+def fixture():
+ i,c,p=F.fixture();source={**p['target'],'files':p['limits']['tracked_paths']}
+ roles=['contract','root_binding','plan','journal','events','receipt','table','insertion','inverse','request']+[f'fetch-{n:03d}.{k}.log' for n in range(18) for k in ('stdout','stderr')]
+ inputs={r:{'file':'synthetic/'+r,'identity':S.identity(('synthetic '+r).encode())} for r in roles}
+ q={'schema':'p196.public-map.measured-historical-origin-selection.v1','selection_status':'ROOT_SELECTED_NATIVE_MEASURED_HISTORICAL_ORIGINS','Root_review':S.identity(b'explicit synthetic review only'),'producer_driver':S.identity(b'synthetic producer'),'producer_tests':S.identity(b'synthetic tests'),'helper':S.identity(b'synthetic reader'),'source':source,'map_before':p['context']['map_before'],'inputs':inputs}
+ p['context']['historical_origin_selection']=q
+ scope={'selection':S.identity(S.canonical(q)),'Root_review':q['Root_review'],'source':source,'table':inputs['table']['identity'],'inserted':inputs['insertion']['identity'],'native_receipt':inputs['receipt']['identity'],'native_inverse':inputs['inverse']['identity'],'native_plan':inputs['plan']['identity'],'native_journal':inputs['journal']['identity']}
+ i['scope']['historical_origins']=scope
+ return i,c,p
+i,c,p=fixture();selectors,receipt=S.make_selectors(*F.inputs(i,c,p));r=json.loads(receipt)
+need(r['scope']==i['scope'],'Complete selected scope retained')
+need(all(r[k] is None for k in ('Root_review','formatting_authority','production_activation')) and r['native_acceptance'] is False,'No authority from selector')
+mutations={
+ 'null-selection':lambda i,p:p['context'].__setitem__('historical_origin_selection',None),
+ 'wrong-schema':lambda i,p:p['context']['historical_origin_selection'].__setitem__('schema','wrong'),
+ 'unselected':lambda i,p:p['context']['historical_origin_selection'].__setitem__('selection_status',None),
+ 'extra-selection-field':lambda i,p:p['context']['historical_origin_selection'].__setitem__('extra',True),
+ 'missing-root-review':lambda i,p:p['context']['historical_origin_selection'].__setitem__('Root_review',None),
+ 'empty-root-review':lambda i,p:p['context']['historical_origin_selection'].__setitem__('Root_review',S.identity(b'')),
+ 'boolean-source-count':lambda i,p:p['context']['historical_origin_selection']['source'].__setitem__('files',True),
+ 'wrong-source-tree':lambda i,p:p['context']['historical_origin_selection']['source'].__setitem__('tree','7'*40),
+ 'wrong-map':lambda i,p:p['context']['historical_origin_selection'].__setitem__('map_before',S.identity(b'wrong')),
+ 'missing-role':lambda i,p:p['context']['historical_origin_selection']['inputs'].pop('fetch-000.stdout.log'),
+ 'extra-role':lambda i,p:p['context']['historical_origin_selection']['inputs'].__setitem__('fetch-018.stdout.log',{'file':'extra','identity':S.identity(b'extra')}),
+ 'duplicate-file':lambda i,p:p['context']['historical_origin_selection']['inputs']['contract'].__setitem__('file','synthetic/plan'),
+ 'escape-file':lambda i,p:p['context']['historical_origin_selection']['inputs']['contract'].__setitem__('file','../escape'),
+ 'absolute-file':lambda i,p:p['context']['historical_origin_selection']['inputs']['contract'].__setitem__('file','/escape'),
+ 'extra-input-field':lambda i,p:p['context']['historical_origin_selection']['inputs']['contract'].__setitem__('extra',0),
+ 'boolean-input-size':lambda i,p:p['context']['historical_origin_selection']['inputs']['contract']['identity'].__setitem__('bytes',True),
+ 'missing-history-scope':lambda i,p:i['scope'].pop('historical_origins'),
+ 'extra-scope-field':lambda i,p:i['scope'].__setitem__('extra',0),
+ 'extra-history-field':lambda i,p:i['scope']['historical_origins'].__setitem__('extra',0),
+ 'wrong-current-target':lambda i,p:i['scope'].__setitem__('target_commit','9'*40),
+}
+for key in ('Root_review','table','inserted','native_receipt','native_inverse','native_plan','native_journal'):
+ mutations['wrong-scope-'+key]=lambda i,p,k=key:i['scope']['historical_origins'].__setitem__(k,S.identity(b'changed'))
+for label,change in mutations.items():
+ i,c,p=fixture();change(i,p);q=p['context'].get('historical_origin_selection');h=i['scope'].get('historical_origins')
+ if type(q) is dict and type(h) is dict:h['selection']=S.identity(S.canonical(q))
+ try:S.make_selectors(*F.inputs(i,c,p))
+ except ValueError as exc:models.append({'label':label,'refusal':str(exc)})
+ else:raise AssertionError('Required refusal '+label)
+need(len(models)==27,'Exact qualified refusal domain')
+real_plan=json.loads((W/'root-exact200/amended/public_binding_plan.json').read_bytes())
+real_plan['context']['historical_origin_selection']=json.loads((W/'root-origin-adoption/ROOT_SELECTION.json').read_bytes())
+actual=json.loads((W/'origin-insertion/native-compatibility/ACTUAL_PREPARE_RESULT.json').read_bytes())
+need(S.measured_scope_keys(real_plan,actual['scope'])=={'inspected_commit','target_commit','current_inventory','historical_origins'},'Actual selected native scope correspondence')
+before=before_path.read_bytes();after=(P/'select_all_eligible_format_rows.py').read_bytes();frag=(P/'scope.fragment').read_bytes()
+anchor=b'def make_selectors(inspection_raw, cli_raw, plan_raw):';oldset=b'{"inspected_commit", "target_commit", "current_inventory"}\n         and scope["inspected_commit"]';newset=b'measured_scope_keys(plan, scope)\n         and scope["inspected_commit"]'
+spans=[{'offset':before.index(anchor),'before_utf8':'','after_utf8':frag.decode()},{'offset':before.index(oldset),'before_utf8':oldset.decode(),'after_utf8':newset.decode()}]
+rebuilt=before
+for row in reversed(spans):
+ at=row['offset'];a=row['before_utf8'].encode();b=row['after_utf8'].encode();need(rebuilt[at:at+len(a)]==a,'Exact span beforeimage');rebuilt=rebuilt[:at]+b+rebuilt[at+len(a):]
+need(rebuilt==after,'Complete selector forward')
+inverse=[];shift=0
+for row in spans:
+ inverse.append({'offset':row['offset']+shift,'before_utf8':row['after_utf8'],'after_utf8':row['before_utf8']});shift+=len(row['after_utf8'].encode())-len(row['before_utf8'].encode())
+rebuilt=after
+for row in reversed(inverse):
+ at=row['offset'];a=row['before_utf8'].encode();b=row['after_utf8'].encode();need(rebuilt[at:at+len(a)]==a,'Exact inverse beforeimage');rebuilt=rebuilt[:at]+b+rebuilt[at+len(a):]
+need(rebuilt==before,'Complete selector inverse')
+pair={'schema':'p196.format-selector.measured-scope-pair.v1','before':S.identity(before),'after':S.identity(after),'before_utf8':before.decode(),'after_utf8':after.decode(),'spans':spans,'inverse_spans':inverse,'all_other_bytes_literal':True}
+(P/'PAIR.json').write_bytes(S.encoded(pair))
+report={'schema':'p196.format-selector.measured-scope-review.v1','status':'PASS_SOURCE_AND_LOCAL_CASES','source':S.identity(after),'before':S.identity(before),'pair':S.identity((P/'PAIR.json').read_bytes()),'source_checks':checks,'old_twelve_case_names':names,'old_twelve_cases_passed':12,'unchanged_fixture_source':S.identity((P/'test_all_eligible_format_rows.py').read_bytes()),'qualified_refusals':models,'synthetic_models_are_not_actual_inspection':True,'actual_selected_scope_join':S.identity((W/'origin-insertion/native-compatibility/ACTUAL_PREPARE_RESULT.json').read_bytes()),'actual_formatting_inspection_executed':False,'formatting_authority':None,'owner_acceptance':False,'full39_acceptance':False,'native_acceptance':False}
+(P/'RESULT.json').write_bytes(S.encoded(report));print(json.dumps({'result':S.identity((P/'RESULT.json').read_bytes()),'selector':S.identity(after),'pair':S.identity((P/'PAIR.json').read_bytes()),'checks':checks,'old_cases':12,'qualified_refusals':len(models)}))

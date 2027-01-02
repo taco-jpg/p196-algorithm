@@ -1,0 +1,387 @@
+#!/usr/bin/env python3
+"""Construct the twelve-addition gate only after exact actual source selection.
+
+The existing native compiler, verifier, per-call wrapper, process limits, object
+capture and complete diagnostic machinery are inherited from the frozen
+canonical-delta driver.  All edits are emitted as whole before/after pairs.
+"""
+from pathlib import Path
+import argparse
+import ast
+import copy
+import difflib
+import hashlib
+import io
+import json
+import re
+import tokenize
+
+from prepare import BASELINE, HERE, ROOT, encoded, exact, need, pin, strict
+
+OLD = ROOT / "fresh15/output"
+OLD_PINS = {
+    "canonical_delta_contract.py": ("84161f1ac3265c17825215d9319db840d028dcc6", 22533),
+    "canonical_delta_verify.py": ("6942a7fa79c0ed8edca4baa5da37d49e7dbd7dfc", 46623),
+    "test_canonical_delta.py": ("edb43c86d4381bb12677b4e3b508bfb38f28baab", 20340),
+    "workflow-template.yml": ("f189c6ddf5e186016b25e5cb11d708da873ddd01", 13821),
+    "selection.json": ("730953d0f5a192930787f77a2c23bf71d11cd2fc", 805192),
+    "public_common.py": ("4706b97c3dd3f1820903c7a45e57986ae0b3f7f9", 19386),
+    "public_products.py": ("207950cdae8129a5ef8e5e6d2ca7dca24f953a1e", 12038),
+    "public_native_call.py": ("c76f7d9f8a2179b2f32b7c829447b1892487c65a", 8752),
+}
+NUMBER_MAP = {"7758": "7780", "7526": "7768", "8220": "8467", "8453": "8484",
+              "8230": "8477", "8463": "8494", "689": "694", "690": "699",
+              "232": "12", "124": "1", "356": "13", "949": "288", "233": "17",
+              "7402": "7767", "948": "287"}
+WORKFLOW_NAME = "Fresh latest twelve canonical additions"
+PACKAGE = ".github/public-p196-latest-twelve-delta"
+WORKFLOW = ".github/workflows/verify-public-p196-latest-twelve-delta.yml"
+
+
+def once(text, before, after):
+    need(text.count(before) == 1, "Unique exact source span: " + before[:100])
+    return text.replace(before, after, 1)
+
+
+def assignment(text, name, value):
+    pattern = re.compile(r"^" + re.escape(name) + r"\s*=.*$", re.M)
+    matches = list(pattern.finditer(text))
+    need(len(matches) == 1, "One exact top-level assignment " + name)
+    match = matches[0]
+    return text[:match.start()] + name + "=" + repr(value) + text[match.end():]
+
+
+def replace_function(text, name, replacement):
+    module = ast.parse(text)
+    nodes = [node for node in module.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name]
+    need(len(nodes) == 1, "One exact top-level function " + name)
+    lines = text.splitlines(keepends=True)
+    node = nodes[0]
+    return "".join(lines[:node.lineno - 1]) + replacement.rstrip() + "\n" + "".join(lines[node.end_lineno:])
+
+
+def counted_domain(text):
+    """Replace complete numeric tokens and descriptive count words, never hash substrings."""
+    lines = text.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line))
+    edits = []
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type == tokenize.NUMBER and token.string in NUMBER_MAP:
+            start = offsets[token.start[0] - 1] + token.start[1]
+            end = offsets[token.end[0] - 1] + token.end[1]
+            edits.append((start, end, NUMBER_MAP[token.string]))
+    for start, end, value in reversed(edits):
+        text = text[:start] + value + text[end:]
+    # All following substitutions are schema/label text or complete identifiers.
+    for before, after in [
+        ("Fresh uniform-cap canonical additions", WORKFLOW_NAME),
+        ("Fresh uniform-cap additions", "Fresh latest twelve additions"),
+        ("uniform-cap-delta", "latest-twelve-delta"),
+        ("uniform-cap232", "latest-twelve12"),
+        ("uniform-cap-controls", "latest-twelve-controls"),
+        ("uniform-cap-source", "latest-twelve-source"),
+        ("PUBLIC_UNIFORM_CAP356", "PUBLIC_LATEST_TWELVE13"),
+        ("ROOT_SELECTED_PUBLIC_UNIFORM_CAP_DELTA", "ROOT_SELECTED_PUBLIC_LATEST_TWELVE_DELTA"),
+        ("old7526", "baseline7768"), ("live7526", "baseline7768"),
+        ("exact232", "exact12"), ("exact233", "exact17"), ("retained356", "retained13"),
+        ("all232", "all12"),
+        ("exactly232", "exactly12"), ("All232", "All12"),
+        ("and949", "and288"), ("Every356", "Every13"),
+    ]:
+        text = text.replace(before, after)
+    for before, after in NUMBER_MAP.items():
+        text = re.sub(r"(?<![A-Za-z0-9])" + before + r"(?![A-Za-z0-9])", after, text)
+    return text
+
+
+REGISTRY_VALIDATION = '''    C.need(len(selection["registry"])==5 and len({r["project"] for r in selection["registry"]})==5,
+           "Five exact complete registry additions")
+    owner={name:row["module"] for row in selection["new_sources"] for name in row["public_declarations"]}
+    C.need(selection["public_query_owners"]==owner,"Exact public declaration owners")
+    original=[name for row in selection["new_sources"] for name in row["original_axiom_queries"]]
+    C.need(len(original)==len(set(original))==51
+           and all(set(row["original_axiom_queries"])<=set(row["public_declarations"])
+                   for row in selection["new_sources"]),"All51 original queries preserved within288 public names")
+    endpoints=[];covered=set()
+    for row in selection["registry"]:
+        C.need(path(row["path"]) and row["path"].startswith("lean/registry.d/")
+               and row["path"].endswith(".json") and pin(row["identity"])
+               and isinstance(row["contract"],dict),"Exact complete new registry fragment")
+        contract=row["contract"];endpoints.extend(contract["endpoints"])
+        covered.update(contract["modules"])
+        C.need(set(contract["modules"])<=set(rows)
+               and set(contract["roots"])<=set(new_modules(selection))
+               and set(contract["endpoints"])<=set(owner)
+               and all(owner[name] in contract["modules"] for name in contract["endpoints"]),
+               "Source-owned public endpoints and exact closed-scope project roots")
+    C.need(len(endpoints)==len(set(endpoints))==288 and set(endpoints)==set(declarations)
+           and covered==set(rows),"Complete five-project/public-source/dependency correspondence")
+'''
+
+
+BASELINE_FUNCTION = '''def check_baseline_files(files,before,selection):
+    C.need(type(files) is dict and type(before) is dict and len(before)==8477
+           and set(before)<=set(files),"Complete retained baseline native-file domain")
+    retained={name:files[name] for name in before}
+    C.need(C.pin(C.encoded(retained))==BASELINE_INPUT_PIN==selection["baseline_native_inventory"],
+           "Every8477 retained baseline mode and complete content identity remains exact")
+    return {"files":8477,"modules":7768,"identity":BASELINE_INPUT_PIN}
+'''
+
+
+NEW_CASES = '''
+    def test37_exact_baseline_inventory_binding_is_required(self):
+        self.assertEqual(SELECTION["baseline_native_inventory"],D.BASELINE_INPUT_PIN)
+        for key,value in (("bytes",True),("git_blob","9"*40),("sha256","9"*64)):
+            selection=copy.deepcopy(SELECTION);selection["baseline_native_inventory"][key]=value
+            self.reject(D.validate_selection,selection)
+        before,after=inventories()
+        synthetic={name:{"mode":row["mode"],"identity":pin(b"synthetic-not-current104")} for name,row in after.items()}
+        self.reject(D.check_baseline_files,synthetic,before,SELECTION)
+
+    def test38_all_five_registry_roots_stay_in_the_exact_source_closure(self):
+        self.assertEqual(len(SELECTION["registry"]),5)
+        for index in range(5):
+            value=copy.deepcopy(SELECTION)
+            value["registry"][index]["contract"]["roots"].append("P196.UnselectedRoot")
+            self.reject(D.validate_selection,value)
+        value=copy.deepcopy(SELECTION);value["registry"].pop()
+        self.reject(D.validate_selection,value)
+
+    def test39_every_original_query_is_preserved_and_source_owned(self):
+        self.assertEqual(sum(len(row["original_axiom_queries"]) for row in SELECTION["new_sources"]),51)
+        row_index=next(i for i,row in enumerate(SELECTION["new_sources"]) if row["original_axiom_queries"])
+        for replacement in ([],["Unselected.public_name"],SELECTION["new_sources"][row_index]["original_axiom_queries"]*2):
+            value=copy.deepcopy(SELECTION);value["new_sources"][row_index]["original_axiom_queries"]=replacement
+            self.reject(D.validate_selection,value)
+
+    def test40_exact_source_schema_and_no_baseline_digest_substitution(self):
+        value=copy.deepcopy(SELECTION);value["schema"]="p196.public-uniform-cap-delta.selection.v1"
+        self.reject(D.validate_selection,value)
+        value=copy.deepcopy(SELECTION);value["counts"]["original_axiom_queries"]=True
+        self.reject(D.validate_selection,value)
+        value=copy.deepcopy(SELECTION);value["public_query_owners"].pop(next(iter(value["public_query_owners"])))
+        self.reject(D.validate_selection,value)
+'''
+
+
+def pairs_record(name, before, after):
+    a, b = before.decode(), after.decode()
+    spans = []
+    offset = 0
+    working = a
+    left, right = a.splitlines(keepends=True), b.splitlines(keepends=True)
+    left_offsets, right_offsets = [0], [0]
+    for line in left:
+        left_offsets.append(left_offsets[-1] + len(line))
+    for line in right:
+        right_offsets.append(right_offsets[-1] + len(line))
+    opcodes = [("replace", 0, len(left), 0, len(right))] if name == "selection.json" else difflib.SequenceMatcher(None, left, right, autojunk=False).get_opcodes()
+    for tag, i, j, k, l in opcodes:
+        if tag == "equal":
+            continue
+        at = left_offsets[i] + offset
+        old, new = a[left_offsets[i]:left_offsets[j]], b[right_offsets[k]:right_offsets[l]]
+        need(working[at:at + len(old)] == old, "Whole-context forward splice")
+        spans.append({"at_codepoints": at, "before": old, "after": new})
+        working = working[:at] + new + working[at + len(old):]
+        offset += len(new) - len(old)
+    need(working == b, "Complete forward pair")
+    for span in reversed(spans):
+        at, old, new = span["at_codepoints"], span["before"], span["after"]
+        need(working[at:at + len(new)] == new, "Whole-context reverse splice")
+        working = working[:at] + old + working[at + len(new):]
+    need(working == a, "Complete inverse pair")
+    return {"path": name, "before": pin(before), "after": pin(after), "before_utf8": a, "after_utf8": b, "spans": spans}
+
+
+def build(source_binding, out):
+    preparation = strict((HERE / "PREPARATION105.json").read_bytes())
+    originals = {name: exact(OLD / name, expected) for name, expected in OLD_PINS.items()}
+    old_selection = strict(originals["selection.json"])
+    required = {"schema", "baseline", "target", "physical_actual", "Root_source_adoption", "expected_source_parents"}
+    need(type(source_binding) is dict and set(source_binding) == required
+         and source_binding["schema"] == "p196.latest12.actual-source-binding.v1", "Exact actual source-binding shape")
+    baseline = {key: BASELINE[key] for key in ("commit", "tree", "lean_tree", "files")}
+    target = source_binding["target"]
+    source_parent = preparation["source_parent"]
+    need(source_binding["baseline"] == baseline and source_binding["expected_source_parents"] == [source_parent["commit"]],
+         "Exact native-identical source105 immediate parent and source104 baseline")
+    need(type(target) is dict and set(target) == set(baseline)
+         and type(target["commit"]) is str and re.fullmatch("[0-9a-f]{40}", target["commit"])
+         and target["tree"] == preparation["proposed_pure17A_tree"]["tree"]
+         and target["lean_tree"] == preparation["proposed_native_trees"]["lean_tree"]
+         and type(target["files"]) is int and target["files"] == source_parent["files"] + 17,
+         "Actual selected pure17-addition target")
+    for key in ("physical_actual", "Root_source_adoption"):
+        value = source_binding[key]
+        need(type(value) is dict and set(value) == {"bytes", "git_blob", "sha256"}
+             and type(value["bytes"]) is int and value["bytes"] > 0
+             and isinstance(value["git_blob"], str) and re.fullmatch("[0-9a-f]{40}", value["git_blob"])
+             and isinstance(value["sha256"], str) and re.fullmatch("[0-9a-f]{64}", value["sha256"]),
+             "Complete separately selected actual/adoption pin")
+    selected = {key: copy.deepcopy(old_selection[key]) for key in (
+        "toolchain", "lean_commit", "lean_native_sha256", "checker", "installer", "resource_policy", "object_bounds",
+        "fixed_native_inputs", "gitattributes", "preserved_literal_audit_paths")}
+    selected.update({key: copy.deepcopy(preparation[key]) for key in (
+        "counts", "baseline_native_inventory", "new_sources", "current_dependencies", "topological_order",
+        "external_modules", "public_query_owners", "registry", "operations", "source_parent", "source_bridge_actual", "source_parent_parents")})
+    selected.update(schema="p196.public-latest-twelve-delta.selection.v1", status="SOURCE_ONLY_UNSELECTED_12_PLUS_1",
+                    repository="taco-jpg/p196-algorithm", baseline=baseline,
+                    target_projection={key: target[key] for key in ("tree", "lean_tree", "files")},
+                    baseline_lean_tree=baseline["lean_tree"], target_lean_tree=target["lean_tree"], actual_source=target,
+                    physical_actual=source_binding["physical_actual"], Root_source_adoption=source_binding["Root_source_adoption"],
+                    original_proposal_inputs=preparation["proposal_inputs"], private_restore=False,
+                    production_ledger_composition=False, baseline7768_controls_changed=False,
+                    original_Actions_endpoint_requests=0)
+    selection_raw = encoded(selected)
+    contract = counted_domain(originals["canonical_delta_contract.py"].decode())
+    contract = assignment(contract, "COUNTS", selected["counts"])
+    contract = assignment(contract, "EXTERNALS", {"Std"})
+    contract = assignment(contract, "BASELINE", baseline)
+    contract = assignment(contract, "PROJECTION", selected["target_projection"])
+    contract = assignment(contract, "TARGET", target)
+    contract = assignment(contract, "PHYSICAL_ACTUAL", selected["physical_actual"])
+    contract = assignment(contract, "SOURCE_ADOPTION", selected["Root_source_adoption"])
+    contract = once(contract, "\ndef pin(value):", "\nBASELINE_INPUT_PIN=" + repr(selected["baseline_native_inventory"]) + "\n\ndef pin(value):")
+    contract = once(contract, "\ndef pin(value):", "\nSOURCE_PARENT=" + repr(source_parent)
+                    + "\nSOURCE_BRIDGE_ACTUAL=" + repr(selected["source_bridge_actual"])
+                    + "\nSOURCE_PARENT_PARENTS=" + repr(selected["source_parent_parents"]) + "\n\ndef pin(value):")
+    contract = once(contract, 'binding["target"]["files"]==binding["baseline"]["files"]+17',
+                    'binding["target"]["files"]==SOURCE_PARENT["files"]+17')
+    contract = once(contract, 'binding["expected_source_parents"]==[BASELINE["commit"]]',
+                    'binding["expected_source_parents"]==[SOURCE_PARENT["commit"]]')
+    contract = once(contract, '"workflow_name","private_restore","remote_ref_writes",',
+                    '"workflow_name","ci_parent","ci_tree","ci_files","private_restore","remote_ref_writes",')
+    contract = once(contract,
+        '    C.need(binding["expected_source_parents"]==[SOURCE_PARENT["commit"]]\n'
+        '           and (len(binding["expected_ci_parents"])==1\n'
+        '                or binding["expected_ci_parents"][1]==binding["target"]["commit"]),\n'
+        '           "Exact predecessor and separately selected verification lineage")',
+        '    C.need(all(type(binding[key]) is str and re.fullmatch("[0-9a-f]{40}",binding[key])\n'
+        '               for key in ("ci_parent","ci_tree"))\n'
+        '           and type(binding["ci_files"]) is int and binding["ci_files"]>0,\n'
+        '           "Exact complete current CI beforeimage descriptor")\n'
+        '    C.need(binding["expected_source_parents"]==[SOURCE_PARENT["commit"]]\n'
+        '           and binding["expected_ci_parents"]==[binding["ci_parent"],binding["target"]["commit"]],\n'
+        '           "Exact predecessor and separately selected verification lineage")')
+    contract = once(contract, 'selection["baseline_lean_tree"]=="4448a232327f82cce699a76296c28ffba207c71e"',
+                    'selection["baseline_lean_tree"]==BASELINE["lean_tree"]')
+    contract = once(contract, 'selection["target_lean_tree"]=="f5a7057254c4a1ecfada0da0cfb8f6f2557889dd"',
+                    'selection["target_lean_tree"]==TARGET["lean_tree"]')
+    contract = once(contract, '    rows=sources(selection)\n    C.need(len(rows)==13',
+                    '    C.need(pin(selection["baseline_native_inventory"]) and selection["baseline_native_inventory"]==BASELINE_INPUT_PIN,\n'
+                    '           "Whole exact source104 native inventory binding")\n'
+                    '    C.need(selection["source_parent"]==SOURCE_PARENT and selection["source_bridge_actual"]==SOURCE_BRIDGE_ACTUAL\n'
+                    '           and selection["source_parent_parents"]==SOURCE_PARENT_PARENTS,\n'
+                    '           "Exact native-identical historical-addition parent bridge")\n    rows=sources(selection)\n    C.need(len(rows)==13')
+    start = contract.index('    C.need(len(selection["registry"])==1 ')
+    end = contract.index('    operations=selection["operations"]', start)
+    contract = contract[:start] + REGISTRY_VALIDATION + contract[end:]
+    contract = once(contract, "Only the 12 additions and their one project selected",
+                    "Only the12 additions and all five exact new projects selected")
+    contract = once(contract, '\ndef check_graph(state,selection):', '\n' + BASELINE_FUNCTION + '\ndef check_graph(state,selection):')
+    contract_raw = contract.encode()
+    tests = counted_domain(originals["test_canonical_delta.py"].decode())
+    tests = assignment(tests, "CONTRACT_PIN", pin(contract_raw))
+    tests = assignment(tests, "SELECTION_PIN", pin(selection_raw))
+    tests = once(tests, '"expected_source_parents":[D.BASELINE["commit"]]',
+                 '"expected_source_parents":[D.SOURCE_PARENT["commit"]]')
+    tests = once(tests, '"issuer":"Root","expected_ci_parents":["4"*40],',
+                 '"issuer":"Root","ci_parent":"4"*40,"ci_tree":"8"*40,"ci_files":1067,\n'
+                 '            "expected_ci_parents":["4"*40,D.TARGET["commit"]],')
+    tests = once(tests, 'value=copy.deepcopy(SELECTION);value["current_dependencies"][1]=value["current_dependencies"][0]',
+                 'value=copy.deepcopy(SELECTION);value["current_dependencies"].append(copy.deepcopy(value["current_dependencies"][0]))')
+    tests = once(tests,
+        '        name=contract["endpoints"][0];old=contract["endpoint_modules"][name]\n'
+        '        contract["endpoint_modules"][name]=next(m for m in contract["modules"] if m!=old)',
+        '        name=contract["endpoints"][0];old=value["public_query_owners"][name]\n'
+        '        value["public_query_owners"][name]=next(m for m in contract["modules"] if m!=old)')
+    tests = once(tests, '\nclass Results(unittest.TextTestResult):', NEW_CASES + '\nclass Results(unittest.TextTestResult):')
+    for old, new in [('len(methods)==36', 'len(methods)==40'), ('"expected":36', '"expected":40'), ('result.testsRun==36', 'result.testsRun==40')]:
+        tests = once(tests, old, new)
+    tests_raw = tests.encode()
+    driver = counted_domain(originals["canonical_delta_verify.py"].decode())
+    old_pin_map = ast.literal_eval(next(node.value for node in ast.parse(driver).body
+                                      if isinstance(node, ast.Assign) and any(isinstance(x, ast.Name) and x.id == "PINS" for x in node.targets)))
+    current_pins = dict(old_pin_map)
+    current_pins.update({"canonical_delta_contract.py": pin(contract_raw), "selection.json": pin(selection_raw),
+                         "test_canonical_delta.py": pin(tests_raw)})
+    driver = assignment(driver, "PINS", current_pins)
+    driver = once(driver, 'len(names)==36', 'len(names)==40')
+    driver = once(driver, '"All36 exact current real-file and refusal cases before native execution"',
+                  '"All40 exact current real-file and refusal cases before native execution"')
+    driver = once(driver, '        self.source=self.inputs()\n',
+                  '        self.source=self.inputs()\n'
+                  '        baseline_identity=D.check_baseline_files(self.source["files"],before,self.selection)\n')
+    driver = once(driver, '"before":before,"after":after,"boundary":boundary,"closure":self.closure}',
+                  '"before":before,"after":after,"boundary":boundary,"closure":self.closure,\n'
+                  '                 "baseline_complete_identity":baseline_identity}')
+    driver = once(driver, '        changed=self.git("diff","--name-only","--no-renames","-z",baseline["commit"],"HEAD","--")',
+                  '        parent=D.SOURCE_PARENT\n'
+                  '        C.need(self.git("rev-list","--parents","-n","1",parent["commit"]).decode().strip().split()==\n'
+                  '               [parent["commit"],*D.SOURCE_PARENT_PARENTS],"Exact selected105 parents retain104 and historical custody")\n'
+                  '        C.need(self.git("rev-parse",parent["commit"]+"^{tree}",parent["commit"]+":lean").decode().splitlines()==\n'
+                  '               [parent["tree"],baseline["lean_tree"]],"Literal complete native subtree across historical105 additions")\n'
+                  '        changed=self.git("diff","--name-only","--no-renames","-z",parent["commit"],"HEAD","--")')
+    driver_raw = driver.encode()
+    workflow = originals["workflow-template.yml"].decode()
+    # Apply only explicit textual renames/counts; no YAML parser can rewrite argv.
+    for old, new in [
+        ("Fresh uniform-cap canonical additions", WORKFLOW_NAME),
+        ("uniform-cap-delta", "latest-twelve-delta"), ("uniform-cap232", "latest-twelve12"),
+        ("uniform-cap-controls", "latest-twelve-controls"), ("uniform-cap-source", "latest-twelve-source"),
+        ("PUBLIC_UNIFORM_CAP356", "PUBLIC_LATEST_TWELVE13"),
+        ("public-uniform-cap356", "public-latest-twelve13"),
+        ("run36 cases then fresh356 native closure", "run40 cases then fresh13 native closure"),
+        ("successful356 object", "successful13 object"),
+        ("exact36", "exact40"),
+        ('cases["expected"]==36', 'cases["expected"]==40'),
+        ("8accf94fa78e92b27141a2b6e4f818dcf3c9d1c1", target["commit"]),
+        ("eae7e819dc12fe392f0289c5614df866bffe938bd6c1d734bbf3e534cc37532f", pin(driver_raw)["sha256"]),
+        ("__UNIFORM_MANIFEST_SHA256__", "__LATEST_MANIFEST_SHA256__"),
+        ("__UNIFORM_ROOT_SHA256__", "__LATEST_ROOT_SHA256__"),
+        ("fetch-depth: 2", "fetch-depth: 3"),
+    ]:
+        need(old in workflow, "Exact inherited workflow source token " + old)
+        workflow = workflow.replace(old, new)
+    methods = sorted(re.findall(r"^    def (test[0-9]+_[A-Za-z0-9_]+)\(", tests, re.M))
+    need(len(methods) == 40, "Complete40 actual method names for diagnostic framing")
+    method_pattern = re.compile(r"^          EXPECTED_METHODS=.*$", re.M)
+    need(len(method_pattern.findall(workflow)) == 1, "One complete diagnostic method table")
+    workflow = method_pattern.sub("          EXPECTED_METHODS=" + json.dumps(methods, separators=(",", ":")), workflow)
+    outputs = {"selection.json": selection_raw, "canonical_delta_contract.py": contract_raw,
+               "canonical_delta_verify.py": driver_raw, "test_canonical_delta.py": tests_raw,
+               "workflow-template.yml": workflow.encode()}
+    outputs.update({name: originals[name] for name in ("public_common.py", "public_products.py", "public_native_call.py")})
+    for name, raw in outputs.items():
+        if name.endswith(".py"):
+            compile(raw, name, "exec")
+    out.mkdir(parents=True, exist_ok=False)
+    for name, raw in outputs.items():
+        (out / name).write_bytes(raw)
+    pairs = [pairs_record(name, originals[name], outputs[name]) for name in (
+        "selection.json", "canonical_delta_contract.py", "test_canonical_delta.py", "canonical_delta_verify.py", "workflow-template.yml")]
+    (out / "PAIRS.json").write_bytes(encoded({"schema": "p196.latest12.complete-source-pairs.v1", "pairs": pairs}))
+    result = {"schema": "p196.latest12.control-source-build.v1", "status": "SOURCE_ONLY_NO_ROOT_CI_SELECTION",
+              "files": {name: pin(raw) for name, raw in outputs.items()}, "source_binding": pin(encoded(source_binding)),
+              "native_scope": selected["counts"], "pairs": pin((out / "PAIRS.json").read_bytes()),
+              "unchanged_original_controls": [name for name in outputs if name in originals and outputs[name] == originals[name]],
+              "original_Actions_requests": 0, "remote_ref_writes": 0, "native_acceptance": None}
+    (out / "RESULT.json").write_bytes(encoded(result))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source-binding", required=True)
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args()
+    result = build(strict(Path(args.source_binding).read_bytes()), Path(args.out))
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

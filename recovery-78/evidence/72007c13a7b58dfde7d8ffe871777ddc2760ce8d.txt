@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Review explicit104 data, actual Root render, and installed clean CI without mutation."""
+from pathlib import Path
+import hashlib,importlib.util,json,subprocess
+import yaml
+HERE=Path(__file__).resolve().parent;BASE=HERE.parents[1];OLD=BASE/'clean7768';NEW=BASE/'clean7768-source104';LIVE=BASE/'root-clean7768'
+spec=importlib.util.spec_from_file_location('independent_clean_shared',HERE/'check_review.py');U=importlib.util.module_from_spec(spec);spec.loader.exec_module(U)
+checks=0;inputs={}
+def need(v,label):
+    global checks
+    checks+=1
+    if not v:raise ValueError(label)
+def raw(path,pin=None):
+    path=Path(path);b=path.read_bytes();got=U.pin(b);inputs[str(path.relative_to(BASE))]=got
+    if pin:need(got==pin,'Whole selected body '+str(path.relative_to(BASE)))
+    return b
+def load(path,pin=None):return json.loads(raw(path,pin))
+def module(path,name):
+    s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
+def tree_rows(rows):
+    out=[]
+    for r in rows:
+        mode='40000' if r['type']=='tree' else r['mode'];name=r['path'];key=(name+('/' if r['type']=='tree' else '')).encode()
+        out.append((key,mode.encode()+b' '+name.encode()+b'\0'+bytes.fromhex(r['sha'])))
+    b=b''.join(x[1] for x in sorted(out,key=lambda x:x[0]));return hashlib.sha1(b'tree '+str(len(b)).encode()+b'\0'+b).hexdigest()
+def main():
+    hand=load(NEW/'HANDOFF.json');need(U.pin((NEW/'HANDOFF.json').read_bytes())['git_blob']=='e1bb1c316fef9050a58af5b7297539a227afd815','Final104 frozen handoff')
+    load(NEW/'SOURCE.json');load(NEW/'INDEX.json')
+    oldinput=load(OLD/'SOURCE_INPUT.json');newinput=load(NEW/'SOURCE_INPUT.json');need(set(oldinput)==set(newinput) and newinput['Root_input'] is None and newinput['CI_basis'] is None and newinput['native_acceptance'] is False,'Explicit inert source successor')
+    need(set(oldinput['source_files'])==set(newinput['source_files']),'Same complete24 role domain')
+    changed={n for n in oldinput['source_files'] if oldinput['source_files'][n]!=newinput['source_files'][n]}
+    need(changed=={'SOURCE_BINDING.json','public-p196-clean7768/configuration.json','public-p196-clean7768/controls.json','public-p196-clean7768/current-inventory.json','public-p196-clean7768/queries.json'},'Only selected data and dependent manifest/binding advance')
+    for name,p in newinput['source_files'].items():
+        b=raw(NEW/name,p)
+        if name not in changed:need(b==raw(OLD/name,oldinput['source_files'][name]),'Literal entire mechanism, tests and resources '+name)
+    controls=load(NEW/'public-p196-clean7768/controls.json');oldcontrols=load(OLD/'public-p196-clean7768/controls.json')
+    need(set(controls)==set(oldcontrols) and controls['schema']==oldcontrols['schema'] and set(controls['files'])==set(oldcontrols['files']),'Exact8 control names/schema')
+    need({n for n in controls['files'] if controls['files'][n]!=oldcontrols['files'][n]}=={'configuration.json','current-inventory.json','queries.json'},'Only3 selected data pins change')
+    for n,p in controls['files'].items():raw(NEW/'public-p196-clean7768'/n,p)
+    pair=load(NEW/'PAIRS.json');need(len(pair['pairs'])==4,'Four complete metadata pairs')
+    pairpaths=[]
+    for row in pair['pairs']:
+        p=row['path'];pairpaths.append(p);b=row['before']['content'].encode();a=row['after']['content'].encode()
+        need(U.pin(b)==row['before']['identity'] and U.pin(a)==row['after']['identity'],'Whole metadata before/after '+p)
+        need(b==raw(OLD/p) and a==raw(NEW/p),'Exact complete forward/inverse selected images '+p)
+        need(row['inverse']=='Replace the exact selected afterimage with the complete literal beforeimage.','Explicit full-image inverse '+p)
+    need(set(pairpaths)==changed-{'SOURCE_BINDING.json'},'Exact four operated metadata images')
+    projection=load(NEW/'PROJECTION.json');binding=load(NEW/'SOURCE_BINDING.json');physical=load(BASE/'physical104/ACTUAL.json',projection['actual']);physicalpair=load(BASE/'physical104/PAIRS.json');prior_review=load(HERE/'SOURCE104_RESULT.json')
+    need(prior_review['status']=='PASS_SOURCE_AND_ACTUAL_TREE_ONLY' and prior_review['inputs']['physical104/ACTUAL.json']==projection['actual'],'Independent487 source/whole actual tree review reused exactly')
+    need(projection['pairs']==U.pin((NEW/'PAIRS.json').read_bytes()) and projection['source_after']==binding['source'],'Whole metadata projection/pair correspondence')
+    config=load(NEW/'public-p196-clean7768/configuration.json');oldconfig=load(OLD/'public-p196-clean7768/configuration.json')
+    need({k:v for k,v in config.items() if k not in ('source','current_inventory','queries')}=={k:v for k,v in oldconfig.items() if k not in ('source','current_inventory','queries')},'Every old count, cap, audit and authority field literal')
+    target={'commit':physical['target']['commit'],'tree':physical['target']['tree'],'files':physical['target']['files'],'lean_tree':physical['target']['active_Lean'],'P196_tree':physical['target']['active_P196']}
+    need(config['source']==projection['source_after']==target and projection['source_before']==oldconfig['source'],'Actual104 root/wholeLean/P196 descriptor')
+    before=load(OLD/'public-p196-clean7768/current-inventory.json');after=load(NEW/'public-p196-clean7768/current-inventory.json',config['current_inventory']);expected=dict(before)
+    for p in physicalpair['pairs']:expected[p['path']]={'mode':'100644','identity':p['after']['identity']}
+    need(after==expected and len(after)==8477 and len([n for n in before if before[n]!=after[n]])==3,'All8474 other native identities literal')
+    for p in projection['changes']:need(before[p['path']]==p['before'] and after[p['path']]==p['after'],'Exact selected source-version change')
+    oldqueries=load(OLD/'public-p196-clean7768/queries.json');queries=load(NEW/'public-p196-clean7768/queries.json',config['queries']);total=0;query_changes=[]
+    for b,a in zip(oldqueries,queries):
+        need({k:v for k,v in b.items() if k!='source'}=={k:v for k,v in a.items() if k!='source'},'Public names/imports/scope literal '+a['module'])
+        need(a['source']==after[a['path']]['identity'],'Current query source '+a['module']);total+=len(a['public_declarations'])
+        if a['source']!=b['source']:query_changes.append(a['path'])
+    need(len(queries)==len(oldqueries)==242 and total==1031 and set(query_changes)=={p['path'] for p in physicalpair['pairs']},'All1031 queries, exactly three version changes')
+    receipt=load(NEW/'evidence/local-closure/RECEIPT.json');need(receipt['actual_cases']==105 and receipt['source_before']==receipt['source_after']==newinput['source_files'],'Actual105 source104 execution; all files literal')
+    for row in receipt['cases']:
+        need(row['returncode']==0 and row['status']=='PASSED','Actual source104 case execution '+row['label'])
+        for suffix,key in [('.json','report'),('.stdout','stdout'),('.stderr','stderr')]:raw(NEW/'evidence/local-closure'/(row['label']+suffix),row[key])
+    independent=load(HERE/'actual104-python/RECEIPT.json');need(independent['returncode']==0 and independent['actual_cases']==40 and independent['source_before']==independent['source_after']==newinput['source_files'],'Independent actual40 current104 case execution')
+    for name,key in [('clean40.json','report'),('stdout.log','stdout'),('stderr.log','stderr')]:raw(HERE/'actual104-python'/name,independent[key])
+    rootraw=raw(LIVE/'ROOT104.json');rootpin=load(LIVE/'ROOT104.pin.json');need(U.pin(rootraw)==rootpin and rootpin['git_blob']=='cdc31108f6baaed4ef3252047fd748b0594894cb','Genuine complete Root selection')
+    root=json.loads(rootraw);interface=load(NEW/'INTERFACE.json');need(U.pin((NEW/'INTERFACE.json').read_bytes())['git_blob']=='f251da9a229afa07196317c33ec286e7e2e66a57','Exact selected interface')
+    expectedroot=dict(interface['required_Root_input']);expectedroot.update(ci_parent='36f2de31ee2d692ebc97cdc92351de99dc7c882f',ci_tree='d5e93ba1d28f42c446c1b47b1088b31c76d621d3',ci_files=1051,run_number=1,attempt=1)
+    need(root==expectedroot and root['source']==target,'Exact genuine run1/attempt1/currentCI/source104 authority')
+    basisraw=raw(LIVE/'CI_BASIS.json');basis=json.loads(basisraw);need(U.pin(basisraw)['git_blob']=='43ed95f9f87cd349c7daf4929c88eacc97dfe9ab','Whole genuine actual CI basis')
+    bt=U.native_trees(basis['files']);need(bt['']==root['ci_tree'] and len(bt)==115 and len(basis['files'])==1051,'Complete actual115 before directories/1051 leaves')
+    renderraw=raw(LIVE/'render104/RENDER.json');render=json.loads(renderraw);need(U.pin(renderraw)['git_blob']=='479618c6a77470baa935d2f2ffb309268244c9e1','Complete Root positive render')
+    R=module(NEW/'render_clean.py','union_actual104_renderer');reproduced=R.render(rootraw,rootpin,basisraw);need(U.enc(reproduced)==renderraw,'Genuine positive render reproduced byte-for-byte')
+    need(render['source']==target and render['parents']==[root['ci_parent'],target['commit']] and render['Root_input']==rootpin,'Exact positive source and ordered parent binding')
+    need(len(render['files'])==len(render['operations'])==11 and render['before_files']==1051 and render['after_files']==1062,'Exactly11 additive operations')
+    files=dict(basis['files']);paths=set()
+    for op in render['operations']:
+        p=op['path'];row=render['files'][p];paths.add(p);b=row['content'].encode()
+        need(p not in files and op['operation']=='A' and op['before'] is None,'Exact absent addition '+p)
+        need(U.pin(b)==op['identity']==row['identity'] and op['after']=={'mode':'100644','type':'blob','git_blob':row['identity']['git_blob'],'bytes':len(b)},'Complete generated control tuple '+p);files[p]=op['after']
+        if p.endswith('.py'):compile(b,p,'exec');need(True,'Actual generated Python syntax '+p)
+        if p.startswith('.github/public-p196-clean7768/'):
+            n=Path(p).name;expected=rootraw if n=='Root-INPUT.json' else (NEW/'public-p196-clean7768'/n).read_bytes();need(b==expected,'Exact selected operative body '+p)
+    trees=U.native_trees(files);need(trees['']==render['after_tree']=='fd21d3176cba06c89170aacdf47428b2cce4c35b','Full expected after tree')
+    need({p:r for p,r in files.items() if p not in paths}==basis['files'],'Every1051 prior leaf and workflow literal')
+    workflow=render['files']['.github/workflows/p196-clean-current7768.yml']['content'];parsed=yaml.load(workflow,Loader=yaml.BaseLoader);need(len(parsed['jobs'])==37,'37 actual rendered jobs')
+    W=module(NEW/'workflow.py','union_actual104_workflow');shells=0;edges=0
+    for i in range(37):
+        name=W.job(i) if i<36 else 'verify';j=parsed['jobs'][name];need(j.get('needs',[])==[W.job(n) for n in W.previous(i)],'Exact same-run wiring '+name);edges+=len(j.get('needs',[]))
+        need(j['timeout-minutes']=='360','Literal job limit '+name)
+        for step in j['steps']:
+            if 'run' in step:
+                r=subprocess.run(['bash','-n'],input=step['run'].encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE);need(r.returncode==0,'Actual generated shell syntax '+name);shells+=1
+            if step.get('id')=='native':need(step['timeout-minutes']=='350' and root['controls']['sha256'] in step['run'] and '--clean-all-current' in step['run'],'Actual clean strict native command '+name)
+        need(next(s for s in j['steps'] if s.get('name')=='Check out exact current canonical sources')['with']['ref']==target['commit'],'Each job selects actual104 '+name)
+    need(edges==660 and parsed['env']['P196_CLEAN_ROOT_SHA256']==rootpin['sha256'],'Exact660 edges and genuine external Root hash')
+    need(parsed['on']['push']['paths']==[W.PATH,W.PACKAGE+'/**'] and parsed['concurrency']['cancel-in-progress']=='false','Isolated clean trigger and no existing run cancellation')
+    actualraw=raw(LIVE/'ACTUAL_CI.json');actual=json.loads(actualraw);need(U.pin(actualraw)['git_blob']=='42aa232fa4c44e451422ef8f1fdb86e3a4f9b6ce','Whole actual clean CI proof')
+    need(actual['source']==target and actual['Root_input']==rootpin and actual['source_render']==U.pin(renderraw) and actual['complete_CI_basis']==U.pin(basisraw),'All genuine actual joins')
+    need(actual['before']=={'commit':root['ci_parent'],'tree':root['ci_tree'],'files':1051} and actual['after']=={'commit':'930cefc6c9fc7616e59e8f1b6f955276813327ae','tree':trees[''],'files':1062},'Exact installed before/after identity')
+    need(actual['parents']==render['parents'] and actual['operations']==render['operations'] and actual['counts']=={'A':11,'M':0,'D':0,'R':0},'Actual11A and full ordered-parent contract')
+    providers=actual['complete_after_providers'];need(set(providers)=={'','.github','.github/workflows','.github/public-p196-clean7768'},'Four exact actual provider directories')
+    rows=blobs=0
+    for path,r in providers.items():
+        b=r['complete_provider_utf8'].encode();need(U.pin(b)==r['identity'],'Whole actual provider '+path);v=json.loads(b)
+        need(v==r['parsed'] and v['truncated'] is False and v['sha']==trees[path] and tree_rows(v['tree'])==trees[path],'Native actual directory digest '+path)
+        prefix=path+'/' if path else '';expected={n[len(prefix):].split('/')[0] for n in files if n.startswith(prefix)}
+        need({x['path'] for x in v['tree']}==expected,'Complete actual child domain '+path)
+        for x in v['tree']:
+            rows+=1;n=prefix+x['path']
+            if x['type']=='tree':need(x['sha']==trees[n],'Actual exact subtree '+n)
+            else:blobs+=1;need(files[n]=={'mode':x['mode'],'type':x['type'],'git_blob':x['sha'],'bytes':x['size']},'Actual whole sized leaf '+n)
+    cp=actual['complete_commit_provider'];need(U.pin(cp['complete_provider_utf8'].encode())==cp['identity'],'Whole actual commit provider');commit=json.loads(cp['complete_provider_utf8'])
+    need(commit==cp['parsed'] and commit['sha']==actual['after']['commit'] and commit['tree']['sha']==trees[''] and [p['sha'] for p in commit['parents']]==render['parents'],'Actual commit/root/ordered parent join')
+    need(rows==actual['actual_native_rows']==151 and blobs==actual['sized_blob_rows']==84,'All151 provider rows/84 sized blobs')
+    need(actual['all_previous_1051_files_literal'] is True and actual['complete_native_inverse'] is True,'Complete actual inverse matches independent full-map reconstruction')
+    need(actual['native_acceptance'] is None and render['native_acceptance'] is False and render['Root_final_acceptance'] is None,'No native acceptance fabricated')
+    result={'schema':'p196.clean7768.independent-current104-render-actual-review.v1','status':'PASS_EXPLICIT104_SELECTION_GENUINE_RENDER_AND_ACTUAL_CI','conditions':checks,'inputs':inputs,'source104':target,'Root_input':rootpin,'positive_render':U.pin(renderraw),'actual_CI':actual['after'],'actual_proof':U.pin(actualraw),'actual_current104_cases':inputs[str((HERE/'actual104-python/RECEIPT.json').relative_to(BASE))],'metadata_pairs':4,'changed_source_input_roles':sorted(changed),'algorithm_and_all_test_bodies_literal':True,'scope':{'modules':7768,'native_inputs':8477,'registries':694,'public_queries':1031,'jobs':37,'edges':660,'new_paths':11,'old_leaves_literal':1051,'after_files':1062,'actual_directories':4,'actual_rows':rows,'sized_blobs':blobs,'bash_syntax_steps':shells},'ordered_parents':render['parents'],'findings':[],'activation_observed':False,'native_execution':False,'native_acceptance':False,'original_endpoint_requests':0,'ref_writes':0,'qualification':'Genuine Root input, complete positive render and installed immutable CI tree are independently bound. Root alone owns activation. Actual current7768 compilation, queries, official replays and five audits remain pending.'}
+    (HERE/'POSITIVE104_RESULT.json').write_bytes(U.enc(result));print(json.dumps({'conditions':checks,'result':U.pin(U.enc(result))}))
+if __name__=='__main__':main()

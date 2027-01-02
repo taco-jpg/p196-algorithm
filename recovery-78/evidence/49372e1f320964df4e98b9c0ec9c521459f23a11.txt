@@ -1,0 +1,48 @@
+"""Bound the two actual relocation sources against the original manifest owners."""
+from pathlib import Path
+import hashlib
+import json
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE / "local-controls"))
+import maintenance_preservation_map as B
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def main():
+    selected = json.loads((HERE / "SOURCE_PATCH.json").read_text())
+    assert pin((HERE / "local-controls/maintenance_preservation_map.py").read_bytes()) == selected["complete_after_operative_file_pins"]["maintenance_preservation_map.py"]
+    proof = json.loads((HERE / "ACTUAL_NORMALIZATION.json").read_text())
+    paths = {op["path"] for row in proof["normalized_extensions"] for op in row["operations"] if op["operation"] == "R"}
+    evidence = ROOT / "runtime-native-artifacts/inspection4/extracted/execution/inspection"
+    failed_raw = (evidence / "result.json").read_bytes()
+    assert pin(failed_raw) == selected["failed_runtime_report"]
+    failure = json.loads(failed_raw)
+    raw = (evidence / "before-map.json").read_bytes()
+    assert pin(raw) == failure["entry_manifest"]
+    matches, counts = [], {}
+    for event in B.events(raw):
+        if event[0] != "row":
+            continue
+        counts[event[1]] = counts.get(event[1], 0) + 1
+        row = event[3]
+        if any(row.get(field) in paths for field in ("path", "old_path", "new_path")):
+            matches.append({"collection": event[1], "index": event[2], "row": row})
+    assert matches == []
+    tree_raw = (evidence / "trees/inspected.ls-tree").read_bytes()
+    records = {r["file"]: r["identity"] for r in failure["evidence_records"]}
+    assert pin(tree_raw) == records["trees/inspected.ls-tree"] and tree_raw.endswith(b"\0")
+    inspected = {row.split(b"\t", 1)[1].decode() for row in tree_raw[:-1].split(b"\0")}
+    assert not paths & inspected
+    result = {"schema": "p196.inspection5.exact-relocation-owner-boundary.v1", "status": "PASS_BOUNDED_EXACT_PRIOR_OWNER_ABSENCE", "raw_manifest": pin(raw), "original_row_counts": counts, "exact_relocated_source_paths": sorted(paths), "matching_existing_declared_rows": matches, "original_inspection_paths_present": sorted(paths & inspected), "qualification": "Both relocated bodies were added after the original inspected manifest. No existing baseline or declared addition owner is moved, and the literal Core ownership predicates remain mandatory at production derive."}
+    (HERE / "OWNERSHIP_BOUNDARY.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(pin((HERE / "OWNERSHIP_BOUNDARY.json").read_bytes())))
+
+
+if __name__ == "__main__":
+    main()

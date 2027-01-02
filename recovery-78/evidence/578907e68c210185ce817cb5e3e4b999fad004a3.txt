@@ -1,0 +1,24 @@
+"""Verify bounded lossless source-result delivery; no network or source mutation."""
+import argparse,base64,hashlib,json,zlib
+from pathlib import Path
+pin=lambda b:{'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--index',type=Path,required=True);p.add_argument('--index-sha256',required=True);p.add_argument('--parts',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args()
+ raw=a.index.read_bytes();assert hashlib.sha256(raw).hexdigest()==a.index_sha256;index=json.loads(raw)
+ assert index['schema']=='p196.lossless-gzip-part-index.v1' and index['compression']=='gzip' and index['encoding']=='base64'
+ assert index['logical']['bytes']==index['maximum_decoded_bytes']==35436435 and index['compressed']['bytes']==4741998
+ assert index['part_count']==len(index['parts'])==20
+ chunks=[];offset=0
+ for n,row in enumerate(index['parts']):
+  assert row['index']==n and row['compressed_offset']==offset and row['file']=='part-%03d.json'%n
+  raw=(a.parts/row['file']).read_bytes();assert pin(raw)==row['carrier'];item=json.loads(raw)
+  assert item['schema']=='p196.lossless-gzip-part.v1' and item['index']==n and item['part_count']==20 and item['compressed_offset']==offset and item['part']==row['part']
+  block=base64.b64decode(item['data_base64'],validate=True);assert pin(block)==row['part'] and len(block)<=240000;chunks.append(block);offset+=len(block)
+ compressed=b''.join(chunks);assert pin(compressed)==index['compressed']
+ d=zlib.decompressobj(16+zlib.MAX_WBITS);raw=d.decompress(compressed,index['maximum_decoded_bytes']+1)
+ assert d.eof and not d.unconsumed_tail and not d.unused_data and pin(raw)==index['logical']
+ assert not a.out.exists() and not a.out.is_symlink()
+ with a.out.open('xb') as output:output.write(raw)
+ assert pin(a.out.read_bytes())==index['logical']
+ print(json.dumps({'status':'PASS_COMPLETE_LOSSLESS_DELIVERY','index':pin(a.index.read_bytes()),'logical':pin(raw),'parts':20,'original_endpoint_requests':0}))
+if __name__=='__main__':main()

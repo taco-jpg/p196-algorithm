@@ -1,0 +1,64 @@
+from pathlib import Path
+import ast,hashlib,json,subprocess
+D=Path('root-inspection5');D.mkdir(exist_ok=True);S=Path('inspection-relocation-run5')
+def pin(raw):return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def enc(v):return (json.dumps(v,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+'\n').encode()
+def strict(raw):
+ def unique(items):
+  d={}
+  for k,v in items:
+   assert k not in d,k
+   d[k]=v
+  return d
+ return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda s:(_ for _ in ()).throw(ValueError(s)))
+source_raw=(S/'SOURCE.json').read_bytes();assert pin(source_raw)['git_blob']=='1aa763fbd617d80df69a9539ab16cbc9c684df45'
+patch_raw=(S/'SOURCE_PATCH.json').read_bytes();assert pin(patch_raw)['git_blob']=='80a5f4ba7ccba677b6baae052937f74a5d831a3c'
+assert pin((S/'prepare.py').read_bytes())['git_blob']=='5a7bfb486910ed877a027f33a1959491aae95b5e'
+assert pin((S/'render_run5.py').read_bytes())['git_blob']=='3579938b8d8251890c3abcfaee307cf235da5f48'
+before={n:pin((S/n).read_bytes()) for n in ['SOURCE_PATCH.json','SOURCE_RESULT.json','CLI_FIVE_SPANS.json','INTERFACE.json','ROOT_FIELDS.json','SOURCE.json']}
+proc=subprocess.run(['python','-I','-B',str(S/'prepare.py')],capture_output=True,timeout=60)
+(D/'source-review.stdout').write_bytes(proc.stdout);(D/'source-review.stderr').write_bytes(proc.stderr)
+assert proc.returncode==0,proc.stderr.decode()
+assert {n:pin((S/n).read_bytes()) for n in before}==before
+patch=strict(patch_raw);assert len(patch['whole_pairs'])==patch['changed_files']==12 and len(patch['complete_before_file_pins'])==228
+assert patch['commands_literal']=={'inspection':7,'maintenance':39,'separate_origin200':1}
+assert patch['literal_case_domains']=={'capacity':8,'row_format':158,'selector':12,'origin75':12,'original_inspection':190,'separate_origin200':12,'publisher':44}
+assert patch['all_Core_predicates_literal'] and patch['all_existing_test_functions_literal'] and patch['all_51_source_pins_literal'] and patch['all_original_limits_literal']
+assert not any(p.endswith('/public_manifest_rebind_core.py') for p in patch['files'])
+function_checks=[]
+for row in patch['whole_pairs']:
+ a=row['before']['whole_utf8'];b=row['after']['whole_utf8'];assert pin(a.encode())==row['before']['identity'] and pin(b.encode())==row['after']['identity']
+ for raw,expected in [(a,row['before']['identity']),(b,row['after']['identity'])]:assert pin(raw.encode())==expected
+ if row['label'].endswith('.py'):
+  def funcs(text):return [(n.name,ast.get_source_segment(text,n)) for n in ast.walk(ast.parse(text)) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
+  fa=funcs(a);fb=funcs(b)
+  if row['label']=='public_manifest_binding_cli.py':
+   assert [(n,s) for n,s in fa if n!='do_derive']==[(n,s) for n,s in fb if n not in {'do_derive','literal_extension_relocations'}]
+   assert sum(n=='literal_extension_relocations' for n,s in fb)==1
+  else:assert fa==fb,row['label']
+  function_checks.append({'file':row['label'],'existing_functions_literal_except_selected_CLI':True,'before_functions':len(fa),'after_functions':len(fb)})
+sp=strict((S/'CLI_FIVE_SPANS.json').read_bytes());assert len(sp['spans'])==len(sp['inverse'])==5
+cli=next(r for r in patch['whole_pairs'] if r['label']=='public_manifest_binding_cli.py')
+a=cli['before']['whole_utf8'].encode('utf-16-le');b=cli['after']['whole_utf8'].encode('utf-16-le');z=a
+for span in sp['spans']:
+ at=2*span['at_utf16'];old=span['before'].encode('utf-16-le');new=span['after'].encode('utf-16-le');assert z[at:at+len(old)]==old;z=z[:at]+new+z[at+len(old):]
+assert z==b
+for span in sp['inverse']:
+ at=2*span['at_utf16'];old=span['before'].encode('utf-16-le');new=span['after'].encode('utf-16-le');assert z[at:at+len(old)]==old;z=z[:at]+new+z[at+len(old):]
+assert z==a
+source_result=strict((S/'SOURCE_RESULT.json').read_bytes());groups=source_result['groups'];assert source_result['conditions']==sum(groups.values())==751028 and groups['json']==511875 and groups['inventory']==237252 and sum(v for k,v in groups.items() if k not in {'json','inventory'})==1901
+provider_raw=strict((S/'CI_PROVIDERS.json').read_bytes());assert set(provider_raw)=={'root','github','controls','workflows'}
+old_raw=Path('root-inspection4/ROOT.json').read_bytes();assert pin(old_raw)['git_blob']=='bd6c056f2d63dc56a8f35e4dea011975a7d88805'
+old=strict(old_raw);interface_raw=(S/'INTERFACE.json').read_bytes();interface=strict(interface_raw)
+review=dict(schema='p196.Root.inspection5.source-review.v1',status='PASS_EXACT_LITERAL_RELOCATION_SOURCE',source=pin(source_raw),patch=pin(patch_raw),source_result=pin((S/'SOURCE_RESULT.json').read_bytes()),substantive_source_conditions=1901,total_source_conditions=751028,whole_static_pairs=12,complete_before_domain=228,CLI_exact_forward_inverse_spans=5,function_checks=function_checks,unchanged_Core=True,unchanged_51_source_pins=True,unchanged_command_and_case_domains=True,original_selected_extensions_retained=True,standalone_deletion_authority=False,gzip_retirement_authority=False,local_outer158_status='FAILED_CLEANUP_CENSUS_RETAINED_NOT_ACCEPTED',actual190=None,actual_separate12=None,actual_run5=None,format_grant=None,full39_acceptance=None,native_acceptance=None,source_review_stdout=pin(proc.stdout),source_review_stderr=pin(proc.stderr),ref_writes=0)
+review_raw=enc(review);(D/'ROOT_REVIEW.json').write_bytes(review_raw)
+root=dict(old);root.update(CI=interface['changed_Root_fields']['CI'],CI_providers={k:pin(v.encode()) for k,v in provider_raw.items()},expected_ci_parents=[interface['changed_Root_fields']['CI']['commit']],expected_run_number=5,source_review=pin(review_raw),**interface['exact_new_fields'])
+assert set(root)==set(interface['Root_fields'])
+for name in interface['literal_Root_fields']:assert root[name]==old[name]
+raw=enc(root);(D/'ROOT.json').write_bytes(raw);(D/'ROOT.pin.json').write_bytes(enc(pin(raw)))
+out=D/'rendered';assert not out.exists()
+proc=subprocess.run(['python','-I','-B',str(S/'render_run5.py'),'--root',str(D/'ROOT.json'),'--root-pin',str(D/'ROOT.pin.json'),'--providers',str(S/'CI_PROVIDERS.json'),'--out',str(out)],capture_output=True,timeout=60)
+(D/'render.stdout').write_bytes(proc.stdout);(D/'render.stderr').write_bytes(proc.stderr);assert proc.returncode==0,proc.stderr.decode()
+render=strict((out/'RESULT.json').read_bytes());assert len(render['operations'])==14 and render['complete_native_inverse'] is True and render['CI_after']['files']==25244
+assert all(o['status']=='M' for o in render['operations']) and render['unchanged_prior_files']==25230
+print(json.dumps(dict(Root=pin(raw),review=pin(review_raw),render=pin((out/'RESULT.json').read_bytes()),receipt=pin((out/'RECEIPT.json').read_bytes()),tree=render['CI_after']['tree'],operations=14,files=25244)))

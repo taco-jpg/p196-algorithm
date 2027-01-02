@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Authenticate and deliver only Root-delegated snapshot parts20 through77."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parent
+PLAN_PIN = {"bytes": 19490, "git_blob": "530f2303f10ae7c240fdbbaf0d2d1bd6fa7dc616"}
+
+
+def need(value, label):
+    if not value:
+        raise ValueError(label)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False) + "\n").encode()
+
+
+def strict(raw):
+    def unique(rows):
+        out = {}
+        for key, value in rows:
+            need(key not in out, "Duplicate key")
+            out[key] = value
+        return out
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def prepare():
+    plan_raw = (HERE / "PLAN.json").read_bytes()
+    observed = pin(plan_raw)
+    need(all(observed[key] == value for key, value in PLAN_PIN.items()), "Exact Root-authored whole partition plan")
+    plan = strict(plan_raw)
+    need(plan["schema"] == "p196.recovery78.lossless-snapshot-partition.v2"
+         and plan["encoding"] == "tar+zstd+base64" and plan["whole_hosted"] is False
+         and plan["whole"]["git_blob"] == "b93bdb17466402e51e3abcff35a268e6c198b87d"
+         and plan["whole"]["bytes"] == 69405288, "Exact original logical carrier remains parts-only")
+    rows = plan["parts"]
+    need(len(rows) == 78 and [row["sequence"] for row in rows] == list(range(78)), "Complete immutable plan sequence")
+    for sequence, row in enumerate(rows):
+        need(row["byte_offset"] == sequence * 900000
+             and row["local"] == "checkpoint78-zstd/part-" + str(sequence).zfill(3) + ".txt"
+             and row["identity"]["bytes"] == min(900000, plan["whole"]["bytes"] - row["byte_offset"]),
+             "Exact complete partition offset and final size")
+    selected = []
+    for row in rows[20:78]:
+        path = ROOT / row["local"]
+        need(path.is_file() and not path.is_symlink(), "Ordinary immutable owned local part")
+        raw = path.read_bytes()
+        need(pin(raw) == row["identity"] and re.fullmatch(rb"[A-Za-z0-9+/=]*", raw) is not None,
+             "Complete owned part identity and exact base64 bytes")
+        selected.append({"role": "snapshot78/part-" + str(row["sequence"]).zfill(3),
+                         "local_path": str(path), "sequence": row["sequence"], "byte_offset": row["byte_offset"],
+                         "identity": row["identity"]})
+    value = {"schema": "p196.recovery78.exclusive-range-input.v1", "Root_plan": observed,
+             "logical_whole": plan["whole"], "whole_hosted": False, "encoding": plan["encoding"],
+             "owned_sequences": [20, 77], "owned_part_count": 58,
+             "owned_bytes": sum(row["identity"]["bytes"] for row in selected), "parts": selected,
+             "earlier_parts": {"sequences": [0, 19], "owner": "Root", "local_bodies_read_here": 0,
+                               "remote_requests_here": 0, "publication_here": 0},
+             "tar_roundtrip": "Root-owned exact prior roundtrip; not repeated in this range-only publication lane",
+             "original_Actions_requests": 0, "remote_ref_writes": 0}
+    destination = HERE / "recovery-parts"
+    destination.mkdir(exist_ok=True)
+    target = destination / "INPUT.json"
+    if target.exists():
+        need(target.read_bytes() == encoded(value), "Literal durable range selector")
+    else:
+        target.write_bytes(encoded(value))
+    print(json.dumps({"input": pin(encoded(value)), "parts": 58, "bytes": value["owned_bytes"]}))
+
+
+def seal():
+    destination = HERE / "recovery-parts"
+    selected_raw = (destination / "INPUT.json").read_bytes()
+    selected = strict(selected_raw)
+    journal = strict((destination / "PUBLICATION.json").read_bytes())
+    records = []
+    for row in selected["parts"]:
+        record = journal["records"].get(row["identity"]["git_blob"])
+        need(record and record["status"] == "WHOLE_HOSTED_READ_BACK"
+             and record["identity"] == record["readback_identity"] == row["identity"]
+             and record["acknowledged_sha"] == row["identity"]["git_blob"], "Complete acknowledged and read-back part")
+        records.append({"sequence": row["sequence"], "byte_offset": row["byte_offset"], "identity": row["identity"],
+                        "delivery": "WHOLE_HOSTED_READ_BACK", "original_Actions_requests": 0})
+    need(len(records) == 58 and [row["sequence"] for row in records] == list(range(20, 78)), "Exactly the exclusive delegated range")
+    index = {"schema": "p196.recovery78.range20-77-parts-delivery.v1", "status": "COMPLETE_OWNED_RANGE_ONLY",
+             "Root_plan": selected["Root_plan"], "range_input": pin(selected_raw),
+             "logical_whole": selected["logical_whole"], "whole_hosted": False, "encoding": selected["encoding"],
+             "parts": records, "part_count": 58, "range_bytes": selected["owned_bytes"],
+             "byte_range": [18000000, 69405288], "earlier_parts": selected["earlier_parts"],
+             "complete_78_part_join": "Root combines its separate exact0-19 receipt with this exact20-77 range",
+             "original_Actions_requests": 0, "remote_ref_writes": 0, "native_acceptance": None, "main_publication": False}
+    (destination / "INDEX.json").write_bytes(encoded(index))
+    handoff = {"schema": "p196.recovery78.range-publication-handoff.v1", "status": index["status"],
+               "index": pin(encoded(index)), "input": pin(selected_raw), "Root_plan": selected["Root_plan"],
+               "publisher_review": pin(Path(__file__).read_bytes()), "logical_whole": selected["logical_whole"],
+               "whole_hosted": False, "parts": 58, "sequences": [20, 77], "bytes": selected["owned_bytes"],
+               "journal": pin((destination / "PUBLICATION.json").read_bytes()),
+               "earlier_parts_untouched": True, "original_Actions_requests": 0, "remote_ref_writes": 0}
+    (destination / "HANDOFF.json").write_bytes(encoded(handoff))
+    print(json.dumps({"INDEX": pin(encoded(index)), "HANDOFF": pin(encoded(handoff)), "parts": 58}))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["prepare", "seal"])
+    args = parser.parse_args()
+    prepare() if args.mode == "prepare" else seal()

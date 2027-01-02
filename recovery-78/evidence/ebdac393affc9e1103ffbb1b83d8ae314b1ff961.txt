@@ -1,0 +1,68 @@
+def literal_extension_relocations(operations, C):
+    """Represent an unambiguous same-stage D+A as the existing literal R.
+
+    A deletion is never admitted on its own. The selected original operations
+    remain unchanged and are retained by the caller beside this exact inverse.
+    The existing Core then checks every preimage, absent destination, complete
+    tree, commit chain and original-owner relocation rule without modification.
+    """
+    need(type(operations) is list and operations,
+         "Complete selected extension operation list")
+    if not any(type(op) is dict and op.get("operation") == "D" for op in operations):
+        return operations, []
+    need(all(type(op) is dict and op.get("operation") in ("A", "M", "R", "D")
+             for op in operations), "Known selected extension operations")
+    paths = [C.safe_name(op.get("path")) for op in operations]
+    need(len(set(paths)) == len(paths) and C.MAP_PATH not in paths,
+         "Unique non-map selected extension paths")
+    fields = {"operation", "path", "before", "after"}
+    tuple_fields = {"mode", "type", "git_blob", "bytes"}
+    additions = [i for i, op in enumerate(operations) if op["operation"] == "A"]
+    paired_additions, replacements, pairs = set(), {}, []
+    for i, deleted in enumerate(operations):
+        if deleted["operation"] != "D":
+            continue
+        need(set(deleted) == fields and deleted["after"] is None
+             and type(deleted["before"]) is dict
+             and set(deleted["before"]) == tuple_fields,
+             "Literal relocation deletion has one complete preimage")
+        C.typed_tree({deleted["path"]: deleted["before"]})
+        matches = [j for j in additions
+                   if operations[j].get("before") is None
+                   and operations[j].get("after") == deleted["before"]]
+        need(len(matches) == 1 and matches[0] not in paired_additions,
+             "Deletion requires one unambiguous same-stage literal addition")
+        j = matches[0]
+        added = operations[j]
+        need(set(added) == fields and added["path"] != deleted["path"]
+             and type(added["after"]) is dict
+             and set(added["after"]) == tuple_fields,
+             "Literal relocation addition has one complete destination tuple")
+        C.typed_tree({added["path"]: added["after"]})
+        relocation = {"operation": "R", "path": deleted["path"],
+                      "destination": added["path"], "before": deleted["before"],
+                      "after": added["after"]}
+        replacements[i] = relocation
+        paired_additions.add(j)
+        pairs.append({"delete_index": i, "addition_index": j,
+                      "original_delete": deleted, "original_addition": added,
+                      "literal_relocation": relocation})
+    normalized = [replacements.get(i, op) for i, op in enumerate(operations)
+                  if i not in paired_additions]
+    need(len(normalized) + len(pairs) == len(operations),
+         "Every normalized relocation consumes exactly one addition")
+    inverse, cursor = [], 0
+    for i, op in enumerate(operations):
+        if i in paired_additions:
+            inverse.append(op)
+        else:
+            selected = normalized[cursor]
+            cursor += 1
+            need(selected == replacements.get(i, op),
+                 "Literal normalized operation correspondence")
+            inverse.append(op if i in replacements else selected)
+    need(cursor == len(normalized) and inverse == operations,
+         "Complete original extension operation inverse")
+    return normalized, pairs
+
+

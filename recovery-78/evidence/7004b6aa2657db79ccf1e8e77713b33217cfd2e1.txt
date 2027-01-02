@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Bind the exact twelve-source proposal to the immutable clean104 baseline.
+
+This produces source-only data.  It cannot select a commit, render a CI caller,
+or grant native acceptance.  Actual source composition remains a separate input.
+"""
+from pathlib import Path
+import hashlib
+import importlib.util
+import json
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parent
+PROPOSAL = ROOT / "latest-catchup-c561/new-lean"
+BASE = ROOT / "clean7768-source104"
+
+PINS = {
+    "SOURCE.json": ("e7832339f5cad4517a53e9cbe8faab024007b431", 10756),
+    "PLAN.json": ("69caa6a61f8a1426aa33a1116271788b63e1560d", 12526),
+    "PAIRS.json": ("42625ecc3cd32ec1d3c94f43b6d46fd386d9e6c2", 208817),
+    "QUERY_INVENTORY.json": ("b070cf5ef321a3fc843f70668279da3ea6c9af49", 181758),
+    "REGISTRY_PROPOSAL.json": ("86b9968f2479f513b5e53235f1065a115ba73df0", 23061),
+}
+BASELINE = {
+    "commit": "d6cea64d6f3f466234c2236de95b4c7b6167c208",
+    "tree": "a5e1d50b59e1aece0b5e94ce84d51c82a350f16f",
+    "lean_tree": "2247c1bac936b3eceddfad0e57bf1cc12710bdce",
+    "P196_tree": "555342ee4b847de507e08838d4cfafbb3e481202",
+    "files": 146904,
+}
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "git_blob": hashlib.sha1(
+        b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+        "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True,
+                       allow_nan=False) + "\n").encode()
+
+
+def strict(raw):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            need(key not in result, "Duplicate JSON key")
+            result[key] = value
+        return result
+    return json.loads(raw, object_pairs_hook=unique,
+                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+
+
+def exact(path, expected):
+    raw = path.read_bytes()
+    observed = pin(raw)
+    if isinstance(expected, tuple):
+        need((observed["git_blob"], observed["bytes"]) == expected, str(path))
+    else:
+        need(observed == expected, str(path))
+    return raw
+
+
+def tree_hash(rows):
+    ordered = sorted(rows, key=lambda row: (row["path"] + ("/" if row["type"] == "tree" else "")).encode())
+    raw = b"".join(("40000" if row["type"] == "tree" else row["mode"]).encode()
+                   + b" " + row["path"].encode() + b"\0" + bytes.fromhex(row["git_blob"])
+                   for row in ordered)
+    return hashlib.sha1(b"tree " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+
+def tree_of(files, prefix):
+    directories = {"": {}}
+    for path, row in files.items():
+        if not path.startswith(prefix):
+            continue
+        relative = path[len(prefix):]
+        bits = relative.split("/")
+        need(all(bit and bit not in (".", "..") for bit in bits), "Ordinary native path")
+        for index in range(len(bits) - 1):
+            parent = "/".join(bits[:index])
+            child = "/".join(bits[:index + 1])
+            directories.setdefault(parent, {})[bits[index]] = {"type": "tree", "path": bits[index], "child": child}
+            directories.setdefault(child, {})
+        parent = "/".join(bits[:-1])
+        need(bits[-1] not in directories[parent], "Unique leaf or directory")
+        directories[parent][bits[-1]] = {"path": bits[-1], "type": "blob", "mode": row["mode"],
+                                         "git_blob": row["identity"]["git_blob"]}
+    digests = {}
+    for directory in sorted(directories, key=lambda value: (value.count("/"), len(value)), reverse=True):
+        values = []
+        for row in directories[directory].values():
+            if row["type"] == "tree":
+                values.append({"path": row["path"], "type": "tree", "mode": "040000", "git_blob": digests[row["child"]]})
+            else:
+                values.append(row)
+        digests[directory] = tree_hash(values)
+    return digests[""], digests
+
+
+def main():
+    inputs = {name: strict(exact(PROPOSAL / name, expected)) for name, expected in PINS.items()}
+    baseline_raw = exact(BASE / "public-p196-clean7768/current-inventory.json",
+                         ("e584f0ff9f761211cf2c92c87c0913c1d318d6cd", 2514400))
+    baseline = strict(baseline_raw)
+    need(encoded(baseline) == baseline_raw and len(baseline) == 8477, "Complete canonical native104 inventory")
+    need(sum(p.startswith("lean/P196/") and p.endswith(".lean") for p in baseline) == 7768,
+         "All retained baseline modules")
+    before_lean, _ = tree_of(baseline, "lean/")
+    before_p196, _ = tree_of(baseline, "lean/P196/")
+    need(before_lean == BASELINE["lean_tree"] and before_p196 == BASELINE["P196_tree"], "Actual104 native trees")
+    lexical_path = ROOT / "source100-tools/tools/lean_source.py"
+    exact(lexical_path, ("e5be91155c1263d12742047dee17bfc1a831b411", 2359))
+    spec = importlib.util.spec_from_file_location("latest12_literal_lexical", lexical_path)
+    lexical = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lexical)
+    query = inputs["QUERY_INVENTORY.json"]
+    pairs = {row["proposed_path"]: row for row in inputs["PAIRS.json"]["pairs"]}
+    need(len(query["rows"]) == len(pairs) == 12, "Exact twelve original/proposed sources")
+    new = []
+    all_names = []
+    original_queries = 0
+    for row in query["rows"]:
+        path = row["destination"]
+        body = exact(PROPOSAL / "proposed" / path, row["proposed"])
+        pair = pairs[path]
+        need(pin(pair["before_utf8"].encode()) == row["original"] == pair["before"]
+             and body == pair["after_utf8"].encode() and pin(body) == pair["after"], "Whole original/after source binding")
+        need(path not in baseline and path == "lean/" + row["module"].replace(".", "/") + ".lean",
+             "Exact new module/path and absence at104")
+        observed_imports = lexical.imports(body.decode())
+        need(observed_imports == row["imports"], "Literal source import enumeration")
+        declarations = row["declarations"]
+        names = [entry["name"] for entry in declarations if not entry["private"]]
+        need(names == row["public_query_obligations"], "Every named public declaration is queried")
+        for entry in declarations:
+            header = entry["header"].encode()
+            need(pin(header) == entry["header_identity"] and body.count(header) == 1,
+                 "Every original named declaration header remains exact")
+        need(set(row["original_axiom_queries"]) <= set(names), "Every original query retained in the full public query domain")
+        all_names.extend(names)
+        original_queries += len(row["original_axiom_queries"])
+        new.append({"module": row["module"], "path": path, "source": pin(body), "imports": observed_imports,
+                    "public_declarations": names, "original_axiom_queries": row["original_axiom_queries"],
+                    "original": {"path": row["original_path"], "module": row["original_module"], "source": row["original"]}})
+    need(len(all_names) == len(set(all_names)) == 288 and original_queries == 51, "Exact288 public /51 original query obligations")
+    rows = {row["module"]: row for row in new}
+    new_set = set(rows)
+    pending = list(rows)
+    external = set()
+    while pending:
+        module = pending.pop()
+        for dep in rows[module]["imports"]:
+            if not dep.startswith("P196."):
+                external.add(dep)
+                continue
+            if dep in rows:
+                continue
+            path = "lean/" + dep.replace(".", "/") + ".lean"
+            need(path in baseline, "Every transitive baseline dependency exists")
+            record = baseline[path]
+            need(record["mode"] == "100644", "Ordinary baseline source")
+            body = exact(ROOT / "verified-blobs" / (record["identity"]["git_blob"] + ".txt"), record["identity"])
+            rows[dep] = {"module": dep, "path": path, "source": record["identity"], "imports": lexical.imports(body.decode())}
+            pending.append(dep)
+    need(len(rows) == 13 and set(rows) - new_set == {"P196.Foundations.LychrelDigitSums"}
+         and external == {"Std"}, "Complete closed12+1 source dependency graph")
+    order = []
+    remaining = set(rows)
+    while remaining:
+        ready = sorted(module for module in remaining if set(rows[module]["imports"]) - external <= set(order))
+        need(ready, "No dependency cycle")
+        order.extend(ready)
+        remaining.difference_update(ready)
+    registry = []
+    public_owner = {name: row["module"] for row in new for name in row["public_declarations"]}
+    registry_names = []
+    for fragment in inputs["REGISTRY_PROPOSAL.json"]["fragments"]:
+        raw = exact(PROPOSAL / "proposed" / fragment["path"], fragment["identity"])
+        need(strict(raw) == fragment["body"] and len(fragment["body"]) == 1, "Complete current registry fragment")
+        project, contract = next(iter(fragment["body"].items()))
+        need(set(contract["modules"]) <= set(rows) and set(contract["roots"]) <= new_set,
+             "Registry modules and roots remain in the exact closure")
+        need(set(contract["endpoints"]) <= set(public_owner)
+             and all(public_owner[name] in contract["modules"] for name in contract["endpoints"]),
+             "Every registry endpoint has its exact public source owner")
+        registry_names.extend(contract["endpoints"])
+        registry.append({"project": project, "path": fragment["path"], "identity": fragment["identity"], "contract": contract})
+    need(len(registry) == 5 and len(registry_names) == len(set(registry_names)) == 288
+         and set(registry_names) == set(all_names), "All five complete registry projects cover all288 public names")
+    proposed = dict(baseline)
+    operations = []
+    expected = {row["path"]: row["source"] for row in new}
+    expected.update({row["path"]: row["identity"] for row in registry})
+    supplied = inputs["PLAN.json"]["operations"]
+    need(len(supplied) == len(expected) == 17, "Exact17-addition source proposal")
+    for operation in supplied:
+        path = operation["path"]
+        need(operation["kind"] == "A" and path not in proposed and operation["mode"] == "100644"
+             and operation["type"] == "blob" and operation["git_blob"] == expected[path]["git_blob"]
+             and operation["bytes"] == expected[path]["bytes"], "Literal additive source tuple")
+        after = {"mode": "100644", "type": "blob", "git_blob": operation["git_blob"], "bytes": operation["bytes"]}
+        proposed[path] = {"mode": "100644", "identity": expected[path]}
+        operations.append({"operation": "A", "path": path, "before": None, "after": after})
+    after_lean, _ = tree_of(proposed, "lean/")
+    after_p196, _ = tree_of(proposed, "lean/P196/")
+    actual104 = strict(exact(ROOT / "physical104/ACTUAL.json", ("cc8fb500d0d373c91d7b45d88bf6cc13cb8e9e8f", 209107)))
+    root_record = actual104["complete_after_directory_providers"][""]
+    root_raw = root_record["complete_provider_utf8"].encode()
+    need(pin(root_raw) == root_record["identity"], "Whole actual104 root provider")
+    root_rows = strict(root_raw)["tree"]
+    typed_root = [{"path": row["path"], "mode": row["mode"], "type": row["type"], "git_blob": row["sha"]} for row in root_rows]
+    need(tree_hash(typed_root) == BASELINE["tree"], "Exact actual104 complete root")
+    proposed_root = [dict(row, git_blob=after_lean) if row["path"] == "lean" else row for row in typed_root]
+    result = {
+        "schema": "p196.latest12.prepared-source-data.v1",
+        "status": "SOURCE_ONLY_REQUIRES_ACTUAL_TARGET_AND_GENUINE_ROOT",
+        "baseline": BASELINE, "baseline_native_inventory": pin(baseline_raw),
+        "proposal_inputs": {name: pin((PROPOSAL / name).read_bytes()) for name in PINS},
+        "counts": {"old_modules": 7768, "new_modules": 12, "dependency_modules": 1, "closure_modules": 13,
+                   "old_lean_leaves": 8467, "new_lean_leaves": 8484, "old_registry_fragments": 694,
+                   "new_registry_fragments": 699, "public_declarations": 288, "original_axiom_queries": 51,
+                   "new_registry_projects": 5, "physical_additions": 17, "old_native_inputs": 8477, "new_native_inputs": 8494},
+        "new_sources": new, "current_dependencies": [rows[module] for module in sorted(set(rows) - new_set)],
+        "topological_order": order, "external_modules": sorted(external), "public_query_owners": public_owner,
+        "registry": registry, "operations": operations,
+        "proposed_native_trees": {"lean_tree": after_lean, "P196_tree": after_p196},
+        "proposed_pure17A_tree": {"tree": tree_hash(proposed_root), "files": BASELINE["files"] + 17},
+        "actual_target": None, "Root_source_adoption": None, "native_acceptance": None,
+        "inherited_object_or_replay_credit": 0,
+    }
+    HERE.mkdir(exist_ok=True)
+    (HERE / "PREPARATION.json").write_bytes(encoded(result))
+    (HERE / "PROPOSED_NATIVE_INPUTS.json").write_bytes(encoded(proposed))
+    print(json.dumps({"preparation": pin(encoded(result)), "counts": result["counts"],
+                      "proposed_native_trees": result["proposed_native_trees"],
+                      "proposed_pure17A_tree": result["proposed_pure17A_tree"],
+                      "actual_target": None}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

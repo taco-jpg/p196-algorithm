@@ -1,0 +1,28 @@
+import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';
+const P=path.dirname(new URL(import.meta.url).pathname),read=n=>fs.readFileSync(path.join(P,n),'utf8'),enc=x=>JSON.stringify(x,null,2)+'\n';
+const H={pin(raw){const b=Buffer.from(raw,'utf8');return {bytes:b.length,git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex'),sha256:crypto.createHash('sha256').update(b).digest('hex')};}};
+const raw={};for(const [r,p]of Object.entries(JSON.parse(read('LOCAL_INPUT_MAP.json'))))raw[r]=fs.readFileSync(p,'utf8');
+const input=JSON.parse(read('INPUT.json')),build=new Function(read('amender.js'))(),cases=[];
+function refuse(label,mutate){const q=structuredClone(input),r={...raw};mutate(q,r);let msg;try{build(H,enc(q),r);}catch(e){msg=String(e.message);}assert(msg,label);cases.push({label,refusal:msg});}
+function alter(q,r,role,value){r[role]=value;q.roles.find(x=>x.role===role).identity=H.pin(value);}
+refuse('wrong-input-schema',(q)=>q.schema='wrong');
+refuse('extra-input-field',(q)=>q.extra=true);
+refuse('duplicate-role',(q)=>q.roles.push({...q.roles[0]}));
+refuse('extra-role-descriptor-field',(q)=>q.roles[0].extra=true);
+refuse('boolean-pin-size',(q)=>q.roles[0].identity.bytes=true);
+refuse('missing-whole-native-role',(q,r)=>delete r['native/fetch-000.stdout.log']);
+refuse('undeclared-whole-role',(q,r)=>r.unlisted='bytes');
+refuse('coherently-omitted-native-role',(q,r)=>{delete r['native/fetch-000.stdout.log'];q.roles=q.roles.filter(x=>x.role!=='native/fetch-000.stdout.log');});
+refuse('undeclared-input-pin',(q,r)=>{r.unlisted='bytes';q.roles.push({role:'unlisted',identity:H.pin('bytes')});});
+refuse('native-body-tamper',(q,r)=>r['native/table']+='x');
+refuse('coherently-repinned-native-table',(q,r)=>alter(q,r,'native/table',r['native/table']+'x'));
+refuse('coherently-repinned-fetch-log',(q,r)=>alter(q,r,'native/fetch-000.stderr.log','extra log'));
+for(const role of ['Root_selection','Root_review','actual_compatibility','current_inventory_review','core_after','CLI_before','CLI_after','selector_before','selector_after','validator','publisher','antecedent'])refuse('changed-pinned-'+role,(q,r)=>alter(q,r,role,r[role]+' '));
+refuse('fabricated-selection-status',(q,r)=>{const v=JSON.parse(r.Root_selection);v.selection_status=null;alter(q,r,'Root_selection',enc(v));});
+refuse('changed-map-before',(q,r)=>{const v=JSON.parse(r.antecedent);v.files['public_binding_plan.json']=v.files['public_binding_plan.json'].replace('4d6ef631240fa14c08d230d0050d172d1078f41c','0'.repeat(40));alter(q,r,'antecedent',enc(v));});
+refuse('changed-old-command',(q,r)=>{const v=JSON.parse(r.antecedent),c=JSON.parse(v.files['final39-configuration.json']);c.commands.pop();v.files['final39-configuration.json']=enc(c);alter(q,r,'antecedent',enc(v));});
+assert.equal(cases.length,27);
+const result=JSON.parse(read('RESULT.json'));assert.equal(result.pairs.length,13);assert.equal(result.additions.length,47);assert.equal(result.operative_envelope.after_files,186);assert.equal(result.input_envelope.native_roles,46);assert.equal(result.antecedent.whole_utf8,raw.antecedent);
+for(const key of ['current_owner_admission','format_selection','production_DATA','publisher_INPUT','activation'])assert.equal(result[key],null);assert.equal(result.native_acceptance,false);
+const report={schema:'p196.measured-origin.control-amender-qualified-cases.v1',status:'PASS_SOURCE_BINDING_REFUSALS',amender:H.pin(read('amender.js')),input:H.pin(read('INPUT.json')),source_result:H.pin(read('RESULT.json')),qualified_refusal_models:cases,model_count:cases.length,positive_result_source_only:true,format_acceptance:false,owner_acceptance:false,full39_acceptance:false,native_acceptance:false};
+fs.writeFileSync(path.join(P,'TEST_RESULT.json'),enc(report));console.log(JSON.stringify({report:H.pin(enc(report)),refusals:cases.length}));

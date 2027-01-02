@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Exact seven original bodies and five typed aliases on the actual107 tree."""
+import hashlib,importlib.util,json
+from pathlib import Path
+D=Path(__file__).resolve().parent;ROOT=D.parents[1];OUT=D/'original-preservation';OUT.mkdir(exist_ok=True);checks=[];inputs={}
+def ck(v,s):
+ if not v:raise ValueError(s)
+ checks.append(s)
+def pin(b):return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+'\n').encode()
+def read(path,sha,availability='whole-hosted'):
+ b=path.read_bytes();ck(pin(b)['git_blob']==sha,'Whole selected input '+sha);inputs[str(path.relative_to(ROOT))]=dict(identity=pin(b),availability=availability);return json.loads(b)
+helper=D.parent/'native/collect.py';ck(pin(helper.read_bytes())['git_blob']=='e9fa66259a3dc493b1b65e069cee7fb2b1d3c00e','Literal native tree implementation')
+sp=importlib.util.spec_from_file_location('preservation_native_tree',helper);C=importlib.util.module_from_spec(sp);sp.loader.exec_module(C)
+inv=read(ROOT/'canonical-inventory-review/run2/extracted/payload/current_inventory.json','ee8d39261407f2d558d5fe7b76e65b6ed5356230','complete-local-retained-original-artifact; no standalone Git-hosting claim')
+ck(len(inv)==146904,'Complete original101 typed inventory')
+t=C.NativeTree(inv);ck(t.ids['']=='bce0789485d22b7207784916ddfc6db099c1bd29','Whole source101 native root')
+a104=read(ROOT/'physical104/ACTUAL.json','cc8fb500d0d373c91d7b45d88bf6cc13cb8e9e8f')
+a105=read(ROOT/'physical105/ACTUAL.json','1e63eaff6905db147cf8bda21fa7991321d86b33')
+a106=read(ROOT/'verified-blobs/2a4e6b48c2d900217d62fbcfbeec42e659f9b96c.txt','2a4e6b48c2d900217d62fbcfbeec42e659f9b96c')
+a107=read(ROOT/'verified-blobs/c26dd42986495b0e54cd92d3b2f83c6e186ba20a.txt','c26dd42986495b0e54cd92d3b2f83c6e186ba20a')
+directory='lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics';provider=a104['complete_after_directory_providers'][directory]
+pb=provider['complete_provider_utf8'].encode();ck(pin(pb)==provider['identity'],'Whole104 complete changed-directory provider')
+native=json.loads(pb);ck(native['truncated'] is False,'Complete104 changed-directory domain')
+ops104=[]
+for e in native['tree']:
+ if e['type']!='blob':continue
+ p=directory+'/'+e['path'];r=dict(mode=e['mode'],type='blob',git_blob=e['sha'],bytes=e['size'])
+ ck(p in t.rows,'Existing101 leaf for104 repair '+p)
+ if t.rows[p]!=r:ops104.append(dict(kind='M',path=p,before=t.rows[p].copy(),after=r))
+ck(len(ops104)==5,'Exact aggregate101-to104 five proof-body repairs')
+steps=[]
+def apply_stage(label,ops,expected):
+ before=t.ids[''];count=len(t.rows);t.apply(ops);after=t.ids[''];ck(after==expected['tree'] and len(t.rows)==expected['files'],'Complete forward current inventory '+label)
+ t.apply(ops,True);ck(t.ids['']==before and len(t.rows)==count,'Complete current inventory inverse '+label)
+ t.apply(ops);ck(t.ids['']==after,'Exact current inventory reapplication '+label)
+ steps.append(dict(label=label,before_tree=before,before_files=count,after=expected,operations=ops,whole_inverse=True))
+apply_stage('aggregate101-to104; not a claimed direct commit parent',ops104,a104['target'])
+for number,a in [(105,a105),(106,a106),(107,a107)]:
+ ck(a['source']['tree']==t.ids[''],'Exact ordered current tree before'+str(number))
+ ops=[dict(kind='A' if o['before'] is None else 'D' if o['after'] is None else 'M',path=o['path'],before=o['before'],after=o['after']) for o in a['operations']]
+ apply_stage('actual'+str(number),ops,a['target'])
+ck(len(t.rows)==146985 and t.ids['']=='da79a5e5e9abee0c956cc220a185d48ffe195bc7','Exact complete current107 domain')
+pairs=read(D/'PAIRS.json','42625ecc3cd32ec1d3c94f43b6d46fd386d9e6c2')['pairs']
+queries=read(D/'QUERY_INVENTORY.json','b070cf5ef321a3fc843f70668279da3ea6c9af49')
+qm={r['destination']:r for r in queries['rows']}
+roots={
+ 'ComplementFactorRankEdge':('research/dynamics/common-futures/complement-factors/source-history','rank-edge'),
+ 'ComplementFactorRepick':('research/dynamics/common-futures/complement-factors/source-history','repick'),
+ 'Pal5ComplementAncestor':('research/dynamics/common-futures/complement-factors/source-history','pal5-ancestor'),
+ 'ScalarSeamFGFG':('research/obstructions/scalar-seams/source-history','fgfg'),
+ 'ScalarSeamGap':('research/obstructions/scalar-seams/source-history','gap'),
+ 'ScalarSeamRank':('research/obstructions/scalar-seams/source-history','rank'),
+ 'UnequalResidueCarrySafety':('research/digit-carry/residues/carry-safety/source-history','unequal-guard')}
+new=[];aliases=[];rows=[]
+for p in pairs:
+ before=p['before'];after=p['after'];original=p['original_path'];canonical=p['proposed_path'];body=p['before_utf8'].encode();q=qm[canonical]
+ ck(pin(body)==before and pin(p['after_utf8'].encode())==after,'Both exact source bodies '+original)
+ typed=lambda z:dict(mode='100644',type='blob',git_blob=z['git_blob'],bytes=z['bytes'])
+ ck(t.rows[canonical]==typed(after),'Actual canonical typed membership '+canonical)
+ matches=sorted(path for path,r in t.rows.items() if r==typed(before))
+ r=dict(original_path=original,original=before,original_type=typed(before),canonical_path=canonical,canonical=after,module=q['module'],namespace=q['namespace'],original_imports=q['original_imports'],canonical_imports=q['imports'],import_only_spans=p['spans'],
+  original_endpoint=dict(commit='c5618937904040b9c93fa60519789bd2e1f90ee3',tree='d0344caa1851071cf5420af50a584087baab7bb3'),chronological_occurrences='pending complete663 chronological output',companion_reports=None,
+  status='Original source provenance only; separate canonical native results do not promote the unchanged original imports.')
+ if before==after:
+  ck(matches==[canonical],'Sole exact current alias for unchanged original '+original)
+  r.update(preservation_kind='EXACT_EXISTING_TYPED_ALIAS',preserved_path=canonical,current_exact_matches=matches);aliases.append(r)
+ else:
+  ck(not matches,'Complete current typed content absence for distinct original '+original)
+  family,name=roots[Path(original).stem];dest=family+'/'+name+'--'+before['git_blob'][:12]+'.lean.txt'
+  ck(dest not in t.rows and all(not x.startswith(dest+'/') and not dest.startswith(x+'/') for x in t.rows),'Exact destination and ancestor absence '+dest)
+  out=OUT/'payloads'/dest;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(body)
+  new.append(dict(kind='A',path=dest,before=None,after=typed(before),whole_identity=before,source_original_path=original,body_path=str(out.relative_to(ROOT))))
+  r.update(preservation_kind='NEW_LITERAL_HISTORICAL_BODY',preserved_path=dest,current_exact_matches=[])
+ rows.append(r)
+ck(len(new)==7 and len(aliases)==5,'Exactly seven missing originals and five existing aliases')
+meta=dict(schema='p196.latest663.original-source-preservation-links.v1',source_current107=a107['target'],source_interval=dict(base='d044830bb7f2f13ccb4d6e7464d893defe43b9ec',target='c5618937904040b9c93fa60519789bd2e1f90ee3',edges=663,native_records=664),rows=rows,
+ scope='Seven exact original import-bearing bodies are historical .lean.txt carriers; five byte-identical originals use proven current canonical aliases. Original namespaces/imports/proofs remain unchanged. Full chronology and companion-report links are pending. This is provenance metadata, not a new mathematical backlog or native admission.',original_Actions_requests=0,ref_writes=0)
+mp='docs/history/latest663-original-lean-sources.json';mb=enc(meta);ck(mp not in t.rows,'Exact new provenance path absence');out=OUT/'payloads'/mp;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(mb)
+new.append(dict(kind='A',path=mp,before=None,after=typed(pin(mb)),whole_identity=pin(mb),source_original_path=None,body_path=str(out.relative_to(ROOT))))
+affected={''}
+for o in new:
+ p=o['path'].rpartition('/')[0]
+ while True:
+  affected.add(p)
+  if not p:break
+  p=p.rpartition('/')[0]
+def provider(path):
+ if path not in t.ids:return None
+ es=[]
+ for n,(mode,kind,sha) in t.dirs[path].items():
+  e=dict(path=n,mode=mode,type=kind,sha=sha)
+  if kind=='blob':e['size']=t.rows[(path+'/' if path else '')+n]['bytes']
+  es.append(e)
+ return dict(sha=t.ids[path],tree=sorted(es,key=lambda x:x['path'].encode()+(b'/' if x['type']=='tree' else b'\0')),truncated=False)
+before={p:provider(p) for p in sorted(affected)};oldlean=t.ids['lean'];oldcount=len(t.rows)
+t.apply(new);after={p:provider(p) for p in sorted(affected)};target=t.ids[''];ck(len(t.rows)==oldcount+8 and t.ids['lean']==oldlean,'Only eight nonactive additions; exact Lean tree unchanged')
+t.apply(new,True);ck(t.ids['']==a107['target']['tree'] and len(t.rows)==oldcount,'Full eight-addition inverse to actual107')
+plan=dict(schema='p196.latest663.seven-originals-eight-addition-plan.v1',status='PREPARED_NOT_INSTALLED',base=a107['target'],target=dict(tree=target,files=oldcount+8,active_Lean=oldlean,active_Lean_modules=7780),operations=new,aliases=aliases,metadata_path=mp,
+ inverse=[dict(kind='D',path=o['path'],before=o['after']) for o in reversed(new)],affected_directories=[dict(path=p,before=before[p],computed_after=after[p],actual_after=None) for p in sorted(affected)],
+ before_provider_qualification='Complete native entry bodies normalized from the authenticated full101 inventory plus exact104/105/106/107 transitions; current root equality closes the full typed domain. Fresh selected before-provider readbacks are a separate pending check.',actual_before_readbacks=None,actual_after_readbacks=None,
+ inputs=inputs,derivation_steps=steps,conditions=len(checks),checks=checks,original_Actions_requests=0,ref_writes=0,native_acceptance=None)
+(OUT/'PLAN.json').write_bytes(enc(plan));(OUT/'PROVENANCE.json').write_bytes(mb)
+print(json.dumps(dict(plan=pin(enc(plan)),metadata=pin(mb),conditions=len(checks),operations=8,aliases=5,affected_directories=len(affected),existing_before_directories=sum(v is not None for v in before.values()),target=plan['target'])))

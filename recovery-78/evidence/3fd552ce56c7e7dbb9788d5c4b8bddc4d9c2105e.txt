@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Capture exact local fixture execution; no Lean or CI execution is claimed."""
+from pathlib import Path
+import hashlib,json,os,platform,subprocess,sys,time
+ROOT=Path(__file__).resolve().parent
+EVIDENCE=ROOT/'evidence'/'local-closure'
+def pin(raw):return {'bytes':len(raw),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),'sha256':hashlib.sha256(raw).hexdigest()}
+def enc(value):return (json.dumps(value,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+'\n').encode()
+def measure():
+ selection=json.loads((ROOT/'SOURCE_INPUT.json').read_bytes())
+ return {name:pin((ROOT/name).read_bytes()) for name in selection['source_files']}
+def main():
+ if EVIDENCE.exists():raise ValueError('New actual evidence directory required')
+ EVIDENCE.mkdir(mode=0o700)
+ before=measure();selection=json.loads((ROOT/'SOURCE_INPUT.json').read_bytes())
+ if before!=selection['source_files']:raise ValueError('Whole selected source before actual execution')
+ rows=[];total=0
+ for label,path,expected in [('public25','public-p196-shared/test_public_full.py',25),('schedule40','public-p196-shared/test_public_schedule.py',40),('clean40','public-p196-clean7768/test_clean.py',40)]:
+  report=EVIDENCE/(label+'.json');argv=[sys.executable,'-I','-B',str(ROOT/path),'--out',str(report)]
+  started=time.monotonic();run=subprocess.run(argv,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=180,check=False)
+  (EVIDENCE/(label+'.stdout')).write_bytes(run.stdout);(EVIDENCE/(label+'.stderr')).write_bytes(run.stderr)
+  row=json.loads(report.read_bytes()) if report.is_file() else None
+  passed=run.returncode==0 and row is not None and row['status']=='PASSED' and row['ran']==row['expected']==expected and not row['failures'] and not row['errors'] and not row['skipped']
+  record={'label':label,'argv':argv,'cwd':str(ROOT),'returncode':run.returncode,'elapsed_seconds':round(time.monotonic()-started,6),'expected':expected,'status':'PASSED' if passed else 'FAILED','report':pin(report.read_bytes()) if report.is_file() else None,'stdout':pin(run.stdout),'stderr':pin(run.stderr)}
+  rows.append(record);total+=row['ran'] if row else 0
+  if not passed:raise RuntimeError('Actual case failure: '+label)
+ argv=[sys.executable,'-I','-B',str(ROOT/'check_source.py')];started=time.monotonic()
+ run=subprocess.run(argv,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=180,check=False)
+ (EVIDENCE/'source-check.stdout').write_bytes(run.stdout);(EVIDENCE/'source-check.stderr').write_bytes(run.stderr)
+ if run.returncode!=0:raise RuntimeError(run.stderr.decode(errors='replace'))
+ source_result=json.loads((ROOT/'evidence/SOURCE_CHECK.json').read_bytes());after=measure()
+ if before!=after:raise ValueError('Whole source changed during actual local execution')
+ result={'schema':'p196.clean7768.local-execution-closure.v1','status':'PASSED_LOCAL_PYTHON_ONLY','interpreter':{'executable':sys.executable,'version':sys.version,'implementation':platform.python_implementation(),'platform':platform.platform()},'cases':rows,'actual_cases':total,'source_check':{'argv':argv,'cwd':str(ROOT),'returncode':run.returncode,'elapsed_seconds':round(time.monotonic()-started,6),'stdout':pin(run.stdout),'stderr':pin(run.stderr),'result':pin((ROOT/'evidence/SOURCE_CHECK.json').read_bytes()),'conditions':source_result['conditions'],'qualified_refusals':len(source_result['qualified_refusals'])},'source_before':before,'source_after':after,'source_unchanged':True,'native_compilation_executed':False,'Root_grant':None,'CI_render':None,'qualification':'Actual local unfiltered25+40+40 Python/filesystem/import cases; synthetic opaque objects and caller models grant no Lean, native replay or repository acceptance.'}
+ (EVIDENCE/'RECEIPT.json').write_bytes(enc(result));print(json.dumps({'receipt':pin(enc(result)),'actual_cases':total,'source_checks':source_result['conditions'],'refusals':len(source_result['qualified_refusals'])}))
+if __name__=='__main__':main()

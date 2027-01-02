@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Review exact source104 data advancement and the ungranted actual CI basis."""
+from pathlib import Path
+import copy
+import importlib.util
+import json
+import re
+
+HERE=Path(__file__).resolve().parent;BASE=HERE.parent;NEW=BASE/'clean7768-source104';OLD=BASE/'clean7768'
+def load(path,name):
+    spec=importlib.util.spec_from_file_location(name,path);value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
+A=load(HERE/'advance.py','clean104_advance');R=load(NEW/'render_clean.py','clean104_renderer')
+checks=0
+def need(value,label):
+    global checks
+    checks+=1
+    if not value:raise ValueError(label)
+
+actual_raw=(BASE/'physical104/ACTUAL.json').read_bytes();actual_pin=A.strict((BASE/'physical104/ACTUAL.pin.json').read_bytes())
+actual=A.match(actual_raw,actual_pin,'actual104 input');projection=A.strict((NEW/'PROJECTION.json').read_bytes())
+need(actual_pin==projection['actual'],'Actual104 selection pin')
+original=A.match((OLD/'SOURCE_INPUT.json').read_bytes(),A.OLD_INPUT,'source103 input')
+selected=A.strict((NEW/'SOURCE_INPUT.json').read_bytes())
+metadata={'public-p196-clean7768/configuration.json','public-p196-clean7768/current-inventory.json',
+          'public-p196-clean7768/queries.json','public-p196-clean7768/controls.json','SOURCE_BINDING.json'}
+need(set(original['source_files'])==set(selected['source_files']),'Complete literal source-role domain')
+for path,before in original['source_files'].items():
+    after=selected['source_files'][path];need(A.pin((OLD/path).read_bytes())==before,'Whole original source role')
+    need(A.pin((NEW/path).read_bytes())==after,'Whole current source role')
+    if path not in metadata:need(before==after and (OLD/path).read_bytes()==(NEW/path).read_bytes(),'Entire algorithm body remains literal')
+need({p for p in original['source_files'] if original['source_files'][p]!=selected['source_files'][p]}==metadata,
+     'Only four operative data files plus source-binding provenance advance')
+pairs=A.strict((NEW/'PAIRS.json').read_bytes());need(len(pairs['pairs'])==4,'Four complete metadata before/after pairs')
+for row in pairs['pairs']:
+    need(row['path'] in metadata,'Exact metadata pair path')
+    for side,directory in [('before',OLD),('after',NEW)]:
+        raw=row[side]['content'].encode();need(A.pin(raw)==row[side]['identity'],'Whole selected pair body')
+        need(raw==(directory/row['path']).read_bytes(),'Whole actual selected metadata bytes')
+cfg0=A.strict((OLD/'public-p196-clean7768/configuration.json').read_bytes());cfg1=A.strict((NEW/'public-p196-clean7768/configuration.json').read_bytes())
+need({k:v for k,v in cfg0.items() if k not in ('source','current_inventory','queries')}
+     =={k:v for k,v in cfg1.items() if k not in ('source','current_inventory','queries')},'All compiler/resource/count and zero-credit configuration values literal')
+queries0=A.strict((OLD/'public-p196-clean7768/queries.json').read_bytes());queries1=A.strict((NEW/'public-p196-clean7768/queries.json').read_bytes())
+need([{k:v for k,v in row.items() if k!='source'} for row in queries0]
+     ==[{k:v for k,v in row.items() if k!='source'} for row in queries1],'Every exact public query name/import/owner remains literal')
+need(len(queries1)==242 and sum(len(row['public_declarations']) for row in queries1)==1031,'Exact242/1031 query domain')
+physical=A.strict((BASE/'physical104/PAIRS.json').read_bytes())
+need(A.pin((BASE/'physical104/PAIRS.json').read_bytes())==actual['whole_source_pair'],'Actual104 binds complete source pairs')
+source_reviews=[];spans=0
+for row in physical['pairs']:
+    path=row['path'];need(path in A.PATHS,'Only three frozen repair sources')
+    before=row['before']['whole_utf8'];after=row['after']['whole_utf8']
+    for side,text in [('before',before),('after',after)]:need(A.pin(text.encode())==row[side]['identity'],'Whole repair source identity')
+    selected_op=next(x for x in actual['operations'] if x['path']==path)
+    need(row['before']['identity']['git_blob']==selected_op['before']['git_blob'] and row['after']['identity']['git_blob']==selected_op['after']['git_blob'],'Source pair actual native identities')
+    trial=before
+    declarations=list(re.finditer(r'(?m)^(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma|def|abbrev|structure|inductive)\b[^\n]*',before))
+    delta=0
+    for span in row['spans']:
+        at=span['at_codepoints'];old=span['before'];new=span['after']
+        need(trial[at:at+len(old)]==old,'Exact whole-context forward span')
+        original_at=at-delta
+        owner=max((d for d in declarations if d.start()<=original_at),key=lambda d:d.start())
+        need(owner.group(0).startswith('private theorem '),'Every changed span is within a private theorem')
+        if 'simpa only' in old:need(new==old.replace('simpa only','simp only',1),'Exact compiler-requested redundant tactic change')
+        else:need(new==old.replace('(hwhi : w+q≤9)','(_ : w+q≤9)',1) and old.count('(hwhi : w+q≤9)')==1,
+                  'Only the private unused binder is anonymized with its exact premise retained')
+        trial=trial[:at]+new+trial[at+len(old):];spans+=1;delta+=len(new)-len(old)
+    need(trial==after,'Whole source forward equals selected afterimage')
+    inv=after
+    for span in reversed(row['spans']):
+        at=span['at_codepoints'];old=span['before'];new=span['after']
+        need(inv[at:at+len(new)]==new,'Exact whole-source inverse context')
+        inv=inv[:at]+old+inv[at+len(new):]
+    need(inv==before,'Whole original source inverse')
+    controls=lambda text:[line for line in text.splitlines() if re.match(r'^(import |set_option |namespace |end\b|#check |#print axioms )',line)]
+    need(controls(before)==controls(after),'Imports/options/namespaces/queries literal')
+    public_count=0
+    after_declarations=list(re.finditer(r'(?m)^(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma|def|abbrev|structure|inductive)\b[^\n]*',after))
+    need(len(declarations)==len(after_declarations),'Complete declaration-start count')
+    for i,d in enumerate(declarations):
+        if d.group(0).startswith('private '):continue
+        e=after_declarations[i];end=declarations[i+1].start() if i+1<len(declarations) else len(before)
+        end_after=after_declarations[i+1].start() if i+1<len(after_declarations) else len(after)
+        need(before[d.start():end]==after[e.start():end_after],'Whole public declaration block and proof remains literal');public_count+=1
+    source_reviews.append({'path':path,'spans':len(row['spans']),'public_declaration_blocks_literal':public_count,
+      'queries_literal':sum(line.startswith(('#check ','#print axioms ')) for line in before.splitlines()),
+      'private_premise_type_and_order_retained':True,'native_acceptance':False})
+need(spans==8,'Exactly eight original diagnostic corrections')
+basis_raw=(BASE/'root-clean7768/CI_BASIS.json').read_bytes();basis=A.strict(basis_raw)
+need(basis['schema']=='p196.clean7768.current-ci-basis.v1' and basis['commit']=='36f2de31ee2d692ebc97cdc92351de99dc7c882f','Exact supplied current CI basis')
+need(R.native_root(basis['files'])==basis['tree'],'Every real current CI leaf reconstructs the actual root')
+for name,identity in selected['source_files'].items():
+    if name.startswith('public-p196-shared/'):
+        row=basis['files']['.github/'+name]
+        need(row=={'mode':'100644','type':'blob','git_blob':identity['git_blob'],'bytes':identity['bytes']},'All eleven actual shared control beforeimages literal')
+interface=A.strict((NEW/'INTERFACE.json').read_bytes())
+need(not (set(interface['operation_domain']['new_paths'])&set(basis['files'])),'All eleven concrete proposed paths absent')
+need(len(interface['operation_domain']['new_paths'])==11,'Exact additive operation domain')
+refusals=[]
+for label,change in [('wrong native size',lambda rows:next(iter(rows.values())).update(bytes=True)),
+                     ('wrong native mode',lambda rows:next(iter(rows.values())).update(mode='040000')),
+                     ('extra native tuple field',lambda rows:next(iter(rows.values())).update(untrusted=True))]:
+    model=copy.deepcopy(basis['files']);change(model)
+    try:R.native_root(model)
+    except (ValueError,TypeError,KeyError):refusals.append(label)
+    else:raise ValueError('Missing refusal '+label)
+result={'schema':'p196.clean7768.source104-source-caller-review.v1','status':'PASS_SOURCE_ONLY_CURRENT104_AND_REAL_CI_BASIS',
+ 'conditions':checks,'source':projection['source_after'],'projection':A.pin((NEW/'PROJECTION.json').read_bytes()),
+ 'actual104':actual_pin,'physical_source_pairs':A.pin((BASE/'physical104/PAIRS.json').read_bytes()),'source_reviews':source_reviews,
+ 'producer_algorithm_changed':False,'compiler_or_resource_flags_changed':False,'query_names_changed':False,
+ 'complete_CI_basis':A.pin(basis_raw),'CI':{'commit':basis['commit'],'tree':basis['tree'],'files':len(basis['files'])},
+ 'required_Root_input':None,'positive_render':None,'qualified_refusals':refusals,'native_acceptance':False,'ref_changes':0}
+out=NEW/'evidence/SUCCESSOR_CHECK.json';out.write_bytes(A.encoded(result));print(json.dumps({'result':A.pin(out.read_bytes()),'conditions':checks,'refusals':len(refusals)}))

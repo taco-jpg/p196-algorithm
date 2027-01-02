@@ -1,0 +1,44 @@
+from pathlib import Path
+import ast,copy,hashlib,json
+D=Path('root-inspection4');D.mkdir(exist_ok=True);S=Path('inspection-capacity-run4');B=Path('current-inspection/render-root/files');C='.github/public-p196-format-inspection/'
+def pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+def enc(x):return (json.dumps(x,indent=2,sort_keys=True,ensure_ascii=True,allow_nan=False)+'\n').encode()
+def differences(a,b,path=''):
+ if a==b:return []
+ if isinstance(a,dict) and isinstance(b,dict) and set(a)==set(b)=={'bytes','sha256','git_blob'}:return [(path,a,b)]
+ if type(a) is dict and type(b) is dict:
+  assert set(a)==set(b),path
+  return sum((differences(a[k],b[k],path+'/'+k if path else k) for k in a),[])
+ if type(a) is list and type(b) is list:
+  assert len(a)==len(b),path
+  return sum((differences(x,y,path+'/'+str(i)) for i,(x,y) in enumerate(zip(a,b))),[])
+ return [(path,a,b)]
+def constant(raw,name):
+ text=raw.decode();lines=text.splitlines(keepends=True);nodes=[n for n in ast.parse(text).body if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id==name];assert len(nodes)==1
+ value=nodes[0].value;start=sum(len(x.encode()) for x in lines[:value.lineno-1])+value.col_offset;end=sum(len(x.encode()) for x in lines[:value.end_lineno-1])+value.end_col_offset
+ return ast.literal_eval(value),raw[:start]+b'<EXACT_SELECTED_CONSTANT>'+raw[end:]
+raw=(S/'SOURCE_PATCH.json').read_bytes();assert pin(raw)['git_blob']=='89a3698c6878f53d9a6f13c1f1ca956aaf90aecf';p=json.loads(raw);assert len(p['whole_pairs'])==9
+assert p['failed_CI']==dict(commit='0a4a612111d1a3676da5abfcfe01acd9929a1f7b',tree='bc3bb4b487c99f66909532497618dabb26732d4a',files=25244)
+actual_cli=pin((B/(C+'public_manifest_binding_cli.py')).read_bytes());assert actual_cli['git_blob']=='f33df4f6fa9c1e2fe877b034cac1daf3e0e3d6ea'
+allowed=list(p['file_pins'].values())+[actual_cli];changes=[]
+for row in p['whole_pairs']:
+ name=row['label'];before=row['before']['whole_utf8'].encode();after=row['after']['whole_utf8'].encode();assert pin(before)==row['before']['identity'] and pin(after)==row['after']['identity'];assert (B/(C+name)).read_bytes()==before
+ assert p['files'][C+name].encode()==after and p['file_pins'][C+name]==pin(after)
+ if name.endswith('.py'):
+  key='FILES' if name=='run_public_path_capacity_cases.py' else 'CONTRACT';a,sa=constant(before,key);b,sb=constant(after,key);assert sa==sb,name;diff=differences(a,b,key)
+ else:diff=differences(json.loads(before),json.loads(after))
+ assert [x[0] for x in diff]==p['json_or_constant_pointer_changes'][name],(name,diff)
+ assert all(x[2] in allowed for x in diff),(name,diff)
+ changes.extend(dict(file=name,path=x[0],before=x[1],after=x[2]) for x in diff)
+for name,expected in p['complete_before_file_pins'].items():assert pin((B/name).read_bytes())==expected,name
+assert p['all_original_limits_literal'] and p['all_51_source_pins_literal'] and p['all_test_and_runtime_functions_literal']
+assert p['literal_case_domains']==dict(capacity=8,row_format=158,selector=12,origin75=12,original_inspection=190,separate_origin200=12,publisher=44)
+assert p['commands_literal']==dict(inspection=7,maintenance=39,separate_origin200=1)
+profiles={row['label']:json.loads(row['after']['whole_utf8']) for row in p['whole_pairs'] if row['label'].endswith('.json')}
+assert profiles['capacity_profile.json']['controls']['public_manifest_binding_cli.py']==actual_cli
+review=dict(schema='p196.Root.inspection4.capacity-source-review.v1',status='PASS_EXACT_CONSTANT_REBINDING',source_patch=pin(raw),existing_CI=p['failed_CI'],source=p['source'],tracked_paths=146904,changed_files=9,exact_changed_pin_fields=len(changes),changes=changes,whole_before_files_checked=len(p['complete_before_file_pins']),unchanged_executable_source_skeletons=['run_public_path_capacity_cases.py','summarize_format_inspection.py'],actual_CLI=actual_cli,case_domains=p['literal_case_domains'],commands=p['commands_literal'],limits_preserved=True,original_source_pins_preserved=True,failed_capacity_report=p['failed_runtime_report'],actual_run4=None,format_selection=None,full39_acceptance=None,native_acceptance=None,original_endpoint_requests=0,ref_writes=0)
+rr=enc(review);(D/'ROOT_SOURCE_REVIEW.json').write_bytes(rr)
+oldraw=(B/(C+'caller-Root-binding.json')).read_bytes();old=json.loads(oldraw);assert pin(oldraw)['git_blob']=='6b460b1ca5f375215cd913d2fc5070c47dd13fab';interface=json.loads((S/'INTERFACE.json').read_bytes());root=copy.deepcopy(old);root.update(CI=p['failed_CI'],CI_providers=json.loads((S/'CI_PROVIDER_PINS.json').read_bytes()),expected_ci_parents=[p['failed_CI']['commit']],expected_run_number=4,source_review=pin(rr),**interface['exact_new_fields'])
+assert set(root)==set(interface['Root_fields'])
+rb=enc(root);(D/'ROOT.json').write_bytes(rb);(D/'ROOT.pin.json').write_bytes(enc(pin(rb)))
+print(json.dumps(dict(review=pin(rr),Root=pin(rb),changed_files=9,changed_pin_fields=len(changes),before_files=len(p['complete_before_file_pins']),run=4)))

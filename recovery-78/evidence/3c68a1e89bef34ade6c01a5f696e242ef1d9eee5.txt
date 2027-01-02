@@ -1,0 +1,55 @@
+from pathlib import Path
+import ast,copy,hashlib,importlib.util,json,sys
+R=Path(__file__).resolve().parent.parent;D=R/'postproposal-current51';S=R/'origin-control-amendment/selector'
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+checks=[];models=[]
+def need(v,s):
+ if not v:raise ValueError(s)
+ checks.append(s)
+paths={'before':R/'verified-blobs/c444421d6ea89ea6f463220cf8509814972e139f.txt','after':S/'select_all_eligible_format_rows.py','pair':S/'PAIR.json','fragment':S/'scope.fragment','author':S/'RESULT.json','Root_selection':R/'root-origin-adoption/ROOT_SELECTION.json','Root_review':R/'root-origin-adoption/ROOT_REVIEW.json','native_prepare':R/'origin-insertion/native-compatibility/ACTUAL_PREPARE_RESULT.json','base_plan':R/'root-exact200/amended/public_binding_plan.json','literal_cases':S/'test_all_eligible_format_rows.py','map_helper':S/'maintenance_preservation_map.py','edits_helper':S/'maintenance_preservation_edits.py','fixture_core':S/'public_manifest_rebind_core.py'}
+raw={r:p.read_bytes() for r,p in paths.items()};pair=json.loads(raw['pair']);before=raw['before'];after=raw['after'];author=json.loads(raw['author'])
+need(pin(before)['git_blob']=='c444421d6ea89ea6f463220cf8509814972e139f' and pin(after)['git_blob']=='b6d53b0925357165176cca6b9d3f868681a8cf18','Exact unchanged predecessor and selected successor')
+need(pair['before']==pin(before) and pair['after']==pin(after) and pair['before_utf8'].encode()==before and pair['after_utf8'].encode()==after,'Complete whole two-body pair')
+need(len(pair['spans'])==len(pair['inverse_spans'])==2 and pair['all_other_bytes_literal'] is True,'Exactly two source spans')
+def apply(body,spans):
+ for s in reversed(spans):
+  at=s['offset'];a=s['before_utf8'].encode();b=s['after_utf8'].encode();need(type(at) is int and at>=0 and body[at:at+len(a)]==a,'Exact complete UTF8 span');body=body[:at]+b+body[at+len(a):]
+ return body
+need(apply(before,pair['spans'])==after and apply(after,pair['inverse_spans'])==before,'Complete whole forward and inverse')
+need(pair['spans'][0]['before_utf8']=='' and pair['spans'][0]['after_utf8'].encode()==raw['fragment'],'One complete optional helper insertion')
+need(pair['spans'][1]['before_utf8']=='{"inspected_commit", "target_commit", "current_inventory"}\n         and scope["inspected_commit"]' and pair['spans'][1]['after_utf8']=='measured_scope_keys(plan, scope)\n         and scope["inspected_commit"]','Only exact scope-domain predicate dispatch changes')
+def functions(b):
+ t=b.decode();return {n.name:ast.get_source_segment(t,n) for n in ast.parse(t).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}
+bfun=functions(before);afun=functions(after);need(set(afun)-set(bfun)=={'measured_scope_keys'} and not(set(bfun)-set(afun)),'One added helper; all original functions retained')
+for name in bfun:
+ if name!='make_selectors':need(bfun[name]==afun[name],'Literal original executable '+name)
+need(author['source']==pin(after) and author['pair']==pin(raw['pair']) and author['old_twelve_cases_passed']==12 and len(author['qualified_refusals'])==27,'Retained author12 actual cases and27 qualified refusal report')
+names=[n.name for n in ast.walk(ast.parse(raw['literal_cases'].decode())) if isinstance(n,ast.FunctionDef) and n.name.startswith('test')]
+need(sorted(names)==author['old_twelve_case_names'] and author['unchanged_fixture_source']==pin(raw['literal_cases']),'Complete literal twelve-case source domain')
+need(author['formatting_authority'] is None and author['owner_acceptance'] is False and author['full39_acceptance'] is False and author['native_acceptance'] is False,'No authority attached to source/case report')
+q=json.loads(raw['Root_selection']);review=json.loads(raw['Root_review']);plan=json.loads(raw['base_plan']);scope=json.loads(raw['native_prepare'])['scope']
+need(q['Root_review']==pin(raw['Root_review']) and review['status']=='ROOT_SELECTED_NATIVE_MEASURED_HISTORICAL_ORIGINS' and review['issuer']=='Root','Exact genuine optional selection and review')
+need(q['source']==review['source'] and {k:q['source'][k] for k in ['commit','tree']}==plan['target'] and q['source']['files']==plan['limits']['tracked_paths'],'Current101 source identity and exact path count')
+need(all(review[k] is None for k in ['format_selection','owner_admission','production_merge','main_publication','native_Lean_acceptance','full39_acceptance']),'Actual Root selection remains qualified')
+sys.path.insert(0,str(S));spec=importlib.util.spec_from_file_location('postproposal_reviewed_selector',S/'select_all_eligible_format_rows.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+need(mod.measured_scope_keys(plan,scope)=={'inspected_commit','target_commit','current_inventory'},'Absent-selection helper retains original three-key return')
+plan['context']['historical_origin_selection']=q
+need(mod.measured_scope_keys(plan,scope)=={'inspected_commit','target_commit','current_inventory','historical_origins'},'Actual f07 and actual prepared Core scope join')
+def refuse(label,change):
+ p=copy.deepcopy(plan);s=copy.deepcopy(scope);change(p,s)
+ try:mod.measured_scope_keys(p,s)
+ except (ValueError,KeyError,TypeError) as e:models.append({'case':label,'status':'REFUSED','error_type':type(e).__name__,'message':str(e)})
+ else:raise ValueError('Required source refusal '+label)
+refuse('null_selection',lambda p,s:p['context'].__setitem__('historical_origin_selection',None))
+refuse('wrong_review',lambda p,s:p['context']['historical_origin_selection'].__setitem__('Root_review',mod.identity(b'wrong')))
+refuse('missing_fetch_role',lambda p,s:p['context']['historical_origin_selection']['inputs'].pop('fetch-000.stdout.log'))
+refuse('wrong_table',lambda p,s:s['historical_origins'].__setitem__('table',mod.identity(b'wrong')))
+refuse('missing_journal',lambda p,s:s['historical_origins'].pop('native_journal'))
+refuse('boolean_count',lambda p,s:p['context']['historical_origin_selection']['source'].__setitem__('files',True))
+refuse('wrong_current_tree',lambda p,s:p['context']['historical_origin_selection']['source'].__setitem__('tree','0'*40))
+refuse('duplicate_input_file',lambda p,s:p['context']['historical_origin_selection']['inputs']['plan'].__setitem__('file',p['context']['historical_origin_selection']['inputs']['receipt']['file']))
+refuse('traversal_input_file',lambda p,s:p['context']['historical_origin_selection']['inputs']['plan'].__setitem__('file','../wrong'))
+refuse('extra_selected_scope_member',lambda p,s:s['historical_origins'].__setitem__('unselected',True))
+result={'schema':'p196.postproposal.optional-selector.independent-review.v1','status':'PASS_BOUNDED_SOURCE_ONLY','roles':{k:pin(v) for k,v in raw.items()},'conditions':len(checks),'checks':checks,'actual_local_refusal_projections':models,'author12_and27_report_observed':pin(raw['author']),'Root_selection':pin(raw['Root_selection']),'actual_native_scope':pin(raw['native_prepare']),'original_twelve_methods_literal':True,'selector_argv_main_policy_literal':True,'formatting_inspection_executed':False,'native_Lean_acceptance':False,'Root_source_binding_created':False,'ref_writes':0,'original_endpoint_requests':0}
+(D/'SELECTOR_REVIEW.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(D/'SELECTOR_INPUT_FILES.json').write_text(json.dumps({r:str(p) for r,p in paths.items()},indent=2)+'\n')
+print(json.dumps({'status':result['status'],'conditions':len(checks),'actual_local_refusals':len(models),'result':pin((D/'SELECTOR_REVIEW.json').read_bytes())}))

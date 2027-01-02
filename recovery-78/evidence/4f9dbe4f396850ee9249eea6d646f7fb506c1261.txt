@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Run the complete selected local case domain and retain exact observations."""
+from pathlib import Path
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+
+
+def pin(raw):
+    return {"bytes": len(raw), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def main():
+    source = HERE / "output"
+    evidence = HERE / "evidence106"
+    evidence.mkdir(exist_ok=False)
+    before = {p.name: pin(p.read_bytes()) for p in sorted(source.iterdir()) if p.is_file()}
+    command = [sys.executable, "-I", "-B", str(source / "test_canonical_delta.py"),
+               "--out", str(evidence / "CASES.json")]
+    started = time.monotonic()
+    completed = subprocess.run(command, cwd=HERE, capture_output=True, timeout=180, check=False)
+    elapsed = time.monotonic() - started
+    (evidence / "stdout.log").write_bytes(completed.stdout)
+    (evidence / "stderr.log").write_bytes(completed.stderr)
+    after = {p.name: pin(p.read_bytes()) for p in sorted(source.iterdir()) if p.is_file()}
+    cases_raw = (evidence / "CASES.json").read_bytes()
+    cases = json.loads(cases_raw)
+    valid = (completed.returncode == 0 and before == after and cases["expected"] == cases["ran"] == 40
+             and cases["failures"] == cases["errors"] == cases["skipped"] == 0
+             and len(cases["cases"]) == 40 and all(row["status"] == "PASS" for row in cases["cases"]))
+    receipt = {
+        "schema": "p196.latest12.actual-source106-local-cases.v1",
+        "status": "PASS_LOCAL_PYTHON_ONLY" if valid else "FAIL_LOCAL_PYTHON",
+        "command": command, "cwd": str(HERE), "interpreter": sys.version,
+        "executable": sys.executable, "platform": platform.platform(),
+        "elapsed_seconds": round(elapsed, 6), "returncode": completed.returncode,
+        "before": before, "after": after, "unchanged": before == after,
+        "stdout": pin(completed.stdout), "stderr": pin(completed.stderr), "case_report": pin(cases_raw),
+        "exact_cases": cases,
+        "source_binding": pin((HERE / "SOURCE_BINDING106.json").read_bytes()),
+        "qualification": "Actual complete local Python cases on source106-bound controls. No Lean compilation, official replay, CI execution or whole-repository acceptance.",
+        "native_execution": False, "original_Actions_requests": 0, "remote_ref_writes": 0,
+        "Root_CI_binding": None,
+    }
+    (evidence / "RECEIPT.json").write_bytes(encoded(receipt))
+    print(json.dumps({"status": receipt["status"], "cases": 40, "returncode": completed.returncode,
+                      "receipt": pin(encoded(receipt)), "case_report": pin(cases_raw), "unchanged": before == after}))
+    return 0 if valid else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

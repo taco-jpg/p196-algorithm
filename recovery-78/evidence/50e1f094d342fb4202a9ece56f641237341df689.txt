@@ -1,0 +1,68 @@
+"""Deterministic clean workflow source; no original artifact retrieval step exists."""
+CHECKOUT="actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+DOWNLOAD="actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+UPLOAD="actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+NAME="Clean current 7768 native verification"
+PATH=".github/workflows/p196-clean-current7768.yml"
+PACKAGE=".github/public-p196-clean7768"
+
+def job(index):return "common%02d"%index if index<32 else "tail%d"%(index-32)
+def previous(index):return list(range(index if index<32 else 32)) if index<36 else list(range(36))
+
+def render(source,root_sha,manifest,pins,audits):
+    lines=["name: "+NAME,"on:","  push:","    branches:","      - organization/synthetic-migration-fixtures-01",
+      "    paths:","      - "+PATH,"      - "+PACKAGE+"/**","permissions:","  contents: read","  actions: read",
+      "concurrency:","  group: p196-clean-current7768-"+source["commit"],"  cancel-in-progress: false",
+      "env:","  P196_CLEAN_ROOT_SHA256: "+root_sha,"jobs:"]
+    for index in range(37):
+        name=job(index) if index<36 else "verify";pre=previous(index)
+        lines += ["  "+name+":"]
+        if pre:lines += ["    needs: ["+", ".join(job(i) for i in pre)+"]"]
+        lines += ["    runs-on: ubuntu-24.04","    timeout-minutes: 360"]
+        if index<36:lines += ["    outputs:","      artifact_id: ${{ steps.objects.outputs.artifact-id }}",
+                            "      artifact_digest: ${{ steps.objects.outputs.artifact-digest }}"]
+        lines += ["    steps:","      - name: Check out immutable clean controls","        uses: "+CHECKOUT,
+          "        with:","          ref: ${{ github.sha }}","          path: controls","          fetch-depth: 1",
+          "          persist-credentials: false","          sparse-checkout-cone-mode: false","          sparse-checkout: |",
+          "            /.github/public-p196-shared/","            /"+PACKAGE+"/",
+          "      - name: Check out exact current canonical sources","        uses: "+CHECKOUT,"        with:",
+          "          ref: "+source["commit"],"          path: public-source","          fetch-depth: 1",
+          "          persist-credentials: false","          sparse-checkout-cone-mode: false","          sparse-checkout: |",
+          "            /lean/","            /tools/verify.py","            /tools/lean_source.py","            /tools/registry_fragments.py",
+          "            /.gitattributes","            /AGENTS.md"]
+        lines += ["            /"+a["path"] for a in audits]
+        lines += ["      - name: Authenticate all clean control bytes","        timeout-minutes: 1","        run: |","          set -euo pipefail"]
+        for filename,pin in sorted(pins.items()):
+            lines += ["          printf '%s  %s\\n' '"+pin["sha256"]+"' \"$GITHUB_WORKSPACE/controls/"+PACKAGE+"/"+filename+"\" | sha256sum --check --strict"]
+        lines += ["          printf '%s  %s\\n' \"$P196_CLEAN_ROOT_SHA256\" \"$GITHUB_WORKSPACE/controls/"+PACKAGE+"/Root-INPUT.json\" | sha256sum --check --strict",
+          "      - name: Select only exact successful same-run prerequisite artifacts","        id: delivery","        timeout-minutes: 1",
+          "        env:","          PUBLIC_SHARED_NEEDS: ${{ toJSON(needs) }}","        run: |","          set -euo pipefail",
+          "          mkdir -m 700 \"$RUNNER_TEMP/clean-products\"",
+          "          python3 -I -B \"$GITHUB_WORKSPACE/controls/"+PACKAGE+"/clean_delivery.py\" --index "+str(index)+" --out \"$RUNNER_TEMP/clean-delivery.json\""]
+        if pre:lines += ["      - name: Download this run's selected producer products and complete evidence",
+          "        timeout-minutes: 15","        uses: "+DOWNLOAD,"        with:",
+          "          artifact-ids: ${{ steps.delivery.outputs.artifact_ids }}","          path: ${{ runner.temp }}/clean-products",
+          "          merge-multiple: false"]
+        lines += ["      - name: "+("Compile every assigned current module freshly and run its public queries" if index<36 else "Replay every current object freshly and run all five literal audits"),
+          "        id: native","        timeout-minutes: 350","        run: |","          set -euo pipefail",
+          "          python3 -I -B \"$GITHUB_WORKSPACE/controls/"+PACKAGE+"/clean_native.py\" --clean-all-current --mode "+("compile --partition "+str(index) if index<36 else "verify")+
+          " --repo \"$GITHUB_WORKSPACE/public-source\" --evidence \"$RUNNER_TEMP/p196-public-evidence\" --manifest-sha256 "+manifest["sha256"]+
+          " --root-sha256 \"$P196_CLEAN_ROOT_SHA256\" --products \"$RUNNER_TEMP/clean-products\" --artifact-map \"$RUNNER_TEMP/clean-delivery.json\""]
+        if index<36:
+            lines += ["      - name: Preserve only complete successful fresh products","        id: objects",
+              "        if: success() && steps.native.outcome == 'success'","        timeout-minutes: 6","        uses: "+UPLOAD,"        with:",
+              "          name: p196-public-shared-${{ github.run_id }}-${{ github.run_attempt }}-%02d"%index,
+              "          path: ${{ runner.temp }}/p196-public-runtime/public-objects","          if-no-files-found: error",
+              "          include-hidden-files: true","          retention-days: 30","          compression-level: 6","          overwrite: false",
+              "      - name: Preserve interrupted output as unaccepted data","        if: failure()","        timeout-minutes: 6","        uses: "+UPLOAD,"        with:",
+              "          name: p196-clean-unaccepted-${{ github.run_id }}-${{ github.run_attempt }}-%02d"%index,
+              "          path: ${{ runner.temp }}/p196-public-runtime/partial-public-objects","          if-no-files-found: warn",
+              "          include-hidden-files: true","          retention-days: 30","          compression-level: 6","          overwrite: false"]
+        lines += ["      - name: Retain complete current diagnostic streams on every outcome","        if: always()",
+          "        timeout-minutes: 3","        uses: "+UPLOAD,"        with:",
+          "          name: p196-clean-evidence-${{ github.run_id }}-${{ github.run_attempt }}-"+name,
+          "          path: |","            ${{ runner.temp }}/p196-public-evidence",
+          "            ${{ runner.temp }}/p196-public-runtime/diagnostic-census.json","            ${{ runner.temp }}/clean-delivery.json",
+          "          if-no-files-found: warn","          include-hidden-files: true","          retention-days: 30",
+          "          compression-level: 6","          overwrite: false"]
+    return "\n".join(lines)+"\n"

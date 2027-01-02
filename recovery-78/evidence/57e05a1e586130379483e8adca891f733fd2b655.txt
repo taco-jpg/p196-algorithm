@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Fresh actual107 before providers plus exact eight-A forward/inverse proposal."""
+import copy,hashlib,json
+from pathlib import Path
+D=Path(__file__).resolve().parent;ROOT=D.parents[1];OUT=D/'original-preservation';checks=[];inputs={}
+def ck(v,s):
+ if not v:raise ValueError(s)
+ checks.append(s)
+def pin(b):return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+'\n').encode()
+def blob(sha):
+ b=(ROOT/'verified-blobs'/f'{sha}.txt').read_bytes();ck(pin(b)['git_blob']==sha,'Whole selected native input '+sha);inputs[sha]=pin(b);return b
+def et(e):return e['mode'],e['type'],e['sha'],e.get('size') if e['type']=='blob' else None
+def em(es):return {e['path']:et(e) for e in es}
+def th(es):
+ ck(len(es)==len(em(es)),'Distinct complete native basenames')
+ es=sorted(es,key=lambda x:x['path'].encode()+(b'/' if x['type']=='tree' else b'\0'))
+ b=b''.join(x['mode'].lstrip('0').encode()+b' '+x['path'].encode()+b'\0'+bytes.fromhex(x['sha']) for x in es)
+ return hashlib.sha1(b'tree '+str(len(b)).encode()+b'\0'+b).hexdigest()
+pb=(OUT/'PLAN.json').read_bytes();ck(pin(pb)['git_blob']=='8ee1f3701c59c8ea01649ba62d2e6f6532661b5d','Frozen complete content/alias plan');P=json.loads(pb)
+L=json.loads(blob('2a851998548a6dcc0f1af1d9bd3e59bfacfc27bd'));fresh={};commit=None;fresh_records=[]
+dirs={x['path']:x for x in P['affected_directories']}
+for row in L['records']:
+ raw=blob(row['identity']['git_blob']);ck(pin(raw)==row['identity'],'Whole fresh provider identity');v=json.loads(raw)
+ if row['path']=='$commit':commit=v;commit_raw=raw;continue
+ path=row['path'];ck(v['truncated'] is False and v['sha']==row['sha']==th(v['tree']),'Complete actual native directory '+path)
+ ck(dirs[path]['before']['sha']==v['sha'] and em(v['tree'])==em(dirs[path]['before']['tree']),'Computed full current inventory equals fresh provider '+path)
+ fresh[path]=v;fresh_records.append(dict(path=path,identity=pin(raw),complete_provider_utf8=raw.decode()))
+ck(set(fresh)=={p for p,d in dirs.items() if d['before'] is not None},'All seven existing affected before providers')
+ck(commit['sha']==P['base']['commit']=='17cea25a8500f3ec7f0ba58e218444d8c5ab9365' and commit['tree']['sha']==P['base']['tree']==fresh['']['sha'],'Fresh actual107 commit/root')
+ck([x['sha'] for x in commit['parents']]==['93c5555ae92525d158e72c7896157c6dc6c7f19b'],'Fresh original107 parent unchanged')
+absences=[]
+for o in P['operations']:
+ path=o['path'];ck(o['kind']=='A' and o['before'] is None and o['after']['mode']=='100644' and o['after']['type']=='blob','Only ordinary exact A '+path)
+ raw=(ROOT/o['body_path']).read_bytes();ck(pin(raw)==o['whole_identity'] and pin(raw)['git_blob']==o['after']['git_blob'] and len(raw)==o['after']['bytes'],'Complete selected payload '+path)
+ directory=''
+ for name in path.split('/'):
+  p=fresh[directory];e=next((e for e in p['tree'] if e['path']==name),None)
+  if e is None:absences.append(dict(path=path,missing_at=(directory+'/' if directory else '')+name,parent_tree=p['sha']));break
+  ck(e['type']=='tree','No actual leaf/ancestor collision '+path)
+  directory=(directory+'/' if directory else '')+name;ck(directory in fresh and fresh[directory]['sha']==e['sha'],'Actual complete parent-child membership '+directory)
+ else:raise ValueError('Proposed addition already exists')
+ck(len(absences)==8,'Every proposed A has a fresh actual absence proof')
+after={p:copy.deepcopy(d['computed_after']['tree']) for p,d in dirs.items()};literal=0
+for p,d in dirs.items():
+ ck(th(after[p])==d['computed_after']['sha'],'Complete computed forward native hash '+p)
+ old={} if d['before'] is None else {e['path']:e for e in fresh[p]['tree']};now={e['path']:e for e in after[p]}
+ leaves={o['path'].rpartition('/')[2]:o for o in P['operations'] if o['path'].rpartition('/')[0]==p};children={q.rpartition('/')[2]:q for q in dirs if q and q.rpartition('/')[0]==p}
+ ck(set(now)==set(old)|set(leaves)|set(children),'Exact native forward basename domain '+p)
+ for name,o in leaves.items():ck(name not in old and et(now[name])==('100644','blob',o['after']['git_blob'],o['after']['bytes']),'Exact computed new leaf '+o['path'])
+ for name,q in children.items():ck(et(now[name])==('040000','tree',dirs[q]['computed_after']['sha'],None),'Exact changed native child '+q)
+ for name,e in old.items():
+  if name not in leaves and name not in children:ck(et(now[name])==et(e),'Protected prior direct entry '+p+'/'+name);literal+=1
+inverse={p:{e['path']:copy.deepcopy(e) for e in es} for p,es in after.items()}
+for o in reversed(P['operations']):p,_,n=o['path'].rpartition('/');ck(inverse[p][n]['sha']==o['after']['git_blob'],'Exact inverse selected payload');del inverse[p][n]
+for p in sorted(dirs,key=lambda x:(-x.count('/'),-len(x),x)):
+ d=dirs[p]
+ if d['before'] is None:
+  ck(not inverse[p],'Only empty newly added directory removed '+p)
+  parent,_,n=p.rpartition('/');del inverse[parent][n]
+ else:
+  ck(em(list(inverse[p].values()))==em(fresh[p]['tree']),'Whole actual entry inverse '+p)
+  h=th(list(inverse[p].values()));ck(h==fresh[p]['sha'],'Whole actual native inverse '+p)
+  if p:parent,_,n=p.rpartition('/');inverse[parent][n]=dict(path=n,mode='040000',type='tree',sha=h)
+ck(th(after[''])==P['target']['tree'] and th(list(inverse[''].values()))==P['base']['tree'],'Full eight-A native forward/inverse roots')
+ck(P['target']['files']==146993 and P['target']['active_Lean']=='34d4ced76e7938799f1e94a9c9e3768a7a507a96' and len(P['aliases'])==5,'Exact count/Lean/five-alias boundary')
+Q={**P,'status':'SOURCE_AND_ACTUAL_BEFORE_REVIEWED_NOT_INSTALLED','actual_before_readbacks':fresh_records,'fresh_commit':dict(identity=pin(commit_raw),complete_provider_utf8=commit_raw.decode()),'actual_absences':absences,'before_provider_qualification':'All seven affected existing normalized providers now equal fresh complete native GET bodies at exact actual107. Complete global content absence/alias search independently derives from the full authenticated101 inventory and native-root-checked104 through107 transitions. No actual after tree has been written.'}
+(OUT/'REVIEWED_PLAN.json').write_bytes(enc(Q))
+R=dict(schema='p196.latest663.original-preservation-source-native-review.v1',status='PASS_SEVEN_LITERAL_ORIGINALS_FIVE_ALIASES_AND_EIGHT_A_PROPOSAL',conditions=len(checks),checks=checks,inputs=inputs,plan_before=pin(pb),reviewed_plan=pin(enc(Q)),base=P['base'],computed_target=P['target'],operations=dict(A=8,M=0,D=0),historical_originals=7,existing_typed_aliases=5,complete_actual_before_directories=7,computed_changed_directories=15,protected_direct_entries=literal,actual_after=None,
+ qualification='No physical installation, original Actions request, ref mutation, active Lean or mathematical change. All seven historical bodies preserve original imports/namespaces/proofs byte-for-byte. Companion reports and full chronological occurrences remain pending663 output.',original_Actions_requests=0,ref_writes=0)
+(OUT/'REVIEW.json').write_bytes(enc(R));print(json.dumps(dict(result=pin(enc(R)),reviewed_plan=pin(enc(Q)),conditions=len(checks),protected_direct_entries=literal)))

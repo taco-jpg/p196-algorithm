@@ -1,0 +1,52 @@
+from pathlib import Path
+import hashlib,importlib.util,json,subprocess
+S=Path('latest-catchup-c561/native/resume');D=Path('root-latest663-partitioned');D.mkdir(exist_ok=True)
+def pin(raw):return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+'\n').encode()
+def strict(raw):
+ def unique(items):
+  out={}
+  for k,v in items:
+   assert k not in out,k
+   out[k]=v
+  return out
+ return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
+source_raw=(S/'SOURCE.json').read_bytes();source=strict(source_raw)
+assert pin(source_raw)['git_blob']=='d61c2cc40d7423687adaa7a4a54e9407adeff6b1'
+for name,key in [('resume.py','source'),('render.py','renderer'),('check_source.py','checker')]:assert pin((S/name).read_bytes())==source[key]
+ib=(S/'INTERFACE.json').read_bytes();I=strict(ib);assert pin(ib)==source['interface']
+before={name:pin((S/name).read_bytes()) for name in ['SOURCE.json','INTERFACE.json','resume.py','render.py','workflow.template.yml','SEED.json','SOURCE_RESULT.json','LOCAL_RESULT.json']}
+proc=subprocess.run(['python',str(S/'check_source.py')],capture_output=True,timeout=60)
+(D/'source-review.stdout').write_bytes(proc.stdout);(D/'source-review.stderr').write_bytes(proc.stderr)
+assert proc.returncode==0,proc.stderr.decode()
+assert {n:pin((S/n).read_bytes()) for n in before}==before
+sr=strict((S/'SOURCE_RESULT.json').read_bytes())
+assert pin((S/'SOURCE_RESULT.json').read_bytes())==source['source_result'] and sr['conditions']==481 and sr['actual_local_cases']==38
+assert sr['old_literal_cases']==16 and sr['new_partition_cases']==22 and sr['production_history_outcome'] is None
+assert I['limits']==dict(address_space=8589934592,stack=67108864,cpu_seconds=600,git_seconds=120,git_stdout=67108864,git_stderr=1048576,file_bytes=100663296,evidence_bytes=2147483648,evidence_files=4096,pack_bytes=524288,inventory_paths=200000)
+assert I['partition_profile']==dict(schema='p196.latest663.disjoint-native-partitions.v1',directory_depth=3,paths_per_partition=200000,raw_part_bytes=524288,checkpoint_edges=25,complete_root_required=True,complete_native_provider_equality=True,aggregate_count='exact_partition_sum_and_every_native_edge_delta',aggregate_inventory_bytes='both_complete_native_streams_within_original_git_stdout_at_every_edge')
+br=Path('root-latest13/CI_BASIS1077.json').read_bytes();basis=strict(br)
+assert pin(br)['git_blob']=='980e0833517dd2eeff2e4f98fc6dc233b6306f48'
+parent='3899b40d5f2ca87f86eb742812a49a9ff6df1049'
+assert basis['commit']==parent and basis['tree']=='e91fec842d52b5dc33f5ad0af86d99e09780a0f2' and len(basis['files'])==1077
+root=dict(schema='p196.latest663.Root-partitioned-continuation.v1',status='ROOT_SELECTED_EXPLICIT_PARTITIONED_HISTORY',interval=I['interval'],limits=I['limits'],partition_profile=I['partition_profile'],explicit_partitioned_inventory_selection=True,expected_run_number=1,expected_attempt=1,previous_failed_run=I['previous_failed_run'],original_Actions_requests=0,source_mutations=False,ref_mutations=False,mathematical_acceptance=None,expected_ci_parents=[parent],interface=pin(ib),collector=I['files'][I['collector_path']],seed=I['files'][I['seed_path']],reviewed_source=pin(source_raw),reviewed_source_result=source['source_result'],reviewed_actual_local_result=source['local_result'],existing_CI_tree=basis['tree'],existing_CI_files=len(basis['files']),repository_acceptance=False,qualification='Explicit selection of disjoint partition continuation with original numeric byte/process/evidence limits. Previous aggregate-path refusal remains failed. No target count, 663-edge completion, mathematical verification, final preservation acceptance or main publication is granted.')
+raw=enc(root);(D/'ROOT.json').write_bytes(raw);(D/'ROOT.pin.json').write_bytes(enc(pin(raw)))
+spec=importlib.util.spec_from_file_location('Root_selected_partitioned_renderer',S/'render.py');M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
+bodies={path:(S/path[len(I['directory'])+1:]).read_bytes() for path in I['files']};bodies[I['interface_path']]=ib;bodies[I['workflow_path']]=(S/'workflow.template.yml').read_bytes()
+render=M.render(raw,pin(raw),parent,bodies);ops=render['operations']
+assert len(ops)==28 and all(o['kind']=='A' and o['mode']=='100644' and o['type']=='blob' for o in ops)
+assert len({o['path'] for o in ops})==28 and len(render['inverse'])==28
+for op,inv in zip(ops,reversed(render['inverse'])):
+ p=op['path'];assert p not in basis['files'] and pin(op['utf8'].encode())==op['identity']
+ assert all(not q.startswith(p+'/') and not p.startswith(q+'/') for q in basis['files'])
+ assert inv==dict(kind='D',path=p,before=op['identity'])
+ if p in I['files']:assert op['identity']==I['files'][p] and op['utf8'].encode()==bodies[p]
+ if p==I['workflow_path']:
+  assert op['utf8'].replace(pin(raw)['sha256'],'@ROOT_SHA256@',1).encode()==bodies[p]
+  (D/'workflow.yml').write_text(op['utf8'])
+rr=enc(render);(D/'RENDER.json').write_bytes(rr)
+install=dict(schema='p196.Root.partitioned663.install-input.v1',base=dict(commit=parent,tree=basis['tree'],files=1077),after_files=1105,operations=[dict(path=o['path'],before=None,after=dict(mode=o['mode'],type=o['type'],git_blob=o['identity']['git_blob'],bytes=o['identity']['bytes'])) for o in ops],source=pin(source_raw),Root=pin(raw),interface=pin(ib),render=pin(rr),render_delivery='LOCAL_COMPLETE_REGENERABLE_FROM_ALL_HOSTED_INPUTS_NOT_STANDALONE_HOSTED',generated_files={'ROOT.json':pin(raw),'workflow.yml':pin((D/'workflow.yml').read_bytes())},existing_files_untouched=1077)
+(D/'INSTALL_INPUT.json').write_bytes(enc(install))
+review=dict(schema='p196.Root.partitioned663.source-review.v1',status='PASS_EXACT_READ_ONLY_PARTITIONED_CALLER_SOURCE',source=pin(source_raw),source_result=source['source_result'],local_cases=38,Root=pin(raw),render=pin(rr),install_input=pin(enc(install)),source_review_stdout=pin(proc.stdout),source_review_stderr=pin(proc.stderr),source_conditions=481,actual_paths_absent_in_complete_1077_basis=28,all_existing_files_unchanged=1077,original_aggregate_failure_preserved=True,explicit_partition_scope_selected=True,complete_root_and_native_provider_checks_required=True,original_byte_process_limits_literal=True,actual_execution_acceptance=None,independent_actual_tree_review_pending=True,original_endpoint_requests=0,ref_writes=0)
+(D/'ROOT_REVIEW.json').write_bytes(enc(review))
+print(json.dumps(dict(Root=pin(raw),review=pin(enc(review)),install_input=pin(enc(install)),render=pin(rr),operations=28,old_files=1077,new_files=1105)))

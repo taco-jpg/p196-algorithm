@@ -1,0 +1,312 @@
+"""Source-only literal-relocation representation successor for inspection run5."""
+from pathlib import Path
+import ast
+import collections
+import copy
+import hashlib
+import importlib.util
+import json
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = Path(__file__).resolve().parent
+BASE = OUT / "before"
+CONTROL = ".github/public-p196-format-inspection/"
+WORKFLOW = ".github/workflows/inspect-public-p196-row-format.yml"
+SOURCE = {"commit": "419a37812e510982de971e1de158d37c63638e4e", "tree": "bce0789485d22b7207784916ddfc6db099c1bd29"}
+CHECKS = collections.Counter()
+
+
+def need(ok, label, group="source"):
+    CHECKS[group] += 1
+    if not ok:
+        raise ValueError(label)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def unique(pairs):
+    result = {}
+    for k, v in pairs:
+        need(k not in result, "Duplicate JSON key " + k, "json")
+        result[k] = v
+    return result
+
+
+def parsed(raw):
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=lambda v: (_ for _ in ()).throw(ValueError(v)))
+
+
+def encoded(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+
+
+def load(path, blob=None):
+    raw = path.read_bytes()
+    if blob:
+        need(pin(raw)["git_blob"] == blob, "Whole selected input " + str(path), "whole")
+    return raw
+
+
+def one_assignment(raw, name):
+    text = raw.decode()
+    nodes = [n for n in ast.parse(text).body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+    need(len(nodes) == 1 and nodes[0].lineno == nodes[0].end_lineno, "One literal constant " + name)
+    return nodes[0], text.splitlines(keepends=True), ast.literal_eval(nodes[0].value)
+
+
+def replace_assignment(raw, name, value):
+    node, lines, old = one_assignment(raw, name)
+    lines[node.lineno - 1] = name + " = " + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n"
+    return "".join(lines).encode()
+
+
+def replace_pins(value, replacements):
+    paths = []
+    def walk(x, path):
+        if type(x) is dict and set(x) == {"bytes", "sha256", "git_blob"}:
+            for old, new in replacements:
+                if x == old:
+                    paths.append(path)
+                    return {k: new[k] for k in x}
+            return x
+        if type(x) is dict:
+            return {k: walk(v, path + "/" + k) for k, v in x.items()}
+        if type(x) is list:
+            return [walk(v, path + "/" + str(i)) for i, v in enumerate(x)]
+        return x
+    return walk(value, ""), paths
+
+
+def full_pair(name, before, after):
+    a, z = before.decode(), after.decode()
+    start = 0
+    while start < min(len(a), len(z)) and a[start] == z[start]:
+        start += 1
+    end = 0
+    while end < min(len(a) - start, len(z) - start) and a[-end - 1] == z[-end - 1]:
+        end += 1
+    old, new = a[start:len(a) - end if end else len(a)], z[start:len(z) - end if end else len(z)]
+    need(a[:start] + new + a[start + len(old):] == z and z[:start] + old + z[start + len(new):] == a, "Whole forward/inverse " + name, "inverse")
+    offset = len(a[:start].encode("utf-16-le")) // 2
+    return {"label": name, "before": {"identity": pin(before), "whole_utf8": a}, "after": {"identity": pin(after), "whole_utf8": z}, "spans": [{"at_utf16": offset, "before": old, "after": new}], "inverse": [{"at_utf16": offset, "before": new, "after": old}]}
+
+
+def module(name, raw):
+    obj = type(__import__("sys"))(name)
+    obj.__file__ = str(OUT / name)
+    exec(compile(raw, obj.__file__, "exec"), obj.__dict__)
+    return obj
+
+
+def native(rows):
+    need(len({r["path"] for r in rows}) == len(rows), "Unique native rows", "native")
+    ordered = sorted(rows, key=lambda r: r["path"].encode() + (b"/" if r["type"] == "tree" else b"\0"))
+    raw = b"".join(r["mode"].lstrip("0").encode() + b" " + r["path"].encode() + b"\0" + bytes.fromhex(r["sha"]) for r in ordered)
+    return hashlib.sha1(b"tree " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+
+def main():
+    actual_raw = load(ROOT / "inspection-capacity-run4/actual-review/ACTUAL.json", "71f2a1864fad04deb7008c705c806675264ee7c0")
+    actual = parsed(actual_raw)
+    render_raw = load(ROOT / "root-inspection4/render/RESULT.json", "26aee4823bcaa849be354342c3c77f490ffc81f3")
+    render = parsed(render_raw)
+    prior_actual = parsed(load(ROOT / "current-inspection/ACTUAL_CI.json", "a7d60e3e011b51043919b7a66da6012f78a39c29"))
+    need(actual["source"] == SOURCE and actual["target"]["commit"] == "e76c39cd8678d458e0162d121c56bc4cbb20cfbf" and actual["target"]["tree"] == "3448ee18e79a8387397c32350500d0e1c9c09249" and actual["target"]["files"] == 25244, "Actual failed run4 target")
+    need(actual["render"] == pin(render_raw), "Selected genuine render")
+    provider_frames = {**prior_actual["complete_after_providers"], **actual["complete_after_providers"]}
+    providers = {}
+    for path, wrapped in provider_frames.items():
+        raw = wrapped["complete_provider_utf8"].encode()
+        need(pin(raw) == wrapped["identity"], "Whole native provider " + path, "native")
+        value = parsed(raw)
+        need(value.get("truncated") is False and native(value["tree"]) == value["sha"], "Complete native provider hash " + path, "native")
+        providers[path] = value
+    need(providers[""]["sha"] == actual["target"]["tree"], "Actual run4 root", "native")
+    for path, value in providers.items():
+        if path:
+            parent, _, leaf = path.rpartition("/")
+            rows = [r for r in providers[parent]["tree"] if r["path"] == leaf]
+            need(len(rows) == 1 and rows[0]["type"] == "tree" and rows[0]["sha"] == value["sha"], "Complete actual native parent " + path, "native")
+    before_all = {p.relative_to(ROOT / "current-inspection/render-root/files").as_posix(): load(p) for p in (ROOT / "current-inspection/render-root/files").rglob("*") if p.is_file()}
+    before_all.update({n: b.encode() for n, b in render["files"].items()})
+    need(len(before_all) == 228 and len(render["files"]) == 11, "228 exact current control and fixture bodies")
+    for name, body in before_all.items():
+        directory, _, leaf = name.rpartition("/")
+        rows = [r for r in providers[directory]["tree"] if r["path"] == leaf]
+        need(len(rows) == 1 and rows[0]["type"] == "blob" and rows[0]["mode"] == "100644" and rows[0]["sha"] == pin(body)["git_blob"] and rows[0]["size"] == len(body), "Whole installed body " + name, "native")
+        target = BASE / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
+    old = {n[len(CONTROL):]: b for n, b in before_all.items() if n.startswith(CONTROL) and n != CONTROL + "caller-Root-binding.json"}
+    need(len(old) == 187, "187 operative bodies")
+    failure_base = ROOT / "runtime-native-artifacts/inspection4/extracted"
+    failure_raw = load(failure_base / "execution/inspection/result.json")
+    failure = parsed(failure_raw)
+    need(failure["status"] == "FAILED" and failure["error"] == "No implicit public deletion" and failure["operation"] == "inspect-format" and failure["target"] == SOURCE and failure["map_written"] is False, "Exact real inspection failure")
+    records = {r["file"]: r["identity"] for r in failure["evidence_records"]}
+    controller_raw = load(failure_base / "execution/result.json")
+    controller = parsed(controller_raw)
+    expected_pass = {"005-exact-current-path-capacity-cases", "006-optional-row-format-158-cases", "007-all-eligible-selector-12-cases", "008-origin75-profile12"}
+    for r in controller["commands"]:
+        if r["label"] in expected_pass:
+            need(r["status"] == "PASS" and r["exit_code"] == 0 and r["stream_complete"] is True, "Complete passed finite phase " + r["label"], "failure")
+        if r["label"] == "009-inspect-current-row-formatting":
+            need(r["status"] == "FAILED" and r["exit_code"] == 1 and r["stream_complete"] is True, "Exact failing inspection phase", "failure")
+        for stream in ("stdout", "stderr"):
+            evidence = r["streams"][stream]
+            body = load(failure_base / "execution/phases" / Path(evidence["path"]).name)
+            need(pin(body) == evidence["identity"], "Complete phase stream " + r["label"] + "/" + stream, "failure")
+    need(expected_pass <= {r["label"] for r in controller["commands"]}, "All prior finite phases present")
+    extra_report = parsed(load(failure_base / "origin200-execution/origin200-12.json"))
+    need(extra_report["status"] == "PASS" and extra_report["testsRun"] == 12 and extra_report["errors"] == extra_report["failures"] == extra_report["skipped"] == 0, "Separate exact20012 actual PASS", "failure")
+    helper = load(OUT / "relocation_helper.py.txt")
+    anchor = b"def do_derive(repo, controls, plan, evidence, libraries, *, inspect_formatting=False):\n"
+    need(old["public_manifest_binding_cli.py"].count(anchor) == 1, "One derive boundary")
+    cli = old["public_manifest_binding_cli.py"].replace(anchor, helper + anchor, 1)
+    before_init = b"    extensions = []\n"
+    after_init = b"    extension_normalizations = []\n    extensions = []\n"
+    need(cli.count(before_init) == 1, "One extension transcript boundary")
+    cli = cli.replace(before_init, after_init, 1)
+    before_call = b'''        extensions.append({"source_commit": stage["source"]["commit"],
+                           "target_commit": stage["target"]["commit"],
+                           "operations": stage["operations"]})'''
+    after_call = b'''        operations, relocation_pairs = literal_extension_relocations(stage["operations"], C)
+        if relocation_pairs:
+            extension_normalizations.append({
+                "schema": SCHEMA + ".literal-relocation-normalization.v1",
+                "selected_extension": identity(body), "source": stage["source"],
+                "target": stage["target"], "physical_adoption": stage["physical_adoption"],
+                "original_operations": stage["operations"], "operations": operations,
+                "pairs": relocation_pairs, "complete_operation_inverse": True,
+                "deletion_authority": False,
+            })
+        extensions.append({"source_commit": stage["source"]["commit"],
+                           "target_commit": stage["target"]["commit"],
+                           "operations": operations})'''
+    need(cli.count(before_call) == 1, "One selected extension consumer")
+    cli = cli.replace(before_call, after_call, 1)
+    return_splices = []
+    for spaces in (16, 12):
+        previous = b" " * spaces + b'"generated_domains": domains}\n'
+        following = b" " * spaces + b'"generated_domains": domains,\n' + b" " * spaces + b'**({"extension_normalizations": extension_normalizations}\n' + b" " * (spaces + 3) + b'if extension_normalizations else {})}\n'
+        need(cli.count(previous) == 1, "One existing result transcript boundary")
+        cli = cli.replace(previous, following, 1)
+        return_splices.append((previous, following))
+    inverse_cli = cli
+    for previous, following in reversed(return_splices):
+        inverse_cli = inverse_cli.replace(following, previous, 1)
+    inverse_cli = inverse_cli.replace(after_call, before_call, 1).replace(after_init, before_init, 1).replace(helper, b"", 1)
+    need(inverse_cli == old["public_manifest_binding_cli.py"], "Five exact CLI source splices inverse", "inverse")
+    new_module = module("selected_cli", cli)
+    core = module("literal_core", old["public_manifest_rebind_core.py"])
+    plan = parsed(old["public_binding_plan.json"])
+    normalized, normalization_proofs = [], []
+    for number, descriptor in enumerate(plan["extensions"]):
+        rel = "inputs/extension-%03d.json" % number
+        raw = load(failure_base / "execution/inspection" / rel)
+        need(pin(raw) == descriptor["identity"] == records[rel], "Complete selected original extension " + str(number), "extension")
+        stage = parsed(raw)
+        need(stage["schema"] == "p196.public-manifest-binding-cli.v1.extension" and stage["selection_status"] == "ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION", "Genuine selected extension class", "extension")
+        operations, pairs = new_module.literal_extension_relocations(stage["operations"], core)
+        normalized.append({"source_commit": stage["source"]["commit"], "target_commit": stage["target"]["commit"], "operations": operations})
+        if pairs:
+            normalization_proofs.append({"index": number, "file": descriptor["file"], "selected_original": pin(raw), "source": stage["source"], "target": stage["target"], "physical_adoption": stage["physical_adoption"], "original_operations": stage["operations"], "operations": operations, "pairs": pairs, "complete_operation_inverse": True})
+    need([r["index"] for r in normalization_proofs] == [52, 54] and all(len(r["pairs"]) == 1 for r in normalization_proofs), "Only the two known literal relocation encodings", "extension")
+    def typed_snapshot(name):
+        raw = load(failure_base / "execution/inspection/trees" / (name + ".ls-tree"))
+        need(pin(raw) == records["trees/" + name + ".ls-tree"] and raw.endswith(b"\0"), "Whole captured native tree " + name, "extension")
+        rows = {}
+        for record in raw[:-1].split(b"\0"):
+            header, path = record.split(b"\t", 1)
+            mode, kind, sha, size = header.split()
+            path = path.decode()
+            need(path not in rows, "Unique actual typed path", "inventory")
+            rows[path] = {"mode": mode.decode(), "type": kind.decode(), "git_blob": sha.decode(), "bytes": int(size)}
+        core.typed_tree(rows)
+        return rows
+    inspected, current = typed_snapshot("inspected"), typed_snapshot("target")
+    need(len(current) == 146904 and len(inspected) == plan["inspected_files"], "Exact existing inspection/current counts", "extension")
+    core.verify_extensions(inspected, current, normalized)
+    need(normalized[0]["source_commit"] == plan["inspected"]["commit"] and normalized[-1]["target_commit"] == SOURCE["commit"], "Exact full101-stage endpoint chain", "extension")
+    changed, replacements, pointer_edits = {}, [], {}
+    def select(name, raw, edits):
+        need(raw != old[name], "Changed exact control " + name)
+        changed[name] = raw
+        replacements.append((pin(old[name]), pin(raw)))
+        pointer_edits[name] = edits
+    select("public_manifest_binding_cli.py", cli, ["new literal_extension_relocations", "do_derive selected extension representation and conditional transcript in existing result.json only"])
+    for name in ("capacity_profile.json", "row_format_case_profile.json"):
+        value, edits = replace_pins(parsed(old[name]), replacements)
+        need(edits, "Selected CLI profile pin " + name)
+        select(name, encoded(value), edits)
+    for name in ("run_public_path_capacity_cases.py", "run_optional_row_format_cases.py"):
+        _, _, files = one_assignment(old[name], "FILES")
+        value, edits = replace_pins(files, replacements)
+        need(edits, "Selected CLI/fixture runner pins " + name)
+        select(name, replace_assignment(old[name], "FILES", value), edits)
+    for name in ("public_binding_plan.json", "final39-configuration.json", "configuration.json", "origin200-configuration.json", "receipt-contract.json"):
+        value, edits = replace_pins(parsed(old[name]), replacements)
+        need(edits, "Dependent exact pins " + name)
+        select(name, encoded(value), edits)
+    _, _, contract = one_assignment(old["summarize_format_inspection.py"], "CONTRACT")
+    need(contract == pin(old["receipt-contract.json"]), "Original complete collector contract")
+    select("summarize_format_inspection.py", replace_assignment(old["summarize_format_inspection.py"], "CONTRACT", pin(changed["receipt-contract.json"])), ["CONTRACT"])
+    table = parsed(old["operative-file-map.json"])
+    need(len(table["files"]) == 186 and {r["path"] for r in table["files"]} == set(old) - {"operative-file-map.json"}, "186 map/187 bodies")
+    for row in table["files"]:
+        need(row["mode"] == "100644" and row["identity"] == pin(old[row["path"]]), "Old complete operative pin " + row["path"], "pins")
+        if row["path"] in changed:
+            row["identity"] = {k: pin(changed[row["path"]])[k] for k in row["identity"]}
+    select("operative-file-map.json", encoded(table), ["exact changed body rows only"])
+    need(len(changed) == 12, "Exactly twelve static modifications")
+    final = {**old, **changed}
+    for row in table["files"]:
+        need(row["identity"] == pin(final[row["path"]]), "New complete operative pin " + row["path"], "pins")
+    for name in ("public_binding_plan.json", "final39-configuration.json", "configuration.json", "origin200-configuration.json"):
+        value = parsed(final[name])
+        for target, selected in value["control_pins"].items():
+            need(selected == pin(final[target]), "Complete local control join " + name + "/" + target, "pins")
+        inverse, _ = replace_pins(value, [(new, before) for before, new in replacements])
+        need(inverse == parsed(old[name]), "All non-pin fields literal " + name, "literal")
+    for name in ("run_public_path_capacity_cases.py", "run_optional_row_format_cases.py", "run_all_eligible_format_cases.py", "run_public_publisher_cases.py"):
+        _, _, files = one_assignment(final[name], "FILES")
+        for target, selected in files.items():
+            need(selected == pin(final[target]), "Complete fixture input join " + name + "/" + target, "pins")
+    for name in ("configuration.json", "final39-configuration.json", "origin200-configuration.json"):
+        a, z = parsed(old[name]), parsed(final[name])
+        need(a["commands"] == z["commands"] and a["source_pins"] == z["source_pins"] and len(z["source_pins"]) == 51 and z["target"] == SOURCE, "Literal commands/source51/source101 " + name, "literal")
+        profile_back = copy.deepcopy(z["path_capacity_profile"])
+        need(profile_back["identity"] == pin(final["capacity_profile.json"]), "Exact selected capacity-profile body " + name, "pins")
+        profile_back["identity"] = a["path_capacity_profile"]["identity"]
+        need(profile_back == a["path_capacity_profile"], "All count/authority/profile fields literal " + name, "literal")
+        for key in set(a) - {"control_pins", "row_format_integration", "path_capacity_profile"}:
+            need(a[key] == z[key], "Literal non-control configuration field " + name + "/" + key, "literal")
+    for name in old:
+        if name not in changed:
+            need(final[name] == old[name], "Literal unaffected body " + name, "literal")
+    for name in ("run_public_path_capacity_cases.py", "run_optional_row_format_cases.py", "summarize_format_inspection.py"):
+        assignment = "CONTRACT" if name == "summarize_format_inspection.py" else "FILES"
+        _, _, value = one_assignment(old[name], assignment)
+        need(replace_assignment(final[name], assignment, value) == old[name], "All runtime/test function bytes literal " + name, "literal")
+    need(final["public_manifest_rebind_core.py"] == old["public_manifest_rebind_core.py"], "Core no-deletion/ownership/complete-tree predicates literal", "literal")
+    total = sum(len(b) for b in final.values()) + sum(len(b) for n, b in before_all.items() if "/public-p196-origin" in n)
+    need(total <= 2147483648 and all(len(b) <= 100663296 for b in final.values()), "Unchanged selected full body envelope", "bounds")
+    proof_raw = encoded({"schema": "p196.inspection5.exact-relocation-normalization.v1", "status": "PASS_SOURCE_REPLAY_ONLY", "failed_report": pin(failure_raw), "controller_report": pin(controller_raw), "source": SOURCE, "stages": len(normalized), "inspected_files": len(inspected), "current_files": len(current), "literal_core": pin(old["public_manifest_rebind_core.py"]), "normalized_extensions": normalization_proofs, "full_tree_replay": True, "standalone_deletion_admission": False, "gzip_retirement_admission": False})
+    (OUT / "ACTUAL_NORMALIZATION.json").write_bytes(proof_raw)
+    pairs = [full_pair(name, old[name], body) for name, body in changed.items()]
+    patch = {"schema": "p196.inspection-literal-relocation.source-successor.v1", "status": "SOURCE_READY_REQUIRES_GENUINE_ROOT_RUN5_BINDING", "source": SOURCE, "tracked_paths": 146904, "failed_CI": actual["target"], "failed_CI_actual": pin(actual_raw), "failed_runtime_report": pin(failure_raw), "failed_controller_report": pin(controller_raw), "failed_run": {"run_id": 53265465396, "job_id": 164953793972, "run_number": 4, "attempt": 1}, "prior_Root_binding": pin(before_all[CONTROL + "caller-Root-binding.json"]), "old_workflow": pin(before_all[WORKFLOW]), "changed_files": 12, "whole_pairs": pairs, "json_or_constant_pointer_changes": pointer_edits, "files": {CONTROL + n: b.decode() for n, b in changed.items()}, "file_pins": {CONTROL + n: pin(b) for n, b in changed.items()}, "complete_before_file_pins": {n: pin(b) for n, b in before_all.items()}, "complete_after_operative_file_pins": {n: pin(b) for n, b in final.items()}, "exact_actual_normalization": pin(proof_raw), "literal_case_domains": {"capacity": 8, "row_format": 158, "selector": 12, "origin75": 12, "original_inspection": 190, "separate_origin200": 12, "publisher": 44}, "commands_literal": {"inspection": 7, "maintenance": 39, "separate_origin200": 1}, "all_original_limits_literal": True, "all_51_source_pins_literal": True, "all_existing_test_functions_literal": True, "all_Core_predicates_literal": True, "new_Root_binding": None, "actual_run5": None, "actual190": None, "full39_acceptance": None, "native_acceptance": None, "original_endpoint_requests": 0, "ref_writes": 0}
+    for name, body in changed.items():
+        target = OUT / "after" / CONTROL / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
+    patch_raw = encoded(patch)
+    (OUT / "SOURCE_PATCH.json").write_bytes(patch_raw)
+    result = {"schema": "p196.inspection-literal-relocation.source-check.v1", "status": "PASS_SOURCE_ONLY", "patch": pin(patch_raw), "actual_normalization": pin(proof_raw), "conditions": sum(CHECKS.values()), "groups": dict(CHECKS), "changes": list(changed), "total_selected_body_bytes": total, "new_Root_input": None, "actual_run5": None, "remote_actions": 0}
+    (OUT / "SOURCE_RESULT.json").write_bytes(encoded(result))
+    print(json.dumps(result, separators=(",", ":")))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Bounded three-proof selection successor; the clean producer algorithm is literal."""
+from pathlib import Path
+import argparse
+import copy
+import hashlib
+import importlib.util
+import json
+import re
+import shutil
+
+HERE=Path(__file__).resolve().parent
+OLD=HERE.parent/'clean7768'
+EXPECTED_OLD_SOURCE={'commit':'d8e34455aaaad30c5b5539701c19629c9dceab9e',
+ 'tree':'7e02bc2b88114f887d30d8d438b9f6ce7d44974f','files':146904,
+ 'lean_tree':'ab7f3cb9c082c21fb2a9c049d1b5693aa707b1bf',
+ 'P196_tree':'4f26e1bab9d583133b39e87d348c79e1a21fb912'}
+PATHS=tuple('lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics/'+name+'.lean' for name in (
+ 'RootEightPhaseFiftyThreeSeventeenEarlierPrefix','RootEightPhaseFiftyThreeSeventeenFollowingPositive',
+ 'RootEightPhaseFortyThreeSevenSevenOpeningRows'))
+OLD_INPUT={'bytes':5392,'git_blob':'c1dfe23f095be1b4e0d31378f25099f7aaae5a5d',
+ 'sha256':'0ff4364359891002e55675067f0d26db88a3bd9d9af2ece722b1498b72898020'}
+OLD_INVENTORY={'bytes':33824935,'git_blob':'ae8efbe5a5130bdebba2f8a597663c0eeb3d8906',
+ 'sha256':'873054c656748c41c18502c3135a94ff66f654efad3b8b3ed205467a490c7ca5'}
+
+def need(value,label):
+    if not value:raise ValueError(label)
+
+def pin(raw):
+    return {'bytes':len(raw),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),
+            'sha256':hashlib.sha256(raw).hexdigest()}
+
+def encoded(value,compact=False):
+    return (json.dumps(value,sort_keys=True,indent=None if compact else 2,
+      separators=(',',':') if compact else None,ensure_ascii=True,allow_nan=False)+'\n').encode()
+
+def strict(raw):
+    def unique(rows):
+        out={}
+        for key,value in rows:
+            need(key not in out,'No duplicate source key');out[key]=value
+        return out
+    return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
+
+def match(raw,identity,label):
+    need(pin(raw)==identity,'Whole exact '+label)
+    return strict(raw)
+
+def tuple_pin(row):
+    need(set(row)=={'mode','type','git_blob','bytes'} and row['mode']=='100644' and row['type']=='blob'
+         and type(row['bytes']) is int and row['bytes']>0
+         and isinstance(row['git_blob'],str) and re.fullmatch(r'[0-9a-f]{40}',row['git_blob']),
+         'Exact ordinary active-source native tuple')
+    return row
+
+def native_trees(files):
+    trie={};hashes={}
+    for path,row in files.items():
+        need(path and path==str(Path(path)) and not path.startswith('/') and '\\' not in path
+             and all(p not in ('','.','..') for p in path.split('/')),'Exact complete native path')
+        node=trie
+        for name in path.split('/')[:-1]:
+            need(name not in node or isinstance(node[name],dict),'No file/directory collision')
+            node=node.setdefault(name,{})
+        name=path.split('/')[-1];need(name not in node,'One complete native leaf')
+        need(set(row)=={'mode','type','git_blob','bytes'} and row['mode'] in ('100644','100755','120000')
+             and row['type']=='blob' and type(row['bytes']) is int and row['bytes']>=0
+             and re.fullmatch(r'[0-9a-f]{40}',row['git_blob']),'Complete native typed leaf')
+        node[name]=(row['mode'],row['git_blob'])
+    def tree(node,path=''):
+        rows=[]
+        for name,value in node.items():
+            full=path+'/'+name if path else name
+            if isinstance(value,dict):mode,sha,key='40000',tree(value,full),name+'/'
+            else:mode,sha=value;key=name
+            rows.append((key.encode(),mode.encode()+b' '+name.encode()+b'\0'+bytes.fromhex(sha)))
+        body=b''.join(row for _,row in sorted(rows));sha=hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()
+        hashes[path]=sha;return sha
+    tree(trie);return hashes
+
+def provider_tree(row):
+    raw=row['complete_provider_utf8'].encode();value=match(raw,row['identity'],'native directory provider')
+    need(value.get('truncated') is False,'Whole untruncated native directory')
+    rows=[];seen=set()
+    for item in value['tree']:
+        name=item['path'];need(name not in seen and name and '/' not in name and '\\' not in name,'Exact one-level native entry');seen.add(name)
+        mode=item['mode'];need((mode,item['type']) in (('040000','tree'),('100644','blob'),('100755','blob'),('120000','blob')),'Ordinary native entry mode')
+        key=name+('/' if mode=='040000' else '');stored='40000' if mode=='040000' else mode
+        rows.append((key.encode(),stored.encode()+b' '+name.encode()+b'\0'+bytes.fromhex(item['sha'])))
+    body=b''.join(row for _,row in sorted(rows));need(hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()==value['sha'],'Actual provider native tree reconstruction')
+    return value
+
+def project(actual_raw,expected_actual,old_inventory_raw,after_raw_by_path):
+    old_input=match((OLD/'SOURCE_INPUT.json').read_bytes(),OLD_INPUT,'sealed source103 input')
+    for path,identity in old_input['source_files'].items():
+        need(pin((OLD/path).read_bytes())==identity,'Literal sealed source103 role '+path)
+    actual=match(actual_raw,expected_actual,'Root supplied actual source104 record')
+    need(actual['schema']=='p196.physical-subject-migration.actual104.v1','Exact bounded source104 operation schema')
+    need(actual['source']=={k:EXPECTED_OLD_SOURCE[k] for k in ('commit','tree','files')},'Exact old source103 parent')
+    need(actual['counts']=={'A':0,'M':3,'D':0,'R':0} and len(actual['operations'])==3,'Only the three selected active proof modifications')
+    need(set(after_raw_by_path)==set(PATHS) and {r['path'] for r in actual['operations']}==set(PATHS),'Exact three known source paths')
+    need(type(actual['all_other_files_literal']) is int and actual['all_other_files_literal']==146901
+         and actual['all_imports_and_public_statements_literal'] is True
+         and actual['maintenance_source_selection_changed'] is False,'Explicit source-only scope')
+    before=match(old_inventory_raw,OLD_INVENTORY,'complete source103 typed inventory')
+    after=copy.deepcopy(before);native_before=strict((OLD/'public-p196-clean7768/current-inventory.json').read_bytes())
+    native_after=copy.deepcopy(native_before);changes=[]
+    for operation in actual['operations']:
+        path=operation['path'];need(operation['operation']=='M','Exact bounded modification')
+        old,new=tuple_pin(operation['before']),tuple_pin(operation['after'])
+        need(before[path]==old,'Actual complete old source beforeimage')
+        need(native_before[path]['mode']==old['mode'] and native_before[path]['identity']['git_blob']==old['git_blob']
+             and native_before[path]['identity']['bytes']==old['bytes'],'Old native selection beforeimage')
+        body=after_raw_by_path[path];identity=pin(body)
+        need(identity['git_blob']==new['git_blob'] and identity['bytes']==new['bytes'],'Measured complete source104 afterimage')
+        after[path]=new;native_after[path]={'mode':new['mode'],'identity':identity}
+        changes.append({'path':path,'before':native_before[path],'after':native_after[path]})
+    target=actual['target'];need(target['active_modules']==7768 and target['files']==len(after)==146904,'Frozen module/file domain')
+    hashes=native_trees(after)
+    need(hashes['']==target['tree'] and hashes['lean']==target['active_Lean'] and hashes['lean/P196']==target['active_P196'],
+         'All39798 current native directories reconstruct the actual source104 root and Lean subtrees')
+    need(len(hashes)==39798 and sum(p.startswith('lean/P196/') and p.endswith('.lean') for p in after)==7768,'Complete directory/module domain')
+    expected_dirs={''}
+    for path in PATHS:
+        parts=path.split('/')
+        expected_dirs.update('/'.join(parts[:i]) for i in range(1,len(parts)))
+    need(set(actual['complete_after_directory_providers'])==expected_dirs,'Every affected actual directory and no invented provider')
+    for path,row in actual['complete_after_directory_providers'].items():
+        value=provider_tree(row);need(value['sha']==hashes[path],'Actual after provider agrees with complete native reconstruction')
+    commit=actual['complete_commit_provider'];value=match(commit['complete_provider_utf8'].encode(),commit['identity'],'complete actual commit provider')
+    need(value==commit['parsed'] and value['sha']==target['commit'] and value['tree']['sha']==target['tree']
+         and [r['sha'] for r in value['parents']]==[EXPECTED_OLD_SOURCE['commit']],'Actual source104 sole-parent commit')
+    inverse=copy.deepcopy(after)
+    for operation in reversed(actual['operations']):inverse[operation['path']]=operation['before']
+    need(inverse==before,'Complete source104 to source103 native inverse')
+    source={'commit':target['commit'],'tree':target['tree'],'lean_tree':target['active_Lean'],'P196_tree':target['active_P196'],'files':target['files']}
+    config_before=strict((OLD/'public-p196-clean7768/configuration.json').read_bytes());need(config_before['source']==EXPECTED_OLD_SOURCE,'Original frozen clean source')
+    queries_before=strict((OLD/'public-p196-clean7768/queries.json').read_bytes());queries_after=copy.deepcopy(queries_before)
+    for row in queries_after:row['source']=native_after[row['path']]['identity']
+    need(len(queries_after)==242 and sum(len(r['public_declarations']) for r in queries_after)==1031,'Unchanged public-query domain')
+    need([{k:v for k,v in row.items() if k!='source'} for row in queries_after]
+         ==[{k:v for k,v in row.items() if k!='source'} for row in queries_before],'All names/imports/query ownership remain literal')
+    need({p for p in native_after if native_after[p]!=native_before[p]}==set(PATHS),'Only three native input identities advance')
+    config_after=copy.deepcopy(config_before);config_after.update(source=source,current_inventory=pin(encoded(native_after)),queries=pin(encoded(queries_after)))
+    return {'schema':'p196.clean7768.source104-selection-projection.v1','source_before':EXPECTED_OLD_SOURCE,'source_after':source,
+      'actual':expected_actual,'complete_inventory_before':OLD_INVENTORY,'complete_inventory_after':pin(encoded(after,True)),
+      'complete_files':146904,'complete_directories':39798,'active_modules':7768,'native_inputs':8477,
+      'all_other_native_inputs_literal':8474,'all_other_repository_leaves_literal':146901,'changes':changes,
+      'native_before':native_before,'native_after':native_after,'configuration_before':config_before,'configuration_after':config_after,
+      'queries_before':queries_before,'queries_after':queries_after,'inventory_after':after,
+      'whole_native_inverse':True,'producer_algorithm_changed':False,'Root_grant':None,'native_acceptance':False}
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--actual',required=True);parser.add_argument('--actual-pin',required=True)
+    parser.add_argument('--after-map',required=True);parser.add_argument('--inventory103',required=True);parser.add_argument('--out',required=True)
+    args=parser.parse_args();out=Path(args.out);need(not out.exists() and not out.is_symlink(),'New explicit successor directory')
+    mapping=strict(Path(args.after_map).read_bytes());need(set(mapping)==set(PATHS),'Exact whole afterimage locator domain')
+    result=project(Path(args.actual).read_bytes(),strict(Path(args.actual_pin).read_bytes()),Path(args.inventory103).read_bytes(),
+                   {path:Path(local).read_bytes() for path,local in mapping.items()})
+    out.mkdir(mode=0o700)
+    for name in ('public-p196-clean7768','public-p196-shared'):shutil.copytree(OLD/name,out/name,ignore=shutil.ignore_patterns('__pycache__'))
+    for name in ('render_clean.py','workflow.py','build_driver.py','run_local_cases.py','FINAL_VERIFIER_TAIL.json'):
+        shutil.copyfile(OLD/name,out/name)
+    package=out/'public-p196-clean7768'
+    for name,key in (('configuration.json','configuration_after'),('current-inventory.json','native_after'),('queries.json','queries_after')):
+        (package/name).write_bytes(encoded(result[key]))
+    manifest=strict((package/'controls.json').read_bytes())
+    manifest['files']={name:pin((package/name).read_bytes()) for name in manifest['files']}
+    (package/'controls.json').write_bytes(encoded(manifest))
+    (out/'INVENTORY104.json').write_bytes(encoded(result.pop('inventory_after'),True))
+    pairs=[]
+    for name in ('configuration.json','current-inventory.json','queries.json','controls.json'):
+        before=(OLD/'public-p196-clean7768'/name).read_bytes();after=(package/name).read_bytes()
+        pairs.append({'path':'public-p196-clean7768/'+name,'before':{'identity':pin(before),'content':before.decode()},
+                      'after':{'identity':pin(after),'content':after.decode()},'inverse':'Replace the exact selected afterimage with the complete literal beforeimage.'})
+    (out/'PAIRS.json').write_bytes(encoded({'schema':'p196.clean7768.source104-four-metadata-pairs.v1','pairs':pairs}))
+    for key in ('native_before','native_after','configuration_before','configuration_after','queries_before','queries_after'):result.pop(key)
+    result['actual_builder']=pin(Path(__file__).read_bytes());result['pairs']=pin((out/'PAIRS.json').read_bytes())
+    (out/'PROJECTION.json').write_bytes(encoded(result))
+    literal=[]
+    for path in sorted(OLD.rglob('*.py')):
+        rel=path.relative_to(OLD)
+        if (out/rel).is_file():need((out/rel).read_bytes()==path.read_bytes(),'Entire clean implementation remains literal: '+str(rel));literal.append(str(rel))
+    print(json.dumps({'projection':pin(encoded(result)),'inventory':result['complete_inventory_after'],'literal_algorithms':literal,
+      'remaining':'source-input/projection checker/wrappers; no genuine Root grant or CI binding produced'}))
+
+if __name__=='__main__':main()

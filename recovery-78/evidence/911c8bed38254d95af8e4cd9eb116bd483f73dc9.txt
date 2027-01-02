@@ -1,0 +1,257 @@
+"""Exact source101 capacity-binding correction, with no Root selection or writes."""
+from pathlib import Path
+import ast, collections, copy, difflib, hashlib, json
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = Path(__file__).resolve().parent
+BASE = ROOT / 'current-inspection/render-root/files'
+CONTROL = '.github/public-p196-format-inspection/'
+WORKFLOW = '.github/workflows/inspect-public-p196-row-format.yml'
+SOURCE = {'commit':'419a37812e510982de971e1de158d37c63638e4e',
+          'tree':'bce0789485d22b7207784916ddfc6db099c1bd29'}
+CHECKS = collections.Counter()
+
+def need(ok, label, group='source'):
+    if not ok:
+        raise ValueError(label)
+    CHECKS[group] += 1
+
+def pin(raw):
+    return {'bytes':len(raw), 'sha256':hashlib.sha256(raw).hexdigest(),
+            'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+
+def unique(pairs):
+    out = {}
+    for key, value in pairs:
+        need(key not in out, 'duplicate JSON key '+key, 'json')
+        out[key] = value
+    return out
+
+def parsed(raw):
+    return json.loads(raw, object_pairs_hook=unique,
+                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+
+def encoded(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False)+'\n').encode()
+
+def load(path, sha=None):
+    raw = path.read_bytes()
+    if sha is not None:
+        need(pin(raw)['git_blob'] == sha, 'whole selected input '+str(path), 'input')
+    return raw
+
+def one_assignment(raw, name):
+    text = raw.decode()
+    nodes = [n for n in ast.parse(text).body if isinstance(n, ast.Assign)
+             and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+    need(len(nodes) == 1, 'one assignment '+name)
+    node = nodes[0]
+    need(node.lineno == node.end_lineno, 'one literal assignment line '+name)
+    lines = text.splitlines(keepends=True)
+    return node, lines, ast.literal_eval(node.value)
+
+def replace_assignment(raw, name, value):
+    node, lines, old = one_assignment(raw, name)
+    # Preserve every executable statement and all non-selected constant bytes.
+    before_line = lines[node.lineno-1]
+    lines[node.lineno-1] = name+' = '+json.dumps(value, ensure_ascii=False,
+                                                separators=(',',':'))+'\n'
+    result = ''.join(lines).encode()
+    need(raw.replace(before_line.encode(), lines[node.lineno-1].encode(), 1) == result,
+         'one exact selected constant '+name)
+    return result
+
+def replace_pins(value, replacements, path=()):
+    edits = []
+    def walk(x, where):
+        if type(x) is dict and set(x) == {'bytes','sha256','git_blob'}:
+            for old, new in replacements:
+                if x == old:
+                    edits.append('/'.join(map(str,where)))
+                    return {key:new[key] for key in x}
+            return x
+        if type(x) is dict:
+            return {key:walk(v,where+(key,)) for key,v in x.items()}
+        if type(x) is list:
+            return [walk(v,where+(i,)) for i,v in enumerate(x)]
+        return x
+    return walk(value,path), edits
+
+def full_pair(name, before, after):
+    a, z = before.decode(), after.decode()
+    start = 0
+    while start < min(len(a),len(z)) and a[start] == z[start]:
+        start += 1
+    end = 0
+    while end < min(len(a)-start,len(z)-start) and a[-end-1] == z[-end-1]:
+        end += 1
+    old = a[start:len(a)-end if end else len(a)]
+    new = z[start:len(z)-end if end else len(z)]
+    offset = len(a[:start].encode('utf-16-le'))//2
+    need(a[:start]+new+a[start+len(old):] == z, 'forward '+name, 'inverse')
+    need(z[:start]+old+z[start+len(new):] == a, 'inverse '+name, 'inverse')
+    return {'label':name, 'before':{'identity':pin(before),'whole_utf8':a},
+            'after':{'identity':pin(after),'whole_utf8':z},
+            'spans':[{'at_utf16':offset,'before':old,'after':new}],
+            'inverse':[{'at_utf16':offset,'before':new,'after':old}]}
+
+def main():
+    actual_raw = load(ROOT/'current-inspection/ACTUAL_CI.json',
+                      'a7d60e3e011b51043919b7a66da6012f78a39c29')
+    actual = parsed(actual_raw)
+    need(actual['after']['commit']=='0a4a612111d1a3676da5abfcfe01acd9929a1f7b'
+         and actual['after']['tree']=='bc3bb4b487c99f66909532497618dabb26732d4a'
+         and actual['operations']=={'A':228,'M':0,'D':0,'R':0}, 'actual failed CI boundary')
+    providers = {}
+    for directory, envelope in actual['complete_after_providers'].items():
+        raw=envelope['complete_provider_utf8'].encode()
+        need(pin(raw)==envelope['identity'], 'whole actual native provider '+directory, 'installed')
+        provider=parsed(raw)
+        need(provider==envelope['parsed'] and provider.get('truncated') is False, 'complete actual provider '+directory, 'installed')
+        rows=provider['tree']
+        need(len(rows)==len({x['path'] for x in rows}), 'unique provider leaves '+directory, 'installed')
+        ordered=sorted(rows,key=lambda x:x['path'].encode()+(b'/' if x['type']=='tree' else b'\0'))
+        native=b''.join(x['mode'].lstrip('0').encode()+b' '+x['path'].encode()+b'\0'+bytes.fromhex(x['sha']) for x in ordered)
+        tree=hashlib.sha1(b'tree '+str(len(native)).encode()+b'\0'+native).hexdigest()
+        need(tree==provider['sha'], 'native actual provider hash '+directory, 'installed')
+        providers[directory]=provider
+    need(providers['']['sha']==actual['after']['tree'], 'actual installed native root', 'installed')
+    for directory, provider in providers.items():
+        if directory:
+            parent,_,name=directory.rpartition('/')
+            need(any(x['path']==name and x['type']=='tree' and x['sha']==provider['sha'] for x in providers[parent]['tree']),
+                 'actual complete native parent '+directory, 'installed')
+    before_all = {}
+    for path in sorted(BASE.rglob('*')):
+        if not path.is_file():continue
+        need(not path.is_symlink(), 'regular installed file '+str(path), 'installed')
+        name=path.relative_to(BASE).as_posix()
+        raw = load(path)
+        directory,_,basename=name.rpartition('/')
+        rows=[x for x in providers[directory]['tree'] if x['path']==basename]
+        need(len(rows)==1, 'actual leaf member '+name, 'installed')
+        selected = rows[0]
+        need(selected['mode']=='100644' and selected['type']=='blob'
+             and selected.get('sha',selected.get('git_blob'))==pin(raw)['git_blob']
+             and selected['size']==len(raw), 'actual whole installed file '+name, 'installed')
+        before_all[name] = raw
+    need(len(before_all)==228, 'exact installed body set')
+    old = {n[len(CONTROL):]:b for n,b in before_all.items()
+           if n.startswith(CONTROL) and n != CONTROL+'caller-Root-binding.json'}
+    need(len(old)==187, 'exact187 operative bodies')
+    failed_raw = load(ROOT/'runtime-native-artifacts/inspection3/extracted/execution/capacity/capacity-case-result.json',
+                      'd151060a9f50b9880224101903a9b0b95344e0bf')
+    failed = parsed(failed_raw)
+    need(failed['status']=='FAILED' and failed['error']=='EXACT_SEVEN_CAPACITY_INPUTS'
+         and failed['case_report'] is None and failed['inputs_unchanged'] is True,
+         'actual failure before case execution')
+    need(failed['expected_cases']==8 and failed['network_requests']==failed['original_endpoint_requests']==failed['ref_updates']==0,
+         'failed run authority unchanged')
+    _, _, runner_files = one_assignment(old['run_public_path_capacity_cases.py'],'FILES')
+    observed = {name:pin(old[name]) for name in runner_files}
+    mismatches = [n for n in runner_files if runner_files[n]!=observed[n]]
+    need(mismatches==['public_manifest_binding_cli.py'] and observed==failed['source_files_after'],
+         'sole measured stale CLI input')
+    cli = observed['public_manifest_binding_cli.py']
+    need(cli['git_blob']=='f33df4f6fa9c1e2fe877b034cac1daf3e0e3d6ea', 'reviewed optional CLI unchanged')
+    profile = parsed(old['capacity_profile.json'])
+    need(profile['controls']['public_manifest_binding_cli.py']==runner_files['public_manifest_binding_cli.py']
+         and profile['target']==SOURCE and profile['tracked_paths']==146904,
+         'same stale CLI in exact source101 profile')
+    changed = {}; pointer_edits = {}; replacements = []
+    def select(name, raw, edits):
+        need(raw!=old[name], 'actual modification '+name)
+        changed[name]=raw
+        replacements.append((pin(old[name]),pin(raw)))
+        pointer_edits[name]=edits
+    profile['controls']['public_manifest_binding_cli.py']={k:cli[k] for k in profile['controls']['public_manifest_binding_cli.py']}
+    select('capacity_profile.json',encoded(profile),['controls/public_manifest_binding_cli.py'])
+    new_files = copy.deepcopy(runner_files)
+    new_files['public_manifest_binding_cli.py']={k:cli[k] for k in new_files['public_manifest_binding_cli.py']}
+    new_files['capacity_profile.json']={k:pin(changed['capacity_profile.json'])[k] for k in new_files['capacity_profile.json']}
+    select('run_public_path_capacity_cases.py',replace_assignment(old['run_public_path_capacity_cases.py'],'FILES',new_files),
+           ['FILES/public_manifest_binding_cli.py','FILES/capacity_profile.json'])
+    for name in ['public_binding_plan.json','final39-configuration.json','configuration.json','origin200-configuration.json','receipt-contract.json']:
+        value = parsed(old[name])
+        need(encoded(value)==old[name], 'literal original JSON serialization '+name)
+        value, edits = replace_pins(value,replacements)
+        need(edits, 'dependent pins present '+name)
+        select(name,encoded(value),edits)
+    _, _, old_contract = one_assignment(old['summarize_format_inspection.py'],'CONTRACT')
+    need(old_contract==pin(old['receipt-contract.json']), 'old summarizer exact contract')
+    select('summarize_format_inspection.py',replace_assignment(old['summarize_format_inspection.py'],'CONTRACT',pin(changed['receipt-contract.json'])),['CONTRACT'])
+    table = parsed(old['operative-file-map.json'])
+    need(len(table['files'])==186 and {r['path'] for r in table['files']}==set(old)-{'operative-file-map.json'}, '186 map187 bodies')
+    for row in table['files']:
+        need(row['mode']=='100644' and row['identity']==pin(old[row['path']]), 'old operative pin '+row['path'], 'pins')
+        if row['path'] in changed:
+            row['identity']={k:pin(changed[row['path']])[k] for k in row['identity']}
+    select('operative-file-map.json',encoded(table),['files/'+str(i)+'/identity' for i,r in enumerate(table['files']) if r['path'] in changed])
+    need(len(changed)==9, 'exact nine static modifications')
+    final = {**old,**changed}
+    for row in table['files']:
+        need(row['identity']==pin(final[row['path']]), 'new operative pin '+row['path'], 'pins')
+    for name in ['public_binding_plan.json','final39-configuration.json','configuration.json','origin200-configuration.json']:
+        value = parsed(final[name])
+        for target, selected in value['control_pins'].items():
+            need(selected==pin(final[target]), 'complete control join '+name+'/'+target, 'pins')
+        prior = parsed(old[name])
+        inverse, _ = replace_pins(value,[(new,oldpin) for oldpin,new in replacements])
+        need(inverse==prior, 'only exact whole-pin updates '+name, 'literal')
+    for name in ['run_optional_row_format_cases.py','run_all_eligible_format_cases.py','run_public_publisher_cases.py','run_public_path_capacity_cases.py']:
+        _,_,selected = one_assignment(final[name],'FILES')
+        for path, expected in selected.items():
+            need(expected==pin(final[path]), 'every runner whole input '+name+'/'+path, 'pins')
+    need(len(new_files)==7 and new_files=={n:pin(final[n]) for n in new_files}, 'all exact seven remain checked')
+    need(profile['controls']=={key:new_files[key] for key in profile['controls']}, 'complete profile/runner join')
+    contract = parsed(final['receipt-contract.json'])
+    need(contract['capacity_input_files']==new_files and contract['capacity_profile']==pin(final['capacity_profile.json']), 'collector seven/profile join')
+    need(contract['configuration']==pin(final['configuration.json']) and contract['plan']==pin(final['public_binding_plan.json']), 'collector exact plan/config')
+    for name in ('configuration.json','final39-configuration.json','origin200-configuration.json'):
+        a,z=parsed(old[name]),parsed(final[name])
+        need(a['commands']==z['commands'] and a['source_pins']==z['source_pins'] and len(z['source_pins'])==51 and z['target']==SOURCE,
+             'literal commands/source51/source101 '+name, 'literal')
+        need(a['path_capacity_profile']['tracked_paths']==z['path_capacity_profile']['tracked_paths']==146904
+             and a['path_capacity_profile']['actual'] is z['path_capacity_profile']['actual'] is None, 'literal count and absent runtime authority', 'literal')
+    need(len(parsed(final['configuration.json'])['commands'])==7 and len(parsed(final['final39-configuration.json'])['commands'])==39
+         and len(parsed(final['origin200-configuration.json'])['commands'])==1, 'seven39 and separate12 commands')
+    old_profile=parsed(old['capacity_profile.json']); profile_back=copy.deepcopy(profile)
+    profile_back['controls']['public_manifest_binding_cli.py']=old_profile['controls']['public_manifest_binding_cli.py']
+    need(profile_back==old_profile, 'all profile scope/caps/authority fields literal', 'literal')
+    a=ast.parse(old['run_public_path_capacity_cases.py']);z=ast.parse(final['run_public_path_capacity_cases.py'])
+    ast_without_files=lambda t:ast.dump(ast.Module(body=[n for n in t.body if not (isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and x.id=='FILES' for x in n.targets))],type_ignores=[]),include_attributes=False)
+    need(ast_without_files(a)==ast_without_files(z), 'runner all functions guards CHILD and limits literal', 'literal')
+    tests=ast.parse(final['test_public_path_capacity.py']);methods=[n.name for c in tests.body if isinstance(c,ast.ClassDef) for n in c.body if isinstance(n,ast.FunctionDef) and n.name.startswith('test')]
+    need(methods==profile['case_domain'] and len(methods)==8 and final['test_public_path_capacity.py']==old['test_public_path_capacity.py'], 'all eight real-Git methods literal', 'literal')
+    need(sum(len(x) for x in final.values())+sum(len(b) for n,b in before_all.items() if '/public-p196-origin' in n)<2147483648
+         and all(len(x)<=100663296 for x in final.values()), 'unchanged full byte envelope', 'bounds')
+    pairs=[full_pair(name,old[name],raw) for name,raw in changed.items()]
+    result={'schema':'p196.inspection-capacity-binding.source-successor.v1',
+            'status':'SOURCE_READY_REQUIRES_GENUINE_ROOT_RUN4_BINDING',
+            'source':SOURCE,'tracked_paths':146904,'failed_CI':actual['after'],
+            'failed_CI_actual':pin(actual_raw),'failed_runtime_report':pin(failed_raw),
+            'failed_run':{'run_id':53261560711,'job_id':164941541273,'run_number':3,'attempt':1},
+            'prior_Root_binding':pin(before_all[CONTROL+'caller-Root-binding.json']),
+            'old_workflow':pin(before_all[WORKFLOW]),'changed_files':9,
+            'whole_pairs':pairs,'json_or_constant_pointer_changes':pointer_edits,
+            'files':{CONTROL+n:b.decode() for n,b in changed.items()},
+            'file_pins':{CONTROL+n:pin(b) for n,b in changed.items()},
+            'complete_before_file_pins':{n:pin(b) for n,b in before_all.items()},
+            'complete_after_operative_file_pins':{n:pin(b) for n,b in final.items()},
+            'literal_case_domains':{'capacity':8,'row_format':158,'selector':12,'origin75':12,'original_inspection':190,'separate_origin200':12,'publisher':44},
+            'commands_literal':{'inspection':7,'maintenance':39,'separate_origin200':1},
+            'all_original_limits_literal':True,'all_51_source_pins_literal':True,
+            'all_test_and_runtime_functions_literal':True,'new_Root_binding':None,
+            'actual_run4':None,'actual190':None,'full39_acceptance':None,'native_acceptance':None,
+            'original_endpoint_requests':0,'ref_writes':0,'checks':dict(CHECKS)}
+    for name, raw in changed.items():
+        path=OUT/'after'/CONTROL/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
+    (OUT/'SOURCE_PATCH.json').write_bytes(encoded(result))
+    receipt={'schema':'p196.inspection-capacity-binding.source-check.v1','status':'PASS_SOURCE_ONLY',
+             'patch':pin(encoded(result)),'conditions':sum(CHECKS.values()),'groups':dict(CHECKS),
+             'changed_static_files':list(changed),'pointer_changes':pointer_edits,
+             'exact_seven_inputs':new_files,'production_commands_executed':0,'actual_case_execution':None}
+    (OUT/'SOURCE_RESULT.json').write_bytes(encoded(receipt))
+    print(json.dumps({'status':receipt['status'],'patch':receipt['patch'],'conditions':receipt['conditions'],'changes':list(changed),'pointers':pointer_edits},separators=(',',':')))
+
+if __name__=='__main__':main()

@@ -1,0 +1,257 @@
+"""Independent actual104/105 organization review and exact documentation proposal.
+
+No repository source/ref is modified. Generated catalog afterimages are not
+invented: their existing full-source maintenance command remains required.
+"""
+from pathlib import Path,PurePosixPath
+import collections,copy,hashlib,importlib.util,json,posixpath,re
+
+HERE=Path(__file__).resolve().parent;ROOT=HERE.parent;B=HERE/'bodies'
+C=collections.Counter();INPUT={}
+def need(ok,label,group='source'):
+    if not ok:raise ValueError(label)
+    C[group]+=1
+def pin(b):return {'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+def enc(x):return (json.dumps(x,ensure_ascii=False,indent=2)+'\n').encode()
+def load(path,sha=None,size=None):
+    p=ROOT/path;raw=p.read_bytes();identity=pin(raw)
+    need((sha is None or identity['git_blob']==sha) and (size is None or identity['bytes']==size),'whole '+str(path),'input')
+    INPUT[str(path)]=identity;return raw
+def native(rows):
+    rows=sorted(rows,key=lambda x:x['path'].encode()+(b'/' if x['type']=='tree' else b'\0'))
+    raw=b''.join(x['mode'].lstrip('0').encode()+b' '+x['path'].encode()+b'\0'+bytes.fromhex(x['sha']) for x in rows)
+    return hashlib.sha1(b'tree '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+def hierarchy(inv):
+    dirs={'':{}}
+    for path,v in inv.items():
+        parts=path.split('/');need(all(x not in ('','.','..') for x in parts) and not path.startswith('/') and '\\' not in path,'safe full path '+path,'path')
+        parent=''
+        for part in parts[:-1]:
+            child=parent+'/'+part if parent else part
+            dirs.setdefault(child,{})
+            if part not in dirs[parent]:dirs[parent][part]={'path':part,'mode':'040000','type':'tree','sha':None}
+            need(dirs[parent][part]['type']=='tree','directory/file distinction '+child,'path')
+            parent=child
+        need(parts[-1] not in dirs[parent],'unique full leaf '+path,'path')
+        need(v['type']=='blob' and v['mode'] in ('100644','100755') and type(v['bytes'])is int and v['bytes']>=0
+             and re.fullmatch('[0-9a-f]{40}',v['git_blob']) is not None,'sized native leaf '+path,'path')
+        dirs[parent][parts[-1]]={'path':parts[-1],'mode':v['mode'],'type':'blob','sha':v['git_blob'],'size':v['bytes']}
+    hashes={}
+    for path in sorted(dirs,key=lambda x:(x.count('/')+(1 if x else 0),x),reverse=True):
+        for row in dirs[path].values():
+            if row['type']=='tree':row['sha']=hashes[path+'/'+row['path'] if path else row['path']]
+        hashes[path]=native(list(dirs[path].values()))
+    return hashes,dirs
+def proposal(name,raw,edits):
+    before=raw.decode();after=before;spans=[]
+    for label,a,z in edits:
+        need(after.count(a)==1,'unique maintained-doc preimage '+name+'/'+label,'proposal')
+        at=after.index(a);offset=len(after[:at].encode('utf-16-le'))//2
+        spans.append({'label':label,'at_utf16':offset,'before':a,'after':z})
+        after=after[:at]+z+after[at+len(a):]
+    back=after.encode('utf-16-le');inverse=[]
+    for s in reversed(spans):
+        at=s['at_utf16']*2;a=s['before'].encode('utf-16-le');z=s['after'].encode('utf-16-le')
+        need(back[at:at+len(z)]==z,'exact maintained-doc inverse '+name,'proposal')
+        back=back[:at]+a+back[at+len(z):]
+        inverse.append({'at_utf16':s['at_utf16'],'before':s['after'],'after':s['before']})
+    need(back.decode('utf-16-le')==before,'complete maintained-doc inverse '+name,'proposal')
+    b=after.encode();path=HERE/'after'/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b)
+    return {'path':name,'operation':'M','before':{'identity':pin(raw),'whole_utf8':before},'after':{'identity':pin(b),'whole_utf8':after},'spans':spans,'inverse':inverse}
+def main():
+    invraw=load('clean7768-source104/INVENTORY104.json','b814a254971c851f24f9b50aeb88dbcecf7ef3e2',33824935);inv=json.loads(invraw)
+    need(len(inv)==146904,'complete actual104 leaves')
+    ar=load('physical105/ACTUAL.json','1e63eaff6905db147cf8bda21fa7991321d86b33',1954382);actual=json.loads(ar)
+    need(actual['source']=={'commit':'d6cea64d6f3f466234c2236de95b4c7b6167c208','tree':'a5e1d50b59e1aece0b5e94ce84d51c82a350f16f','files':146904}
+         and actual['target']['commit']=='1d484d6d417a324c2d348e50e4a1f93a6008832c'
+         and actual['target']['tree']=='8ec939f1b56cd0c9a7b0376d20cb54f9aa79c600'
+         and actual['target']['files']==146967,'exact104/105 source boundary')
+    need(actual['counts']=={'A':63,'M':0,'D':0,'R':0} and len(actual['operations'])==63
+         and actual['all_other_prior_files_literal']==146904,'only reviewed63 additions')
+    target=dict(inv)
+    for op in actual['operations']:
+        need(op['status']=='A' and op['before'] is None and op['path'] not in target,'exact absent historical addition','bridge')
+        need(op['path'].startswith('research/') or op['path']=='docs/history/intermediate-versions-350-103.json','historical/provenance additions only','bridge')
+        target[op['path']]=op['after']
+    hashes,dirs=hierarchy(inv)
+    need(hashes['']==actual['source']['tree'] and hashes['lean']=='2247c1bac936b3eceddfad0e57bf1cc12710bdce'
+         and hashes['lean/P196']=='555342ee4b847de507e08838d4cfafbb3e481202','complete104 native source hierarchy','bridge')
+    after_hashes,after_dirs=hierarchy(target)
+    need(after_hashes['']==actual['target']['tree'] and len(target)==146967,'complete105 native target hierarchy','bridge')
+    need(after_hashes['lean']==hashes['lean'] and after_hashes['lean/P196']==hashes['lean/P196'],'active Lean literally unchanged','bridge')
+    for path,env in actual['complete_after_directory_providers'].items():
+        raw=env['complete_provider_utf8'].encode();need(pin(raw)==env['identity'],'whole actual105 provider '+path,'bridge')
+        v=json.loads(raw);need(v==env['parsed'] and v['truncated'] is False and v['sha']==after_hashes[path],'complete actual105 native provider '+path,'bridge')
+        need(native(v['tree'])==v['sha'],'actual105 provider native hash '+path,'bridge')
+        observed={x['path']:{k:x[k] for k in ('path','mode','type','sha')} for x in v['tree']}
+        expected={n:{k:x[k] for k in ('path','mode','type','sha')} for n,x in after_dirs[path].items()}
+        need(observed==expected,'all actual105 directory tuples '+path,'bridge')
+        for x in v['tree']:
+            if x['type']=='blob':need(x['size']==after_dirs[path][x['path']]['size'],'actual105 sized leaf '+path+'/'+x['path'],'bridge')
+    back=dict(target)
+    for op in actual['operations']:need(back.pop(op['path'])==op['after'],'exact105 inverse removal','bridge')
+    need(back==inv,'complete146904-leaf inverse','bridge')
+    commit=actual['complete_commit_provider'];raw=commit['complete_provider_utf8'].encode();need(pin(raw)==commit['identity'],'whole105 commit provider','bridge')
+    v=json.loads(raw);need(v==commit['parsed'] and v['sha']==actual['target']['commit'] and v['tree']['sha']==after_hashes['']
+         and [x['sha'] for x in v['parents']]==actual['parents'] and actual['parents'][0]==actual['source']['commit'],'105 ordered native parent/source ancestry','bridge')
+    scan_raw=load('organization104-review/NAVIGATION_SCAN.json');scan=json.loads(scan_raw)
+    need(scan['inventory']==pin(invraw) and scan['files']==len(inv) and scan['path_errors']==[],'whole path scan exact source/no errors')
+    subjects={'foundations','dynamics','digit-carry','orbit196','prefixes','automata','periodic','bands','boundaries','certificates','nondecimal','obstructions'}
+    for op in actual['operations']:
+        parts=op['path'].split('/')
+        if parts[0]=='research':need(parts[1] in subjects,'105 subject placement '+op['path'],'bridge')
+    for name,identity in scan['body_pins'].items():
+        b=(B/name).read_bytes();need(pin(b)==identity and inv[name]['git_blob']==identity['git_blob'] and inv[name]['bytes']==identity['bytes'],'actual selected body '+name,'body')
+    generated=['docs/ARCHIVE_CONTENTS.md','docs/COMPUTATION_INDEX.md','docs/DRAFT_INDEX.md','docs/FILE_INDEX.md','docs/FORMALIZATION_BACKLOG.md','docs/RESEARCH_INDEX.md']
+    frozen=json.loads(load('organization104-review/FROZEN_REFERENCE_POLICY.json'))
+    frozen_paths={x['new_path'] for x in frozen['selected']}
+    need(len(frozen_paths)==4 and all(x['reference_policy']=='historical' and x['old_blob']==x['new_blob']==inv[x['new_path']]['git_blob'] for x in frozen['selected']),'exact four frozen historical policy bindings')
+    missing=[x for x in scan['references'] if x['status']=='MISSING_CURRENT_PATH']
+    gen_missing=[x for x in missing if x['source'] in generated]
+    frozen_missing=[x for x in missing if x['source'] in frozen_paths]
+    maintained_missing=[x for x in missing if x['source'] not in set(generated)|frozen_paths]
+    need(len(gen_missing)==7205 and len(frozen_missing)==164 and len(maintained_missing)==1
+         and maintained_missing[0]['source']=='docs/CURRENT_STATE.md'
+         and maintained_missing[0]['resolved_path']=='docs/catalog/sources.json.gz','exact generated/current/frozen missing-link partition')
+    need(not any(x['status'] in {'MISSING_CURRENT_ANCHOR','MISSING_SOURCE_LINE_ANCHOR','PATH_EXISTS_ANCHOR_NOT_YET_READ','OUTSIDE_REPOSITORY'} for x in scan['references']),'selected anchors complete')
+    actor=scan['actor_paths_requiring_historical_binding'];need(len(actor)==34 and not any(x['active_interface'] for x in actor),'no actor-named active path')
+    actor_bindings=json.loads(load('organization104-review/ACTOR_BINDINGS.json'))
+    need({x['path'] for x in actor_bindings}=={x['path'] for x in actor},'complete actor-name qualification projection')
+    bound=0;prior=0
+    for x in actor_bindings:
+        need(x['current']==inv[x['path']],'actual actor-name leaf tuple '+x['path'])
+        binding=x.get('binding')
+        if binding:
+            row=binding['row'];need(row['reference_policy']=='historical','exact historical actor-name policy')
+            if binding['provider']=='original_migration_map':
+                need(row['new_path']==x['path'] and row['old_blob']==row['new_blob']==x['current']['git_blob'],'exact original actor-name map')
+            else:
+                need(binding['provider']=='measured_historical_origins' and row['path']==x['path']
+                     and row['blob']==x['current']['git_blob'] and row['immutable_evidence'] is True,'exact measured historical actor-name row')
+            bound+=1
+        else:
+            need('/source-history/through-36ad96/' in x['path'] or '/verification-history/through-36ad96/' in x['path']
+                 or '/source-history/through-d249659/' in x['path']
+                 or '/returning-cap-continuation/verification-records/manager1014-' in x['path'],
+                 'prior reviewed source/history context; no new full preservation claim')
+            prior+=1
+    need(bound==10 and prior==24,'ten current policy bindings and24 qualified prior exceptions')
+    summary_raw=load('organization104-review/bodies/docs/catalog/summary.json','3db3a40948a1df549dc0f2cba4999e3dd33572f1',46003);summary=json.loads(summary_raw)
+    need(summary['all_accounted_files']==17762 and summary['source_files']==17748 and summary['active_lean_modules']==7000,'literal obsolete generated counts')
+    tool=load('organization104-review/bodies/tools/research_catalog.py','e31dd41bf4c1494160bc0026d93903312b3f9348',115181).decode()
+    need('docs/catalog/sources.json.gz' in tool and 'docs/catalog/sources.json' in tool and '[archive history](archive/README.md)' in tool,'current existing generator routes/obsolete source output')
+    cert_name='lean/P196/Boundaries/Scalar240/ClosingEdge239/Row239JointCertificate.lean'
+    cert=(B/cert_name).read_bytes();need(pin(cert)['git_blob']==inv[cert_name]['git_blob'],'actual row239 source')
+    reproduction=json.loads(load('organization104-review/ROW239_REPRODUCTION.json'))
+    generated_cert=HERE/'row239-generated/P196/Boundaries/Scalar240/ClosingEdge239/Row239JointCertificate.lean'
+    need(generated_cert.read_bytes()==cert and reproduction['equal'] is True and reproduction['generated']==reproduction['actual']==pin(cert),'actual exact generator/source correspondence')
+    before_header=b'import P196.W20ScalarT240.JointChargeSupport\n';after_header=b'import P196.Boundaries.Scalar240.Charges.JointChargeSupport\n'
+    need(cert.count(after_header)==1,'one current subject import')
+    historical=cert.replace(after_header,before_header,1)
+    need(hashlib.sha256(historical).hexdigest()=='5177da896be6fa9c81edad408af8f884367ae3035cb428922c4087939d3a8130'
+         and pin(cert)['sha256']=='6237fc55137c321110471538c2d0e2864c2fb7173d70564fb7c60be5dd441183','exact historical/current digest distinction')
+    hist_assembly='research/boundaries/w20-t240/complete-assembly/source/P196/W20ScalarT240/'
+    assembly_pairs=[]
+    for stem,path in [('Assembly','Assembly/Assembly'),('AssemblyData','Assembly/AssemblyData'),('AssemblySafety','Assembly/AssemblySafety'),('AssemblyStep','Assembly/AssemblyStep'),('ScalarPairing','Core/ScalarPairing')]:
+        a=hist_assembly+stem+'.lean.txt';z='lean/P196/Boundaries/Scalar240/'+path+'.lean'
+        need(a in inv and z in inv and inv[a]['git_blob']!=inv[z]['git_blob'] and inv[a]['bytes']!=inv[z]['bytes'],'distinct frozen/current assembly bytes '+stem)
+        assembly_pairs.append({'historical_path':a,'historical':inv[a],'canonical_path':z,'canonical':inv[z]})
+    helper_name='research/boundaries/w20-t240/complete-assembly/replay_saved.py';helper=(B/helper_name).read_bytes()
+    need(pin(helper)['git_blob']=='e0c9cf49c799ff2d57d219caa8729f9620e1f764' and inv[helper_name]['git_blob']==pin(helper)['git_blob'],'actual portable replay helper')
+    need(b'Path(__file__).resolve().parent' in helper and b'--prepare-only' in helper,'script-relative frozen preparation interface')
+    report_name='reports/boundaries/scalar-240/frozen-row239-joint-certificate.md'
+    current_sha=pin(cert)['sha256'];old_sha=hashlib.sha256(historical).hexdigest()
+    report_edits=[
+      ('canonical reproduction destination',
+       'cmp /tmp/p196-row239-reproduction/P196/W20ScalarT240/Row239JointCertificate.lean lean/P196/W20ScalarT240/Row239JointCertificate.lean',
+       'cmp /tmp/p196-row239-reproduction/P196/Boundaries/Scalar240/ClosingEdge239/Row239JointCertificate.lean lean/P196/Boundaries/Scalar240/ClosingEdge239/Row239JointCertificate.lean'),
+      ('current digest and retained original digest',
+       'This regeneration was checked to reproduce the retained canonical source exactly, SHA256 `'+old_sha+'`, from input SHA256 `8e27f6a69df57471d0a18edb29016975dbfbb7be69983ce6cbf85f240750c975`.',
+       'This regeneration reproduces the current subject-path certificate exactly, SHA256 `'+current_sha+'`, from input SHA256 `8e27f6a69df57471d0a18edb29016975dbfbb7be69983ce6cbf85f240750c975`. The earlier SHA256 `'+old_sha+'` identifies the retained original-module version; reversing only the `JointChargeSupport` import relocation recovers that digest.'),
+      ('receipt source qualification',
+       'Current compilation is documented separately by the [canonical receipt](joint-physical-charge-support/evidence/verification.json).',
+       'The [canonical receipt](joint-physical-charge-support/evidence/verification.json) retains compilation of its recorded source revision. Verification of the current subject-path source remains a separate source-bound obligation.')]
+    checkpoint_name='docs/CHECKPOINTS.md'
+    checkpoint_edits=[
+      ('manifest source scope','The Joint44 [source manifest](../reports/boundaries/scalar-240/joint-physical-charge-support/evidence/source_manifest.json) binds six current source files.',
+       'The Joint44 [source manifest](../reports/boundaries/scalar-240/joint-physical-charge-support/evidence/source_manifest.json) binds six source files at its recorded revision.'),
+      ('original/current hash distinction','Both hashes now resolve to the retained [canonical certificate](../lean/P196/Boundaries/Scalar240/ClosingEdge239/Row239JointCertificate.lean) and [frozen input](../reports/boundaries/scalar-240/joint-physical-charge-support/evidence/input-row239.json).',
+       'The original source digest is retained separately from the current subject-path digest of the [canonical certificate](../lean/P196/Boundaries/Scalar240/ClosingEdge239/Row239JointCertificate.lean); the [frozen input](../reports/boundaries/scalar-240/joint-physical-charge-support/evidence/input-row239.json) is unchanged.'),
+      ('generator current output identity','Its emitted Lean bytes exactly matched the canonical certificate, SHA256 `'+old_sha+'`; this reproduction supplies no fresh compilation receipt or new search.',
+       'Its current emitted Lean bytes exactly match the canonical certificate, SHA256 `'+current_sha+'`. The earlier digest `'+old_sha+'` is recovered by reversing only the `JointChargeSupport` import relocation. This reproduction supplies no fresh compilation receipt or new search.'),
+      ('assembly frozen/current qualification','preserves five text copies identical to the canonical modules, the earlier fresh five-replay receipt, and the later canonical receipt.',
+       'preserves five original source text copies, the earlier fresh five-replay receipt, and the later canonical receipt for their recorded source identities. The current subject-path modules have different import bytes.'),
+      ('portable replay helper','Its [tested replay recipe](../research/boundaries/w20-t240/complete-assembly/independent_audit/README.md#replay-the-retained-control) decodes the saved payloads and changes that path only in a temporary script copy.',
+       'The current [replay helper](../research/boundaries/w20-t240/complete-assembly/replay_saved.py) locates the retained checkpoint relative to its own file, decodes the saved payloads, and changes that path only in a temporary script copy.'),
+      ('current layout preparation command','### Later cap and observation intake',
+       'From the current repository root, prepare the retained evidence in an isolated temporary directory with:\n\n```bash\npython3 research/boundaries/w20-t240/complete-assembly/replay_saved.py --prepare-only\n```\n\nThe frozen checkpoint READMEs retain their original-layout commands. The preparation command above does not run the saved audit, a new search, or Lean verification.\n\n### Later cap and observation intake')]
+    current_name='docs/CURRENT_STATE.md'
+    current_edits=[('current helper destination','[checkpoint replay helper](../research/boundaries/w20-t240/complete-assembly/README.md#reproduce-only-the-saved-audit)',
+                    '[checkpoint replay helper](../research/boundaries/w20-t240/complete-assembly/replay_saved.py)')]
+    pairs=[proposal(name,(B/name).read_bytes(),edits) for name,edits in [(report_name,report_edits),(checkpoint_name,checkpoint_edits),(current_name,current_edits)]]
+    need(len(pairs)==3 and sum(len(x['spans']) for x in pairs)==10,'exact three maintained docs/ten spans','proposal')
+    # Check every destination introduced by these three proposed afterimages.
+    spec=importlib.util.spec_from_file_location('organization_reference_reader',B/'tools/check_references.py');ref=importlib.util.module_from_spec(spec);spec.loader.exec_module(ref)
+    from urllib.parse import urlsplit,unquote
+    allpaths=set(target);alldirs=set(after_dirs)
+    for pair in pairs:
+        name=pair['path'];before_dests={(line,t,k) for line,t,k in ref.destinations(pair['before']['whole_utf8'])}
+        oldtargets={t for _,t,_ in before_dests}
+        for line,dest,kind in ref.destinations(pair['after']['whole_utf8']):
+            if dest in oldtargets:continue
+            value=urlsplit(dest)
+            need(not value.scheme and not value.netloc,'no introduced external acquisition','proposal')
+            path=posixpath.normpath(posixpath.join(posixpath.dirname(name),unquote(value.path)))
+            need(path in allpaths or path in alldirs,'new maintained link resolves '+path,'proposal')
+    outputs=['docs/catalog/files.csv','docs/catalog/sources.json.gz','docs/catalog/projects.json','docs/catalog/archives.csv.gz','docs/catalog/duplicates.json','docs/catalog/summary.json','docs/catalog/audits.json','docs/catalog/endpoints.csv','docs/RESEARCH_INDEX.md','docs/DRAFT_INDEX.md','docs/FORMALIZATION_BACKLOG.md','docs/FILE_INDEX.md','docs/ARCHIVE_CONTENTS.md','docs/COMPUTATION_INDEX.md']
+    generator_plan={'schema':'p196.organization105.existing-generated-navigation-obligation.v1',
+        'status':'REQUIRED_EXISTING_FULL_SOURCE_GATE_NOT_EXECUTED_IN_PARTIAL_REVIEW',
+        'generator':pin(tool.encode()),'commands':[['python3','tools/research_catalog.py','--write'],['python3','tools/research_catalog.py','--check']],
+        'complete_generated_outputs':outputs,'existing_obsolete_outputs':['docs/catalog/archives.csv','docs/catalog/sources.json'],
+        'currently_present_obsolete_outputs':[x for x in ['docs/catalog/archives.csv','docs/catalog/sources.json'] if x in target],
+        'missing_generated_destination':'docs/catalog/sources.json.gz','missing_live_generated_links':7205,
+        'old_summary':pin(summary_raw),'old_counts':{'all_accounted_files':17762,'source_files':17748,'active_lean_modules':7000},
+        'actual_reviewed_counts':{'source104':146904,'source105':146967,'active_modules':7768},
+        'new_generated_counts':None,'new_generated_afterimages':None,
+        'scope':'Use Root-selected final actual source with the existing generator and subsequent reference/maintenance gate. No hand edits, new audit loop, count allowance, new formal verification claim or guessed generated afterimage.'}
+    (HERE/'GENERATED_REPAIR_PLAN.json').write_bytes(enc(generator_plan))
+    pp={'schema':'p196.organization105.maintained-navigation-repair-proposal.v1','status':'SOURCE_PROPOSAL_ONLY_NO_PHYSICAL_EDIT',
+        'source104':actual['source'],'source105':actual['target'],'whole_preimages_literal_on105':True,
+        'operations':[{'operation':'M','path':x['path'],'before':x['before']['identity'],'after':x['after']['identity']} for x in pairs],
+        'pairs':pairs,'count':3,'spans':10,'Lean_and_registry_changes':0,'frozen_package_changes':0,
+        'new_math':False,'new_native_acceptance':None,'ref_writes':0}
+    (HERE/'PROPOSAL.json').write_bytes(enc(pp))
+    results={'schema':'p196.organization105.independent-organization-review.v1','status':'CONCRETE_NAVIGATION_REPAIRS_REQUIRED_BEFORE_ORGANIZATION_ACCEPTANCE',
+        'source104':actual['source'],'actual105':actual['target'],'parents':actual['parents'],
+        'checks':sum(C.values()),'groups':dict(C),'inputs':INPUT,
+        'complete_path_scope':{'source104':146904,'source105':146967,'subject_categories':12,'path_errors':[],
+                               'top_level':dict(sorted(collections.Counter(x.split('/')[0] for x in target).items()))},
+        'actual105_bridge':{'A':63,'M':0,'D':0,'complete_native_after_providers':len(actual['complete_after_directory_providers']),
+                           'all146904_prior_paths_and_bytes_literal':True,'whole_inverse':True,'active_Lean_literal':True},
+        'selected_navigation':{'whole_markdown_bodies':scan['selected_markdown_bodies'],'whole_selected_bodies':len(scan['body_pins']),
+                               'references':len(scan['references']),'generated_missing':7205,'maintained_missing_generated_catalog':1,
+                               'frozen_original_layout_references_retained':164,'missing_selected_anchors':0,
+                               'all_other_selected_maintained_destinations_resolve':True},
+        'canonical_identifiers':{'actor_named_active_paths':0,'nested_historical_actor_paths':34,
+                                 'RootEight':'Mathematical root-state terminology retained under Root naming decision.',
+                                 'public_declaration_names':'Stable imported theorem/namespace identities are retained, including historical Agent identifiers where required by registry and proofs.',
+                                 'qualification':'No blanket new byte-preservation assertion for every historical actor-named leaf. Reuse prior source-history exceptions and exact present tuples; selected map/table bindings are retained separately.'},
+        'findings':[
+          {'id':'ORG-GENERATED-NAVIGATION','severity':'acceptance blocker','summary':'Six generated pages still contain7205 current-layout missing-path links; generated catalog counts are17762files/7000modules and sources.json.gz is absent.','repair':pin(enc(generator_plan)),'generated_afterimages':None},
+          {'id':'ORG-ROW239-REPRODUCTION','severity':'maintained reproduction defect','summary':'The current generator reproduces the canonical16931-byte source, but the report cmp uses two absent old paths and both report/checkpoint prose quote its old-import digest as current.','current_reproduction':pin((HERE/'ROW239_REPRODUCTION.json').read_bytes()),'historical_import_inverse':{'bytes':len(historical),'sha256':hashlib.sha256(historical).hexdigest()},'repair_paths':[report_name,checkpoint_name]},
+          {'id':'ORG-ASSEMBLY-CURRENT-ENTRY','severity':'maintained navigation/scope defect','summary':'Current guides link to original-layout frozen instructions and call five original source copies byte-identical to current modules. Their sizes and Git identities differ. The existing portable replay_saved.py is the correct current entry.','source_pairs':assembly_pairs,'portable_helper':pin(helper),'repair_paths':[checkpoint_name,current_name]}
+        ],
+        'proposal':pin(enc(pp)),'proposed_modified_docs':3,'proposed_spans':10,
+        'frozen_policy_projection':pin((HERE/'FROZEN_REFERENCE_POLICY.json').read_bytes()),
+        'authority':{'README':'Canonical subject overview.','docs/CURRENT_STATE.md':'Narrative mathematical status with explicit historical scopes.','docs/OPEN_PROBLEMS.md':'Single authoritative mathematical backlog.','docs/FORMALIZATION_BACKLOG.md':'Generated documentation/project coverage queue, separate from open mathematical claims.','docs/VERIFICATION.md':'Scoped verification evidence, no current native success inferred.'},
+        'prior_review_reuse':[
+          {'scope':'144 group subject routes','identity':{'git_blob':'1f81290d9aeca45563ffb94b8cfba449f14f189e','bytes':2073158},'qualified_checks':24282,'repeated_source_review':False},
+          {'scope':'actual98 historical workflow/origin placement','SOURCE':{'git_blob':'d21b39694f97ad3707f0fd203423a8378cbe0596','bytes':5463},'HANDOFF':{'git_blob':'4c322ccfef40a4813c9ea704cd243feb60d810cf','bytes':2695},'qualified_checks':86292,'not_a_current_navigation_receipt':True},
+          {'scope':'original independent physical/computation/prefix structural reviews','exact_current_document_pins':{n:scan['body_pins'][n] for n in scan['body_pins'] if '/reviews/' in n},'historical_scope_retained':True}
+        ],
+        'limitations':['Complete current paths and actual105 native inverse were checked; prose/math inside all146967 files was not reread.','External immutable citations were not fetched, and no original Actions endpoint was used.','The existing generated catalog/full maintenance gate has not run on a final physical target in this review.','Latest new17/new12 intake is independently owned and outside this frozen105 review.','The row239 generator was rerun only from its provided frozen input; the assembly1920-edge audit and Lean verification were not rerun.'],
+        'mathematics_modified':False,'repository_source_modified':False,'ref_writes':0,'original_endpoint_requests':0,'organization_acceptance':None,'native_acceptance':None}
+    (HERE/'RESULT.json').write_bytes(enc(results))
+    print(json.dumps({'status':results['status'],'checks':results['checks'],'groups':results['groups'],'result':pin(enc(results)),'proposal':pin(enc(pp)),'generated_plan':pin(enc(generator_plan))},separators=(',',':')))
+
+if __name__=='__main__':main()

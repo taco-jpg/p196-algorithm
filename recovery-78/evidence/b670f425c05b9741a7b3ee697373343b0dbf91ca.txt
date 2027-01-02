@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Inert 11-A clean source renderer requiring an externally pinned genuine selection."""
+from pathlib import Path
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import re
+
+ROOT=Path(__file__).resolve().parent;PACKAGE=ROOT/"public-p196-clean7768"
+
+def pin(raw):return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def encoded(value):return (json.dumps(value,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+"\n").encode()
+def need(test,label):
+    if not test:raise ValueError(label)
+def strict(raw):
+    def pairs(rows):
+        out={}
+        for k,v in rows:need(k not in out,"Duplicate JSON key");out[k]=v
+        return out
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
+def module(path,name):
+    spec=importlib.util.spec_from_file_location(name,path);value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
+
+def native_root(files):
+    root={}
+    for name,row in files.items():
+        need(isinstance(name,str) and name and name==str(Path(name)) and not name.startswith("/") and "\\" not in name
+             and all(x not in ("",".","..") for x in name.split("/")),"Exact native file path")
+        need(set(row)=={"mode","type","git_blob","bytes"} and row["mode"] in ("100644","100755","120000")
+             and row["type"]=="blob" and isinstance(row["git_blob"],str) and re.fullmatch(r"[0-9a-f]{40}",row["git_blob"])
+             and type(row["bytes"]) is int and row["bytes"]>=0,"Complete native before tuple")
+        cursor=root
+        for part in name.split("/")[:-1]:
+            need(part not in cursor or isinstance(cursor[part],dict),"No file/directory collision")
+            cursor=cursor.setdefault(part,{})
+        last=name.split("/")[-1];need(last not in cursor,"One complete native path")
+        cursor[last]=(row["mode"],row["git_blob"])
+    def tree(node):
+        entries=[]
+        for name,value in node.items():
+            if isinstance(value,dict):entries.append((name+"/",b"40000 "+name.encode()+b"\0"+bytes.fromhex(tree(value))))
+            else:entries.append((name,value[0].encode()+b" "+name.encode()+b"\0"+bytes.fromhex(value[1])))
+        body=b"".join(v for k,v in sorted(entries,key=lambda r:r[0].encode()))
+        return hashlib.sha1(b"tree "+str(len(body)).encode()+b"\0"+body).hexdigest()
+    return tree(root)
+
+def inspect_sources():
+    selection_path=ROOT/"SOURCE_INPUT.json";selection_raw=selection_path.read_bytes();selection=strict(selection_raw)
+    need(selection["schema"]=="p196.clean7768.source-renderer-input.v1","Source-only renderer input")
+    for name,expected in selection["source_files"].items():
+        path=ROOT/name;need(not path.is_symlink() and path.is_file() and pin(path.read_bytes())==expected,"Whole selected source "+name)
+    K=module(PACKAGE/"clean_core.py","clean_renderer_core")
+    W=module(ROOT/"workflow.py","clean_renderer_workflow")
+    raw=(PACKAGE/"controls.json").read_bytes();manifest=K.C.strict(raw)
+    need(set(manifest)=={"schema","files"} and manifest["schema"]=="p196.clean7768.control-files.v1","Exact clean controls manifest")
+    need({n:pin((PACKAGE/n).read_bytes()) for n in manifest["files"]}==manifest["files"],"Every current control source")
+    config=K.C.strict((PACKAGE/"configuration.json").read_bytes())
+    files=K.C.strict((PACKAGE/"current-inventory.json").read_bytes());queries=K.C.strict((PACKAGE/"queries.json").read_bytes())
+    original=K.C.strict((ROOT/"public-p196-shared/public_input.json").read_bytes())
+    K.source_selection(config,files,queries,original)
+    return selection,K,W,config,raw,manifest,original
+
+def render(root_raw,expected_root,basis_raw):
+    selection,K,W,config,controls_raw,controls,original=inspect_sources()
+    need(pin(root_raw)==expected_root,"Externally pinned genuine Root source selection")
+    root=K.C.strict(root_raw);need(root_raw==K.C.encoded(root),"Exact canonical Root selection bytes")
+    provider={"GITHUB_REPOSITORY":root.get("repository"),"GITHUB_REF":"refs/heads/"+str(root.get("branch")),
+              "GITHUB_WORKFLOW":root.get("workflow"),"GITHUB_EVENT_NAME":"push"}
+    saved={k:os.environ.get(k) for k in ("GITHUB_RUN_NUMBER","GITHUB_RUN_ATTEMPT")}
+    try:
+        os.environ["GITHUB_RUN_NUMBER"]=str(root.get("run_number"));os.environ["GITHUB_RUN_ATTEMPT"]=str(root.get("attempt"))
+        K.root_authority(root,config,pin(controls_raw),pin((PACKAGE/"configuration.json").read_bytes()),provider)
+    finally:
+        for key,value in saved.items():
+            if value is None:os.environ.pop(key,None)
+            else:os.environ[key]=value
+    need(root["workflow"]==W.NAME,"Exact fixed workflow name")
+    basis=K.C.strict(basis_raw)
+    need(set(basis)=={"schema","commit","tree","files"} and basis["schema"]=="p196.clean7768.current-ci-basis.v1"
+         and basis["commit"]==root["ci_parent"] and basis["tree"]==root["ci_tree"]
+         and len(basis["files"])==root["ci_files"],"Complete genuine current CI basis")
+    need(native_root(basis["files"])==root["ci_tree"],"Every current CI leaf reconstructs the selected native root")
+    shared=strict((ROOT/"public-p196-shared/control_manifest.json").read_bytes())["files"]
+    shared={**shared,"control_manifest.json":pin((ROOT/"public-p196-shared/control_manifest.json").read_bytes())}
+    for name,expected in shared.items():
+        path=".github/public-p196-shared/"+name
+        need(basis["files"].get(path)=={"mode":"100644","type":"blob","git_blob":expected["git_blob"],"bytes":expected["bytes"]},
+             "All literal public dependencies already exist at the genuine CI parent: "+path)
+    bodies={W.PACKAGE+"/"+name:(PACKAGE/name).read_bytes() for name in controls["files"]}
+    bodies[W.PACKAGE+"/controls.json"]=controls_raw;bodies[W.PACKAGE+"/Root-INPUT.json"]=root_raw
+    workflow_pins={**controls["files"],"controls.json":pin(controls_raw)}
+    bodies[W.PATH]=W.render(config["source"],expected_root["sha256"],pin(controls_raw),workflow_pins,original["audits"]).encode()
+    need(len(bodies)==11 and not (set(bodies)&set(basis["files"])) ,"Exactly11 absent additive paths; every prior workflow remains literal")
+    after=dict(basis["files"]);operations=[]
+    for path,raw in sorted(bodies.items()):
+        identity=pin(raw);row={"mode":"100644","type":"blob","git_blob":identity["git_blob"],"bytes":identity["bytes"]}
+        after[path]=row;operations.append({"operation":"A","path":path,"before":None,"after":row,"identity":identity})
+    need({n:r for n,r in after.items() if n not in bodies}==basis["files"],"Complete additive inverse")
+    return {"schema":"p196.clean7768.source-render.v1","status":"INERT_REVIEWABLE_SOURCE_PROPOSAL",
+      "Root_input":expected_root,"basis":pin(basis_raw),"source":config["source"],
+      "parents":[root["ci_parent"],root["source"]["commit"]],"before_tree":root["ci_tree"],"after_tree":native_root(after),
+      "before_files":len(basis["files"]),"after_files":len(after),"operations":operations,
+      "files":{n:{"mode":"100644","identity":pin(b),"content":b.decode()} for n,b in bodies.items()},
+      "jobs":37,"fresh_compilation_jobs":36,"same_run_dependency_edges":sum(len(W.previous(i)) for i in range(37)),
+      "fresh_compilations_required":7768,"fresh_same_object_replays_required":7768,"public_queries_required":1031,
+      "literal_audits_required":5,"original_endpoint_requests":0,"historical_object_reuse":0,
+      "native_acceptance":False,"ref_changed":False,"Root_final_acceptance":None}
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--root",required=True);p.add_argument("--root-pin",required=True)
+    p.add_argument("--basis",required=True);p.add_argument("--out",required=True);args=p.parse_args()
+    result=render(Path(args.root).read_bytes(),strict(Path(args.root_pin).read_bytes()),Path(args.basis).read_bytes())
+    out=Path(args.out);need(not out.exists() and not out.is_symlink(),"New source-only proposal directory")
+    out.mkdir(parents=True)
+    for name,row in result["files"].items():
+        path=out/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(row["content"])
+        need(pin(path.read_bytes())==row["identity"],"Whole emitted source readback")
+    (out/"RENDER.json").write_bytes(encoded(result));print(json.dumps({"render":pin(encoded(result)),"operations":11,"runtime":False}))
+if __name__=="__main__":main()

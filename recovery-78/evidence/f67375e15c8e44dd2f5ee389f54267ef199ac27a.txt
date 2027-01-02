@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Bounded read-only review of exact current104 path and navigation inputs."""
+import collections
+import hashlib
+import importlib.util
+import json
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
+from urllib.parse import urlsplit, unquote
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+INVENTORY = ROOT / 'clean7768-source104/INVENTORY104.json'
+
+def pin(raw):
+    return {'bytes': len(raw), 'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(), 'sha256': hashlib.sha256(raw).hexdigest()}
+
+def main():
+    invraw = INVENTORY.read_bytes()
+    assert pin(invraw) == {'bytes': 33824935, 'git_blob': 'b814a254971c851f24f9b50aeb88dbcecf7ef3e2', 'sha256': 'b8ccc4a1d9fcbfb95c8252cd2d44b40353545732e5c5dce9c8b1aceaf7f3c044'}
+    inv = json.loads(invraw)
+    dirs = set()
+    for name in inv:
+        dirs.update(str(p) for p in PurePosixPath(name).parents if str(p) != '.')
+    paths = set(inv)
+    bodies = {}
+    bodypins = {}
+    source_lines = {}
+    for f in sorted((HERE / 'bodies').rglob('*')):
+        if not f.is_file():
+            continue
+        name = f.relative_to(HERE / 'bodies').as_posix()
+        if name not in inv:
+            continue
+        raw = f.read_bytes()
+        ident = pin(raw)
+        assert ident['bytes'] == inv[name]['bytes'] and ident['git_blob'] == inv[name]['git_blob'], name
+        bodypins[name] = ident
+        source_lines[name] = len(raw.decode('utf8').splitlines())
+        if f.suffix == '.md':
+            bodies[name] = raw.decode('utf8')
+    spec = importlib.util.spec_from_file_location('navigation_source', HERE / 'bodies/tools/check_references.py')
+    ref = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ref)
+    anchors = {name: ref.heading_anchors(body) for name, body in bodies.items()}
+    records = []
+    for name, body in bodies.items():
+        lines = body.splitlines()
+        for line, target, kind in ref.destinations(body):
+            row = {'source': name, 'line': line, 'target': target, 'kind': kind}
+            parsed = urlsplit(target)
+            if parsed.scheme or parsed.netloc:
+                if parsed.netloc.lower() == 'github.com' and parsed.path.startswith('/taco-jpg/p196-algorithm/'):
+                    s = parsed.path.split('/')
+                    if len(s) >= 6 and s[3] in ('blob', 'tree') and s[4] in ('main', 'master'):
+                        candidate = unquote('/'.join(s[5:]))
+                        row['status'] = 'CURRENT_REPOSITORY_URL'
+                    else:
+                        row['status'] = 'EXTERNAL_OR_IMMUTABLE_PROVENANCE_NOT_RETRIEVED'
+                        records.append(row)
+                        continue
+                else:
+                    row['status'] = 'EXTERNAL_NOT_RETRIEVED'
+                    records.append(row)
+                    continue
+            elif not parsed.path:
+                candidate = name
+            else:
+                p = unquote(parsed.path).replace('\\(', '(').replace('\\)', ')')
+                candidate = posixpath.normpath(p.lstrip('/') if p.startswith('/') else posixpath.join(posixpath.dirname(name), p))
+            row['resolved_path'] = candidate
+            if candidate.startswith('../') or candidate == '..':
+                row['status'] = 'OUTSIDE_REPOSITORY'
+            elif candidate not in paths and candidate not in dirs and candidate not in ('', '.'):
+                row['status'] = 'MISSING_CURRENT_PATH'
+                row['source_line'] = lines[line - 1]
+            elif parsed.fragment and re.fullmatch(r'L\d+(?:-L\d+)?', unquote(parsed.fragment)) and candidate in source_lines:
+                bounds = [int(x) for x in re.findall(r'\d+', unquote(parsed.fragment))]
+                if bounds[0] < 1 or bounds[-1] > source_lines[candidate] or bounds[-1] < bounds[0]:
+                    row['status'] = 'MISSING_SOURCE_LINE_ANCHOR'
+                    row['source_line'] = lines[line - 1]
+                else:
+                    row['status'] = 'RESOLVED_SOURCE_LINE_ANCHOR'
+            elif parsed.fragment and candidate in anchors:
+                fragment = unquote(parsed.fragment)
+                if fragment not in anchors[candidate]:
+                    row['status'] = 'MISSING_CURRENT_ANCHOR'
+                    row['source_line'] = lines[line - 1]
+                else:
+                    row['status'] = 'RESOLVED_PATH_AND_ANCHOR'
+            elif parsed.fragment:
+                row['status'] = 'PATH_EXISTS_ANCHOR_NOT_YET_READ'
+            else:
+                row['status'] = 'RESOLVED_CURRENT_PATH'
+            records.append(row)
+    actor = re.compile(r'(?:serotine|agent|manager|researcher|formalizer)[_-]?[a-z]*\d+', re.I)
+    sprint = re.compile(r'Sprint(?:\d+(?:[-_].*)?)?', re.I)
+    subjects = dict(Foundations='foundations',Dynamics='dynamics',DigitCarry='digit-carry',Orbit196='orbit196',Prefixes='prefixes',Automata='automata',Periodic='periodic',Bands='bands',Boundaries='boundaries',Certificates='certificates',Nondecimal='nondecimal',Obstructions='obstructions')
+    research_roots = {'reports','results','calculation','research','reproduction'}
+    path_errors = []
+    actor_paths = []
+    for name in inv:
+        p = PurePosixPath(name)
+        s = p.parts
+        if p.is_absolute() or '..' in s or str(p) != name or '\\' in name:
+            path_errors.append({'path': name, 'kind': 'UNSAFE_PATH'})
+        if sprint.fullmatch(s[0]) or name in {'RESULTS.md','OPEN_PROBLEMS.md','ARCHIVE.md'}:
+            path_errors.append({'path': name, 'kind': 'LEGACY_ACTIVE_ROOT'})
+        indices = [i for i, v in enumerate(s) if actor.search(v) or sprint.fullmatch(v)]
+        if indices:
+            active = (len(s) == 1 or s[:2] in {('lean','P196'),('lean','registry.d'),('.github','workflows')} or s[0] == 'tools' or s[0] in research_roots and any(i < 3 for i in indices))
+            actor_paths.append({'path': name, 'identity': inv[name], 'active_interface': active})
+            if active:
+                path_errors.append({'path': name, 'kind': 'ACTOR_NAMED_ACTIVE_PATH'})
+        if s[:2] in {('lean','P196'),('lean','registry.d')}:
+            expected = subjects if s[1] == 'P196' else set(subjects.values())
+            if len(s) < 4 or s[2] not in expected:
+                path_errors.append({'path': name, 'kind': 'NON_SUBJECT_LEAN_OR_REGISTRY'})
+        if s[0] in research_roots and not (len(s) == 2 and s[1] == 'README.md'):
+            if len(s) < 3 or s[1] not in set(subjects.values()) | {'overview','verification'}:
+                path_errors.append({'path': name, 'kind': 'NON_SUBJECT_RESEARCH'})
+    by_source = collections.defaultdict(collections.Counter)
+    for row in records:
+        by_source[row['source']][row['status']] += 1
+    result = {'schema':'p196.organization104.independent-navigation-scan.v1', 'scope':'Complete path scan plus exact selected maintained/generated navigation bodies. Not a full repository prose/link or mathematical acceptance.', 'source': {'commit':'d6cea64d6f3f466234c2236de95b4c7b6167c208','tree':'a5e1d50b59e1aece0b5e94ce84d51c82a350f16f'}, 'inventory':pin(invraw), 'files':len(inv),'directories':len(dirs), 'top_level':dict(sorted(collections.Counter(p.split('/')[0] for p in inv).items())), 'body_pins':bodypins, 'selected_markdown_bodies':len(bodies), 'reference_counts':dict(collections.Counter(r['status'] for r in records)), 'by_source':dict(by_source), 'path_errors':path_errors, 'actor_paths_requiring_historical_binding':actor_paths, 'references':records}
+    (HERE / 'NAVIGATION_SCAN.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')
+    print(json.dumps({k:result[k] for k in ['files','directories','top_level','selected_markdown_bodies','reference_counts','by_source','path_errors']},indent=2))
+
+if __name__ == '__main__':
+    main()

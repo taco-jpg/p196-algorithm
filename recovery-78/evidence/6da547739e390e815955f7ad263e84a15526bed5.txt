@@ -1,0 +1,320 @@
+"""Actual Python regressions for the selected literal-relocation adapter."""
+from pathlib import Path
+import copy
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import types
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+CONTROLS = HERE / "local-controls"
+sys.path.insert(0, str(CONTROLS))
+import public_manifest_binding_cli as CLI
+import public_manifest_rebind_core as C
+import test_public_manifest_rebinding as L
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+class LiteralPairCases(unittest.TestCase):
+    def setUp(self):
+        self.entry = L.tuple_for(b"complete original payload\n")
+        self.old, self.new = "research/old.txt", "research/subject/new.txt"
+        self.ops = [
+            {"operation": "D", "path": self.old, "before": copy.deepcopy(self.entry), "after": None},
+            {"operation": "A", "path": self.new, "before": None, "after": copy.deepcopy(self.entry)},
+        ]
+
+    def normalize(self, ops=None):
+        return CLI.literal_extension_relocations(self.ops if ops is None else ops, C)
+
+    def verify(self, ops=None, inspected=None, current=None):
+        normalized, pairs = self.normalize(ops)
+        stages = [{"source_commit": "a" * 40, "target_commit": "b" * 40, "operations": normalized}]
+        C.verify_extensions({self.old: self.entry} if inspected is None else inspected,
+                            {self.new: self.entry} if current is None else current, stages)
+        return normalized, pairs
+
+    def refuse(self, message=None):
+        with self.assertRaisesRegex(ValueError, message or ".+"):
+            self.verify()
+
+    def test01_exact_literal_pair_uses_existing_relocation_and_preserves_input(self):
+        before = copy.deepcopy(self.ops)
+        normalized, pairs = self.verify()
+        self.assertEqual(self.ops, before)
+        self.assertEqual(normalized, [{"operation": "R", "path": self.old, "destination": self.new,
+                                      "before": self.entry, "after": self.entry}])
+        self.assertEqual(pairs[0]["original_delete"], before[0])
+        self.assertEqual(pairs[0]["original_addition"], before[1])
+
+    def test02_addition_before_deletion_keeps_exact_inverse(self):
+        self.ops.reverse()
+        normalized, pairs = self.verify()
+        self.assertEqual((pairs[0]["delete_index"], pairs[0]["addition_index"]), (1, 0))
+        self.assertEqual(normalized[0]["operation"], "R")
+
+    def test03_no_deletion_returns_original_operations_and_no_evidence(self):
+        operations = [{"operation": "A", "path": "new", "before": None, "after": self.entry}]
+        result, pairs = self.normalize(operations)
+        self.assertIs(result, operations)
+        self.assertEqual(pairs, [])
+
+    def test04_unpaired_deletion_remains_refused(self):
+        self.ops.pop()
+        self.refuse("one unambiguous")
+
+    def test05_changed_content_does_not_become_a_relocation(self):
+        self.ops[1]["after"] = L.tuple_for(b"changed payload\n")
+        self.refuse("one unambiguous")
+
+    def test06_changed_executable_mode_is_refused(self):
+        self.ops[1]["after"]["mode"] = "100755"
+        self.refuse("one unambiguous")
+
+    def test07_changed_size_is_refused(self):
+        self.ops[1]["after"]["bytes"] += 1
+        self.refuse("one unambiguous")
+
+    def test08_changed_type_is_refused(self):
+        self.ops[1]["after"]["type"] = "tree"
+        self.refuse("one unambiguous")
+
+    def test09_ambiguous_two_additions_are_refused(self):
+        second = copy.deepcopy(self.ops[1]); second["path"] = "another/destination.txt"
+        self.ops.append(second)
+        self.refuse("one unambiguous")
+
+    def test10_two_deletions_cannot_consume_one_addition(self):
+        second = copy.deepcopy(self.ops[0]); second["path"] = "another/source.txt"
+        self.ops.append(second)
+        self.refuse("one unambiguous")
+
+    def test11_nonnull_deleted_after_is_refused(self):
+        self.ops[0]["after"] = self.entry
+        self.refuse("one complete preimage")
+
+    def test12_nonnull_added_before_is_refused(self):
+        self.ops[1]["before"] = self.entry
+        self.refuse("one unambiguous")
+
+    def test13_unknown_deletion_fields_are_refused(self):
+        self.ops[0]["ignored_authority"] = True
+        self.refuse("one complete preimage")
+
+    def test14_unknown_addition_fields_are_refused(self):
+        self.ops[1]["ignored_authority"] = True
+        self.refuse("one complete destination")
+
+    def test15_extra_tuple_fields_are_refused(self):
+        self.ops[0]["before"]["metadata"] = "unselected"
+        self.ops[1]["after"]["metadata"] = "unselected"
+        self.refuse("one complete preimage")
+
+    def test16_self_map_paths_remain_refused(self):
+        for i in (0, 1):
+            with self.subTest(index=i):
+                original = copy.deepcopy(self.ops)
+                self.ops[i]["path"] = C.MAP_PATH
+                self.refuse("non-map")
+                self.ops = original
+
+    def test17_unsafe_paths_remain_refused(self):
+        for name in ("../outside", "/absolute", "a/./b", "a//b", "a\\b", "a\0b"):
+            with self.subTest(path=name):
+                self.ops[1]["path"] = name
+                self.refuse("Unsafe")
+
+    def test18_self_and_duplicate_paths_remain_refused(self):
+        self.ops[1]["path"] = self.old
+        self.refuse("Unique")
+
+    def test19_wrong_current_source_tuple_remains_refused_by_literal_core(self):
+        inspected = {self.old: L.tuple_for(b"other source\n")}
+        with self.assertRaisesRegex(ValueError, "relocation preimage"):
+            self.verify(inspected=inspected)
+
+    def test20_destination_collision_remains_refused_by_literal_core(self):
+        with self.assertRaisesRegex(ValueError, "relocation destination"):
+            self.verify(inspected={self.old: self.entry, self.new: self.entry})
+
+    def test21_complete_tree_mismatch_remains_refused(self):
+        with self.assertRaisesRegex(ValueError, "Complete public extension tree mismatch"):
+            self.verify(current={self.new: self.entry, "unaccounted": self.entry})
+
+    def test22_cross_stage_delete_add_pair_is_not_inferred(self):
+        with self.assertRaisesRegex(ValueError, "one unambiguous"):
+            self.normalize(self.ops[:1])
+
+    def test23_two_distinct_literal_pairs_are_independently_bound(self):
+        other = L.tuple_for(b"distinct second complete payload\n")
+        self.ops.extend([{"operation": "D", "path": "old/second", "before": other, "after": None},
+                         {"operation": "A", "path": "new/second", "before": None, "after": other}])
+        normalized, pairs = self.verify(inspected={self.old: self.entry, "old/second": other},
+                                        current={self.new: self.entry, "new/second": other})
+        self.assertEqual(len(normalized), 2)
+        self.assertEqual(len(pairs), 2)
+
+    def test24_real_manifest_derivation_retains_relocation_metadata_and_inverse(self):
+        f = L.fixture()
+        original = L.LiteralRelocationTests.select(f)
+        ops = [{"operation": "D", "path": original["path"], "before": original["before"], "after": None},
+               {"operation": "A", "path": original["destination"], "before": None, "after": original["after"]}]
+        normalized, pairs = self.normalize(ops)
+        f["extensions"][0]["operations"] = normalized
+        result = L.run(f)
+        self.assertEqual(result["extension_relocations"], [original])
+        self.assertEqual(L.inverse(result["map"], result["map_evidence"]), f["raw"])
+        row = next(r for r in json.loads(result["map"])["new_files"] if r["path"] == original["destination"])
+        self.assertEqual(row["path_relocations"][0]["old_path"], original["path"])
+        self.assertEqual(len(pairs), 1)
+
+    def test25_original_baseline_owner_requires_existing_separate_review(self):
+        f = L.fixture()
+        op = L.LiteralRelocationTests.select(f, "same.txt", "research/new/same.txt")
+        normalized, _ = self.normalize([{"operation": "D", "path": op["path"], "before": op["before"], "after": None},
+                                       {"operation": "A", "path": op["destination"], "before": None, "after": op["after"]}])
+        f["extensions"][0]["operations"] = normalized
+        with self.assertRaisesRegex(ValueError, "separately reviewed ownership"):
+            L.run(f)
+
+    def test26_original_declared_addition_remains_protected(self):
+        f = L.fixture()
+        op = L.LiteralRelocationTests.select(f, "reference.txt", "research/new/reference.txt")
+        normalized, _ = self.normalize([{"operation": "D", "path": op["path"], "before": op["before"], "after": None},
+                                       {"operation": "A", "path": op["destination"], "before": None, "after": op["after"]}])
+        f["extensions"][0]["operations"] = normalized
+        with self.assertRaisesRegex(ValueError, "separately reviewed ownership"):
+            L.run(f)
+
+    def test27_actual_two_selected_extensions_reproduce_exact_pinned_operations(self):
+        proof = json.loads((HERE / "ACTUAL_NORMALIZATION.json").read_text())
+        self.assertEqual([x["index"] for x in proof["normalized_extensions"]], [52, 54])
+        for stage in proof["normalized_extensions"]:
+            with self.subTest(stage=stage["index"]):
+                original = copy.deepcopy(stage["original_operations"])
+                normalized, pairs = self.normalize(original)
+                self.assertEqual(normalized, stage["operations"])
+                self.assertEqual(pairs, stage["pairs"])
+                before = {o["path"]: o["before"] for o in original if o["before"] is not None}
+                after = {o["path"]: o["after"] for o in original if o["after"] is not None}
+                C.verify_extensions(before, after, [{"source_commit": stage["source"]["commit"], "target_commit": stage["target"]["commit"], "operations": normalized}])
+                with self.assertRaisesRegex(ValueError, "No implicit public deletion"):
+                    C.verify_extensions(before, after, [{"source_commit": stage["source"]["commit"], "target_commit": stage["target"]["commit"], "operations": original}])
+
+    def test28_actual_cli_consumer_calls_the_adapter_without_changing_legacy_result(self):
+        calls = []
+        original = CLI.literal_extension_relocations
+        def record(operations, core):
+            calls.append(copy.deepcopy(operations))
+            return original(operations, core)
+        with patch.object(CLI, "literal_extension_relocations", side_effect=record):
+            L.ExtensionPriorAdditionCliTests("test75_cli_loads_extension_modified_original_addition_outside_fourteen").test75_cli_loads_extension_modified_original_addition_outside_fourteen()
+        self.assertTrue(calls)
+
+    def test29_gzip_retirement_without_literal_counterpart_remains_refused(self):
+        self.ops[0]["path"] = "docs/catalog/sources.json"
+        self.ops[1]["path"] = "docs/catalog/sources.json.gz"
+        self.ops[1]["after"] = L.tuple_for(b"\x1f\x8bnew gzip encoding")
+        self.refuse("one unambiguous")
+
+    def test30_no_network_or_process_path_is_added_to_normalization(self):
+        with patch("socket.create_connection", side_effect=AssertionError("No network")), \
+             patch("urllib.request.urlopen", side_effect=AssertionError("No network")), \
+             patch("subprocess.run", side_effect=AssertionError("No process")), \
+             patch("subprocess.check_output", side_effect=AssertionError("No process")):
+            self.verify()
+
+    def test31_actual_cli_retains_transcript_in_existing_result_without_new_member_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repo, controls = root / "repo", root / "controls"
+            repo.mkdir(); controls.mkdir()
+            raw = b'{"fixture":"unselected local CLI boundary"}\n'
+            manifest = repo / C.MAP_PATH
+            manifest.parent.mkdir(parents=True)
+            manifest.write_bytes(raw)
+            source = {"commit": "a" * 40, "tree": "1" * 40}
+            target = {"commit": "b" * 40, "tree": "2" * 40}
+            baseline = {"commit": "c" * 40, "tree": "3" * 40}
+            inspected = {self.old: self.entry, C.MAP_PATH: L.tuple_for(raw)}
+            current = {self.new: self.entry, C.MAP_PATH: L.tuple_for(raw)}
+            def store(name, value):
+                body = CLI.encode(value)
+                (controls / name).write_bytes(body)
+                return {"file": name, "identity": CLI.identity(body), "mode": "100644"}
+            previous = []
+            for i in range(14):
+                body = ("fixture predecessor %d\n" % i).encode()
+                previous.append({"complete_utf8": body.decode(), "identity": CLI.identity(body)})
+            fixtures = {
+                "stale_rows": store("stale.json", []),
+                "baseline_observations": store("observations.json", []),
+                "relocations": store("relocations.json", {"relocations": [], "inspected_target": source, "baseline": baseline}),
+                "prior_additions": store("prior.json", {"map_before": CLI.identity(raw), "sources": previous}),
+            }
+            stage = {"schema": CLI.SCHEMA + ".extension", "selection_status": "ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION",
+                     "source": source, "target": target, "physical_adoption": CLI.identity(b"LOCAL FIXTURE ONLY"),
+                     "operations": copy.deepcopy(self.ops)}
+            extension = store("extension.json", stage)
+            plan = {"baseline": baseline, "inspected": source, "target": target, "baseline_files": 1,
+                    "inspected_files": len(inspected), "fixtures": fixtures, "extensions": [extension],
+                    "context": {"map_before": CLI.identity(raw)}}
+            def derive(*args, **kwargs):
+                C.verify_extensions(args[2], args[3], args[8])
+                self.assertTrue(kwargs["inspect_formatting"])
+                return {"schema": "p196.public-map.row-format-inspection.v1", "status": "MEASURED_UPSTREAM_DERIVATION_ONLY",
+                        "candidate_map_emitted": False, "map_written": False, "production_derivation_complete": False,
+                        "selection_status": "UNSELECTED", "unformatted_result_bytes": len(raw), "eligible_count": 1,
+                        "eligible_total_saving": 1}
+            core = types.SimpleNamespace(typed_tree=C.typed_tree, safe_name=C.safe_name, MAP_PATH=C.MAP_PATH, derive=derive)
+            def tree(_repo, selected, _evidence, label):
+                return {"baseline": {self.old: self.entry}, "inspected": inspected, "target": current}[label]
+            evidence = CLI.Evidence(root / "evidence", repo)
+            with patch.object(CLI, "git", return_value=b""), patch.object(CLI, "tree", side_effect=tree), \
+                 patch.object(CLI, "commit", return_value=None):
+                result = CLI.do_derive(repo, controls, plan, evidence, (core, None, None, None, None, None, {}), inspect_formatting=True)
+            transcript = result["extension_normalizations"]
+            self.assertEqual(len(transcript), 1)
+            self.assertEqual(transcript[0]["selected_extension"], extension["identity"])
+            self.assertEqual(transcript[0]["original_operations"], self.ops)
+            self.assertEqual(transcript[0]["operations"][0]["operation"], "R")
+            self.assertFalse(transcript[0]["deletion_authority"])
+            self.assertEqual((evidence.root / "inputs/extension-000.json").read_bytes(), (controls / "extension.json").read_bytes())
+            self.assertFalse(any("literal-relocations" in r["file"] for r in evidence.rows))
+            self.assertEqual(manifest.read_bytes(), raw)
+
+
+def main():
+    source = json.loads((HERE / "SOURCE_PATCH.json").read_text())
+    for name in ["public_manifest_binding_cli.py", "public_manifest_rebind_core.py", "test_public_manifest_rebinding.py"]:
+        if identity((CONTROLS / name).read_bytes()) != source["complete_after_operative_file_pins"][name]:
+            raise AssertionError("Selected complete test input " + name)
+    class Recorded(unittest.TextTestResult):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.started, self.passed = [], []
+        def startTest(self, test):
+            self.started.append(test.id()); super().startTest(test)
+        def addSuccess(self, test):
+            self.passed.append(test.id()); super().addSuccess(test)
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(LiteralPairCases)
+    names = [test.id() for test in suite]
+    stream = io.StringIO()
+    result = unittest.TextTestRunner(stream=stream, verbosity=2, resultclass=Recorded).run(suite)
+    good = result.wasSuccessful() and result.testsRun == 31 and result.started == result.passed == names and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses
+    output = {"schema": "p196.inspection5.literal-relocation.tests.v1", "status": "PASS" if good else "FAILED", "testsRun": result.testsRun, "case_names": names, "started": result.started, "passed": result.passed, "failures": [(t.id(), s) for t, s in result.failures], "errors": [(t.id(), s) for t, s in result.errors], "skipped": result.skipped, "expectedFailures": result.expectedFailures, "unexpectedSuccesses": [t.id() for t in result.unexpectedSuccesses], "source_patch": identity((HERE / "SOURCE_PATCH.json").read_bytes()), "qualification": "Actual local Python adapter/Core/manifest/CLI fixtures, plus exact selected original-stage records; no production derivation, remote request or native credit.", "original_endpoint_requests": 0, "ref_writes": 0}
+    (HERE / "TEST_RESULT.json").write_text(json.dumps(output, indent=2) + "\n")
+    (HERE / "TEST_STDERR.txt").write_text(stream.getvalue())
+    print(json.dumps({"status": output["status"], "testsRun": result.testsRun, "report": identity((HERE / "TEST_RESULT.json").read_bytes())}))
+    raise SystemExit(0 if good else 1)
+
+
+if __name__ == "__main__":
+    main()

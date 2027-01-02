@@ -1,0 +1,39 @@
+from pathlib import Path
+import hashlib,json
+E=Path('runtime-native-artifacts/latest13-evidence/extracted/p196-latest-twelve-delta-evidence');O=Path('runtime-native-artifacts/latest13-objects/extracted');D=Path('root-latest13')
+def pin(raw):return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def read(p):return json.loads(p.read_bytes())
+def check_file(p,expected):assert pin(p.read_bytes())==expected,str(p)
+s=read(Path('latest12/output/selection.json'));e=read(E/'execution.json');m=read(O/'manifest.json');q=read(E/'public-types-and-axioms.json')['records'];indices=read(E/'native-call-index.json')
+assert e['status']=='PASSED_NEW_CANONICAL_12_AND_DEPENDENCY_1_ONLY' and e['snapshot']==s['actual_source'] and e['baseline']==s['baseline']
+assert e['provider']['GITHUB_RUN_ID']=='53266208188' and e['provider']['GITHUB_RUN_ATTEMPT']=='1' and e['provider']['GITHUB_JOB']=='delta' and e['provider']['GITHUB_SHA']=='3899b40d5f2ca87f86eb742812a49a9ff6df1049'
+check_file(D/'ROOT.json',e['Root_binding']);check_file(Path('latest12/output/selection.json'),e['selection']);check_file(O/'manifest.json',e['retained13_object_manifest']);check_file(E/'owned-cases.json',e['owned_cases'])
+assert e['Root_acceptance'] is None and e['full_current_native_acceptance'] is False and e['final_repository_acceptance'] is False and e['private_restore'] is False and e['inherited_native_or_replay_credit']==0
+assert m['whole_repository_native_acceptance'] is False and m['no_inherited_replay_credit'] is True and m['objects']==e['objects'] and len(m['objects'])==13 and len(m['files'])==91
+actual_files={p.relative_to(O).as_posix() for p in O.rglob('*') if p.is_file()};assert actual_files=={'payload/'+name for name in m['files']}|{'manifest.json'}
+for name,row in m['files'].items():check_file(O/'payload'/name,row['identity']);assert row['mode']=='100644'
+for name,obj in m['objects'].items():
+ base='lib/lean/'+name.replace('.','/');check_file(O/'payload'/(base+'.olean'),obj['olean']);check_file(O/'payload'/(base+'.trace'),obj['trace']);assert obj['module']==name
+before=read(E/'inputs-before.json');after=read(E/'inputs-after.json');assert before==after and len(before['files'])==8494
+old=read(Path('clean7768-source104/public-p196-clean7768/current-inventory.json'));assert len(old)==8477 and all(before['files'][k]==v for k,v in old.items())
+selected={r['module']:r for r in s['current_dependencies']+s['new_sources']};compilers={};replays={}
+assert indices['count']==len(indices['calls'])==50
+for row in indices['calls']:
+ path=E/row['path'];check_file(path,row['identity']);call=read(path);assert call['status']=='PASSED' and call['returncode']==0 and call['complete_streams'] is True and call['overflow'] is False and not call['cleanup']['remaining']
+ for stream in call['streams'].values():check_file(path.parent/stream['path'],{k:stream[k] for k in ['bytes','git_blob','sha256']})
+ meta=call['metadata'];name=meta.get('compilation_module')
+ if name:
+  assert name in selected and name not in compilers and meta['native']['sha256']==s['lean_native_sha256'];assert meta['compilation_source_before']==meta['compilation_source_after']==selected[name]['source'];compilers[name]=row['identity']
+ if meta['kind']=='checker' and meta.get('object_before'):
+  name=meta['object_before']['module'];assert name in selected and name not in replays;assert meta['object_before']==meta['object_after']==m['objects'][name];assert meta['effective_arguments']==[name];replays[name]=row['identity']
+assert set(compilers)==set(replays)==set(selected) and len(compilers)==13
+assert len(q)==12;owners={};standard={'propext','Quot.sound','Classical.choice'}
+for row in q:
+ src=selected[row['module']];assert row['source']==src['source'] and row['public_names']==src['public_declarations'];assert set(row['observed_axioms'])==set(row['public_names']);assert all(set(xs)<=standard for xs in row['observed_axioms'].values())
+ for name in row['public_names']:assert name not in owners;owners[name]=row['module']
+assert owners==s['public_query_owners'] and len(owners)==288
+for phase in e['phases']:
+ assert phase['status']=='PASSED';path=E/phase['receipt'];check_file(path,phase['identity']);actual=read(path);assert actual['returncode']==0 and actual['status']=='PASSED'
+assert e['final_cleanup']['remaining']=={} and read(E/'owned-cases.json')['ran']==40
+review=dict(schema='p196.Root.latest13.actual-native-review.v1',status='PASS_FRESH_12_PLUS_1_CURRENT_OBJECTS_ONLY',source=s['actual_source'],CI='3899b40d5f2ca87f86eb742812a49a9ff6df1049',run_id=53266208188,job_id=164956170752,execution=pin((E/'execution.json').read_bytes()),object_manifest=pin((O/'manifest.json').read_bytes()),queries=pin((E/'public-types-and-axioms.json').read_bytes()),native_call_index=pin((E/'native-call-index.json').read_bytes()),exact_current_inputs=8494,exact_baseline_inputs_retained=8477,compiled_modules=compilers,same_object_official_replays=replays,public_declarations=288,axiom_policy=sorted(standard),verified_object_files=91,verified_phases=len(e['phases']),complete_native_calls=50,actual_local_cases=40,inherited_credit=0,scope='Exactly twelve added canonical modules and their one freshly compiled/replayed existing dependency. This does not accept the remaining7767 baseline modules, five global audits, repository references or full reorganization.',whole_repository_acceptance=False,original_endpoint_requests=0,ref_writes=0)
+raw=(json.dumps(review,sort_keys=True,indent=2)+'\n').encode();(D/'ACTUAL_NATIVE_REVIEW.json').write_bytes(raw);print(json.dumps(dict(review=pin(raw),status=review['status'],compilations=13,replays=13,public_declarations=288,object_files=91,phases=len(e['phases']))))

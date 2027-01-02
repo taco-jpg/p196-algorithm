@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Reproduce the finite source106/caller boundary without native execution."""
+from pathlib import Path
+import ast
+import copy
+import importlib.util
+import json
+import re
+import tempfile
+import yaml
+
+from prepare import BASELINE, HERE, ROOT, encoded, exact, need, pin, strict, tree_of
+from build_controls import OLD_PINS, counted_domain
+import render as R
+
+CHECKS = 0
+REFUSALS = []
+
+
+def check(value, label):
+    global CHECKS
+    CHECKS += 1
+    need(value, label)
+
+
+def refuse(label, function, *args):
+    try:
+        function(*args)
+    except (ValueError, KeyError, TypeError, AssertionError):
+        REFUSALS.append(label)
+    else:
+        raise ValueError("Required refusal did not occur: " + label)
+
+
+def module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+def functions(raw, class_name=None):
+    text = raw.decode()
+    root = ast.parse(text)
+    nodes = root.body if class_name is None else next(n.body for n in root.body if isinstance(n, ast.ClassDef) and n.name == class_name)
+    return {n.name: ast.get_source_segment(text, n) for n in nodes if isinstance(n, ast.FunctionDef)}
+
+
+def pair_checks(envelope):
+    total = 0
+    for row in envelope["pairs"]:
+        old, new = row["before_utf8"], row["after_utf8"]
+        check(pin(old.encode()) == row["before"] and pin(new.encode()) == row["after"], "Whole pair identities")
+        value = old
+        for span in row["spans"]:
+            at, before, after = span["at_codepoints"], span["before"], span["after"]
+            check(type(at) is int and value[at:at + len(before)] == before, "Exact forward source span")
+            value = value[:at] + after + value[at + len(before):]
+            total += 1
+        check(value == new, "Complete afterimage from literal beforeimage")
+        for span in reversed(row["spans"]):
+            at, before, after = span["at_codepoints"], span["before"], span["after"]
+            check(value[at:at + len(after)] == after, "Exact reverse source span")
+            value = value[:at] + before + value[at + len(after):]
+        check(value == old, "Complete original inverse")
+    return total
+
+
+def main():
+    source_input, D, selection, bodies = R.inspect_sources()
+    check(D.validate_selection(selection) == D.sources(selection), "Whole selected source domain")
+    build = strict((HERE / "output/RESULT.json").read_bytes())
+    check(build["files"] == {name: pin(raw) for name, raw in bodies.items()}, "Every source constructor afterimage")
+    pairs = strict((HERE / "output/PAIRS.json").read_bytes())
+    check(len(pairs["pairs"]) == 5, "Exactly five antecedent successor pairs")
+    span_count = pair_checks(pairs)
+    for row in pairs["pairs"]:
+        check(row["before_utf8"].encode() == exact(ROOT / "fresh15/output" / row["path"], OLD_PINS[row["path"]])
+              and row["after_utf8"].encode() == bodies[row["path"]], "Exact selected antecedent/full after correspondence")
+    for name in ("public_common.py", "public_products.py", "public_native_call.py"):
+        check(bodies[name] == exact(ROOT / "fresh15/output" / name, OLD_PINS[name]), "Literal shared native implementation")
+    C = D.C
+    check(D.RESOURCE_POLICY == strict((ROOT / "fresh15/output/selection.json").read_bytes())["resource_policy"],
+          "Every original per-process and whole-job cap remains exact")
+    check(D.OBJECT_BOUNDS == strict((ROOT / "fresh15/output/selection.json").read_bytes())["object_bounds"], "Literal object limits")
+    check(C.encoded(selection) == bodies["selection.json"], "Exact runtime canonical selection bytes")
+
+    baseline_raw = exact(ROOT / "clean7768-source104/public-p196-clean7768/current-inventory.json", D.BASELINE_INPUT_PIN)
+    baseline = strict(baseline_raw)
+    current = strict((HERE / "PROPOSED_NATIVE_INPUTS.json").read_bytes())
+    before = {name: {"mode": row["mode"], "type": "blob", "git_blob": row["identity"]["git_blob"], "bytes": row["identity"]["bytes"]}
+              for name, row in baseline.items()}
+    after = {name: {"mode": row["mode"], "type": "blob", "git_blob": row["identity"]["git_blob"], "bytes": row["identity"]["bytes"]}
+             for name, row in current.items()}
+    check(D.check_transition(before, after, selection)["additions"] == 17, "Actual complete native104-to106 transition")
+    check(D.check_baseline_files(current, before, selection)["identity"] == D.BASELINE_INPUT_PIN, "Every8477 whole retained native identity")
+    for name, row in baseline.items():
+        check(current[name] == row, "One exact retained baseline path/body/mode")
+    check(len(current) == 8494 and sum(n.startswith("lean/P196/") and n.endswith(".lean") for n in current) == 7780,
+          "Complete current native and module counts")
+    check(tree_of(current, "lean/")[0] == D.TARGET["lean_tree"]
+          and tree_of(current, "lean/P196/")[0] == "6e86356368dfecce42782bc90a7456dca80295c9", "Complete selected native trees")
+    new_paths = {row["path"] for row in selection["new_sources"]}
+    header_count = 0
+    proposal_query = strict(exact(ROOT / "latest-catchup-c561/new-lean/QUERY_INVENTORY.json", ("b070cf5ef321a3fc843f70668279da3ea6c9af49", 181758)))
+    proposal_rows = {row["module"]: row for row in proposal_query["rows"]}
+    lexical = module(ROOT / "source100-tools/tools/lean_source.py", "latest12_checker_lexical")
+    for row in selection["new_sources"]:
+        raw = exact(ROOT / "latest-catchup-c561/new-lean/proposed" / row["path"], row["source"])
+        original = proposal_rows[row["module"]]
+        check(lexical.imports(raw.decode()) == row["imports"], "Exact current source import row")
+        check(row["public_declarations"] == original["public_query_obligations"]
+              and row["original_axiom_queries"] == original["original_axiom_queries"], "All original/public named obligations")
+        for declaration in original["declarations"]:
+            header_count += 1
+            check(raw.count(declaration["header"].encode()) == 1
+                  and pin(declaration["header"].encode()) == declaration["header_identity"], "Literal original declaration header")
+        query = D.type_audit(row).decode()
+        check(query.startswith("import " + row["module"] + "\n"), "Source-specific current type query")
+        check(re.findall(r"^#check @(.*)$", query, re.M) == row["public_declarations"]
+              and re.findall(r"^#print axioms (.*)$", query, re.M) == row["public_declarations"], "All288 complete public query texts")
+    check(header_count == 296, "Every296 named declaration header")
+    check(sum(len(row["public_declarations"]) for row in selection["new_sources"]) == 288
+          and sum(len(row["original_axiom_queries"]) for row in selection["new_sources"]) == 51, "288 full public and51 retained original queries")
+    check(len(selection["current_dependencies"]) == 1 and selection["current_dependencies"][0]["module"] == "P196.Foundations.LychrelDigitSums", "Only one exact transitive old supplier")
+    dependency = selection["current_dependencies"][0]
+    supplier_raw = exact(ROOT / "verified-blobs" / (dependency["source"]["git_blob"] + ".txt"), dependency["source"])
+    check(lexical.imports(supplier_raw.decode()) == dependency["imports"] == ["Std"], "Complete supplier closure reaches only Std")
+    for row in selection["registry"]:
+        raw = exact(ROOT / "latest-catchup-c561/new-lean/proposed" / row["path"], row["identity"])
+        check(strict(raw) == {row["project"]: row["contract"]}, "Whole selected original registry fragment")
+        check(set(row["contract"]["roots"]) <= set(D.new_modules(selection)), "No old supplier promoted to a requested new build root")
+
+    old_driver = exact(ROOT / "fresh15/output/canonical_delta_verify.py", OLD_PINS["canonical_delta_verify.py"])
+    before_funcs = functions(old_driver, "Runtime")
+    domain_funcs = functions(counted_domain(old_driver.decode()).encode(), "Runtime")
+    after_funcs = functions(bodies["canonical_delta_verify.py"], "Runtime")
+    check(set(before_funcs) == set(domain_funcs) == set(after_funcs) and len(after_funcs) == 23, "Literal Runtime method domain")
+    exact_methods = sorted(name for name in after_funcs if after_funcs[name] == before_funcs[name])
+    domain_methods = sorted(name for name in after_funcs if after_funcs[name] == domain_funcs[name])
+    for name in ("prepare", "command", "remaining", "shim", "write_executable", "checker_source", "runtime_unchanged", "call_evidence", "check_after", "current_compilation_calls", "verify_build_capture", "diagnostics", "failure_display"):
+        check(after_funcs[name] == before_funcs[name], "Literal native resource/compiler/checker/evidence mechanism: " + name)
+    for name in ("verify", "preserve_objects", "finish", "inputs", "source_key", "git", "compilation_domain", "__init__"):
+        check(after_funcs[name] == domain_funcs[name], "Only exact selected domain/pin changes: " + name)
+    check(functions(old_driver)["main"] == functions(bodies["canonical_delta_verify.py"])["main"], "Literal complete native main/deadline/cleanup")
+    driver_text = bodies["canonical_delta_verify.py"].decode()
+    for token in ('"--changed",\n                      self.binding["baseline"]["commit"]',
+                  'not generated.exists() or not any(generated.rglob("*.olean"))',
+                  'self.current_compilation_calls()==[]', 'D.accept_calls(',
+                  'final_objects==objects and C.strict(ledger.read_bytes())==accepted'):
+        check(token in driver_text, "Fresh same-object/no-inheritance guard remains present")
+    pins = ast.literal_eval(next(node.value for node in ast.parse(driver_text).body
+                                 if isinstance(node, ast.Assign) and any(isinstance(x, ast.Name) and x.id == "PINS" for x in node.targets)))
+    check(set(pins) == set(R.STATIC) - {"canonical_delta_verify.py"}, "Complete six local driver import/data pins")
+    for name, identity in pins.items():
+        check(identity == pin(bodies[name]), "Whole selected local-module pin closure")
+
+    test_text = bodies["test_canonical_delta.py"].decode()
+    methods = sorted(re.findall(r"^    def (test[0-9]+_[A-Za-z0-9_]+)\(", test_text, re.M))
+    check(len(methods) == len(set(methods)) == 40, "All40 unfiltered test methods")
+    cases = strict((HERE / "evidence106/CASES.json").read_bytes())
+    check(cases["methods"] == methods and cases["cases"] == [{"name": name, "status": "PASS"} for name in methods], "Every actual local method outcome")
+    check("@unittest.skip" not in test_text and "expectedFailure" not in test_text, "No skipped or expected-failure domain")
+    workflow_text = bodies["workflow-template.yml"].decode()
+    workflow = yaml.load(workflow_text, Loader=yaml.BaseLoader)
+    check(workflow["name"] == R.WORKFLOW_NAME and set(workflow["jobs"]) == {"delta"}, "One exact new workflow/job")
+    check(workflow["on"]["push"]["branches"] == ["organization/synthetic-migration-fixtures-01"]
+          and workflow["on"]["push"]["paths"] == [R.WORKFLOW, R.PACKAGE + "/**"], "Additive path-trigger isolation")
+    steps = workflow["jobs"]["delta"]["steps"]
+    check(steps[0]["with"]["ref"] == "${{ github.sha }}" and steps[0]["with"]["fetch-depth"] == "1"
+          and steps[1]["with"]["ref"] == D.TARGET["commit"] and steps[1]["with"]["fetch-depth"] == "3", "Exact independent control and full source-parent checkout depth")
+    check(all(step["with"]["persist-credentials"] == "false" for step in steps[:2]), "No persisted checkout credentials")
+    check(workflow["jobs"]["delta"]["timeout-minutes"] == "360" and steps[2]["timeout-minutes"] == "350", "Literal outer native runtime caps")
+    check(pin(bodies["canonical_delta_verify.py"])["sha256"] in steps[2]["run"]
+          and "sha256sum --check --strict" in steps[2]["run"], "Strict actual driver checksum before native execution")
+    check(not any("download-artifact" in step.get("uses", "") for step in steps), "No old or same-run object restore in fresh13 gate")
+    check(steps[3]["if"] == "success()" and steps[4]["if"] == "always()" and steps[5]["if"] == "always()", "Success-only objects; complete diagnostics on every outcome")
+    diagnostic = steps[5]["run"].split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+    tree = ast.parse(diagnostic)
+    exported = ast.literal_eval(next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                                    and any(isinstance(x, ast.Name) and x.id == "EXPECTED_METHODS" for x in node.targets)))
+    check(exported == methods and 'cases["expected"]==40' in diagnostic and '"exact40_method_domain"' in diagnostic,
+          "Complete truthful40-case diagnostic exporter domain")
+
+    basis_raw = exact(ROOT / "root-latest663/CI_BASIS1067.json", R.CI_PIN)
+    basis = strict(basis_raw)
+    check(R.native_root(basis["files"]) == R.CI["tree"] and len(basis["files"]) == 1067, "Complete actual current native CI reconstruction")
+    tests = module(HERE / "output/test_canonical_delta.py", "latest12_checker_test_fixture")
+    model = tests.binding()
+    review_raw = encoded({"schema": "p196.latest12.qualified-local-model-review.v1", "production_authority": False})
+    model.update(ci_parent=R.CI["commit"], ci_tree=R.CI["tree"], ci_files=R.CI["files"],
+                 expected_ci_parents=[R.CI["commit"], D.TARGET["commit"]], source_review=pin(review_raw),
+                 expected_run_number=1, expected_attempt=1)
+    model_raw = encoded(model)
+    proposal = R.render(model_raw, pin(model_raw), basis_raw, review_raw)
+    check(len(proposal["operations"]) == 10 and proposal["before_files"] == 1067 and proposal["after_files"] == 1077,
+          "Qualified model only: exact10 additive paths and all old leaves")
+    check(proposal["parents"] == [R.CI["commit"], D.TARGET["commit"]] and proposal["native_acceptance"] is None,
+          "Qualified model only: exact parents and no native acceptance")
+    for operation in proposal["operations"]:
+        check(operation["before"] is None and operation["operation"] == "A" and operation["path"] not in basis["files"],
+              "Every modeled caller addition is absent at actual current CI")
+    model_variants = {
+        "wrong issuer": lambda value: value.update(issuer="not-Root"),
+        "unselected status": lambda value: value.update(selection_status="UNSELECTED"),
+        "wrong repository": lambda value: value.update(repository="other/repository"),
+        "wrong native source": lambda value: value["target"].update(commit="f" * 40),
+        "wrong native tree": lambda value: value["target"].update(tree="f" * 40),
+        "boolean source count": lambda value: value["target"].update(files=True),
+        "wrong baseline source": lambda value: value["baseline"].update(commit="f" * 40),
+        "wrong source parent": lambda value: value.update(expected_source_parents=[D.BASELINE["commit"]]),
+        "wrong CI parent": lambda value: value.update(ci_parent="f" * 40),
+        "wrong CI tree": lambda value: value.update(ci_tree="f" * 40),
+        "boolean CI count": lambda value: value.update(ci_files=True),
+        "dropped source parent": lambda value: value.update(expected_ci_parents=[R.CI["commit"]]),
+        "reordered CI parents": lambda value: value.update(expected_ci_parents=list(reversed(value["expected_ci_parents"]))),
+        "wrong run number": lambda value: value.update(expected_run_number=2),
+        "boolean run number": lambda value: value.update(expected_run_number=True),
+        "wrong attempt": lambda value: value.update(expected_attempt=2),
+        "boolean attempt": lambda value: value.update(expected_attempt=True),
+        "wrong workflow": lambda value: value.update(workflow_name="Other workflow"),
+        "old objects permitted": lambda value: value.update(private_restore=True),
+        "remote ref permitted": lambda value: value.update(remote_ref_writes=True),
+        "original endpoint permitted": lambda value: value.update(original_Actions_endpoint_requests=1),
+        "whole native grant": lambda value: value.update(whole_repository_native_acceptance=True),
+        "extra Root field": lambda value: value.update(extra=True),
+        "wrong source review": lambda value: value.update(source_review=pin(b"different review")),
+        "wrong profile": lambda value: value.update(selection=pin(b"different selection")),
+        "wrong actual receipt": lambda value: value.update(physical_actual=pin(b"other actual")),
+    }
+    for label, change in model_variants.items():
+        value = copy.deepcopy(model)
+        change(value)
+        raw = encoded(value)
+        refuse(label, R.render, raw, pin(raw), basis_raw, review_raw)
+    refuse("wrong external Root pin", R.render, model_raw, pin(b"different Root"), basis_raw, review_raw)
+    refuse("noncanonical Root whitespace", R.render, b" " + model_raw, pin(b" " + model_raw), basis_raw, review_raw)
+    for label, change in {
+        "omitted existing CI leaf": lambda value: value["files"].pop(next(iter(value["files"]))),
+        "changed existing CI tuple": lambda value: value["files"][next(iter(value["files"]))].update(git_blob="f" * 40),
+        "changed CI commit": lambda value: value.update(commit="f" * 40),
+    }.items():
+        value = copy.deepcopy(basis)
+        change(value)
+        refuse(label, R.render, model_raw, pin(model_raw), encoded(value), review_raw)
+    good_leaf = {"mode": "100644", "type": "blob", "git_blob": "0" * 40, "bytes": 0}
+    for name in ("../bad", "/absolute", "a//b", "a/./b", "a\\b", "a\0b"):
+        refuse("unsafe native path " + repr(name), R.native_root, {name: good_leaf})
+    for key, value in (("mode", "160000"), ("type", "commit"), ("bytes", True), ("git_blob", ["0" * 40])):
+        row = {**good_leaf, key: value}
+        refuse("invalid typed native tuple " + key, R.native_root, {"valid": row})
+    refuse("native directory/file collision", R.native_root, {"a": good_leaf, "a/b": good_leaf})
+    changed = copy.deepcopy(current)
+    changed[next(iter(baseline))]["identity"]["sha256"] = "f" * 64
+    refuse("changed retained baseline complete bytes", D.check_baseline_files, changed, before, selection)
+    correction = strict((HERE / "LABEL_CORRECTION.json").read_bytes())
+    correction_spans = pair_checks(correction)
+    result = {
+        "schema": "p196.latest12.source-and-inert-caller-review.v1", "status": "PASS_SOURCE_AND_LOCAL_CASES_ONLY",
+        "conditions": CHECKS, "qualified_refusals": len(REFUSALS), "refusals": REFUSALS,
+        "source_input": pin((HERE / "SOURCE_INPUT.json").read_bytes()),
+        "pairs": pin((HERE / "output/PAIRS.json").read_bytes()), "five_pair_spans": span_count,
+        "label_correction": pin((HERE / "LABEL_CORRECTION.json").read_bytes()), "label_correction_spans": correction_spans,
+        "exact_literal_Runtime_methods": exact_methods, "domain_only_Runtime_methods": domain_methods,
+        "actual_local_cases": pin((HERE / "evidence106/RECEIPT.json").read_bytes()),
+        "actual_source106": selection["physical_actual"], "complete_baseline_inventory": D.BASELINE_INPUT_PIN,
+        "complete_CI_basis": R.CI_PIN,
+        "source_counts": selection["counts"], "native_root": D.TARGET,
+        "qualified_model": {"production_authority": False, "persisted_Root_selection": False,
+                            "rendered_files_written": False, "operations": 10, "old_leaves_preserved": 1067},
+        "Root_input": None, "native_compilation": False, "official_replay": False,
+        "original_Actions_requests": 0, "remote_ref_writes": 0,
+    }
+    raw = encoded(result)
+    (HERE / "CHECK_RESULT.json").write_bytes(raw)
+    print(json.dumps({"result": pin(raw), "conditions": CHECKS, "qualified_refusals": len(REFUSALS)}))
+
+
+if __name__ == "__main__":
+    main()

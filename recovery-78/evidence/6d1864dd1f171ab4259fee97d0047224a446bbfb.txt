@@ -1,0 +1,74 @@
+from pathlib import Path
+import difflib,hashlib,json
+D=Path(__file__).resolve().parent;R=D.parent
+def pin(b):
+ if isinstance(b,str): b=b.encode()
+ return {'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+def load(p):return json.loads(p.read_bytes())
+def dump(p,x):p.write_text(json.dumps(x,indent=2,ensure_ascii=False)+'\n')
+def fp(p):return pin((R/p).read_bytes())
+pairs=[]
+for label,before,after in [
+ ('constructor','observer-history/constructor-before-selector-binding.js','source_binder.js'),
+ ('constants','observer-history/static-before-selector-binding.json','STATIC.json'),
+ ('interface','observer-history/interface-before-selector-binding.json','INTERFACE.json'),
+ ('qualified_source_model','observer-history/model-before-selector-binding.mjs','measured_source_model.mjs')]:
+ a=(D/before).read_text();b=(D/after).read_text();spans=[]
+ for tag,i,j,k,l in difflib.SequenceMatcher(None,a,b,autojunk=False).get_opcodes():
+  if tag!='equal':spans.append({'offset_utf8':len(a[:i].encode()),'before_utf8':a[i:j],'after_utf8':b[k:l]})
+ actual=a.encode()
+ for s in reversed(spans):
+  at=s['offset_utf8'];old=s['before_utf8'].encode();new=s['after_utf8'].encode();assert actual[at:at+len(old)]==old;actual=actual[:at]+new+actual[at+len(old):]
+ assert actual==b.encode()
+ delta=0;inverse=[]
+ for s in spans:
+  inverse.append({'offset_utf8':s['offset_utf8']+delta,'before_utf8':s['after_utf8'],'after_utf8':s['before_utf8']});delta+=len(s['after_utf8'].encode())-len(s['before_utf8'].encode())
+ for s in reversed(inverse):
+  at=s['offset_utf8'];old=s['before_utf8'].encode();new=s['after_utf8'].encode();assert actual[at:at+len(old)]==old;actual=actual[:at]+new+actual[at+len(old):]
+ assert actual==a.encode()
+ pairs.append({'label':label,'before':pin(a),'after':pin(b),'before_utf8':a,'after_utf8':b,'spans':spans,'inverse_spans':inverse,'whole_inverse':True})
+dump(D/'DRAFT_SUCCESSOR_PAIRS.json',{'schema':'p196.postproposal.draft-selector-successor-pairs.v1','status':'COMPLETE_SOURCE_ONLY_DRAFT_INVERSES','pairs':pairs,'qualification':'The previous constructor/interface were inert draft source only. No positive Root source or format grant existed. The operative b7 transformer-to-template pair remains separate and unchanged.'})
+main=load(D/'INPUT.json');actual=load(D/'ACTUAL_INPUT.json');result=load(D/'RESULT.json');ar=load(D/'ACTUAL_RESULT.json')
+assert result['own_conditions']==224 and result['qualified_local_cases']==56 and len(result['actual_inert_refusals'])==7
+assert ar['conditions']==78 and ar['source_correspondence_conditions']==45737 and ar['selected_bodies']==14
+maps={'source':load(D/'replay-file-map.json'),'actual':load(D/'actual-replay-file-map.json'),'selector':load(D/'SELECTOR_INPUT_FILES.json')}
+for role,p in maps['source'].items():assert fp(p)==main['roles'][role]
+for role,p in maps['actual'].items():assert fp(p)==actual['roles'][role]
+meta=['source_binder.js','source_binder.body.js','STATIC.json','transformer.template.js','extended_checks.js','TEMPLATE_PAIR.json','DRAFT_SUCCESSOR_PAIRS.json','INTERFACE.json','README.md','INPUT.json','check_source.js','RESULT.json','TEST_RESULT.json','test_postproposal.mjs','measured_source_model.mjs','BASE_SOURCE_RESULT.json','ACTUAL_INPUT.json','check_actual_sources.js','ACTUAL_RESULT.json','ACTUAL_AMENDMENT_RESULT.json','check_actual_amendment.mjs','prepare_actual_input.py','replay_actual.mjs','SELECTOR_REVIEW.json','SELECTOR_INPUT_FILES.json','review_selector.py','OBSERVER_HISTORY.json','DRAFT_PUBLICATION_CHECKPOINT.json','prepare_static.py','prepare_input.py','build_template.py','build_binder.py','run_source_check.mjs','replay.mjs','replay-file-map.json','actual-replay-file-map.json','static-file-map.json','package.py']
+objects={}
+def add(role,path):
+ path=Path(path);path=path if path.is_absolute() else R/path
+ assert path.is_file();p=pin(path.read_bytes());entry=objects.setdefault(p['git_blob'],{'path':str(path),'identity':p,'roles':[]})
+ assert entry['identity']==p;entry['roles'].append(role)
+for name in meta:add('package/'+name,D/name)
+for prefix,files in maps.items():
+ for role,path in files.items():add(prefix+'/'+role,path)
+for p in sorted((D/'observer-history').iterdir()):
+ if p.is_file():add('observer/'+p.name,p)
+add('hash-helper','verified-blobs/fb1d8f7a79ac1b97d5690640b02aea647dd2e311.txt')
+add('retained-amender-parts-index','origin-control-amendment/RESULT_PARTS_INDEX.json')
+add('retained-selector-actual-runner','origin-control-amendment/actual-selector/EXECUTION.json')
+for p in (R/'origin-control-amendment/actual-selector/cases').iterdir():
+ if p.is_file() and p.name.endswith('.json'):add('retained-selector-actual-case/'+p.name,p)
+publication={'schema':'p196.postproposal.final-publication-plan.v1','status':'PREPARED_COMPLETE_LOCAL_BODIES_AWAITING_WHOLE_READBACK','objects':list(objects.values())}
+dump(D/'FINAL_PUBLICATION_PLAN.json',publication)
+source={'schema':'p196.current51.exact200-postproposal.complete-source.v1','status':'INERT_SOURCE_PACKAGE_ACTUAL_FORMAT_AND_MAINTENANCE_PENDING',
+ 'target':load(D/'STATIC.json')['target'],'predecessor':main['roles']['predecessor'],
+ 'constructor':fp('postproposal-current51/source_binder.js'),'interface':fp('postproposal-current51/INTERFACE.json'),'constants':fp('postproposal-current51/STATIC.json'),'static_roles':load(D/'STATIC.json')['roles'],
+ 'template':fp('postproposal-current51/transformer.template.js'),'complete_predecessor_pair':fp('postproposal-current51/TEMPLATE_PAIR.json'),'complete_draft_correction_pairs':fp('postproposal-current51/DRAFT_SUCCESSOR_PAIRS.json'),
+ 'source_replay':{'input':fp('postproposal-current51/INPUT.json'),'checker':fp('postproposal-current51/check_source.js'),'result':fp('postproposal-current51/RESULT.json'),'roles':48,'own_conditions':224,'base_conditions':39991,'unselected_optional_family_conditions':40151,'selected_source_model_conditions':45737,'qualified_cases':56,'actual_inert_refusals':7,'invocation':'new Function(checkerRaw)()(H,inputRaw,rawByRole)'},
+ 'actual_selected_amendment_replay':{'input':fp('postproposal-current51/ACTUAL_INPUT.json'),'checker':fp('postproposal-current51/check_actual_sources.js'),'result':fp('postproposal-current51/ACTUAL_RESULT.json'),'roles':42,'conditions':78,'complete_selected_bodies':14,'source_conditions':45737,'invocation':'new Function(checkerRaw)()(H,inputRaw,rawByRole)'},
+ 'selector_bounded_review':{'checker':fp('postproposal-current51/review_selector.py'),'result':fp('postproposal-current51/SELECTOR_REVIEW.json'),'source_conditions':29,'actual_local_refusal_projections':10,'qualification':'Own bounded selector-pair/function/scope read. The separate unchanged12-case execution and author27 refusal report are retained evidence, not duplicated production execution.'},
+ 'exact200_Root_selection':main['roles']['Root200'],'exact200_amendment':load(D/'STATIC.json')['actual_amendment'],
+ 'optional_measured_Root_selection':main['roles']['static/actual_measured_selection'],'optional_measured_Root_review':main['roles']['static/actual_measured_review'],
+ 'optional_measured_selection_value':load(D/'INTERFACE.json')['optional_measured_selection_value_pin'],
+ 'control_amender':actual['roles']['amender'],'control_amender_input':actual['roles']['amender_input'],'control_amender_logical_result':actual['amender_logical_result'],'control_amender_result_delivery':{'kind':'PARTS_ONLY_LOSSLESS_GZIP','index':fp('origin-control-amendment/RESULT_PARTS_INDEX.json'),'whole_get_authorized':False},
+ 'independent_insertion_review':main['roles']['independent_insertion'],
+ 'preserved':{'same_job_original_records':9,'original_case_domain':{'capacity':8,'formatter':158,'selector':12,'old75':12},'separate_Exact200_cases':12,'separate_Exact200_whole_records':23,'maintenance_argv':39,'inspection_argv':7,'publisher_cases':44,'manifest_bytes':100663296,'evidence_bytes':2147483648,'all_existing_process_limits':True,'all_old75_and_Exact200_fixtures_literal':True,'complete_selected_table_insertion_and_inverse_required':True},
+ 'constructor_API':{'inspect':'new Function(constructorRaw)()(H,constantsRaw,staticRawByRole).inspectSources(templates,origin200ConfigurationRaw,dependentControls)','bind':'new Function(constructorRaw)()(H,constantsRaw,staticRawByRole).bind(templates,origin200ConfigurationRaw,dependentControls,genuineRootSourceInputRaw,externalExpectedRootPin)','template_count':8,'dependent_count':5,'static_role_count':21},
+ 'runtime_API':'new Function(bound.source)()(H,templates,actualNine,genuineRootFormatReviewRaw,externalExpectedFormatPin,"build",{origin200:complete23BodyEvidence})',
+ 'Root_source_binding':None,'Root_format_review':None,'actual_inspection_proposal_records':None,'publisher_INPUT':None,'native_Lean_acceptance':False,'ref_writes':0,
+ 'pending_independent_postproposal_review':True,'observer_history':fp('postproposal-current51/OBSERVER_HISTORY.json'),
+ 'qualification':'Complete source/correspondence package only. Genuine f07 is optional native-origin adoption; it is not formatting, ownership, full39, publisher, Lean, ref or main acceptance. Original endpoint custody remains Root-owned. Source101 is unchanged; prospective source102 is not substituted.'}
+dump(D/'SOURCE.json',source)
+print(json.dumps({'objects':len(objects),'bytes':sum(x['identity']['bytes'] for x in objects.values()),'SOURCE':pin((D/'SOURCE.json').read_bytes()),'pairs':len(pairs),'draft_spans':sum(len(p['spans']) for p in pairs)}))

@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Actual local fixture evidence, bound to unchanged whole input bytes."""
+import ast,hashlib,json,re,resource,subprocess,sys,time
+from pathlib import Path
+D=Path(__file__).resolve().parent
+def pin(b):return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2)+'\n').encode()
+names=['resume.py','test_resume.py','SEED.json','INTERFACE.json','render.py','workflow.template.yml','antecedent/collect.py','antecedent/test_collect.py','antecedent/metadata.json']
+before={n:pin((D/n).read_bytes()) for n in names}
+def bounded():
+    for kind,n in [(resource.RLIMIT_AS,8589934592),(resource.RLIMIT_STACK,67108864),(resource.RLIMIT_CPU,600)]:resource.setrlimit(kind,(n,n))
+results=[]
+for label,name,count in [('old16','antecedent/test_collect.py',16),('new22','test_resume.py',22)]:
+    methods=[n.name for n in ast.walk(ast.parse((D/name).read_bytes())) if isinstance(n,ast.FunctionDef) and n.name.startswith('test')]
+    assert len(methods)==len(set(methods))==count
+    start=time.monotonic();argv=[sys.executable,'-B',str(D/name)]
+    proc=subprocess.run(argv,capture_output=True,timeout=300,preexec_fn=bounded)
+    (D/(label+'.final.stdout')).write_bytes(proc.stdout);(D/(label+'.final.stderr')).write_bytes(proc.stderr)
+    text=proc.stderr.decode();actual=re.findall(r'^(test\w+) \([^\n]+\) \.\.\. ok$',text,re.M)
+    assert proc.returncode==0 and actual==sorted(methods) and re.search(r'Ran '+str(count)+r' tests? in [0-9.]+s\n\nOK\n\Z',text),text[-6000:]
+    results.append(dict(label=label,argv=argv,exit_code=proc.returncode,cases=count,ordered_case_ids=actual,seconds=round(time.monotonic()-start,6),stdout=pin(proc.stdout),stderr=pin(proc.stderr)))
+after={n:pin((D/n).read_bytes()) for n in names};assert before==after
+result=dict(schema='p196.latest663.partitioned.local-fixture-result.v1',status='PASS_16_LITERAL_PLUS_22_PARTITIONED_LOCAL_CASES',before=before,after=after,results=results,total_cases=38,
+ qualification='These are actual local owned Git/refusal fixtures and retained-seed checks only. No positive Root render, production collector run, original endpoint acquisition, Lean compilation or current mathematical acceptance is inferred.',original_Actions_requests=0,ref_writes=0)
+(D/'LOCAL_RESULT.json').write_bytes(enc(result));print(json.dumps(dict(result=pin(enc(result)),cases=38,seconds=sum(r['seconds'] for r in results))))

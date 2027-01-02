@@ -1,0 +1,41 @@
+from pathlib import Path
+import ast,hashlib,json
+D=Path('root-latest13');D.mkdir(exist_ok=True);S=Path('latest12')
+def pin(raw):return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+'\n').encode()
+interface_raw=(S/'INTERFACE.json').read_bytes();interface=json.loads(interface_raw);si_raw=(S/'SOURCE_INPUT.json').read_bytes();si=json.loads(si_raw)
+assert pin(si_raw)['git_blob']=='e13532402be1d7fa30a36f3432be40e3c75f3da9'
+for name,p in si['files'].items():assert pin((S/'output'/name).read_bytes())==p,name
+selection_raw=(S/'output/selection.json').read_bytes();selection=json.loads(selection_raw);assert pin(selection_raw)['git_blob']=='334c68bae74ce51e7df576946574c040c46ea497'
+old_raw=Path('clean7768-source104/public-p196-clean7768/current-inventory.json').read_bytes();old=json.loads(old_raw);current=json.loads((S/'PROPOSED_NATIVE_INPUTS.json').read_bytes());assert pin(old_raw)==selection['baseline_native_inventory'];assert len(old)==8477 and len(current)==8494
+assert all(current[k]==v for k,v in old.items()); added=set(current)-set(old);assert len(added)==17
+plan_raw=Path('latest-catchup-c561/new-lean/PLAN.json').read_bytes();plan=json.loads(plan_raw);assert pin(plan_raw)['git_blob']=='69caa6a61f8a1426aa33a1116271788b63e1560d';assert added=={x['path'] for x in plan['operations']}
+for op in plan['operations']:
+ row=current[op['path']];assert row['mode']==op['mode'] and row['identity']['git_blob']==op['git_blob'] and row['identity']['bytes']==op['bytes']
+assert selection['actual_source']==dict(commit='93c5555ae92525d158e72c7896157c6dc6c7f19b',tree='34061c692506907f1d88740b7062bf90a50e9d8e',files=146984,lean_tree='34d4ced76e7938799f1e94a9c9e3768a7a507a96')
+assert selection['physical_actual']['git_blob']==selection['Root_source_adoption']['git_blob']=='2a4e6b48c2d900217d62fbcfbeec42e659f9b96c'; assert selection['toolchain']=='leanprover/lean4:v4.19.0'
+nodes=selection['current_dependencies']+selection['new_sources'];order=selection['topological_order'];assert len(nodes)==len(order)==len(set(order))==13; by_name={x['module']:x for x in nodes};assert set(order)==set(by_name)
+for i,name in enumerate(order):
+ row=by_name[name];assert current[row['path']]['identity']==row['source'];assert all(dep=='Std' or dep in order[:i] for dep in row['imports'])
+assert len(selection['new_sources'])==12 and len(selection['registry'])==5 and sum(len(x['original_axiom_queries']) for x in selection['new_sources'])==51
+owners={name:row['module'] for row in selection['new_sources'] for name in row['public_declarations']};assert len(owners)==288 and owners==selection['public_query_owners']
+assert selection['private_restore'] is False and selection['production_ledger_composition'] is False and selection['baseline7768_controls_changed'] is False
+assert selection['resource_policy']==interface['required_resource_policy'];assert selection['resource_policy']['inherited_replay_keys']==0
+pairs_raw=(S/'output/PAIRS.json').read_bytes();assert pin(pairs_raw)==si['pair_identity'];pairs=json.loads(pairs_raw)['pairs'];span_count=0;literal_methods=[];changed_methods=[]
+for row in pairs:
+ before=row['before_utf8'];after=row['after_utf8'];assert pin(before.encode())==row['before'] and pin(after.encode())==row['after'];value=before
+ for span in sorted(row['spans'],key=lambda x:x['at_codepoints'],reverse=True):
+  at=span['at_codepoints'];assert value[at:at+len(span['before'])]==span['before'];value=value[:at]+span['after']+value[at+len(span['before']):];span_count+=1
+ assert value==after and (S/'output'/row['path']).read_text()==after
+ if row['path']=='canonical_delta_verify.py':
+  def methods(text):
+   c=next(n for n in ast.parse(text).body if isinstance(n,ast.ClassDef) and n.name=='Runtime');return {n.name:ast.get_source_segment(text,n) for n in c.body if isinstance(n,ast.FunctionDef)}
+  a,b=methods(before),methods(after);assert set(a)==set(b);literal_methods=[n for n in a if a[n]==b[n]];changed_methods=[n for n in a if a[n]!=b[n]]
+  assert set(changed_methods)=={'__init__','fixtures','preflight','preserve_objects','verify','finish'}
+  for name in ['command','checker_source','current_compilation_calls','verify_build_capture','call_evidence','check_after','runtime_unchanged']:assert name in literal_methods
+cases_raw=(S/'evidence106/RECEIPT.json').read_bytes();cases=json.loads(cases_raw);assert pin(cases_raw)==si['case_receipt'];assert cases['returncode']==0 and cases['before']==cases['after'] and cases['exact_cases']['ran']==40 and cases['exact_cases']['skipped']==cases['exact_cases']['errors']==cases['exact_cases']['failures']==0
+checker_raw=(S/'CHECK_RESULT.json').read_bytes();checker=json.loads(checker_raw);assert pin(checker_raw)['git_blob']=='ba85594ce48520151fe73378c045e7e73282af4a';assert checker['conditions']==9144 and checker['qualified_refusals']==43
+review=dict(schema='p196.Root.latest13-source-review.v1',status='PASS_EXACT_ADDITIVE_SOURCE_AND_FRESH_CLOSURE',source=selection['actual_source'],source_input=pin(si_raw),interface=pin(interface_raw),selection=pin(selection_raw),physical_actual=selection['physical_actual'],baseline_inputs_compared=8477,baseline_modules_retained=7768,exact_new_paths=17,closure=order,fresh_compilations_required=13,same_object_official_replays_required=13,public_query_pairs_required=288,original_queries_retained=51,new_registry_projects=5,whole_control_bodies_checked=len(si['files']),exact_antecedent_spans=span_count,literal_Runtime_methods=literal_methods,changed_Runtime_methods=changed_methods,changed_method_review='Only domain counts, source105 bridge/preimage checks, stronger full baseline body checks, same-job object labels and exact twelve-module query/ledger counts change. Compiler/checker commands, runtime identity, build capture and post-execution checks are literal.',actual_local_cases=pin(cases_raw),source_checker=pin(checker_raw),source_checker_conditions=9144,qualified_refusals=43,native_acceptance=None,whole_repository_native_acceptance=None,old_object_restore=False,ref_writes=0)
+rb=enc(review);(D/'SOURCE_REVIEW.json').write_bytes(rb)
+root=interface['required_Root_fields'];root['source_review']=pin(rb);assert root['ci_parent']=='13e9fa824e1b33dd0bea6825212501d8adc8260b';assert root['expected_ci_parents']==[root['ci_parent'],selection['actual_source']['commit']]
+raw=enc(root);(D/'ROOT.json').write_bytes(raw);(D/'ROOT.pin.json').write_bytes(enc(pin(raw)));print(json.dumps(dict(review=pin(rb),Root=pin(raw),closure=13,queries=288,baseline_inputs=8477,spans=span_count)))

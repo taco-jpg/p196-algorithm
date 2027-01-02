@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Authenticate the one retained failed run and prepare lossless local continuation inputs."""
+import base64, collections, gzip, hashlib, importlib.util, json
+from pathlib import Path
+D=Path(__file__).resolve().parent; ROOT=D.parents[1]; OUT=D/'resume'; OUT.mkdir(exist_ok=True)
+EVID=ROOT/'runtime-native-artifacts/latest663-run1'; PAY=EVID/'extracted'
+spec=importlib.util.spec_from_file_location('retained_collector',D/'collect.py'); C=importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
+checks=[]
+def check(v,s):
+    C.require(v,s); checks.append(s)
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True)+'\n').encode()
+custody_raw=(EVID/'CUSTODY.json').read_bytes(); custody=C.strict(custody_raw)
+check(C.pin(custody_raw)['git_blob']=='56654f39484f3904c40432fdbbcfb43bc0f0463c','Exact Root retained artifact custody')
+check(custody['artifact_id']==18451284591 and custody['member_count']==10 and custody['original_GitHub_archive_requests']==1 and custody['signed_materialization_requests']==1 and custody['automatic_retries']==0,'Only closed original acquisition')
+selected={x['path']:x for x in custody['members']}; check(len(selected)==10,'Exact ten-member custody domain')
+for path,r in selected.items():check(C.pin((PAY/path).read_bytes())==r['identity'],'Whole retained original member '+path)
+check(sum(x['identity']['bytes'] for x in selected.values())==custody['whole_uncompressed_bytes']==100886379,'Whole retained member byte total')
+stderr=(PAY/'run.stderr').read_bytes(); tests=(PAY/'tests.stderr').read_bytes()
+check(stderr.endswith(b'ValueError: Finite observed inventory bound\n') and b'a=parse_inventory(plain,False); b=parse_inventory(sized,True)' in stderr,'Exact target plain-parser bound failure')
+check(b'Ran 16 tests in 0.436s\n\nOK\n' in tests and tests.count(b' ... ok\n')==16,'Complete sixteen actual old fixture results')
+check((PAY/'run.stdout').read_bytes()==b'' and not (PAY/'payload/target').exists() and not (PAY/'payload/edges').exists(),'No retained target or edge completion claimed')
+raw=(PAY/'payload/base/inventory.json').read_bytes(); inventory=C.strict(raw)
+plain=(PAY/'payload/base/plain.bin').read_bytes(); sized=(PAY/'payload/base/sized.bin').read_bytes()
+a=C.parse_inventory(plain,False); b=C.parse_inventory(sized,True)
+check(b==inventory and a=={p:{k:r[k] for k in ('mode','type','git_blob')} for p,r in b.items()},'Both complete retained base streams match the inventory')
+tree=C.NativeTree(inventory); check(tree.ids['']==C.BASE_TREE,'Retained base reconstructs exact frozen native root')
+def stream(sized=False):
+    for path in sorted(inventory,key=lambda p:p.encode()):
+        r=inventory[path]; yield (r['mode']+' blob '+r['git_blob']+(' '+str(r['bytes']).rjust(7) if sized else '')+'\t'+path).encode()+b'\0'
+check(b''.join(stream())==plain and b''.join(stream(True))==sized,'Exact complete raw-stream inverse from retained inventory')
+metadata_raw=(PAY/'payload/selected_metadata.json').read_bytes()
+metadata=C.metadata_rows(metadata_raw,C.BASE,C.BASE_TREE,C.TARGET,C.TARGET_TREE,C.COMMITS)
+commits_raw=(PAY/'payload/native-commits/0000.jsonl').read_bytes(); commits=[C.strict(x) for x in commits_raw.splitlines()]
+check(len(commits)==664 and commits[0]['sha']==C.BASE,'All 664 original native commit records')
+for i,r in enumerate(commits):
+    native=C.native_commit(r['sha'],base64.b64decode(r['raw_base64'],validate=True)); check(native==r,'Exact retained native commit '+str(i))
+    if i:check({k:r[k] for k in ('sha','tree','parents')}==metadata[i-1],'Exact retained ordered commit metadata '+str(i))
+check(commits[0]['tree']==C.BASE_TREE and commits[-1]['tree']==C.TARGET_TREE,'Exact retained native endpoint roots')
+part_counts=collections.Counter('/'.join(p.split('/')[:3]) if len(p.split('/'))>3 else '' for p in inventory)
+check(max(part_counts.values())<=C.LIMITS['inventory_paths'],'Every retained three-directory partition is within original per-inventory bound')
+seed_dir=OUT/'seed'; seed_dir.mkdir(exist_ok=True)
+compressed=gzip.compress(raw,compresslevel=6,mtime=0); chunks=[]
+for i,start in enumerate(range(0,len(compressed),C.LIMITS['pack_bytes'])):
+    piece=compressed[start:start+C.LIMITS['pack_bytes']]; text=base64.b64encode(piece)+b'\n'; name=f'base-inventory-{i:04}.b64'; (seed_dir/name).write_bytes(text)
+    chunks.append(dict(path='seed/'+name,offset=start,raw=C.pin(piece),file=C.pin(text)))
+copies={'custody.json':custody_raw,'original-root.json':(PAY/'payload/Root_binding.json').read_bytes(),'native-commits.jsonl':commits_raw,'failure.stderr':stderr,'tests.stderr':tests}
+for name,body in copies.items():(seed_dir/name).write_bytes(body)
+for name in ('collect.py','test_collect.py','metadata.json'):
+    dest=OUT/'antecedent'/name; dest.parent.mkdir(exist_ok=True); dest.write_bytes((D/name).read_bytes())
+seed=dict(schema='p196.latest663.retained-failed-run-seed.v1',status='EXACT_CLOSED_RUN1_INPUTS_NO_NEW_ACQUISITION',
+ previous_run=dict(id=53264341051,attempt=1,head='13e9fa824e1b33dd0bea6825212501d8adc8260b',status='FAILED_TARGET_INVENTORY_BOUND',artifact_id=18451284591),
+ custody=C.pin(custody_raw),original_members=selected,base=dict(commit=C.BASE,tree=C.BASE_TREE,files=len(inventory),raw_inventory=C.pin(raw),compression='gzip',compressed=C.pin(compressed),parts=chunks),
+ native_commits=dict(path='seed/native-commits.jsonl',identity=C.pin(commits_raw),count=664),fixed_files={('seed/'+n):C.pin(v) for n,v in copies.items()},
+ predecessor_files={('antecedent/'+n):C.pin((D/n).read_bytes()) for n in ('collect.py','test_collect.py','metadata.json')},
+ partition=dict(kind='disjoint-depth-three-directory-cones-and-shallow-leaves',depth=3,per_partition_path_limit=C.LIMITS['inventory_paths'],base_partitions=len(part_counts),base_maximum_paths=max(part_counts.values()),base_largest=part_counts.most_common(8)),
+ original_Actions_requests=0,scope='Retained inventory and native commits only; original target streams and all chronological edge evidence remain incomplete. No target count, new native acceptance or origin admission is inferred.')
+(OUT/'SEED.json').write_bytes(enc(seed))
+diagnosis=dict(schema='p196.latest663.failed-run1-diagnosis.v1',status='EXACT_RETAINED_PREFIX_AND_BOUND_FAILURE',conditions=len(checks),checks=checks,custody=C.pin(custody_raw),seed=C.pin(enc(seed)),
+ measured=dict(base_files=len(inventory),base_native_directories=len(tree.ids),retained_native_commits=664,old_actual_tests=16,closed_edges=0,target_exact_count=None,target_lower_bound_exclusive=200000,base_partitions=len(part_counts),base_maximum_partition_paths=max(part_counts.values())),
+ failure='The target plain inventory parser refused its observed row count. Both target Git subprocesses had returned within the literal stream bound, but neither target stream was delivered before the refusal. No timeout, memory cause, target count or complete chronology is inferred.',
+ continuation='Explicit root-bound partitioned history is proposed separately. Every semantic partition retains the original 200000-path guard, and each raw delivery part retains the existing byte/file/process limits. The aggregate target count must be derived and verified against the full native root; it is not declared by this seed.',
+ retained_actual_test_scope='The original sixteen tests passed. New continuation tests and runtime are separate.',original_Actions_requests=0,ref_writes=0)
+(OUT/'DIAGNOSIS.json').write_bytes(enc(diagnosis))
+print(json.dumps(dict(seed=C.pin(enc(seed)),diagnosis=C.pin(enc(diagnosis)),checks=len(checks),base_files=len(inventory),base_partitions=len(part_counts),compressed_bytes=len(compressed),parts=len(chunks))))

@@ -1,0 +1,21 @@
+from pathlib import Path
+import hashlib,json
+D=Path('checkpoint78-zstd')
+def pin(raw):return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def read(name):return json.loads((D/name).read_text())
+plan=read('PLAN.json');first=read('ROOT_FIRST20_HOSTED.json');last=read('RANGE_INDEX.json');rows=[]
+assert first['whole_hosted'] is False and last['whole_hosted'] is False and plan['whole_hosted'] is False
+assert first['whole_carrier']==last['logical_whole']==plan['whole']
+assert len(first['parts'])==20 and len(last['parts'])==58
+for n,p in enumerate(plan['parts']):
+ if n<20:
+  r=first['parts'][str(n)];assert r['status']=='WHOLE_HOSTED_READ_BACK' and r['whole_readback'] is True
+ else:
+  r=last['parts'][n-20];assert r['sequence']==n and r['byte_offset']==p['byte_offset'] and r['delivery']=='WHOLE_HOSTED_READ_BACK'
+ assert r['identity']==p['identity'] and p['sequence']==n
+ rows.append(dict(sequence=n,byte_offset=p['byte_offset'],identity=p['identity'],delivery='WHOLE_HOSTED_READ_BACK'))
+assert rows[0]['byte_offset']==0
+assert all(a['byte_offset']+a['identity']['bytes']==b['byte_offset'] for a,b in zip(rows,rows[1:]))
+assert rows[-1]['byte_offset']+rows[-1]['identity']['bytes']==plan['whole']['bytes']
+result=dict(schema='p196.recovery78.complete-snapshot-delivery.v1',status='ALL78_PARTS_WHOLE_HOSTED_READ_BACK',whole=plan['whole'],whole_hosted=False,parts=rows,plan=pin((D/'PLAN.json').read_bytes()),inventory=plan['inventory'],archive=plan['archive'],encoding=plan['encoding'],uncompressed_tar=plan['uncompressed_tar'],decompression_window_bytes=plan['decompression_window_bytes'],files=plan['files'],exact_archive_roundtrip=plan['exact_archive_roundtrip'],complete_partition_inverse=True,Root_first20_receipt=pin((D/'ROOT_FIRST20_HOSTED.json').read_bytes()),independent_range58_receipt=pin((D/'RANGE_INDEX.json').read_bytes()),range_handoff=pin((D/'RANGE_HANDOFF.json').read_bytes()),original_endpoint_requests=0,native_acceptance=None,main_publication=False)
+raw=(json.dumps(result,sort_keys=True,indent=2)+'\n').encode();(D/'DELIVERY.json').write_bytes(raw);print(json.dumps(dict(delivery=pin(raw),parts=len(rows),logical_whole=plan['whole'],whole_hosted=False)))

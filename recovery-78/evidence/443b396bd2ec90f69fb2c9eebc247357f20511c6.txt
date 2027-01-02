@@ -1,0 +1,94 @@
+"""Seal the source-only inspection5 literal-relocation continuation."""
+from pathlib import Path
+import ast
+import hashlib
+import json
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def ident(path):
+    return pin(path.read_bytes())
+
+
+def save(name, value):
+    path = HERE / name
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+    return ident(path)
+
+
+def whole_pair(name, before, after):
+    a, z = before.decode(), after.decode()
+    return {"label": name, "before": {"identity": pin(before), "whole_utf8": a}, "after": {"identity": pin(after), "whole_utf8": z}, "spans": [{"at_utf16": 0, "before": a, "after": z}], "inverse": [{"at_utf16": 0, "before": z, "after": a}]}
+
+
+def main():
+    patch = json.loads((HERE / "SOURCE_PATCH.json").read_text())
+    source_result = json.loads((HERE / "SOURCE_RESULT.json").read_text())
+    tests = json.loads((HERE / "TEST_RESULT.json").read_text())
+    caller_tests = json.loads((HERE / "CALLER_TEST_RESULT.json").read_text())
+    interface = json.loads((HERE / "INTERFACE.json").read_text())
+    assert tests["status"] == "PASS" and tests["testsRun"] == 31
+    assert source_result["patch"] == ident(HERE / "SOURCE_PATCH.json")
+    assert caller_tests["actual_158_methods"]["passed"] == 158 and caller_tests["full_actual_local_runner"]["status"] == "FAILED"
+    helper = (HERE / "relocation_helper.py.txt").read_text()
+    before = (HERE / "before/.github/public-p196-format-inspection/public_manifest_binding_cli.py").read_text()
+    after = (HERE / "after/.github/public-p196-format-inspection/public_manifest_binding_cli.py").read_text()
+    prepare = ast.parse((HERE / "prepare.py").read_text())
+    function = next(n for n in prepare.body if isinstance(n, ast.FunctionDef) and n.name == "main")
+    values = {}
+    for node in function.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ("anchor", "before_init", "after_init", "before_call", "after_call"):
+            values[node.targets[0].id] = ast.literal_eval(node.value).decode()
+    replacements = [("new pure literal-relocation adapter", values["anchor"], helper + values["anchor"]),
+                    ("conditional existing-result transcript initialization", values["before_init"], values["after_init"]),
+                    ("exact selected D+A representation", values["before_call"], values["after_call"])]
+    for spaces in (16, 12):
+        old = " " * spaces + '"generated_domains": domains}\n'
+        new = " " * spaces + '"generated_domains": domains,\n' + " " * spaces + '**({"extension_normalizations": extension_normalizations}\n' + " " * (spaces + 3) + 'if extension_normalizations else {})}\n'
+        replacements.append(("conditional transcript in existing result", old, new))
+    value, spans = before, []
+    for label, old, new in replacements:
+        assert value.count(old) == 1
+        pos = value.index(old)
+        spans.append({"label": label, "at_utf16": len(value[:pos].encode("utf-16-le")) // 2, "before": old, "after": new})
+        value = value[:pos] + new + value[pos + len(old):]
+    assert value == after
+    inverse = []
+    body = after.encode("utf-16-le")
+    for s in reversed(spans):
+        at, a, z = s["at_utf16"] * 2, s["before"].encode("utf-16-le"), s["after"].encode("utf-16-le")
+        assert body[at:at + len(z)] == z
+        body = body[:at] + a + body[at + len(z):]
+        inverse.append({"at_utf16": s["at_utf16"], "before": s["after"], "after": s["before"]})
+    assert body.decode("utf-16-le") == before
+    cli_pair = save("CLI_FIVE_SPANS.json", {"schema": "p196.inspection5.exact-cli-five-spans.v1", "before": {"identity": pin(before.encode()), "whole_utf8": before}, "after": {"identity": pin(after.encode()), "whole_utf8": after}, "spans": spans, "inverse": inverse, "no_new_runtime_member_paths": True, "all_other_CLI_functions_literal": True})
+    renderer_pair = save("RENDERER_PAIR.json", whole_pair("Root4-to-Root5 bounded caller", (ROOT / "inspection-capacity-run4/render_run4.py").read_bytes(), (HERE / "render_run5.py").read_bytes()))
+    observations = save("OBSERVER_HISTORY.json", {"schema": "p196.inspection5.observer-history.v1", "records": [
+        {"kind": "review-only assertion correction", "detail": "The initial author checker treated path_capacity_profile as entirely unchanged. Its exact capacity-profile pin must advance with the selected CLI; every other field remains literal. The checker now checks that one exact pin and restores it before whole-field comparison. No production-source predicate was removed."},
+        {"kind": "unselected source draft correction", "detail": "An unselected draft emitted an additional normalization proof filename outside the literal reconciliation-recovery member whitelist. The final source places the complete transcript conditionally in existing result.json, retaining all original input extension files. The recovery parser and all file predicates remain literal.", "prior_patch": ident(HERE / "superseded-extra-proof-file-draft/SOURCE_PATCH.json"), "prior_delivery": "LOCAL_COMPLETE_UNSELECTED_DRAFT_ONLY"},
+        {"kind": "actual local process wrapper refusal", "detail": "All158 exact unfiltered test methods returned success, with whole input bytes unchanged. The literal process wrapper nevertheless refused CLEANUP_CENSUS_ERROR and DIRECT_CHILD_CENSUS_ERROR and an UNKNOWN pid-1 census entry. Both complete outer refusals and phase streams are retained; no process guard is weakened.", "initial_report": ident(HERE / "local158/row-format-case-result.json"), "final_report": ident(HERE / "local158-final/row-format-case-result.json")},
+    ], "original_runtime_failure_retained": patch["failed_runtime_report"], "genuine_new_Root_input": None, "new_runtime_acceptance": None})
+    fields = save("ROOT_FIELDS.json", {"schema": "p196.inspection5.Root-field-requirements.v1", "status": "INERT_REQUIREMENTS_NOT_A_ROOT_INPUT", "interface": ident(HERE / "INTERFACE.json"), "required_fields": interface["Root_fields"], "exact_new_fields": interface["exact_new_fields"], "changed_fields": interface["changed_Root_fields"], "literal_prior_fields": interface["literal_Root_fields"], "source_review": "Root must issue a genuine separately pinned review of this exact source successor. No positive Root input is supplied by this packet.", "actual_parent": patch["failed_CI"], "expected_run_number": 5, "expected_attempt": 1, "branch": "organization/physical-reorganization-checkpoint-35", "native_or_format_authority": None})
+    own_names = ["prepare.py", "relocation_helper.py.txt", "render_run5.py", "check_caller.py", "test_relocations.py", "check_owner_boundary.py", "seal.py", "SOURCE_PATCH.json", "SOURCE_RESULT.json", "ACTUAL_NORMALIZATION.json", "OWNERSHIP_BOUNDARY.json", "FAILURE_EVIDENCE.json", "TEST_RESULT.json", "TEST_STDERR.txt", "CALLER_TEST_RESULT.json", "INTERFACE.json", "ROOT_FIELDS.json", "CI_PROVIDERS.json", "CI_PROVIDER_PINS.json", "CLI_FIVE_SPANS.json", "RENDERER_PAIR.json", "OBSERVER_HISTORY.json", "local158-final/cases.json", "local158-final/row-format-case-result.json", "local158-final/row-format-case-exception.txt", "local158-final/phases/001-owned-row-format-cases.result.json", "local158-final/phases/001-owned-row-format-cases.stdout", "local158-final/phases/001-owned-row-format-cases.stderr"]
+    own_names += ["after/" + name for name in patch["files"]]
+    source = {"schema": "p196.inspection5.literal-relocation.SOURCE.v1", "status": "SEALED_SOURCE_ONLY_REQUIRES_ROOT_REVIEW_BINDING_AND_ACTUAL_RUN5", "actual_source": patch["source"], "tracked_paths": 146904, "actual_CI_before": patch["failed_CI"], "failed_run": patch["failed_run"], "failed_runtime_report": patch["failed_runtime_report"], "source_patch": ident(HERE / "SOURCE_PATCH.json"), "source_result": ident(HERE / "SOURCE_RESULT.json"), "renderer": ident(HERE / "render_run5.py"), "interface": ident(HERE / "INTERFACE.json"), "Root_fields": fields, "exact_CLI_splices": cli_pair, "whole_caller_pair": renderer_pair, "observations": observations, "mechanism": [
+        "The exact adopted query251 and query348 extensions encode count-neutral relocations as one deletion plus one addition each. Their complete mode/type/Git-blob/byte tuples are equal. The original Core accepts literal R operations and correctly refuses bare deletions.",
+        "Only one new pure CLI adapter is added. It refuses incomplete, ambiguous, reused, changed, unsafe, self-map or duplicate-path D+A pairs. It maps an unambiguous same-stage complete tuple to the existing R operation, retaining every other operation and exact ordering correspondence.",
+        "The raw Root-selected extension bodies remain byte-identical and are retained at their original evidence paths. The exact operation transcript and inverse are conditionally included in existing result.json; no evidence member whitelist, recovery parser or standalone-deletion authority changes.",
+        "The full literal Core remains byte-identical, including no implicit deletion, destination absence, preimage identity, complete tree equality, commit chain, separate baseline-owner authorization and declared-addition protection.",
+        "Exactly12 static controls change: CLI, two profiles, two runner FILES constants, plan, three configs, receipt contract, collector CONTRACT and operative map. The genuine Root and workflow pin/auth fields make the final proposal14M. All190+12 methods,39/7 command order,44 publisher cases,51 maintained source pins, optional origin selection and all process/object limits remain literal.",
+    ], "verification": {"source_conditions": source_result["conditions"], "substantive_conditions": source_result["conditions"] - source_result["groups"]["json"] - source_result["groups"]["inventory"], "json_key_checks": source_result["groups"]["json"], "unique_inventory_checks": source_result["groups"]["inventory"], "full_real_extension_stages": 101, "exact_literal_relocation_pairs": 2, "actual_normalization": ident(HERE / "ACTUAL_NORMALIZATION.json"), "exact_prior_owner_absence": ident(HERE / "OWNERSHIP_BOUNDARY.json"), "consumed_complete_custody_members": 162, "closed_failure_evidence": ident(HERE / "FAILURE_EVIDENCE.json"), "actual_new_Python_cases": {"count": 31, "report": ident(HERE / "TEST_RESULT.json"), "status": "PASS"}, "actual_retained_Python_methods": caller_tests["actual_158_methods"], "caller_source_checks": caller_tests["conditions"], "qualified_in_memory_refusal_cases": caller_tests["refusal_models"], "caller_tests": ident(HERE / "CALLER_TEST_RESULT.json"), "full_actual_local_runner": caller_tests["full_actual_local_runner"]}, "limits": {"manifest_and_object_bytes": 100663296, "complete_evidence_bytes": 2147483648, "selected_path_count": 146904, "all_process_bounds": "Literal prior controller/runtime/runner bodies"}, "reproduce": ["python3 -I -B inspection-relocation-run5/prepare.py", "python3 -I -B inspection-relocation-run5/test_relocations.py", "python3 -I -B inspection-relocation-run5/check_owner_boundary.py", "python3 -I -B inspection-relocation-run5/check_caller.py", "python3 -I -B inspection-relocation-run5/render_run5.py --interface"], "genuine_render": interface["command"], "no_claims": ["No positive Root input/render, actual run5, format selection, full39 acceptance, native acceptance or main publication.", "Run4 is retained as failed. Its202 finite cases passed but the subsequent inspection did not complete.", "The new actual107 documentation composition remains separate from this fixed source101 inspection scope; final repository maintenance still requires the final selected physical source."], "ref_writes": 0, "original_endpoint_requests": 0}
+    source_pin = save("SOURCE.json", source)
+    index_pin = save("INDEX.json", {"schema": "p196.inspection5.literal-relocation.INDEX.v1", "source": source_pin, "records": [{"role": name, "path": "inspection-relocation-run5/" + name, "whole": ident(HERE / name), "delivery": "LOCAL_COMPLETE_SELECTED_FOR_WHOLE_HOST_AND_READBACK"} for name in own_names], "external_current_inputs": {"actual_run4": patch["failed_CI_actual"], "run4_render": ident(ROOT / "root-inspection4/render/RESULT.json"), "prior_actual0a": ident(ROOT / "current-inspection/ACTUAL_CI.json"), "closed_runtime_custody": ident(ROOT / "runtime-native-artifacts/inspection4/CUSTODY.json")}, "complete_original_file_pins": patch["complete_before_file_pins"]})
+    handoff = save("HANDOFF.json", {"schema": "p196.inspection5.literal-relocation.HANDOFF.v1", "status": source["status"], "SOURCE": source_pin, "INDEX": index_pin, "source_patch": source["source_patch"], "renderer": source["renderer"], "interface": source["interface"], "Root_fields": fields, "summary": "Exact two same-stage D+A pairs become the already-supported literal R representation. Complete101-stage replay reaches actual source101/146904 without changing Core or selected extension bytes. 1901 substantive checks plus511875 JSON/237252 unique-tree checks;31 new actual Python cases PASS;158 literal methods PASS, with full local runner cleanup refusal retained. Caller52 checks/42 qualified refusals. Final14M requires genuine Root run5 selection on actual e76.", "actual_parent": patch["failed_CI"], "new_Root_requirements": interface["exact_new_fields"], "activation_owner": "Root", "genuine_render_command": interface["command"], "output_shape": interface["output"], "failure_qualification": source["verification"]["full_actual_local_runner"], "next": "Root independently reviews the source, issues the exact current-parent/run5 binding, renders and inspects14M, then owns activation. No genuine Root input or positive render exists in this packet.", "ref_writes": 0, "original_endpoint_requests": 0})
+    print(json.dumps({"SOURCE": source_pin, "INDEX": index_pin, "HANDOFF": handoff, "whole_files": len(own_names)}))
+
+
+if __name__ == "__main__":
+    main()

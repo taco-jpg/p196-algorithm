@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Complete bounded source/caller/retained-delivery correspondence, no production grant."""
+import ast,base64,difflib,gzip,hashlib,importlib.util,json,re,subprocess
+from pathlib import Path
+import yaml
+D=Path(__file__).resolve().parent;checks=[];inputs={}
+def check(v,s):
+    if not v:raise ValueError(s)
+    checks.append(s)
+def pin(b):return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True)+'\n').encode()
+def body(name):
+    b=(D/name).read_bytes();inputs[name]=pin(b);return b
+def load_module(name,path):
+    s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
+R=load_module('checked_resume',D/'resume.py');C=R.C;G=load_module('checked_renderer',D/'render.py')
+source=body('resume.py');tests=body('test_resume.py');renderer=body('render.py');ib=body('INTERFACE.json');I=C.strict(ib)
+workflow=body('workflow.template.yml');seed_raw=body('SEED.json');seed=C.strict(seed_raw);local_raw=body('LOCAL_RESULT.json');local=C.strict(local_raw)
+check(len(I['files'])==25 and I['operation_count']==28,'Exact static and final addition counts')
+check(I['actual_ci_parent'] is None and I['status']=='INERT_PENDING_GENUINE_ROOT_SELECTION','Actual parent and Root grant remain externally selected')
+for path,p in I['files'].items():
+    check(path.startswith(I['directory']+'/'),'Only new dedicated controls directory')
+    name=path[len(I['directory'])+1:];check(pin(body(name))==p,'Whole operative body '+name)
+check(I['collector_path']==I['directory']+'/resume.py' and I['seed_path']==I['directory']+'/SEED.json','Exact runtime selectors')
+check(I['interface_path']==I['directory']+'/INTERFACE.json' and I['Root_path']==I['directory']+'/ROOT.json','Exact external authority paths')
+check(pin(workflow)==I['workflow_template'] and workflow.count(b'@ROOT_SHA256@')==1,'Whole one-placeholder workflow')
+check(I['limits']==C.LIMITS and I['partition_profile']==R.PROFILE,'Exact source/caller partition and process profile')
+check(C.LIMITS==dict(address_space=8589934592,stack=67108864,cpu_seconds=600,git_seconds=120,git_stdout=67108864,git_stderr=1048576,file_bytes=100663296,evidence_bytes=2147483648,evidence_files=4096,pack_bytes=524288,inventory_paths=200000),'All original numeric byte/process/evidence/path bounds literal')
+check(R.PROFILE['directory_depth']==3 and R.PROFILE['paths_per_partition']==200000 and R.PROFILE['aggregate_inventory_bytes']=='both_complete_native_streams_within_original_git_stdout_at_every_edge','Explicit changed aggregate framing retains full-stream bytes')
+for name,sha in [('collect.py','e9fa66259a3dc493b1b65e069cee7fb2b1d3c00e'),('test_collect.py','079c9ff70e54bf73da488f80e1da3cabd0185584'),('metadata.json','e6ef4f70392193c48e676012847a26884203f326')]:
+    check(pin(body('antecedent/'+name))['git_blob']==sha,'Exact literal antecedent '+name)
+check(local['status']=='PASS_16_LITERAL_PLUS_22_PARTITIONED_LOCAL_CASES' and local['total_cases']==38 and local['before']==local['after'],'Complete actual local fixture outcome with unchanged inputs')
+for name,p in local['before'].items():check(pin(body(name))==p,'Actual test source correspondence '+name)
+for r in local['results']:
+    label=r['label'];raw=body(label+'.final.stderr');out=body(label+'.final.stdout')
+    check(pin(raw)==r['stderr'] and pin(out)==r['stdout'] and r['exit_code']==0,'Complete actual local streams '+label)
+    observed=re.findall(r'^(test\w+) \([^\n]+\) \.\.\. ok$',raw.decode(),re.M)
+    check(observed==r['ordered_case_ids'] and len(observed)==r['cases'],'Every actual owned local case '+label)
+    check(raw.endswith(b'\nOK\n') and b'skipped' not in raw and b'FAILED' not in raw,'No local skips/failures '+label)
+old_methods=[n.name for n in ast.walk(ast.parse(body('antecedent/test_collect.py'))) if isinstance(n,ast.FunctionDef) and n.name.startswith('test')]
+new_methods=[n.name for n in ast.walk(ast.parse(tests)) if isinstance(n,ast.FunctionDef) and n.name.startswith('test')]
+check(len(old_methods)==16 and len(new_methods)==22 and len(set(new_methods))==22,'Literal sixteen plus separate twenty-two methods')
+check(local['results'][0]['ordered_case_ids']==sorted(old_methods) and local['results'][1]['ordered_case_ids']==sorted(new_methods),'Exact ordered source/runtime case correspondence')
+doc=yaml.load(workflow,Loader=yaml.BaseLoader);job=doc['jobs']['collect'];steps=job['steps']
+check(doc['on']['push']['branches']==['organization/synthetic-migration-fixtures-01'],'Only existing synthetic branch')
+check(doc['on']['push']['paths']==[I['directory']+'/**',I['workflow_path']],'Separate trigger leaves original collector and fresh13 paths literal')
+check(doc['permissions']=={'contents':'read'} and doc['concurrency']['cancel-in-progress']=='false','Literal read-only rights and no cancellation')
+check(job['timeout-minutes']=='25' and len(steps)==5,'Original whole job bound and finite step domain')
+check(job['env']=={'P196_ROOT_SHA256':'@ROOT_SHA256@'},'Sole external Root placeholder')
+check(steps[0]['uses']==steps[1]['uses']=='actions/checkout@v4','Literal existing checkout implementation')
+check(steps[0]['with']=={'path':'controls','ref':'${{ github.sha }}','persist-credentials':'false','fetch-depth':'1'},'Exact current controls checkout')
+check(steps[1]['with']=={'path':'original-source','ref':C.TARGET,'persist-credentials':'false','fetch-depth':'664'},'Only unchanged frozen ancestry checkout')
+check(steps[2]['timeout-minutes']=='5' and steps[3]['timeout-minutes']=='12','Literal fixture and collection timeouts')
+script=steps[2]['run'];rows=re.findall(r'^([0-9a-f]{64})  controls/(.+)$',script,re.M)
+check(len(rows)==len({p for h,p in rows})==25,'Every fixed input has one explicit workflow checksum')
+for sha,path in rows:check(I['files'][path]['sha256']==sha,'Exact workflow-to-current-input checksum '+path)
+for token in ['set -euo pipefail','sha256sum --check --strict','ulimit -v 8388608','ulimit -s 65536','ulimit -t 600']:
+    check(token in script,'Literal caller guard '+token)
+check('antecedent/test_collect.py' in script and 'test_resume.py' in script and script.index('antecedent/test_collect.py')<script.rindex('test_resume.py'),'Old fixtures precede new fixtures')
+check('|| true' not in script and 'continue-on-error' not in workflow.decode(),'No fixture bypass')
+check('/resume.py --source original-source --ci controls' in steps[3]['run'] and '--binding-sha256 "${P196_ROOT_SHA256}"' in steps[3]['run'],'Exact selected current runtime entrypoint')
+check('--metadata' not in steps[3]['run'] and '/collect.py --source' not in steps[3]['run'],'No original unpartitioned main invocation')
+check(steps[4]['if']=='always()' and steps[4]['uses']=='actions/upload-artifact@v4' and steps[4]['with']['compression-level']=='0' and steps[4]['with']['include-hidden-files']=='true','Complete unchanged failure artifact retention')
+check(steps[4]['with']['retention-days']=='90' and steps[4]['with']['if-no-files-found']=='error','Literal artifact retention/refusal rules')
+tree=ast.parse(source);imports=[]
+for n in ast.walk(tree):
+    if isinstance(n,ast.Import):imports.extend(a.name for a in n.names)
+    if isinstance(n,ast.ImportFrom):imports.append(n.module)
+check(set(imports)=={'argparse','base64','hashlib','importlib.util','json','os','resource','zlib','pathlib'},'No new network or external-execution import')
+calls=[ast.unparse(n.func) for n in ast.walk(tree) if isinstance(n,ast.Call)]
+check('C.collect' not in calls and 'C.complete_inventory' not in calls,'Only specific literal primitives are reused')
+check('part.apply' in calls and 'C.NativeTree' in calls,'Literal per-partition native tree and guard are invoked')
+check(not any(isinstance(n,ast.Assign) and any('C.LIMITS' in ast.unparse(t) for t in n.targets) for n in ast.walk(tree)),'Production never changes original numeric limits')
+for token in ['current.apply(ops,True)','current.root==previous_tree','current.equals(endpoint)','Whole actual native directory body equality',
+ 'Both complete native streams bounded throughout history','OBSERVED_COMPLETE_STREAMS_PENDING_TYPED_ROOT_VALIDATION','retained_commit_bodies_reacquired=False','retained_base_inventory_reacquired=False']:
+    check(token in source.decode(),'Selected mandatory source predicate '+token)
+oldroot=body('seed/original-root.json');raw_by_path={p:(D/p[len(I['directory'])+1:]).read_bytes() for p in I['files']}
+raw_by_path[I['interface_path']]=ib;raw_by_path[I['workflow_path']]=workflow
+for label,raw,selected in [('closed original grant',oldroot,pin(oldroot)),('wrong external pin',oldroot,dict(bytes=0,git_blob='0'*40,sha256='0'*64)),('invalid JSON',b'{',pin(b'{'))]:
+    try:G.render(raw,selected,'3899b40d5f2ca87f86eb742812a49a9ff6df1049',raw_by_path)
+    except (ValueError,KeyError):check(True,'Actual renderer refusal '+label)
+    else:raise ValueError('Unselected old input accepted by new caller')
+models=[(True,1,False),(1,1.0,False),(0,False,False),({'b':2,'a':1},{'a':1,'b':2},True),([1,2],[2,1],False),(None,False,False),({'x':1},{'x':1,'y':0},False)]
+for a,b,expected in models:check(G.exact(a,b) is expected,'Typed exact caller comparison '+repr((a,b)))
+archive_index_raw=body('failure-archive/INDEX.json');archive=C.strict(archive_index_raw)
+check(pin(archive_index_raw)==I['closed_failure_archive_index'],'Exact closed original ZIP delivery index')
+check(archive['whole_hosted'] is False and archive['compressed_whole_hosted'] is False and len(archive['parts'])==38,'Original and compressed whole remain parts-only')
+pieces=[];offset=0
+for part in archive['parts']:
+    raw=body('failure-archive/'+part['path']);check(pin(raw)==part['file'] and part['whole_hosted'] is True,'Whole hosted original archive part '+part['path'])
+    piece=base64.b64decode(raw.strip(),validate=True)
+    check(pin(piece)==part['compressed_piece'] and part['offset']==offset and len(piece)<=524288,'Exact ordered original archive compressed piece')
+    pieces.append(piece);offset+=len(piece)
+compressed=b''.join(pieces);check(pin(compressed)==archive['compressed'],'Whole compressed original archive identity')
+original=gzip.decompress(compressed);check(pin(original)==archive['original_archive'],'Whole original closed ZIP roundtrip')
+check(len(original)==100887727 and hashlib.sha256(original).hexdigest()=='fa7147dfa9b883d386518edd62379c6906f85b2b55703003cf1a8edfac49f2f5','Exact failed-run original archive scope')
+del original,compressed,pieces
+for part in seed['base']['parts']:
+    name=part['path'];check(I['files'][I['directory']+'/'+name]==part['file'],'Every retained runtime seed part in caller '+name)
+for name,p in seed['fixed_files'].items():check(I['files'][I['directory']+'/'+name]==p,'Every retained original runtime input in caller '+name)
+before_workflow=(D.parent/'workflow.template.yml').read_bytes();check(pin(before_workflow)['git_blob']=='8e91c84777d68030d628aed0daff575bc1cfd2ec','Exact original workflow predecessor')
+spans=[]
+for kind,a,b,c,d in difflib.SequenceMatcher(None,before_workflow,workflow,autojunk=False).get_opcodes():
+    if kind!='equal':spans.append(dict(before_offset=a,after_offset=c,before=before_workflow[a:b].decode(),after=workflow[c:d].decode()))
+def splice(raw,reverse=False):
+    cursor=0;out=[]
+    for s in spans:
+        offset=s['after_offset' if reverse else 'before_offset'];old=s['after' if reverse else 'before'].encode();new=s['before' if reverse else 'after'].encode()
+        check(offset>=cursor and raw[offset:offset+len(old)]==old,'Exact workflow inverse span' if reverse else 'Exact workflow forward span')
+        out.extend([raw[cursor:offset],new]);cursor=offset+len(old)
+    return b''.join(out+[raw[cursor:]])
+check(splice(before_workflow)==workflow and splice(workflow,True)==before_workflow,'Complete workflow forward and inverse')
+pair=dict(schema='p196.latest663.partitioned-workflow-pair.v1',before=pin(before_workflow),after=pin(workflow),before_utf8=before_workflow.decode(),after_utf8=workflow.decode(),spans=spans,
+ qualification='The two workflows have distinct paths. This is a source correspondence, not a replacement or permission to trigger the old failed collector.')
+(D/'WORKFLOW_PAIR.json').write_bytes(enc(pair));inputs['WORKFLOW_PAIR.json']=pin(enc(pair))
+fixed_before={n:pin((D/n).read_bytes()) for n in ('INTERFACE.json','workflow.template.yml')}
+proc=subprocess.run(['python',str(D/'build_caller.py')],capture_output=True,timeout=30)
+check(proc.returncode==0,'Deterministic caller constructor completes')
+check({n:pin((D/n).read_bytes()) for n in fixed_before}==fixed_before,'Deterministic caller reproduces both whole outputs exactly')
+for name in ('build_caller.py','run_local_checks.py','check_source.py'):body(name)
+result=dict(schema='p196.latest663.partitioned.source-caller-result.v1',status='PASS_SOURCE_CALLER_AND_CLOSED_LOCAL_EVIDENCE_ONLY',conditions=len(checks),checks=checks,inputs=inputs,
+ actual_local_cases=38,old_literal_cases=16,new_partition_cases=22,qualified_refusal_models=3,typed_comparison_models=len(models),workflow_spans=len(spans),operations=dict(A=28,M=0,D=0),
+ fixed_CI_files=25,fixed_CI_bytes=sum(p['bytes'] for p in I['files'].values()),whole_failure_zip=archive['original_archive'],whole_failure_zip_hosted=False,
+ explicit_new_scope=I['explicit_scope_change'],Root_grant=None,positive_Root_render=None,production_history_outcome=None,original_Actions_requests=0,ref_writes=0,
+ qualification='Old16 and new22 local fixtures genuinely ran against the exact current sources. The source gate and three negative old-authority cases do not create a new Root selection. Target exact count and all663 production edge/provider outcomes remain pending. The 200000-path aggregate refusal is preserved as the old failed outcome; new framing requires explicit Root selection and retains complete aggregate stream-byte bounds.')
+(D/'SOURCE_RESULT.json').write_bytes(enc(result));print(json.dumps(dict(result=pin(enc(result)),conditions=len(checks),cases=38,spans=len(spans))))

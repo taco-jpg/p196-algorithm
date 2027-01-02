@@ -1,0 +1,439 @@
+#!/usr/bin/env python3
+"""Independent, local-only replay of the complete retained 663-edge artifact.
+
+Does not import or execute the producer.  SQLite is only a bounded native-body
+cache; all acceptance data comes from the pinned ZIP and its complete members.
+"""
+import argparse,ast,base64,collections,hashlib,json,os,pathlib,re,sqlite3,stat,struct,sys,time,traceback,zipfile
+ROOT=pathlib.Path('/workspace/scratch/91be28dd2ee2')
+ART=ROOT/'runtime-native-artifacts/latest663-partitioned'
+PAY=ART/'extracted/payload'
+OUT=ROOT/'latest-catchup-c561/native/actual-review'
+BASE='d044830bb7f2f13ccb4d6e7464d893defe43b9ec'
+BT='4bc860a68af7dd0aa06f97e2a68cc9a6de2c812f'
+TARGET='c5618937904040b9c93fa60519789bd2e1f90ee3'
+TT='d0344caa1851071cf5420af50a584087baab7bb3'
+CI='c5f7c0371a37f3bf361de508552abdc4639812ea'
+CT='eca24a91a6ed77e91842ca0f4fefd177ca403c6a'
+SHA=re.compile('[0-9a-f]{40}')
+LIMITS=dict(address_space=8589934592,stack=67108864,cpu_seconds=600,git_seconds=120,git_stdout=67108864,git_stderr=1048576,file_bytes=100663296,evidence_bytes=2147483648,evidence_files=4096,pack_bytes=524288,inventory_paths=200000)
+COUNTS=collections.Counter()
+STAGE='initial'
+
+def check(ok,label):
+    COUNTS[label]+=1
+    if not ok:raise AssertionError(label)
+
+def eq(a,b,label):
+    if a!=b:
+        raise AssertionError(label+'; left='+repr(a)[:500]+'; right='+repr(b)[:500])
+    COUNTS[label]+=1
+
+def oid(kind,raw):return hashlib.sha1(kind.encode()+b' '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+def pin(raw):return dict(bytes=len(raw),git_blob=oid('blob',raw),sha256=hashlib.sha256(raw).hexdigest())
+def filestat(path):
+    n=path.stat().st_size;h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(n).encode()+b'\0')
+    with path.open('rb') as f:
+        for b in iter(lambda:f.read(1024*1024),b''):h.update(b);g.update(b)
+    return dict(bytes=n,git_blob=g.hexdigest(),sha256=h.hexdigest())
+def bare(p):return {k:p[k] for k in ['bytes','git_blob','sha256']}
+def unique(pairs):
+    d={}
+    for k,v in pairs:
+        check(k not in d,'JSON duplicate keys excluded');d[k]=v
+    return d
+
+def strict(raw):return json.loads(raw.decode('utf-8'),object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError('Nonfinite JSON '+x)))
+def load(p):return strict(pathlib.Path(p).read_bytes())
+def enc(v):return (json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
+def write(name,v):
+    raw=enc(v);p=OUT/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw);return pin(raw)
+def safe(p):
+    check(isinstance(p,str) and p and not p.startswith('/') and '\\' not in p and all(x and x not in ['.','..','.git'] for x in p.split('/')) and not any(ord(c)<32 or ord(c)==127 for c in p),'Ordinary exact UTF8 path')
+    return p
+
+def row(r):
+    check(isinstance(r,dict) and set(r)=={'mode','type','git_blob','bytes'},'Exact typed row domain')
+    check(r['mode'] in ['100644','100755'] and r['type']=='blob' and isinstance(r['git_blob'],str) and SHA.fullmatch(r['git_blob']) is not None and type(r['bytes']) is int and r['bytes']>=0,'Ordinary sized blob tuple')
+    return r['mode'],r['git_blob'],r['bytes']
+def rowdict(r):return None if r is None else dict(mode=r[0],type='blob',git_blob=r[1],bytes=r[2])
+def stream_record(p,r,sized):return (r[0]+' blob '+r[1]+((' '+str(r[2]).rjust(7)) if sized else '')+'\t'+p).encode()+b'\0'
+def partkey(p):return '/'.join(p.split('/')[:3]) if p.count('/')>=3 else ''
+def ancestors(p):
+    a=p.split('/')[:-1]
+    return {''}|{'/'.join(a[:i]) for i in range(1,len(a)+1)}
+def records(paths):
+    for f in paths:
+        with f.open('rb') as h:
+            for line in h:
+                check(line.endswith(b'\n') and line.strip()!=b'','Whole JSONL record');yield strict(line)
+
+def envelope():
+    global STAGE
+    STAGE='envelope'
+    c=load(ART/'CUSTODY.json')
+    cp=filestat(ART/'CUSTODY.json');eq((cp['git_blob'],cp['bytes']),('8704ca417aa666ed8e4cb831bd7a011bf0e28f9a',249378),'Root closed whole custody identity')
+    eq(c['status'],'PASS_COMPLETE_ARCHIVE_AND_MEMBER_IDENTITIES','Root custody complete status')
+    eq(c['artifact_id'],18454126284,'Selected closed artifact ID')
+    eq((c['original_GitHub_archive_requests'],c['signed_materialization_requests'],c['automatic_retries']),(1,1,0),'Root one acquisition and no retries')
+    ap=filestat(ART/'artifact.zip');eq({k:ap[k] for k in ['bytes','sha256']},c['archive'],'Complete retained original ZIP bytes')
+    eq((ap['bytes'],ap['sha256']),(399388293,'7fac8eb40ae855b3acdcebc8fb201bb02e0772aa2856d6a8e923b399b6e2aee3'),'Exact selected whole ZIP')
+    cm={x['path']:x for x in c['members']};eq(len(cm),len(c['members']),'Custody names unique');eq(len(cm),830,'Complete original member count')
+    local={p.relative_to(ART/'extracted').as_posix() for p in (ART/'extracted').rglob('*') if p.is_file()}
+    eq(local,set(cm),'Extracted complete exact member domain')
+    measured={};total=0
+    with zipfile.ZipFile(ART/'artifact.zip') as z:
+        infos=z.infolist();eq(len(infos),830,'Whole central directory count');eq({i.filename for i in infos},set(cm),'ZIP and custody exact member domain')
+        for i in infos:
+            safe(i.filename);check(i.filename==i.orig_filename and not i.is_dir() and not(i.flag_bits&1),'Untruncated ordinary unencrypted member')
+            mode=i.external_attr>>16;check(stat.S_IFMT(mode) in [0,stat.S_IFREG],'No archive symlinks or special members')
+            check(i.file_size<=LIMITS['file_bytes'],'Original per-file evidence limit')
+            localpath=ART/'extracted'/i.filename;check(not localpath.is_symlink(),'Extracted ordinary member')
+            raw=z.read(i)  # reads the complete local header and verifies its CRC
+            eq(len(raw),i.file_size,'Complete ZIP member bytes');eq(i.CRC,cm[i.filename]['zip_crc32'],'Every original CRC retained')
+            p=pin(raw);eq(p,cm[i.filename]['identity'],'Every complete ZIP member identity');eq(localpath.read_bytes(),raw,'Every local extracted byte matches original ZIP')
+            measured[i.filename]=p;total+=len(raw)
+    eq(total,c['whole_uncompressed_bytes'],'All original uncompressed bytes');eq(total,399251903,'Closed complete member byte total')
+    r=load(PAY/'receipt.json')
+    eq(r['schema'],'p196.latest663.complete-partitioned-native-history-receipt.v1','Exact production receipt schema')
+    eq(r['status'],'PASS_COMPLETE_PARTITIONED_NATIVE_HISTORY','Terminal production status')
+    eq((r['run_id'],r['run_number'],r['attempt'],r['job']),(53268626236,1,1,'collect'),'Exact actual runtime identity')
+    eq(set(measured),{'payload/'+p for p in r['outputs']}|{'payload/receipt.json','old16.stdout','old16.stderr','new22.stdout','new22.stderr','run.stdout','run.stderr'},'Complete receipt plus caller stream domain')
+    for p,w in r['outputs'].items():safe(p);eq(measured['payload/'+p],w,'Receipt whole output member join')
+    eq(sum(x['bytes'] for x in r['outputs'].values()),r['output_bytes'],'Whole payload byte accounting')
+    check(len(r['outputs'])+1<=LIMITS['evidence_files'] and r['output_bytes']+measured['payload/receipt.json']['bytes']<=LIMITS['evidence_bytes'],'Original evidence file and total caps')
+    eq(r['limits'],LIMITS,'All original numeric limits literal')
+    for k,v in [('original_Actions_requests',0),('source_mutations',False),('ref_mutations',False),('current_Lean_acceptance',None),('manifest_admission',False)]:eq(r[k],v,'No source authority or native promotion: '+k)
+    root=load(PAY/'Root_binding.json');rp=measured['payload/Root_binding.json'];eq((rp['git_blob'],rp['bytes']),('ac8d70cba75e20955fd88259238fac5a35de8855',3277),'Genuine selected Root input whole bytes');eq(r['Root_binding'],rp,'Receipt selected Root whole join')
+    eq(root['interval'],dict(base=BASE,base_tree=BT,target=TARGET,target_tree=TT,commits=663),'Genuine finite interval')
+    eq(root['expected_ci_parents'],['3899b40d5f2ca87f86eb742812a49a9ff6df1049'],'Actual selected CI parent')
+    eq(root['status'],'ROOT_SELECTED_EXPLICIT_PARTITIONED_HISTORY','Genuine partitioned selection');eq(root['explicit_partitioned_inventory_selection'],True,'Explicit finite partition selection')
+    for k in ['limits','partition_profile','previous_failed_run','collector','seed','interface']:eq(r[k],root[k],'Whole production binding '+k)
+    for k,filename in [('collector','resume.py'),('interface','INTERFACE.json'),('seed','SEED.json')]:eq(filestat(ROOT/'latest-catchup-c561/native/resume'/filename),r[k],'Literal local selected source '+k)
+    eq(r['partition_profile'],load(ROOT/'latest-catchup-c561/native/resume/INTERFACE.json')['partition_profile'],'Whole reviewed partition profile')
+    empty=pin(b'')
+    for a,b,commit,tree in [('source_before','source_after',TARGET,TT),('ci_before','ci_after',CI,CT)]:
+        eq(r[a],r[b],'Unchanged '+a);eq(r[a],dict(commit=commit,tree=tree,refs=empty),'Exact clean observed '+a)
+    seed=load(PAY/'retained_seed.json');eq(measured['payload/retained_seed.json'],r['seed'],'Original seed whole binding')
+    old=load(PAY/'retained/custody.json');eq(measured['payload/retained/custody.json'],seed['custody'],'Earlier failed custody literal')
+    eq(old['artifact_id'],18451284591,'Original failed artifact exact');eq(old['member_count'],10,'Original ten-member failed domain')
+    eq({x['path']:x for x in old['members']},seed['original_members'],'Old original member names and identities literal')
+    selected={'payload/Root_binding.json':'retained/original-root.json','payload/native-commits/0000.jsonl':'retained/native-commits.jsonl','payload/base/inventory.json':'base/inventory.json','run.stderr':'retained/failure.stderr','tests.stderr':'retained/tests.stderr'}
+    for oldname,now in selected.items():eq(measured['payload/'+now],seed['original_members'][oldname]['identity'],'Retained old member whole identity')
+    check((PAY/'retained/failure.stderr').read_bytes().endswith(b'ValueError: Finite observed inventory bound\n'),'Old refusal remains failed')
+    for name,n,source in [('old16',16,ROOT/'latest-catchup-c561/native/resume/antecedent/test_collect.py'),('new22',22,ROOT/'latest-catchup-c561/native/resume/test_resume.py')]:
+        check((ART/'extracted'/f'{name}.stdout').read_bytes()==b'','Fixture stdout empty '+name)
+        ss=(ART/'extracted'/f'{name}.stderr').read_text();names=[x.name for cls in ast.parse(source.read_text()).body if isinstance(cls,ast.ClassDef) for x in cls.body if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name.startswith('test')]
+        actual=re.findall(r'^(test[^ ]+) \([^\n]+\) \.\.\. ok$',ss,re.M)
+        eq(actual,sorted(names),'All exact literal method identities '+name);eq(len(actual),n,'All current fixture cases '+name)
+        check(re.search(r'\nRan '+str(n)+r' tests in [0-9.]+s\n\nOK\n\Z',ss) is not None,'Complete successful fixture trailer '+name)
+    check((ART/'extracted/run.stderr').read_bytes()==b'','Complete producer stderr empty')
+    stdout=[strict(line) for line in (ART/'extracted/run.stdout').read_bytes().splitlines()]
+    eq(len(stdout),28,'All checkpoint and terminal stdout records')
+    cps=r['counts']['closed_checkpoints'];eq(len(cps),27,'Finite checkpoint count')
+    for a,b in zip(stdout[:-1],cps):
+        cpv=load(PAY/b['path']);eq(a,dict(event='CLOSED_PARTITIONED_NATIVE_EDGES',edges=cpv['closed_range'][1],files=cpv['current']['files'],checkpoint=b['identity']),'Complete stdout to checkpoint join')
+    eq(stdout[-1],dict(status=r['status'],receipt=measured['payload/receipt.json'],edges=663,target_files=202409,partitions=3075,evidence_files=824,evidence_bytes=r['output_bytes']+measured['payload/receipt.json']['bytes']),'Whole final stdout receipt join')
+    result=dict(schema='p196.latest663.independent-archive-envelope-review.v1',status='PASS',archive=ap,custody=cp,receipt=measured['payload/receipt.json'],members=830,member_bytes=total,payload_files=824,actual_cases=38,producer_source_authorship_disclosed=True,original_endpoint_requests_by_reviewer=0,qualifications=['Root original artifact acquisition is reused; local ZIP bytes and all local member bodies independently checked.','This envelope result alone grants no chronology, mathematical, native or current owner acceptance.'])
+    write('ENVELOPE_REVIEW.json',result)
+    print(json.dumps({'stage':'ENVELOPE','status':'PASS','members':830,'actual_cases':38}),flush=True)
+    return r,seed,measured
+
+def commits_and_sizes(r,seed):
+    global STAGE
+    STAGE='native-commits'
+    cm=list(records([PAY/'retained/native-commits.jsonl']));eq(len(cm),664,'Native base plus 663 records')
+    metadata=load(PAY/'selected_metadata.json');eq((metadata['base'],metadata['target'],metadata['total_commits']),(BASE,TARGET,663),'Selected full commit metadata scope')
+    eq(len(metadata['commits']),663,'Selected metadata row domain')
+    out=[]
+    for i,c in enumerate(cm):
+        eq(set(c),{'native_bytes','parents','raw_base64','sha','tree'},'Exact native commit record schema')
+        raw=base64.b64decode(c['raw_base64'],validate=True);eq(base64.b64encode(raw).decode(),c['raw_base64'],'Canonical whole native commit base64')
+        eq(len(raw),c['native_bytes'],'Whole native commit byte length');eq(oid('commit',raw),c['sha'],'Every whole native commit identity')
+        head,body=raw.split(b'\n\n',1);headers=head.splitlines();trees=[x[5:].decode() for x in headers if x.startswith(b'tree ')];parents=[x[7:].decode() for x in headers if x.startswith(b'parent ')]
+        eq(trees,[c['tree']],'One literal tree header');eq(parents,c['parents'],'Ordered literal parent headers')
+        check(SHA.fullmatch(c['tree']) is not None and all(SHA.fullmatch(x) is not None for x in parents),'Native commit hash header forms')
+        if i:
+            eq(parents,[cm[i-1]['sha']],'Complete single-parent chain edge')
+            eq({k:c[k] for k in ['sha','tree','parents']},metadata['commits'][i-1],'Every native commit equals independent selected metadata')
+        else:eq((c['sha'],c['tree']),(BASE,BT),'Native exact interval base')
+        check(len([x for x in headers if x.startswith(b'author ')])==1 and len([x for x in headers if x.startswith(b'committer ')])==1,'Original author and committer headers preserved')
+        out.append(dict(index=i,sha=c['sha'],tree=c['tree'],parents=parents,native_bytes=len(raw),native_sha256=hashlib.sha256(raw).hexdigest(),raw_member='retained/native-commits.jsonl',raw_record=i,author_header=next(x.decode() for x in headers if x.startswith(b'author ')),committer_header=next(x.decode() for x in headers if x.startswith(b'committer ')),message=body.decode('utf-8')))
+    eq((cm[-1]['sha'],cm[-1]['tree']),(TARGET,TT),'Native exact interval endpoint')
+    check(len({x['sha'] for x in cm})==664,'Distinct complete native commit sequence')
+    write('COMMITS.json',dict(schema='p196.latest663.verified-original-commits.v1',records=out,raw_source=filestat(PAY/'retained/native-commits.jsonl'),scope='Base plus every original ordered single-parent commit; exact original headers and messages.'))
+    sizes={}
+    for x in records(sorted((PAY/'typed-blob-sizes').glob('*.jsonl'))):
+        eq(set(x),{'git_blob','bytes'},'Exact observed native size row');check(SHA.fullmatch(x['git_blob']) is not None and type(x['bytes']) is int and x['bytes']>=0 and x['git_blob'] not in sizes,'Distinct ordinary observed size');sizes[x['git_blob']]=x['bytes']
+    return cm,sizes
+
+class NativeBodies:
+    def __init__(self):
+        p=OUT/'native-providers.sqlite'
+        if p.exists():p.unlink()
+        self.db=sqlite3.connect(str(p));self.db.execute('PRAGMA journal_mode=OFF');self.db.execute('PRAGMA synchronous=OFF');self.db.execute('PRAGMA cache_size=-16384')
+        self.db.execute('CREATE TABLE bodies (sha TEXT PRIMARY KEY, raw BLOB NOT NULL, batch INTEGER NOT NULL)')
+        self.bybatch=collections.defaultdict(set);self.used=set();self.verified=set();self.entries=0
+    def ingest(self):
+        global STAGE
+        STAGE='native-providers'
+        dirs=[PAY/'native-trees/endpoints']+sorted(p for p in (PAY/'native-trees').iterdir() if p.name.startswith('batch-'))
+        for d in dirs:
+            batch=0 if d.name=='endpoints' else int(d.name.split('-')[1])
+            for x in records(sorted(d.glob('*.jsonl'))):
+                eq(set(x),{'sha','bytes','sha256','raw_base64'},'Exact whole native provider schema')
+                raw=base64.b64decode(x['raw_base64'],validate=True)
+                eq(base64.b64encode(raw).decode(),x['raw_base64'],'Canonical native tree body encoding')
+                eq((len(raw),hashlib.sha256(raw).hexdigest(),oid('tree',raw)),(x['bytes'],x['sha256'],x['sha']),'Whole native tree identity')
+                off=0;names=set();keys=[]
+                while off<len(raw):
+                    space=raw.index(b' ',off);nul=raw.index(b'\0',space+1);mode=raw[off:space];name=raw[space+1:nul].decode('utf-8');safe(name)
+                    check('/' not in name and name not in names and mode in [b'40000',b'100644',b'100755'] and nul+21<=len(raw),'Exact native entry type name and length')
+                    names.add(name);keys.append(name.encode()+(b'/' if mode==b'40000' else b'\0'));off=nul+21;self.entries+=1
+                eq(off,len(raw),'No trailing native tree bytes');eq(keys,sorted(keys),'Exact Git native entry ordering')
+                check(x['sha'] not in self.bybatch[batch],'No duplicate native provider within batch')
+                self.db.execute('INSERT INTO bodies VALUES (?,?,?)',(x['sha'],raw,batch));self.bybatch[batch].add(x['sha'])
+        self.db.commit();eq(sum(map(len,self.bybatch.values())),25445,'Complete unique native provider count')
+        print(json.dumps({'stage':'NATIVE_PROVIDERS','status':'PASS','providers':25445,'entries':self.entries}),flush=True)
+    def compare(self,sha,raw,allowed_batch):
+        self.used.add(sha)
+        if sha in self.verified:
+            # Each independently rebuilt object is hashed before this call.
+            return
+        got=self.db.execute('SELECT raw,batch FROM bodies WHERE sha=?',(sha,)).fetchone()
+        check(got is not None,'Every reconstructed directory has actual complete provider')
+        eq(raw,got[0],'All reconstructed native bytes equal complete actual provider');check(got[1]<=allowed_batch,'Native provider available at closed checkpoint');self.verified.add(sha)
+    def batch(self,sha):
+        x=self.db.execute('SELECT batch FROM bodies WHERE sha=?',(sha,)).fetchone();check(x is not None,'Directory provider indexed');return x[0]
+
+class Trie:
+    """Independent full-path trie: no producer partition or NativeTree code."""
+    def __init__(self,rows,providers,allowed):
+        self.rows=dict(rows);self.children={'':{}};self.ids={};self.providers=providers;self.counts=collections.Counter();self.stream=[0,0]
+        for p,r in self.rows.items():
+            safe(p);aa=p.split('/');parent='/'.join(aa[:-1])
+            for d in ancestors(p):self.children.setdefault(d,{})
+            check(aa[-1] not in self.children[parent],'Distinct full trie leaf')
+            self.children[parent][aa[-1]]=(r[0],r[1]);self.counts[partkey(p)]+=1
+            for i in [0,1]:self.stream[i]+=len(stream_record(p,r,bool(i)))
+        self.refresh(set(self.children),allowed)
+    def refresh(self,changed,allowed):
+        for p in sorted(changed,key=lambda p:(-len(p.split('/')) if p else 0,p.encode())):
+            es=self.children.get(p)
+            if es is None:continue
+            if p and not es:
+                self.children.pop(p);self.ids.pop(p,None);par,_,name=p.rpartition('/');self.children[par].pop(name,None);continue
+            order=sorted(es,key=lambda n:n.encode()+(b'/' if es[n][0]=='40000' else b'\0'))
+            raw=b''.join(m.encode()+b' '+n.encode()+b'\0'+bytes.fromhex(h) for n in order for m,h in [es[n]])
+            sha=oid('tree',raw);self.ids[p]=sha;self.providers.compare(sha,raw,allowed)
+            if p:
+                par,_,name=p.rpartition('/');old=self.children[par].get(name);check(old is None or old[0]=='40000','No full trie file-directory collision');self.children[par][name]=('40000',sha)
+    def manifest(self):
+        return [dict(prefix=k,files=n,root=self.ids[k] if k else None) for k,n in sorted(self.counts.items()) if n or k=='']
+    def apply(self,ops,inverse,allowed):
+        changed={''};prepared=[];selected=set()
+        for op in ops:
+            p=safe(op['path']);check(p not in selected,'Distinct exact chronological operation');selected.add(p)
+            b=None if op['before'] is None else row(op['before']);a=None if op['after'] is None else row(op['after'])
+            check((op['kind']=='A' and b is None and a is not None) or (op['kind']=='D' and b is not None and a is None) or (op['kind']=='M' and b is not None and a is not None and b!=a),'Exact native operation kind')
+            if inverse:b,a=a,b
+            eq(self.rows.get(p),b,'Every exact chronological typed beforeimage');prepared.append((p,b,a));changed.update(ancestors(p))
+        # Remove all old leaves first, retaining structural directories until refresh.
+        for p,b,a in prepared:
+            if b is not None:
+                par,_,name=p.rpartition('/');eq(self.children[par].get(name),(b[0],b[1]),'Exact current native direct leaf');del self.children[par][name];del self.rows[p]
+                self.counts[partkey(p)]-=1
+                for i in [0,1]:self.stream[i]-=len(stream_record(p,b,bool(i)))
+        # Empty subtrees cannot obstruct a valid simultaneous file/directory replacement.
+        for p in sorted(changed,key=lambda p:(-len(p.split('/')) if p else 0,p.encode())):
+            if p and p in self.children and not self.children[p]:
+                del self.children[p];self.ids.pop(p,None);par,_,name=p.rpartition('/');self.children[par].pop(name,None)
+        for p,b,a in prepared:
+            if a is not None:
+                for d in ancestors(p):self.children.setdefault(d,{})
+                par,_,name=p.rpartition('/');check(name not in self.children[par],'No overwrite outside exact selected leaf');self.children[par][name]=(a[0],a[1]);self.rows[p]=a
+                self.counts[partkey(p)]+=1
+                for i in [0,1]:self.stream[i]+=len(stream_record(p,a,bool(i)))
+        self.refresh(changed,allowed)
+        for k in list(self.counts):
+            if not self.counts[k] and k:del self.counts[k]
+        self.counts.setdefault('',0)
+        check(all(0<=n<=LIMITS['git_stdout'] for n in self.stream),'Both complete stream byte caps at every forward and inverse')
+        check(all(0<=n<=200000 for n in self.counts.values()),'Every semantic partition retains exact path cap')
+        return sorted(changed)
+
+def native_stream(desc,expected_partprefix):
+    check(desc['complete'] is True,'Complete ordered raw stream delivery')
+    raw=bytearray();off=0
+    for i,x in enumerate(desc['parts']):
+        eq(x['path'],f'{expected_partprefix}/{i:04}.bin','Exact ordered binary part path');eq(x['offset'],off,'Contiguous raw stream offset')
+        b=(PAY/x['path']).read_bytes();eq(pin(b),bare(x),'Complete binary part whole pin');check(len(b)<=524288,'Original bounded binary part');raw.extend(b);off+=len(b)
+    raw=bytes(raw);eq(pin(raw),desc['whole'],'Lossless complete raw stream inverse');check(len(raw)<=67108864 and raw.endswith(b'\0'),'Complete raw stream retains original stdout cap');return raw
+
+def parse_inventory(raw,sized):
+    rows={}
+    for line in raw[:-1].split(b'\0'):
+        h,p=line.split(b'\t',1);p=safe(p.decode('utf-8'));f=h.split();check(len(f)==(4 if sized else 3),'Exact native inventory header')
+        check(f[0] in [b'100644',b'100755'] and f[1]==b'blob' and re.fullmatch(b'[0-9a-f]{40}',f[2]) is not None and p not in rows,'Distinct ordinary inventory path')
+        if sized:
+            check(re.fullmatch(b'0|[1-9][0-9]*',f[3]) is not None,'Exact nonnegative native inventory size');rows[p]=(f[0].decode(),f[2].decode(),int(f[3]))
+        else:rows[p]=(f[0].decode(),f[2].decode())
+    return rows
+
+def inventories(providers,sizes,seed):
+    global STAGE
+    STAGE='complete-inventories'
+    result={};summ=[]
+    for name,commit,tree in [('base',BASE,BT),('target',TARGET,TT)]:
+        m=load(PAY/name/'manifest.json');eq((m['commit'],m['tree']),(commit,tree),'Exact '+name+' manifest endpoint')
+        plain=native_stream(m['raw_streams']['plain'],name+'/plain');small=parse_inventory(plain,False)
+        sized=native_stream(m['raw_streams']['sized'],name+'/sized');rows=parse_inventory(sized,True)
+        eq(set(small),set(rows),'Complete plain and sized domains '+name)
+        for p,r in rows.items():eq(small[p],r[:2],'Every plain-to-sized tuple '+name);eq(sizes.get(r[1]),r[2],'Every endpoint native size observation '+name)
+        eq(len(rows),m['files'],'Complete native inventory cardinality '+name)
+        # Exact independent serialization also closes all raw stream bytes.
+        for flag,raw in [(False,plain),(True,sized)]:
+            rebuilt=b''.join(stream_record(p,rows[p],flag) for p in sorted(rows,key=lambda p:p.encode()))
+            eq(rebuilt,raw,'Whole native stream reserialization '+name+str(flag))
+        if name=='base':
+            source=load(PAY/'base/inventory.json');eq({p:row(r) for p,r in source.items()},rows,'Whole retained base typed inventory');del source
+            for typ in ['plain','sized']:eq(m['raw_streams'][typ]['whole'],seed['original_members']['payload/base/'+typ+'.bin']['identity'],'Exact prior failed whole base stream reuse')
+        else:
+            source={}
+            for x in records([PAY/q['path'] for q in m['typed_leaf_parts']]):
+                eq(set(x),{'path','leaf'},'Exact typed target JSONL record');p=safe(x['path']);check(p not in source,'No duplicate target typed part row');source[p]=row(x['leaf'])
+            eq(source,rows,'Every target typed part equals both complete native streams');del source
+            for q in m['typed_leaf_parts']:eq(filestat(PAY/q['path']),bare(q),'Typed part pin')
+            obs=load(PAY/'target/observed-streams.json');eq(obs['commit'],TARGET,'Observed raw target commit');eq(obs['raw_streams'],m['raw_streams'],'Initially retained target streams unchanged')
+        t=Trie(rows,providers,0);eq(t.ids[''],tree,'Complete independent native root '+name);eq(t.manifest(),m['partitions'],'Every disjoint partition count and root '+name)
+        eq(t.stream,[len(plain),len(sized)],'Both exact aggregate stream lengths '+name);check(max(t.counts.values())<=200000,'Every complete endpoint partition cap '+name)
+        if name=='target':eq(t.stream,m['stream_bytes'],'Measured target stream summary')
+        summ.append(dict(scope=name,commit=commit,tree=tree,files=len(rows),directories=len(t.ids),partitions=len(t.counts),max_partition=max(t.counts.values()),whole_streams={k:m['raw_streams'][k]['whole'] for k in ['plain','sized']}))
+        result[name]=rows
+        del t,plain,sized,small
+    eq(providers.used,providers.bybatch[0],'Complete actual endpoint provider domain, without extras')
+    write('ENDPOINT_INVENTORY_REVIEW.json',dict(schema='p196.latest663.independent-complete-inventory-review.v1',status='PASS',inventories=summ,unique_native_endpoint_providers=len(providers.bybatch[0]),qualification='Sizes join the retained actual native size streams; no original payload blob bodies are asserted acquired.'))
+    print(json.dumps({'stage':'ENDPOINT_INVENTORIES','status':'PASS','base_files':len(result['base']),'target_files':len(result['target'])}),flush=True)
+    return result
+
+def parse_raw_diff(raw,sizes):
+    check(not raw or raw.endswith(b'\0'),'Whole raw no-renames diff terminator');bits=raw[:-1].split(b'\0') if raw else [];check(len(bits)%2==0,'One complete path per raw diff record')
+    ops=[];paths=set()
+    for i in range(0,len(bits),2):
+        h=bits[i].split();p=safe(bits[i+1].decode());check(len(h)==5 and h[0].startswith(b':') and p not in paths,'Exact raw diff header and unique path');paths.add(p)
+        bm,am,bh,ah,k=h;bm=bm[1:];check(k in [b'A',b'M',b'D'],'Ordinary no-renames operation')
+        def side(m,h):
+            check(m in [b'000000',b'100644',b'100755'] and re.fullmatch(b'[0-9a-f]{40}',h) is not None,'Raw typed side')
+            if m==b'000000':eq(h,b'0'*40,'Absent raw side zero identity');return None
+            sh=h.decode();check(sh in sizes,'Raw side complete native size observation');return rowdict((m.decode(),sh,sizes[sh]))
+        b,a=side(bm,bh),side(am,ah)
+        check((k==b'A' and b is None and a is not None) or (k==b'D' and b is not None and a is None) or (k==b'M' and b is not None and a is not None and b!=a),'Exact raw diff kind and changed tuple')
+        ops.append(dict(path=p,kind=k.decode(),before=b,after=a))
+    return ops
+
+def history(r,commits,sizes,providers,invs):
+    global STAGE
+    STAGE='all-chronological-transitions'
+    base,target=invs['base'],invs['target'];t=Trie(base,providers,0)
+    totals=collections.Counter({'A':0,'M':0,'D':0});changed=set();versions={};lifetimes=collections.defaultdict(list);active={};lexical=[];allops=[];history_steps=[];maxpart=max(t.counts.values());previous=None;closed=0;expected_used_sizes={x[1] for x in base.values()}|{x[1] for x in target.values()};seen=set(providers.bybatch[0]);orig_by_path=collections.defaultdict(list)
+    for q in r['counts']['closed_checkpoints']:
+        cp=load(PAY/q['path']);eq(filestat(PAY/q['path']),q['identity'],'Every complete closed checkpoint identity')
+        a,b=cp['closed_range'];eq(a,closed+1,'Contiguous checkpoint start');eq(b,min(a+24,663),'Exact bounded checkpoint end');eq(cp['previous_checkpoint'],previous,'Whole original checkpoint chain')
+        eq(cp['schema'],'p196.latest663.closed-partitioned-history-checkpoint.v1','Exact checkpoint schema')
+        for field,prefix in [('edge_parts','edges'),('raw_diff_parts','raw-diffs'),('new_native_parts','native-trees')]:
+            actual=[x.relative_to(PAY).as_posix() for x in sorted((PAY/prefix/f'batch-{b:04}').glob('*.jsonl'))]
+            eq([x['path'] for x in cp[field]],actual,'Complete checkpoint part domain '+field)
+            for x in cp[field]:eq(filestat(PAY/x['path']),bare(x),'Whole checkpoint part identity '+field)
+        er=list(records([PAY/x['path'] for x in cp['edge_parts']]));rr=list(records([PAY/x['path'] for x in cp['raw_diff_parts']]));eq(len(er),b-a+1,'All closed edge records');eq(len(rr),len(er),'All raw diffs one-to-one')
+        requested=set()
+        for e,diff in zip(er,rr):
+            n=e['edge'];eq(n,closed+1,'Exact next original chronological edge');eq(diff['edge'],n,'Raw diff ordered edge')
+            eq(e['before'],dict(commit=commits[n-1]['sha'],tree=commits[n-1]['tree'],files=len(t.rows)),'Exact current original before commit tree count')
+            eq(e['after']['commit'],commits[n]['sha'],'Exact after commit');eq(e['after']['tree'],commits[n]['tree'],'Exact after native root')
+            raw=base64.b64decode(diff['raw_base64'],validate=True);eq(pin(raw),diff['identity'],'Complete raw diff whole identity');eq(diff['identity'],e['raw_diff'],'Edge whole raw diff pin');ops=parse_raw_diff(raw,sizes);eq(ops,e['operations'],'Every exact typed raw diff versus complete operation list')
+            changed_dirs={''}
+            for op in ops:changed_dirs.update(ancestors(op['path']))
+            eq([x['path'] for x in e['directories']],sorted(changed_dirs),'Complete changed ancestor path domain')
+            before_dirs={p:t.ids.get(p) for p in changed_dirs};bc=len(t.rows);bs=t.stream.copy()
+            eq(t.apply(ops,False,b),sorted(changed_dirs),'Exact forward changed directory set');eq(t.ids[''],commits[n]['tree'],'Every full independently reconstructed forward native root')
+            eq(len(t.rows),e['after']['files'],'Every exact aggregate after count');eq(len(t.rows),bc+sum(x['kind']=='A' for x in ops)-sum(x['kind']=='D' for x in ops),'Whole aggregate count edge delta')
+            after_dirs={p:t.ids.get(p) for p in changed_dirs};ac=len(t.rows);ass=t.stream.copy();requested.update(x for x in after_dirs.values() if x is not None)
+            eq(e['directories'],[dict(path=p,before=before_dirs[p],after=after_dirs[p]) for p in sorted(changed_dirs)],'All complete native before and after providers')
+            for side in [before_dirs,after_dirs]:
+                for h in side.values():
+                    if h is not None:check(providers.batch(h)<=b,'Every native directory side closed by checkpoint')
+            t.apply(ops,True,b);eq((t.ids[''],len(t.rows),t.stream),(commits[n-1]['tree'],bc,bs),'Every full native inverse root count and stream lengths')
+            for op in ops:eq(t.rows.get(op['path']),None if op['before'] is None else row(op['before']),'Every complete typed leaf inverse')
+            t.apply(ops,False,b);eq((t.ids[''],len(t.rows),t.stream),(commits[n]['tree'],ac,ass),'Every exact forward reapplication')
+            eq(e['inverse_checked'],True,'Producer inverse claim corroborated')
+            maxpart=max(maxpart,max(t.counts.values()))
+            for op in ops:
+                p=op['path'];totals[op['kind']]+=1;changed.add(p)
+                for side in ['before','after']:
+                    if op[side] is not None:
+                        rrw=row(op[side]);expected_used_sizes.add(rrw[1]);key=(p,)+rrw
+                        v=versions.setdefault(key,dict(path=p,leaf=op[side],events=[]))
+                        v['events'].append(dict(edge=n,side=side,commit=commits[n-1 if side=='before' else n]['sha']))
+                if op['before'] is not None:
+                    oldrow=row(op['before'])
+                    if p not in active:check(base.get(p)==oldrow,'Changed baseline original beforeimage');active[p]=(oldrow,0)
+                    eq(active[p][0],oldrow,'Every version live before its exact edge')
+                    lifetimes[(p,)+oldrow].append([active[p][1],n-1]);del active[p]
+                else:check(p not in active,'Added path had no live selected version')
+                if op['after'] is not None:active[p]=(row(op['after']),n)
+                if p.startswith('lean/') or 'registry' in p.lower():lexical.append(dict(edge=n,commit=commits[n]['sha'],operation=op))
+            history_steps.append(dict(edge=n,before=e['before'],after=e['after'],operations=len(ops),kinds=dict(collections.Counter(x['kind'] for x in ops)),directory_sides=len(e['directories']),raw_diff=e['raw_diff'],source_checkpoint=q))
+            closed=n
+        eq(providers.bybatch[b],requested-seen,'Exact additional whole native provider batch, no omissions or extras');seen.update(providers.bybatch[b]);eq(cp['native_provider_count'],len(seen),'Exact cumulative native provider count')
+        eq(cp['current'],dict(commit=commits[b]['sha'],tree=t.ids[''],files=len(t.rows),stream_bytes=t.stream),'Whole checkpoint current state')
+        eq(cp['partitions'],t.manifest(),'Every complete checkpoint partition count and native root');eq(cp['all_forward_inverse_roots'],True,'Whole checkpoint native inverse fact');eq(cp['all_changed_native_sides_verified'],True,'Whole checkpoint provider fact')
+        previous=q
+        write(f'checkpoints/{b:04}.json',dict(status='PASS',closed_edges=b,source_checkpoint=q,current=cp['current'],native_provider_count=len(seen),max_partition_so_far=maxpart,reviewer_checks=sum(COUNTS.values())))
+        if b%100==0 or b==663:print(json.dumps({'stage':'HISTORY','closed':b,'files':len(t.rows),'versions':len(versions)}),flush=True)
+    eq(closed,663,'Complete every-parent-edge closure');eq(t.rows,target,'All chronological endpoint typed rows equal full observed target');eq(t.ids[''],TT,'Final complete native root')
+    eq(seen,providers.used,'All actually used native providers have exact complete domain');eq(len(seen),25445,'All complete native providers used');eq(set(sizes),expected_used_sizes,'Observed native size ledger exact endpoint plus intermediate content domain')
+    endpoint=[]
+    for p in sorted(set(base)|set(target)):
+        br,ar=base.get(p),target.get(p)
+        if br!=ar:endpoint.append(dict(path=p,kind='A' if br is None else 'D' if ar is None else 'M',before=rowdict(br),after=rowdict(ar)))
+    eq(endpoint,list(records(sorted((PAY/'endpoint-changes').glob('*.jsonl')))),'Every exact endpoint A M D operation')
+    eq(lexical,list(records(sorted((PAY/'lean-and-registry-events').glob('*.jsonl')))),'Complete lexical Lean AND external registry event coverage')
+    for p,(rr,start) in active.items():lifetimes[(p,)+rr].append([start,663])
+    ver=[];content={};endcontents=set(target.values());basecontents=set(base.values());intermediate=[]
+    for key,v in sorted(versions.items()):
+        p,mode,sha,size=key;rr=(mode,sha,size);v=dict(v,index=len(ver),lifetimes=lifetimes[key],baseline_same_path=base.get(p)==rr,endpoint_same_path=target.get(p)==rr)
+        check(bool(v['lifetimes']),'Every observed path version has complete interval occurrences')
+        v['intermediate_only_path_version']=not v['baseline_same_path'] and not v['endpoint_same_path'];ver.append(v)
+        item=content.setdefault(rr,dict(leaf=rowdict(rr),versions=[],original_paths=[],present_in_base_inventory=rr in basecontents,present_in_target_inventory=rr in endcontents));item['versions'].append(v['index'])
+        if p not in item['original_paths']:item['original_paths'].append(p)
+        if v['intermediate_only_path_version']:intermediate.append(v['index'])
+    for p in changed:
+        intervals=sorted((lo,hi,key) for key,v in lifetimes.items() if key[0]==p for lo,hi in v)
+        for (lo,hi,key),(nlo,nhi,nkey) in zip(intervals,intervals[1:]):check(hi<nlo,'No overlapping original path-version lifetimes')
+        if target.get(p) is not None:check(intervals[-1][1]==663,'Every final live path version reaches endpoint')
+    contents=[]
+    for i,(key,v) in enumerate(sorted(content.items())):
+        v={**v,'index':i};contents.append(v)
+    derived=dict(edges=663,native_commits=len(commits),native_trees=len(seen),base_files=len(base),target_files=len(target),base_partitions=len(load(PAY/'base/manifest.json')['partitions']),target_partitions=len(t.counts),maximum_partition_paths=maxpart,operations=dict(totals),changed_paths=len(changed),path_versions=len(ver),endpoint_operations=len(endpoint),lexical_lean_and_registry_events=len(lexical),complete_base_tree=BT,complete_target_tree=TT,all_forward_inverse_roots=True,all_actual_native_providers=True,native_blob_bodies_acquired=False,retained_base_inventory_reacquired=False,retained_commit_bodies_reacquired=False,closed_checkpoints=r['counts']['closed_checkpoints'])
+    eq(derived,r['counts'],'Every producer summary count independently reproduced')
+    outputs={}
+    outputs['versions']=write('VERSIONS.json',dict(schema='p196.latest663.complete-original-path-versions.v1',interval=dict(base=BASE,target=TARGET,edges=663),commit_index=filestat(OUT/'COMMITS.json'),version_count=len(ver),versions=ver,scope='Complete original path/version event and inclusive commit-index lifetime ranges; mathematical status is not inferred from a path.'))
+    outputs['typed_contents']=write('TYPED_CONTENTS.json',dict(schema='p196.latest663.distinct-original-typed-contents.v1',contents=contents,versions=outputs['versions'],qualification='Typed content candidates only. Current canonical aliases and absence are a separate complete-inventory join.'))
+    outputs['endpoint']=write('ENDPOINT_CHANGES.json',dict(schema='p196.latest663.verified-endpoint-operations.v1',base=BASE,target=TARGET,operations=endpoint))
+    outputs['lexical']=write('LEAN_AND_REGISTRY.json',dict(schema='p196.latest663.complete-lexical-lean-and-registry-events.v1',events=lexical,qualification='Every path starting lean/ OR containing registry, across all original edges; no external-registry absence inferred from lean/ alone.'))
+    outputs['edges']=write('EDGE_REVIEW.json',dict(schema='p196.latest663.independently-replayed-edges.v1',edges=history_steps))
+    intercontent={tuple(row(v['leaf'])) for v in ver if v['intermediate_only_path_version']}
+    summary=dict(status='PASS_COMPLETE_LOCAL_NATIVE_HISTORY_REPLAY',counts=derived,distinct_typed_contents=len(contents),intermediate_only_path_versions=len(intermediate),intermediate_distinct_typed_contents=len(intercontent),intermediate_contents_absent_from_both_complete_original_endpoint_inventories=len(intercontent-basecontents-endcontents),endpoint_kind_counts=dict(collections.Counter(x['kind'] for x in endpoint)),lexical_kind_counts=dict(collections.Counter(x['operation']['kind'] for x in lexical)),outputs=outputs)
+    write('HISTORY_REVIEW.json',summary)
+    return summary
+
+def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    r,seed,measured=envelope();cm,sizes=commits_and_sizes(r,seed);providers=NativeBodies();providers.ingest();invs=inventories(providers,sizes,seed);h=history(r,cm,sizes,providers,invs)
+    result=dict(schema='p196.latest663.independent-complete-actual-review.v1',status='PASS',reviewer_authorship='Reviewer authored the selected producer and antecedent control slices; this review independently parses the retained local archive and uses a separate full-path trie without importing the producer.',source_artifact=dict(artifact_id=18454126284,run_id=53268626236,job_id=164963792845,archive=filestat(ART/'artifact.zip'),custody=filestat(ART/'CUSTODY.json'),receipt=filestat(PAY/'receipt.json')),scope=dict(base=BASE,base_tree=BT,target=TARGET,target_tree=TT,edges=663,base_plus_commit_records=664,actual_CI=CI),envelope=filestat(OUT/'ENVELOPE_REVIEW.json'),inventories=filestat(OUT/'ENDPOINT_INVENTORY_REVIEW.json'),history=h,checks=dict(total=sum(COUNTS.values()),by_kind=dict(sorted(COUNTS.items()))),source_checker=filestat(pathlib.Path(__file__)),original_endpoint_requests=0,source_mutations=False,ref_mutations=False,current_mathematical_or_native_acceptance=None,current_owner_admission=False,qualifications=['Complete original native tree and chronology evidence only; current preservation placement and every alias require separate actual canonical inventory checks.','Whole original blob sizes are observed native size records. The collector did not acquire arbitrary original blob payload bodies.','Prior failed run remains failed; its retained base and 664 original commit records are reused by exact identity.','All 38 current local fixture cases are actual production caller evidence; no current Lean proof acceptance follows.'])
+    write('REVIEW.json',result);print(json.dumps({'status':'PASS','checks':sum(COUNTS.values()),'versions':h['counts']['path_versions'],'contents':h['distinct_typed_contents'],'intermediate_path_versions':h['intermediate_only_path_versions'],'intermediate_endpoint_absent_contents':h['intermediate_contents_absent_from_both_complete_original_endpoint_inventories'],'result':filestat(OUT/'REVIEW.json')}),flush=True)
+
+if __name__=='__main__':
+    try:main()
+    except Exception as e:
+        OUT.mkdir(parents=True,exist_ok=True);write('FAILED_REVIEW.json',dict(stage=STAGE,error_type=type(e).__name__,error=str(e),source_checker=filestat(pathlib.Path(__file__)),completed_checks=sum(COUNTS.values()),qualification='Review observer failure; no producer/source correction or acceptance is inferred.'));traceback.print_exc();sys.exit(1)

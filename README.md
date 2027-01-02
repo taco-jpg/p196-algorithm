@@ -1,19 +1,13 @@
 # P196 physical reorganization — recovery checkpoint
 
-The repository reorganization is in progress. This branch preserves migration work and verification evidence; it is not a claim that the completed reorganization is on `main`. P196 remains unresolved.
+The reorganization is in progress. The completed mathematical repository has not been published to `main`; P196 remains unresolved.
 
-## Current recoverable state
+The latest recoverable state is [checkpoint 78](recovery-78/README.md), with an exact [state record](recovery-78/STATE.json) and [recovery index](recovery-78/INDEX.json). Earlier recovery files are preserved.
 
-- [Checkpoint 77](recovery-77/README.md)
-- [Authoritative state and ownership](recovery-77/STATE.json)
-- [Exact recovery index](recovery-77/INDEX.json)
+The installed canonical mathematical repository is commit [`065ef94549bf7597a3f24a5c9dda6f9950c8df9d`](https://github.com/taco-jpg/p196-algorithm/tree/065ef94549bf7597a3f24a5c9dda6f9950c8df9d). Its physical subject hierarchy contains 146,993 files and 7,780 active Lean modules. The latest source-history placement has passed independent actual-tree review. The complete frozen 663-commit incoming interval has also passed native-history review; its remaining unique contents are being placed by subject before the later main interval is integrated.
 
-The current maintenance source is `419a37812e510982de971e1de158d37c63638e4e`, containing 146,904 tracked files and 7,768 Lean modules in the mathematical hierarchy. A separately reviewed one-token proof correction is retained at `7c75b74cbd0d21dd91661772c7f05282b09d97d3` and is undergoing native verification. Do not silently substitute that source for the fixed current101 maintenance selection.
+Verification remains active. The twelve added modules and one dependency passed fresh compilation, same-object official kernel replay, and public type and axiom checks. The full 7,768-module baseline, current inspection, final generated catalog, maintenance checks, preservation accounting and independent final organization review remain required.
 
-The complete inventory and exact historical-origin insertion have passed actual-data checks. All 350 historical edges are covered; unique intermediate-content placement, the remaining fixed-103 history and latest-main catch-up continue. The original 190 inspection cases, separate 12 Exact200 cases, all 39 maintenance commands, complete same-object kernel replay and final actual-tree review remain explicit acceptance gates.
+This branch contains recovery material and verification controls. It is not the final mathematical repository. Use the exact commits and identities recorded in checkpoint 78 when continuing work; do not reinterpret an older failed or pending run as current acceptance, or request a closed original artifact again.
 
-Current verification controls are active at `4440b58176f0689dc8777e18ea494ec42dfbdf49` on `organization/synthetic-migration-fixtures-01`. The preceding full-source run continues independently. No failed run or source-only review supplies native acceptance.
-
-All previous checkpoint records and partition declarations remain literal. `INDEX.json` records exact availability and lossless recovery for retained runtime archives and the complete inventory. Use retained data; do not reopen endpoints marked closed in the acquisition ledger. Root owns publication, Recovery owns optional-input control composition, Intake owns chronological preservation and placement, and Union owns the postproposal successor and independent review.
-
-The finished subject-organized tree will be published normally to `main` only after the remaining checks pass, then inspected directly.
+Coordination ownership and the Serotine registration limitation are recorded in checkpoint 78. The active coordination fallback is issue 506, comment 8245650627. Main publication must use a normal checked ref update after all acceptance gates have passed, followed by inspection of the published main tree.

@@ -1,0 +1,20 @@
+import ast,hashlib,json,os,resource,shutil,subprocess,sys
+from pathlib import Path
+P=Path(__file__).resolve().parent;W=P.parent;out=P/'actual-selector';controls=out/'controls';controls.mkdir(parents=True,exist_ok=False)
+pin=lambda b:{'bytes':len(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+runner=P/'amended/run_all_eligible_format_cases.py';tree=ast.parse(runner.read_text());files=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='FILES' for t in n.targets));assert len(files)==5
+for name,identity in files.items():
+ source=P/'amended'/name
+ if not source.exists():source=W/'verified-blobs'/(identity['git_blob']+'.txt')
+ raw=source.read_bytes();assert pin(raw)==identity
+ (controls/name).write_bytes(raw);(controls/name).chmod(0o644)
+(controls/runner.name).write_bytes(runner.read_bytes());(controls/runner.name).chmod(0o644)
+command=[sys.executable,'-B',str(controls/runner.name),'--out',str(out/'cases')]
+def limits():
+ resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592));resource.setrlimit(resource.RLIMIT_STACK,(67108864,67108864));resource.setrlimit(resource.RLIMIT_CPU,(300,300));os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})
+result=subprocess.run(command,capture_output=True,timeout=360,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','PYTHONPATH':''},preexec_fn=limits)
+(out/'stdout').write_bytes(result.stdout);(out/'stderr').write_bytes(result.stderr)
+assert result.returncode==0,result.stderr.decode()
+report=json.loads((out/'cases/cases.json').read_bytes());assert report['status']=='PASS' and report['testsRun']==12 and report['source_files_before']==report['source_files_after']==files
+receipt={'schema':'p196.measured-control.actual-selector-runner.v1','status':'PASS_ACTUAL_TWELVE_CASES','command':command,'interpreter':sys.version,'return_code':result.returncode,'stdout':pin(result.stdout),'stderr':pin(result.stderr),'report':pin((out/'cases/cases.json').read_bytes()),'runner':pin(runner.read_bytes()),'complete_before_after_sources':files,'tests':12,'source':pin((P/'RESULT.json').read_bytes()),'runtime_scope':'Only the unchanged twelve selector fixtures through the literal runner with whole-pin substitutions.','format_acceptance':False,'full39_acceptance':False,'owner_acceptance':False,'native_acceptance':False}
+(out/'EXECUTION.json').write_text(json.dumps(receipt,indent=2)+'\n');print(receipt)

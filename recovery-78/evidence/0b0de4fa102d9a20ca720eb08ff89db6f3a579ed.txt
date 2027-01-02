@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Add the actual, native-identical source105 parent to the frozen104 scope."""
+from prepare import BASELINE, HERE, ROOT, encoded, exact, need, pin, strict, tree_hash
+
+
+def main():
+    preparation_raw = exact(HERE / "PREPARATION.json", ("fd8e334f3375e955d8377d7cc02431e484cd6085", 87183))
+    value = strict(preparation_raw)
+    actual_raw = exact(ROOT / "physical105/ACTUAL.json", ("1e63eaff6905db147cf8bda21fa7991321d86b33", 1954382))
+    actual = strict(actual_raw)
+    target = actual["target"]
+    need(actual["source"] == {key: BASELINE[key] for key in ("commit", "tree", "files")}
+         and actual["parents"] == [BASELINE["commit"], "9522ae77220675298c716b57aa6d9b3fd294fced"],
+         "Exact104/history-custody to105 ordered physical parents")
+    need(target["commit"] == "1d484d6d417a324c2d348e50e4a1f93a6008832c"
+         and target["tree"] == "8ec939f1b56cd0c9a7b0376d20cb54f9aa79c600"
+         and target["files"] == BASELINE["files"] + 63
+         and target["active_Lean"] == BASELINE["lean_tree"]
+         and target["active_P196"] == BASELINE["P196_tree"]
+         and target["active_modules"] == 7768, "Genuine native-identical105 target")
+    native = strict(exact(ROOT / "clean7768-source104/public-p196-clean7768/current-inventory.json",
+                          value["baseline_native_inventory"]))
+    need(actual["counts"] == {"A": 63, "M": 0, "D": 0, "R": 0}
+         and len(actual["operations"]) == 63, "Exact63 historical additions")
+    for operation in actual["operations"]:
+        need(operation["path"] not in native and not operation["path"].startswith("lean/")
+             and operation["status"] == "A"
+             and operation["before"] is None, "All bridge changes are disjoint from every native input")
+    root = actual["complete_after_directory_providers"][""]
+    raw = root["complete_provider_utf8"].encode()
+    need(pin(raw) == root["identity"], "Whole actual105 root provider")
+    provider = strict(raw)
+    rows = [{"path": row["path"], "mode": row["mode"], "type": row["type"], "git_blob": row["sha"]} for row in provider["tree"]]
+    need(provider["truncated"] is False and tree_hash(rows) == target["tree"], "Complete actual105 native root")
+    need(next(row["git_blob"] for row in rows if row["path"] == "lean") == BASELINE["lean_tree"],
+         "Complete Lean subtree remains literal")
+    after = [dict(row, git_blob=value["proposed_native_trees"]["lean_tree"]) if row["path"] == "lean" else row for row in rows]
+    value["source104_preparation"] = pin(preparation_raw)
+    value["source_parent"] = {"commit": target["commit"], "tree": target["tree"],
+                              "lean_tree": target["active_Lean"], "files": target["files"]}
+    value["source_bridge_actual"] = pin(actual_raw)
+    value["source_parent_parents"] = actual["parents"]
+    value["baseline_pure17A_projection"] = value["proposed_pure17A_tree"]
+    value["proposed_pure17A_tree"] = {"tree": tree_hash(after), "files": target["files"] + 17}
+    (HERE / "PREPARATION105.json").write_bytes(encoded(value))
+    print({"preparation": pin(encoded(value)), "source_parent": value["source_parent"],
+           "proposed_target": value["proposed_pure17A_tree"], "actual_target": None})
+
+
+if __name__ == "__main__":
+    main()

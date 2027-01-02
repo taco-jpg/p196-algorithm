@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""Read-only review of the retained fresh13 run; no compiler or network calls."""
+from pathlib import Path, PurePosixPath
+import argparse
+import collections
+import copy
+import hashlib
+import importlib.util
+import json
+import re
+import stat
+import zipfile
+
+BASE = Path(__file__).resolve().parents[1]
+OUT = BASE / "latest12/runtime-review"
+COUNT = collections.Counter()
+INPUTS = {}
+
+def need(ok, label, section="joins"):
+    COUNT[section] += 1
+    if not ok:
+        raise ValueError(label)
+
+def strict(raw):
+    def pairs(rows):
+        out = {}
+        for k, v in rows:
+            need(k not in out, "Duplicate JSON key: " + k, "json_keys")
+            out[k] = v
+        return out
+    return json.loads(raw, object_pairs_hook=pairs,
+                      parse_constant=lambda v: (_ for _ in ()).throw(ValueError(v)))
+
+def encoded(v):
+    return (json.dumps(v, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False)+"\n").encode()
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def raw(path):
+    path = Path(path)
+    s = path.lstat()
+    need(stat.S_ISREG(s.st_mode) and not path.is_symlink(), "Ordinary local member", "files")
+    b = path.read_bytes()
+    t = path.lstat()
+    need((s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns)
+         and len(b)==s.st_size, "Unchanged whole local member", "files")
+    INPUTS[str(path.relative_to(BASE))] = pin(b)
+    return b
+
+def read(path):
+    return strict(raw(path))
+
+def exact(path, expected):
+    b = raw(path)
+    need(pin(b)==expected, "Whole pin: "+str(path), "pins")
+    return b
+
+def selected(path, git_blob, size):
+    b = raw(path)
+    need(pin(b)["git_blob"]==git_blob and len(b)==size, "Selected source/custody pin", "pins")
+    return strict(b)
+
+def paths(root):
+    result = set()
+    for p in root.rglob("*"):
+        s = p.lstat()
+        need(not stat.S_ISLNK(s.st_mode), "No local symlinks", "files")
+        if stat.S_ISDIR(s.st_mode):
+            continue
+        need(stat.S_ISREG(s.st_mode), "No special local file", "files")
+        result.add(p.relative_to(root).as_posix())
+    return result
+
+def custody(role, artifact_id, size, digest, whole_git, whole_size, members, total):
+    directory=BASE/"runtime-native-artifacts"/role
+    c=selected(directory/"CUSTODY.json",whole_git,whole_size)
+    need(c["status"]=="PASS_COMPLETE_ARCHIVE_AND_MEMBER_IDENTITIES"
+         and c["artifact_id"]==artifact_id and c["role"]==role
+         and c["archive"]=={"bytes":size,"sha256":digest}, "Exact closed custody")
+    need(c["original_GitHub_archive_requests"]==c["signed_materialization_requests"]==1
+         and c["automatic_retries"]==0 and c["source_mutations"] is False, "Retained one-request counters")
+    archive=raw(directory/"artifact.zip")
+    need(len(archive)==size and hashlib.sha256(archive).hexdigest()==digest,"Whole retained ZIP", "pins")
+    listed={r["path"]:r for r in c["members"]}
+    need(len(listed)==len(c["members"])==c["member_count"]==members,"Complete custody member domain")
+    need(paths(directory/"extracted")==set(listed),"No missing or unlisted local artifact member")
+    with zipfile.ZipFile(directory/"artifact.zip") as z:
+        info={r.filename:r for r in z.infolist() if not r.is_dir()}
+        need(len(info)==sum(not r.is_dir() for r in z.infolist()) and set(info)==set(listed),"Complete ZIP member domain")
+        for name,row in listed.items():
+            p=PurePosixPath(name)
+            need(not p.is_absolute() and name==p.as_posix() and all(x not in (".","..","") for x in p.parts),"Safe archive member")
+            body=exact(directory/"extracted"/name,row["identity"])
+            need(z.read(name)==body and info[name].CRC==row["zip_crc32"],"ZIP, retained member and CRC agree", "archive_members")
+    need(sum(r["identity"]["bytes"] for r in listed.values())==c["whole_uncompressed_bytes"]==total,"Exact uncompressed byte count")
+    return c
+
+def command(c, directory, *, native=False):
+    need(c["schema"]=="p196.public-full.command.v1" and c["status"]=="PASSED"
+         and type(c["returncode"]) is int and c["returncode"]==0
+         and c["complete_streams"] is True and c["overflow"] is False
+         and c["interrupted_signal"] is None and c["cleanup"]=={"killed":[],"remaining":{}},"Successful whole process", "commands")
+    need(c["address_space_bytes"]==8589934592 and type(c["duration_seconds"]) in (int,float)
+         and 0<=c["duration_seconds"]<=c["wall_seconds"]+5,"Exact process cap and completed wall interval", "commands")
+    if native:
+        need(c["cpu_seconds"]==1200 and c["wall_seconds"]==1205
+             and c["metadata"]["per_module_address_space"]==8589934592
+             and c["metadata"]["per_module_wall_seconds"]==1200,"Original native per-process limits", "commands")
+    streams={}
+    need(set(c["streams"])=={"stdout","stderr"},"Both whole streams", "commands")
+    for name,r in c["streams"].items():
+        need(r["path"]==name+".log","Exact stream basename", "commands")
+        streams[name]=exact(directory/r["path"],{k:r[k] for k in ("bytes","sha256","git_blob")})
+    return streams
+
+def tree_rows(b):
+    need(b.endswith(b"\0"),"Complete native tree stream")
+    result={}
+    for item in b[:-1].split(b"\0"):
+        head,name=item.split(b"\t",1)
+        mode,typ,sha,size=head.split()
+        name=name.decode("utf8")
+        need(name not in result and mode in (b"100644",b"100755") and typ==b"blob"
+             and re.fullmatch(b"[0-9a-f]{40}",sha),"Exact sized native leaf", "tree_rows")
+        result[name]={"mode":mode.decode(),"type":"blob","git_blob":sha.decode(),"bytes":int(size)}
+    return result
+
+def subtree(rows, prefix):
+    directories={"":{}}
+    for name,row in rows.items():
+        if prefix and not name.startswith(prefix+"/"): continue
+        parts=(name[len(prefix)+1:] if prefix else name).split("/")
+        parent=""
+        for component in parts[:-1]:
+            child=(parent+"/" if parent else "")+component
+            directories.setdefault(child,{})
+            directories[parent][component] = ("40000",child)
+            parent=child
+        need(parts[-1] not in directories[parent],"Native tree unique child", "tree_nodes")
+        directories[parent][parts[-1]]=(row["mode"],row["git_blob"])
+    hashes={}
+    for name in sorted(directories,key=lambda n:n.count("/")+bool(n),reverse=True):
+        entries=directories[name]
+        b=b""
+        for basename,(mode,sha) in sorted(entries.items(),key=lambda x:(x[0]+("/" if x[1][0]=="40000" else "")).encode()):
+            if mode=="40000":sha=hashes[sha]
+            b+=mode.encode()+b" "+basename.encode()+b"\0"+bytes.fromhex(sha)
+        hashes[name]=hashlib.sha1(b"tree "+str(len(b)).encode()+b"\0"+b).hexdigest()
+    return hashes[""],len(hashes)
+
+def axiom_records(output, names):
+    text=output.decode("utf8")
+    need(not re.search(r"\b(?:warning|error):",text,re.I),"No native query diagnostic", "queries")
+    matches=list(re.finditer(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text,re.M))
+    need(len(matches)==len(names) and [m[1] for m in matches]==names,"Ordered complete axiom outputs", "queries")
+    out={};types={};cursor=0
+    for m,name in zip(matches,names):
+        before=text[cursor:m.start()].strip()
+        need(re.match(r"@?"+re.escape(name)+r"(?:\.\{[^\n]*?\})?\s*:",before) is not None,
+             "Complete printed public type for "+name,"queries")
+        vals=[x.strip() for x in (m[2] or "").split(",") if x.strip()]
+        need(len(vals)==len(set(vals)) and set(vals)<={"propext","Quot.sound","Classical.choice"},"Standard explicit axiom set", "queries")
+        out[name]=vals;types[name]=before;cursor=m.end()
+    need(not text[cursor:].strip(),"No trailing unclassified query output", "queries")
+    return out,types
+
+def review():
+    ec=custody("latest13-evidence",18453256595,4192264,
+        "fa710f80540e796b44b6d6934a4f3f1f58c7464b14895fc615ce9fbec1bd4a12",
+        "1bfdbd0893105f506cc47ae2e40047f310382989",101411,313,17400667)
+    oc=custody("latest13-objects",18452084121,7625173,
+        "f2eaeaee134c306075221149cd3d9ba56ad5e0b47ed05b2de7c9c5417dda2c33",
+        "d2667c4d82c0ada7368d81b7f3b9c6fb36499af7",30867,92,24267294)
+    e=BASE/"runtime-native-artifacts/latest13-evidence/extracted/p196-latest-twelve-delta-evidence"
+    o=BASE/"runtime-native-artifacts/latest13-objects/extracted"
+    s=selected(BASE/"latest12/output/selection.json","334c68bae74ce51e7df576946574c040c46ea497",93377)
+    root=selected(BASE/"root-latest13/ROOT.json","88aa09483e0c8dc503843d21365d5d82277bfe98",1982)
+    render=selected(BASE/"root-latest13/render/RENDER.json","17b556da23fab59f2b5a325c4145a723bad3cf8a",270756)
+    actual=selected(BASE/"verified-blobs/7543dd8904e5dcb9a94d01474d62b4a38847f47d.txt","7543dd8904e5dcb9a94d01474d62b4a38847f47d",105128)
+    x=read(e/"execution.json"); manifest=read(o/"manifest.json")
+    expected_provider={"GITHUB_EVENT_NAME":"push","GITHUB_JOB":"delta",
+        "GITHUB_REF":"refs/heads/organization/synthetic-migration-fixtures-01",
+        "GITHUB_REPOSITORY":"taco-jpg/p196-algorithm","GITHUB_RUN_ATTEMPT":"1",
+        "GITHUB_RUN_ID":"53266208188","GITHUB_SHA":"3899b40d5f2ca87f86eb742812a49a9ff6df1049",
+        "GITHUB_WORKFLOW":"Fresh latest twelve canonical additions"}
+    need(x["provider"]==manifest["provider"]==expected_provider,"Exact observed current run")
+    need(x["status"]=="PASSED_NEW_CANONICAL_12_AND_DEPENDENCY_1_ONLY"
+         and x["snapshot"]==root["target"] and x["baseline"]==root["baseline"]
+         and x["selection"]==pin(encoded(s)) and x["Root_binding"]==x["binding"]==pin(encoded(root)),"Exact source106 selection and external Root binding")
+    need(all(x[k] is False for k in ("private_restore","protected_cache_selected","remote_ref_writes","full_current_native_acceptance","final_repository_acceptance","Serotine_ownership_granted"))
+         and x["inherited_native_or_replay_credit"]==0 and x["Root_acceptance"] is None
+         and x["baseline7768_evidence_join"] is None and x["final_cleanup"]=={"killed":[],"remaining":{}},"Narrow runtime scope and cleanup")
+    controls=read(e/"controls-before.json")
+    prefix=".github/public-p196-latest-twelve-delta/"
+    for name,identity in controls["files"].items():
+        body=render["files"][prefix+name]["content"].encode()
+        need(pin(body)==identity,"Actual controls and rendered whole afterimage", "controls")
+        path=BASE/"root-latest13/ROOT.json" if name=="root_binding.json" else BASE/"latest12/output"/name
+        exact(path,identity)
+    need(len(controls["files"])==8 and pin(render["files"][prefix+"control_manifest.json"]["content"].encode())==controls["manifest"],"Complete eight-control manifest")
+    phases={};phase_streams={}
+    for r in x["phases"]:
+        p=e/r["receipt"];c=read(p)
+        need(pin(raw(p))==r["identity"] and r["status"]=="PASSED","Whole phase descriptor", "phases")
+        phase_streams[r["receipt"]]=command(c,p.parent)
+        phases[r["receipt"]]=c
+    need(len(phases)==48 and set(phases)=={str(p.relative_to(e)) for p in (e/"phases").glob("*/receipt.json")},"Complete48 phases")
+    def ps(n): return phase_streams[next(k for k in phases if k.startswith("phases/%03d-"%n))]["stdout"]
+    need(ps(1).startswith(("tree "+render["after_tree"]+"\nparent "+root["ci_parent"]+"\nparent "+root["target"]["commit"]+"\n").encode()),"Actual CI commit and ordered parents")
+    need(hashlib.sha1(b"commit "+str(len(ps(1))).encode()+b"\0"+ps(1)).hexdigest()==expected_provider["GITHUB_SHA"],"Native raw CI commit identity")
+    need(ps(3).decode().split()==[root["target"]["commit"],*root["expected_source_parents"]],"Exact actual source parents")
+    need(ps(4).decode().splitlines()==[root["baseline"]["tree"],root["baseline"]["lean_tree"]],"Baseline actual root and Lean tree")
+    need(ps(10)==b"","Clean initial source checkout")
+    for a,b in ((11,45),(12,46),(13,47),(14,48)):
+        need(ps(a)==ps(b),"Complete before/after Git source observation", "source")
+    need(ps(11).decode().strip()==root["target"]["commit"] and ps(12).decode().strip()==root["target"]["tree"]
+         and ps(13).decode().strip()==root["target"]["lean_tree"],"Current complete source identity")
+    before=tree_rows(ps(5));after=tree_rows(ps(6))
+    boundary=read(e/"native-source-boundary.json");ib=read(e/"inputs-before.json");ia=read(e/"inputs-after.json")
+    need(before==boundary["before"] and after==boundary["after"]==tree_rows(ps(14))==tree_rows(ps(48)),"Complete raw native stream-to-boundary joins")
+    need(ia["unchanged"] is True and ib["files"]==ia["files"] and ib["source"]==ia["source"],"Every current input measured unchanged")
+    baseline=selected(BASE/"clean7768-source104/public-p196-clean7768/current-inventory.json","e584f0ff9f761211cf2c92c87c0913c1d318d6cd",2514400)
+    need(len(before)==len(baseline)==8477 and len(after)==len(ib["files"])==8494,"Complete native input counts")
+    def native_tuple(v):return {"mode":v["mode"],"type":"blob","git_blob":v["identity"]["git_blob"],"bytes":v["identity"]["bytes"]}
+    for name,row in baseline.items():
+        need(ib["files"][name]==row and before[name]==after[name]==native_tuple(row),"Every retained baseline tuple", "baseline")
+    for name,row in ib["files"].items():
+        need(after[name]==native_tuple(row),"Every measured current mode/blob/size", "source")
+    expected_additions={r["path"]:r["after"] for r in s["operations"]}
+    need({n:v for n,v in after.items() if n not in before}==expected_additions and len(expected_additions)==17
+         and set(ps(9).decode().rstrip("\0").split("\0"))==set(expected_additions),"Exact12 Lean plus5 registry additions")
+    need(pin(encoded(ib["files"]))==ib["source"]["input_inventory"]==manifest["source"]["input_inventory"],"Whole current native input measurement identity")
+    reconstructed={}
+    for label,rows,target in (("baseline",before,root["baseline"]),("current",after,root["target"])):
+        sha,dirs=subtree(rows,"lean");need(sha==target["lean_tree"],"Independent complete Lean native tree reconstruction", "source")
+        reconstructed[label]={"tree":sha,"directories":dirs}
+    rows={r["module"]:r for r in s["new_sources"]+s["current_dependencies"]}
+    new=[r["module"] for r in s["new_sources"]]
+    need(len(rows)==13 and len(new)==12 and s["current_dependencies"][0]["module"]=="P196.Foundations.LychrelDigitSums","Exact closure identities")
+    graph={}
+    for name,row in rows.items():
+        body=exact(BASE/"verified-blobs"/(row["source"]["git_blob"]+".txt"),row["source"])
+        need(ib["files"][row["path"]]=={"mode":"100644","identity":row["source"]},"Source body belongs to current native inventory", "source")
+        imports=re.findall(r"^import ([A-Za-z0-9_.]+)\s*$",body.decode(),re.M)
+        need(imports==row["imports"],"Whole actual13 source direct imports", "source")
+        graph[name]=set(imports)-set(s["external_modules"])
+    closure=set(new);pending=list(new)
+    while pending:
+        for dep in graph[pending.pop()]:
+            need(dep in rows,"No absent closure dependency", "source")
+            if dep not in closure:closure.add(dep);pending.append(dep)
+    need(closure==set(rows)==set(boundary["closure"]["closure"]),"Independent13-source closure")
+    runtime=read(e/"runtime-preparation.json");ctx=runtime["context_body"];rk=runtime["runtime_key"]
+    need(pin(encoded(ctx))==runtime["context"] and ctx["compilation_domain"]["modules"]==sorted(rows)
+         and ctx["compilation_domain"]["source"]==ib["source"] and ctx["private_restore"] is False
+         and ctx["inherited_replay_credit"]==0,"Complete literal native context")
+    need(rk==manifest["runtime_key"] and rk["toolchain"]==s["toolchain"]
+         and rk["lean_commit"]==s["lean_commit"] and rk["compiler_native"]["sha256"]==s["lean_native_sha256"]
+         and rk["compiler_flags"]==["-j1","-s65536","-DElab.async=false","-DwarningAsError=true"]
+         and rk["address_space"]==8589934592 and rk["per_file_cpu"]==rk["per_file_wall"]==1200,"Literal compiler and limits")
+    spec=importlib.util.spec_from_file_location("fresh13_retained_common",BASE/"latest12/output/public_common.py")
+    C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
+    need(pin(C.compiler_wrapper_bytes(ctx["lean"]["native_path"]))==ctx["lean"]["bounded_identity"]
+         and pin(C.wrapper_bytes(ctx["checker"]["native_path"]))==ctx["checker"]["bounded_identity"],"Actual wrapper recipe and strict flags")
+    need(pin(raw(e/"official-library-inventory.json"))==runtime["official_libraries"]==rk["official_libraries"],"Complete official library inventory")
+    need(ps(24).decode().splitlines()==[s["checker"]["commit"],s["checker"]["tree"]] and ps(25)==ps(28)
+         and subtree({n:native_tuple(v) for n,v in read(e/"official-checker-source.json").items()},"")[0]==s["checker"]["tree"],
+         "Official checker pinned source observations")
+    index=read(e/"native-call-index.json");state=read(e/"calls.json")
+    need(index["count"]==state["count"]==len(index["calls"])==50 and state["reserved"]==0,"Complete closed native call journal")
+    need({r["path"] for r in index["calls"]}=={str(p.relative_to(e)) for p in (e/"calls").glob("*/receipt.json")},"No omitted or extra native receipt")
+    calls=[];streams_total=0
+    for r in index["calls"]:
+        p=e/r["path"]; c=read(p)
+        need(pin(raw(p))==r["identity"] and r["kind"]==c["metadata"]["kind"] and r["returncode"]==0,"Exact journal-to-receipt identity", "calls")
+        ss=command(c,p.parent,native=True);streams_total+=sum(len(v) for v in ss.values());calls.append(c)
+    need(streams_total==index["stream_bytes"]==state["bytes"],"Complete native stream accounting")
+    compilation=[c for c in calls if c["metadata"]["compilation_module"] is not None]
+    replays=[c for c in calls if c["metadata"]["kind"]=="checker" and c["metadata"]["original_arguments"][0] in rows]
+    need(len(compilation)==len(replays)==13 and {c["metadata"]["compilation_module"] for c in compilation}==set(rows)
+         and {c["metadata"]["original_arguments"][0] for c in replays}==set(rows),"Every exact fresh compilation and replay")
+    need(manifest["objects"]==x["objects"] and set(x["objects"])==set(rows)
+         and manifest["new_modules"]==sorted(new) and manifest["dependency_modules"]==["P196.Foundations.LychrelDigitSums"],"Exact retained13 object domain")
+    need(paths(o/"payload")==set(manifest["files"]) and len(manifest["files"])==manifest["file_count"]==91
+         and sum(r["identity"]["bytes"] for r in manifest["files"].values())==manifest["total_bytes"]==24228518,"Whole retained object-file census")
+    for name,r in manifest["files"].items():
+        need(r["mode"]=="100644","Ordinary object-file mode", "objects")
+        exact(o/"payload"/name,r["identity"])
+    object_records=[]
+    for name,row in rows.items():
+        base=o/"payload/lib/lean"/name.replace(".","/")
+        ob=raw(base.with_suffix(".olean"));tr=raw(base.with_suffix(".trace"))
+        observed={"module":name,"olean":pin(ob),"trace":pin(tr),"replay_key":hashlib.sha256(s["toolchain"].encode()+ob+tr).hexdigest()}
+        need(observed==x["objects"][name],"Independent same-object replay-key reconstruction", "objects")
+        comp=next(c for c in compilation if c["metadata"]["compilation_module"]==name);rep=next(c for c in replays if c["metadata"]["original_arguments"]==[name])
+        cm=comp["metadata"];rm=rep["metadata"]
+        need(cm["kind"]=="lean" and cm["native"]==rk["compiler_native"] and cm["context"]==runtime["context"]
+             and cm["compilation_source_before"]==cm["compilation_source_after"]==row["source"],"Fresh exact current-source invocation", "objects")
+        need(rm["native"]==runtime["checker_native"] and rm["context"]==runtime["context"]
+             and rm["object_before"]==rm["object_after"]==observed and rm["original_arguments"]==rm["effective_arguments"]==[name]
+             and rep["started_at"]>=comp["finished_at"],"Official replay of retained exact object after compile", "objects")
+        object_records.append({"module":name,"source":row["source"],"object":observed,"compilation":pin(encoded(comp)),"replay":pin(encoded(rep))})
+    report=read(e/"native/delta-verification.json");rules=read(e/"source-rules.json");capture=read(e/"native/native-build-capture.json")
+    need(report["status"]=="passed" and report["mode"]=="changed" and report["base"]==root["baseline"]["commit"]
+         and report["source_commit"]==root["target"]["commit"] and report["errors"]==[],"Literal verifier successful exact changed scope")
+    need(report["requested_build_modules"]==sorted(new) and report["requested_audit_projects"]==sorted(r["project"] for r in s["registry"]),"Exact12 targets and5 registry projects")
+    modules={n[5:-5].replace("/","."):v["identity"]["sha256"] for n,v in ib["files"].items() if n.startswith("lean/P196/") and n.endswith(".lean")}
+    need(report["source_modules_sha256"]==rules["source_modules_sha256"]==modules and len(modules)==7780
+         and report["source_tree_sha256"]==rules["source_tree_sha256"]==ib["source"]["source_tree_sha256"],"Whole current module identities")
+    need(all(report["phases"][k]["status"]=="passed" for k in ("rules","build","kernel_replay","axioms"))
+         and report["phases"]["build"]["selected_module_count"]==12 and report["phases"]["build"]["returncode"]==0,"All exact verifier phases")
+    kr=report["phases"]["kernel_replay"]
+    need(kr["module_count"]==kr["requested_replay_count"]==12 and kr["batch_size"]==1
+         and kr["accepted_unchanged_count"]==kr["incomplete_count"]==0 and kr["errors"]==[]
+         and kr["accepted_module_keys"]=={n:x["objects"][n]["replay_key"] for n in sorted(new)},"Exactly12 fresh verifier replay keys")
+    need(pin(encoded(kr["accepted_module_keys"]))==x["exact12_fresh_verifier_ledger"],"Complete ledger value independently reconstructs recorded whole pin")
+    need(capture==report["phases"]["build"]["complete_streams"] and capture["argv"]==["lake","build",*sorted(new)]
+         and capture["complete"] is True and capture["overflow"] is False and capture["argv_exact"] is True,"Whole verifier build capture")
+    for n,r in capture["streams"].items(): exact(e/"native"/r["path"],{k:r[k] for k in ("bytes","git_blob","sha256")})
+    need(capture["retained_bytes"]==sum(r["bytes"] for r in capture["streams"].values())<=capture["maximum_combined_bytes"]==16777216,"Unchanged build capture cap")
+    type_rows=read(e/"public-types-and-axioms.json")["records"];type_outputs=[];all_axioms={}
+    need([r["module"] for r in type_rows]==new,"Complete ordered12 type-query modules")
+    for i,(r,source) in enumerate(zip(type_rows,s["new_sources"])):
+        names=source["public_declarations"]
+        query=("import "+source["module"]+"\nset_option pp.all true\nset_option pp.universes true\nset_option format.width 1000000\n"+
+               "".join("#check @"+n+"\n#print axioms "+n+"\n" for n in names)).encode()
+        need(r["public_names"]==names and r["source"]==source["source"] and r["query_complete_utf8"].encode()==query
+             and r["query"]==pin(query) and set(source["original_axiom_queries"])<=set(names),"Complete query text and all original prints retained", "queries")
+        descriptor=next(v for v in x["phases"] if v["name"]=="public-types-%02d"%i);p=e/descriptor["receipt"]
+        need(read(p)==r["phase"],"Whole public query phase", "queries")
+        ss=phase_streams[descriptor["receipt"]];observed,types=axiom_records(ss["stdout"]+ss["stderr"],names)
+        need(observed==r["observed_axioms"],"Every complete native axiom output", "queries")
+        need(not (set(all_axioms)&set(observed)),"No duplicate public ownership", "queries");all_axioms.update(observed)
+        type_outputs.append({"module":r["module"],"source":r["source"],"query":r["query"],"phase":descriptor["identity"],
+                             "stdout":pin(ss["stdout"]),"stderr":pin(ss["stderr"]),"types":types,"observed_axioms":observed,
+                             "original_axiom_queries":source["original_axiom_queries"]})
+    need(len(all_axioms)==288 and sum(len(r["original_axiom_queries"]) for r in s["new_sources"])==51,"Complete288/51 domain")
+    need(report["phases"]["axioms"]["endpoint_entries_checked"]==288 and report["phases"]["axioms"]["errors"]==[],"Exact registry endpoint count")
+    for r in s["registry"]:
+        a=report["endpoint_audits"][r["project"]]
+        need(a["requested"]==r["contract"]["endpoints"] and a["observed_axioms"]=={n:all_axioms[n] for n in a["requested"]},"Exact registry and full type-query axiom agreement", "queries")
+    cases=read(e/"owned-cases.json")
+    need(cases["status"]=="PASSED" and cases["expected"]==cases["ran"]==len(cases["cases"])==40
+         and cases["errors"]==cases["failures"]==cases["skipped"]==0
+         and [r["name"] for r in cases["cases"]]==cases["methods"] and all(r["status"]=="PASS" for r in cases["cases"]),"All40 actual current cases without skips")
+    for field,path in (("native_verifier",e/"native/delta-verification.json"),("build_capture",e/"native/native-build-capture.json"),
+                       ("public_type_and_axiom_queries",e/"public-types-and-axioms.json"),("retained13_object_manifest",o/"manifest.json"),
+                       ("owned_cases",e/"owned-cases.json"),("source_rules",e/"source-rules.json")):
+        exact(path,x[field])
+    need(manifest["whole_repository_native_acceptance"] is False and manifest["Root_acceptance"] is None
+         and manifest["baseline7768_evidence_join"] is None and manifest["no_inherited_replay_credit"] is True,"No aggregate acceptance transfer")
+    OUT.mkdir(parents=True,exist_ok=True)
+    type_body=encoded({"schema":"p196.latest13.observed-complete-types.v1","records":type_outputs})
+    (OUT/"COMPLETE_TYPES.json").write_bytes(type_body)
+    result={"schema":"p196.latest13.independent-retained-runtime-review.v1","status":"PASS_EXACT_12_PLUS_1_RUNTIME",
+            "run_id":53266208188,"job_id":164956170752,"attempt":1,"provider":expected_provider,
+            "source":root["target"],"baseline":root["baseline"],"baseline_inputs":8477,"current_native_inputs":8494,
+            "fresh_compiles":13,"fresh_official_same_object_replays":13,"new_modules":12,"existing_dependencies":1,
+            "public_queries":288,"original_queries_retained":51,"registry_projects":5,"actual_current_cases":40,
+            "complete_phases":48,"complete_native_calls":50,"complete_evidence_files":313,"complete_product_files":92,
+            "execution":pin(raw(e/"execution.json")),"object_manifest":pin(raw(o/"manifest.json")),"complete_types":pin(type_body),
+            "reconstructed_lean_trees":reconstructed,"objects":object_records,"conditions":dict(COUNT),
+            "independent_scope":"Observed retained native execution, source/custody/stream/type/object identity joins. Producer source was authored by this lane; no independent authorship claim.",
+            "ledger_scope":"The complete accepted-key map reconstructs the recorded ledger whole pin; no separately archived ledger body is asserted.",
+            "original_endpoint_requests_by_reviewer":0,"compiler_or_kernel_execution_by_reviewer":0,"ref_writes":0,
+            "baseline7768_native_acceptance":None,"full7780_native_acceptance":None,"repository_acceptance":None,
+            "preserved_five_old_audits_scope":"Literal input identities only; execution belongs to the separate full7768 job."}
+    (OUT/"RESULT.json").write_bytes(encoded(result))
+    (OUT/"INPUT.json").write_bytes(encoded({"schema":"p196.latest13.runtime-review-inputs.v1","files":INPUTS,
+         "archive_requests":"None by reviewer; both retained original artifacts are closed after Root's single acquisition."}))
+    print(json.dumps({"result":pin(encoded(result)),"types":pin(type_body),"conditions":dict(COUNT),"total_conditions":sum(COUNT.values())}))
+
+if __name__=="__main__":
+    review()

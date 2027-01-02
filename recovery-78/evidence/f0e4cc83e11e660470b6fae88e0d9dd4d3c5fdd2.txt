@@ -1,0 +1,40 @@
+"""Lossless local recovery snapshot; it confers no verification or publication grant."""
+from pathlib import Path
+import base64, gzip, hashlib, io, json, tarfile
+ROOT=Path(__file__).resolve().parent; OUT=ROOT/'checkpoint78-snapshot'; OUT.mkdir(exist_ok=True)
+def pin(raw): return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def enc(value): return (json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False)+'\n').encode()
+scopes=['clean7768','clean7768-source104','clean7768-source-successor','root-clean7768','current-inspection','root-postproposal51','postproposal-current51','origin-control-amendment','physical104','physical105','latest-catchup-c561','root-latest663']
+files=[]
+for name in scopes:
+ p=ROOT/name; assert p.is_dir(),name
+ files.extend(x for x in p.rglob('*') if x.is_file() and '__pycache__' not in x.parts and '.git' not in x.parts)
+for name in ['download_inspection3_artifact.py','download_inspection3_artifact.first.py','root_bind_postproposal51.mjs','build_runtime_failure_recovery.py','build_runtime_failure_recovery_fresh15.py','build_recovery78_snapshot.py']:
+ p=ROOT/name
+ if p.is_file():files.append(p)
+for role in ['native11-prefix','fresh14','fresh15','inspection3']:
+ for name in ['artifact.zip','CUSTODY.json','PRE_HTTP_FAILURE.json']:
+  p=ROOT/'runtime-native-artifacts'/role/name
+  if p.is_file():files.append(p)
+files=sorted(set(files)); records=[]; archive=OUT/'snapshot.tar.gz'
+with archive.open('wb') as sink, gzip.GzipFile(fileobj=sink,mode='wb',compresslevel=9,mtime=0,filename='') as gz, tarfile.open(fileobj=gz,mode='w|',format=tarfile.PAX_FORMAT) as tf:
+ for path in files:
+  assert not path.is_symlink(),str(path)
+  raw=path.read_bytes(); relative=path.relative_to(ROOT).as_posix(); row=dict(path=relative,identity=pin(raw)); records.append(row)
+  info=tarfile.TarInfo(relative);info.size=len(raw);info.mode=0o644;info.uid=info.gid=info.mtime=0;info.uname=info.gname='';tf.addfile(info,io.BytesIO(raw))
+inventory=dict(schema='p196.recovery78.local-snapshot-inventory.v1',status='EXACT_LOCAL_SNAPSHOT_NOT_ACCEPTANCE',records=records,files=len(records),uncompressed_bytes=sum(r['identity']['bytes'] for r in records),source_scopes=scopes,original_archive_requests=0,ref_writes=0)
+inventory_raw=enc(inventory);(OUT/'INVENTORY.json').write_bytes(inventory_raw)
+expected={r['path']:r['identity'] for r in records}; observed={}
+with tarfile.open(archive,'r:gz') as tf:
+ for member in tf:
+  assert member.isfile() and member.name in expected and member.name not in observed
+  raw=tf.extractfile(member).read();assert pin(raw)==expected[member.name];observed[member.name]=pin(raw)
+assert observed==expected
+binary=archive.read_bytes(); carrier=dict(schema='p196.recovery78.lossless-snapshot-carrier.v1',encoding='tar+gzip+base64',archive=pin(binary),inventory=pin(inventory_raw),files=len(records),uncompressed_bytes=inventory['uncompressed_bytes'],maximum_archive_bytes=len(binary),base64=base64.b64encode(binary).decode(),exact_roundtrip=True,original_endpoint_requests=0,native_acceptance=None,main_publication=False)
+raw=enc(carrier);(OUT/'CARRIER.json').write_bytes(raw); assert base64.b64decode(json.loads(raw)['base64'],validate=True)==binary
+parts=[];size=900000
+for offset in range(0,len(raw),size):
+ part=raw[offset:offset+size]; ordinal=len(parts); name=f'part-{ordinal:03d}.txt';(OUT/name).write_bytes(part);parts.append(dict(sequence=ordinal,byte_offset=offset,identity=pin(part),local='checkpoint78-snapshot/'+name))
+assert b''.join((ROOT/r['local']).read_bytes() for r in parts)==raw
+plan=dict(schema='p196.recovery78.local-partition-plan.v1',status='LOCAL_COMPLETE_PARTS_NOT_YET_HOSTED',whole=pin(raw),whole_hosted=False,complete_partition_inverse=True,inventory=pin(inventory_raw),archive=pin(binary),parts=parts,exact_archive_roundtrip=True,original_endpoint_requests=0,native_acceptance=None,main_publication=False)
+(OUT/'PLAN.json').write_bytes(enc(plan));print(json.dumps(dict(files=len(records),uncompressed=inventory['uncompressed_bytes'],archive=pin(binary),whole=pin(raw),parts=len(parts),plan=pin(enc(plan)),inventory=pin(inventory_raw))))

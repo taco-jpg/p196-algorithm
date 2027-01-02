@@ -1,0 +1,136 @@
+"""Compose exact recovery records without granting repository acceptance."""
+from pathlib import Path
+import copy,hashlib,json
+B=Path(__file__).resolve().parent;O=B/'checkpoint78';O.mkdir(exist_ok=True)
+def enc(x):return (json.dumps(x,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n').encode()
+def pin(raw):return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def read(path):return json.loads((B/path).read_text())
+def ident(path):return pin((B/path).read_bytes())
+oldraw=(B/'checkpoint77/INDEX.json').read_bytes();old=json.loads(oldraw)
+oldstate=(B/'checkpoint77/STATE.json').read_bytes()
+assert pin(oldraw)['git_blob']=='e8853ef2cc0726c90be9565aef5e9d9d808b749e'
+assert pin(oldstate)['git_blob']=='97c3c56ac2180393650e51b1821ba4165aa9e3fc'
+current=read('recovery78-current-final.json');post={};partition_deliveries=[]
+def add(role,p,scope=None):
+ assert set(p)=={'bytes','git_blob','sha256'} and type(p['bytes']) is int and p['bytes']>=0,(role,p)
+ assert len(p['git_blob'])==40 and len(p['sha256'])==64
+ row={'identity':p}
+ if scope is not None:row['scope']=scope
+ if role in post:assert post[role]==row,role
+ else:post[role]=row
+def addfile(role,path,scope=None):add(role,ident(path),scope)
+for path in ['recovery78-direct.json','recovery78-extra-direct.json','recovery78-updates.json','recovery78-final-direct.json','recovery78-later-direct.json','recovery78-inspection5-direct.json']:
+ d=read(path)
+ for role,r in d.items():
+  label=r.get('availability',r.get('delivery'))
+  assert label=='WHOLE_HOSTED_READ_BACK' or r.get('whole_readback') is True,(path,role)
+  add('recovery78/direct/'+role,r['identity'],'Complete whole Git delivery checked before assembly.')
+ addfile('recovery78/assembly/'+path,path)
+originals=read('recovery78-physical108-index.json');addfile('recovery78/physical108/index','recovery78-physical108-index.json')
+for n,r in enumerate(originals['roles']):
+ assert r['whole_hosted'] is True;add('recovery78/physical108/role/'+str(n),r['identity'],r['role'])
+for path,field in [('recovery78-physical108-independent-index.json','records'),('recovery78-latest663-actual-index.json','roles')]:
+ d=read(path);addfile('recovery78/actual-review/'+path,path)
+ for n,r in enumerate(d[field]):
+  assert r.get('whole_hosted') is True or r.get('availability')=='WHOLE_HOSTED_READ_BACK',(path,n)
+  add('recovery78/actual-review/'+path+'/'+str(n),r['identity'],r['role'])
+derived=read('recovery78-latest663-derived-delivery.json')
+addfile('recovery78/actual663/derived-delivery','recovery78-latest663-derived-delivery.json')
+assert len(derived['outputs'])==3
+for output in derived['outputs']:
+ assert output['availability']=='PARTS_ONLY' and output['whole_hosted'] is False and output['compressed_whole_hosted'] is False
+ cursor=0
+ for n,r in enumerate(output['parts']):
+  assert r['whole_hosted'] is True and r['offset']==cursor
+  cursor+=r['raw']['bytes']
+  add('recovery78/actual663/derived/'+output['role']+'/'+str(n),r['identity'],r['role'])
+ assert cursor==output['compressed_whole']['bytes']
+readbacks=read('recovery78-package-readbacks.json')
+fields={'clean7768/INDEX.json':['roles','literal_shared_roles'],'clean7768-source104/INDEX.json':['new_whole_roles','literal_algorithm_roles'],'latest12/INDEX.json':['records'],'latest12/runtime-review/INDEX.json':['roles'],'inspection-capacity-run4/INDEX.json':['records'],'current-inspection/actual-review/INDEX.json':['files'],'origin-control-amendment/INDEX.json':['records'],'postproposal-current51/INDEX.json':['objects'],'latest-catchup-c561/native/resume/INDEX.json':['roles']}
+for path,rec in readbacks['packages'].items():
+ assert rec['whole_readback'] is True and ident(path)==rec['identity']
+ add('recovery78/package/'+path,rec['identity'])
+ d=read(path)
+ for field in fields.get(path,[]):
+  rows=d[field]
+  if isinstance(rows,dict):rows=[dict(role=k,**v) for k,v in rows.items()]
+  for n,r in enumerate(rows):
+   p=r.get('identity',r.get('pin'));label=r.get('availability',r.get('delivery',r.get('status','')))
+   assert r.get('whole_readback') is True or r.get('whole_hosted_readback') is True or r.get('whole_hosted') is True or label.startswith('WHOLE_HOSTED') or label=='REUSED_PRIOR_WHOLE_GIT_BODY_LOCAL_REMEASURED',(path,field,n,label)
+   add('recovery78/package/'+path+'/'+field+'/'+str(n),p,{'role':r.get('role',r.get('path',r.get('roles',str(n)))),'whole_delivery':label or 'Explicit whole readback'})
+for path,field in [('recovery78-organization-publication.json','operations'),('recovery78-postproposal4-publication.json','files'),('recovery78-inspection5-publication.json','records'),('recovery78-postproposal5-publication.json','records')]:
+ d=read(path);addfile('recovery78/publication/'+path,path)
+ for n,r in enumerate(d[field]):
+  assert r['CREATE_acknowledged'] is True and r['whole_readback'] is True
+  add('recovery78/publication/'+path+'/'+str(n),r['identity'],r.get('file',r.get('path')))
+special=read('recovery78-special-readbacks.json')
+for n,r in enumerate(special['records']):
+ assert r['whole_readback'] is True
+ add('recovery78/clean-final-explicit/'+str(n),r['identity'])
+for role,r in readbacks['range_metadata'].items():
+ assert r['whole_readback'] is True;add('recovery78/snapshot-range-metadata/'+role,r['identity'])
+collector=read('recovery78-collector-handoff.json');archive=read('recovery78-collector-archive-index.json')
+for n,r in enumerate(collector['roles']):
+ assert r['whole_hosted'] is True;add('recovery78/failed663/'+str(n),r['identity'],r['role'])
+addfile('recovery78/failed663/handoff','recovery78-collector-handoff.json')
+addfile('recovery78/failed663/archive-index','recovery78-collector-archive-index.json')
+assert archive['whole_hosted'] is False and archive['compressed_whole_hosted'] is False and archive['whole_original_archive_roundtrip'] is True
+snap=read('checkpoint78-zstd/DELIVERY.json')
+assert snap['status']=='ALL78_PARTS_WHOLE_HOSTED_READ_BACK' and not snap['whole_hosted'] and snap['complete_partition_inverse'] and snap['exact_archive_roundtrip']
+addfile('recovery78/snapshot/delivery','checkpoint78-zstd/DELIVERY.json')
+for name in ['PLAN.json','INVENTORY.json','RANGE_INDEX.json','RANGE_HANDOFF.json','ROOT_FIRST20_HOSTED.json']:addfile('recovery78/snapshot/'+name,'checkpoint78-zstd/'+name)
+for r in snap['parts']:
+ assert r['delivery']=='WHOLE_HOSTED_READ_BACK';add('recovery78/snapshot/part/'+str(r['sequence']),r['identity'])
+partition_deliveries.append(dict(whole=snap['whole'],index=ident('checkpoint78-zstd/DELIVERY.json'),parts=[{k:r[k] for k in ['sequence','byte_offset','identity']} for r in snap['parts']]))
+closed=read('recovery78-three-artifacts-final.json')
+assert closed['whole_hosted'] is False and closed['all_parts_whole_hosted_read_back'] is True and closed['complete_roundtrip'] is True
+addfile('recovery78/closed-three/final','recovery78-three-artifacts-final.json')
+for n,r in enumerate(closed['whole_roles']):
+ assert r['whole_readback'] is True;add('recovery78/closed-three/role/'+str(n),r['identity'],r['role'])
+for r in closed['parts']:
+ assert r['whole_readback'] is True;add('recovery78/closed-three/part/'+str(r['sequence']),r['identity'])
+partition_deliveries.append(dict(whole=closed['whole'],index=ident('recovery78-three-artifacts-final.json'),parts=[{k:r[k] for k in ['sequence','byte_offset','identity']} for r in closed['parts']]))
+success=read('recovery78-collector-success-final.json')
+assert success['whole_hosted'] is False and success['all_parts_whole_hosted_read_back'] is True and success['complete_roundtrip'] is True
+addfile('recovery78/closed-collector-success/final','recovery78-collector-success-final.json')
+for n,r in enumerate(success['whole_roles']):
+ assert r['whole_readback'] is True;add('recovery78/closed-collector-success/role/'+str(n),r['identity'],r['role'])
+for r in success['parts']:
+ assert r['whole_readback'] is True;add('recovery78/closed-collector-success/part/'+str(r['sequence']),r['identity'])
+partition_deliveries.append(dict(whole=success['whole'],index=ident('recovery78-collector-success-final.json'),parts=[{k:r[k] for k in ['sequence','byte_offset','identity']} for r in success['parts']]))
+for path in ['recovery78-current-final.json','recovery78-current-final.before-108.json','recovery78-current-final.before-payload-path.json','recovery78-package-readbacks.json','recovery78-special-readbacks.json','build_recovery78_snapshot_delivery.py','build_checkpoint78.before-final.py','build_checkpoint78.py']:
+ addfile('recovery78/assembly/'+path,path)
+index=copy.deepcopy(old);by_sha={}
+for r in old['records'].values():
+ if 'path' not in r:
+  assert r.get('availability')=='PARTS_ONLY';continue
+ p=r['identity'];by_sha[p['git_blob']]={'identity':p,'path':r['path']}
+new={}
+for role,r in sorted(post.items()):
+ p=r['identity']
+ if p['git_blob'] in by_sha:assert by_sha[p['git_blob']]['identity']==p
+ else:
+  path='recovery-78/evidence/'+p['git_blob']+'.txt';by_sha[p['git_blob']]={'identity':p,'path':path};new[path]=p
+ assert role not in index['records'];index['records'][role]={**r,'path':by_sha[p['git_blob']]['path']}
+def locate(p):
+ r=by_sha[p['git_blob']];assert r['identity']==p;return r['path']
+for d in partition_deliveries:
+ cursor=0
+ for r in d['parts']:
+  assert r['byte_offset']==cursor;cursor+=r['identity']['bytes']
+ assert cursor==d['whole']['bytes'] and d['whole']['git_blob'] not in by_sha
+ assert d['whole']['git_blob'] not in index['parts_only']
+ index['parts_only'][d['whole']['git_blob']]={'whole':d['whole'],'index':d['index'],'index_path':locate(d['index']),'parts':[{**r,'path':locate(r['identity'])} for r in d['parts']]}
+index.setdefault('lossless_recovery',{})
+index['lossless_recovery']['recovery78-snapshot']={'delivery':ident('checkpoint78-zstd/DELIVERY.json'),'delivery_path':locate(ident('checkpoint78-zstd/DELIVERY.json')),'whole':snap['whole'],'whole_hosted':False,'encoding':snap['encoding'],'files':snap['files'],'inventory':snap['inventory'],'archive':snap['archive'],'exact_roundtrip':True}
+index['lossless_recovery']['closed-failed663-original']={'delivery':ident('recovery78-collector-archive-index.json'),'delivery_path':locate(ident('recovery78-collector-archive-index.json')),'original_archive':archive['original_archive'],'compressed':archive['compressed'],'parts':len(archive['parts']),'whole_hosted':False,'compressed_whole_hosted':False,'exact_roundtrip':True,'encoding_qualification':'Decode each index-selected base64 file, concatenate decoded compressed pieces at their exact offsets, then use the index-selected decompressor. Encoded file lengths are not compressed offsets.'}
+index['lossless_recovery']['closed-three-originals']={'delivery':ident('recovery78-three-artifacts-final.json'),'delivery_path':locate(ident('recovery78-three-artifacts-final.json')),'whole':closed['whole'],'whole_hosted':False,'parts':len(closed['parts']),'exact_roundtrip':True,'members':closed['members'],'data_recovery_only':True}
+index['lossless_recovery']['closed-successful663-original']={'delivery':ident('recovery78-collector-success-final.json'),'delivery_path':locate(ident('recovery78-collector-success-final.json')),'whole':success['whole'],'whole_hosted':False,'parts':len(success['parts']),'exact_roundtrip':True,'members':success['members'],'data_recovery_only':True}
+index['lossless_recovery']['actual663-derived-outputs']={'delivery':ident('recovery78-latest663-derived-delivery.json'),'delivery_path':locate(ident('recovery78-latest663-derived-delivery.json')),'outputs':[{**o,'parts':[{**r,'path':locate(r['identity'])} for r in o['parts']]} for o in derived['outputs']],'encoding_qualification':'Decode each complete base64 part and concatenate raw compressed pieces at their declared raw offsets, then gzip-decompress under the stated bound and check both complete identities. Logical and compressed whole identities are not hosted whole blobs.'}
+index.update(schema='p196.physical-reorganization.recovery-index78.v1',previous_index=pin(oldraw),previous_state=pin(oldstate),qualification='All previous records and partition declarations remain literal. Complete whole blobs, contiguous partitioned UTF-8/base64 carriers, independently encoded compressed pieces and regenerable local renders remain distinct. This is a recovery checkpoint, not repository acceptance.')
+assert all(index['records'][k]==v for k,v in old['records'].items()) and all(index['parts_only'][k]==v for k,v in old['parts_only'].items())
+iraw=enc(index);(O/'INDEX.json').write_bytes(iraw)
+state=dict(schema='p196.physical-reorganization.recovery-state78.v1',status='IN_PROGRESS_NOT_REPOSITORY_ACCEPTANCE',previous_state=pin(oldstate),previous_index=pin(oldraw),previous_checkpoint=current['checkpoint_base'],index=pin(iraw),current=current,lossless_recovery=index['lossless_recovery'],earlier_state_qualification='The complete prior STATE remains preserved as historical evidence. Current statuses and ownership are supplied by this STATE; earlier active-run labels are not current acceptance.',remaining_acceptance=['Finish physical subject placement of the completely reviewed frozen663 contents, then close the bounded incremental tail with exact aliases, unique-version preservation and path maps.','Close the installed exact paired-relocation inspection run, regenerate catalogs and complete all39 maintenance commands on the final source.','Finish fresh baseline compilation, same-object official kernel replay, public types/axioms and the five global audits; compose only justified exact unchanged input evidence.','Close final registry/import/reference/reproduction and preservation accounting; obtain independent review of actual final structure.','Publish normally to main and inspect the actual published tree.'],endpoint_qualification='All listed original artifacts are closed. Recovery uses retained whole data or hosted parts; never reacquire a closed endpoint or use identity-only manifests as complete bytes.',new_root_render_qualification='The partitioned663 9,834,586-byte render is local complete and reproducible from its exact whole renderer, interface, 25 fixed bodies and genuine Root record. It is not claimed to be a hosted whole Git blob.',checkpoint_counts=dict(prior_records=len(old['records']),records=len(index['records']),new_roles=len(post),new_whole_files=len(new),parts_only=len(index['parts_only']),index_bytes=len(iraw)))
+(O/'STATE.json').write_bytes(enc(state));(O/'new_files.json').write_bytes(enc(new));(O/'post_records.json').write_bytes(enc(post))
+summary=dict(index=pin(iraw),state=pin(enc(state)),counts=state['checkpoint_counts'],new_whole_bytes=sum(r['bytes'] for r in new.values()),canonical=current['canonical'],CI=current['CI'],checkpoint_base=current['checkpoint_base'],main_published=False)
+(O/'summary.json').write_bytes(enc(summary));print(json.dumps(summary))

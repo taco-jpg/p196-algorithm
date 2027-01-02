@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Independent read-only review of physical108's historical source additions."""
+import copy, hashlib, json, re, subprocess
+from collections import Counter, defaultdict
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(__file__).resolve().parent
+CHECKS=Counter(); INPUTS={}
+def ck(value,label,category='correspondence'):
+ CHECKS[category]+=1
+ if not value: raise ValueError(label)
+def pin(b):
+ return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def enc(x): return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+'\n').encode()
+def strict(raw):
+ def pairs(rows):
+  obj={}
+  for k,v in rows:
+   ck(k not in obj,'Duplicate JSON key','strict_json');obj[k]=v
+  return obj
+ return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda v: (_ for _ in ()).throw(ValueError('Non-finite JSON')))
+def read(role,path,sha,size=None,expected=None,availability='WHOLE_HOSTED_REUSED'):
+ b=(ROOT/path).read_bytes();p=pin(b)
+ ck(p['git_blob']==sha and (size is None or p['bytes']==size),'Whole input '+role,'input')
+ if expected is not None:ck(p==expected,'Complete input identity '+role,'input')
+ INPUTS[role]=dict(local_path=path,identity=p,availability=availability)
+ return strict(b)
+def typed(p):return dict(mode='100644',type='blob',git_blob=p['git_blob'],bytes=p['bytes'])
+def key(r):return r['mode'],r['type'],r['git_blob'],r['bytes']
+def normops(ops):return [{k:o[k] for k in ('path','before','after')} for o in ops]
+def th(entries,native=False):
+ es=sorted(entries,key=lambda e:e['path'].encode()+(b'/' if e['type']=='tree' else b'\0'))
+ b=b''.join(e['mode'].lstrip('0').encode()+b' '+e['path'].encode()+b'\0'+bytes.fromhex(e['sha']) for e in es)
+ h=hashlib.sha1(b'tree '+str(len(b)).encode()+b'\0'+b).hexdigest()
+ if native:
+  p=subprocess.run(['git','--no-replace-objects','hash-object','-t','tree','--stdin'],input=b,capture_output=True,check=True,timeout=15)
+  ck(p.stdout.decode().strip()==h,'Native Git independently confirms tree serialization','native_git')
+ return h
+def rows(v):
+ ck(v['truncated'] is False and type(v['tree']) is list,'Complete native provider','provider');result={}
+ for e in v['tree']:
+  n=e['path'];ck(type(n) is str and n not in ('','.','..') and '/' not in n and '\0' not in n and n not in result,'Distinct ordinary native basename','provider')
+  ck(re.fullmatch('[0-9a-f]{40}',e['sha']) is not None,'Full native object SHA','provider')
+  if e['type']=='tree':ck(e['mode']=='040000' and 'size' not in e,'Exact native tree tuple','provider')
+  else:ck(e['type']=='blob' and e['mode'] in ('100644','100755','120000') and type(e['size']) is int and e['size']>=0,'Exact sized native blob tuple','provider')
+  result[n]={k:e[k] for k in ('path','mode','type','sha')}
+  if e['type']=='blob':result[n]['size']=e['size']
+ ck(th(result.values())==v['sha'],'Complete provider native hash','provider');return result
+def provider(r):
+ b=r['complete_provider_utf8'].encode();ck(pin(b)==r['identity'],'Whole provider pin','provider');v=strict(b)
+ if 'parsed' in r:ck(v==r['parsed'],'Whole provider and parsed form equal','provider')
+ return v
+def roots(files):
+ dirs={'':{}}
+ for path,r in files.items():
+  bits=path.split('/');ck(all(b not in ('','.','..') and '\0' not in b for b in bits),'Ordinary complete inventory path','inventory')
+  ck(set(r)=={'mode','type','git_blob','bytes'} and r['type']=='blob' and r['mode'] in ('100644','100755','120000') and type(r['bytes']) is int and r['bytes']>=0 and re.fullmatch('[0-9a-f]{40}',r['git_blob']) is not None,'Exact complete inventory tuple','inventory')
+  for i in range(len(bits)-1):
+   parent,child='/'.join(bits[:i]),'/'.join(bits[:i+1]);old=dirs.setdefault(parent,{}).get(bits[i])
+   ck(old is None or old==('tree',child),'No file-directory collision','inventory');dirs[parent][bits[i]]=('tree',child);dirs.setdefault(child,{})
+  parent='/'.join(bits[:-1]);ck(bits[-1] not in dirs[parent],'Unique complete leaf','inventory');dirs[parent][bits[-1]]=('blob',r)
+ ids={}
+ for path in sorted(dirs,key=lambda p:(p.count('/'),len(p)),reverse=True):
+  es=[]
+  for n,(t,r) in dirs[path].items():
+   es.append(dict(path=n,mode='040000',type='tree',sha=ids[r]) if t=='tree' else dict(path=n,mode=r['mode'],type='blob',sha=r['git_blob'],size=r['bytes']))
+  ids[path]=th(es)
+ return ids
+def apply(files,ops,inverse=False):
+ result=dict(files);seen=set()
+ for o in reversed(ops) if inverse else ops:
+  p=o['path'];ck(p not in seen,'One exact operation per path','transition');seen.add(p)
+  before,after=(o['after'],o['before']) if inverse else (o['before'],o['after'])
+  ck(result.get(p)==before,'Exact operation beforeimage '+p,'transition')
+  if after is None:del result[p]
+  else:result[p]=after
+ return result
+def main():
+ P=read('plan','latest-catchup-c561/new-lean/original-preservation/REVIEWED_PLAN.json','8e81511c7b4ad1662d110192fd083c322dfb5b40',195347)
+ A=read('actual108','physical108/ACTUAL.json','17d0dcafdfc44174c67f5565dd06dfd90f4f900f',103071)
+ W=read('work108','verified-blobs/cde3183704162964c427ab917d24ffd86eda0089.txt','cde3183704162964c427ab917d24ffd86eda0089',122899)
+ S=read('source','latest-catchup-c561/new-lean/original-preservation/SOURCE.json','9ef3762f6f2bb1a9b61ff171d2f7440fb08adca1',3305)
+ R=read('Root_review','verified-blobs/3869917f4f7047b87f75a7390e7a0496265219be.txt','3869917f4f7047b87f75a7390e7a0496265219be',1894)
+ M=read('provenance','latest-catchup-c561/new-lean/original-preservation/PROVENANCE.json','a34397da906295ded8eef53d8fb096b649864a48',22553)
+ antecedents={}
+ for path,d in P['inputs'].items():
+  role=('inventory101' if 'current_inventory.json' in path else 'pairs' if path.endswith('PAIRS.json') else 'queries' if path.endswith('QUERY_INVENTORY.json') else 'actual104' if path.startswith('physical104/') else 'actual105' if path.startswith('physical105/') else 'actual106' if '2a4e6b48' in path else 'actual107')
+  p=d['identity'];antecedents[role]=read(role,path,p['git_blob'],p['bytes'],p,d['availability'])
+ for k,role in [('proposal','plan'),('work','work108'),('Root_review','Root_review')]:ck(A[k]==INPUTS[role]['identity'],'Exact actual selected input '+k)
+ ck(S['plan']==R['proposal']==INPUTS['plan']['identity'] and R['work']==INPUTS['work108']['identity'] and S['metadata']==INPUTS['provenance']['identity'],'Source/Root/work/provenance whole bindings')
+ files=antecedents.pop('inventory101');ids=roots(files)
+ ck(len(files)==146904 and ids['']=='bce0789485d22b7207784916ddfc6db099c1bd29','Authenticated complete101 root')
+ prefix=[];ck(len(P['derivation_steps'])==4,'Exactly four retained finite prefix steps')
+ for i,step in enumerate(P['derivation_steps']):
+  number=104+i;actual=antecedents['actual'+str(number)];ops=normops(step['operations'])
+  ck(step['before_tree']==ids[''] and step['before_files']==len(files),'Exact prefix before root/count')
+  if number==104:
+   directory='lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics';entries=rows(provider(actual['complete_after_directory_providers'][directory]));derived=[]
+   for name,e in entries.items():
+    if e['type']!='blob':continue
+    path=directory+'/'+name;after=dict(mode=e['mode'],type='blob',git_blob=e['sha'],bytes=e['size']);ck(path in files,'Existing aggregate104 leaf')
+    if files[path]!=after:derived.append(dict(path=path,before=files[path],after=after))
+   ck(sorted(derived,key=lambda x:x['path'])==sorted(ops,key=lambda x:x['path']) and len(derived)==5,'Exact aggregate101-to104 five deltas; no direct-parent claim')
+  else:ck(actual['source']['tree']==ids[''] and ops==normops(actual['operations']),'Exact finite actual prefix operations')
+  after=apply(files,ops);ck(apply(after,ops,True)==files,'Complete prefix inverse');newids=roots(after)
+  ck(step['after']==actual['target'] and newids['']==actual['target']['tree'] and len(after)==actual['target']['files'],'Exact prefix target root/count')
+  prefix.append(dict(target=actual['target'],operations=len(ops),native_directories=len(newids),whole_inverse=True));files,ids=after,newids
+ ck(len(files)==146985 and ids['']==A['base']['tree']==P['base']['tree'],'Complete current107 domain')
+ ck(A['base']==W['base']=={k:P['base'][k] for k in ('commit','tree','files')} and A['base']['commit']=='17cea25a8500f3ec7f0ba58e218444d8c5ab9365','Exact selected physical107 parent')
+ ck(ids['lean']=='34d4ced76e7938799f1e94a9c9e3768a7a507a96' and ids['lean/P196']=='6e86356368dfecce42782bc90a7456dca80295c9','Exact retained Lean/P196 roots')
+ ck(sum(p.startswith('lean/P196/') and p.endswith('.lean') for p in files)==7780,'Exact active baseline module count')
+ pairs=antecedents['pairs']['pairs'];queries={r['destination']:r for r in antecedents['queries']['rows']};metadata={r['original_path']:r for r in M['rows']}
+ ops=normops(P['operations']);opmap={o['path']:o for o in ops}
+ ck(len(pairs)==len(metadata)==len(queries)==12 and len(opmap)==8,'Exact twelve-source/eight-addition domain')
+ wanted={key(typed(p['before'])) for p in pairs};matches=defaultdict(list)
+ for path,row in files.items():
+  if key(row) in wanted:matches[key(row)].append(path)
+ routes=[];aliases=[];families=Counter();payload_bytes=0
+ for pair in pairs:
+  original,canonical=pair['original_path'],pair['proposed_path'];old,new=pair['before_utf8'].encode(),pair['after_utf8'].encode()
+  ck(pin(old)==pair['before'] and pin(new)==pair['after'],'Both complete original/canonical bodies','source')
+  ck(files[canonical]==typed(pair['after']),'Exact current canonical membership','source');row=metadata[original];q=queries[canonical]
+  ck(row['original']==pair['before'] and row['canonical']==pair['after'] and row['original_type']==typed(pair['before']) and row['canonical_path']==canonical,'Original/canonical metadata identities','source')
+  ck(row['import_only_spans']==pair['spans'] and row['module']==q['module'] and row['namespace']==q['namespace'] and row['original_imports']==q['original_imports'] and row['canonical_imports']==q['imports'],'Exact module/import/namespace linkage','source')
+  text=pair['before_utf8']
+  for span in pair['spans']:
+   ck(span['before'].startswith('import ') and span['after'].startswith('import ') and '\n' not in span['before'] and '\n' not in span['after'],'Only complete import-line span','source')
+   offset=span['offset'];ck(text[offset:offset+len(span['before'])]==span['before'],'Exact forward source span','source')
+   text=text[:offset]+span['after']+text[offset+len(span['before']):]
+  ck(text==pair['after_utf8'],'Whole source forward identity','source')
+  for span in reversed(pair['spans']):
+   offset=span['offset'];ck(text[offset:offset+len(span['after'])]==span['after'],'Exact reverse source span','source');text=text[:offset]+span['before']+text[offset+len(span['after']):]
+  ck(text.encode()==old,'Whole original import/proof/namespace/options inverse','source')
+  found=sorted(matches[key(typed(pair['before']))]);ck(row['current_exact_matches']==found,'Complete current107 typed-content search','source')
+  ck(row['original_endpoint']==dict(commit='c5618937904040b9c93fa60519789bd2e1f90ee3',tree='d0344caa1851071cf5420af50a584087baab7bb3') and row['chronological_occurrences']=='pending complete663 chronological output' and row['companion_reports'] is None,'Exact endpoint and explicitly pending chronology','source')
+  path=row['preserved_path']
+  if old==new:
+   ck(found==[canonical] and path==canonical and path not in opmap and row['preservation_kind']=='EXACT_EXISTING_TYPED_ALIAS','Exact typed alias creates no payload','source');aliases.append(row)
+  else:
+   ck(found==[] and row['preservation_kind']=='NEW_LITERAL_HISTORICAL_BODY' and path.startswith('research/') and path.endswith('--'+pair['before']['git_blob'][:12]+'.lean.txt'),'Exact unique historical carrier','source')
+   ck(opmap[path]['before'] is None and opmap[path]['after']==typed(pair['before']),'Exact archival addition tuple','source')
+   body_path=next(o['body_path'] for o in P['operations'] if o['path']==path)
+   ck((ROOT/body_path).read_bytes()==old,'Complete raw archive payload equals original','source');families[path.rsplit('/',1)[0]]+=1;payload_bytes+=len(old)
+  routes.append(dict(original_path=original,original=pair['before'],canonical_path=canonical,canonical=pair['after'],preserved_path=path,preservation_kind=row['preservation_kind'],current_exact_matches=found))
+ ck(aliases==P['aliases'] and len(aliases)==5,'All five alias rows literal')
+ ck(families==Counter({'research/dynamics/common-futures/complement-factors/source-history':3,'research/obstructions/scalar-seams/source-history':3,'research/digit-carry/residues/carry-safety/source-history':1}),'Exact three mathematical source families')
+ ck(M['source_current107']==P['base'] and M['original_Actions_requests']==M['ref_writes']==0,'Exact provenance source/no-action domain')
+ metadata_path='docs/history/latest663-original-lean-sources.json'
+ ck(P['metadata_path']==metadata_path and opmap[metadata_path]['after']==typed(INPUTS['provenance']['identity']),'Only exact provenance addition')
+ ck((ROOT/'latest-catchup-c561/new-lean/original-preservation/payloads'/metadata_path).read_bytes()==enc(M),'Complete installed metadata equals pinned source')
+ ck(payload_bytes==66725 and payload_bytes+22553==S['new_payload_bytes']==89278,'Exact original/provenance byte accounting')
+ ck(ops==W['operations'] and A['operations']==W['counts']==dict(A=8,M=0,D=0,R=0),'Exact actual eight-A operation domain')
+ ck(all(o['before'] is None and o['path'] not in files and not o['path'].startswith(('lean/','.github/','tools/')) for o in ops),'All additions absent and outside active/control trees')
+ after=apply(files,ops);afterids=roots(after)
+ ck(apply(after,ops,True)==files,'Whole146985-leaf inverse equality')
+ ck(len(after)==146993 and afterids['']==W['expected_tree']==P['target']['tree']==A['target']['tree']=='e2d09b702b2b5f2796fb3c09534d653ca1a59332','Complete independently reconstructed actual108 root/count')
+ ck(A['all_prior_files_literal']==len(files) and len(after)==A['target']['files']==W['expected_files'],'Exact additive file accounting')
+ ck(afterids['lean']==ids['lean']==A['active_Lean_tree_unchanged'] and afterids['lean/P196']==ids['lean/P196'] and sum(p.startswith('lean/P196/') and p.endswith('.lean') for p in after)==A['target']['active_Lean_modules']==7780,'Whole active Lean/registry/native count literal')
+ affected={''}
+ for o in ops:
+  parts=o['path'].split('/');affected.update('/'.join(parts[:i]) for i in range(1,len(parts)))
+ planned={r['path']:r for r in P['affected_directories']};fresh={r['path']:r for r in P['actual_before_readbacks']}
+ ck(affected==set(planned)==set(W['directories'])==set(A['complete_after_providers']) and len(affected)==15,'Exact fifteen-directory actual domain')
+ before_maps={};after_maps={};before_entries=after_entries=protected=0
+ for path in sorted(affected):
+  work=W['directories'][path];observed=provider(A['complete_after_providers'][path]);current=rows(observed)
+  ck(observed['sha']==afterids[path]==work['after_sha']==planned[path]['computed_after']['sha'],'Complete actual/computed after tree')
+  ck(current==rows(planned[path]['computed_after']) and current=={r['path']:{k:v for k,v in r.items() if k!='url'} for r in work['after_entries']},'All actual after direct tuples equal work/plan')
+  th(current.values(),True);after_maps[path]=current;after_entries+=len(current)
+  if path in ids:
+   old=provider(fresh[path]);prior=rows(old)
+   ck(work['provider']==fresh[path]['complete_provider_utf8'] and old['sha']==ids[path]==work['before_sha'] and prior==rows(planned[path]['before']),'Complete actual before provider')
+   ck(prior=={r['path']:{k:v for k,v in r.items() if k!='url'} for r in work['before_entries']},'Exact work before entries')
+   th(prior.values(),True);before_entries+=len(prior)
+  else:
+   prior={};ck(path not in fresh and work['provider'] is None and work['before_sha'] is None and work['before_entries']==[] and planned[path]['before'] is None,'Genuine new-directory absence')
+  before_maps[path]=prior
+  leaves={o['path'].rpartition('/')[2]:o for o in ops if o['path'].rpartition('/')[0]==path};children={p.rpartition('/')[2]:p for p in affected if p and p.rpartition('/')[0]==path}
+  ck(set(current)==set(prior)|set(leaves)|set(children),'Exact complete forward directory domain')
+  for name,e in prior.items():
+   if name not in children:ck(current[name]==e,'Protected actual direct entry');protected+=1
+  for name,child in children.items():ck(current[name]==dict(path=name,mode='040000',type='tree',sha=afterids[child]),'Actual complete child link')
+  for name,o in leaves.items():ck(name not in prior and current[name]==dict(path=name,mode=o['after']['mode'],type='blob',sha=o['after']['git_blob'],size=o['after']['bytes']),'Actual whole-sized added leaf')
+ ck(set(fresh)=={p for p in affected if p in ids} and len(fresh)==7,'All seven complete actual before providers')
+ absences=[]
+ for o in ops:
+  directory=''
+  for name in o['path'].split('/'):
+   r=before_maps[directory].get(name)
+   if r is None:absences.append(dict(path=o['path'],missing_at=(directory+'/' if directory else '')+name,parent_tree=ids[directory]));break
+   ck(r['type']=='tree','No file ancestor collision');directory=(directory+'/' if directory else '')+name
+  else:raise ValueError('Actual destination exists')
+ ck(absences==P['actual_absences'],'Every fresh native absence equals sealed proof')
+ inverse=copy.deepcopy(after_maps)
+ for o in reversed(ops):
+  parent,_,name=o['path'].rpartition('/');del inverse[parent][name]
+ for path in sorted(affected,key=lambda p:(p.count('/'),len(p)),reverse=True):
+  if path not in ids:
+   ck(inverse[path]=={},'Only empty new directory removed in inverse');parent,_,name=path.rpartition('/');del inverse[parent][name]
+  else:
+   ck(inverse[path]==before_maps[path] and th(inverse[path].values())==ids[path],'Complete actual directory inverse')
+   if path:parent,_,name=path.rpartition('/');inverse[parent][name]=dict(path=name,mode='040000',type='tree',sha=ids[path])
+ ck(th(inverse[''].values(),True)==A['base']['tree'],'Native Git complete sparse inverse root')
+ ck(P['inverse']==[dict(kind='D',path=o['path'],before=o['after']) for o in reversed(ops)],'Exact reverse operation sequence')
+ commit=provider(A['complete_commit_provider']);previous=provider(P['fresh_commit'])
+ ck(commit['sha']==A['target']['commit']=='065ef94549bf7597a3f24a5c9dda6f9950c8df9d' and commit['tree']['sha']==afterids[''] and [r['sha'] for r in commit['parents']]==A['parents']==[A['base']['commit']],'Whole actual commit/root/sole-parent provider')
+ ck(previous['sha']==A['base']['commit'] and previous['tree']['sha']==ids[''],'Exact whole before commit provider')
+ ck(A['native_acceptance'] is None and A['full_history_intake_acceptance'] is None and A['repository_acceptance'] is False and A['main_published'] is False and A['ref_writes']==0,'No inferred native/history/repository/main admission')
+ result=dict(schema='p196.physical108.independent-actual-review.v1',status='PASS_EXACT_ARCHIVAL_EIGHT_ADDITIONS',conditions=sum(CHECKS.values()),checks=dict(CHECKS),inputs=INPUTS,
+  source=A['base'],target=A['target'],parents=A['parents'],operations=A['operations'],historical_original_bodies=7,historical_original_bytes=payload_bytes,provenance_bytes=22553,total_added_bytes=89278,exact_existing_aliases=5,
+  families=dict(families),routes=routes,complete_before_directories=7,complete_after_directories=15,complete_before_direct_entries=before_entries,complete_after_direct_entries=after_entries,protected_direct_entries=protected,
+  literal_prior_files=146985,whole_typed_inverse=True,whole_sparse_native_inverse=True,active_Lean_tree=afterids['lean'],active_P196_tree=afterids['lean/P196'],active_Lean_modules=7780,retained_prefix=prefix,
+  commit_scope='Whole authenticated native API providers joined to exact roots and sole parent; no raw commit-object reconstruction is asserted.',
+  pending=['Complete663 chronological occurrences and companion-report joins remain the separately owned intake scope.','Raw source custody and exact aliases convey provenance only; no native, owner, full-history or repository acceptance is inferred.'],
+  original_Actions_requests=0,remote_ref_writes=0,mathematical_source_edits=0,review_authorship="Independent review of Intake's source/provenance proposal and Root's actual installation; no submitted source change.")
+ OUT.mkdir(exist_ok=True)
+ (OUT/'INPUT.json').write_bytes(enc(dict(schema='p196.physical108.independent-review-input.v1',roles=INPUTS,invocation='python3 physical108-review/check_actual108.py',original_endpoints='PROHIBITED_AND_UNUSED')))
+ (OUT/'RESULT.json').write_bytes(enc(result));print(json.dumps(dict(result=pin(enc(result)),conditions=result['conditions'],checks=dict(CHECKS),target=A['target'])))
+
+if __name__=='__main__':main()

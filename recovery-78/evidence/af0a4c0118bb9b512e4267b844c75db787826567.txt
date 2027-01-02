@@ -1,0 +1,19 @@
+// A source-only compatibility fixture. It supplies no native table or Root selection.
+export function measuredSourceModel(H,baseline,originRaw,deps,coreRaw,cliRaw,K){
+ const clone=x=>JSON.parse(JSON.stringify(x)),enc=x=>JSON.stringify(x,null,2)+'\n',same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pairs=[];
+ const clean=x=>Array.isArray(x)?x.map(clean):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,clean(x[k])])):x,eq=(a,b)=>JSON.stringify(clean(a))===JSON.stringify(clean(b));
+ function add(a,b){if(!eq(a,b))pairs.push({before:a,after:b});}
+ function update(x){for(const r of pairs)if(eq(x,r.before))return clone(r.after);return Array.isArray(x)?x.map(update):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,update(v)])):x;}
+ function literals(p){const keys=['bytes','git_blob','sha256'],out=[];for(const a of keys)for(const b of keys)if(a!==b){const c=keys.find(k=>k!==a&&k!==b),o=Object.fromEntries([a,b,c].map(k=>[k,p[k]]));out.push(JSON.stringify(o),JSON.stringify(o).replaceAll(':',': ').replaceAll(',',', '),JSON.stringify(o,null,2));out.push('{'+[a,b,c].map(k=>"'"+k+"': "+(typeof p[k]==='string'?"'"+p[k]+"'":String(p[k]))).join(', ')+'}');}return [...new Set(out)];}
+ function code(raw){for(const r of pairs){const aa=literals(r.before),bb=literals(r.after);for(let i=0;i<aa.length;i++)raw=raw.split(aa[i]).join(bb[i]);}return raw;}
+ const t=clone(baseline),dd=clone(deps);t['core.py']=coreRaw;t['CLI.py']=cliRaw;add(H.pin(baseline['core.py']),H.pin(coreRaw));add(H.pin(baseline['CLI.py']),H.pin(cliRaw));
+ const p=JSON.parse(t['plan.json']);p.control_pins=update(p.control_pins);p.control_pins['public_historical_origin_insertion.py']=K.measured_family.validator;t['plan.json']=enc(p);add(H.pin(baseline['plan.json']),H.pin(t['plan.json']));
+ dd['row_format_case_profile.json']=enc(update(JSON.parse(dd['row_format_case_profile.json'])));add(H.pin(deps['row_format_case_profile.json']),H.pin(dd['row_format_case_profile.json']));
+ for(const n of ['run_optional_row_format_cases.py','run_all_eligible_format_cases.py']){dd[n]=code(dd[n]);add(H.pin(deps[n]),H.pin(dd[n]));}
+ function configuration(raw){const q=JSON.parse(raw);q.control_pins=update(q.control_pins);q.control_pins['public_historical_origin_insertion.py']=K.measured_family.validator;q.row_format_integration=update(q.row_format_integration);return enc(q);}
+ t['full39.json']=configuration(t['full39.json']);add(H.pin(baseline['full39.json']),H.pin(t['full39.json']));t['inspection-configuration.json']=configuration(t['inspection-configuration.json']);add(H.pin(baseline['inspection-configuration.json']),H.pin(t['inspection-configuration.json']));
+ const oc=configuration(originRaw);add(H.pin(originRaw),H.pin(oc));
+ t['receipt-contract.json']=enc(update(JSON.parse(t['receipt-contract.json'])));add(H.pin(baseline['receipt-contract.json']),H.pin(t['receipt-contract.json']));dd['summarize_format_inspection.py']=code(dd['summarize_format_inspection.py']);add(H.pin(deps['summarize_format_inspection.py']),H.pin(dd['summarize_format_inspection.py']));
+ const m=JSON.parse(t['operative-map.json']);m.files=m.files.map(r=>({...r,identity:update(r.identity)}));m.files.push({path:'public_historical_origin_insertion.py',mode:'100644',identity:clone(K.measured_family.validator)});m.files.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);t['operative-map.json']=enc(m);
+ return {templates:t,originConfiguration:oc,dependentControls:dd};
+}

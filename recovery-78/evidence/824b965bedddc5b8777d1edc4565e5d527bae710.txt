@@ -1,0 +1,32 @@
+from pathlib import Path
+import base64, gzip, hashlib, json, subprocess, tarfile
+D=Path('checkpoint78-snapshot'); OUT=Path('checkpoint78-zstd');OUT.mkdir(exist_ok=True)
+def pin(raw):return dict(bytes=len(raw),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest())
+def enc(x):return (json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=True)+'\n').encode()
+inventory_raw=(D/'INVENTORY.json').read_bytes();inventory=json.loads(inventory_raw); expected={r['path']:r['identity'] for r in inventory['records']};observed={}
+class Counted:
+ def __init__(self,stream):self.stream=stream;self.digest=hashlib.sha256();self.size=0
+ def read(self,n=-1):
+  data=self.stream.read(n);self.size+=len(data);assert self.size<500000000;self.digest.update(data);return data
+p=subprocess.Popen(['zstd','-q','-d','--memory=512MB','-c',str(D/'snapshot.tar.zst')],stdout=subprocess.PIPE)
+try:
+ stream=Counted(p.stdout)
+ with tarfile.open(fileobj=stream,mode='r|') as tf:
+  for item in tf:
+   assert item.isfile() and item.name in expected and item.name not in observed
+   raw=tf.extractfile(item).read();assert pin(raw)==expected[item.name];observed[item.name]=pin(raw)
+ while stream.read(1048576):pass
+ assert p.wait()==0 and observed==expected
+except BaseException:
+ p.kill();p.wait();raise
+old_hash=hashlib.sha256();old_size=0
+with gzip.open(D/'snapshot.tar.gz','rb') as f:
+ while data:=f.read(1048576):old_hash.update(data);old_size+=len(data)
+assert old_size==stream.size and old_hash.hexdigest()==stream.digest.hexdigest()
+archive=(D/'snapshot.tar.zst').read_bytes();carrier=dict(schema='p196.recovery78.lossless-snapshot-carrier.v2',encoding='tar+zstd+base64',archive=pin(archive),inventory=pin(inventory_raw),uncompressed_tar=dict(bytes=stream.size,sha256=stream.digest.hexdigest()),decompression_window_bytes=536870912,files=len(expected),uncompressed_file_bytes=inventory['uncompressed_bytes'],base64=base64.b64encode(archive).decode(),exact_roundtrip=True,original_endpoint_requests=0,native_acceptance=None,main_publication=False)
+raw=enc(carrier);(OUT/'CARRIER.json').write_bytes(raw);(OUT/'INVENTORY.json').write_bytes(inventory_raw);parts=[]
+for offset in range(0,len(raw),900000):
+ body=raw[offset:offset+900000];seq=len(parts);name=f'part-{seq:03d}.txt';(OUT/name).write_bytes(body);parts.append(dict(sequence=seq,byte_offset=offset,identity=pin(body),local='checkpoint78-zstd/'+name))
+assert b''.join(Path(x['local']).read_bytes() for x in parts)==raw
+plan=dict(schema='p196.recovery78.lossless-snapshot-partition.v2',status='LOCAL_COMPLETE_PARTS_NOT_YET_HOSTED',whole=pin(raw),whole_hosted=False,complete_partition_inverse=True,inventory=pin(inventory_raw),archive=pin(archive),encoding='tar+zstd+base64',uncompressed_tar=carrier['uncompressed_tar'],decompression_window_bytes=536870912,parts=parts,files=len(expected),exact_archive_roundtrip=True,original_endpoint_requests=0,native_acceptance=None,main_publication=False)
+(OUT/'PLAN.json').write_bytes(enc(plan));print(json.dumps(dict(whole=pin(raw),archive=pin(archive),parts=len(parts),plan=pin(enc(plan)),files=len(expected),inventory=pin(inventory_raw))))

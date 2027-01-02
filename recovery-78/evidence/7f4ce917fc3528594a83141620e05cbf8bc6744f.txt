@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Inert strict additive caller; genuine externally selected Root input required."""
+import hashlib,json,re
+from pathlib import Path
+def need(x,s):
+    if not x:raise ValueError(s)
+def pin(b):return dict(bytes=len(b),git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest())
+def strict(raw):
+    def unique(ps):
+        d={}
+        for k,v in ps:need(k not in d,'Duplicate key');d[k]=v
+        return d
+    return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda s:(_ for _ in ()).throw(ValueError(s)))
+def exact(x,y):return json.dumps(x,sort_keys=True,separators=(',',':'))==json.dumps(y,sort_keys=True,separators=(',',':'))
+def render(root_bytes,externally_selected_root_pin,actual_ci_parent,raw_by_path):
+    ib=Path(__file__).with_name('INTERFACE.json').read_bytes();i=strict(ib)
+    need(pin(root_bytes)==externally_selected_root_pin,'Externally selected genuine whole Root input');r=strict(root_bytes)
+    need(r['schema']=='p196.latest663.Root-partitioned-continuation.v1' and r['status']=='ROOT_SELECTED_EXPLICIT_PARTITIONED_HISTORY','Exact continuation authority')
+    need(exact(r['interval'],i['interval']) and exact(r['limits'],i['limits']) and exact(r['partition_profile'],i['partition_profile']),'Exact finite interval and explicit unchanged resource bounds')
+    need(r['explicit_partitioned_inventory_selection'] is True,'Explicit selection of disjoint partition framing')
+    need(type(r['expected_run_number']) is int and r['expected_run_number']==1 and type(r['expected_attempt']) is int and r['expected_attempt']==1,'First run and attempt of separate continuation')
+    need(exact(r['previous_failed_run'],i['previous_failed_run']),'Exact old failed run remains failed')
+    need(type(r['original_Actions_requests']) is int and r['original_Actions_requests']==0 and r['source_mutations'] is False and r['ref_mutations'] is False and r['mathematical_acceptance'] is None,'Read-only evidence authority')
+    need(isinstance(actual_ci_parent,str) and re.fullmatch('[0-9a-f]{40}',actual_ci_parent) and r['expected_ci_parents']==[actual_ci_parent],'Exact externally selected existing CI parent')
+    need(r['interface']==pin(ib) and r['collector']==i['files'][i['collector_path']] and r['seed']==i['files'][i['seed_path']],'Whole current interface/source/seed binding')
+    need(set(raw_by_path)==set(i['files'])|{i['interface_path'],i['workflow_path']},'Complete exact fixed caller file domain')
+    need(raw_by_path[i['interface_path']]==ib,'Exact selected interface bytes')
+    operations=[]
+    for path,p in i['files'].items():
+        raw=raw_by_path[path];need(pin(raw)==p,'Whole fixed input '+path)
+        need(path.startswith(i['directory']+'/') and path not in (i['Root_path'],i['interface_path']),'Only inert new control files')
+        operations.append(dict(kind='A',path=path,mode='100644',type='blob',identity=p,utf8=raw.decode()))
+    template=raw_by_path[i['workflow_path']];need(pin(template)==i['workflow_template'] and template.count(i['placeholder'].encode())==1,'Whole exact one-placeholder workflow')
+    after=template.replace(i['placeholder'].encode(),externally_selected_root_pin['sha256'].encode())
+    need(after.replace(externally_selected_root_pin['sha256'].encode(),i['placeholder'].encode(),1)==template,'Whole workflow inverse')
+    operations.extend([dict(kind='A',path=i['interface_path'],mode='100644',type='blob',identity=pin(ib),utf8=ib.decode()),
+      dict(kind='A',path=i['Root_path'],mode='100644',type='blob',identity=externally_selected_root_pin,utf8=root_bytes.decode()),
+      dict(kind='A',path=i['workflow_path'],mode='100644',type='blob',identity=pin(after),utf8=after.decode())])
+    need(len(operations)==i['operation_count']==28 and len({x['path'] for x in operations})==28,'Exactly twenty-eight unique additions')
+    return dict(schema='p196.latest663.selected-partitioned-continuation-render.v1',parent=actual_ci_parent,operations=operations,
+      inverse=[dict(kind='D',path=x['path'],before=x['identity']) for x in reversed(operations)],original_Actions_requests=0,ref_writes=0,
+      qualification='Root must check every actual-parent path absence and native inverse before installation. No positive grant, execution, original acquisition or source verification is inferred from this renderer alone.')

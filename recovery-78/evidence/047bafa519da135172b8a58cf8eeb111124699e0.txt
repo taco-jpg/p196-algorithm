@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Deterministic caller pins; no genuine Root input or positive render is made."""
+import importlib.util,json
+from pathlib import Path
+D=Path(__file__).resolve().parent
+s=importlib.util.spec_from_file_location('partitioned',D/'resume.py');R=importlib.util.module_from_spec(s);s.loader.exec_module(R);C=R.C
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True)+'\n').encode()
+seed=C.strict((D/'SEED.json').read_bytes());directory='.github/public-p196-latest663-partitioned'
+names=['resume.py','test_resume.py','SEED.json',*seed['fixed_files'],*(p['path'] for p in seed['base']['parts']),*seed['predecessor_files']]
+assert len(names)==len(set(names))==25
+files={directory+'/'+n:C.pin((D/n).read_bytes()) for n in names}
+prior=(D.parent/'workflow.template.yml').read_bytes()
+assert C.pin(prior)['git_blob']=='8e91c84777d68030d628aed0daff575bc1cfd2ec'
+text=prior.decode().replace('p196-latest663-history','p196-latest663-partitioned')
+text=text.replace('name: Preserve finite latest 663 native history','name: Continue exact finite 663 history with bounded partitions',1)
+text=text.replace('    timeout-minutes: 25\n','    timeout-minutes: 25\n    env:\n      P196_ROOT_SHA256: \'@ROOT_SHA256@\'\n',1)
+start=text.index('      - name: Authenticate fixed sources');end=text.index('      - name: Preserve complete native finite history',start)
+lines=['      - name: Authenticate fixed inputs and run unchanged16 plus new22 cases','        timeout-minutes: 5','        shell: bash','        run: |',
+ '          set -euo pipefail','          ulimit -v 8388608','          ulimit -s 65536','          ulimit -t 600',
+ '          mkdir -p "${RUNNER_TEMP}/p196-latest663-partitioned"',"          sha256sum --check --strict <<'P196_FIXED_INPUTS'"]
+for path,p in files.items():lines.append('          '+p['sha256']+'  controls/'+path)
+lines.extend(['          P196_FIXED_INPUTS',
+ '          python3 -B controls/'+directory+'/antecedent/test_collect.py > "${RUNNER_TEMP}/p196-latest663-partitioned/old16.stdout" 2> "${RUNNER_TEMP}/p196-latest663-partitioned/old16.stderr"',
+ '          python3 -B controls/'+directory+'/test_resume.py > "${RUNNER_TEMP}/p196-latest663-partitioned/new22.stdout" 2> "${RUNNER_TEMP}/p196-latest663-partitioned/new22.stderr"'])
+text=text[:start]+'\n'.join(lines)+'\n'+text[end:]
+text=text.replace('      - name: Preserve complete native finite history','      - name: Complete partitioned chronology from retained base',1)
+text=text.replace('/collect.py --source','/resume.py --source',1)
+old=' --metadata controls/'+directory+'/metadata.json';assert text.count(old)==1;text=text.replace(old,'',1)
+assert text.count('--binding-sha256 @ROOT_SHA256@')==1
+text=text.replace('--binding-sha256 @ROOT_SHA256@','--binding-sha256 "${P196_ROOT_SHA256}"',1)
+assert text.count('@ROOT_SHA256@')==1
+workflow=text.encode();(D/'workflow.template.yml').write_bytes(workflow)
+interface=dict(schema='p196.latest663.partitioned-caller-interface.v1',status='INERT_PENDING_GENUINE_ROOT_SELECTION',directory=directory,
+ collector_path=directory+'/resume.py',seed_path=directory+'/SEED.json',interface_path=directory+'/INTERFACE.json',Root_path=directory+'/ROOT.json',
+ workflow_path='.github/workflows/p196-latest663-partitioned.yml',existing_branch='refs/heads/organization/synthetic-migration-fixtures-01',
+ actual_ci_parent=None,expected_run_number=1,expected_attempt=1,
+ interval=dict(base=C.BASE,base_tree=C.BASE_TREE,target=C.TARGET,target_tree=C.TARGET_TREE,commits=C.COMMITS),
+ previous_failed_run=dict(id=53264341051,attempt=1,head='13e9fa824e1b33dd0bea6825212501d8adc8260b',artifact_id=18451284591,status='FAILED_TARGET_INVENTORY_BOUND'),
+ limits=C.LIMITS,partition_profile=R.PROFILE,files=files,workflow_template=C.pin(workflow),placeholder='@ROOT_SHA256@',operation_count=28,
+ old_case_count=16,new_case_count=22,old_sources_literal=seed['predecessor_files'],invocation='render(root_bytes, externally_selected_root_pin, actual_ci_parent, raw_by_path)',
+ explicit_scope_change='The old aggregate200000-path parser remains unchanged in the antecedent. The separately selected continuation uses disjoint depth-three cones plus shallow leaves; each retains that literal path guard. Both complete aggregate native streams remain within the original64MiB stdout bound at every edge. Exact total counts must agree with every native transition and the complete endpoint root.',
+ historical_seed=seed['custody'],closed_failure_archive_index=dict(git_blob='e6f9843ac183817f8dab233086beb36d5b6b0370',bytes=20293,sha256='39ae33d9cb3b0a4cff9b7a4fb8b44a4ee619ef85b29fd35d98af7a7c280b9835'),
+ qualification='No positive Root grant/render, production execution, original endpoint request, current mathematical acceptance, aggregate owner-profile selection or ref mutation is made. Root must verify all28 actual-parent absences and native correspondence. Existing native663 and fresh13 controls are outside the new path domain.')
+(D/'INTERFACE.json').write_bytes(enc(interface))
+print(json.dumps(dict(interface=C.pin(enc(interface)),workflow=C.pin(workflow),static_files=len(files),operations=28,total_fixed_bytes=sum(p['bytes'] for p in files.values()))))
