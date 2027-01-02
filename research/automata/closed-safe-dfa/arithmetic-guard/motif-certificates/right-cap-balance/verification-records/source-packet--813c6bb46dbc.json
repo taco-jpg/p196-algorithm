@@ -1,0 +1,383 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_RIGHT_CAP_BALANCE_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_NATIVE15_STACK_SUCCESSOR",
+  "subject": {
+    "module": "P196.OriginalMotifRightCapBalance",
+    "namespace": "P196.OriginalMotifRightCapBalance",
+    "source": {
+      "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+      "bytes": 10217,
+      "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+    },
+    "driver": {
+      "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+      "bytes": 2345,
+      "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+    }
+  },
+  "source_utf8": "import P196.OriginalMotifCarryBudget\nimport P196.OriginalMotifCycleBudget\n\n/-!\nExact right-cap and true-center accounting for the ORIGINAL MotifEdge.\nThe admitted PairPath balance is reused. The genuine terminal rule closes\nthe finish-state balance before a returned-cycle telescope is formed.\nNo scalar motif, prescribed clock, actual196 entry, or residue vanishing\nis assumed. This module does not duplicate the geometric Frame formula.\n\nThe two private list-sum adapters are literal accepted GainResidue d903\nreuse, with their original PortBalance donor retained in the API.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifRightCapBalance\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPortBalance\n  (portDelay pairPath_mass_balance motif_edge_mass_balance)\nopen P196.OriginalMotifCycleBudget\n  (budgetSum edge_motif_length returning_cycle_rigid_left)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]\n\nprivate theorem motifPower_sum (B : List Nat) (n : Nat) :\n    (motifPower B n).sum = n * B.sum := by\n  induction n with\n  | zero => simp only [motifPower, List.sum_nil, Nat.zero_mul]\n  | succ n ih =>\n    rw [motifPower, nat_sum_append, ih, Nat.succ_mul]\n    exact Nat.add_comm _ _\n\n/-- The central carry is charged only when the original center exists. -/\ndef terminalCarryCharge (s : State) : Option Nat → Nat\n  | none => 0\n  | some _ => s.high\n\n/-- Full coefficient mass of the finite right cap and the true center. -/\ndef rightCapMass (f : Frame) : Nat :=\n  2 * f.right.sum + f.center.toList.sum\n\n/-- Exact temporal doubling weights, with no infinite-time premise. -/\ndef doubledSum (a : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n + 1 => 2 * doubledSum a n + a n\n\n/-- The actual terminal extra and actual next center close the finish\nbalance in both overflow cases, including an absent input center. -/\ntheorem terminal_mass_balance (s : State) (c : Option Nat)\n    (ht : Terminal s c) :\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s := by\n  cases c with\n  | none =>\n    have hl : s.low = s.high := ht.2\n    by_cases ho : s.overflow = 0\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_pos ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_neg ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n  | some v =>\n    have hq : (v + s.low) / 10 = s.high := ht.2.2.2\n    have hm : (v + s.low) % 10 + 10 * s.high = v + s.low := by\n      rw [← hq]\n      exact Nat.mod_add_div (v + s.low) 10\n    by_cases ho : s.overflow = 0\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_pos ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_neg ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n\n/-- A complete original suffix and terminal, with the exact empty bridge,\ngive a nonnegative carry charge. No finish or center term is discarded. -/\ntheorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []) :\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port := by\n  obtain ⟨C, hC⟩ := pairPath_mass_balance e.suffix\n  have hr := congrArg (fun xs : List Nat => xs.sum) e.right_layout\n  rw [hb] at hr\n  simp only [List.nil_append, nat_sum_append, motifPower_sum] at hr\n  have ht := terminal_mass_balance e.finish a.center e.terminal\n  rw [e.center_layout] at ht\n  refine ⟨C + terminalCarryCharge e.finish a.center, ?_⟩\n  unfold rightCapMass\n  omega\n\nprivate theorem motif_length_at (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.length = (f 0).motif.length := by\n  intro r\n  induction r with\n  | zero => intro _; rfl\n  | succ r ih =>\n    intro hr\n    exact (edge_motif_length (e r (by omega))).trans (ih (by omega))\n\nprivate theorem motif_mass_at_mod9 (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.sum % 9 =\n      (2 ^ r * (f 0).motif.sum) % 9 := by\n  intro r\n  induction r with\n  | zero =>\n    intro _\n    simp only [Nat.pow_zero, Nat.one_mul]\n  | succ r ih =>\n    intro hr\n    obtain ⟨C, hC⟩ := motif_edge_mass_balance (e r (by omega))\n    have hi := ih (by omega)\n    calc\n      (f (r + 1)).motif.sum % 9 =\n          (2 * (f r).motif.sum) % 9 := by omega\n      _ = (2 * (2 ^ r * (f 0).motif.sum)) % 9 := by\n        omega\n      _ = (2 ^ (r + 1) * (f 0).motif.sum) % 9 := by\n        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n\nprivate theorem doubled_gain_residue (p : Nat) (m g : Nat → Nat)\n    (hm : ∀ r, r ≤ p → m r % 9 = (2 ^ r * m 0) % 9) :\n    ∀ r, r ≤ p →\n      doubledSum (fun j => g j * m (j + 1)) r % 9 =\n        (2 ^ r * budgetSum g r * m 0) % 9 := by\n  intro r\n  induction r with\n  | zero =>\n    intro _\n    simp only [doubledSum, budgetSum, Nat.mul_zero, Nat.zero_mul]\n  | succ r ih =>\n    intro hr\n    have hi := ih (by omega)\n    have hs := hm (r + 1) hr\n    calc\n      doubledSum (fun j => g j * m (j + 1)) (r + 1) % 9 =\n          (2 * (2 ^ r * budgetSum g r * m 0) +\n            g r * (2 ^ (r + 1) * m 0)) % 9 := by\n        have hmul :\n            (g r * m (r + 1)) % 9 =\n              (g r * (2 ^ (r + 1) * m 0)) % 9 := by\n          calc\n            (g r * m (r + 1)) % 9 =\n                (g r % 9 * (m (r + 1) % 9)) % 9 :=\n              Nat.mul_mod _ _ _\n            _ = (g r % 9 * ((2 ^ (r + 1) * m 0) % 9)) % 9 :=\n              congrArg (fun x : Nat => (g r % 9 * x) % 9) hs\n            _ = (g r * (2 ^ (r + 1) * m 0)) % 9 :=\n              (Nat.mul_mod _ _ _).symm\n        change (2 * doubledSum (fun j => g j * m (j + 1)) r +\n          g r * m (r + 1)) % 9 = _\n        omega\n      _ = (2 ^ (r + 1) * budgetSum g (r + 1) * m 0) % 9 := by\n        congr 1\n        simp only [budgetSum, Nat.pow_succ, Nat.mul_add, Nat.add_mul,\n          Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n\n/-- Full returned right-cap constraint. The copy gain is the literal sum\nof the supplied original edge gains. The port schedule is bound pointwise\nto those same edges. The weighted low/high/delay terms remain explicit;\nthis theorem does not assert that the gain-mass residue vanishes. -/\ntheorem returning_cycle_right_cap_gain_residue\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9 := by\n  let R : Nat → Nat := fun j => rightCapMass (f j)\n  let M : Nat → Nat := fun j => (f j).motif.sum\n  let H : Nat → Nat := fun j => (s j).high\n  let L : Nat → Nat := fun j => (s j).low\n  let D : Nat → Nat := fun j => portDelay (s j)\n  have hstep : ∀ j, j < p → ∃ C : Nat,\n      2 * (g j * M (j + 1)) + R (j + 1) + 18 * C + 2 * H j =\n        2 * R j + 2 * L j + 2 * D j := by\n    intro j hj\n    have hlen := motif_length_at p f e (j + 1) (by omega)\n    have hpos : 0 < (f 0).motif.length := List.length_pos_iff.mpr hne\n    have hn : (f (j + 1)).motif ≠ [] := by\n      intro hz\n      rw [hz] at hlen\n      simp only [List.length_nil] at hlen\n      omega\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hleft : (e j hj).leftAdded = 0 := hrigid.2.2.1 hn\n    have hadded : (e j hj).rightAdded = g j := by\n      have he := (e j hj).added_split\n      rw [hleft, Nat.zero_add] at he\n      exact he.symm.trans (hg j hj).symm\n    obtain ⟨C, hC⟩ := motif_edge_right_cap_balance (e j hj) hrigid.2.1\n    rw [hadded, ← hs j hj] at hC\n    exact ⟨C, hC⟩\n  have hprefix : ∀ r, r ≤ p →\n      (R r + 2 * doubledSum (fun j => g j * M (j + 1)) r +\n        2 * doubledSum H r) % 9 =\n      (2 ^ r * R 0 + 2 * doubledSum L r + 2 * doubledSum D r) % 9 := by\n    intro r\n    induction r with\n    | zero =>\n      intro _\n      simp only [doubledSum, Nat.pow_zero, Nat.one_mul, Nat.mul_zero,\n        Nat.add_zero]\n    | succ r ih =>\n      intro hr\n      have hi := ih (by omega)\n      obtain ⟨C, hC⟩ := hstep r (by omega)\n      have hpow : 2 ^ (r + 1) * R 0 = 2 * (2 ^ r * R 0) := by\n        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n      simp only [doubledSum, hpow]\n      omega\n  have h := hprefix p (Nat.le_refl p)\n  have hr : R p = R 0 := congrArg rightCapMass hreturn\n  rw [hr] at h\n  have hm : ∀ r, r ≤ p → M r % 9 = (2 ^ r * M 0) % 9 :=\n    motif_mass_at_mod9 p f e\n  have hgain := doubled_gain_residue p M g hm p (Nat.le_refl p)\n  dsimp only [R, M, H, L, D] at h hgain\n  omega\n\n#print axioms P196.OriginalMotifRightCapBalance.terminal_mass_balance\n#print axioms P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance\n#print axioms P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue\n\nend P196.OriginalMotifRightCapBalance\n",
+  "driver_utf8": "import P196.OriginalMotifRightCapBalance\n\n/-! Complete imported public definition and theorem types. Source only. -/\nnamespace OriginalMotifRightCapBalanceImportedPublicTypes\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPortBalance (portDelay)\nopen P196.OriginalMotifCycleBudget (budgetSum)\nopen P196.OriginalMotifRightCapBalance\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (s : State),\n    Option Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.terminalCarryCharge\n\nexample : ∀ (f : Frame),\n    Nat :=\n  @P196.OriginalMotifRightCapBalance.rightCapMass\n\nexample : ∀ (a : Nat → Nat),\n    Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.doubledSum\n\nexample : ∀ (s : State) (c : Option Nat)\n    (ht : Terminal s c),\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s :=\n  @P196.OriginalMotifRightCapBalance.terminal_mass_balance\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []),\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port :=\n  @P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port),\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9 :=\n  @P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue\n\n#print axioms P196.OriginalMotifRightCapBalance.terminal_mass_balance\n#print axioms P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance\n#print axioms P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue\n\nend OriginalMotifRightCapBalanceImportedPublicTypes\n",
+  "complete_addition": {
+    "git_blob": "07beaafc27091804fad903437b001fd829849c07",
+    "bytes": 40682,
+    "sha256": "3a98381c90bc0cdfbcdc9ee6017a436dce7e1064df7dfe8cc6dc0b9b129a7e79"
+  },
+  "declarations": {
+    "git_blob": "a21b9a43cdae1a3b86970e3d0bc600e5db445dc1",
+    "bytes": 23315,
+    "sha256": "cff021cd5a4eccc2843f1537dbb3681b3806c0e5be0939263277240829a9f552"
+  },
+  "public_type_document": {
+    "git_blob": "efcf1ca35d815eb0eaa29bb454ec074624fdedc0",
+    "bytes": 16413,
+    "sha256": "dec504953698907ce64256e77fb039e77f40abad97cc3663851b2efe3485eeea"
+  },
+  "public_types": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.terminalCarryCharge",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "def terminalCarryCharge (s : State) : Option Nat → Nat",
+      "full_public_type": "∀ (s : State),\n    Option Nat → Nat",
+      "full_imported_example": "example : ∀ (s : State),\n    Option Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.terminalCarryCharge",
+      "source_start_utf16": 1681,
+      "source_end_utf16": 1770,
+      "driver_start_utf16": 466,
+      "driver_end_utf16": 571,
+      "header_identity": {
+        "git_blob": "68b867f5f8d2d6aa5557bf6230efe46201b011e5",
+        "bytes": 56,
+        "sha256": "328509d6e7b20d2e41d25d8394d773812d8cbecd8590942a145da6c000d818bc"
+      },
+      "type_identity": {
+        "git_blob": "b04fc7fc28006edbd61b778e513c5492871a4048",
+        "bytes": 39,
+        "sha256": "42fd0ecf2e03e106957e810dc46a6efdd2b9987d6c4b421474b228f3614ff962"
+      },
+      "example_identity": {
+        "git_blob": "9d7fa9dfbd86c2f3c12ff20173075f00a3890025",
+        "bytes": 109,
+        "sha256": "11ae2da7a27bb608096db6d5c23ea8ac7fdda454417b324864725e7e282061e9"
+      },
+      "audit_command": null
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.rightCapMass",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "def rightCapMass (f : Frame) : Nat",
+      "full_public_type": "∀ (f : Frame),\n    Nat",
+      "full_imported_example": "example : ∀ (f : Frame),\n    Nat :=\n  @P196.OriginalMotifRightCapBalance.rightCapMass",
+      "source_start_utf16": 1846,
+      "source_end_utf16": 1923,
+      "driver_start_utf16": 573,
+      "driver_end_utf16": 658,
+      "header_identity": {
+        "git_blob": "fd65e1f57a05a9fbe25ab0046f2d80805dc62c36",
+        "bytes": 34,
+        "sha256": "e9defe0c91cd979656238548e107ede3b9ec83ea753cbe9476cd4bec8f4c4015"
+      },
+      "type_identity": {
+        "git_blob": "4428b2e23102a6f1ee5e49c5b6ffb4cbd1927508",
+        "bytes": 24,
+        "sha256": "4881c32cf6e7f8badf1e3aee1086c9c9fde1eb4848b768c474153c307724647b"
+      },
+      "example_identity": {
+        "git_blob": "f02707e663e3986ff72bf2b94cb4e0af4efb1dd1",
+        "bytes": 87,
+        "sha256": "6c06433e0fc5991c19585c1ec7f65a9d29122cec3f851ecd06193096de0c7b46"
+      },
+      "audit_command": null
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.doubledSum",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "def doubledSum (a : Nat → Nat) : Nat → Nat",
+      "full_public_type": "∀ (a : Nat → Nat),\n    Nat → Nat",
+      "full_imported_example": "example : ∀ (a : Nat → Nat),\n    Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.doubledSum",
+      "source_start_utf16": 1996,
+      "source_end_utf16": 2087,
+      "driver_start_utf16": 660,
+      "driver_end_utf16": 753,
+      "header_identity": {
+        "git_blob": "8f7274f82e5c8fd40d09e644e4521cc2ad55c1fc",
+        "bytes": 46,
+        "sha256": "cf88b2a00732b6c943019f54741b52ed74346035e5edc6f65ef7e653c736bc4b"
+      },
+      "type_identity": {
+        "git_blob": "25c749dd26923153f21ef1da434df47bf4883baa",
+        "bytes": 38,
+        "sha256": "0753dd254a4f2e5f5223e45091edc3c9cb026a793dbc49409d09c6d86681d704"
+      },
+      "example_identity": {
+        "git_blob": "a79059d8d067faf7950943119e4be66bbf45e640",
+        "bytes": 99,
+        "sha256": "ba81e331edc7d9353bb7ed21379b7ed24f96c55991bd47e9c819ab0af07b9362"
+      },
+      "audit_command": null
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "theorem terminal_mass_balance (s : State) (c : Option Nat)\n    (ht : Terminal s c) :\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s",
+      "full_public_type": "∀ (s : State) (c : Option Nat)\n    (ht : Terminal s c),\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s",
+      "full_imported_example": "example : ∀ (s : State) (c : Option Nat)\n    (ht : Terminal s c),\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s :=\n  @P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+      "source_start_utf16": 2228,
+      "source_end_utf16": 3690,
+      "driver_start_utf16": 755,
+      "driver_end_utf16": 1068,
+      "header_identity": {
+        "git_blob": "38e80ae0d0940f2666c90d82634bf9ae357d5d4c",
+        "bytes": 270,
+        "sha256": "5827bd01a4b2593cd15be13b9055c13beda681b1aee644563d7345e80f99edd6"
+      },
+      "type_identity": {
+        "git_blob": "de375b1e4867ba667136250da40b5977fb4b21e6",
+        "bytes": 243,
+        "sha256": "6820d76483199ec48747f58b8cc0b8243531304d9f01112d3b9ebb3c08506645"
+      },
+      "example_identity": {
+        "git_blob": "6060f6e41015962396bb21f85ba7a666760e779f",
+        "bytes": 315,
+        "sha256": "8ced061b2d438bcea31802da7bca292da78d088dac7ed5f56f6edabd67e2f1cc"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifRightCapBalance.terminal_mass_balance"
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "theorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []) :\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port",
+      "full_public_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []),\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port",
+      "full_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []),\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port :=\n  @P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+      "source_start_utf16": 3841,
+      "source_end_utf16": 4499,
+      "driver_start_utf16": 1070,
+      "driver_end_utf16": 1383,
+      "header_identity": {
+        "git_blob": "7520c69a025ec1922633e79eb8239c042c200264",
+        "bytes": 272,
+        "sha256": "9c993024acc1540648220734570a4700130692b2e0a08d2d60a653ddc2d8f3bb"
+      },
+      "type_identity": {
+        "git_blob": "30aed7f1ff6f65f475339efd8309e14f91960208",
+        "bytes": 238,
+        "sha256": "a1d9bcab0ef95eb407220ac882bd0cb88174200b739802326ee61e7a192d59c3"
+      },
+      "example_identity": {
+        "git_blob": "fae96c29c8abf44eb560d19b646b76e32776664c",
+        "bytes": 317,
+        "sha256": "5f8dca79fca0a933da62a358390b42a473a2da8ffbcc1a8508c974ebb27aab82"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance"
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "theorem returning_cycle_right_cap_gain_residue\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9",
+      "full_public_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port),\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9",
+      "full_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port),\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9 :=\n  @P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue",
+      "source_start_utf16": 7202,
+      "source_end_utf16": 9818,
+      "driver_start_utf16": 1385,
+      "driver_end_utf16": 2020,
+      "header_identity": {
+        "git_blob": "f515a00d2203fc57510df4fa3f06ce09989728c6",
+        "bytes": 612,
+        "sha256": "842276455c3b892ea3a9c4a7c94a8a21cc22b3dad92663ce32cf05ea9db433d0"
+      },
+      "type_identity": {
+        "git_blob": "e66bea99d35384efb0a37dd2f6ff517e677f558a",
+        "bytes": 564,
+        "sha256": "30fc2f9d71b05ffa4842cdd4c3e237bbd1dc4472c4f23ad408cb0466d144431d"
+      },
+      "example_identity": {
+        "git_blob": "e2d1ef292e4b284d7b992c42e1ddb01ce903f413",
+        "bytes": 653,
+        "sha256": "38d4dddfe193eea8a4fa246c879b95dc959ff1964e14e8c019f9353f9d1f3bfc"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue"
+    }
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+    "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+    "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue"
+  ],
+  "counts": {
+    "own_declarations": 11,
+    "private_declarations": 5,
+    "public_types": 6,
+    "public_definitions": 3,
+    "public_theorems": 3,
+    "ordered_audits": 3
+  },
+  "scope": "Original terminal and suffix accounting, then finite returned-cycle right-cap gain residue. The exact weighted low/high/delay schedule remains in the conclusion; no gain-mass residue vanishing, scalar classification, actual196 occurrence, or complete returned-cycle counterexample is asserted.",
+  "imports": [
+    "P196.OriginalMotifCarryBudget",
+    "P196.OriginalMotifCycleBudget"
+  ],
+  "supplier_authority_snapshot": {
+    "providers": {
+      "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+      "bytes": 601578,
+      "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+    },
+    "context": {
+      "git_blob": "59c3433c228ef3189045e495fbf09b591226d4e4",
+      "bytes": 52494,
+      "sha256": "f77ae5a72d1b2df49b34c42f3f09687651362b048a1d7ac6d71e64d354cf61bd"
+    },
+    "adoption": {
+      "git_blob": "949d77e07829870c0c1cea6b2bb04f38d3c42f44",
+      "bytes": 47200,
+      "sha256": "9bb0fe75f047f21b54b22c57c77eec484695abdc3c08ca3db2a6f6a636820a0d"
+    },
+    "ratification": {
+      "git_blob": "16407afd277d44d6d1ab551dc8ec6ad644656d25",
+      "bytes": 3757,
+      "sha256": "54fc17d6cb703b5304cbcd1eff4186d385869ea591a90857d90cc4a6182be962"
+    },
+    "historical135": {
+      "git_blob": "4e2aa503655b6b81a33223e408b830e302e16748",
+      "bytes": 583135,
+      "sha256": "51ff3f87bc7b0d485304bd2686365139b9e609aedcc8381b08869992315a6fc3"
+    }
+  },
+  "reuse": "Public pairPath_mass_balance, motif_edge_mass_balance, edge_motif_length, returning_cycle_rigid_left, budgetSum and original definitions; two private list-sum adapters are literal accepted GainResidue d903 / original PortBalance donor reuse. No scalar finite-table replay.",
+  "ownership_comment": 8284918547,
+  "execution": {
+    "source_compiler_invocations": 0,
+    "driver_invocations": 0,
+    "provider_recompilations": 0,
+    "original_endpoint_requests": 0,
+    "ref_mutations": 0
+  },
+  "historical_supplier_authority_snapshot": {
+    "providers": {
+      "git_blob": "4e2aa503655b6b81a33223e408b830e302e16748",
+      "bytes": 583135,
+      "sha256": "51ff3f87bc7b0d485304bd2686365139b9e609aedcc8381b08869992315a6fc3"
+    },
+    "context": {
+      "git_blob": "2f50851b763f1f64d5718085ea36b3d1c8d55fd4",
+      "bytes": 53034,
+      "sha256": "d1d8e4d02ee67b0241f30f2450700d1e25cc6496beeca4df8d8abcd6ae1357c2"
+    },
+    "adoption": {
+      "git_blob": "03d478cdacbae2830e2e46f2aa065340681b8ca3",
+      "bytes": 73381,
+      "sha256": "209db74f4b78bf23234084a8960fb12f93d43ad9b3615aabe347d45c29370c4e"
+    },
+    "ratification": {
+      "git_blob": "2b8b73493a929d07361ca9d42e9771b6549fdd27",
+      "bytes": 3246,
+      "sha256": "4eef7f1beade057ca26b05518190f3d3a28c9e34ee476342ca4c6127d67b3aa9"
+    },
+    "historical130": {
+      "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
+      "bytes": 553218,
+      "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+    }
+  },
+  "history": {
+    "previous_source_packet": {
+      "git_blob": "f3a3dacf0bf6301cf9678b7b7dad34e43fd8e80f",
+      "bytes": 29160,
+      "sha256": "66e2f776347c3b0b14de1f664f2be7c979c1a43dbd121c119a75e67162719167"
+    },
+    "previous_API": {
+      "git_blob": "dfc3bcaafbf07d2f156e8ea7fca1a67e991cdad7",
+      "bytes": 159410,
+      "sha256": "5201cd20346882fcde17a76cf4ac3c2c77f6234d566855fc6aad457af1de182f"
+    },
+    "measured_stderr": {
+      "git_blob": "af0b90964f39a52f7c348ea6bc6ac0e0777ad566",
+      "bytes": 36,
+      "sha256": "1d585ca2457f796085080a27322dcd6d72331a0c7c93241d4a9ac6067ede21bd"
+    },
+    "finding": {
+      "git_blob": "49a0a8f1d185684504e39ad61e0bd88744d8058c",
+      "bytes": 5319,
+      "sha256": "668605521a5a44c3282f112a1bc9e65bc17de89373bc7d936090865c2da8b3db"
+    },
+    "source_inverse": {
+      "git_blob": "bef4aa33935df11de97b5abaa537eb4af4d9e303",
+      "bytes": 23661,
+      "sha256": "7367308ffc3c349884ab436351240713d75f85b3ba414baca60e1d24ca6ea5b6"
+    },
+    "previous_source_invoked": true,
+    "current_source_invoked": false,
+    "type_driver_not_invoked_in_failed_run": true
+  },
+  "execution_scope": "All execution counters apply to this fresh successor source and this author lane; the previous source was actually rejected in Native15."
+}

@@ -1,0 +1,160 @@
+import P196.OriginalMotifPowerNormalForm
+
+/-!
+All-phase consequence of exact original motif power normalization.
+
+A proper power at a later phase is transported through the remaining
+original returned path by the existing public power_edge_root. Original
+edge_motif_length keeps every extracted root nonempty. The final full
+Frame return then puts that same positive power at the initial frame.
+
+The normal-form corollary calls the existing same-period, exact-Word
+normalization once. No local carry proof, arbitrary-power loop proof,
+well-founded descent, or recurrence extraction is repeated here.
+
+SOURCE_ONLY_UNCOMPILED. This separate module is outside Native14.
+-/
+namespace P196.OriginalMotifAllPhaseNormalForm
+
+open Agent107.FoldedTransducer
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifSquare
+open P196.OriginalMotifPowerReduction
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifPowerNormalForm
+open P196.OriginalArithmeticGuard.CurrentBadComplement (noBadDFA)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+private theorem positive_power_nonempty
+    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 0 < r) :
+    motifPower B r ≠ [] := by
+  cases r with
+  | zero => omega
+  | succ r =>
+    change B ++ motifPower B r ≠ []
+    exact List.append_ne_nil_of_left_ne_nil hne (motifPower B r)
+
+private theorem power_to_return
+    (t : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))
+    (hreturn : f t = f 0)
+    (a : Nat) (ha : a ≤ t)
+    (B : List Nat) (hne : B ≠ []) (r : Nat) (hr : 0 < r)
+    (hB : (f a).motif = motifPower B r) :
+    ∃ X : List Nat, X ≠ [] ∧ X.length = B.length ∧
+      (f t).motif = motifPower X r := by
+  have hstep : ∀ d : Nat, a+d ≤ t →
+      ∃ X : List Nat, X ≠ [] ∧ X.length = B.length ∧
+        (f (a+d)).motif = motifPower X r := by
+    intro d
+    induction d with
+    | zero =>
+      intro hd
+      exact ⟨B, hne, rfl, by simpa only [Nat.add_zero] using hB⟩
+    | succ d ih =>
+      intro hd
+      obtain ⟨A, hAne, hAlength, hA⟩ := ih (by omega)
+      have hlt : a+d < t := by omega
+      have hsource : (f (a+d)).motif ≠ [] := by
+        rw [hA]
+        exact positive_power_nonempty A hAne r hr
+      have htarget : (f ((a+d)+1)).motif ≠ [] := by
+        apply List.length_pos_iff.mp
+        rw [edge_motif_length (e (a+d) hlt)]
+        exact List.length_pos_iff.mpr hsource
+      have hrigid := returning_cycle_rigid_left
+        t f e hreturn (a+d) hlt
+      obtain ⟨X, hX, dx, hadd, hport, hfinish⟩ :=
+        power_edge_root (e (a+d) hlt) A hAne r hr hA
+          hrigid.2.1 (hrigid.2.2.1 htarget)
+      have hlength : X.length = A.length := by
+        have h := edge_motif_length dx
+        change X.length = A.length at h
+        exact h
+      have hXne : X ≠ [] := by
+        apply List.length_pos_iff.mp
+        rw [hlength]
+        exact List.length_pos_iff.mpr hAne
+      refine ⟨X, hXne, hlength.trans hAlength, ?_⟩
+      simpa only [Nat.add_assoc] using hX
+  have h := hstep (t-a) (by omega)
+  simpa only [show a+(t-a) = t by omega] using h
+
+/-- Initial nonemptiness and absence of every proper positive power are
+preserved at every phase of the SAME finite returned original path,
+including its final endpoint. No safety or actual numeric entry is needed
+for this structural implication. -/
+theorem returning_cycle_no_proper_power_at_every_phase
+    (t : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))
+    (hreturn : f t = f 0)
+    (hne : (f 0).motif ≠ [])
+    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →
+      (f 0).motif ≠ motifPower B r) :
+    ∀ j, j ≤ t →
+      (f j).motif ≠ [] ∧
+      (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →
+        (f j).motif ≠ motifPower B r) := by
+  have hlength : ∀ j, j ≤ t →
+      (f j).motif.length = (f 0).motif.length := by
+    intro j
+    induction j with
+    | zero =>
+      intro hj
+      rfl
+    | succ j ih =>
+      intro hj
+      exact (edge_motif_length (e j (by omega))).trans (ih (by omega))
+  intro j hj
+  refine ⟨?_, ?_⟩
+  · apply List.length_pos_iff.mp
+    rw [hlength j hj]
+    exact List.length_pos_iff.mpr hne
+  · intro B r hBne hr hB
+    obtain ⟨X, hXne, hXlength, hX⟩ :=
+      power_to_return t f e hreturn j hj B hBne r (by omega) hB
+    rw [hreturn] at hX
+    exact hroot X r hXne hr hX
+
+/-- The existing exact-Word normalization has nonempty, no-proper-power
+motifs at EVERY phase. The supplied period, complete entry Word, original
+left/right caps, true centers, ports and finish states remain unchanged.
+This is a conditional normal form, not an occurrence certificate. -/
+theorem returning_cycle_all_phase_power_normal_form
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))
+    (hreturn : f t = f 0)
+    (hsafe : ∀ j, j < t → noBadDFA.accepts ((f j).word 0))
+    (hne : (f 0).motif ≠ []) (w : Word) (k : Nat)
+    (hentry : w = (f 0).word k) :
+    ∃ (g : Nat → Frame) (k' : Nat)
+      (d : ∀ j, j < t → MotifEdge (g j) (g (j+1))),
+      g t = g 0 ∧
+      (∀ j, j < t → noBadDFA.accepts ((g j).word 0)) ∧
+      w = (g 0).word k' ∧
+      (∀ j, (g j).left = (f j).left ∧
+        (g j).right = (f j).right ∧ (g j).center = (f j).center) ∧
+      (∀ j (hj : j < t),
+        (d j hj).port = (e j hj).port ∧
+        (d j hj).finish = (e j hj).finish) ∧
+      (g 0).motif.length ≤ (f 0).motif.length ∧
+      (∀ j, j ≤ t →
+        (g j).motif ≠ [] ∧
+        (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →
+          (g j).motif ≠ motifPower B r)) := by
+  obtain ⟨g, k', d, hgreturn, hgsafe, hgne, hgentry,
+    hgcaps, hgedges, hglength, hgnopower⟩ :=
+    returning_cycle_no_proper_power_normal_form
+      t ht f e hreturn hsafe hne w k hentry
+  exact ⟨g, k', d, hgreturn, hgsafe, hgentry, hgcaps,
+    hgedges, hglength,
+    returning_cycle_no_proper_power_at_every_phase
+      t g d hgreturn hgne hgnopower⟩
+
+#print axioms P196.OriginalMotifAllPhaseNormalForm.returning_cycle_no_proper_power_at_every_phase
+#print axioms P196.OriginalMotifAllPhaseNormalForm.returning_cycle_all_phase_power_normal_form
+
+end P196.OriginalMotifAllPhaseNormalForm

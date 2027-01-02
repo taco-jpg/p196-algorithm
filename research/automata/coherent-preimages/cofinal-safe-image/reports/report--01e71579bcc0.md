@@ -1,0 +1,34 @@
+# Cofinal safe-image regular languages, 2027-01-01
+
+Status: conditional paper existence criterion and exact finite automata computations; no all-time witness; no Lean verification. Intake main 3f31d8b40b5e87a8f267b4558bf023e9dd862b57, README expressly unresolved. Requested terminal-scalar-front checkpoint at 2988f90fd609a1841e5451016ae96a8bb506e15d and original LychrelDigitSums.lean definitions reviewed. No source definitions changed. Distinct from fixed-stock renewal: allow an arbitrary regular language of physical interiors and prove backward cofinal coverage, not a repeated bounded seed or DFA-state lower-bound search.
+
+## Exact construction criterion
+
+A folded word is a nonempty exterior-to-center list of pair sums q in 0..18 with first sum positive, and an end marker E or actual center digit d in 0..9. Width is twice pair count plus the odd-center bit. Every word has a canonical positive integer realization: high-side digit min(q,9), low-side digit q-min(q,9), actual center as specified. Every realization has exactly the same ordinary successor, because its raw uncarried sum is q, optionally 2d, reverse(q). Define Safe_g(L) to be the exact folded images of words in L under the original operation, with actual width increment g in {0,1} and the actual integer output nonpalindromic.
+
+For a fixed J let H(L)=Safe_1(union_{j=0..J} Safe_0^j(L)). If an unbounded language L of canonical words has L minus H(L) finite, existence follows. Indeed, every sufficiently wide endpoint in L has a genuine safe macro predecessor in L with exactly one fewer decimal digit. Iterate backward until reaching the finite exceptions; termination follows from strictly decreasing width. Arbitrarily wide endpoints require arbitrarily many safe macros from roots in a fixed finite set. Pick a canonical realization for each root. Since actual successors depend only on folded words, the same realization follows each selected path forward, and finitely many roots imply one has arbitrary safe forward horizons. Its first successor is a positive integer with no palindrome at time zero or any later time, exactly the original IsLychrel definition. No modification of reverse, padding, or center is used.
+
+Phase version: a cyclic finite sequence of languages L_i and fixed bits g_i with positive sum, each L_i minus Safe_{g_{i-1}}(L_{i-1}) finite, at least one L_i unbounded, also suffices. Over each complete backward phase cycle width strictly decreases; bounded exceptions and finite root phase/word possibilities give the identical argument. The languages can allow arbitrarily many independently varying stock tiles and need not have a periodic spatial body. Neither criterion is instantiated here.
+
+## Exact transducer
+
+At a pair, let x be low incoming carry, z high outgoing carry, y high incoming carry, and p previous emitted high digit (initial p=1 on growth). Select y in {0,1}, require floor((q+y)/10)=z. Compute l=(q+x)%10, w=floor((q+x)/10), h=(q+y)%10. On F emit q'=l+h, flag mismatch l!=h. On G emit q'=l+p, flag mismatch l!=p, remember h. Transfer to (w,y). Initial (x,z)=(0,g). At even true end require x=z, then output E on F or actual middle p on G. At odd true end compute C=2d+x, require floor(C/10)=z; F outputs actual digit C%10, G outputs one final pair p+C%10 and E and adds the mismatch p!=C%10. Retain only a path with a mismatch. Thus every accepted path gives the unique exact physical carry trace, and the mismatch condition is equivalent to output nonpalindromicity. Conversely the real trace is accepted. Output regular images are implemented as NFA products with source automata, then trimming, exact bisimulation quotient, subset construction and exact DFA minimization. End-marker masks distinguish every actual center. The difference language is tested for unbounded width by a reachable productive cycle, not by testing finitely many word lengths.
+
+## Executed work
+
+4980 exact singleton-image comparisons (2490 actual integers, both F/G modes), including full language equality to the direct-integer singleton or empty language; alternative canonical realizations gave exactly the same ordinary integer sums. All passed on the final source. Preliminary broad growth iteration J=0 completed two rounds (37 and 63486 minimized states), both with infinite difference; J=1 completed one round; J=2 exceeded the subset cap in round one. These were earlier unquotiented executions, not a theorem about general existence.
+
+Targeted eight-phase strict-FG exterior heads (8,12,9), (17,5,0), (8,13,5), (17,6,11), (8,14,8), (17,8,17), (8,16,16), (17,13,14), imported as candidate prefix constraints from earlier work, with entirely unrestricted remaining body and true center. Set L_i^0 to those prefix languages, and L_i^{r+1}=L_i^r intersect Safe_{g_{i-1}}(L_{i-1}^r), g_i=i mod 2. Both complete rounds have infinite retained languages and infinite loss at all eight phases. Round 1 minimized target states: 33,19,33,19,32,19,32,19. Round 2: 467,183,466,183,466,182,466,183. Maximum completed subset count 48805. Round 3 phase 0 stopped at the 120000 subset cap, including with exact NFA bisimulation. Not an all-width exclusion of strict FG, merely failure of the cofinal criterion at the two chosen approximations.
+
+Explicit pump witnesses from accessible productive self-loops of the exact phase-zero loss DFA: even folded words (8,12,9,0) 0^k for all k>=0 belong to L_0^0 minus L_0^1; (8,12,9,14) 18^k (9) for all k>=0 belong to L_0^1 minus L_0^2. Both are infinite families; sampled exponents 0,1,2,20,100 passed direct automaton membership comparisons. The all-k inference is from the accepting self-loop. No endpoint in either family is asserted to be Lychrel.
+
+## Reproduction
+
+The exact final source is growth_image.py.gz.b64. Decode with:
+    base64 -d growth_image.py.gz.b64 | gzip -dc > growth_image.py
+    python growth_image.py test
+    python growth_image.py phased 2
+    python growth_image.py phased 4
+Source SHA256 7736bbd20c1d0037063d60391b4a07e1bee128013f83c9e45bf36633e8638205. Encoded blob Git SHA 9a5152119e9b37cf4b653cb62e8cf6f4d74f541c matched the local encoded file after publishing. The final phase-2 and test executions used this source; the phase-3 cap was observed just before adding pump-witness reporting, which does not change the image/difference computation. Local archive retains earlier logs and unquotiented code. Lean command absent (lean --version returned command not found); no kernel verification, no custom axiom, no admitted theorem.
+
+Next: replace full output determinization by a language-inclusion antichain or simulation certificate on the product NFA, and seek a narrower unbounded family with cofinal predecessor coverage rather than insisting on whole-prefix-language stabilization. The finite-difference criterion requires actual exact coverage, not a merely infinite sequence of nonempty approximations. No accepted seed.

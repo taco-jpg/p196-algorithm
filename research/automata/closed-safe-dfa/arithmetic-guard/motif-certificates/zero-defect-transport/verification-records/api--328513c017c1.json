@@ -1,0 +1,1547 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_AND_IMPORTED_TYPE_API_V1",
+  "status": "COMPLETE_UNCHANGED_SOURCE_CURRENT_PARENT_API_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifZeroDefectTransport",
+    "namespace": "P196.OriginalMotifZeroDefectTransport",
+    "source": {
+      "git_blob": "b5abca88c49bb5b4646f66e4ee8768c4c606615f",
+      "bytes": 5112,
+      "sha256": "2d5695212295c56ecf29948dd40d8ea6e98826ab55c6f2d6f8307ea673d351ce"
+    },
+    "driver": {
+      "git_blob": "a851ca9d46e634ca75403780fad0a74b46625226",
+      "bytes": 1457,
+      "sha256": "e1357da3228703da95cee0110c891b5f205d6ba70d5959369e74c8b510eeeeca"
+    },
+    "full_source_utf8": "import P196.OriginalMotifCarryCoefficient\nimport P196.OriginalMotifZeroDefectCommutation\nimport P196.OriginalMotifCentralCarryProbe\n\n/-!\nZero central defect is preserved by every complete original edge with a\nnonempty motif. The full carry correction vanishes for a structural reason:\nthe complete central word commutes with the motif, so its carry trace has\nonly the squared geometric scale. The finite path consequence rules out\nopposite-sign carry-probe cancellation in this sector.\nSOURCE_ONLY_UNCOMPILED; all three new dependencies require native admission.\n-/\nnamespace P196.OriginalMotifZeroDefectTransport\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCarryCoefficient\nopen P196.OriginalMotifZeroDefectCommutation\nopen P196.OriginalMotifCentralCarryProbe\nopen P196.OriginalMotifCycleBudget (edge_motif_length)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The exact local zero-defect sector has a zero full carry probe.\nNo individual carry bit is asserted to vanish. -/\ntheorem motif_edge_zero_carry_probe {a b : Frame} (e : MotifEdge a b)\n    (hz : centralDefect a = 0) :\n    quadraticProbe ((10 : Int) ^ a.motif.length)\n      (reflectedCarryValue a) = 0 := by\n  have hc := (motif_edge_zero_defect_iff_commutation e).mp hz\n  have hn := central_commutation_carry_probe e hc\n  dsimp only at hn\n  have hi := congrArg Int.ofNat hn\n  simp only [Int.ofNat_add, Int.ofNat_mul, Int.ofNat_eq_coe, Int.natCast_pow] at hi\n  let T : Int := 10 ^ a.motif.length\n  change reflectedCarryValue a 2 + (T * T) * reflectedCarryValue a 0 =\n    (T * T + 1) * reflectedCarryValue a 1 at hi\n  change (T * T + 1) * reflectedCarryValue a 1 -\n    reflectedCarryValue a 2 - T * T * reflectedCarryValue a 0 = 0\n  omega\n\n/-- The nonempty original motif makes every scale in the exact transport\nnonzero. Consequently zero defect passes to the actual target Frame. -/\ntheorem motif_edge_zero_defect {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []) (hz : centralDefect a = 0) :\n    centralDefect b = 0 := by\n  let T : Int := 10 ^ a.motif.length\n  have ht : 1 < T := by\n    cases hm : a.motif.length with\n    | zero =>\n        have hempty : a.motif = [] := List.length_eq_zero_iff.mp hm\n        exact False.elim (hne hempty)\n    | succ n =>\n        have hp : (0 : Int) < 10 ^ n := Int.pow_pos (by decide)\n        change 1 < (10 : Int) ^ a.motif.length\n        rw [hm, Int.pow_succ]\n        omega\n  have hp := motif_edge_zero_carry_probe e hz\n  have h := motif_edge_middle_transport e\n  dsimp only at h\n  rw [hp, hz] at h\n  simp only [Int.mul_zero, Int.zero_mul, Int.add_zero] at h\n  have hscale :\n      0 < (10 : Int) ^ b.left.length * T ^ (e.added + 1) *\n        T * ((T - 1) * (T - 1)) := by\n    apply Int.mul_pos\n    · apply Int.mul_pos\n      · exact Int.mul_pos (Int.pow_pos (by decide))\n          (Int.pow_pos (by omega))\n      · omega\n    · exact Int.mul_pos (by omega) (by omega)\n  have hproduct : centralDefect b *\n      ((10 : Int) ^ b.left.length * T ^ (e.added + 1) *\n        T * ((T - 1) * (T - 1))) = 0 := by\n    simpa only [T, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using h\n  exact (Int.mul_eq_zero.mp hproduct).resolve_right (Int.ne_of_gt hscale)\n\n/-- Along any supplied finite original edge path, a zero-defect initial\nFrame remains zero-defect and every full carry probe is individually zero.\nA returned path therefore needs no cancellation between positive and\nnegative probes in this sector. No path existence is assumed or produced. -/\ntheorem zero_defect_path\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0) :\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0 := by\n  have hall : ∀ r, r ≤ p →\n      (f r).motif.length = (f 0).motif.length ∧\n        centralDefect (f r) = 0 := by\n    intro r\n    induction r with\n    | zero => intro _; exact ⟨rfl, hz⟩\n    | succ r ih =>\n        intro hr\n        obtain ⟨hl, hzprev⟩ := ih (by omega)\n        have hj : r < p := by omega\n        have he := e r hj\n        have hn : (f r).motif ≠ [] := by\n          intro hempty\n          have hpos := List.length_pos_iff.mpr hne\n          rw [hempty, List.length_nil] at hl\n          omega\n        exact ⟨(edge_motif_length he).trans hl,\n          motif_edge_zero_defect he hn hzprev⟩\n  constructor\n  · intro r hr\n    exact (hall r hr).2\n  · intro j hj\n    exact motif_edge_zero_carry_probe (e j hj) (hall j (by omega)).2\n\n#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe\n#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect\n#print axioms P196.OriginalMotifZeroDefectTransport.zero_defect_path\n\nend P196.OriginalMotifZeroDefectTransport\n",
+    "full_driver_utf8": "import P196.OriginalMotifZeroDefectTransport\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifGeometricValue P196.OriginalMotifCarryCoefficient\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nexample {a b : Frame} (e : MotifEdge a b) (hz : centralDefect a = 0) :\n    quadraticProbe ((10 : Int) ^ a.motif.length) (reflectedCarryValue a) = 0 :=\n  P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe e hz\nexample {a b : Frame} (e : MotifEdge a b) (hne : a.motif ≠ [])\n    (hz : centralDefect a = 0) : centralDefect b = 0 :=\n  P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect e hne hz\nexample (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0) :\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0 :=\n  P196.OriginalMotifZeroDefectTransport.zero_defect_path p f e hne hz\n#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe\n#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect\n#print axioms P196.OriginalMotifZeroDefectTransport.zero_defect_path\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "836d5085644ed42d01bbe3662aa0eb84d82851f5",
+      "bytes": 7823,
+      "sha256": "0498ea965a3367d1215aef3f6c2d504b07e2cdc6be4c7598d217a229c6aff77d"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifZeroDefectTransport",
+      "namespace": "P196.OriginalMotifZeroDefectTransport",
+      "name": "motif_edge_zero_carry_probe",
+      "qualified_name": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b5abca88c49bb5b4646f66e4ee8768c4c606615f",
+        "bytes": 5112,
+        "sha256": "2d5695212295c56ecf29948dd40d8ea6e98826ab55c6f2d6f8307ea673d351ce"
+      },
+      "source_start_utf16": 1247,
+      "source_end_utf16": 1967,
+      "full_header": "theorem motif_edge_zero_carry_probe {a b : Frame} (e : MotifEdge a b)\n    (hz : centralDefect a = 0) :\n    quadraticProbe ((10 : Int) ^ a.motif.length)\n      (reflectedCarryValue a) = 0",
+      "full_declaration": "theorem motif_edge_zero_carry_probe {a b : Frame} (e : MotifEdge a b)\n    (hz : centralDefect a = 0) :\n    quadraticProbe ((10 : Int) ^ a.motif.length)\n      (reflectedCarryValue a) = 0 := by\n  have hc := (motif_edge_zero_defect_iff_commutation e).mp hz\n  have hn := central_commutation_carry_probe e hc\n  dsimp only at hn\n  have hi := congrArg Int.ofNat hn\n  simp only [Int.ofNat_add, Int.ofNat_mul, Int.ofNat_eq_coe, Int.natCast_pow] at hi\n  let T : Int := 10 ^ a.motif.length\n  change reflectedCarryValue a 2 + (T * T) * reflectedCarryValue a 0 =\n    (T * T + 1) * reflectedCarryValue a 1 at hi\n  change (T * T + 1) * reflectedCarryValue a 1 -\n    reflectedCarryValue a 2 - T * T * reflectedCarryValue a 0 = 0\n  omega",
+      "header_identity": {
+        "git_blob": "d188b3f45a1a581bf3bbdec36523ac5b78c4eb7f",
+        "bytes": 185,
+        "sha256": "1e8a6e6270108fbf1141949ace442c5014e442f06d95be42a5106abcb93d32a3"
+      },
+      "declaration_identity": {
+        "git_blob": "1d05f2018ba199b17579f3833a2cf4969e517b25",
+        "bytes": 720,
+        "sha256": "12f70c460fec9b62009b17f6dbd2393ff934f2fd17433548fccd94e141edd0fe"
+      },
+      "source_start_byte": 1247,
+      "source_end_byte": 1967
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifZeroDefectTransport",
+      "namespace": "P196.OriginalMotifZeroDefectTransport",
+      "name": "motif_edge_zero_defect",
+      "qualified_name": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b5abca88c49bb5b4646f66e4ee8768c4c606615f",
+        "bytes": 5112,
+        "sha256": "2d5695212295c56ecf29948dd40d8ea6e98826ab55c6f2d6f8307ea673d351ce"
+      },
+      "source_start_utf16": 2114,
+      "source_end_utf16": 3424,
+      "full_header": "theorem motif_edge_zero_defect {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []) (hz : centralDefect a = 0) :\n    centralDefect b = 0",
+      "full_declaration": "theorem motif_edge_zero_defect {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []) (hz : centralDefect a = 0) :\n    centralDefect b = 0 := by\n  let T : Int := 10 ^ a.motif.length\n  have ht : 1 < T := by\n    cases hm : a.motif.length with\n    | zero =>\n        have hempty : a.motif = [] := List.length_eq_zero_iff.mp hm\n        exact False.elim (hne hempty)\n    | succ n =>\n        have hp : (0 : Int) < 10 ^ n := Int.pow_pos (by decide)\n        change 1 < (10 : Int) ^ a.motif.length\n        rw [hm, Int.pow_succ]\n        omega\n  have hp := motif_edge_zero_carry_probe e hz\n  have h := motif_edge_middle_transport e\n  dsimp only at h\n  rw [hp, hz] at h\n  simp only [Int.mul_zero, Int.zero_mul, Int.add_zero] at h\n  have hscale :\n      0 < (10 : Int) ^ b.left.length * T ^ (e.added + 1) *\n        T * ((T - 1) * (T - 1)) := by\n    apply Int.mul_pos\n    · apply Int.mul_pos\n      · exact Int.mul_pos (Int.pow_pos (by decide))\n          (Int.pow_pos (by omega))\n      · omega\n    · exact Int.mul_pos (by omega) (by omega)\n  have hproduct : centralDefect b *\n      ((10 : Int) ^ b.left.length * T ^ (e.added + 1) *\n        T * ((T - 1) * (T - 1))) = 0 := by\n    simpa only [T, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using h\n  exact (Int.mul_eq_zero.mp hproduct).resolve_right (Int.ne_of_gt hscale)",
+      "header_identity": {
+        "git_blob": "f5310130ad479a49fce655a33d879ffc53310651",
+        "bytes": 144,
+        "sha256": "be830310708249178a2ba31d1d2c49d9a436a1eff9b02d54b33d285da22dffbf"
+      },
+      "declaration_identity": {
+        "git_blob": "4608bfffc07ad651fe0e0f662071c9b440e471a1",
+        "bytes": 1316,
+        "sha256": "094baefc22489d6cd070d496183c9bdd7c22ff5fa12099b150909ea1c0b5218f"
+      },
+      "source_start_byte": 2114,
+      "source_end_byte": 3430
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifZeroDefectTransport",
+      "namespace": "P196.OriginalMotifZeroDefectTransport",
+      "name": "zero_defect_path",
+      "qualified_name": "P196.OriginalMotifZeroDefectTransport.zero_defect_path",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b5abca88c49bb5b4646f66e4ee8768c4c606615f",
+        "bytes": 5112,
+        "sha256": "2d5695212295c56ecf29948dd40d8ea6e98826ab55c6f2d6f8307ea673d351ce"
+      },
+      "source_start_utf16": 3719,
+      "source_end_utf16": 4793,
+      "full_header": "theorem zero_defect_path\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0) :\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0",
+      "full_declaration": "theorem zero_defect_path\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0) :\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0 := by\n  have hall : ∀ r, r ≤ p →\n      (f r).motif.length = (f 0).motif.length ∧\n        centralDefect (f r) = 0 := by\n    intro r\n    induction r with\n    | zero => intro _; exact ⟨rfl, hz⟩\n    | succ r ih =>\n        intro hr\n        obtain ⟨hl, hzprev⟩ := ih (by omega)\n        have hj : r < p := by omega\n        have he := e r hj\n        have hn : (f r).motif ≠ [] := by\n          intro hempty\n          have hpos := List.length_pos_iff.mpr hne\n          rw [hempty, List.length_nil] at hl\n          omega\n        exact ⟨(edge_motif_length he).trans hl,\n          motif_edge_zero_defect he hn hzprev⟩\n  constructor\n  · intro r hr\n    exact (hall r hr).2\n  · intro j hj\n    exact motif_edge_zero_carry_probe (e j hj) (hall j (by omega)).2",
+      "header_identity": {
+        "git_blob": "6142139e423779ed81e453ed3a6166a7951a24a8",
+        "bytes": 352,
+        "sha256": "fa8d46de54e70560830c211623157b5383ed46e927ebf1e6256ba80fc3eebb42"
+      },
+      "declaration_identity": {
+        "git_blob": "6d8e0734755de4b11a333589901c21a79a764433",
+        "bytes": 1118,
+        "sha256": "f11acd18fe3d5aa235d9f0a6f5757ba6b2b60f86cd4b12b78fa7fff4e4b54782"
+      },
+      "source_start_byte": 3725,
+      "source_end_byte": 4843
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "motif_edge_zero_carry_probe",
+      "qualified_name": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe",
+      "source": {
+        "git_blob": "b5abca88c49bb5b4646f66e4ee8768c4c606615f",
+        "bytes": 5112,
+        "sha256": "2d5695212295c56ecf29948dd40d8ea6e98826ab55c6f2d6f8307ea673d351ce"
+      },
+      "source_start_utf16": 1247,
+      "source_end_utf16": 1967,
+      "complete_source_type": "theorem motif_edge_zero_carry_probe {a b : Frame} (e : MotifEdge a b)\n    (hz : centralDefect a = 0) :\n    quadraticProbe ((10 : Int) ^ a.motif.length)\n      (reflectedCarryValue a) = 0",
+      "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hz : centralDefect a = 0),\n    quadraticProbe ((10 : Int) ^ a.motif.length)\n      (reflectedCarryValue a) = 0",
+      "complete_imported_example": "example {a b : Frame} (e : MotifEdge a b) (hz : centralDefect a = 0) :\n    quadraticProbe ((10 : Int) ^ a.motif.length) (reflectedCarryValue a) = 0 :=\n  P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe e hz",
+      "driver_RHS": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe e hz",
+      "type_identity": {
+        "git_blob": "beb659ba1e9ff854fe99baa3079cb7a0581b2654",
+        "bytes": 152,
+        "sha256": "d453817c2ff592bfd1bbef6e282952266add4740dcff254a645ba441178e448c"
+      },
+      "example_identity": {
+        "git_blob": "9fd35de8333ea5822eea8f149b453ecbc69b0e25",
+        "bytes": 223,
+        "sha256": "b365ac286062bec853bcee954e7cec82f73d0db0fdf43f78fa76163da91ca910"
+      },
+      "axiom_audit": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe"
+    },
+    {
+      "index": 1,
+      "name": "motif_edge_zero_defect",
+      "qualified_name": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect",
+      "source": {
+        "git_blob": "b5abca88c49bb5b4646f66e4ee8768c4c606615f",
+        "bytes": 5112,
+        "sha256": "2d5695212295c56ecf29948dd40d8ea6e98826ab55c6f2d6f8307ea673d351ce"
+      },
+      "source_start_utf16": 2114,
+      "source_end_utf16": 3424,
+      "complete_source_type": "theorem motif_edge_zero_defect {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []) (hz : centralDefect a = 0) :\n    centralDefect b = 0",
+      "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hne : a.motif ≠ []) (hz : centralDefect a = 0),\n    centralDefect b = 0",
+      "complete_imported_example": "example {a b : Frame} (e : MotifEdge a b) (hne : a.motif ≠ [])\n    (hz : centralDefect a = 0) : centralDefect b = 0 :=\n  P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect e hne hz",
+      "driver_RHS": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect e hne hz",
+      "type_identity": {
+        "git_blob": "a60fa36ada31da5137abe1e8ad775d213f3505ca",
+        "bytes": 116,
+        "sha256": "d7d4184b6fef7abffcf061ef19356f3515c0a15d6c369cad303597342cfbafb4"
+      },
+      "example_identity": {
+        "git_blob": "7fe0d91bf06d770764d95d3e99439cf9623fe919",
+        "bytes": 192,
+        "sha256": "12a78a3fa1c38715ac5c0d10d75e0552521e7eee6e7ea24d53b93191fdc44c21"
+      },
+      "axiom_audit": "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect"
+    },
+    {
+      "index": 2,
+      "name": "zero_defect_path",
+      "qualified_name": "P196.OriginalMotifZeroDefectTransport.zero_defect_path",
+      "source": {
+        "git_blob": "b5abca88c49bb5b4646f66e4ee8768c4c606615f",
+        "bytes": 5112,
+        "sha256": "2d5695212295c56ecf29948dd40d8ea6e98826ab55c6f2d6f8307ea673d351ce"
+      },
+      "source_start_utf16": 3719,
+      "source_end_utf16": 4793,
+      "complete_source_type": "theorem zero_defect_path\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0) :\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0",
+      "complete_imported_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0),\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0",
+      "complete_imported_example": "example (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0) :\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0 :=\n  P196.OriginalMotifZeroDefectTransport.zero_defect_path p f e hne hz",
+      "driver_RHS": "P196.OriginalMotifZeroDefectTransport.zero_defect_path p f e hne hz",
+      "type_identity": {
+        "git_blob": "eb0c899d71813caaebdc0e6fc86116f00ca4b8a1",
+        "bytes": 326,
+        "sha256": "dba4c0f6259f9cc56ade9d326b75b279545dcf76b3468aa824b18ce4f87f2d70"
+      },
+      "example_identity": {
+        "git_blob": "afcdff340c8cc307c7a137497f41b1f2707adafe",
+        "bytes": 404,
+        "sha256": "7f6c9b3c2868cfbe21fac38521b89427ee13207c03b3c6c4cc2a11b44ba5105d"
+      },
+      "axiom_audit": "P196.OriginalMotifZeroDefectTransport.zero_defect_path"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "138cbca3f8e9aa33553a0482e34b39ca11e5b1e9",
+    "bytes": 7925,
+    "sha256": "50af009fd1e9b6577017050c1517b102e49a21e0c592c81262d806c3687c6068"
+  },
+  "complete_public_type_driver": "import P196.OriginalMotifZeroDefectTransport\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifGeometricValue P196.OriginalMotifCarryCoefficient\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nexample {a b : Frame} (e : MotifEdge a b) (hz : centralDefect a = 0) :\n    quadraticProbe ((10 : Int) ^ a.motif.length) (reflectedCarryValue a) = 0 :=\n  P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe e hz\nexample {a b : Frame} (e : MotifEdge a b) (hne : a.motif ≠ [])\n    (hz : centralDefect a = 0) : centralDefect b = 0 :=\n  P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect e hne hz\nexample (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hne : (f 0).motif ≠ []) (hz : centralDefect (f 0) = 0) :\n    (∀ r, r ≤ p → centralDefect (f r) = 0) ∧\n      ∀ j, j < p →\n        quadraticProbe ((10 : Int) ^ (f j).motif.length)\n          (reflectedCarryValue (f j)) = 0 :=\n  P196.OriginalMotifZeroDefectTransport.zero_defect_path p f e hne hz\n#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe\n#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect\n#print axioms P196.OriginalMotifZeroDefectTransport.zero_defect_path\n",
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe",
+    "P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect",
+    "P196.OriginalMotifZeroDefectTransport.zero_defect_path"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_carry_probe",
+    "#print axioms P196.OriginalMotifZeroDefectTransport.motif_edge_zero_defect",
+    "#print axioms P196.OriginalMotifZeroDefectTransport.zero_defect_path"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "0ee386cc525652b42fea9dcd92fd1b40bcc2cf36",
+      "bytes": 358362,
+      "sha256": "aa660c33734c946ae72bc58cdeca584d890b8dfe33f35f4126a8ab32e732a8ec"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "source_start_byte": 2581,
+      "source_end_byte": 2671,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "fullCoefficients",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 582,
+      "source_end_utf16": 675,
+      "full_header": "def fullCoefficients (w : Word) : List Nat",
+      "full_declaration": "def fullCoefficients (w : Word) : List Nat :=\n  w.pairs ++ w.center.toList ++ w.pairs.reverse",
+      "header_identity": {
+        "git_blob": "b1de365e908b447e350d5862fea10c5f79a758a4",
+        "bytes": 42,
+        "sha256": "b848b3ffad478cbd755fb6167d5641d9843c3065076d577dd14f93dff58956cb"
+      },
+      "declaration_identity": {
+        "git_blob": "08ba708cd5d5455714844ff18e603b078b8e23ad",
+        "bytes": 93,
+        "sha256": "6114df9096b2aa3a8796a6d181906f4fbfb36011c0821799d5cfb4fafbc643fc"
+      },
+      "source_start_byte": 582,
+      "source_end_byte": 675,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          32
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          32
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "width",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 677,
+      "source_end_utf16": 734,
+      "full_header": "def width (w : Word) : Nat",
+      "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+        "bytes": 57,
+        "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+      },
+      "source_start_byte": 677,
+      "source_end_byte": 734,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          32
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          32
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "namespace": "Agent104.DFASafety.FinitePrefixCertificate",
+      "name": "columns",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 736,
+      "source_end_utf16": 809,
+      "full_header": "def columns (w : Word) (i : Nat) : Nat",
+      "full_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0",
+      "header_identity": {
+        "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+        "bytes": 38,
+        "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+      },
+      "declaration_identity": {
+        "git_blob": "43c86e6bd8e036786c2329543e6f10ca8553a7d4",
+        "bytes": 73,
+        "sha256": "85f942197c94842a4ca83c6eb4c3f8a0470199cadff3b45f98469e440f19c852"
+      },
+      "source_start_byte": 736,
+      "source_end_byte": 809,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          32
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          32
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value",
+      "qualified_name": "DecimalDigits.value",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18506,
+      "source_end_utf16": 18592,
+      "full_header": "def value (d : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L",
+      "header_identity": {
+        "git_blob": "50f44d138e90995e13020651b043bf1bf2a5cb86",
+        "bytes": 41,
+        "sha256": "5b3dcfad5aa752e289fce1d95eac417119370562df5009d05b304ca85425a666"
+      },
+      "declaration_identity": {
+        "git_blob": "fc22783e581a73978457b0d915679a285ad7828f",
+        "bytes": 90,
+        "sha256": "a303ac5a28464a33400136bd37a87d73da5287a4c47751fe13fd165bc4a8e662"
+      },
+      "source_start_byte": 18786,
+      "source_end_byte": 18876,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "reflected",
+      "qualified_name": "DecimalDigits.reflected",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18650,
+      "source_end_utf16": 18724,
+      "full_header": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d (L - 1 - i)",
+      "header_identity": {
+        "git_blob": "d86bd612f792d18ac1d43c12e60150927732ef49",
+        "bytes": 57,
+        "sha256": "a25784738f39078d6e7a65afbb59fa1412ca60187cc1d6582956ec9c5dbab393"
+      },
+      "declaration_identity": {
+        "git_blob": "846b673d306c7cf41ee98980582b7e14ad801223",
+        "bytes": 76,
+        "sha256": "ec2cb3c2ffbad9d02de7f57aa52822daa6166ab28e3815e5beb35c843921c02f"
+      },
+      "source_start_byte": 18934,
+      "source_end_byte": 19010,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "carry",
+      "qualified_name": "DecimalDigits.carry",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18949,
+      "source_end_utf16": 19033,
+      "full_header": "def carry (q : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+      "header_identity": {
+        "git_blob": "d3ae2ccad37017257895dea0cac4a5d10ff9d7e5",
+        "bytes": 41,
+        "sha256": "4226819349f727a8ddc8d708be069df7be555dd1b822c1c310fdb104e637a8a7"
+      },
+      "declaration_identity": {
+        "git_blob": "79b61aacd4bc1e72097f7b275b462e2c080798f9",
+        "bytes": 88,
+        "sha256": "e9fe66a0d122d0d399626b367d4d0f66b32b4619488351b915f8661934abbf73"
+      },
+      "source_start_byte": 19237,
+      "source_end_byte": 19325,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame.word",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1622,
+      "source_end_utf16": 1732,
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "source_start_byte": 1624,
+      "source_end_byte": 1738,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "edge_motif_length",
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 881,
+      "source_end_utf16": 1111,
+      "full_header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length",
+      "full_declaration": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega",
+      "header_identity": {
+        "git_blob": "a45eb66f222e0fa966b8be81004751a1db991f63",
+        "bytes": 97,
+        "sha256": "c98de08769488c22f1a1c932f9dd5c62e0eab8c688c3028fe7284df6678be5c9"
+      },
+      "declaration_identity": {
+        "git_blob": "603cae1226788939229df786fbf364f8c827462c",
+        "bytes": 230,
+        "sha256": "36b239f15039f3be44e49028445ea175fc0d61bd5c811a00f4df80710c982adb"
+      },
+      "source_start_byte": 881,
+      "source_end_byte": 1111,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      },
+      "historical_qualification": {
+        "document": {
+          "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+          "bytes": 612880,
+          "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifGeometricValue",
+      "namespace": "P196.OriginalMotifGeometricValue",
+      "name": "coefficientValue",
+      "qualified_name": "P196.OriginalMotifGeometricValue.coefficientValue",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
+      },
+      "source_start_utf16": 1019,
+      "source_end_utf16": 1113,
+      "full_header": "def coefficientValue (xs : List Nat) : Int",
+      "full_declaration": "def coefficientValue (xs : List Nat) : Int :=\n  (value (fun i => xs.getD i 0) xs.length : Nat)",
+      "header_identity": {
+        "git_blob": "7252ca656ec52b15f485d9eced17d5808e543e47",
+        "bytes": 42,
+        "sha256": "a666d280620e020085093a686b3be45ddc4e62b13bdcae79e867f3b92b7a19b3"
+      },
+      "declaration_identity": {
+        "git_blob": "83a0ed07dc885e25731dd5c77b4a38c70644157f",
+        "bytes": 94,
+        "sha256": "ffd255c1ee8b4dad4cae471e69465c29332a2282346dd53426e2259686d272a2"
+      },
+      "source_start_byte": 1019,
+      "source_end_byte": 1113,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          140
+        ]
+      },
+      "historical_qualification": {
+        "kind": "CLOSED_SOURCE_PEER_NATIVE_PENDING",
+        "API": {
+          "git_blob": "2c5538e05a5211d5c4e78c2127fb14335c0397b0",
+          "bytes": 168960,
+          "sha256": "4c0eadbb5c20ca5c8733c91c1fcd63e136fc067caa68c3f5d3e0c2ca43a8114c"
+        },
+        "peer": {
+          "git_blob": "88562daa3571642fcee421cebdbdd73189de8bf6",
+          "bytes": 4374,
+          "sha256": "ca4d8b014579483b1e7bb97acee0bff8d2b547e217c0e1eba63d5dddb3374f3e"
+        },
+        "source_inverse": {
+          "git_blob": "06c24c4445a3b050d413f3864edb321d97b8e88a",
+          "bytes": 35542,
+          "sha256": "464ecca5f7d8f8f3f0e01102458b1e2f1245bf9523439dd2f89a856bcc8105d7"
+        },
+        "diagnostic": {
+          "git_blob": "2b3b3646859ceb71abfbefaf7eb204e43d8a5458",
+          "bytes": 2377,
+          "sha256": "e14666e6d6a8a7a2893cb32326bd2b906eb394d633ab5aad63cdcf71aa5a7785"
+        },
+        "historical_rejected_source": {
+          "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
+          "bytes": 15748,
+          "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        },
+        "historical_prior_peer": {
+          "git_blob": "fb5565ca662444dff29149b178d159c53f685f18",
+          "bytes": 4148,
+          "sha256": "a80c3de11a4866e6ca0531e350e902b30a21ce6a8ff6623bc668944a29c2c25f"
+        }
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifGeometricValue",
+      "namespace": "P196.OriginalMotifGeometricValue",
+      "name": "centralDefect",
+      "qualified_name": "P196.OriginalMotifGeometricValue.centralDefect",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
+      },
+      "source_start_utf16": 1260,
+      "source_end_utf16": 1507,
+      "full_header": "def centralDefect (f : Frame) : Int",
+      "full_declaration": "def centralDefect (f : Frame) : Int :=\n  coefficientValue f.motif +\n    ((10 : Int) ^ f.motif.length - 1) *\n      (V (⟨f.right, f.center⟩ : Word) : Int) -\n    (10 : Int) ^ width (⟨f.right, f.center⟩ : Word) *\n      coefficientValue f.motif.reverse",
+      "header_identity": {
+        "git_blob": "1dc744757c19a3a7756726c76ac08e77123efb71",
+        "bytes": 35,
+        "sha256": "82242a4c4f913f45bce4a601c40031734a26dec555c0d9b34a3469d45ba1e704"
+      },
+      "declaration_identity": {
+        "git_blob": "b374bbd6fd88592e21cd3bf412a21471a2b16f7b",
+        "bytes": 255,
+        "sha256": "7acb1d35aca3cd9aff9c17e7cd1dc9cf8dd3000c11d2088c857610a7f388df02"
+      },
+      "source_start_byte": 1260,
+      "source_end_byte": 1515,
+      "qualification": {
+        "document": {
+          "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+          "bytes": 630319,
+          "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+        },
+        "path": [
+          "providers",
+          140
+        ]
+      },
+      "historical_qualification": {
+        "kind": "CLOSED_SOURCE_PEER_NATIVE_PENDING",
+        "API": {
+          "git_blob": "2c5538e05a5211d5c4e78c2127fb14335c0397b0",
+          "bytes": 168960,
+          "sha256": "4c0eadbb5c20ca5c8733c91c1fcd63e136fc067caa68c3f5d3e0c2ca43a8114c"
+        },
+        "peer": {
+          "git_blob": "88562daa3571642fcee421cebdbdd73189de8bf6",
+          "bytes": 4374,
+          "sha256": "ca4d8b014579483b1e7bb97acee0bff8d2b547e217c0e1eba63d5dddb3374f3e"
+        },
+        "source_inverse": {
+          "git_blob": "06c24c4445a3b050d413f3864edb321d97b8e88a",
+          "bytes": 35542,
+          "sha256": "464ecca5f7d8f8f3f0e01102458b1e2f1245bf9523439dd2f89a856bcc8105d7"
+        },
+        "diagnostic": {
+          "git_blob": "2b3b3646859ceb71abfbefaf7eb204e43d8a5458",
+          "bytes": 2377,
+          "sha256": "e14666e6d6a8a7a2893cb32326bd2b906eb394d633ab5aad63cdcf71aa5a7785"
+        },
+        "historical_rejected_source": {
+          "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
+          "bytes": 15748,
+          "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        },
+        "historical_prior_peer": {
+          "git_blob": "fb5565ca662444dff29149b178d159c53f685f18",
+          "bytes": 4148,
+          "sha256": "a80c3de11a4866e6ca0531e350e902b30a21ce6a8ff6623bc668944a29c2c25f"
+        }
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifCarryCoefficient",
+      "namespace": "P196.OriginalMotifCarryCoefficient",
+      "name": "quadraticProbe",
+      "qualified_name": "P196.OriginalMotifCarryCoefficient.quadraticProbe",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 950,
+      "source_end_utf16": 1043,
+      "full_header": "def quadraticProbe (T : Int) (v : Nat → Int) : Int",
+      "full_declaration": "def quadraticProbe (T : Int) (v : Nat → Int) : Int :=\n  (T * T + 1) * v 1 - v 2 - T * T * v 0",
+      "header_identity": {
+        "git_blob": "8d64c81586a76263857a351b6b53e8df6e88642b",
+        "bytes": 52,
+        "sha256": "e9d750f67540375539b4d2746c108ed42648f4379e19074c442b349bb001ad9f"
+      },
+      "declaration_identity": {
+        "git_blob": "e48fbbf8ed61fa69f1fd8a2d69fd79186123eff0",
+        "bytes": 95,
+        "sha256": "abddff8d51e42652b18bd3c81045b219533f9956320705a8d836b7242d3a012b"
+      },
+      "source_start_byte": 950,
+      "source_end_byte": 1045,
+      "qualification": {
+        "source": {
+          "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+          "bytes": 15002,
+          "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+        },
+        "API": {
+          "git_blob": "619f47d1356b0bad7ddb5bd5344cfd91b14ca0b8",
+          "bytes": 163306,
+          "sha256": "1946ab9b8c7f0450ab85eca7daf1f7f22a8c027bc2f91beb04bb2525e897c23a"
+        },
+        "peer": {
+          "git_blob": "39bdf26dc3ad401f793d847e409c10bde4273de5",
+          "bytes": 5478,
+          "sha256": "69e26132cc4832f9c2f84831140261620683b13e0cc9e865e319b38610054ea8"
+        },
+        "body_peer": null,
+        "current_parent_qualification": null,
+        "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING"
+      },
+      "historical_qualification": {
+        "source": {
+          "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+          "bytes": 15002,
+          "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+        },
+        "API": {
+          "git_blob": "619f47d1356b0bad7ddb5bd5344cfd91b14ca0b8",
+          "bytes": 163306,
+          "sha256": "1946ab9b8c7f0450ab85eca7daf1f7f22a8c027bc2f91beb04bb2525e897c23a"
+        },
+        "peer": {
+          "git_blob": "39bdf26dc3ad401f793d847e409c10bde4273de5",
+          "bytes": 5478,
+          "sha256": "69e26132cc4832f9c2f84831140261620683b13e0cc9e865e319b38610054ea8"
+        },
+        "status": "CLOSED_MEASURED_SOURCE_REPAIR_NATIVE_PENDING"
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.OriginalMotifCarryCoefficient",
+      "namespace": "P196.OriginalMotifCarryCoefficient",
+      "name": "reflectedCarryValue",
+      "qualified_name": "P196.OriginalMotifCarryCoefficient.reflectedCarryValue",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 1122,
+      "source_end_utf16": 1276,
+      "full_header": "def reflectedCarryValue (f : Frame) (k : Nat) : Int",
+      "full_declaration": "def reflectedCarryValue (f : Frame) (k : Nat) : Int :=\n  let q := columns (f.word k)\n  let L := width (f.word k)\n  (value (reflected (carry q) L) L : Nat)",
+      "header_identity": {
+        "git_blob": "23e10799a38e6cad134dab45501c362b1c3278a3",
+        "bytes": 51,
+        "sha256": "8e2f57a72828b7113c44052d4b6797472ca1ac1c4a562c641bfd1974bd7dff13"
+      },
+      "declaration_identity": {
+        "git_blob": "80f3b5cc2a73afd2ab4445691e84aaee5e9bb8fd",
+        "bytes": 154,
+        "sha256": "8e451dba72e35ed1297c843f7baf0791d5a36252b2661d74842c04014a6f7436"
+      },
+      "source_start_byte": 1124,
+      "source_end_byte": 1278,
+      "qualification": {
+        "source": {
+          "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+          "bytes": 15002,
+          "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+        },
+        "API": {
+          "git_blob": "619f47d1356b0bad7ddb5bd5344cfd91b14ca0b8",
+          "bytes": 163306,
+          "sha256": "1946ab9b8c7f0450ab85eca7daf1f7f22a8c027bc2f91beb04bb2525e897c23a"
+        },
+        "peer": {
+          "git_blob": "39bdf26dc3ad401f793d847e409c10bde4273de5",
+          "bytes": 5478,
+          "sha256": "69e26132cc4832f9c2f84831140261620683b13e0cc9e865e319b38610054ea8"
+        },
+        "body_peer": null,
+        "current_parent_qualification": null,
+        "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING"
+      },
+      "historical_qualification": {
+        "source": {
+          "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+          "bytes": 15002,
+          "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+        },
+        "API": {
+          "git_blob": "619f47d1356b0bad7ddb5bd5344cfd91b14ca0b8",
+          "bytes": 163306,
+          "sha256": "1946ab9b8c7f0450ab85eca7daf1f7f22a8c027bc2f91beb04bb2525e897c23a"
+        },
+        "peer": {
+          "git_blob": "39bdf26dc3ad401f793d847e409c10bde4273de5",
+          "bytes": 5478,
+          "sha256": "69e26132cc4832f9c2f84831140261620683b13e0cc9e865e319b38610054ea8"
+        },
+        "status": "CLOSED_MEASURED_SOURCE_REPAIR_NATIVE_PENDING"
+      }
+    },
+    {
+      "index": 16,
+      "module": "P196.OriginalMotifCarryCoefficient",
+      "namespace": "P196.OriginalMotifCarryCoefficient",
+      "name": "motif_edge_middle_transport",
+      "qualified_name": "P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 8038,
+      "source_end_utf16": 9770,
+      "full_header": "theorem motif_edge_middle_transport {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1)))",
+      "full_declaration": "theorem motif_edge_middle_transport {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1))) := by\n  let T : Int := 10 ^ a.motif.length\n  let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n  let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n  have he := edge_probe_correction e\n  change quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n    99 * D * quadraticProbe T (reflectedCarryValue a) =\n      F * quadraticProbe T (fun j => (V (a.word j) : Int)) at he\n  have h := congrArg (fun z : Int => (T - 1) * z) he\n  have hb := frame_middle_probe b e.added\n  dsimp only at hb\n  simp only [P196.OriginalMotifCycleBudget.edge_motif_length e] at hb\n  have ha : (T - 1) * quadraticProbe T (fun j => (V (a.word j) : Int)) =\n      (10 : Int) ^ a.left.length * centralDefect a *\n        T * T * ((T - 1) * (T - 1)) := by\n    simpa only [Nat.zero_add, Int.pow_succ, Int.pow_zero, Int.one_mul] using\n      frame_middle_probe a 0\n  have hx : (T - 1) *\n      quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * ((T - 1) * quadraticProbe T (reflectedCarryValue a)) =\n        F * ((T - 1) * quadraticProbe T (fun j => (V (a.word j) : Int))) := by\n    simpa only [Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using h\n  rw [hb, ha] at hx\n  simpa only [Int.mul_assoc] using hx",
+      "header_identity": {
+        "git_blob": "443b40842f7f4c1c841268daeb883921ad1725f1",
+        "bytes": 502,
+        "sha256": "c1f2d7b1d4730b32b14b55ad60e3d6bef298fecddce9b3a527efead4934f7800"
+      },
+      "declaration_identity": {
+        "git_blob": "29ebdbd6d8365fc8efd40c0060b6a46fa5f9fad2",
+        "bytes": 1732,
+        "sha256": "98aa3d8581a7b4975f0cddf1c28b3cd81e8d757046c3298d9a490853417df047"
+      },
+      "source_start_byte": 8074,
+      "source_end_byte": 9806,
+      "qualification": {
+        "source": {
+          "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+          "bytes": 15002,
+          "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+        },
+        "API": {
+          "git_blob": "619f47d1356b0bad7ddb5bd5344cfd91b14ca0b8",
+          "bytes": 163306,
+          "sha256": "1946ab9b8c7f0450ab85eca7daf1f7f22a8c027bc2f91beb04bb2525e897c23a"
+        },
+        "peer": {
+          "git_blob": "39bdf26dc3ad401f793d847e409c10bde4273de5",
+          "bytes": 5478,
+          "sha256": "69e26132cc4832f9c2f84831140261620683b13e0cc9e865e319b38610054ea8"
+        },
+        "body_peer": null,
+        "current_parent_qualification": null,
+        "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING"
+      },
+      "historical_qualification": {
+        "source": {
+          "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+          "bytes": 15002,
+          "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+        },
+        "API": {
+          "git_blob": "619f47d1356b0bad7ddb5bd5344cfd91b14ca0b8",
+          "bytes": 163306,
+          "sha256": "1946ab9b8c7f0450ab85eca7daf1f7f22a8c027bc2f91beb04bb2525e897c23a"
+        },
+        "peer": {
+          "git_blob": "39bdf26dc3ad401f793d847e409c10bde4273de5",
+          "bytes": 5478,
+          "sha256": "69e26132cc4832f9c2f84831140261620683b13e0cc9e865e319b38610054ea8"
+        },
+        "status": "CLOSED_MEASURED_SOURCE_REPAIR_NATIVE_PENDING"
+      }
+    },
+    {
+      "index": 17,
+      "module": "P196.OriginalMotifZeroDefectCommutation",
+      "namespace": "P196.OriginalMotifZeroDefectCommutation",
+      "name": "motif_edge_zero_defect_iff_commutation",
+      "qualified_name": "P196.OriginalMotifZeroDefectCommutation.motif_edge_zero_defect_iff_commutation",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "59e7bffb110b0eb8ee8f0ffe90a9596316c559bf",
+        "bytes": 10004,
+        "sha256": "29a754af35bf9204c227bd9f17eeb6841e1b35ec4434a013b88ffea152a49e8a"
+      },
+      "source_start_utf16": 9169,
+      "source_end_utf16": 9566,
+      "full_header": "theorem motif_edge_zero_defect_iff_commutation {a b : Frame}\n    (e : MotifEdge a b) :\n    centralDefect a = 0 ↔\n      a.motif ++ fullCoefficients (⟨a.right, a.center⟩ : Word) =\n      fullCoefficients (⟨a.right, a.center⟩ : Word) ++ a.motif.reverse",
+      "full_declaration": "theorem motif_edge_zero_defect_iff_commutation {a b : Frame}\n    (e : MotifEdge a b) :\n    centralDefect a = 0 ↔\n      a.motif ++ fullCoefficients (⟨a.right, a.center⟩ : Word) =\n      fullCoefficients (⟨a.right, a.center⟩ : Word) ++ a.motif.reverse := by\n  apply centralDefect_zero_iff_commutation a\n  intro q hq\n  exact ready_member_bound (motif_edge_sound e 0).1 q\n    (central_block_mem a q hq)",
+      "header_identity": {
+        "git_blob": "def1641f520adb2d3618298b9ec505e7b4e20e9c",
+        "bytes": 258,
+        "sha256": "acddf88718f90442accc2136103c977536e02190928409dbbfc099232468cdd6"
+      },
+      "declaration_identity": {
+        "git_blob": "3be68aff89cc3f9a63a4874a734ef2a3fc6b9aac",
+        "bytes": 407,
+        "sha256": "e9c722f5d80e4f16ca0729990223b9c5589fbc053764b0476576aba4c0e31783"
+      },
+      "source_start_byte": 9285,
+      "source_end_byte": 9692,
+      "qualification": {
+        "source": {
+          "git_blob": "59e7bffb110b0eb8ee8f0ffe90a9596316c559bf",
+          "bytes": 10004,
+          "sha256": "29a754af35bf9204c227bd9f17eeb6841e1b35ec4434a013b88ffea152a49e8a"
+        },
+        "API": {
+          "git_blob": "366a46dbf36e9811cd1b0158e56cf2c530c75edf",
+          "bytes": 289879,
+          "sha256": "7e5e713aa55619cd6bb116c5f9ccc1d4b2378008b4dcf30739c7aa0c6d474c20"
+        },
+        "peer": {
+          "git_blob": "13bac8fd75aeb23b676fd8dbca804e661b34356d",
+          "bytes": 3648,
+          "sha256": "5f7d8e1155972c2ffd9ef8bc9aea4d7a1fa5d70126b35eaf9e671889273e7660"
+        },
+        "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING",
+        "source_inverse": {
+          "git_blob": "b608b72f84f861d381d45874dd6c06ef13a76ed7",
+          "bytes": 22655,
+          "sha256": "8c714b9a50a1e26f15b473de1c5149d27ef64438f15f320a0f73881a63eb853e"
+        }
+      }
+    },
+    {
+      "index": 18,
+      "module": "P196.OriginalMotifCentralCarryProbe",
+      "namespace": "P196.OriginalMotifCentralCarryProbe",
+      "name": "central_commutation_carry_probe",
+      "qualified_name": "P196.OriginalMotifCentralCarryProbe.central_commutation_carry_probe",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "705117d0ff4d9e1edaed9e2a70e41f61bb08b97a",
+        "bytes": 9602,
+        "sha256": "2c853c7ae0ef8acaf59f3c476b49d1f4dce9d626976eb00f40c0040bee3785d4"
+      },
+      "source_start_utf16": 8311,
+      "source_end_utf16": 9401,
+      "full_header": "theorem central_commutation_carry_probe {a b : Frame} (e : MotifEdge a b)\n    (h : a.motif ++ fullCoefficients (⟨a.right, a.center⟩ : Word) =\n      fullCoefficients (⟨a.right, a.center⟩ : Word) ++ a.motif.reverse) :\n    let T : Nat := 10 ^ a.motif.length\n    let C : Nat → Nat := fun k =>\n      value (reflected (carry (columns (a.word k))) (width (a.word k)))\n        (width (a.word k))\n    C 2 + (T * T) * C 0 = (T * T + 1) * C 1",
+      "full_declaration": "theorem central_commutation_carry_probe {a b : Frame} (e : MotifEdge a b)\n    (h : a.motif ++ fullCoefficients (⟨a.right, a.center⟩ : Word) =\n      fullCoefficients (⟨a.right, a.center⟩ : Word) ++ a.motif.reverse) :\n    let T : Nat := 10 ^ a.motif.length\n    let C : Nat → Nat := fun k =>\n      value (reflected (carry (columns (a.word k))) (width (a.word k)))\n        (width (a.word k))\n    C 2 + (T * T) * C 0 = (T * T + 1) * C 1 := by\n  dsimp only\n  rw [← original_trace_value (a.word 2), ← original_trace_value (a.word 0),\n    ← original_trace_value (a.word 1),\n    frame_trace e h 2, frame_trace e h 0, frame_trace e h 1]\n  let L := carryTrace 0 a.left\n  let B := carryTrace e.port.low a.motif\n  let R := carryTrace e.port.low\n    (fullCoefficients (⟨a.right, a.center⟩ : Word) ++ a.left.reverse)\n  have hp := triple_probe L (B ++ B) R\n  have hs : 10 ^ (B ++ B).length =\n      10 ^ a.motif.length * 10 ^ a.motif.length := by\n    simp only [List.length_append, B, trace_length, Nat.pow_add]\n  rw [hs] at hp\n  simpa only [L, B, R, motifPower, List.append_nil, List.append_assoc] using hp",
+      "header_identity": {
+        "git_blob": "7243c6d31b95a7fff2f4395863a9bb408d83b1cd",
+        "bytes": 441,
+        "sha256": "d3e260b81c8be94e8d3bff7849ef08e295282a5a36e983336cf9bae606baddf4"
+      },
+      "declaration_identity": {
+        "git_blob": "fb19a15875322e484d4421e74a0320143fc84ea6",
+        "bytes": 1110,
+        "sha256": "0e479d17fe0c4c958c550ed0fc2dc2b944ae0702d2b6c05428ed03ca5c57d5eb"
+      },
+      "source_start_byte": 8367,
+      "source_end_byte": 9477,
+      "qualification": {
+        "source": {
+          "git_blob": "705117d0ff4d9e1edaed9e2a70e41f61bb08b97a",
+          "bytes": 9602,
+          "sha256": "2c853c7ae0ef8acaf59f3c476b49d1f4dce9d626976eb00f40c0040bee3785d4"
+        },
+        "API": {
+          "git_blob": "c955855371fe9c9b63d1a105f0c183469a516b96",
+          "bytes": 100344,
+          "sha256": "cbc2124f40d1f555308d27901508b7420c00b9abced41ae73bcddad54c255784"
+        },
+        "peer": {
+          "git_blob": "ecc5864b89c81a2fbc1302dc0c9a8a193113b6e1",
+          "bytes": 5199,
+          "sha256": "8f4f3cefe2a65ffcbb4863c62c4c77852d7d60254000634bd678dc10cc7e19b4"
+        },
+        "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING"
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "922def6af6c004984ba988f79c7c5f30b61ebf7a",
+      "bytes": 579441,
+      "sha256": "818f93999e21a4bacd32548b2f9c2a50896b2b5a60e871a33fa75c507f0556da"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "d18261392ad556f6dd8f0e0d83bd87e100d6663d",
+      "bytes": 85259,
+      "sha256": "e4645738cd48cea88a54f43e65f4a72cc705f11347913ce3beb4f7b913c4caca"
+    },
+    "path": [
+      "nodes"
+    ]
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "7723a94ab325584c374766d3d6be1f9ab958a90a",
+      "bytes": 630319,
+      "sha256": "f266cb9cfa0954d4adc09aafd33d816969cc98b37c6ee352ea5f4d60a447bf26"
+    },
+    "context": {
+      "git_blob": "1e92098e53153059ace94413d242af396011e0ce",
+      "bytes": 53653,
+      "sha256": "ae10b5dfcc49d7978f73f7baaca297f197923acb4eb8245a505256ad0173f1cf"
+    },
+    "adoption": {
+      "git_blob": "ef8147872346c190b1ea53590c59bf6b3b89abc9",
+      "bytes": 57409,
+      "sha256": "e09863437682b45d8e1671d53f8300153a54d05760702d722f99efa2f8ce1382"
+    },
+    "ratification": {
+      "git_blob": "4d837c8e839728dc9bf1c096d27c7f9984caad6c",
+      "bytes": 3897,
+      "sha256": "4447609be3ab827a1421101e92e682ccd413fdbaa3f1aefd568ad2a015b7fc44"
+    }
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifCarryCoefficient",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "driver": {
+        "git_blob": "29b95ffe8c8eb9000d716cbcb3e101f8b555e0df",
+        "bytes": 3700,
+        "sha256": "30c78904d60bf9f09038118ac6cda09f0347d628c9fac906bcda4f0eb2e47e79"
+      },
+      "API": {
+        "git_blob": "619f47d1356b0bad7ddb5bd5344cfd91b14ca0b8",
+        "bytes": 163306,
+        "sha256": "1946ab9b8c7f0450ab85eca7daf1f7f22a8c027bc2f91beb04bb2525e897c23a"
+      },
+      "peer": {
+        "git_blob": "39bdf26dc3ad401f793d847e409c10bde4273de5",
+        "bytes": 5478,
+        "sha256": "69e26132cc4832f9c2f84831140261620683b13e0cc9e865e319b38610054ea8"
+      },
+      "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING"
+    },
+    {
+      "module": "P196.OriginalMotifZeroDefectCommutation",
+      "source": {
+        "git_blob": "59e7bffb110b0eb8ee8f0ffe90a9596316c559bf",
+        "bytes": 10004,
+        "sha256": "29a754af35bf9204c227bd9f17eeb6841e1b35ec4434a013b88ffea152a49e8a"
+      },
+      "driver": {
+        "git_blob": "b7837abd55de105a29509a1f81934a6bfa47fcf6",
+        "bytes": 1612,
+        "sha256": "42f3c8609170f49d147717c022d0b166e5b61c9cb6d8feb3ba0794fd4bdfa632"
+      },
+      "API": {
+        "git_blob": "366a46dbf36e9811cd1b0158e56cf2c530c75edf",
+        "bytes": 289879,
+        "sha256": "7e5e713aa55619cd6bb116c5f9ccc1d4b2378008b4dcf30739c7aa0c6d474c20"
+      },
+      "peer": {
+        "git_blob": "13bac8fd75aeb23b676fd8dbca804e661b34356d",
+        "bytes": 3648,
+        "sha256": "5f7d8e1155972c2ffd9ef8bc9aea4d7a1fa5d70126b35eaf9e671889273e7660"
+      },
+      "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING"
+    },
+    {
+      "module": "P196.OriginalMotifCentralCarryProbe",
+      "source": {
+        "git_blob": "705117d0ff4d9e1edaed9e2a70e41f61bb08b97a",
+        "bytes": 9602,
+        "sha256": "2c853c7ae0ef8acaf59f3c476b49d1f4dce9d626976eb00f40c0040bee3785d4"
+      },
+      "driver": {
+        "git_blob": "8c8f11cf977834e0309c8dbfc3f0ff60ed04a45d",
+        "bytes": 905,
+        "sha256": "5af5dee5abc18dbec27e7ce873fa9d48b22ea1abbc4b170c2287e1e29f56bbfa"
+      },
+      "API": {
+        "git_blob": "c955855371fe9c9b63d1a105f0c183469a516b96",
+        "bytes": 100344,
+        "sha256": "cbc2124f40d1f555308d27901508b7420c00b9abced41ae73bcddad54c255784"
+      },
+      "peer": {
+        "git_blob": "ecc5864b89c81a2fbc1302dc0c9a8a193113b6e1",
+        "bytes": 5199,
+        "sha256": "8f4f3cefe2a65ffcbb4863c62c4c77852d7d60254000634bd678dc10cc7e19b4"
+      },
+      "status": "CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING"
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "ea36cd345d1f29d926e9f37b0c3dd8c7caf15f22",
+    "bytes": 8377,
+    "sha256": "52caae8b8f369fbc997da536485e8d3eea092f0db89ec5360582f04ce0abab1c"
+  },
+  "source_inverse": {
+    "git_blob": "d06b623ea6c519cef2355e08f802ef51ca817e50",
+    "bytes": 12262,
+    "sha256": "e5ef8dba55c9e6ee9dd1b8e2670a56aa426d2a2d0b6612c4aa5d8cefe7b02b7f"
+  },
+  "source_packet": {
+    "git_blob": "8d00770e24214a3cf2528c7b84bb96fd825a3143",
+    "bytes": 9607,
+    "sha256": "24d56b6b226934ad0ec1ce0135ddbe363fb33a1e60ceba39ac496eb8ae28aa10"
+  },
+  "source_authorship": "Root",
+  "authorized_amendment": "FrontierAudit added the exact public Int.ofNat_eq_coe normalization before the existing Int.natCast_pow. The whole source inverse retains the complete old Root source; public headers, two other proof bodies and driver are literal.",
+  "independent_body_review": {
+    "git_blob": "8f1467c421b29a499bd4c15f281afbf5ce34cab6",
+    "bytes": 7639,
+    "sha256": "13731860c1409a6d6fa9f7cdd1e161bf047d7a81abc6eff6aeb6a9a839752d27"
+  },
+  "mathematical_scope": [
+    "Every complete original MotifEdge with zero input centralDefect has zero full reflected-carry quadratic probe.",
+    "With a nonempty input motif, all scale factors in the exact middle transport are positive, so target centralDefect is zero.",
+    "The same initial nonempty-motif path preserves zero defect at all r≤p and has individually zero probes at every j<p.",
+    "No recurrence, actual196 entry, path existence, local zero carry bits, or zero global numeric value is asserted."
+  ],
+  "open_obligations": [
+    "This source, the fresh Carry repair, Commutation and CentralCarryProbe have no native admission in the sealed actual143 snapshot.",
+    "No actual196 entry, recurrence or path-existence theorem is asserted."
+  ],
+  "counts": {
+    "declarations": 3,
+    "private_declarations": 0,
+    "public_declarations": 3,
+    "structures": 0,
+    "full_public_types": 3,
+    "axiom_audits": 3,
+    "project_contracts": 19,
+    "whole_project_suppliers": 9,
+    "SDK_contracts": 22,
+    "whole_SDK_sources": 7,
+    "qualified_parents": 15,
+    "pending_parents": 3,
+    "own": 1,
+    "closure_modules": 19,
+    "source_bytes": 5112,
+    "driver_bytes": 1457
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "1f2d0d9f7909f038692067d058caa527d55f66c5",
+      "bytes": 10581,
+      "sha256": "e520f2736b43b2e3aa7d52b56ab7b0e782ed54cca20197274e9d7c2244fcb73a"
+    },
+    "inputs": {
+      "git_blob": "486beeecce1c85273207be1cfb57d67addc56ccb",
+      "bytes": 10758,
+      "sha256": "4c7872ce7ac6158a30f39048f283be768d3a71661fef63217c595a711f2fa8d1"
+    },
+    "result": {
+      "git_blob": "899a5ad4af33b117248f76ed813d5f52c945245b",
+      "bytes": 64315,
+      "sha256": "50b947e6dbbf41d9f035e7674796a7a7c9bc01239b1330b5d26c27565fd3cae9"
+    },
+    "comparisons": 628,
+    "findings": 0
+  },
+  "distinct_peer": {
+    "status": "UNCHANGED_OWN_SOURCE_CURRENT_PARENT_JOIN_FINAL_SEAL",
+    "prior_whole_peer": {
+      "git_blob": "a26316396226a91cd35fe3feae4e3ed50351de91",
+      "bytes": 10067,
+      "sha256": "99d7fb1c103b4b54b38cfcc091287ab24268c8965bedd621877500f4abb3fbaf"
+    }
+  },
+  "WORK": {
+    "git_blob": "ed8ab97b98292c16a9415a1ca9ccb7891d3799f1",
+    "bytes": 9107,
+    "sha256": "cbbe49960295fd60909a4556e3e14db0e8c63395453046c3997d4c326b0d09bf"
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": [],
+  "historical_API": {
+    "git_blob": "73a9e4753fc6de2b78580fa5a789cdd91997f97f",
+    "bytes": 79130,
+    "sha256": "4019d987e79fb8ee3d0021be419379c79c6dbd7988f60ef515fdd648b26b878f"
+  },
+  "historical_whole_source_type_peer": {
+    "git_blob": "a26316396226a91cd35fe3feae4e3ed50351de91",
+    "bytes": 10067,
+    "sha256": "99d7fb1c103b4b54b38cfcc091287ab24268c8965bedd621877500f4abb3fbaf"
+  },
+  "parent_repair_scope": "Exact measured Native17 Commutation and CentralCarryProbe source-owner updates. Own source, full driver, all declarations and all three imported types/audits are unchanged."
+}
