@@ -67,3 +67,32 @@ The literal values along this five-clock path are
 All are original numeric iterates. The first three steps use independent true-width block reversal (literal inputs of widths 2w+2, 2w+3, 2w+3). The last two reuse the verified C1/C2 balances at shifted rank. Thus the actual calendar is GFFFG, with genuine endpoint S1(w+2,gap2).
 
 `CompressedRankRelay179.lean`, exact blob `48cffc964978dee038ece223a4345b8b8116427e`: independent strict Lean 4.19 and official kernel replay both returned exit 0; the four printed endpoints use standard axioms `propext, Classical.choice, Quot.sound`. This module supplies another actual rank-gain leg, not the missing link from K itself to 179K. There is still no all-time conclusion.
+
+## Independent-gap rank transfer
+
+Set b=j+2≥2, a=b+k+2 (k≥0), T=10^b, H=10^a. Define K(a,b)=(H−1)(T−1) and S(a,b)=11(T/10)(H−1). The independently verified `IndependentGapRankRelay.lean` proves the original numerical identities
+
+    step K(a,b) = S(a,b)
+    orbit (30*K(a,b)) 3 = S(a,b+2)
+    ∀ t≤3, ¬ Palindrome (orbit (30*K(a,b)) t).
+
+The original K and S endpoints are also nonpalindromic. This transfer increases the smaller exponent by two while holding a fixed; it does not assert a link from K(a,b) to 30*K(a,b).
+
+The proof first establishes the general true-width factor reversal. For d>0 and 0<U<10^(d+e), with U−1 having exactly d digits,
+
+    reverse10 ((10^(d+e)−1)*U)
+      = (10^(d+e)−1)*(10^d−paddedReverse d (U−1)).
+
+It then normalizes 30K into four genuine digit blocks, with widths 2,b,a−b,b:
+
+    29 | T−31 | 10^(a−b)−30 | 30.
+
+The exact original reverse gives (H−1)(3T+8). The successive literal values are therefore
+
+    (H−1)(33T−22)
+    (H−1)(55T+55)
+    (H−1)110T = S(a,b+2).
+
+The necessary width inequalities for the two intermediate factor reversals are proved for all b≥2 and a≥b+2, including the minimum-gap boundary. No fixed horizon sampling is used in these algebraic identities.
+
+Exact source blob `e556e902dc63b6d54b54f3f220d740ec01613177` independently passed strict Lean 4.19 and official kernel replay; the printed endpoints `reverse_factor`, `step_Kgap`, and `independent_gap_relay` use only `propext, Quot.sound`. This is a finite safe path for every parameter choice, not a proof of recurrence or an unbounded safe component.
