@@ -1,0 +1,21 @@
+# Exact 40-clock bridge support exclusion (2027-01-01 local)
+
+Status: paper-level proof and executed exact finite-domain propagation, not Lean-checked. No Lychrel existence claim. Continues inverse_period_bridge.md, using the actual strict-GF prefix funnel and moving-center tile of moving_center.md.
+
+**Result:** Every finite fixed-coordinate period-40 exterior that connects the mandatory three-column strict-GF prefix to the specific length-ten traveling tile must contain at least seven additional columns between that prefix and the first exact tile column. No constraints are imposed on the unknown inward terminal beyond that first tile column. This is an obstruction for any stock size in the specified renewal family, not a finite orbit test.
+
+## Necessary constraints and proof of exclusion
+
+Index x outward-to-inward and t mod 40. Each variable is a complete carry record Z=(q,a,b,u,v), q in 0..18, a,b binary, u=[q+a>=10], v=[q+b>=10]. There are 76 possible records. At every phase impose adjacent ports u_outer=a_inner and b_outer=v_inner. On odd phases impose q_next=2q+a+b-10(u+v). On even phases, for every nonhead column I with outer neighbor O, impose q_I,next=q_I-10u_I+v_I+q_O-10v_O+u_O. Thus both reflected carries participate. The G head and outer zero terminal are imposed directly: q=17, a=0,v=1 at even phases; q=8,a=0,v=0 at odd phases. The known strict-GF prefix fixes the three even-phase coefficients to cyclic triples (17,5,0),(17,6,11),(17,8,17),(17,13,14). All four prefix offsets are allowed.
+
+The innermost constrained column is exactly a profile of the existing moving-center tile, with all ten initial offsets allowed and row shift floor((t+1)/4) at fixed coordinate. Its row carries are computed from the unique cyclic solutions, not guessed. For a bridge of d free columns the constrained window has d+4 columns. The true center is deliberately relaxed beyond the specified tile interface: any completed physical renewal would satisfy these necessary local constraints. Consequently infeasibility excludes even a relaxed bridge, including every real true-center completion for the tile. The calendar has 20 G and 20 F clocks; no growth-budget relaxation.
+
+For each relation, intersect each participating domain with its projection of the relation restricted to the current domains. For any simultaneous satisfying assignment, every selected tuple is a support for every one of its coordinates, so every assigned value survives each intersection. Induction over the finite worklist proves that a domain becoming empty implies no simultaneous satisfying assignment. The procedure uses integer bit masks, exact tuple enumeration, and no numeric optimization or horizon inference. Spatial constraints at even phases are combined with G in the same ternary support relation; on odd phases they are separate binary relations. Time closure is cyclic, including the F edge from 39 to 0. All domains begin as the 76 records except for the fixed prefix/head and tile conditions. The head equation is already fixed by its two alternating coefficients.
+
+## Executed results
+
+All 40 combinations (10 tile offsets x 4 prefix offsets) were excluded at every d=0,1,2,3,4,5,6: 280 refutations. Maximum number of processed relations before contradiction by depth: 143,212,467,689,1065,1523,1963. At d=7 all 40 combinations survived this relaxation (maximum total remaining domain cardinality 6363); this is NOT a satisfying assignment. The exact executable bridge_support.py reproduces these results with argument range 0 7.
+
+This improves the earlier two-layer exclusion to a minimum of seven free bridge columns, without assuming those unknown columns have primitive temporal period 40. At larger depth local consistency alone can fail to decide satisfiability. No actual full-width replenishment, no accepted finite seed, no assertion about arbitrary-depth bridges. Next: exploit the remaining correlations, e.g. cyclic GF-pair separator constraints or a proof-producing search, rather than simply extending the local relaxation indefinitely.
+
+No Lean executable was available. The generic support soundness lemma in BridgeSupport.lean.txt is a source-only draft, not a kernel-checked implementation or proof of the 280 refutations. The root README still explicitly denies an accepted existence certificate.
