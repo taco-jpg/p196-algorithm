@@ -699,7 +699,7 @@ theorem two_fiftyfive_sixty_sources
     hAword,hA,hAne,hAlen,h54,h55,hB,hBne,hBlen,hAf,hBf,ht,hmap54,h56⟩ := hwords
   have hhead : (Q 56).headD 0=
       9+4*p+2*exitCarry S.reverse 1+exitCarry B.reverse 0 := by
-    simpa only [h56,List.headD_cons]
+    simp only [h56,List.headD_cons]
   have hnew := two_sixty_scalar p (exitCarry S.reverse 1) (exitCarry B.reverse 0)
     ((Q 56).headD 0) (exitCarry (Q 56).tail.reverse 0)
     ((Q 57).headD 0) (exitCarry (Q 57).tail.reverse 1)
