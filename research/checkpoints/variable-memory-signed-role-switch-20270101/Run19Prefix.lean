@@ -17,7 +17,7 @@ def fStep (v : Nat) (first : Bool) (st : FState) : List FState :=
   digits.flatMap fun r =>
     bits.filterMap fun d =>
       let c := (r+a)/10
-      if (!first || r > 0) && ((r+d)/10 == b) &&
+      if (!first || decide (r > 0)) && ((r+d)/10 == b) &&
           (2*r+a+d == v+10*(b+c)) then
         some (c,d,past ++ [r])
       else none
@@ -42,7 +42,7 @@ def gRun (q : List Nat) : List GState :=
   | [] => []
   | v :: vs => vs.foldl (fun st w => st.flatMap (gStep w))
       (digits.filterMap fun r =>
-        if (r > 0) && (1+r%10 == v) then some (r,r/10,1) else none)
+        if (decide (r > 0)) && (1+r%10 == v) then some (r,r/10,1) else none)
 
 def q0 : List Nat := [10,8,12,6,10,10,9,6,10]
 def q1 : List Nat := [5,4,6,3,5,5,4,13,4]
