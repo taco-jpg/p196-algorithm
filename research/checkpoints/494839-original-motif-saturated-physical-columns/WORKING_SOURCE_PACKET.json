@@ -1,0 +1,150 @@
+{
+  "schema": "P196_SATURATED_PHYSICAL_COLUMNS_WORKING_SOURCE_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifSaturatedPhysicalColumns",
+    "source": {
+      "git_blob": "2f928f3644cc232dc287bce164e32188e3872b62",
+      "bytes": 13828,
+      "sha256": "cd75bdcddeb3db230193f1f1a22cb03040c94b839469bd4ef15e2f320b9a92b3"
+    },
+    "driver": {
+      "git_blob": "49cc560e7473b42e373ad10114fb660894fd054d",
+      "bytes": 1881,
+      "sha256": "2b8156a05d771bad5df84e923880ed700f8bad1d8d64f1517a5993df878c58b8"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarBoundaryLift\nimport P196.OriginalMotifSaturatedSpatial\n\n/-! Source-only actual packed-digit column adapter for an infinite legal scalar\npath with alternating flat/growth labels. Every digit and carry is taken from\nthe qualified canonical packed value at its current true width. The two\ngeneric private adapters below retain the exact bodies of\nOriginalMotifScalarEightPhysicalPorts (source 91c28b62); no eight-clock graph\nor finite enumeration is imported. Native Lean verification is pending. -/\nnamespace P196.OriginalMotifSaturatedPhysicalColumns\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifSaturatedInverseCells\nopen P196.OriginalMotifSaturatedSpatial\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 8000000\n\nprivate theorem packed_legal_edge_columns (S L x y d x' y' d' g : Nat)\n    (hS : 0<S) (h : LegalScalarBoundary S x y d x' y' d' g) :\n    let W := S+L+S\n    let q := columnSum (scalarPackedDigits S L x y d) W\n    let e' := scalarPackedDigits S (L+g) x' y' d'\n    carry q W=g ∧ (∀ i, i<W → output q i=e' i) ∧\n      (g=1 → e' W=1) := by\n  let W := S+L+S\n  let e := scalarPackedDigits S L x y d\n  let e' := scalarPackedDigits S (L+g) x' y' d'\n  let n := scalarPacked S L x y d\n  let n' := scalarPacked S (L+g) x' y' d'\n  let q := columnSum e W\n  have hh := h\n  obtain ⟨hx,hyl,hyu,hx',hyl',hyu',hd,hd',hg,_,_,_⟩ := hh\n  have hc : Canonical n e W :=\n    scalar_packed_canonical S L _ _ _ hS hx hyl hyu (by omega)\n  have hcn : Canonical n' e' (W+g) := by\n    have he : S+(L+g)+S=W+g := by dsimp [W]; omega\n    rw [←he]\n    exact scalar_packed_canonical S (L+g) _ _ _ hS hx' hyl' hyu' (by omega)\n  have hs : Lychrel196.step n=n' :=\n    scalar_packed_step S L _ _ _ _ _ _ _ hS h\n  change carry q W=g ∧ (∀ i, i<W → output q i=e' i) ∧\n      (g=1 → e' W=1)\n  rcases actual_overflow_cases e W hc.2.1 with h0|h1\n  · have hnext := canonical_next_no_overflow n e W hc h0\n    rw [hs] at hnext\n    have hlen := (decimalLength_of_canonical _ _ _ hnext).symm.trans\n      (decimalLength_of_canonical _ _ _ hcn)\n    have hg0 : g=0 := by omega\n    have hcn0 : Canonical n' e' W := by\n      simpa only [hg0,Nat.add_zero] using hcn\n    refine ⟨h0.trans hg0.symm,?_,?_⟩\n    · exact value_injective _ _ W hnext.2.1 hcn0.2.1\n        (hnext.2.2.2.trans hcn0.2.2.2.symm)\n    · intro hbad\n      omega\n  · have hnext := canonical_next_overflow n e W hc h1\n    rw [hs] at hnext\n    have hlen := (decimalLength_of_canonical _ _ _ hnext).symm.trans\n      (decimalLength_of_canonical _ _ _ hcn)\n    have hg1 : g=1 := by omega\n    have hcn1 : Canonical n' e' (W+1) := by\n      simpa only [hg1] using hcn\n    have he := value_injective _ _ (W+1) hnext.2.1 hcn1.2.1\n      (hnext.2.2.2.trans hcn1.2.2.2.symm)\n    refine ⟨h1.trans hg1.symm,?_,?_⟩\n    · intro i hi\n      have ht := he i (by omega)\n      simpa only [extended,if_pos hi] using ht\n    · intro _\n      have ht := he W (by omega)\n      simpa only [extended,Nat.lt_irrefl,if_false,h1] using ht.symm\n\nprivate theorem packed_middle_column (S L x y d i : Nat)\n    (hl : S≤i) (hu : i<S+L) :\n    columnSum (scalarPackedDigits S L x y d) (S+L+S) i=2*d := by\n  have hrlo : S≤S+L+S-1-i := by omega\n  have hrhi : S+L+S-1-i<S+L := by omega\n  have hd (j : Nat) (hjl : S≤j) (hju : j<S+L) :\n      scalarPackedDigits S L x y d j=d := by\n    change (if j<S then x/10^j%10 else if j<S+L then d\n      else y/10^(j-(S+L))%10)=d\n    simp only [if_neg (show ¬ j<S by omega),if_pos hju]\n  unfold columnSum reflected\n  rw [hd i hl hu,hd _ hrlo hrhi]\n  omega\n\nprivate theorem output_carry_cell (q : Nat → Nat) (i : Nat) :\n    output q i + 10 * carry q (i+1) = q i + carry q i := by\n  exact Nat.mod_add_div _ _\n\n/-- The arrays are actual current packed digits and carries. The inner cut\nis S+1 and the initial homogeneous middle has length seven. Growth shifts\nthe high output to the next inner spatial cut. -/\ntheorem scalar_legal_alternating_columns\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1) :\n    let M := grownMiddle g 7\n    let W := fun t => S + M t + S\n    let E := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    let Q := fun t => columnSum (E t) (W t)\n    let a := fun i t => E t i\n    let b := fun i t => E t (W t - 1 - i)\n    let lo := fun i t => carry (Q t) i\n    let hi := fun i t => carry (Q t) (W t - i)\n    ∃ k : Nat, k ≤ 1 ∧\n      (∀ i, i < S+1 → ∀ t, a i t ≤ 9) ∧\n      (∀ i, i < S+1 → ∀ t, b i t ≤ 9) ∧\n      (∀ i, i ≤ S+1 → ∀ t, lo i t ≤ 1) ∧\n      (∀ i, i ≤ S+1 → ∀ t, hi i t ≤ 1) ∧\n      FlatGrowthColumns (S+1) a b lo hi ∧\n      ShiftedFamily k (S+1) 0 lo hi b ∧\n      (∀ t, lo 0 t = 0) ∧\n      (∀ r, b 0 (2*r+2) = 1) := by\n  let M := grownMiddle g 7\n  let W := fun t => S + M t + S\n  let E := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n  let Q := fun t => columnSum (E t) (W t)\n  let a := fun i t => E t i\n  let b := fun i t => E t (W t - 1 - i)\n  let lo := fun i t => carry (Q t) i\n  let hi := fun i t => carry (Q t) (W t - i)\n  have hM : ∀ t, 7 ≤ M t := by\n    intro t\n    induction t with\n    | zero => exact Nat.le_refl 7\n    | succ t ih =>\n      change 7 ≤ M t + g t\n      omega\n  have hd : ∀ t, d t = 3 ∨ d t = 6 := by\n    intro t\n    obtain ⟨_,_,_,_,_,_,ht,_,_,_,_,_⟩ := h t\n    exact ht\n  have hflip : ∀ t, d (t+1) = 9 - d t := by\n    intro t\n    obtain ⟨_,_,_,_,_,_,_,ht,_,_,_,_⟩ := h t\n    exact ht\n  have hc : ∀ t,\n      Canonical (scalarPacked S (M t) (x t) (y t) (d t))\n        (E t) (W t) := by\n    intro t\n    obtain ⟨hx,hyl,hyu,_,_,_,hdt,_,_,_,_,_⟩ := h t\n    exact scalar_packed_canonical S (M t) _ _ _ hS hx hyl hyu (by omega)\n  have hcarry : ∀ t i, i ≤ W t → carry (Q t) i ≤ 1 := by\n    intro t i hiw\n    exact carry_bounded _ _ (columnSum_bounded _ _ (hc t).2.1) i hiw\n  have hedge : ∀ t,\n      carry (Q t) (W t) = g t ∧\n      (∀ i, i < W t → output (Q t) i = E (t+1) i) ∧\n      (g t = 1 → E (t+1) (W t) = 1) := by\n    intro t\n    exact packed_legal_edge_columns S (M t) _ _ _ _ _ _ _ hS (h t)\n  have hwidth : ∀ t, W (t+1) = W t + g t := by\n    intro t\n    change S + (M t + g t) + S = (S + M t + S) + g t\n    omega\n  have hroom : ∀ t i, i ≤ S+1 → i < W t := by\n    intro t i his\n    have hm := hM t\n    dsimp only [W]\n    omega\n  have ha : ∀ i, i < S+1 → ∀ t, a i t ≤ 9 := by\n    intro i his t\n    exact (hc t).2.1 i (hroom t i (by omega))\n  have hb : ∀ i, i < S+1 → ∀ t, b i t ≤ 9 := by\n    intro i his t\n    have hw := (hc t).1\n    exact (hc t).2.1 (W t - 1 - i) (by omega)\n  have hlo : ∀ i, i ≤ S+1 → ∀ t, lo i t ≤ 1 := by\n    intro i his t\n    exact hcarry t i (by have hh := hroom t i his; omega)\n  have hhi : ∀ i, i ≤ S+1 → ∀ t, hi i t ≤ 1 := by\n    intro i _ t\n    exact hcarry t (W t-i) (by omega)\n  have hlow : ∀ t i, i < S+1 →\n      a i (t+1) + 10*lo (i+1) t =\n        a i t + b i t + lo i t := by\n    intro t i his\n    have he := (hedge t).2.1 i (hroom t i (by omega))\n    change E (t+1) i + 10*carry (Q t) (i+1) =\n      Q t i + carry (Q t) i\n    rw [← he]\n    exact output_carry_cell (Q t) i\n  have hhighFlat : ∀ t i, i < S+1 → g t = 0 →\n      b i (t+1) + 10*hi i t =\n        a i t + b i t + hi (i+1) t := by\n    intro t i his hg\n    have hiw := hroom t i (by omega)\n    have hnext : W (t+1) - 1 - i = W t - 1 - i := by\n      rw [hwidth t, hg, Nat.add_zero]\n    have hout : b i (t+1) = output (Q t) (W t-1-i) := by\n      change E (t+1) (W (t+1)-1-i) = _\n      rw [hnext]\n      exact ((hedge t).2.1 _ (by omega)).symm\n    have hsucc : W t-i = (W t-1-i)+1 := by omega\n    have hinner : W t-(i+1) = W t-1-i := by omega\n    have hsym : Q t (W t-1-i) = Q t i :=\n      (columnSum_symmetric (E t) (W t) i hiw).symm\n    change b i (t+1) + 10*carry (Q t) (W t-i) =\n      Q t i + carry (Q t) (W t-(i+1))\n    rw [hout, hsucc, hinner]\n    rw [output_carry_cell, hsym]\n  have hhighGrowth : ∀ t i, i < S+1 → g t = 1 →\n      b (i+1) (t+1) + 10*hi i t =\n        a i t + b i t + hi (i+1) t := by\n    intro t i his hg\n    have hiw := hroom t i (by omega)\n    have hnext : W (t+1) - 1 - (i+1) = W t - 1 - i := by\n      rw [hwidth t, hg]\n      omega\n    have hout : b (i+1) (t+1) = output (Q t) (W t-1-i) := by\n      change E (t+1) (W (t+1)-1-(i+1)) = _\n      rw [hnext]\n      exact ((hedge t).2.1 _ (by omega)).symm\n    have hsucc : W t-i = (W t-1-i)+1 := by omega\n    have hinner : W t-(i+1) = W t-1-i := by omega\n    have hsym : Q t (W t-1-i) = Q t i :=\n      (columnSum_symmetric (E t) (W t) i hiw).symm\n    change b (i+1) (t+1) + 10*carry (Q t) (W t-i) =\n      Q t i + carry (Q t) (W t-(i+1))\n    rw [hout, hsucc, hinner]\n    rw [output_carry_cell, hsym]\n  have hcolumns : FlatGrowthColumns (S+1) a b lo hi := by\n    intro i his r\n    refine ⟨hlow (2*r) i his, hhighFlat (2*r) i his (hflat r), ?_, ?_⟩\n    · simpa only [show 2*r+1+1 = 2*r+2 by omega]\n        using hlow (2*r+1) i his\n    · simpa only [show 2*r+1+1 = 2*r+2 by omega]\n        using hhighGrowth (2*r+1) i his (hgrowth r)\n  have hmiddleDigit : ∀ t i, S ≤ i → i < S+M t → E t i = d t := by\n    intro t i hli hui\n    change (if i<S then x t/10^i%10 else if i<S+M t then d t\n      else y t/10^(i-(S+M t))%10) = d t\n    simp only [if_neg (show ¬ i<S by omega), if_pos hui]\n  have hmiddleColumn : ∀ t i, S ≤ i → i < S+M t → Q t i = 2*d t := by\n    intro t i hli hui\n    exact packed_middle_column S (M t) (x t) (y t) (d t) i hli hui\n  have hinnerDigit : ∀ t, b (S+1) t = d t := by\n    intro t\n    have hm := hM t\n    apply hmiddleDigit\n    · dsimp only [W]\n      omega\n    · dsimp only [W]\n      omega\n  have hinnerLow : ∀ t, lo (S+1) t = if d t=6 then 1 else 0 := by\n    intro t\n    have hm := hM t\n    have hcb := hcarry t S (by dsimp only [W]; omega)\n    have hq := hmiddleColumn t S (Nat.le_refl S) (by omega)\n    change (Q t S + carry (Q t) S)/10 = if d t=6 then 1 else 0\n    rw [hq]\n    rcases hd t with h3 | h6\n    · simp only [h3, if_neg (show ¬ (3:Nat)=6 by decide)] <;> omega\n    · simp only [h6, if_pos rfl] <;> omega\n  have hinnerHigh : ∀ t, hi (S+1) t = if d t=6 then 1 else 0 := by\n    intro t\n    have hm := hM t\n    have hcb := hcarry t (W t-1-(S+1)) (by omega)\n    have hindex : W t-(S+1) = (W t-1-(S+1))+1 := by\n      dsimp only [W]\n      omega\n    have hq := hmiddleColumn t (W t-1-(S+1))\n      (by dsimp only [W]; omega) (by dsimp only [W]; omega)\n    change carry (Q t) (W t-(S+1)) = if d t=6 then 1 else 0\n    rw [hindex, carry, hq]\n    rcases hd t with h3 | h6\n    · simp only [h3, if_neg (show ¬ (3:Nat)=6 by decide)] <;> omega\n    · simp only [h6, if_pos rfl] <;> omega\n  have hphase : ∀ r, d (2*r) = d 0 ∧ d (2*r+1) = 9-d 0 := by\n    intro r\n    induction r with\n    | zero =>\n      exact ⟨rfl, hflip 0⟩\n    | succ r ih =>\n      have htwo : d (2*(r+1)) = d 0 := by\n        rw [show 2*(r+1) = (2*r+1)+1 by omega, hflip, ih.2]\n        rcases hd 0 with h3 | h6 <;> omega\n      exact ⟨htwo, by rw [hflip, htwo]⟩\n  have hfamily : ∃ k : Nat, k ≤ 1 ∧ ShiftedFamily k (S+1) 0 lo hi b := by\n    rcases hd 0 with h3 | h6\n    · refine ⟨0, by decide, ?_⟩\n      intro r\n      have he : d (2*r) = 3 := (hphase r).1.trans h3\n      have ho : d (2*r+1) = 6 := by rw [(hphase r).2, h3]\n      have hn : d (2*r+2) = 3 := by\n        have ht := (hphase (r+1)).1.trans h3\n        simpa only [Nat.mul_add, Nat.mul_one, Nat.add_assoc] using ht\n      change lo (S+1) (2*r) = 0 ∧ hi (S+1) (2*r) = 0 ∧\n        hi (S+1) (2*r+1) = 1-0 ∧\n        b (S+1) (2*r+2) + lo (S+1) (2*r+1) = 4+2*0\n      rw [hinnerLow, hinnerHigh, hinnerHigh, hinnerDigit, hinnerLow, he, ho, hn] <;> decide\n    · refine ⟨1, by decide, ?_⟩\n      intro r\n      have he : d (2*r) = 6 := (hphase r).1.trans h6\n      have ho : d (2*r+1) = 3 := by rw [(hphase r).2, h6]\n      have hn : d (2*r+2) = 6 := by\n        have ht := (hphase (r+1)).1.trans h6\n        simpa only [Nat.mul_add, Nat.mul_one, Nat.add_assoc] using ht\n      change lo (S+1) (2*r) = 1 ∧ hi (S+1) (2*r) = 1 ∧\n        hi (S+1) (2*r+1) = 1-1 ∧\n        b (S+1) (2*r+2) + lo (S+1) (2*r+1) = 4+2*1\n      rw [hinnerLow, hinnerHigh, hinnerHigh, hinnerDigit, hinnerLow, he, ho, hn] <;> decide\n  have houterLow : ∀ t, lo 0 t = 0 := by\n    intro t\n    rfl\n  have houterHigh : ∀ r, b 0 (2*r+2) = 1 := by\n    intro r\n    have ht := (hedge (2*r+1)).2.2 (hgrowth r)\n    have hn : W (2*r+2)-1-0 = W (2*r+1) := by\n      have hw := hwidth (2*r+1)\n      rw [hgrowth r] at hw\n      have hidx : (2*r+1)+1 = 2*r+2 := by omega\n      rw [hidx] at hw\n      omega\n    change E (2*r+2) (W (2*r+2)-1-0) = 1\n    rw [hn]\n    simpa only [show 2*r+1+1 = 2*r+2 by omega] using ht\n  obtain ⟨k,hk,hf⟩ := hfamily\n  exact ⟨k,hk,ha,hb,hlo,hhi,hcolumns,hf,houterLow,houterHigh⟩\n\n/-- An infinite legal scalar packed path cannot alternate flat/growth\nforever. The contradiction is at the actual outer decimal boundary. -/\ntheorem scalar_legal_alternating_impossible\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1) :\n    False := by\n  obtain ⟨k,hk,ha,hb,hlo,_,he,hf,hl0,hb0⟩ :=\n    scalar_legal_alternating_columns S x y d g hS h hflat hgrowth\n  exact inverse_family_columns_impossible (S+1) k _ _ _ _\n    hk ha hb hlo he hf hl0 hb0\n\n#print axioms scalar_legal_alternating_columns\n#print axioms scalar_legal_alternating_impossible\nend P196.OriginalMotifSaturatedPhysicalColumns\n",
+  "full_driver_utf8": "import P196.OriginalMotifSaturatedPhysicalColumns\n\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifSaturatedInverseCells\nopen P196.OriginalMotifSaturatedSpatial\nopen P196.OriginalMotifSaturatedPhysicalColumns\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1),\n    let M := grownMiddle g 7\n    let W := fun t => S + M t + S\n    let E := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    let Q := fun t => columnSum (E t) (W t)\n    let a := fun i t => E t i\n    let b := fun i t => E t (W t - 1 - i)\n    let lo := fun i t => carry (Q t) i\n    let hi := fun i t => carry (Q t) (W t - i)\n    ∃ k : Nat, k ≤ 1 ∧\n      (∀ i, i < S+1 → ∀ t, a i t ≤ 9) ∧\n      (∀ i, i < S+1 → ∀ t, b i t ≤ 9) ∧\n      (∀ i, i ≤ S+1 → ∀ t, lo i t ≤ 1) ∧\n      (∀ i, i ≤ S+1 → ∀ t, hi i t ≤ 1) ∧\n      FlatGrowthColumns (S+1) a b lo hi ∧\n      ShiftedFamily k (S+1) 0 lo hi b ∧\n      (∀ t, lo 0 t = 0) ∧\n      (∀ r, b 0 (2*r+2) = 1) :=\n  @P196.OriginalMotifSaturatedPhysicalColumns.scalar_legal_alternating_columns\n\n#print axioms P196.OriginalMotifSaturatedPhysicalColumns.scalar_legal_alternating_columns\n\nexample : ∀ (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1),\n    False :=\n  @P196.OriginalMotifSaturatedPhysicalColumns.scalar_legal_alternating_impossible\n\n#print axioms P196.OriginalMotifSaturatedPhysicalColumns.scalar_legal_alternating_impossible\n",
+  "full_public_types": [
+    {
+      "name": "scalar_legal_alternating_columns",
+      "full_header": "theorem scalar_legal_alternating_columns\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1) :\n    let M := grownMiddle g 7\n    let W := fun t => S + M t + S\n    let E := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    let Q := fun t => columnSum (E t) (W t)\n    let a := fun i t => E t i\n    let b := fun i t => E t (W t - 1 - i)\n    let lo := fun i t => carry (Q t) i\n    let hi := fun i t => carry (Q t) (W t - i)\n    ∃ k : Nat, k ≤ 1 ∧\n      (∀ i, i < S+1 → ∀ t, a i t ≤ 9) ∧\n      (∀ i, i < S+1 → ∀ t, b i t ≤ 9) ∧\n      (∀ i, i ≤ S+1 → ∀ t, lo i t ≤ 1) ∧\n      (∀ i, i ≤ S+1 → ∀ t, hi i t ≤ 1) ∧\n      FlatGrowthColumns (S+1) a b lo hi ∧\n      ShiftedFamily k (S+1) 0 lo hi b ∧\n      (∀ t, lo 0 t = 0) ∧\n      (∀ r, b 0 (2*r+2) = 1)",
+      "full_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1),\n    let M := grownMiddle g 7\n    let W := fun t => S + M t + S\n    let E := fun t => scalarPackedDigits S (M t) (x t) (y t) (d t)\n    let Q := fun t => columnSum (E t) (W t)\n    let a := fun i t => E t i\n    let b := fun i t => E t (W t - 1 - i)\n    let lo := fun i t => carry (Q t) i\n    let hi := fun i t => carry (Q t) (W t - i)\n    ∃ k : Nat, k ≤ 1 ∧\n      (∀ i, i < S+1 → ∀ t, a i t ≤ 9) ∧\n      (∀ i, i < S+1 → ∀ t, b i t ≤ 9) ∧\n      (∀ i, i ≤ S+1 → ∀ t, lo i t ≤ 1) ∧\n      (∀ i, i ≤ S+1 → ∀ t, hi i t ≤ 1) ∧\n      FlatGrowthColumns (S+1) a b lo hi ∧\n      ShiftedFamily k (S+1) 0 lo hi b ∧\n      (∀ t, lo 0 t = 0) ∧\n      (∀ r, b 0 (2*r+2) = 1)"
+    },
+    {
+      "name": "scalar_legal_alternating_impossible",
+      "full_header": "theorem scalar_legal_alternating_impossible\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1) :\n    False",
+      "full_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hflat : ∀ r, g (2*r) = 0)\n    (hgrowth : ∀ r, g (2*r+1) = 1),\n    False"
+    }
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifSaturatedPhysicalColumns.scalar_legal_alternating_columns",
+    "P196.OriginalMotifSaturatedPhysicalColumns.scalar_legal_alternating_impossible"
+  ],
+  "counts": {
+    "declarations": 5,
+    "private": 3,
+    "public_types": 2,
+    "audits": 2
+  },
+  "direct_parents": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "status": "ACTUAL233_QUALIFIED"
+    },
+    {
+      "module": "P196.OriginalMotifSaturatedSpatial",
+      "source": {
+        "git_blob": "9163ef234d6d86f987712295e5c7d7442c48983c",
+        "bytes": 4879,
+        "sha256": "fa7edf373836871ed1e9592be24749039eef2e422e42f0e93567e271621e371a"
+      },
+      "driver": {
+        "git_blob": "67851743d57a8a6969944dccf01931075f1bb9cb",
+        "bytes": 1597,
+        "sha256": "184959429bf9546593fed95a1212c67aa689cd81267abb69facf75bce799a6b9"
+      },
+      "API": {
+        "git_blob": "49cbe21a3337be3c112daf7bb79c39234328f696",
+        "bytes": 574839,
+        "sha256": "7119c91c742aed10ac99e3bddb6a35ab563cfb753ad05e30dfcd0e3db588216d"
+      },
+      "closure": {
+        "git_blob": "968ce813c0417298531862ca9987bd535cccd491",
+        "bytes": 21210,
+        "sha256": "b3b08aa0651ef402642893a32fa8eaec877ffdcba4f47767b97ef9d42871c678"
+      },
+      "body_peer": {
+        "git_blob": "8ff751b48127a4f787d617c93ef03dfb0f61b333",
+        "bytes": 4607,
+        "sha256": "1f069e6672ff342c8fa9dd999870e8dfce3ec034c1dbee3bee549acf9233875f"
+      },
+      "status": "PENDING_NATIVE"
+    }
+  ],
+  "transitive_pending_parent": {
+    "module": "P196.OriginalMotifSaturatedInverseCells",
+    "source": {
+      "git_blob": "cfaa1d566f89f442ae72ee8ff754bc6b5a10e421",
+      "bytes": 4579,
+      "sha256": "8e5b397c9d4892f77fb8d2881a04539dd10ed71610d56e35bae02da4d5853863"
+    },
+    "driver": {
+      "git_blob": "7d120cf08ccd1862439bcd53f762b9964cfb716f",
+      "bytes": 1403,
+      "sha256": "90c47e7c1298de498a7beb1424d2973121577a25ded0d4d6e3b7798799e24e44"
+    },
+    "API": {
+      "git_blob": "e81cb85813574a48b4c8e39de2d3d05ffdcd9c11",
+      "bytes": 497134,
+      "sha256": "2386bdf24a3bdf8ae5110801ab0a62b7533f7b0ad3717dc777fc9461411441b2"
+    },
+    "closure": {
+      "git_blob": "a9faac679080091760ed93d456105a2945114539",
+      "bytes": 8561,
+      "sha256": "0d4dfa2802672226fd1357f3f66ac80c2f1d180450d271c5cd954d4bdea088be"
+    },
+    "body_peer": {
+      "git_blob": "8b6a74af9bff1a8d38dd8936c41dfd7c01121d59",
+      "bytes": 3134,
+      "sha256": "9f3b42fa7c9cd5e8ca61b87e025f49df8338c2a3202d89ec0176fc7e56438223"
+    }
+  },
+  "literal_generic_donors": [
+    {
+      "name": "packed_legal_edge_columns",
+      "source": {
+        "git_blob": "91c28b62aadad53888b42ee7d0dbba01057bb560",
+        "bytes": 8023,
+        "sha256": "447c00eda3cb9e01cfe67b364700713775af124acc36550680724c9f78b6a295"
+      },
+      "whole_declaration": "theorem packed_legal_edge_columns (S L x y d x' y' d' g : Nat)\n    (hS : 0<S) (h : LegalScalarBoundary S x y d x' y' d' g) :\n    let W := S+L+S\n    let q := columnSum (scalarPackedDigits S L x y d) W\n    let e' := scalarPackedDigits S (L+g) x' y' d'\n    carry q W=g ∧ (∀ i, i<W → output q i=e' i) ∧\n      (g=1 → e' W=1) := by\n  let W := S+L+S\n  let e := scalarPackedDigits S L x y d\n  let e' := scalarPackedDigits S (L+g) x' y' d'\n  let n := scalarPacked S L x y d\n  let n' := scalarPacked S (L+g) x' y' d'\n  let q := columnSum e W\n  have hh := h\n  obtain ⟨hx,hyl,hyu,hx',hyl',hyu',hd,hd',hg,_,_,_⟩ := hh\n  have hc : Canonical n e W :=\n    scalar_packed_canonical S L _ _ _ hS hx hyl hyu (by omega)\n  have hcn : Canonical n' e' (W+g) := by\n    have he : S+(L+g)+S=W+g := by dsimp [W]; omega\n    rw [←he]\n    exact scalar_packed_canonical S (L+g) _ _ _ hS hx' hyl' hyu' (by omega)\n  have hs : Lychrel196.step n=n' :=\n    scalar_packed_step S L _ _ _ _ _ _ _ hS h\n  change carry q W=g ∧ (∀ i, i<W → output q i=e' i) ∧\n      (g=1 → e' W=1)\n  rcases actual_overflow_cases e W hc.2.1 with h0|h1\n  · have hnext := canonical_next_no_overflow n e W hc h0\n    rw [hs] at hnext\n    have hlen := (decimalLength_of_canonical _ _ _ hnext).symm.trans\n      (decimalLength_of_canonical _ _ _ hcn)\n    have hg0 : g=0 := by omega\n    have hcn0 : Canonical n' e' W := by\n      simpa only [hg0,Nat.add_zero] using hcn\n    refine ⟨h0.trans hg0.symm,?_,?_⟩\n    · exact value_injective _ _ W hnext.2.1 hcn0.2.1\n        (hnext.2.2.2.trans hcn0.2.2.2.symm)\n    · intro hbad\n      omega\n  · have hnext := canonical_next_overflow n e W hc h1\n    rw [hs] at hnext\n    have hlen := (decimalLength_of_canonical _ _ _ hnext).symm.trans\n      (decimalLength_of_canonical _ _ _ hcn)\n    have hg1 : g=1 := by omega\n    have hcn1 : Canonical n' e' (W+1) := by\n      simpa only [hg1] using hcn\n    have he := value_injective _ _ (W+1) hnext.2.1 hcn1.2.1\n      (hnext.2.2.2.trans hcn1.2.2.2.symm)\n    refine ⟨h1.trans hg1.symm,?_,?_⟩\n    · intro i hi\n      have ht := he i (by omega)\n      simpa only [extended,if_pos hi] using ht\n    · intro _\n      have ht := he W (by omega)\n      simpa only [extended,Nat.lt_irrefl,if_false,h1] using ht.symm",
+      "body_literal_to_new_private_adapter": true,
+      "source_status": "SOURCE_ONLY_DONOR_NO_NATIVE_CREDIT",
+      "new_private_visibility_only": true
+    },
+    {
+      "name": "packed_middle_column",
+      "source": {
+        "git_blob": "91c28b62aadad53888b42ee7d0dbba01057bb560",
+        "bytes": 8023,
+        "sha256": "447c00eda3cb9e01cfe67b364700713775af124acc36550680724c9f78b6a295"
+      },
+      "whole_declaration": "theorem packed_middle_column (S L x y d i : Nat)\n    (hl : S≤i) (hu : i<S+L) :\n    columnSum (scalarPackedDigits S L x y d) (S+L+S) i=2*d := by\n  have hrlo : S≤S+L+S-1-i := by omega\n  have hrhi : S+L+S-1-i<S+L := by omega\n  have hd (j : Nat) (hjl : S≤j) (hju : j<S+L) :\n      scalarPackedDigits S L x y d j=d := by\n    change (if j<S then x/10^j%10 else if j<S+L then d\n      else y/10^(j-(S+L))%10)=d\n    simp only [if_neg (show ¬ j<S by omega),if_pos hju]\n  unfold columnSum reflected\n  rw [hd i hl hu,hd _ hrlo hrhi]\n  omega",
+      "body_literal_to_new_private_adapter": true,
+      "source_status": "SOURCE_ONLY_DONOR_NO_NATIVE_CREDIT",
+      "new_private_visibility_only": true
+    }
+  ],
+  "scope": "Infinite legal scalar cap sequence with fixed S>0, exact all-time equations, flat labels at even times and growth labels at odd times. Actual canonical packed digits at grownMiddle g 7 supply both low/high carry bounds, all four cell equations, the homogeneous inner inverse family at S+1, and the actual outer zero-low/leading-one boundary. The resulting contradiction uses the pending abstract Spatial theorem. No temporal period, inverse uniqueness, antipalindrome hypothesis, original196 ancestry or safety transfer is assumed.",
+  "new_argument": [
+    "Current width S+grownMiddle g 7 t+S fixes the high index, with one extra current digit after growth.",
+    "Exact canonical next digits give same-cut high output on flat steps and next-inner-cut high output on growth steps.",
+    "The homogeneous 3/6 middle fixes both true carries at S+1, and the two-step digit phase gives InverseFamily.",
+    "The actual leading digit after each odd growth equals one; Spatial applies to these concrete arrays."
+  ],
+  "full_API_pending": true,
+  "distinct_review_pending": true,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "native_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0
+}

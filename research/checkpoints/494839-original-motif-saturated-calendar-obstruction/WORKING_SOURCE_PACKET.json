@@ -1,0 +1,97 @@
+{
+  "schema": "P196_ALL_PERIOD_SATURATION_EXCLUSION_WORKING_SOURCE_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifSaturatedCalendarObstruction",
+    "source": {
+      "git_blob": "2bc9fa17cd93ba2674a4216604a4ceaddec0486e",
+      "bytes": 4179,
+      "sha256": "a717261566b86e738051c17810f1221304c464c5a41020292e102272418644f2"
+    },
+    "driver": {
+      "git_blob": "c784fc52094655ac7877a32e134cd2c883c03445",
+      "bytes": 1111,
+      "sha256": "4825975796614252922fa7e453cab954678b2dad9cf2b18003fb1ff2c354764d"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarFiniteReturn\nimport P196.OriginalMotifSaturatedAlternation\nimport P196.OriginalMotifSaturatedPhysicalColumns\n\n/-! Source-only all-period exclusion of the saturated scalar cap budget.\nThe qualified finite-return theorem supplies the periodic legal path and\npreserves its exact growth prefix. No shorter actual period or uniqueness\nof backward reconstruction is assumed. Native verification is pending. -/\nnamespace P196.OriginalMotifSaturatedCalendarObstruction\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarFiniteReturn\nopen P196.OriginalMotifSaturatedAlternation\nopen P196.OriginalMotifSaturatedPhysicalColumns\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem alternating_pairs (g : Nat → Nat)\n    (h : ∀ t, g t + g (t+1) = 1) (hzero : g 0 = 0) :\n    ∀ r, g (2*r) = 0 ∧ g (2*r+1) = 1 := by\n  intro r\n  induction r with\n  | zero =>\n    have h0 := h 0\n    exact ⟨hzero, by omega⟩\n  | succ r ih =>\n    have h1 := h (2*r+1)\n    have h2 := h (2*r+2)\n    have hi1 : 2*r+1+1 = 2*r+2 := by omega\n    rw [hi1] at h1\n    have hn : 2*(r+1) = 2*r+2 := by omega\n    rw [hn]\n    constructor <;> omega\n\n/-- Either starting phase of an infinite alternating legal growth clock\nreduces to the actual flat/growth packed-column contradiction. -/\ntheorem scalar_legal_neighbor_alternation_impossible\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (halt : ∀ t, g t + g (t+1) = 1) :\n    False := by\n  by_cases hz : g 0 = 0\n  · have hp := alternating_pairs g halt hz\n    exact scalar_legal_alternating_impossible S x y d g hS h\n      (fun r => (hp r).1) (fun r => (hp r).2)\n  · have hzero : g 1 = 0 := by\n      have ht := halt 0\n      omega\n    let X := fun t => x (t+1)\n    let Y := fun t => y (t+1)\n    let D := fun t => d (t+1)\n    let G := fun t => g (t+1)\n    have hs : ∀ t, LegalScalarBoundary S (X t) (Y t) (D t)\n        (X (t+1)) (Y (t+1)) (D (t+1)) (G t) := by\n      intro t\n      exact h (t+1)\n    have ha : ∀ t, G t + G (t+1) = 1 := by\n      intro t\n      exact halt (t+1)\n    have hp := alternating_pairs G ha hzero\n    exact scalar_legal_alternating_impossible S X Y D G hS hs\n      (fun r => (hp r).1) (fun r => (hp r).2)\n\n/-- Every positive finite returned legal scalar calendar excludes p=2G,\nwhere G is exactly its supplied growth sum grownMiddle g 3 p - 3.\nOnly the supplied segment is repeated; its original growth budget is\npreserved by the qualified periodic-prefix theorem. -/\ntheorem scalar_legal_finite_return_not_saturated\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0 < S) (hp : 0 < p)\n    (h : ∀ j, j < p →\n      LegalScalarBoundary S (x j) (y j) (d j)\n        (x (j+1)) (y (j+1)) (d (j+1)) (g j))\n    (hx : x p = x 0) (hy : y p = y 0) (hd : d p = d 0) :\n    p ≠ 2 * (grownMiddle g 3 p - 3) := by\n  intro hsaturated\n  let X := fun t => x (t%p)\n  let Y := fun t => y (t%p)\n  let D := fun t => d (t%p)\n  let G := fun t => g (t%p)\n  have he : ∀ t, LegalScalarBoundary S (X t) (Y t) (D t)\n      (X (t+1)) (Y (t+1)) (D (t+1)) (G t) :=\n    scalar_legal_finite_return_periodic S p x y d g hp h hx hy hd\n  have hX : X p = X 0 := by\n    simp only [X, Nat.mod_self, Nat.zero_mod]\n  have hY : Y p = Y 0 := by\n    simp only [Y, Nat.mod_self, Nat.zero_mod]\n  have hD : D p = D 0 := by\n    simp only [D, Nat.mod_self, Nat.zero_mod]\n  have hprefix : grownMiddle G 3 p = grownMiddle g 3 p :=\n    grownMiddle_periodic_prefix g 3 p p (Nat.le_refl p)\n  have hbudget : p = 2 * (grownMiddle G 3 p - 3) := by\n    rw [hprefix]\n    exact hsaturated\n  have hcycle := scalar_legal_saturated_alternates S p X Y D G\n    hS hp he hX hY hD hbudget\n  have halt : ∀ t, G t + G (t+1) = 1 := by\n    intro t\n    have ht := hcycle (t%p) (Nat.mod_lt t hp)\n    simpa only [G, Nat.mod_mod, Nat.mod_add_mod] using ht\n  exact scalar_legal_neighbor_alternation_impossible S X Y D G hS he halt\n\n#print axioms scalar_legal_neighbor_alternation_impossible\n#print axioms scalar_legal_finite_return_not_saturated\nend P196.OriginalMotifSaturatedCalendarObstruction\n",
+  "full_driver_utf8": "import P196.OriginalMotifSaturatedCalendarObstruction\n\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifSaturatedCalendarObstruction\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (halt : ∀ t, g t + g (t+1) = 1),\n    False :=\n  @P196.OriginalMotifSaturatedCalendarObstruction.scalar_legal_neighbor_alternation_impossible\n\n#print axioms P196.OriginalMotifSaturatedCalendarObstruction.scalar_legal_neighbor_alternation_impossible\n\nexample : ∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0 < S) (hp : 0 < p)\n    (h : ∀ j, j < p →\n      LegalScalarBoundary S (x j) (y j) (d j)\n        (x (j+1)) (y (j+1)) (d (j+1)) (g j))\n    (hx : x p = x 0) (hy : y p = y 0) (hd : d p = d 0),\n    p ≠ 2 * (grownMiddle g 3 p - 3) :=\n  @P196.OriginalMotifSaturatedCalendarObstruction.scalar_legal_finite_return_not_saturated\n\n#print axioms P196.OriginalMotifSaturatedCalendarObstruction.scalar_legal_finite_return_not_saturated\n",
+  "full_public_types": [
+    {
+      "name": "scalar_legal_neighbor_alternation_impossible",
+      "full_header": "theorem scalar_legal_neighbor_alternation_impossible\n    (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (halt : ∀ t, g t + g (t+1) = 1) :\n    False",
+      "full_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat) (hS : 0 < S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (halt : ∀ t, g t + g (t+1) = 1),\n    False"
+    },
+    {
+      "name": "scalar_legal_finite_return_not_saturated",
+      "full_header": "theorem scalar_legal_finite_return_not_saturated\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0 < S) (hp : 0 < p)\n    (h : ∀ j, j < p →\n      LegalScalarBoundary S (x j) (y j) (d j)\n        (x (j+1)) (y (j+1)) (d (j+1)) (g j))\n    (hx : x p = x 0) (hy : y p = y 0) (hd : d p = d 0) :\n    p ≠ 2 * (grownMiddle g 3 p - 3)",
+      "full_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0 < S) (hp : 0 < p)\n    (h : ∀ j, j < p →\n      LegalScalarBoundary S (x j) (y j) (d j)\n        (x (j+1)) (y (j+1)) (d (j+1)) (g j))\n    (hx : x p = x 0) (hy : y p = y 0) (hd : d p = d 0),\n    p ≠ 2 * (grownMiddle g 3 p - 3)"
+    }
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifSaturatedCalendarObstruction.scalar_legal_neighbor_alternation_impossible",
+    "P196.OriginalMotifSaturatedCalendarObstruction.scalar_legal_finite_return_not_saturated"
+  ],
+  "counts": {
+    "declarations": 3,
+    "public_types": 2,
+    "audits": 2
+  },
+  "direct_parents": [
+    {
+      "module": "P196.OriginalMotifScalarFiniteReturn",
+      "source": {
+        "git_blob": "bda833bf189400e82a75c75a95940e6f5204b44a",
+        "bytes": 3281,
+        "sha256": "6275a086b75609baa14606155fc4b3977cf2c1d8fe8e20940cca61842840650f"
+      },
+      "status": "ACTUAL233_QUALIFIED"
+    },
+    {
+      "module": "P196.OriginalMotifSaturatedAlternation",
+      "source": {
+        "git_blob": "5b0454e6e5a7efa9c4d007a1ef6348f22fe1388c",
+        "bytes": 15546,
+        "sha256": "aedfb5fa540406ca28c55a60c84dd9fdb720d0ae88e033128bf97cf849d381ad"
+      },
+      "driver": {
+        "git_blob": "986cc0d985c89d5c31ca65bc98703603b0494022",
+        "bytes": 4016,
+        "sha256": "909e06d88eb0273b11c7d5b1381898657df29f07c4fd963a72c29553f9f18464"
+      },
+      "API": {
+        "git_blob": "d14f0d8c268462d1d8d809b22f964cb0f2978135",
+        "bytes": 389047,
+        "sha256": "2dc907615053e28bbc9f819213524115634a92130b4c1501223e5627686511e0"
+      },
+      "status": "SOURCE_TYPE_API_REVIEWED_PENDING_NATIVE"
+    },
+    {
+      "module": "P196.OriginalMotifSaturatedPhysicalColumns",
+      "source": {
+        "git_blob": "2f928f3644cc232dc287bce164e32188e3872b62",
+        "bytes": 13828,
+        "sha256": "cd75bdcddeb3db230193f1f1a22cb03040c94b839469bd4ef15e2f320b9a92b3"
+      },
+      "driver": {
+        "git_blob": "49cc560e7473b42e373ad10114fb660894fd054d",
+        "bytes": 1881,
+        "sha256": "2b8156a05d771bad5df84e923880ed700f8bad1d8d64f1517a5993df878c58b8"
+      },
+      "WORK": {
+        "git_blob": "0f446c20cbe051b307a1e0c7941020edbaf2a9f5",
+        "bytes": 27255,
+        "sha256": "fb826014f6216cd8f7b7c999598433bfa51953a83714e446a92d3fd477a2677f"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED_PENDING_REVIEW"
+    }
+  ],
+  "scope": "All positive finite legal scalar cap returns, with S>0 and exactly the original supplied finite g budget. The finite-return theorem repeats only the given segment and preserves grownMiddle g 3 p. Pending saturation alternation, a one-step phase choice, and pending actual physical columns imply p is not twice that growth sum. No fixed period, shortened actual period, inverse uniqueness, graph enumeration, antipalindrome hypothesis, or original196 transfer is assumed.",
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "native_invocations": 0,
+  "grid_evaluations": 0,
+  "ref_mutations": 0,
+  "full_API_pending": true,
+  "distinct_review_pending": true
+}
