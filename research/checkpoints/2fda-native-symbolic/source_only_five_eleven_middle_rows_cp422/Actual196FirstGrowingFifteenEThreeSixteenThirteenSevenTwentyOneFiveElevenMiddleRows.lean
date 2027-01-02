@@ -3,7 +3,7 @@ import P196.Actual196FirstGrowingFifteenEThreeSixteenThirteenSevenTwentyOneFiveE
 
 /-!
 Same original k21/I21five/E21nine history, conditional E22 in {5,6,7}.
-Exact 51 allowed adjacent row and reverse-port tuples from the original local equations.
+Exact 52 allowed adjacent row and reverse-port tuples from the original local equations.
 This is a source-only candidate; no native gate has passed for this source.
 -/
 namespace Actual196FirstGrowingFifteenEThreeSixteenThirteenSevenTwentyOneFiveElevenMiddleRows
