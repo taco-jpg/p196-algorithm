@@ -1,0 +1,80 @@
+return function(H,codecRaw,utilityRaw){
+const K={"selection":{"bytes":40945,"sha256":"9cb60e29f4bff46d0158589c0a3c675fee1e9f15de988a695c611af32f68846f","git_blob":"03dfafdb849e1d921f44094bb72c5aaf94eb5ecd"},"codec":{"bytes":5823,"sha256":"d19868b87b5cfdf62aa074a3b0a8d3f742308adedb82d49100fc94fd7530bb5b","git_blob":"079e234e9fef10c4bae44a40eb972be1ccea19ea"},"utility":{"bytes":4398,"sha256":"96969d8d9579e09ad9f9b41b900ca6bca613c2f017583f436205840b9bded095","git_blob":"3afe9783fbd303bc88b833f8a54555ef847e6be6"}};
+
+function need(x,s){if(!x)throw Error("width-one ZIP: "+s);}
+need(H.pin(codecRaw).git_blob===K.codec.git_blob&&H.pin(codecRaw).sha256===K.codec.sha256&&H.pin(codecRaw).bytes===K.codec.bytes,"Literal bounded-gzip primitive");
+need(H.pin(utilityRaw).git_blob===K.utility.git_blob&&H.pin(utilityRaw).sha256===K.utility.sha256&&H.pin(utilityRaw).bytes===K.utility.bytes,"Literal strict byte/JSON utility");
+const G=new Function(codecRaw)()(),U=new Function(utilityRaw)()(H),same=U.equal;
+function safe(s){return typeof s==="string"&&s.length>0&&!s.startsWith("/")&&!/[\\:\0]/.test(s)&&s.split("/").every(x=>x&&x!=="."&&x!=="..");}
+function scan(bytes,role,selectionRaw){
+ need(same(H.pin(selectionRaw),K.selection),"Exact fixed new-product selection");const S=U.strictJSON(selectionRaw);return decode(bytes,role,S);
+}
+function decode(bytes,role,S){
+ need(bytes instanceof Uint8Array&&["evidence","objects"].includes(role),"Typed exact archive domain");
+ const want=S.artifacts[role],whole=H.identity(bytes),limits=S.limits;
+ need(whole.bytes===want.bytes&&whole.sha256===want.sha256,"Exact complete original ZIP identity");
+ const range=(at,n)=>need(Number.isSafeInteger(at)&&Number.isSafeInteger(n)&&at>=0&&n>=0&&at+n<=bytes.length,"Complete bounded structural span");
+ const u16=at=>{range(at,2);return bytes[at]|bytes[at+1]<<8;};
+ const u32=at=>{range(at,4);return(bytes[at]|bytes[at+1]<<8|bytes[at+2]<<16|bytes[at+3]<<24)>>>0;};
+ const u64=at=>{range(at,8);const n=u32(at)+u32(at+4)*4294967296;need(Number.isSafeInteger(n),"Exact bounded ZIP64 integer");return n;};
+ const sig=(at,v)=>{range(at,4);return u32(at)===v;};
+ const field=(at,n)=>{range(at,n);return bytes.subarray(at,at+n);};
+ function extras(at,n){const out=new Map();range(at,n);const end=at+n;while(at<end){need(at+4<=end,"Complete extra header");const tag=u16(at),size=u16(at+2);at+=4;need(at+size<=end&&!out.has(tag),"Unique complete extra field");out.set(tag,{at,size});at+=size;}return out;}
+ need(bytes.length>=22,"Complete EOCD");const ep=bytes.length-22;
+ need(sig(ep,0x06054b50)&&u16(ep+20)===0&&u16(ep+4)===0&&u16(ep+6)===0,"Single last EOCD, no comment/trailing bytes or other disk");
+ let count=u16(ep+10),size=u32(ep+12),start=u32(ep+16),end=ep;
+ need(u16(ep+8)===count,"Same single-disk member count");
+ const has64=ep>=20&&sig(ep-20,0x07064b50);
+ if(has64){const lp=ep-20,zp=u64(lp+8);need(u32(lp+4)===0&&u32(lp+16)===1&&sig(zp,0x06064b50)&&u64(zp+4)===44&&zp+56===lp,"Exact ZIP64 end geometry");
+  need(u32(zp+16)===0&&u32(zp+20)===0&&u64(zp+24)===u64(zp+32),"Single ZIP64 disk");const nc=u64(zp+32),ns=u64(zp+40),no=u64(zp+48);
+  need((count===65535||count===nc)&&(size===0xffffffff||size===ns)&&(start===0xffffffff||start===no),"Consistent complete end declarations");
+  count=nc;size=ns;start=no;end=zp;
+ }else need(count!==65535&&size!==0xffffffff&&start!==0xffffffff,"Required ZIP64 end present");
+ need(count>0&&count<=limits.archive_members&&start+size===end,"Complete bounded central directory");
+ const rows=[],names=new Set(),files=new Map(),dirs=[];let at=start,total=0,diagnostic=0;
+ for(let index=0;index<count;index++){
+  range(at,46);need(sig(at,0x02014b50),"Central file signature");const n=u16(at+28),x=u16(at+30),comment=u16(at+32),flags=u16(at+8),method=u16(at+10),crc=u32(at+16),external=u32(at+38);
+  range(at+46,n+x+comment);const name=G.utf8(field(at+46,n)),directory=name.endsWith("/"),path=directory?name.slice(0,-1):name;
+  need(safe(path)&&H.utf8(name).length<=4096&&!names.has(path),"Normalized unique ordinary member");names.add(path);
+  need((flags&~0x080e)===0&&(method===0||method===8)&&u16(at+34)===0,"Supported unencrypted single-disk member");
+  const kind=(external>>>16)&0xf000;need(directory?[0,0x4000].includes(kind):[0,0x8000].includes(kind),"No link or special member");
+  let compressed=u32(at+20),expanded=u32(at+24),offset=u32(at+42),e=extras(at+46+n,x),z=e.get(1),p=z?.at;
+  for(const key of ["expanded","compressed","offset"]){let value=key==="expanded"?expanded:key==="compressed"?compressed:offset;if(value===0xffffffff){need(z&&p+8<=z.at+z.size,"Required central ZIP64 size");value=u64(p);p+=8;if(key==="expanded")expanded=value;else if(key==="compressed")compressed=value;else offset=value;}}
+  const cap=role==="evidence"?limits.diagnostic_member_bytes:limits.object_member_bytes;need(expanded<=cap&&(!directory||expanded===0),"Declared member bound before inflate");
+  if(role==="evidence"){need(name.startsWith("p196-width-one-evidence/")||name==="p196-width-one-runtime/"||name==="p196-width-one-runtime/diagnostic-census.json","Only original evidence roots");
+   if(name==="p196-width-one-runtime/diagnostic-census.json")need(expanded<=limits.census_bytes,"Census bound before inflate");else{diagnostic+=expanded;need(diagnostic<=limits.diagnostic_total_bytes,"Complete diagnostic aggregate before any inflate");}
+  }else need(name==="manifest.json"||name.startsWith("payload/"),"Only original object roots");
+  total+=expanded;need(total<=(role==="evidence"?limits.diagnostic_total_bytes+limits.census_bytes:limits.object_total_bytes),"Separate aggregate before any inflate");
+  const row={name,path,directory,flags,method,crc,external,compressed,expanded,offset};
+  rows.push(row);if(directory)dirs.push(path);else files.set(path,row);
+  need(files.size<=(role==="evidence"?limits.diagnostic_files:limits.object_files),"Complete file count before inflate");
+  at+=46+n+x+comment;
+ }
+ need(at===end,"No skipped central record");for(const path of names){const parts=path.split("/");for(let i=1;i<parts.length;i++)need(!files.has(parts.slice(0,i).join("/")),"No ordinary file as parent");}
+ let cursor=0;
+ for(const row of [...rows].sort((a,b)=>a.offset-b.offset)){
+  need(row.offset===cursor&&sig(cursor,0x04034b50),"No prefix, gap, hidden local record or overlap");range(cursor,30);
+  need(u16(cursor+6)===row.flags&&u16(cursor+8)===row.method,"Local/central flags and compression equal");
+  const n=u16(cursor+26),x=u16(cursor+28);range(cursor+30,n+x);
+  need(G.utf8(field(cursor+30,n))===row.name,"Whole local/central filename equality");
+  const crc=u32(cursor+14);let compressed=u32(cursor+18),expanded=u32(cursor+22);const e=extras(cursor+30+n,x),z=e.get(1);let p=z?.at,wide=false;
+  for(const key of ["expanded","compressed"]){let value=key==="expanded"?expanded:compressed;if(value===0xffffffff){need(z&&p+8<=z.at+z.size,"Required local ZIP64 size");value=u64(p);p+=8;wide=true;if(key==="expanded")expanded=value;else compressed=value;}}
+  const data=cursor+30+n+x;range(data,row.compressed);cursor=data+row.compressed;row.data=data;
+  if(row.flags&8){need([0,row.crc].includes(crc)&&[0,row.expanded].includes(expanded)&&[0,row.compressed].includes(compressed),"Exact streaming local declarations");if(sig(cursor,0x08074b50))cursor+=4;need(u32(cursor)===row.crc,"Exact descriptor CRC");cursor+=4;
+   if(wide){need(u64(cursor)===row.compressed&&u64(cursor+8)===row.expanded,"Whole ZIP64 descriptor");cursor+=16;}else{need(u32(cursor)===row.compressed&&u32(cursor+4)===row.expanded,"Whole ZIP descriptor");cursor+=8;}
+  }else need(crc===row.crc&&compressed===row.compressed&&expanded===row.expanded,"Exact local sizes and CRC");
+ }
+ need(cursor===start,"All local records close before central directory");
+ const out=Object.create(null),identities=Object.create(null),details=[];
+ function word(a,p,n){a[p]=n&255;a[p+1]=(n>>>8)&255;a[p+2]=(n>>>16)&255;a[p+3]=(n>>>24)&255;}
+ for(const row of rows){const compressed=field(row.data,row.compressed);let body;
+  if(row.method===0){need(row.compressed===row.expanded,"Exact stored size");body=new Uint8Array(compressed);need(G.crc32(body)===row.crc,"Complete stored CRC");}
+  else{const gz=new Uint8Array(18+compressed.length);gz.set([31,139,8,0,0,0,0,0,0,255],0);gz.set(compressed,10);word(gz,10+compressed.length,row.crc);word(gz,14+compressed.length,row.expanded);body=G.gunzip(gz,row.expanded,role==="evidence"?limits.diagnostic_member_bytes:limits.object_member_bytes);}
+  const identity=H.identity(body);need(identity.bytes===row.expanded,"Complete decoded size");
+  if(!row.directory){const chunks=[];for(let p=0;p<body.length;p+=1048576)chunks.push(body.subarray(p,Math.min(p+1048576,body.length)));if(!body.length)chunks.push(body);out[row.path]=chunks;identities[row.path]=identity;}
+  details.push({path:row.name,directory:row.directory,identity,crc32:row.crc,compressed_bytes:row.compressed,compression_method:row.method,flags:row.flags,external_attr:row.external,local_header_offset:row.offset});
+ }
+ return{archive:whole,index:{schema:"p196.width-one.complete-artifact-members.v1",archive:whole,files:identities,directories:dirs.sort(),file_count:files.size,total_bytes:total},scan:{schema:"p196.width-one.complete-zip-scan.v1",archive:whole,members:details,layout:{single_archive:true,trailing_bytes:0,hidden_local_members:0,prefix_bytes:0},all_members_crc_checked:true,all_members_read_to_EOF:true},members:out,authority:"COMPLETE_BYTES_ONLY_NO_NATIVE_GRANT"};
+}
+return{scan,contract:K};
+};

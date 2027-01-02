@@ -1,0 +1,48 @@
+name: Width-one complete product custody
+on:
+  push:
+    branches: [organization/physical-reorganization-checkpoint-35]
+    paths:
+      - '.github/public-p196-width-one-product-custody/**'
+      - '.github/workflows/public-p196-width-one-product-custody.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-width-one-product-custody-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact custody controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-p196-width-one-product-custody/
+            /.github/workflows/public-p196-width-one-product-custody.yml
+      - name: Test and acquire only the two new selected products once
+        env:
+          P196_RECOVERY_TOKEN: ${{ github.token }}
+          P196_RECOVERY_ROOT_SHA256: '__ROOT_SHA256__'
+        run: |
+          set -eu
+          printf '%s  %s\n' '__DRIVER_SHA256__' '.github/public-p196-width-one-product-custody/custody_width_one.py' | sha256sum --check --strict
+          printf '%s  %s\n' "$P196_RECOVERY_ROOT_SHA256" '.github/public-p196-width-one-product-custody/ROOT.json' | sha256sum --check --strict
+          python3 -I -B .github/public-p196-width-one-product-custody/custody_width_one.py --root-sha256 "$P196_RECOVERY_ROOT_SHA256" --out "$RUNNER_TEMP/p196-width-one-product-custody"
+      - name: Retain complete custody evidence on every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-width-one-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-width-one-product-custody
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 6
+          overwrite: false
+          retention-days: 30

@@ -1,0 +1,47 @@
+return function(H,T,utilityRaw,zipRaw,codecRaw,rendererRaw,consumerRaw){
+ const V=new Function(consumerRaw)()(H,T,utilityRaw,zipRaw,codecRaw,rendererRaw),U=new Function(utilityRaw)()(H),rows=[];
+ const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x,pretty=x=>JSON.stringify(sort(x),null,2)+"\n",compact=x=>JSON.stringify(sort(x));
+ function frame(entries){const mf=entries.map(([path,body])=>({path,identity:H.identity(body),parts:Math.max(1,Math.ceil(body.length/12288)),encoding:"base64"})),mp=H.pin(pretty(mf)),lines=["P196_WIDTH_ONE_CUSTODY_BEGIN "+compact({schema:"p196.width-one.custody-complete-framing.v1",files:mf,manifest:mp})];let count=0,total=0;
+  for(let i=0;i<entries.length;i++){const[path,body]=entries[i];for(let p=0;p<mf[i].parts;p++){const part=body.slice(p*12288,(p+1)*12288);lines.push("P196_WIDTH_ONE_CUSTODY_PART "+compact({path,index:p,bytes:part.length,sha256:H.sha256(part),data:U.base64(part)}));count++;}total+=body.length;}
+  const prefix=lines.join("\n")+"\n";lines.push("P196_WIDTH_ONE_CUSTODY_END "+compact({schema:"p196.width-one.custody-complete-framing-end.v1",files:mf.length,parts:count,body_bytes:total,manifest:mp,preceding_frames:H.pin(prefix)}));
+  const framed=lines.join("\n")+"\n";lines.push("P196_WIDTH_ONE_CUSTODY_TERMINAL "+compact({result:mf.find(x=>x.path==="RESULT.json").identity,status:"FAILED_OR_INCOMPLETE",framing:{files:mf.length,parts:count,frame_bytes:H.pin(framed).bytes,body_bytes:total,manifest:mp},native_acceptance:false}));
+  return lines.join("\n")+"\n";
+ }
+ const entries=[["RESULT.json",H.utf8('{"status":"FAILED_OR_INCOMPLETE"}\n')],["evidence/artifact.zip",new Uint8Array(Array.from({length:25000},(_,i)=>i%256))],["objects/artifact.zip",new Uint8Array(0)]],good=frame(entries);
+ function check(name,call,refuse=false){let error=null,value;try{value=call();}catch(e){error=e.message;}if(refuse?!error:!!error)throw Error(name+": "+error);rows.push({name,status:"PASS",refusal:error});return value;}
+ function parse(raw){return V.extract(raw,H.pin(raw));}
+ const x=check("complete binary including empty-file chunk",()=>parse(good));
+ for(const [path,body]of entries)if(!U.equal(H.identity(x.files[path].bytes),H.identity(body)))throw Error("Whole binary inverse");
+ check("timestamped wrapper and leading BOM preserved",()=>parse("\ufeff"+good.split("\n").filter(Boolean).map(s=>"2027-01-02T00:00:00.000Z "+s).join("\n")+"\n"));
+ check("changed whole log pin",()=>V.extract(good,H.pin(good+"x")),true);
+ const lines=good.trimEnd().split("\n"),begin=JSON.parse(lines[0].split(" ").slice(1).join(" ")),clone=x=>JSON.parse(JSON.stringify(x));
+ function edit(at,f){const l=[...lines],p=l[at].indexOf(" "),v=JSON.parse(l[at].slice(p+1));f(v);l[at]=l[at].slice(0,p+1)+compact(v);return l.join("\n")+"\n";}
+ check("missing begin",()=>parse(lines.slice(1).join("\n")),true);
+ check("missing ending",()=>parse(lines.filter(x=>!x.startsWith("P196_WIDTH_ONE_CUSTODY_END ")).join("\n")),true);
+ check("missing terminal",()=>parse(lines.slice(0,-1).join("\n")),true);
+ check("duplicate initial",()=>parse(lines[0]+"\n"+good),true);
+ check("duplicate terminal",()=>parse(good+lines.at(-1)+"\n"),true);
+ check("wrong initial schema",()=>parse(edit(0,v=>v.schema="other")),true);
+ check("duplicate file domain",()=>parse(edit(0,v=>v.files.push(v.files[0]))),true);
+ check("unsafe path",()=>parse(edit(0,v=>v.files[0].path="../x")),true);
+ check("wrong manifest whole pin",()=>parse(edit(0,v=>v.manifest.sha256="0".repeat(64))),true);
+ check("unbounded declared file",()=>parse(edit(0,v=>v.files[0].identity.bytes=16777217)),true);
+ check("wrong first part sequence",()=>parse(edit(1,v=>v.index=1)),true);
+ check("wrong first part path",()=>parse(edit(1,v=>v.path="other")),true);
+ check("wrong first part length",()=>parse(edit(1,v=>v.bytes++)),true);
+ check("wrong first part hash",()=>parse(edit(1,v=>v.sha256="0".repeat(64))),true);
+ check("malformed base64",()=>parse(edit(1,v=>v.data="!"+v.data.slice(1))),true);
+ check("lost original part",()=>parse(lines.filter((x,i)=>i!==2).join("\n")),true);
+ const ei=lines.findIndex(x=>x.startsWith("P196_WIDTH_ONE_CUSTODY_END "));
+ check("wrong preceding-frame pin",()=>parse(edit(ei,v=>v.preceding_frames.sha256="0".repeat(64))),true);
+ check("wrong complete body total",()=>parse(edit(ei,v=>v.body_bytes++)),true);
+ check("wrong complete part total",()=>parse(edit(ei,v=>v.parts++)),true);
+ check("wrong terminal result",()=>parse(edit(lines.length-1,v=>v.result.sha256="0".repeat(64))),true);
+ check("wrong terminal bounds",()=>parse(edit(lines.length-1,v=>v.framing.frame_bytes++)),true);
+ check("terminal cannot grant native acceptance",()=>parse(edit(lines.length-1,v=>v.native_acceptance=true)),true);
+ check("network event after delivery begin",()=>parse(lines[0]+"\nP196_WIDTH_ONE_CUSTODY_NETWORK_EVENT {}\n"+lines.slice(1).join("\n")),true);
+ check("unknown protocol marker",()=>parse("P196_WIDTH_ONE_CUSTODY_UNKNOWN {}\n"+good),true);
+ check("duplicate JSON key",()=>parse(good.replace('"schema":"p196.width-one.custody-complete-framing.v1"','"schema":"p196.width-one.custody-complete-framing.v1","schema":"p196.width-one.custody-complete-framing.v1"')),true);
+ check("no observation without actual full role set",()=>V.review("{}",H.pin("{}"),{},{}),true);
+ return{schema:"p196.width-one.custody-log-consumer-tests.v1",status:"PASS_QUALIFIED_REAL_PROTOCOL_AND_INERT_REFUSAL_CASES",cases:rows.length,rows,actual_new_custody_LOG:null,actual_new_archives:null,positive_Root_grant:null,original_endpoint_requests:0};
+};

@@ -1,0 +1,28 @@
+return function(H,T,utilityRaw,zipRaw,codecRaw,rendererRaw,consumerRaw){
+ const V=new Function(consumerRaw)()(H,T,utilityRaw,zipRaw,codecRaw,rendererRaw),U=new Function(utilityRaw)()(H),rows=[];
+ const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;
+ const ascii=s=>s.replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")),pretty=x=>ascii(JSON.stringify(sort(x),null,2)+"\n"),compact=x=>ascii(JSON.stringify(sort(x)));
+ function frame(paths){const entries=paths.map(path=>[path,H.utf8(path==="RESULT.json"?'{"status":"FAILED_OR_INCOMPLETE"}\n':"Complete fixture "+path+"\n")]);
+  const mf=entries.map(([path,body])=>({path,identity:H.identity(body),parts:Math.max(1,Math.ceil(body.length/12288)),encoding:"base64"})),mp=H.pin(pretty(mf)),lines=["P196_WIDTH_ONE_CUSTODY_BEGIN "+compact({schema:"p196.width-one.custody-complete-framing.v1",files:mf,manifest:mp})];let count=0,total=0;
+  for(let i=0;i<entries.length;i++){const[path,body]=entries[i];for(let p=0;p<mf[i].parts;p++){const part=body.slice(p*12288,(p+1)*12288);lines.push("P196_WIDTH_ONE_CUSTODY_PART "+compact({path,index:p,bytes:part.length,sha256:H.sha256(part),data:U.base64(part)}));count++;}total+=body.length;}
+  const prefix=lines.join("\n")+"\n";lines.push("P196_WIDTH_ONE_CUSTODY_END "+compact({schema:"p196.width-one.custody-complete-framing-end.v1",files:mf.length,parts:count,body_bytes:total,manifest:mp,preceding_frames:H.pin(prefix)}));
+  const framed=lines.join("\n")+"\n";lines.push("P196_WIDTH_ONE_CUSTODY_TERMINAL "+compact({result:mf.find(x=>x.path==="RESULT.json").identity,status:"FAILED_OR_INCOMPLETE",framing:{files:mf.length,parts:count,frame_bytes:H.pin(framed).bytes,body_bytes:total,manifest:mp},native_acceptance:false}));
+  return lines.join("\n")+"\n";
+ }
+ function check(name,paths,refuse=false,wrap=false){let error=null,value;const framed=frame(paths),raw=wrap?"\ufeff"+framed.split("\n").filter(Boolean).map(s=>"2027-01-02T00:00:00.000Z "+s).join("\n")+"\n":framed;
+  try{value=V.extract(raw,H.pin(raw));}catch(e){error=e.message;}
+  if(refuse?!error:!!error)throw Error(name+": "+error);if(refuse&&!error.endsWith("Sorted complete delivery paths"))throw Error(name+": wrong refusal boundary "+error);
+  if(!refuse&&!U.equal(Object.keys(value.files),paths))throw Error(name+": complete path/byte ordering inverse");rows.push({name,status:"PASS",refusal:error,paths});return value;
+ }
+ const real=["RESULT.json","antecedent-cases/receipt.json","antecedent-cases/stderr.log","antecedent-cases/stdout.log","antecedent-cases.json","current-cases/receipt.json","current-cases/stderr.log","current-cases/stdout.log","current-cases.json"];
+ check("both actual pathlib component-prefix pairs",real);
+ check("timestamped complete same-order envelope with leading BOM",real,false,true);
+ check("whole-string lexical order is not pathlib order",[...real].sort(),true);
+ check("one inverted ancestor-component pair",[...real.slice(0,1),real[4],...real.slice(1,4),...real.slice(5)],true);
+ const unicode=["RESULT.json","u/\ue000/x","u/\ud800\udc00/x","u.json"];
+ check("Unicode scalar-codepoint component tuple order",unicode);
+ check("UTF16 string ordering is refused",["RESULT.json","u/\ud800\udc00/x","u/\ue000/x","u.json"],true);
+ check("component-prefix lengths and nested sibling order",["RESULT.json","a/long/x","a/long.json","a/z","a.json","a0/x"]);
+ check("swapped nested component siblings",["RESULT.json","a/long.json","a/long/x","a/z","a.json","a0/x"],true);
+ return{schema:"p196.width-one.pathlib-component-order-tests.v1",status:"PASS_EIGHT_REAL_COMPLETE_LOG_FIXTURES",cases:rows.length,rows,actual_custody_LOG:null,actual_archive_requests:0,producer_source_changed:false,positive_native_grant:null};
+};

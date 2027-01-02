@@ -1,0 +1,48 @@
+return function(H,decoderRaw,codecRaw,utilityRaw,selectionRaw){
+ const marker="return{scan,contract:K};";if(decoderRaw.split(marker).length!==2)throw Error("Exact private decoder exposure");
+ const Z=new Function(decoderRaw.replace(marker,"return{scan,decode,contract:K};"))()(H,codecRaw,utilityRaw),G=new Function(codecRaw)()(),S=JSON.parse(selectionRaw),results=[];
+ const b=s=>H.utf8(s),cat=xs=>{const out=new Uint8Array(xs.reduce((n,x)=>n+x.length,0));let p=0;for(const x of xs){out.set(x,p);p+=x.length;}return out;};
+ function u16(a,p,n){a[p]=n&255;a[p+1]=n>>>8&255;}function u32(a,p,n){a[p]=n&255;a[p+1]=n>>>8&255;a[p+2]=n>>>16&255;a[p+3]=n>>>24&255;}
+ function fixed(data){const bits=[1,1,0];function code(c,n){for(let i=n-1;i>=0;i--)bits.push(c>>>i&1);}for(const v of data){if(v<=143)code(48+v,8);else code(400+v-144,9);}code(0,7);const out=new Uint8Array(Math.ceil(bits.length/8));for(let i=0;i<bits.length;i++)out[i>>>3]|=bits[i]<<(i&7);return out;}
+ function dynamic(data){const bits=[];function little(v,n){for(let i=0;i<n;i++)bits.push(v>>>i&1);}function code(v,n){for(let i=n-1;i>=0;i--)bits.push(v>>>i&1);}little(1,1);little(2,2);little(0,5);little(0,5);little(14,4);const order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1];for(const n of order)little(n===1||n===9?1:0,3);for(let i=0;i<256;i++)little(1,1);little(0,1);little(0,1);for(const x of data)code(256+x,9);code(0,1);const out=new Uint8Array(Math.ceil(bits.length/8));for(let i=0;i<bits.length;i++)out[i>>>3]|=bits[i]<<(i&7);return out;}
+ function zip64(body,descriptor=false){const name=b("payload/zip64"),compressed=fixed(body),crc=G.crc32(body),extra=new Uint8Array(20),u64=(a,p,n)=>{u32(a,p,n);u32(a,p+4,Math.floor(n/4294967296));};u16(extra,0,1);u16(extra,2,16);u64(extra,4,descriptor?0:body.length);u64(extra,12,descriptor?0:compressed.length);
+ const l=new Uint8Array(30+name.length+extra.length);u32(l,0,0x04034b50);u16(l,4,45);u16(l,6,descriptor?8:0);u16(l,8,8);u32(l,14,descriptor?0:crc);u32(l,18,0xffffffff);u32(l,22,0xffffffff);u16(l,26,name.length);u16(l,28,extra.length);l.set(name,30);l.set(extra,30+name.length);const dd=new Uint8Array(descriptor?24:0);if(descriptor){u32(dd,0,0x08074b50);u32(dd,4,crc);u64(dd,8,compressed.length);u64(dd,16,body.length);}const local=cat([l,compressed,dd]),cx=new Uint8Array(28);u16(cx,0,1);u16(cx,2,24);u64(cx,4,body.length);u64(cx,12,compressed.length);u64(cx,20,0);
+ const c=new Uint8Array(46+name.length+cx.length);u32(c,0,0x02014b50);u16(c,4,3*256+45);u16(c,6,45);u16(c,8,descriptor?8:0);u16(c,10,8);u32(c,16,crc);u32(c,20,0xffffffff);u32(c,24,0xffffffff);u16(c,28,name.length);u16(c,30,cx.length);u32(c,38,0x81a4*65536);u32(c,42,0xffffffff);c.set(name,46);c.set(cx,46+name.length);
+ const end64=new Uint8Array(56);u32(end64,0,0x06064b50);u64(end64,4,44);u16(end64,12,45);u16(end64,14,45);u64(end64,24,1);u64(end64,32,1);u64(end64,40,c.length);u64(end64,48,local.length);
+ const locator=new Uint8Array(20);u32(locator,0,0x07064b50);u64(locator,8,local.length+c.length);u32(locator,16,1);const end=new Uint8Array(22);u32(end,0,0x06054b50);u16(end,8,1);u16(end,10,1);u32(end,12,0xffffffff);u32(end,16,0xffffffff);return cat([local,c,end64,locator,end]);}
+ function storedDeflate(data){if(data.length>65535)throw Error("Fixture block bound");const out=new Uint8Array(data.length+5);out[0]=1;u16(out,1,data.length);u16(out,3,65535^data.length);out.set(data,5);return out;}
+ function zip(entries){const locals=[],centrals=[];let offset=0;
+  for(const v of entries){const name=b(v.name),data=v.body??b("fixture"),method=v.method??0,compressed=method===0?data:(v.dynamic?dynamic(data):v.storedBlock?storedDeflate(data):fixed(data)),crc=v.crc??G.crc32(data),flags=v.descriptor?8:0,size=v.declared??data.length;
+   const l=new Uint8Array(30+name.length);u32(l,0,0x04034b50);u16(l,4,20);u16(l,6,flags);u16(l,8,method);u32(l,14,v.descriptor?0:crc);u32(l,18,v.descriptor?0:compressed.length);u32(l,22,v.descriptor?0:size);u16(l,26,name.length);l.set(name,30);
+   const parts=[l,compressed];if(v.descriptor){const dd=new Uint8Array(v.unsigned?12:16);let p=0;if(!v.unsigned){u32(dd,0,0x08074b50);p=4;}u32(dd,p,crc);u32(dd,p+4,compressed.length);u32(dd,p+8,size);parts.push(dd);}
+   const c=new Uint8Array(46+name.length);u32(c,0,0x02014b50);u16(c,4,3*256+20);u16(c,6,20);u16(c,8,flags);u16(c,10,method);u32(c,16,crc);u32(c,20,compressed.length);u32(c,24,size);u16(c,28,name.length);u32(c,38,v.mode??(0x81a4*65536));u32(c,42,offset);c.set(name,46);centrals.push(c);const lbytes=cat(parts);locals.push(lbytes);offset+=lbytes.length;
+  }const central=cat(centrals),end=new Uint8Array(22);u32(end,0,0x06054b50);u16(end,8,entries.length);u16(end,10,entries.length);u32(end,12,central.length);u32(end,16,offset);return cat([...locals,central,end]);}
+ function run(bytes,role="objects",modify){const s=JSON.parse(JSON.stringify(S));s.artifacts[role].bytes=bytes.length;s.artifacts[role].sha256=H.identity(bytes).sha256;if(modify)modify(s);return Z.decode(bytes,role,s);}
+ function check(name,fn,refuse=false){let error=null,value;try{value=fn();}catch(e){error=e.message;}if(refuse?!error:!!error)throw Error(name+": "+error);results.push({name,status:"PASS",refusal:error});return value;}
+ for(const [name,options]of [["stored",{}],["fixed-deflate",{method:8}],["stored-deflate",{method:8,storedBlock:true}],["signed-descriptor",{descriptor:true,method:8}],["unsigned-descriptor",{descriptor:true,unsigned:true}]]){
+  const body=b("Complete exact fixture "+name+".".repeat(160)),z=zip([{name:"payload/file",body,...options}]);
+  const out=check(name,()=>run(z));if(!Object.is(JSON.stringify(out.index.files["payload/file"]),JSON.stringify(H.identity(body))))throw Error("Exact decoded fixture pin");
+ }
+ const dynamicBody=Uint8Array.from({length:4096},(_,i)=>(i*131+13)%256),dynamicZip=zip([{name:"payload/dynamic",body:dynamicBody,method:8,dynamic:true}]);
+ const dynamicOut=check("complete dynamic Huffman DEFLATE",()=>run(dynamicZip));if(JSON.stringify(dynamicOut.index.files["payload/dynamic"])!==JSON.stringify(H.identity(dynamicBody)))throw Error("Dynamic byte inverse");
+ for(const descriptor of [false,true]){const body=b("ZIP64 complete actual field widths"),value=check("ZIP64 complete "+(descriptor?"streamed descriptor":"local sizes"),()=>run(zip64(body,descriptor)));if(JSON.stringify(value.index.files["payload/zip64"])!==JSON.stringify(H.identity(body)))throw Error("ZIP64 byte inverse");}
+ check("ZIP64 inconsistent final count",()=>{const bytes=zip64(b("x"));u16(bytes,bytes.length-22+8,2);return run(bytes);},true);
+ check("empty deflated file",()=>run(zip([{name:"payload/empty",body:b(""),method:8}])));
+ check("directory and complete child",()=>run(zip([{name:"payload/",body:b(""),mode:0x41ed*65536},{name:"payload/file",body:b("x")}])));
+ check("duplicate member",()=>run(zip([{name:"payload/x"},{name:"payload/x"}])),true);
+ check("file-parent collision",()=>run(zip([{name:"payload/x"},{name:"payload/x/y"}])),true);
+ check("parent traversal",()=>run(zip([{name:"payload/../x"}])),true);
+ check("unselected root",()=>run(zip([{name:"unselected/x"}])),true);
+ check("symlink",()=>run(zip([{name:"payload/x",mode:0xa1ff*65536}])),true);
+ check("CRC failure",()=>run(zip([{name:"payload/x",crc:1}])),true);
+ check("declared output overrun",()=>run(zip([{name:"payload/x",body:b("abc"),method:8,declared:2}])),true);
+ check("object per-file over2GiB",()=>run(zip([{name:"payload/x",declared:2147483649}])),true);
+ const good=zip([{name:"payload/x"}]);
+ check("trailing bytes",()=>run(cat([good,b("extra")])),true);
+ check("prefixed archive",()=>run(cat([b("prefix"),good])),true);
+ check("wrong exact complete archive digest",()=>{const s=JSON.parse(JSON.stringify(S));s.artifacts.objects.bytes=good.length;s.artifacts.objects.sha256="0".repeat(64);return Z.decode(good,"objects",s);},true);
+ check("evidence aggregate before inflate",()=>run(zip([{name:"p196-width-one-evidence/x",declared:1073741824},{name:"p196-width-one-evidence/y",declared:1}]),"evidence"),true);
+ check("census over16MiB before inflate",()=>run(zip([{name:"p196-width-one-runtime/diagnostic-census.json",declared:16777217}]),"evidence"),true);
+ check("actual selection factory refuses fixture archive",()=>Z.scan(good,"objects",selectionRaw),true);
+ return{schema:"p196.width-one.zip-byte-decoder-tests.v1",status:"PASS_QUALIFIED_REAL_DECODER_FIXTURES",cases:results.length,results,qualified_private_function_exposure:true,literal_gzip_primitive:H.pin(codecRaw),actual_original_archives:null,original_endpoint_requests:0,native_acceptance:null};
+};
