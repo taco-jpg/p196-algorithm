@@ -1,0 +1,7 @@
+#include <bits/stdc++.h>
+using namespace std;
+struct E{int to,q,y;}; vector<E> revs[160],fwd[160];
+int enc(int a,int b,int c,int d,int p){return (((a*2+b)*2+c)*2+d)*10+p;}
+int main(int argc,char**argv){int T=atoi(argv[1]);bool flip=argc>2;for(int a=0;a<2;a++)for(int b=0;b<2;b++)for(int c=0;c<2;c++)for(int d=0;d<2;d++)for(int p=0;p<10;p++)for(int q=0;q<=18;q++)for(int h=0;h<2;h++)for(int j=0;j<2;j++){
+ if((q+h)/10!=b)continue;int r=(q+a)%10+p;if((r+j)/10!=d)continue;int s=enc(a,b,c,d,p),v=enc((q+a)/10,h,(r+c)/10,j,(q+h)%10),y=(r+c)%10+(r+j)%10;fwd[s].push_back({v,q,y});revs[v].push_back({s,q,y});}
+ using U=uint64_t;U start=0,head=0;for(int t=0;t<T;t++){start=start*160+(flip?enc(1,0,0,0,4):enc(0,1,1,1,5));head=head*160+enc(0,1,0,0,1);}unordered_map<U,pair<U,uint64_t>> seen;vector<U> Q{start};seen[start]={start,0};size_t idx=0;for(;idx<Q.size();idx++){U v=Q[idx],tmp=v;int S[10];for(int t=T-1;t>=0;t--){S[t]=tmp%160;tmp/=160;}auto rec=[&](auto&&self,int t,int first,int prev,U out,U qs)->void{if(t==T){if(prev!=first)return;if(!seen.count(out)){seen[out]={v,qs};Q.push_back(out);}return;}for(auto e:revs[S[t]]){if(t&&e.q!=prev)continue;self(self,t+1,t?first:e.q,e.y,out*160+e.to,qs*19+e.q);}};rec(rec,0,0,0,0,0);if(seen.count(head)){cerr<<"FOUND "<<idx<<" "<<Q.size()<<"\n";U p=head;while(p!=start){auto [v,qs]=seen[p];vector<int> z(T);for(int t=T-1;t>=0;t--){z[t]=qs%19;qs/=19;}for(int x:z)cout<<x<<",";cout<<"\n";p=v;}return 0;}if(idx%100000==0)cerr<<idx<<" "<<Q.size()<<"\n";if(Q.size()>3000000){cerr<<"LIMIT\n";return 1;}}cerr<<"CLOSED "<<idx<<"\n";}
