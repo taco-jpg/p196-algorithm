@@ -1,0 +1,616 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.OriginalCountObserver.QuietGapInverseStock",
+  "source": {
+    "bytes": 22283,
+    "sha256": "8d1bb09d83287e3a36637920dcdd1ae484c7562772592d2c76ca1bd3060a403f",
+    "git_blob": "e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.FirstHit89QuietGapFamily\n\n/-!\nExact original zero-stock inverse boundary.\nThe source classifies nonempty zero-output tails ending at true center zero.\nThe coefficient-nine overflow branch is retained. This is not an ancestry\ncutoff, an unbounded-history construction, or a literal196 theorem.\nSOURCE_ONLY: no native compilation has been performed.\n-/\nnamespace P196.OriginalCountObserver.QuietGapInverseStock\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.FirstHit89QuietGapFamily\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 3000000\n\nprivate def st (g l h : Nat) (d : Int) : State := ⟨g,l,h,d,true⟩\n\nprivate def z0 : State := st 0 0 0 (-1)\nprivate def z1 : State := st 1 0 0 0\nprivate def n1 : State := st 1 1 1 0\n\nprivate def port (g l h : Fin 2) (d : Fin 10) : State :=\n  st g.val l.val h.val (if g.val = 0 then -1 else Int.ofNat d.val)\n\nprivate def PortShape (s : State) : Prop :=\n  ∃ g l h : Fin 2, ∃ d : Fin 10, s = port g l h d\n\nprivate abbrev EdgeRow := State × Nat × State\n\nprivate def zeroRows : List EdgeRow :=\n  [(z0,0,z0),\n   (st 0 0 1 (-1),10,st 0 1 0 (-1)),\n   (st 0 1 1 (-1),9,st 0 1 1 (-1)),\n   (z1,0,z1),\n   (z1,0,st 1 0 1 1),\n   (st 1 0 1 0,10,st 1 1 0 0),\n   (st 1 0 1 0,10,st 1 1 1 1),\n   (st 1 1 0 0,9,st 1 1 0 9),\n   (n1,9,n1)]\n\nprivate def goodRows : List EdgeRow :=\n  [(z0,0,z0),(z1,0,z1),(n1,9,n1)]\n\nprivate def FinishCase (e : EdgeRow) (c : Option Nat) : Prop :=\n  (e = (z0,0,z0) ∧ c = some 0) ∨\n  (e = (z1,0,z1) ∧ c = none) ∨\n  (e = (n1,9,n1) ∧ c = none)\n\nprivate def TailCase (n : Nat) (s : State) (xs : List Nat)\n    (t : State) (c : Option Nat) : Prop :=\n  (s = z0 ∧ xs = List.replicate n 0 ∧ t = z0 ∧ c = some 0) ∨\n  (s = z1 ∧ xs = List.replicate n 0 ∧ t = z1 ∧ c = none) ∨\n  (s = n1 ∧ xs = List.replicate n 9 ∧ t = n1 ∧ c = none)\n\nprivate theorem zero_steps_checked :\n    ∀ g l h : Fin 2, ∀ d : Fin 10, ∀ q : Fin 19, ∀ b : Fin 2,\n      (Transition (port g l h d) q.val\n          (nextState (port g l h d) q.val b.val) ∧\n        emit (port g l h d) q.val b.val = 0) ↔\n      (port g l h d, q.val,\n        nextState (port g l h d) q.val b.val) ∈ zeroRows := by\n  decide +kernel\n\nprivate theorem zero_targets_checked :\n    ∀ e ∈ zeroRows, PortShape e.2.2 := by\n  intro e he\n  simp only [zeroRows,List.mem_cons,List.not_mem_nil,or_false] at he\n  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl\n  · exact ⟨0,0,0,0,rfl⟩\n  · exact ⟨0,1,0,0,rfl⟩\n  · exact ⟨0,1,1,0,rfl⟩\n  · exact ⟨1,0,0,0,rfl⟩\n  · exact ⟨1,0,1,1,rfl⟩\n  · exact ⟨1,1,0,0,rfl⟩\n  · exact ⟨1,1,1,1,rfl⟩\n  · exact ⟨1,1,0,9,rfl⟩\n  · exact ⟨1,1,1,0,rfl⟩\n\nprivate theorem zero_previous_checked :\n    ∀ e ∈ zeroRows, ∀ r ∈ goodRows, e.2.2 = r.2.2 → e = r := by\n  decide +kernel\n\nprivate theorem zero_terminal_checked :\n    ∀ e ∈ zeroRows, ∀ odd : Bool, ∀ v : Fin 19,\n      Terminal e.2.2 (if odd then some v.val else none) →\n      terminalCenter e.2.2 (if odd then some v.val else none) = some 0 →\n      FinishCase e (if odd then some v.val else none) := by\n  unfold FinishCase\n  decide +kernel\n\nprivate theorem port_bounds {s : State} (h : PortShape s) :\n    s.overflow ≤ 1 ∧ s.low ≤ 1 := by\n  obtain ⟨g,l,hi,d,rfl⟩ := h\n  change g.val ≤ 1 ∧ l.val ≤ 1\n  exact ⟨Nat.le_of_lt_succ g.isLt, Nat.le_of_lt_succ l.isLt⟩\n\nprivate theorem transition_shape {s t : State} {q : Nat}\n    (hg : s.overflow ≤ 1) (hl : s.low ≤ 1) (he : Transition s q t) :\n    PortShape t := by\n  let g : Fin 2 := ⟨s.overflow, by omega⟩\n  let l : Fin 2 := ⟨(q + s.low) / 10, by\n    have hq := he.1\n    omega⟩\n  let h : Fin 2 := ⟨t.high, by\n    have hh := he.2.2.1\n    omega⟩\n  let d : Fin 10 := ⟨(q + t.high) % 10, Nat.mod_lt _ (by decide)⟩\n  refine ⟨g,l,h,d,?_⟩\n  exact he.2.2.2.2\n\nprivate theorem zero_edge_mem {s t : State} {q : Nat}\n    (hs : PortShape s) (he : Transition s q t)\n    (hz : emit s q t.high = 0) : (s,q,t) ∈ zeroRows := by\n  obtain ⟨g,l,h,d,rfl⟩ := hs\n  let q' : Fin 19 := ⟨q, by have hq := he.1; omega⟩\n  let b : Fin 2 := ⟨t.high, by have hb := he.2.2.1; omega⟩\n  have ht : t = nextState (port g l h d) q t.high := he.2.2.2.2\n  have he' : Transition (port g l h d) q\n      (nextState (port g l h d) q t.high) := by\n    rw [← ht]\n    exact he\n  have hc := (zero_steps_checked g l h d q' b).mp ⟨he',hz⟩\n  change (port g l h d,q,nextState (port g l h d) q t.high) ∈ zeroRows at hc\n  rw [← ht] at hc\n  exact hc\n\nprivate theorem zero_terminal_case {s t : State} {q : Nat}\n    (he : (s,q,t) ∈ zeroRows) (c : Option Nat)\n    (ht : Terminal t c) (hc : terminalCenter t c = some 0) :\n    FinishCase (s,q,t) c := by\n  cases c with\n  | none => exact zero_terminal_checked (s,q,t) he false 0 ht hc\n  | some v =>\n    have hv : v ≤ 18 := ht.2.1\n    let v' : Fin 19 := ⟨v, by omega⟩\n    exact zero_terminal_checked (s,q,t) he true v' ht hc\n\nprivate theorem path_nil {s t : State} {xs : List Nat}\n    (h : PairPath s xs [] t) : xs = [] ∧ s = t := by\n  cases h\n  exact ⟨rfl,rfl⟩\n\nprivate theorem path_cons {s t : State} {xs ys : List Nat} {y : Nat}\n    (h : PairPath s xs (y :: ys) t) :\n    ∃ q zs u, xs = q :: zs ∧ Transition s q u ∧\n      emit s q u.high = y ∧ PairPath u zs ys t := by\n  cases h with\n  | cons he hp => exact ⟨_,_,_,rfl,he,rfl,hp⟩\n\nprivate theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : xs.length = ys.length := by\n  induction h with\n  | nil => rfl\n  | cons _ _ ih => simpa only [List.length_cons] using congrArg Nat.succ ih\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : s.overflow = t.overflow := by\n  induction h with\n  | nil => rfl\n  | @cons s u t q xs ys he hp ih =>\n    have hu := congrArg State.overflow he.2.2.2.2\n    change u.overflow = s.overflow at hu\n    exact hu.symm.trans ih\n\nprivate theorem path_end_shape {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    s.overflow ≤ 1 → s.low ≤ 1 → xs ≠ [] → PortShape t := by\n  induction hp with\n  | nil =>\n    intro _ _ hn\n    exact False.elim (hn rfl)\n  | @cons s u t q xs ys he hp ih =>\n    intro hg hl _\n    have hu := transition_shape hg hl he\n    by_cases hx : xs = []\n    · subst xs\n      cases hp\n      exact hu\n    · exact ih (port_bounds hu).1 (port_bounds hu).2 hx\n\nprivate theorem finish_case_tail {s t : State} {q : Nat} {c : Option Nat}\n    (h : FinishCase (s,q,t) c) : TailCase 1 s [q] t c := by\n  rcases h with ⟨he,hc⟩ | ⟨he,hc⟩ | ⟨he,hc⟩\n  · have hs := congrArg (fun e : EdgeRow => e.1) he\n    have hq := congrArg (fun e : EdgeRow => e.2.1) he\n    have ht := congrArg (fun e : EdgeRow => e.2.2) he\n    exact Or.inl ⟨hs,congrArg (fun a => [a]) hq,ht,hc⟩\n  · have hs := congrArg (fun e : EdgeRow => e.1) he\n    have hq := congrArg (fun e : EdgeRow => e.2.1) he\n    have ht := congrArg (fun e : EdgeRow => e.2.2) he\n    exact Or.inr (Or.inl ⟨hs,congrArg (fun a => [a]) hq,ht,hc⟩)\n  · have hs := congrArg (fun e : EdgeRow => e.1) he\n    have hq := congrArg (fun e : EdgeRow => e.2.1) he\n    have ht := congrArg (fun e : EdgeRow => e.2.2) he\n    exact Or.inr (Or.inr ⟨hs,congrArg (fun a => [a]) hq,ht,hc⟩)\n\nprivate theorem extend_case {n : Nat} {s u t : State} {q : Nat}\n    {xs : List Nat} {c : Option Nat}\n    (he : (s,q,u) ∈ zeroRows) (h : TailCase n u xs t c) :\n    TailCase (n+1) s (q :: xs) t c := by\n  rcases h with ⟨hu,hxs,ht,hc⟩ | ⟨hu,hxs,ht,hc⟩ | ⟨hu,hxs,ht,hc⟩\n  · have hr := zero_previous_checked (s,q,u) he (z0,0,z0) (by decide) hu\n    have hs := congrArg (fun e : EdgeRow => e.1) hr\n    have hq := congrArg (fun e : EdgeRow => e.2.1) hr\n    refine Or.inl ⟨hs,?_,ht,hc⟩\n    simp only [List.replicate_succ,hxs,hq]\n  · have hr := zero_previous_checked (s,q,u) he (z1,0,z1) (by decide) hu\n    have hs := congrArg (fun e : EdgeRow => e.1) hr\n    have hq := congrArg (fun e : EdgeRow => e.2.1) hr\n    refine Or.inr (Or.inl ⟨hs,?_,ht,hc⟩)\n    simp only [List.replicate_succ,hxs,hq]\n  · have hr := zero_previous_checked (s,q,u) he (n1,9,n1) (by decide) hu\n    have hs := congrArg (fun e : EdgeRow => e.1) hr\n    have hq := congrArg (fun e : EdgeRow => e.2.1) hr\n    refine Or.inr (Or.inr ⟨hs,?_,ht,hc⟩)\n    simp only [List.replicate_succ,hxs,hq]\n\nprivate theorem zero_tail_cases (n : Nat) (s t : State)\n    (xs : List Nat) (c : Option Nat)\n    (hs : PortShape s) (hp : PairPath s xs (List.replicate (n+1) 0) t)\n    (ht : Terminal t c) (hc : terminalCenter t c = some 0) :\n    TailCase (n+1) s xs t c := by\n  induction n generalizing s t xs c with\n  | zero =>\n    obtain ⟨q,zs,u,hxs,he,hz,hrest⟩ := path_cons hp\n    have hrow := zero_edge_mem hs he hz\n    obtain ⟨hzero,hu⟩ := path_nil hrest\n    have ht' : Terminal u c := by rw [hu]; exact ht\n    have hc' : terminalCenter u c = some 0 := by rw [hu]; exact hc\n    have hf := finish_case_tail (zero_terminal_case hrow c ht' hc')\n    rw [hxs,hzero,← hu]\n    exact hf\n  | succ n ih =>\n    rw [List.replicate_succ] at hp\n    obtain ⟨q,zs,u,hxs,he,hz,hrest⟩ := path_cons hp\n    have hrow := zero_edge_mem hs he hz\n    have hu := zero_targets_checked (s,q,u) hrow\n    have htail := ih (s := u) (t := t) (xs := zs) (c := c) hu hrest ht hc\n    rw [hxs]\n    exact extend_case hrow htail\n\n/-- Every nonempty zero-output suffix at true center zero uses exactly one\nof the three original physical loops. The prefix is an actual PairPath;\nits length, carry port, and terminal center are not replaced by a scalar. -/\ntheorem original_zero_suffix_cases\n    (b n : Nat) (hb : b ≤ 1)\n    (front cap xs : List Nat) (s t : State) (c : Option Nat)\n    (hfront : PairPath (initial b) front cap s) (hn : front ≠ [])\n    (htail : PairPath s xs (List.replicate (n+1) 0) t)\n    (ht : Terminal t c) (hc : terminalCenter t c = some 0) :\n    (b = 0 ∧ xs = List.replicate (n+1) 0 ∧ c = some 0) ∨\n    (b = 1 ∧ xs = List.replicate (n+1) 0 ∧ c = none) ∨\n    (b = 1 ∧ xs = List.replicate (n+1) 9 ∧ c = none) := by\n  have hshape := path_end_shape hfront hb (by decide) hn\n  have hg := path_overflow hfront\n  rcases zero_tail_cases n s t xs c hshape htail ht hc with\n    ⟨hs,hxs,_,hc⟩ | ⟨hs,hxs,_,hc⟩ | ⟨hs,hxs,_,hc⟩\n  · have he : b = 0 := by simpa only [initial,hs,z0,st] using hg\n    exact Or.inl ⟨he,hxs,hc⟩\n  · have he : b = 1 := by simpa only [initial,hs,z1,st] using hg\n    exact Or.inr (Or.inl ⟨he,hxs,hc⟩)\n  · have he : b = 1 := by simpa only [initial,hs,n1,st] using hg\n    exact Or.inr (Or.inr ⟨he,hxs,hc⟩)\n\n\nprivate theorem path_append {s t u : State} {xs ys zs ws : List Nat}\n    (h : PairPath s xs ys t) (h' : PairPath t zs ws u) :\n    PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction h with\n  | nil _ => exact h'\n  | cons he ht ih => exact PairPath.cons he (ih h')\n\nprivate theorem repeat_path (s : State) (a y : Nat)\n    (he : Transition s a s) (hy : emit s a s.high = y) (k : Nat) :\n    PairPath s (List.replicate k a) (List.replicate k y) s := by\n  induction k with\n  | zero => exact PairPath.nil _\n  | succ k ih =>\n    simpa only [List.replicate_succ,hy] using PairPath.cons he ih\n\nprivate def targetCap : List Nat :=\n  [8,8,1,3,2,0,0,0,2,3,1,8,8]\n\nprivate theorem path_split_output {s t : State} {xs : List Nat}\n    (pre suf : List Nat) (hp : PairPath s xs (pre ++ suf) t) :\n    ∃ front back u, xs = front ++ back ∧\n      PairPath s front pre u ∧ PairPath u back suf t := by\n  induction pre generalizing s xs with\n  | nil => exact ⟨[],xs,s,rfl,PairPath.nil s,hp⟩\n  | cons y pre ih =>\n    rw [List.cons_append] at hp\n    obtain ⟨q,zs,v,hxs,he,hout,hrest⟩ := path_cons hp\n    obtain ⟨front,back,u,hzs,hfront,hback⟩ := ih hrest\n    refine ⟨q :: front,back,u,?_,?_,hback⟩\n    · simp only [hxs,hzs,List.cons_append]\n    · simpa only [hout] using PairPath.cons he hfront\n\nprivate theorem ready_pair_path (w : Word) (hr : Ready w) :\n    ∃ b ys t, b ≤ 1 ∧ PairPath (initial b) w.pairs ys t ∧\n      Terminal t w.center ∧\n      stepWord w = ⟨ys ++ (terminalExtra t w.center).toList,\n        terminalCenter t w.center⟩ := by\n  let L := width w\n  let q := columns w\n  let p := actualState L q\n  have ha : Admissible L q := ready_admissible hr\n  have hp : Accepts L q p := actual_accepts L q ha\n  obtain ⟨b,hb,h0⟩ := hp.1\n  have hpath := PairPath.ofFn (L/2) q p hp.2.1\n  rw [h0] at hpath\n  let ys := List.ofFn (fun i : Fin (L/2) =>\n    emit (p i.val) (q i.val) (p (i.val+1)).high)\n  let t := p (L/2)\n  have hxs : List.ofFn (fun i : Fin (L/2) => q i.val) = w.pairs :=\n    congrArg Word.pairs (ready_fold hr)\n  have hc : inputCenter L q = w.center :=\n    congrArg Word.center (ready_fold hr)\n  have hpath' : PairPath (initial b) w.pairs ys t := by\n    rw [← hxs]\n    exact hpath\n  have ht : Terminal t w.center := by\n    rw [← hc]\n    exact hp.2.2\n  exact ⟨b,ys,t,hb,hpath',ht,\n    (pairPath_semantics b hb w.pairs ys t w.center hpath' ht).2⟩\n\nprivate theorem word_eta {w : Word} {xs : List Nat} {c : Option Nat}\n    (hp : w.pairs = xs) (hc : w.center = c) : w = ⟨xs,c⟩ := by\n  cases w\n  cases hp\n  cases hc\n  rfl\n\n/-- Three exact original prefix/loop/terminal alternatives. The finite\nprefix always has length thirteen; no empirical list completeness is used. -/\ndef InverseGrammar (k : Nat) (p : Word) : Prop :=\n  ∃ front : List Nat, front.length = 13 ∧\n    ((PairPath (initial 0) front targetCap z0 ∧\n        p = ⟨front ++ List.replicate k 0,some 0⟩) ∨\n     (PairPath (initial 1) front targetCap z1 ∧\n        p = ⟨front ++ List.replicate k 0,none⟩) ∨\n     (PairPath (initial 1) front targetCap n1 ∧\n        p = ⟨front ++ List.replicate k 9,none⟩))\n\n/-- Complete all-width first inverse grammar for every positive padding\nlength. Both directions use the SAME original word, physical path,\noverflow port, terminal center, and repeated input stock. -/\ntheorem family_inverse_grammar (k : Nat) (p : Word) :\n    (Ready p ∧ stepWord p = family (k+1)) ↔ InverseGrammar (k+1) p := by\n  constructor\n  · rintro ⟨hr,he⟩\n    obtain ⟨b,ys,t,hb,hpath,ht,hstep⟩ := ready_pair_path p hr\n    have hout := hstep.symm.trans he\n    have hc := congrArg Word.center hout\n    change terminalCenter t p.center = some 0 at hc\n    have hextra : terminalExtra t p.center = none := by\n      cases hh : terminalExtra t p.center with\n      | none => rfl\n      | some a =>\n        have hn := terminalExtra_some_center t p.center a hh\n        rw [hc] at hn\n        cases hn\n    have hys := congrArg Word.pairs hout\n    change ys ++ (terminalExtra t p.center).toList =\n      targetCap ++ List.replicate (k+1) 0 at hys\n    simp only [hextra,Option.toList_none,List.append_nil] at hys\n    rw [hys] at hpath\n    obtain ⟨front,back,u,hpairs,hfront,hback⟩ :=\n      path_split_output targetCap (List.replicate (k+1) 0) hpath\n    have hlen : front.length = 13 := path_length hfront\n    have hne : front ≠ [] := by intro h; rw [h] at hlen; contradiction\n    have hshape := path_end_shape hfront hb (by decide) hne\n    have hg := path_overflow hfront\n    refine ⟨front,hlen,?_⟩\n    rcases zero_tail_cases k u t back p.center hshape hback ht hc with\n      ⟨hu,hstock,_,hcenter⟩ | ⟨hu,hstock,_,hcenter⟩ | ⟨hu,hstock,_,hcenter⟩\n    · have hb0 : b = 0 := by simpa only [initial,hu,z0,st] using hg\n      refine Or.inl ⟨?_,word_eta\n        (hpairs.trans (congrArg (fun xs => front ++ xs) hstock)) hcenter⟩\n      simpa only [hb0,hu] using hfront\n    · have hb1 : b = 1 := by simpa only [initial,hu,z1,st] using hg\n      refine Or.inr (Or.inl ⟨?_,word_eta\n        (hpairs.trans (congrArg (fun xs => front ++ xs) hstock)) hcenter⟩)\n      simpa only [hb1,hu] using hfront\n    · have hb1 : b = 1 := by simpa only [initial,hu,n1,st] using hg\n      refine Or.inr (Or.inr ⟨?_,word_eta\n        (hpairs.trans (congrArg (fun xs => front ++ xs) hstock)) hcenter⟩)\n      simpa only [hb1,hu] using hfront\n  · rintro ⟨front,_,hcases⟩\n    rcases hcases with ⟨hp,rfl⟩ | ⟨hp,rfl⟩ | ⟨hp,rfl⟩\n    · have h := pairPath_semantics 0 (by decide)\n        (front ++ List.replicate (k+1) 0)\n        (targetCap ++ List.replicate (k+1) 0) z0 (some 0)\n        (path_append hp (repeat_path z0 0 0 (by decide) (by decide) (k+1)))\n        (by decide)\n      change Ready (⟨front ++ List.replicate (k+1) 0,some 0⟩ : Word) ∧\n        stepWord ⟨front ++ List.replicate (k+1) 0,some 0⟩ =\n        ⟨(targetCap ++ List.replicate (k+1) 0) ++ [],some 0⟩ at h\n      simpa only [List.append_nil] using h\n    · have h := pairPath_semantics 1 (by decide)\n        (front ++ List.replicate (k+1) 0)\n        (targetCap ++ List.replicate (k+1) 0) z1 none\n        (path_append hp (repeat_path z1 0 0 (by decide) (by decide) (k+1)))\n        (by decide)\n      change Ready (⟨front ++ List.replicate (k+1) 0,none⟩ : Word) ∧\n        stepWord ⟨front ++ List.replicate (k+1) 0,none⟩ =\n        ⟨(targetCap ++ List.replicate (k+1) 0) ++ [],some 0⟩ at h\n      simpa only [List.append_nil] using h\n    · have h := pairPath_semantics 1 (by decide)\n        (front ++ List.replicate (k+1) 9)\n        (targetCap ++ List.replicate (k+1) 0) n1 none\n        (path_append hp (repeat_path n1 9 0 (by decide) (by decide) (k+1)))\n        (by decide)\n      change Ready (⟨front ++ List.replicate (k+1) 9,none⟩ : Word) ∧\n        stepWord ⟨front ++ List.replicate (k+1) 9,none⟩ =\n        ⟨(targetCap ++ List.replicate (k+1) 0) ++ [],some 0⟩ at h\n      simpa only [List.append_nil] using h\n\n/-- The observable tail projection of the exact inverse grammar. -/\ntheorem family_parent_normal_form (k : Nat) (p : Word)\n    (hr : Ready p) (he : stepWord p = family (k+1)) :\n    ∃ front : List Nat, front.length = 13 ∧\n      (p = ⟨front ++ List.replicate (k+1) 0, some 0⟩ ∨\n       p = ⟨front ++ List.replicate (k+1) 0, none⟩ ∨\n       p = ⟨front ++ List.replicate (k+1) 9, none⟩) := by\n  obtain ⟨front,hlen,h⟩ := (family_inverse_grammar k p).mp ⟨hr,he⟩\n  refine ⟨front,hlen,?_⟩\n  rcases h with ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩\n  · exact Or.inl h\n  · exact Or.inr (Or.inl h)\n  · exact Or.inr (Or.inr h)\n\nprivate def nineCap : List Nat := [17,0,1,2,0,0,0,0,2,1,0,17,9]\n\ndef nineParent (k : Nat) : Word :=\n  ⟨nineCap ++ List.replicate k 9, none⟩\n\nprivate theorem nine_prefix :\n    PairPath (initial 1) nineCap targetCap n1 := by\n  apply PairPath.cons (t := ⟨1,1,0,7,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,0,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,1,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,2,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,0,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,0,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,0,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,0,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,2,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,0,1,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,0,1,1,true⟩) (by decide)\n  apply PairPath.cons (t := ⟨1,1,1,8,true⟩) (by decide)\n  apply PairPath.cons (t := n1) (by decide)\n  exact PairPath.nil _\n\nprivate theorem nine_loop (k : Nat) :\n    PairPath n1 (List.replicate k 9) (List.replicate k 0) n1 := by\n  induction k with\n  | zero => exact PairPath.nil _\n  | succ k ih =>\n    change PairPath n1 (9 :: List.replicate k 9)\n      (0 :: List.replicate k 0) n1\n    exact PairPath.cons (by decide : Transition n1 9 n1) ih\n\nprivate theorem nine_ready_step (k : Nat) :\n    Ready (nineParent k) ∧ stepWord (nineParent k) = family k := by\n  have h := pairPath_semantics 1 (by decide)\n    (nineCap ++ List.replicate k 9) (targetCap ++ List.replicate k 0)\n    n1 none (path_append nine_prefix (nine_loop k)) (by decide)\n  change Ready (nineParent k) ∧ stepWord (nineParent k) =\n    ⟨(targetCap ++ List.replicate k 0) ++ [],some 0⟩ at h\n  change Ready (nineParent k) ∧ stepWord (nineParent k) =\n    ⟨targetCap ++ List.replicate k 0,some 0⟩\n  simpa only [List.append_nil] using h\n\nprivate theorem nine_mod11 (k : Nat) :\n    P196.OriginalArithmeticGuard.V (nineParent k) % 11 = 0 := by\n  let w := nineParent k\n  have hv : P196.OriginalArithmeticGuard.V w % 33 =\n      (11 * P196.OriginalArithmeticGuard.pairMod33 w.pairs) % 33 :=\n    P196.OriginalArithmeticGuard.value_mod33_equals_foldedResidue33 w\n  calc\n    P196.OriginalArithmeticGuard.V w % 11 =\n        (P196.OriginalArithmeticGuard.V w % 33) % 11 :=\n      (Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 33)).symm\n    _ = ((11 * P196.OriginalArithmeticGuard.pairMod33 w.pairs) % 33) % 11 :=\n      congrArg (fun a : Nat => a % 11) hv\n    _ = (11 * P196.OriginalArithmeticGuard.pairMod33 w.pairs) % 11 :=\n      Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 33)\n    _ = 0 := by\n      simp only [Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]\n\nprivate theorem nine_safe (k : Nat) :\n    ¬ BadWord (width (nineParent k)) (columns (nineParent k)) := by\n  rintro (hlow | hspecial)\n  · have hi : 0 < width (nineParent k) := by\n      simp [width,fullCoefficients,nineParent,nineCap] <;> omega\n    have hh := hlow 0 hi\n    have he : columns (nineParent k) 0 = 17 := rfl\n    omega\n  · have hh := hspecial.1\n    have he : columns (nineParent k) 0 = 17 := rfl\n    omega\n\n/-- The coefficient-nine stock is a genuine ModElevenReady safe original\npredecessor at every padding length, including zero. This establishes no\nfurther history for that predecessor and no fixed-depth conclusion. -/\ntheorem nine_parent_original (k : Nat) :\n    P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.ModElevenReady\n      (nineParent k) ∧\n    ¬ BadWord (width (nineParent k)) (columns (nineParent k)) ∧\n    stepWord (nineParent k) = family k :=\n  ⟨⟨(nine_ready_step k).1,nine_mod11 k⟩,nine_safe k,(nine_ready_step k).2⟩\n\n#print axioms original_zero_suffix_cases\n#print axioms family_inverse_grammar\n#print axioms family_parent_normal_form\n#print axioms nine_parent_original\n\nend P196.OriginalCountObserver.QuietGapInverseStock\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_QUIET_GAP_FAMILY_BOUNDARY",
+  "proof_claim": "Complete immediate original predecessor grammar for positive zero padding, retaining zero and nine-stock branches, and one genuine safe nine-stock parent for every padding; no uniform ancestry cutoff or literal196 conclusion.",
+  "expected_public_theorem_audits": 4,
+  "expected_imported_axiom_reports": 4,
+  "expected_existing_api_type_checks": [
+    "P196.OriginalCountObserver.QuietGapInverseStockAudit.original_zero_suffix_cases",
+    "P196.OriginalCountObserver.QuietGapInverseStockAudit.family_inverse_grammar",
+    "P196.OriginalCountObserver.QuietGapInverseStockAudit.family_parent_normal_form",
+    "P196.OriginalCountObserver.QuietGapInverseStockAudit.nine_parent_original",
+    "P196.OriginalCountObserver.QuietGapInverseStockAudit.inverse_grammar_definition",
+    "P196.OriginalCountObserver.QuietGapInverseStockAudit.nine_parent_definition"
+  ],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 173914,
+    "sha256": "42302bccdba0b808cbc1d951e930f3999c016754336f841b3a370f6b2a7b8aae",
+    "git_blob": "ebc5d7dce1809bd90732594ba0e0d0e48b14bd1a"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 75882,
+    "sha256": "b509e25b2feb26f65e6832a83514034e3527487c1748a1c59dae145fe9c0787b",
+    "git_blob": "809cfcb555e38184e1ef3b09729395665e31b9f6"
+  },
+  "source_commit": "72f0e1652fc1f99e9a731142993d670fbef2e117",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "P196.OriginalCountObserver.FirstHit89QuietGapFamily"
+  ],
+  "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-quiet-gap-family-four-source-current30-artifact-only-53314759177/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-quiet-gap-family-four-source-current30-artifact-only-53314759177/context/P196/OriginalCountObserver/QuietGapInverseStock.olean",
+        "P196/OriginalCountObserver/QuietGapInverseStock.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-quiet-gap-family-four-source-current30-artifact-only-53314759177/context",
+      "pid": 3153,
+      "exit_code": 1,
+      "wall_timeout": false,
+      "elapsed_seconds": 8.585652880999987,
+      "stdout": "P196/OriginalCountObserver/QuietGapInverseStock.lean:209:2: error: unsolved goals\ncase inl.intro.intro.intro\nn : Nat\ns u t : State\nq : Nat\nxs : List Nat\nc : Option Nat\nhe : (s, q, u) ∈ P196.OriginalCountObserver.QuietGapInverseStock.zeroRows\nhu : u = P196.OriginalCountObserver.QuietGapInverseStock.z0\nhxs : xs = List.replicate n 0\nht : t = P196.OriginalCountObserver.QuietGapInverseStock.z0\nhc : c = some 0\nhr :\n  (s, q, u) =\n    (P196.OriginalCountObserver.QuietGapInverseStock.z0, 0, P196.OriginalCountObserver.QuietGapInverseStock.z0)\nhs :\n  (fun e => e.fst) (s, q, u) =\n    (fun e => e.fst)\n      (P196.OriginalCountObserver.QuietGapInverseStock.z0, 0, P196.OriginalCountObserver.QuietGapInverseStock.z0)\nhq :\n  (fun e => e.snd.fst) (s, q, u) =\n    (fun e => e.snd.fst)\n      (P196.OriginalCountObserver.QuietGapInverseStock.z0, 0, P196.OriginalCountObserver.QuietGapInverseStock.z0)\n⊢ q :: List.replicate n 0 = 0 :: List.replicate n 0\nP196/OriginalCountObserver/QuietGapInverseStock.lean:214:2: error: unsolved goals\ncase inr.inl.intro.intro.intro\nn : Nat\ns u t : State\nq : Nat\nxs : List Nat\nc : Option Nat\nhe : (s, q, u) ∈ P196.OriginalCountObserver.QuietGapInverseStock.zeroRows\nhu : u = P196.OriginalCountObserver.QuietGapInverseStock.z1\nhxs : xs = List.replicate n 0\nht : t = P196.OriginalCountObserver.QuietGapInverseStock.z1\nhc : c = none\nhr :\n  (s, q, u) =\n    (P196.OriginalCountObserver.QuietGapInverseStock.z1, 0, P196.OriginalCountObserver.QuietGapInverseStock.z1)\nhs :\n  (fun e => e.fst) (s, q, u) =\n    (fun e => e.fst)\n      (P196.OriginalCountObserver.QuietGapInverseStock.z1, 0, P196.OriginalCountObserver.QuietGapInverseStock.z1)\nhq :\n  (fun e => e.snd.fst) (s, q, u) =\n    (fun e => e.snd.fst)\n      (P196.OriginalCountObserver.QuietGapInverseStock.z1, 0, P196.OriginalCountObserver.QuietGapInverseStock.z1)\n⊢ q :: List.replicate n 0 = 0 :: List.replicate n 0\nP196/OriginalCountObserver/QuietGapInverseStock.lean:219:2: error: unsolved goals\ncase inr.inr.intro.intro.intro\nn : Nat\ns u t : State\nq : Nat\nxs : List Nat\nc : Option Nat\nhe : (s, q, u) ∈ P196.OriginalCountObserver.QuietGapInverseStock.zeroRows\nhu : u = P196.OriginalCountObserver.QuietGapInverseStock.n1\nhxs : xs = List.replicate n 9\nht : t = P196.OriginalCountObserver.QuietGapInverseStock.n1\nhc : c = none\nhr :\n  (s, q, u) =\n    (P196.OriginalCountObserver.QuietGapInverseStock.n1, 9, P196.OriginalCountObserver.QuietGapInverseStock.n1)\nhs :\n  (fun e => e.fst) (s, q, u) =\n    (fun e => e.fst)\n      (P196.OriginalCountObserver.QuietGapInverseStock.n1, 9, P196.OriginalCountObserver.QuietGapInverseStock.n1)\nhq :\n  (fun e => e.snd.fst) (s, q, u) =\n    (fun e => e.snd.fst)\n      (P196.OriginalCountObserver.QuietGapInverseStock.n1, 9, P196.OriginalCountObserver.QuietGapInverseStock.n1)\n⊢ q :: List.replicate n 9 = 9 :: List.replicate n 9\nP196/OriginalCountObserver/QuietGapInverseStock.lean:261:46: error: expected type must not contain free variables\n  (initial b).low ≤ 1\nUse the '+revert' option to automatically cleanup and revert free variables.\nP196/OriginalCountObserver/QuietGapInverseStock.lean:379:48: error: expected type must not contain free variables\n  (initial b).low ≤ 1\nUse the '+revert' option to automatically cleanup and revert free variables.\n'P196.OriginalCountObserver.QuietGapInverseStock.original_zero_suffix_cases' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n'P196.OriginalCountObserver.QuietGapInverseStock.family_inverse_grammar' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n'P196.OriginalCountObserver.QuietGapInverseStock.family_parent_normal_form' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n'P196.OriginalCountObserver.QuietGapInverseStock.nine_parent_original' depends on axioms: [propext, Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 3763,
+        "sha256": "df38a64c8caf70b29a67fb0a587d85e9af4331d4ba18c3070465928c999c8fb7",
+        "git_blob": "c84d5bd732ad626c3da4304cb4647e78d3d011ff"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834.json",
+  "original_entry": {
+    "commit": "9e63054f44bd6b303b69511766df7b78c4e4ee51",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834.json",
+    "binding_identity": {
+      "bytes": 13093,
+      "sha256": "023c753bffb0f5b54be5ebaa8a2fac36f1d7b8ab9f41e5e32079008ce6e0f4ab",
+      "git_blob": "adcc9edec13fb51d7484287e340445e2a688594b"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53314759177",
+      "run_attempt": 1,
+      "head": "72f0e1652fc1f99e9a731142993d670fbef2e117",
+      "workflow_id": 477926272,
+      "workflow_path": ".github/workflows/original196-quiet-gap-family-four-source-current30-artifact-only.yml",
+      "job_id": 165109694491,
+      "job_name": "Original196 quiet-gap family four current30 artifact-only",
+      "owner_anchor": 8308936759,
+      "claim_marker": "ORIGINAL196_QUIET_GAP_FAMILY_FOUR_CURRENT30_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 75882,
+        "sha256": "b509e25b2feb26f65e6832a83514034e3527487c1748a1c59dae145fe9c0787b",
+        "git_blob": "809cfcb555e38184e1ef3b09729395665e31b9f6"
+      },
+      "controller": {
+        "bytes": 1115222,
+        "sha256": "384c146b9f66f076a245401d6bae8a79de9e1aa22e5563acb1f320b385da9940",
+        "git_blob": "4824c31814669231ad916fb6c82574b67b1f170b"
+      },
+      "source_catalog": {
+        "bytes": 173914,
+        "sha256": "42302bccdba0b808cbc1d951e930f3999c016754336f841b3a370f6b2a7b8aae",
+        "git_blob": "ebc5d7dce1809bd90732594ba0e0d0e48b14bd1a"
+      },
+      "provider_catalog": {
+        "bytes": 108184,
+        "sha256": "724b8a9a46fc8976ebe8ee8b1b1f0ee21e4786d178c13d0008acca2fa127856e",
+        "git_blob": "418b0a15816c3a2bdf735723daf61e4d61cee0e4"
+      },
+      "module": "P196.OriginalCountObserver.QuietGapInverseStock",
+      "source": {
+        "bytes": 22283,
+        "sha256": "8d1bb09d83287e3a36637920dcdd1ae484c7562772592d2c76ca1bd3060a403f",
+        "git_blob": "e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834"
+      },
+      "ordered_audits": [
+        "P196.OriginalCountObserver.QuietGapInverseStock.original_zero_suffix_cases",
+        "P196.OriginalCountObserver.QuietGapInverseStock.family_inverse_grammar",
+        "P196.OriginalCountObserver.QuietGapInverseStock.family_parent_normal_form",
+        "P196.OriginalCountObserver.QuietGapInverseStock.nine_parent_original"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_QUIET_GAP_FAMILY_BOUNDARY",
+      "proof_claim": "Complete immediate original predecessor grammar for positive zero padding, retaining zero and nine-stock branches, and one genuine safe nine-stock parent for every padding; no uniform ancestry cutoff or literal196 conclusion.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18472761447,
+      "initial_context_artifact": 18473205937,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.FirstHit89QuietGapFamily",
+          "source": {
+            "bytes": 23858,
+            "sha256": "9cfbcb345469a78c63de7e773936b7e7112da4a69c804ab50c2c4d9e9f7eef39",
+            "git_blob": "0c8571043cc690dde5674659e7744cd3bafd7b57"
+          },
+          "object": {
+            "bytes": 574048,
+            "sha256": "da2d0ae79a65bacde0307b771ddb0e471df58bc6c1ee75970a5d562de7d53255",
+            "git_blob": "0a7c27b45aa112f59da13fe798a3f20ed4fac43d"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3",
+        "bcc6e37845e38b79d19f76624d9a71be148ff7c9",
+        "358afe43829f10bb0a64179c2eb3875e44a39f61",
+        "d27f9d79fb4526557efda01c6de45736e71461f2",
+        "4574ec3d8d3a86efc5210b19c3714c761f57d780",
+        "52a20d0ab91c4eaf509007603a416f1876ab014e",
+        "19bfc1854a431c69ebbdcf9b2ad136c38cacedc4",
+        "595341b060a99fa758a1d9ccd1f08f0e79ccc003",
+        "8610cc84df29e818dbf7169ff52bf5093696adf1",
+        "4352d49a986003e9fe1dab52714233109faf099a",
+        "3909b7a1d8a2e90fd84dc0aa376965aa60342407",
+        "48e519de0dbdbcdeb43144a855bc56de75e0bb3e",
+        "ebc1388c7ac2776911ea7f8224180d89d18bf9fb",
+        "fffd0ec2ccf4cd7a1f355b3835f894c74507c34c",
+        "bb74ce90df3360b483ac3db167bcdabd4175ba3e",
+        "b8cbeabbe2e037a3d2c899002acb4b447609b163",
+        "e44b8bfe5361720837db4ebccad28e9d7ac8a2da",
+        "aa53a52fc6d4303d5159678e05e26d092df3f56d",
+        "cec139129bd249c277312632f7dc9a6589dd71ab",
+        "0bbb3d636457794a2c78b871bd5b1232e62509af",
+        "4b576fab1b14778cc36d19d0cd9961ea0fc9e2bb",
+        "936e2df6389e74e4d020f2faee2bf9aea77d8f0f",
+        "9db953ecf6fdbe4ab107beeda095cc908102065d",
+        "d4345497be977509ee01f9f9fad20ac249d169c5",
+        "4bc0ed5e9cd28ce8f1eda68126aa948730d789e1",
+        "7a6c51b38ea907c087e0b225400186ec61bffb79",
+        "9afd9e9e1dcf71a2d3ce0f16765c5147e65fd8ab",
+        "6c50ae21375785baf7a50bb111901d632795f878",
+        "72f84996bd55006839ad1d316733b646d7b154b0",
+        "994a7e69a80cafe30ba2e1c873d86e76fa3ee70b",
+        "deefa852a33bb36b3453898fae41bbe482581f65",
+        "81c24ad8b1b0c5de670a61e5593f8c045ab45866",
+        "fd1088211e103ef6515b33f4a6dbf776a8517bca",
+        "b1541ba84c30f9b2231fa7801b059e185fb31495",
+        "e24bac79d6c5a973ea760bbc2f8d4bd9e4ac4b71",
+        "27a2eeb40209a286211c29655cb4267722821a76",
+        "0090cae452815e673d5cae15f407dfadf7060fd1",
+        "eb6427cbfece9037750ae3695212b676c13b1303",
+        "d144cb12e030ff07054a1e98d8aeba520c99434f",
+        "ca2bc2ba5d45e0abe14dbc5e2faecd9f9dfc78df",
+        "f3a427d6ce67df47a97ba017262a57f2b4ae0703",
+        "11f662e83c3c16df27b27e6f4b54f593f7ec8532",
+        "e8a024aa48c4b31741c0ecfbd69d05a3580af427",
+        "2d9ffa9ee27f4d9b3e86cbec3471f25ca21f672a",
+        "8caeee1750a4a215143583713f785010618b5e02",
+        "8cc71805ad7009bd698a8f78d9960bd8eceff325",
+        "ee5198cc2dae7b14bb2b6075bf717bf83cae8238",
+        "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "c7405852744dc641967344df5da46c808046bad2",
+        "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "17176b4bdfd78391adb319c1f1188b84f23479ec",
+        "fc449d9439d46150ef53831c387c9193625c0b7a",
+        "0da6458bd5f104e230522520da5220d7a671663a",
+        "544a3eaefcee1d7be43e7379253c783bea3f09a0",
+        "039d278a466d6a2187e24bd19e49291d6eb5d022",
+        "0c6439f9430276197b75b7cc83476517cce30a10",
+        "67ca3fa2530fac439e961c9697d3ed2e6b6cf417",
+        "cf685a091b22e7116c322823da51fb8f976e2d20",
+        "344ae6a960590aee0f2db4039118f4e4cc49a795",
+        "475ddd78923ee3db29c8fad5dbce0f402c3e9d9e",
+        "b8793e9fed75c86dab6dc105d5de0cca80a4bb6e",
+        "c842eb7d70e36df9323422fc58bc3d663440352f",
+        "b37e9c8f027c62caea1303e2ff60627435e086c9",
+        "317723ae45bcec0ee9ad1ebca71a80f36ed19e46",
+        "8509c9be71558534f3da646b2010ff8261c9d106",
+        "0e83e3138abd098a9586d01fefed7f1e11720399",
+        "0c8571043cc690dde5674659e7744cd3bafd7b57"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834.json",
+          "content_identity": {
+            "bytes": 13093,
+            "sha256": "023c753bffb0f5b54be5ebaa8a2fac36f1d7b8ab9f41e5e32079008ce6e0f4ab",
+            "git_blob": "adcc9edec13fb51d7484287e340445e2a688594b"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "9e63054f44bd6b303b69511766df7b78c4e4ee51"
+        }
+      },
+      "commit": "9e63054f44bd6b303b69511766df7b78c4e4ee51",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalCountObserver.FirstHit89QuietGapFamily",
+        "source": {
+          "bytes": 23858,
+          "sha256": "9cfbcb345469a78c63de7e773936b7e7112da4a69c804ab50c2c4d9e9f7eef39",
+          "git_blob": "0c8571043cc690dde5674659e7744cd3bafd7b57"
+        },
+        "object": {
+          "bytes": 574048,
+          "sha256": "da2d0ae79a65bacde0307b771ddb0e471df58bc6c1ee75970a5d562de7d53255",
+          "git_blob": "0a7c27b45aa112f59da13fe798a3f20ed4fac43d"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": false,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.QuietGapInverseStock.original_zero_suffix_cases",
+        "axioms": [
+          "propext",
+          "sorryAx",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapInverseStock.family_inverse_grammar",
+        "axioms": [
+          "propext",
+          "sorryAx",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapInverseStock.family_parent_normal_form",
+        "axioms": [
+          "propext",
+          "sorryAx",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.QuietGapInverseStock.nine_parent_original",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.QuietGapInverseStock.original_zero_suffix_cases",
+      "P196.OriginalCountObserver.QuietGapInverseStock.family_inverse_grammar",
+      "P196.OriginalCountObserver.QuietGapInverseStock.family_parent_normal_form",
+      "P196.OriginalCountObserver.QuietGapInverseStock.nine_parent_original"
+    ]
+  },
+  "source_after": {
+    "bytes": 22283,
+    "sha256": "8d1bb09d83287e3a36637920dcdd1ae484c7562772592d2c76ca1bd3060a403f",
+    "git_blob": "e78c3fe3e5c29ba7fbefb27b5476fa4645fd1834"
+  },
+  "compile_carrier": {
+    "artifact_id": 18472593306,
+    "artifact_name": "original196-quiet-gap-family-four-source-current30-artifact-only-53314759177-target002-compile",
+    "run": "53314759177",
+    "head": "72f0e1652fc1f99e9a731142993d670fbef2e117",
+    "outer_archive": {
+      "bytes": 18238,
+      "sha256": "7a1364f914d97ffb9f35e9a7a6a495b36add5376cdcfa09c3cea9c2c5e4569da"
+    },
+    "package": {
+      "bytes": 18076,
+      "sha256": "436e007592dca89924e6db8928f806a06c6ceb725f155e43b1fefcd102952106",
+      "git_blob": "44edf10eed20803978332fa48004f5d42235afec"
+    },
+    "package_member": "target002-compile.tar.gz",
+    "transport": {
+      "label": "target002-compile",
+      "artifact_name": "original196-quiet-gap-family-four-source-current30-artifact-only-53314759177-target002-compile",
+      "package": {
+        "bytes": 18076,
+        "sha256": "436e007592dca89924e6db8928f806a06c6ceb725f155e43b1fefcd102952106",
+        "git_blob": "44edf10eed20803978332fa48004f5d42235afec"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.4176946920001683,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3944,
+            "sha256": "d7199c5a6590fab04130e1ff798591975c5a826c43c183fda7ebddf012d1f52a",
+            "git_blob": "90c552de79f6366a6a7a2dd37e86990e0c01a6df"
+          },
+          "published_identity": {
+            "bytes": 3412,
+            "sha256": "5b8d15428fa13cb317309fb44eee15ecd714873063a642d61914aa56ffc55b2a",
+            "git_blob": "7e2e0e72076f739f4f5df17f2993a876b1891f2b"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "531d031a9b2f7876cf4932b325523686fe58df44c85d47a9fcb344532a6b2029",
+            "git_blob": "1ced3e7de7aad6d7ddbd02fd32f1428fe4c1353e"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "531d031a9b2f7876cf4932b325523686fe58df44c85d47a9fcb344532a6b2029",
+            "git_blob": "1ced3e7de7aad6d7ddbd02fd32f1428fe4c1353e"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+  "final_carrier": {
+    "artifact_id": 18473046398,
+    "artifact_name": "original196-quiet-gap-family-four-source-current30-artifact-only-53314759177-target002-result",
+    "run": "53314759177",
+    "head": "72f0e1652fc1f99e9a731142993d670fbef2e117",
+    "outer_archive": {
+      "bytes": 16535,
+      "sha256": "e84ac90e224088916eb0df898501d7cd2bbb3744883e860ed98891b57ba4a978"
+    },
+    "package": {
+      "bytes": 16375,
+      "sha256": "3a6a03d5fb87cd384909069be47b03e52c0c80c6242f954402efc420119ab265",
+      "git_blob": "1c3d83883bb069818158fe02107d60d251df0bbb"
+    },
+    "package_member": "target002-result.tar.gz",
+    "transport": {
+      "label": "target002-result",
+      "artifact_name": "original196-quiet-gap-family-four-source-current30-artifact-only-53314759177-target002-result",
+      "package": {
+        "bytes": 16375,
+        "sha256": "3a6a03d5fb87cd384909069be47b03e52c0c80c6242f954402efc420119ab265",
+        "git_blob": "1c3d83883bb069818158fe02107d60d251df0bbb"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.4677231719999781,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3946,
+            "sha256": "c2bda5ff37d0930fd8d5888cc4c6b63cfaaeb64d5e2c30852fae7834eedef58f",
+            "git_blob": "fddecfb38610b96eefc1cd1f0115e6ce92a4a45d"
+          },
+          "published_identity": {
+            "bytes": 3410,
+            "sha256": "427340f984ca29d3286c264deaf4dfc624d96a9408b5dfb3b7f10acdf69e0f1c",
+            "git_blob": "b22358f192cc1fd3091d9f05a98208121e7ecca4"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "ab4c987a78fd8dfb82a51e4565b0f4e4da6ebdf1e04f9887b95dade3880b1504",
+            "git_blob": "44c5286cdaf5c071a49e0224e8ecbef8f63d78f7"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "ab4c987a78fd8dfb82a51e4565b0f4e4da6ebdf1e04f9887b95dade3880b1504",
+            "git_blob": "44c5286cdaf5c071a49e0224e8ecbef8f63d78f7"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}
