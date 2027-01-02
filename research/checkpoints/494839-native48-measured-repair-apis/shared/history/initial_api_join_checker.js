@@ -1,0 +1,25 @@
+function checkNative48RepairFinalJoin(I,H){
+ const checks=[],findings=[];const eq=(name,actual,expected)=>{const ok=H.equal(actual,expected);checks.push({name,ok});if(!ok)findings.push({name,actual,expected});};const truth=(name,b)=>eq(name,!!b,true);
+ for(const [key,w]of Object.entries(I))eq("whole."+key,H.textPin(w.raw),w.pin);
+ const A=JSON.parse(I.API.raw),O=JSON.parse(I.old_API.raw),R=JSON.parse(I.result.raw),M=JSON.parse(I.input_parts.raw),X=JSON.parse(I.metadata_index.raw),P=JSON.parse(I.core_peer.raw),V=JSON.parse(I.source_inverse.raw),C=JSON.parse(I.checker_history.raw);
+ const G=I.source.pin.git_blob==="d7ca939ad1ce36cea634a73afe832ff4315ea6c3",module=G?"P196.OriginalMotifReturnedScalarGrowthCalendar":"P196.OriginalMotifScalarFourColumn";
+ const subject={module,source:I.source.pin,driver:I.driver.pin,API:I.API.pin};
+ eq("API.module",A.module||A.subject.module,module);eq("API.source",A.subject.source,I.source.pin);eq("API.driver",A.subject.driver,I.driver.pin);eq("API.source_whole",A.full_source_utf8,I.source.raw);
+ eq("API.driver_whole",G?A.complete_public_type_driver.full_utf8:A.complete_public_type_driver.full_driver_utf8,I.driver.raw);
+ eq("result.subject",R.subject,subject);eq("result.findings",R.findings,[]);eq("result.status",R.status,"PASS_STATIC_SOURCE_TYPE_SDK_CLOSURE_AND_API_ONLY");
+ eq("result.count",R.comparisons,R.checks.length);truth("result.all_checks",R.checks.every(c=>c.ok));eq("result.current_authority",R.current_authority,A.current_authority);
+ eq("result.retained_core",R.retained_core,I.core_peer.pin);eq("input.checker",M.checker,I.checker.pin);eq("input.result",M.result,I.result.pin);eq("input.entry",M.entry,"checkNative48MeasuredRepairAPIs(I,H)");
+ for(let j=0;j<M.parts.length;j++){eq("input.part."+j+".index",M.parts[j].index,j);eq("input.part."+j+".start",M.parts[j].start_utf16,j?M.parts[j-1].end_utf16:0);}
+ eq("metadata.subject",X.subject,subject);eq("metadata.current_API",X.current_API,I.API.pin);eq("metadata.old_API",X.old_API,I.old_API.pin);
+ eq("metadata.checker",X.current_static_checker,I.checker.pin);eq("metadata.result",X.current_static_result,I.result.pin);eq("metadata.parts",X.input_parts,I.input_parts.pin);eq("metadata.source_inverse",X.source_driver_inverse,I.source_inverse.pin);eq("metadata.checker_history",X.checker_projection_history,I.checker_history.pin);
+ const pins=(api,whole)=>({DECLS:api.declarations?.document||api.complete_declarations,TYPES:api.full_public_types||api.full_type_packet,CONTRACTS:api.used_defining_contracts.document,SDK:api.standard_library_contracts.document,CLOSURE:api.dependency_closure?.document||api.dependency_closure,QUAL:api.current_qualification,WORK:api.working_packet||api.WORK,API:whole});
+ const oldPins=pins(O,I.old_API.pin),newPins=pins(A,I.API.pin);
+ eq("metadata.roles",X.rows.map(r=>r.role),Object.keys(newPins));
+ for(const row of X.rows){eq("metadata."+row.role+".before",row.before,oldPins[row.role]);eq("metadata."+row.role+".after",row.after,newPins[row.role]);if(row.inverse){eq("metadata."+row.role+".checks",row.checks,{before_identity:true,after_identity:true,forward_exact:true,reverse_exact:true,full_readback:true});truth("metadata."+row.role+".locator",!!row.inverse.document.git_blob);}else{eq("metadata."+row.role+".unchanged",row.before,row.after);eq("metadata."+row.role+".literal",row.status,"UNCHANGED_LITERAL_DOCUMENT");}}
+ eq("metadata.counts.roles",X.counts.roles,X.rows.length);eq("metadata.counts.inverse",X.counts.complete_inverse_documents,X.rows.filter(r=>r.inverse).length);eq("metadata.counts.unchanged",X.counts.unchanged_documents,X.rows.filter(r=>!r.inverse).length);
+ eq("history.after",C.after,I.checker.pin);eq("history.after_whole",C.full_after_utf8,I.checker.raw);eq("history.before_whole",H.textPin(C.full_before_utf8),C.before);eq("history.status",C.status,"AUTHOR_CHECKER_FIELD_PROJECTION_ONLY_NOT_A_SUBJECT_FINDING");
+ const repair=V.repairs.find(r=>r.module===module);eq("source_inverse.after",repair.source.after,I.source.pin);eq("source_inverse.driver_after",repair.driver.after,I.driver.pin);
+ eq("core.findings",P.findings,[]);const core=P.subject.repairs.find(r=>r.module===module);eq("core.source",core.source,I.source.pin);eq("core.driver",core.driver,I.driver.pin);
+ eq("counts.public_types",R.counts.public_types,G?1:3);eq("counts.audits",R.counts.audits,1);eq("counts.qualified",R.counts.qualified_imports,G?51:1);eq("counts.pending",R.counts.pending_imports,G?1:0);
+ return {schema:"P196_NATIVE48_REPAIR_FINAL_API_JOIN_RESULT_V1",status:findings.length?"FINDINGS":"PASS_CURRENT_API_AND_COMPLETE_METADATA_JOIN",subject,comparisons:checks.length,checks,findings,author_static_result:I.result.pin,author_static_comparisons:R.comparisons,metadata_inverse_index:I.metadata_index.pin,core_peer:I.core_peer.pin,execution:{Lean:0,native:0,observer:0,adopter:0,graph:0,original_endpoint:0,ref_mutations:0}};
+}

@@ -1,0 +1,31 @@
+function checkPeriodicStripIndependentAPI(I,A,P,B,H){
+const checks=[],findings=[],eq=(name,a,b)=>{const pass=H.equal(a,b);checks.push({name,pass});if(!pass)findings.push({name,actual:a,expected:b});};
+const a=JSON.parse(A.raw),p=JSON.parse(P.raw),b=JSON.parse(B.raw),k=JSON.parse(I.SDK.raw),c=JSON.parse(I.contracts.raw),l=JSON.parse(I.closure.raw),t=JSON.parse(I.types.raw),w=JSON.parse(I.WORK.raw),providers=JSON.parse(I.providers.raw).providers;
+for(const [n,v] of [["API",A],["PRIMARY",P],["body",B]])eq("whole "+n,H.textPin(v.raw),v.pin);
+for(const [field,pin] of Object.entries({source:I.source.pin,driver:I.driver.pin,API:A.pin,closure:I.closure.pin,WORK:I.WORK.pin,declarations:I.declarations.pin,types:I.types.pin,contracts:I.contracts.pin,SDK:I.SDK.pin,qualification:I.qualification.pin,reuse:I.reuse.pin}))eq("primary "+field,p[field],pin);
+eq("primary subject API",p.subject.API,A.pin);eq("source body peer",b.subject.source,I.source.pin);eq("driver body peer",b.subject.driver,I.driver.pin);eq("body findings",b.findings,[]);
+eq("source complete",a.full_source_utf8,I.source.raw);eq("driver complete",a.complete_public_type_driver.full_source_utf8,I.driver.raw);
+eq("body complete header",b.complete_public_header,w.full_public_header);eq("API complete header",a.public_types[0].full_header,w.full_public_header);eq("API complete quantified type",a.public_types[0].full_quantified_type,w.full_public_quantified_type);
+eq("type provenance header",I.source.raw.slice(t.types[0].source_start_utf16,t.types[0].source_end_utf16),w.full_public_header);eq("six result lets",(t.types[0].full_header.match(/^\s+let /gm)||[]).length,6);
+eq("public type identity",t.types[0].complete_type_identity,H.textPin(w.full_public_quantified_type));
+eq("header identity",t.types[0].header_identity,H.textPin(w.full_public_header));
+eq("published header locator",p.public_header_locator,{name:t.types[0].qualified_name,source:I.source.pin,start_utf16:t.types[0].source_start_utf16,end_utf16:t.types[0].source_end_utf16,start_byte:t.types[0].source_start_byte,end_byte:t.types[0].source_end_byte,header_identity:t.types[0].header_identity,complete_type_identity:t.types[0].complete_type_identity});
+eq("qualified count",l.counts.qualified_imports,3);eq("pending count",l.counts.pending_imports,3);eq("own count",l.nodes.filter(n=>n.module===I.module).length,1);
+for(const n of l.nodes.filter(n=>n.status==="ACTUAL233_QUALIFIED")){eq("authority row "+n.module,n.provider_row,providers[n.provider_index]);eq("actual source "+n.module,n.source,providers[n.provider_index].source);eq("actual object "+n.module,n.object,providers[n.provider_index].object);}
+for(const e of l.edges)eq("topological "+e.from+" -> "+e.to,l.topological_order.indexOf(e.to)<l.topological_order.indexOf(e.from),true);
+eq("unique project contracts",new Set(c.contracts.map(r=>r.qualified_name)).size,29);
+for(const r of c.contracts){const owner=I.owner_sources.find(s=>s.module===r.module);eq("contract byte extent "+r.qualified_name,[r.source_start_byte,r.source_end_byte],[H.utf8(owner.raw.slice(0,r.source_start_utf16)).length,H.utf8(owner.raw.slice(0,r.source_end_utf16)).length]);eq("contract header hash "+r.qualified_name,r.header_identity,H.textPin(r.full_header));eq("contract declaration hash "+r.qualified_name,r.declaration_identity,H.textPin(r.full_declaration));}
+for(const g of k.generated_declaration_bindings){const r=k.contracts[g.contract_index];eq("generated exact parent "+g.name,r.qualified_name||r.name,g.parent||g.owner);eq("generated exact source "+g.name,r.source,g.source);if(g.owner_contract_index!==undefined)eq("generated locator consistency "+g.name,g.owner_contract_index,g.contract_index);if(g.full_owner)eq("generated full owner "+g.name,g.full_owner,r.full_declaration);}
+const used=[...new Set([...I.source.raw.matchAll(/\bNat\.[A-Za-z_][A-Za-z_0-9]*/g)].map(m=>m[0]).concat(["Eq.trans","if_false","if_neg","if_pos"]))];
+for(const n of used)eq("actual named SDK callable "+n,k.contracts.filter(r=>(r.qualified_name||r.name)===n).length,1);
+eq("official whole owner count",k.whole_sources.length,17);eq("SDK contract count",k.contracts.length,125);eq("generated count",k.generated_declaration_bindings.length,30);
+for(const o of k.whole_sources){eq("official pinned release "+o.module,/\/lean4\/v4\.19\.0\/src\//.test(o.official_url),true);}
+eq("external two interfaces",a.pending_external_owner_interfaces.length,2);
+for(const e of a.pending_external_owner_interfaces){eq("external API absent "+e.module,e.API,null);eq("external peer absent "+e.module,e.peer,null);eq("external native pending "+e.module,e.native_status,"UNCOMPILED_PENDING_OWNER_REVIEW");const n=l.nodes.find(n=>n.module===e.module);eq("external current source "+e.module,e.source,n.source);eq("external whole source "+e.module,H.textPin(e.full_source_utf8),e.source);eq("external whole driver "+e.module,H.textPin(e.full_driver_utf8),e.driver);for(const d of e.public_declarations){eq("external full header "+e.module+"."+d.name,d.full_header,d.full_declaration.slice(0,d.full_declaration.indexOf(" := by")));}}
+eq("external owner obligations retained",a.open_obligations.some(s=>s.includes("no closed parent API or native qualification")),true);
+const strip=a.pending_external_owner_interfaces.find(e=>e.module.endsWith("SynchronizedStrip"));eq("strip candidate explicit",strip.candidate_only,true);eq("strip original pin",strip.original_source.git_blob,"0b9d49932a8a1681e966c4f82e629278eb648689");eq("strip inverse",strip.root_deletion_inverse.git_blob,"376efb3f59c6de8381615989f267dc7e4e093aeb");
+eq("frozen body peer field historically null",a.distinct_peer.body,null);eq("fresh review has no compiler",b.execution.lean,0);
+for(const n of ["native_invocations","source_compiler_invocations","imported_driver_invocations","grid_evaluations","original_endpoint_requests","ref_mutations"])eq("API zero "+n,a[n],0);
+eq("API findings",a.findings,[]);eq("primary findings",p.findings,[]);
+return{schema:"P196_PERIODIC_STRIP_INDEPENDENT_API_CHECKS_V1",status:findings.length?"FINDINGS":"PASS_STATIC_ONLY",comparisons:checks.length,checks,findings,execution:{subject:0,lean:0,graph:0,original_endpoints:0}};
+}

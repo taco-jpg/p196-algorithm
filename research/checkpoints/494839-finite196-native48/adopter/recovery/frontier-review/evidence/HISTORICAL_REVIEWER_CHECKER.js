@@ -1,0 +1,51 @@
+function checkRecovery48IndependentBoundary(I,C,R,H){
+const rows=[],findings=[],eq=(label,a,b)=>{const pass=H.equal(a,b);rows.push({label,pass});if(!pass)findings.push({label,actual:a,expected:b});};
+const S=JSON.parse(I.input_map.raw),D=I.documents,j=k=>JSON.parse(D[k].raw),U=j("unknown_record"),E=j("unknown_entry"),P=j("prior_providers"),A=j("prior_adoption"),L=j("prior_current"),T=j("prior_ratification"),O=j("observation"),M=j("manifest"),BR=j("binary_readback"),V=j("inventory"),R0=JSON.parse(R.raw);
+eq("checker whole",H.textPin(C.raw),C.pin);eq("result whole",H.textPin(R.raw),R.pin);
+eq("exact unknown entry selector",S.original_unknown_entry,D.unknown_entry.pin);eq("exact unknown record selector",S.original_unknown_record,D.unknown_record.pin);
+eq("whole spent source equality",U.source,E.source);eq("whole spent bindings equality",E.bindings,D.bindings.pin);
+eq("spent origin matches original evidence",E.origin,S.origin);
+eq("spent source known reviewed identity",E.source,{git_blob:"d725ef881d18cbe7485e3c3feefddb4cc101ac43",bytes:1805939,sha256:"94d0211b65317ad1edd48a27cda41e57f676bad1deab171e1a3adb264f214469"});
+eq("spent exact reviewer peer",E.peer.git_blob,"285928ee7493517351147e8a7703aadc38a6ce9b");
+eq("UNKNOWN remains UNKNOWN",U.result_status,"UNKNOWN");eq("no result returned",U.result_pin_returned,false);eq("no authority published",U.authority_update_published,false);eq("spent entry consumed",U.source_entry_consumed,true);
+eq("exact no-retry flags",[U.automatic_retry,E.no_automatic_retry,S.no_automatic_retry],[false,true,true]);
+eq("report UNKNOWN",R0.original_adopter_outcome,"UNKNOWN");eq("report no outputs",R0.outputs_created,0);eq("result exact map",R0.input_map,I.input_map.pin);
+eq("no original result inferred",Object.prototype.hasOwnProperty.call(R0,"adoption"),false);
+eq("no provider union emitted",Object.prototype.hasOwnProperty.call(R0,"providers"),false);
+eq("no current ledger emitted",Object.prototype.hasOwnProperty.call(R0,"current"),false);
+eq("no dynamic evaluation",/\b(?:eval|Function|require|importScripts)\s*\(/.test(C.raw),false);
+eq("no tool or network calls",/\b(?:tools|fetch|XMLHttpRequest|WebSocket|process|fs)\s*[.(]/.test(C.raw),false);
+eq("no execution-bearing inputs called",/(?:D|I\.documents)\s*\[[^\]]+\]\s*\(/.test(C.raw),false);
+eq("single evidence entry declaration",C.raw.includes("function checkNative48SpentUnknownRecoveryEvidence(I,H)"),true);
+eq("no original builder call",/\bbuildFinite196Native48Adoption\s*\(input\)\s*[;,]/.test(C.raw),false);
+eq("prior authority matches all exact input documents",S.prior_authority,{providers:D.prior_providers.pin,current:D.prior_current.pin,adoption:D.prior_adoption.pin,ratification:D.prior_ratification.pin});
+eq("ratified authority is 233",T.counts.providers,233);eq("ratified exclusions 1189",T.counts.exclusions,1189);eq("ratified object bytes",T.counts.total_object_bytes,134077296);
+eq("previous successful sources non-replayable",T.recompilation_of_admitted_sources_authorized,false);
+eq("retained history unique",new Set(S.history_keys).size,240);
+eq("retained history every original property exists",S.history_keys.every(k=>Object.prototype.hasOwnProperty.call(A,k)),true);
+eq("all current original text records",Object.keys(D).filter(k=>k.startsWith("original/")).length,62);
+eq("source and type binary objects exactly six",BR.results.length,6);
+eq("all binary strict full-read flags",BR.results.every(r=>r.whole_byte_read===true),true);
+eq("closed observer count",O.admitted_source_count,3);eq("candidate pass set",O.admitted_candidates.map(c=>c.index),[0,3,4]);
+eq("original source count",M.build_order.length,9);
+for(const c of O.admitted_candidates){
+ const t=M.build_order[c.index],api=j("candidate_"+c.index+"_API"),peer=j("candidate_"+c.index+"_peer");
+ eq("candidate current API pin "+c.index,D["candidate_"+c.index+"_API"].pin,t.api);
+ eq("candidate original source "+c.index,c.source,t.source);
+ eq("candidate driver "+c.index,c.driver,t.public_type_audit.source);
+ eq("candidate complete type count "+c.index,api.public_types.length,c.public_type_count);
+ eq("candidate peer subject "+c.index,[peer.subject.source,peer.subject.driver,peer.subject.API],[t.source,t.public_type_audit.source,t.api]);
+ eq("candidate original immutable object "+c.index,c.object,c.object_member.pin);
+ eq("candidate absent prior module "+c.index,P.providers.some(p=>p.module===c.module),false);
+ eq("candidate absent prior source "+c.index,P.providers.some(p=>p.source.git_blob===c.source.git_blob),false);
+ eq("candidate original type object verified "+c.index,BR.results.some(r=>r.path===c.type_object_member.path&&H.equal(r.pin,c.type_object_member.pin)),true);
+}
+const entered=O.source_dispositions.filter(r=>r.consumed).map(r=>r.index),rejected=O.source_dispositions.filter(r=>r.status==="SOURCE_REJECTED").map(r=>r.index),uninvoked=O.source_dispositions.filter(r=>r.status==="EXPLICIT_UNINVOKED").map(r=>r.index);
+eq("five consumed original sources",entered,[0,1,3,4,6]);eq("two rejected sources",rejected,[1,6]);eq("four uninvoked sources",uninvoked,[2,5,7,8]);
+eq("pass/reject/uninvoked covers nine",[...O.admitted_candidates.map(r=>r.index),...rejected,...uninvoked].sort((a,b)=>a-b),M.build_order.map(r=>r.index));
+eq("none of uninvoked consumed",uninvoked.some(i=>entered.includes(i)),false);
+eq("five source IDs absent old ledger",entered.some(i=>L.excluded_source_ids.includes(M.build_order[i].source.git_blob)),false);
+eq("prospective only arithmetic",{providers:P.providers.length+3,exclusions:L.excluded_source_ids.length+5,object_bytes:P.providers.reduce((n,r)=>n+r.object.bytes,0)+O.admitted_candidates.reduce((n,r)=>n+r.object.bytes,0)},S.prospective_only);
+eq("all no-execution fields zero",Object.values(R0.execution).every(v=>v===0),true);
+return{schema:"P196_NATIVE48_RECOVERY_INDEPENDENT_EVIDENCE_BOUNDARY_CHECKS_V1",status:findings.length?"FINDINGS":"PASS_STATIC_ONLY",comparisons:rows.length,checks:rows,findings,constructor_review:"PENDING_SEPARATE_SOURCE",original_adopter_outcome:"UNKNOWN",adoption_outputs_created:0,actual_invocations:0};
+}
