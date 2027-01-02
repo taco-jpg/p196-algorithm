@@ -1,0 +1,46 @@
+/- Lean 4.19.0 draft, NOT compiled. Finite head and head-18 first-column core only.
+   The full spatial graph and physical insertion bridge are not formalized here. -/
+import Mathlib
+namespace AsymmetricTemporalCap
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+
+def cal : List Bool := [true,false,true,false,true,false,true,false]
+
+def headNext (g : Bool) (q e : Nat) : Option Nat :=
+  if decide (q + e >= 10) = g then
+    some (if g then 1 + q % 10 else 2*q+e)
+  else none
+
+def headEnds (q : Nat) : List Nat :=
+  cal.foldl (fun xs g =>
+    xs.flatMap (fun x => ([0,1] : List Nat).filterMap (headNext g x))) [q]
+
+def headStarts : List Nat :=
+  ((List.range 18).map (fun x => x+1)).filter (fun q => (headEnds q).contains q)
+
+theorem headStarts_exact : headStarts = [17,18] := by decide
+
+def bit (p : Prop) [Decidable p] : Int := if p then 1 else 0
+
+def col18Next (g : Bool) (q b : Int) : Option Int :=
+  let p : Int := if g then 18 else 9
+  let a : Int := if g then 1 else 0
+  let w : Int := if g then 1 else 0
+  let u := bit (q+a >= 10)
+  let v := bit (q+b >= 10)
+  if (g = false ∧ v ≠ 0) ∨ w ≠ bit (p+v >= 10) then none
+  else
+    let y := if g then q-10*u+v+p-10*w+a else 2*q+a+b-10*(u+v)
+    if 0 <= y ∧ y <= 18 then some y else none
+
+def col18Ends (q : Int) : List Int :=
+  cal.foldl (fun xs g =>
+    xs.flatMap (fun x => ([0,1] : List Int).filterMap (col18Next g x))) [q]
+
+def col18Starts : List Int :=
+  ((List.range 19).map Int.ofNat).filter (fun q => (col18Ends q).contains q)
+
+theorem col18Starts_empty : col18Starts = [] := by decide
+
+end AsymmetricTemporalCap

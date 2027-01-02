@@ -1,13 +1,13 @@
 # P196 physical reorganization — recovery checkpoint
 
-The reorganization is in progress. The completed mathematical repository has not been published to `main`; P196 remains unresolved.
+The reorganization remains in progress. The completed mathematical repository has not been published to `main`; P196 remains unresolved.
 
-The latest recoverable boundary is [checkpoint 79](recovery-79/README.md), with its exact [state](recovery-79/STATE.json) and [append-only evidence index](recovery-79/INDEX.json). All earlier recovery files remain intact.
+The latest recoverable boundary is [checkpoint80](recovery-80/README.md), with its exact [state](recovery-80/STATE.json) and [append-only evidence index](recovery-80/INDEX.json). All earlier recovery files remain intact.
 
-The installed mathematical tree is commit [7af893533c8c720cc13f017ec00e56be7ffff981](https://github.com/taco-jpg/p196-algorithm/tree/7af893533c8c720cc13f017ec00e56be7ffff981), containing 147,225 files and 7,780 active Lean modules. Its latest repunit-quotient family places 229 original bodies across 23 mathematical topics and has passed independent actual-tree and bounded navigation review. Historical replay dependencies remain explicitly open.
+The installed mathematical tree is commit [8cd3fb5978de28d995b93a622c6ef41cfb8a7954](https://github.com/taco-jpg/p196-algorithm/tree/8cd3fb5978de28d995b93a622c6ef41cfb8a7954), containing 147,415 files and 7,780 active Lean modules. The latest common-futures and coalescence migrations have passed independent actual-tree and bounded subject-navigation review. Exact historical replay obligations remain open.
 
-The full native baseline is still active. Inspection 5 completed, but its format proposal exceeds the unchanged manifest limit. An explicit lossless representation is under source review and is not adopted. The remaining incoming research, executable closure, final generated catalog/full 39 checks, exact preservation and independent whole-repository organization review still require completion.
+The corrected record-encoding source gate passed 454 case executions, with complete selected evidence preserved. Final-current representation fit, production adoption, catalog generation and full39 acceptance remain separate pending obligations. The fresh 7,768-module native baseline failed at common04 after four successful partition jobs; its complete diagnostic is being recovered before repair or resumption. No full kernel acceptance is claimed.
 
-The execution workspace is offline. Complete Git objects, authored controls, reviews and 109 closed recovery parts are preserved; the remaining 36 uncreated parts are identified in checkpoint 79. This checkpoint changes recovery material only and does not restart the existing workflows.
+The executor is offline. Complete Git objects, source controls, reviews and 109 closed inspection5 recovery parts are retained; the remaining 36 uncreated parts are identified. This checkpoint changes recovery material and its root README only; existing controls and workflows remain literal.
 
-Coordination remains in issue 506, comment 8245650627 while Serotine registration is blocked. This branch is recovery and verification infrastructure. Final main publication requires all acceptance gates and an actual inspection of the published main tree.
+Coordination remains in issue506, comment8245650627 while Serotine registration is blocked. Final main publication requires all outstanding acceptance gates, followed by a normal checked ref update and inspection of the published main tree.

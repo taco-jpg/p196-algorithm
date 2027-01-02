@@ -1,0 +1,22 @@
+return function(C){
+ const rows=[];function ok(v,label){if(!v)throw Error(label);rows.push({label,status:"PASS"})}function reject(f,label){let failed=false;try{f()}catch{failed=true}ok(failed,label)}
+ const a=new Uint8Array([97,98,99]);ok(C.crc32(a)===0x352441c2,"independent standard CRC32 of abc");
+ const g=new Uint8Array([31,139,8,0,0,0,0,0,0,255,1,3,0,252,255,97,98,99,194,65,36,53,3,0,0,0]);
+ ok(C.utf8(C.gunzip(g,3))==="abc","exact stored gzip member");
+ ok(C.utf8(C.b64decode("YWJj\n"))==="abc","canonical base64 abc");
+ const empty=new Uint8Array([31,139,8,0,0,0,0,0,0,255,1,0,0,255,255,0,0,0,0,0,0,0,0]);
+ ok(C.gunzip(empty,0).length===0,"empty stored gzip member");
+ ok(C.utf8(new Uint8Array([97,195,169,240,159,153,130]))==="a\u00e9\u{1f642}","strict multibyte UTF8");
+ reject(()=>{const x=g.slice();x[18]^=1;C.gunzip(x,3)},"bad data CRC");
+ reject(()=>{const x=g.slice();x[22]=4;C.gunzip(x,3)},"bad ISIZE");
+ reject(()=>{const x=new Uint8Array(g.length+1);x.set(g);C.gunzip(x,3)},"trailing byte");
+ reject(()=>C.gunzip(g.subarray(0,g.length-1),3),"truncated member");
+ reject(()=>C.gunzip(g,2),"strict output bound");
+ reject(()=>{const x=g.slice();x[3]|=32;C.gunzip(x,3)},"reserved gzip flags");
+ reject(()=>C.b64decode("YWJj"),"missing base64 line framing");
+ reject(()=>C.b64decode("YR==\n"),"noncanonical unused base64 bits");
+ reject(()=>C.b64decode("YW\nJj\n"),"multiline base64");
+ reject(()=>C.utf8(new Uint8Array([192,128])),"overlong UTF8");
+ reject(()=>C.utf8(new Uint8Array([237,160,128])),"surrogate UTF8");
+ return{schema:"p196.bounded-gzip-fixture-result.v1",status:"PASS_SYNTHETIC_CODEC_ONLY",conditions:rows.length,rows,qualification:"No mathematical source body or native compiler was executed. Real gzip streams are independently bounded by their full declared Git/SHA256/length identities in the inventory recovery record."};
+};

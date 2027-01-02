@@ -1,0 +1,248 @@
+return function build(H, before, additions, sourceMapRaw) {
+  const expected = {
+    "tools/maintenance_preservation_map.py":"057a7f2af7706d6976e18b1e8ed83caa102fb576",
+    "tools/maintenance_preservation_edits.py":"8e70af9ab584a690c4db7f83d793d59d25fde22c",
+    "tools/physical_migration.py":"8c2a3757f3b3846ef6559cc2f343158e0fcd5e47",
+    "tools/checkpoint_history.py":"fc5df2d02e8b40dd20d3d18aef3377cbe15ffffc",
+    "tools/historical_origins.py":"e620f910e6b40b2dc10b5e4507c00b96f15b205b",
+    "tools/audit_checkpoints.py":"2d65a9ff4c05ac44d7f832d302ba65ff9cbf7d77",
+    "tools/migration_reference_rewrite.py":"a3c8700f19d46357202d366ca26cb870dff05694",
+    "controls/public_manifest_rebind_core.py":"3ebb10d54a4dd1d2b2095de2ce69b14e5cc801e1",
+    "controls/public_manifest_binding_cli.py":"6938523897aae0a349dfe4de75681a1910a55040"
+  };
+  function need(ok, why) { if(!ok) throw Error(why); }
+  function pin(raw) { const p=H.pin(raw); return {bytes:p.bytes,git_blob:p.git_blob,sha256:p.sha256}; }
+  function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+  need(H.pin(sourceMapRaw).git_blob==="ed73d65557e6b3677e4a12326d165e2d54144df6","Exact selected current51 predecessor");
+  const sourceMap=JSON.parse(sourceMapRaw),output={},changes={},pairs=[];
+  for(const [path,sha] of Object.entries(expected)){
+    need(typeof before[path]==="string" && H.pin(before[path]).git_blob===sha,"Exact published predecessor: "+path);
+    output[path]=before[path];changes[path]=[];
+  }
+  function replace(path, old, fresh) {
+    const original=before[path],at=original.indexOf(old);
+    need(old!==fresh && at>=0 && original.indexOf(old,at+1)<0,"Unique original span: "+path+" "+old.slice(0,90));
+    need(output[path].split(old).length===2,"Unique current literal preimage: "+path);
+    changes[path].push({offset:H.utf8(original.slice(0,at)).length,before:old,after:fresh});
+    output[path]=output[path].replace(old,fresh);
+  }
+  let p="tools/maintenance_preservation_map.py";
+  replace(p,"def events(raw):\n","def _legacy_events(raw, loads=json.loads):\n");
+  replace(p,"        key = json.loads(match.group(1))","        key = loads(match.group(1))");
+  replace(p,"            yield ('value', key, json.loads(raw[start:end]))","            yield ('value', key, loads(raw[start:end]))");
+  replace(p,"            row = json.loads(raw[cursor:row_end])","            row = loads(raw[cursor:row_end])");
+  replace(p,"def decoded(event):",
+`def events(raw):
+    if b'\\n  "physical_manifest_encoding": ' in raw:
+        import manifest_record_codec as E
+        yield from E.events(raw, _legacy_events)
+    else:
+        yield from _legacy_events(raw)
+
+
+def decoded(event):`);
+  replace(p,"'after': L.render_row(after),","'after': L.render_like(raw_before, after),");
+  replace(p,"    splices.sort(key=lambda x: x['offset'])",
+`    if b'\\n  "physical_manifest_encoding": ' in old_map:
+        import manifest_record_codec as E
+        retirement = E.retirement_splice(old_map, set(replacements), _legacy_events)
+        if retirement is not None:
+            splices.append(retirement)
+    splices.sort(key=lambda x: x['offset'])`);
+
+  p="tools/maintenance_preservation_edits.py";
+  replace(p,'    return raw == render_row(row) or raw == render_compact_row(row)\n',
+`    if raw.startswith(b'    {\\n      "$p196_gzip_record_v1":'):
+        import manifest_record_codec as E
+        return E.exact_preimage(raw, row, render_row, render_compact_row)
+    return raw == render_row(row) or raw == render_compact_row(row)
+`);
+  replace(p,"def selected_row_preimage(raw_map, row):",
+`def render_like(before, row):
+    if before.startswith(b'    {\\n      "$p196_gzip_record_v1":'):
+        import manifest_record_codec as E
+        return E.render_like(before, row, render_row)
+    return render_row(row)
+
+
+def selected_row_preimage(raw_map, row):`);
+  replace(p,'    """Locate one exact legacy or framed-compact preimage, rejecting ambiguity."""\n',
+`    """Locate one exact legacy or framed-compact preimage, rejecting ambiguity."""
+    if b'\\n  "physical_manifest_encoding": ' in raw_map:
+        import maintenance_preservation_map as B
+        matches = [raw_map[e[4]:e[5]] for e in B.events(raw_map)
+                   if e[0] == "row" and canonical(e[3]) == canonical(row)]
+        need(len(matches) == 1 and exact_row_preimage(matches[0], row),
+             "Nonunique complete encoded logical row")
+        return matches[0]
+`);
+  replace(p,"def map_update(old_map,overlay,packet):\n",
+`def map_update(old_map,overlay,packet):
+    if b'\\n  "physical_manifest_encoding": ' in old_map:
+        import sys
+        import maintenance_preservation_map as B
+        return B.update(old_map, overlay, packet, sys.modules[__name__])
+`);
+  p="tools/physical_migration.py";
+  replace(p,"        self.root = Path(root).resolve()\n        self.document = document",
+`        self.root = Path(root).resolve()
+        if isinstance(document, dict) and "physical_manifest_encoding" in document:
+            import manifest_record_codec as E
+            document = E.logical_document(document)
+        self.document = document`);
+  replace(p,"def load_migration(root, manifest_path=None, *, required=False):",
+`def migration_document(raw):
+    """Decode the explicit transport before the unchanged logical validator."""
+    document = json.loads(raw.decode("utf-8"))
+    if isinstance(document, dict) and "physical_manifest_encoding" in document:
+        import manifest_record_codec as E
+        return E.read_document(raw)
+    return document
+
+
+def load_migration(root, manifest_path=None, *, required=False):`);
+  replace(p,"    return PhysicalMigration(root, json.loads(path.read_text()))","    return PhysicalMigration(root, migration_document(path.read_bytes()))");
+  p="tools/checkpoint_history.py";
+  replace(p,"from physical_migration import git_blob","from physical_migration import git_blob, migration_document");
+  replace(p,"def post_baseline_origins(migration, *, frozen_only=False):",
+`def logical_migration(migration):
+    if isinstance(migration, dict) and "physical_manifest_encoding" in migration:
+        import manifest_record_codec as E
+        return E.logical_document(migration)
+    return migration
+
+
+def post_baseline_origins(migration, *, frozen_only=False):`);
+  replace(p,'    """Read explicit original roles; only fully pinned frozen rows gain context."""\n',
+`    """Read explicit original roles; only fully pinned frozen rows gain context."""
+    migration = logical_migration(migration)
+`);
+  replace(p,'    """Bind current copies before their original commits enter the fetch set."""\n',
+`    """Bind current copies before their original commits enter the fetch set."""
+    migration = logical_migration(migration)
+`);
+  replace(p,'    """Mirror checkpoint selection after physical filenames lose \'manifest\'."""\n',
+`    """Mirror checkpoint selection after physical filenames lose 'manifest'."""
+    migration = logical_migration(migration)
+`);
+  replace(p,'    migration = json.loads((root / "docs/history/physical_migration.json").read_bytes())',
+'    migration = migration_document((root / "docs/history/physical_migration.json").read_bytes())');
+  p="tools/historical_origins.py";
+  replace(p,"        document = {} if document is None else document\n",
+`        document = {} if document is None else document
+        if isinstance(document, dict) and "physical_manifest_encoding" in document:
+            import manifest_record_codec as E
+            document = E.logical_document(document)
+`);
+  p="tools/audit_checkpoints.py";
+  replace(p,"        value = json.loads(raw, object_pairs_hook=self._unique_object)\n",
+`        value = json.loads(raw, object_pairs_hook=self._unique_object)
+        if isinstance(value, dict) and "physical_manifest_encoding" in value:
+            from physical_migration import migration_document
+            value = migration_document(raw)
+`);
+  p="tools/migration_reference_rewrite.py";
+  replace(p,'    migration, table = PhysicalMigration(root, manifest), MoveTable(manifest["moves"])',
+`    migration = PhysicalMigration(root, manifest)
+    manifest = migration.document
+    table = MoveTable(manifest["moves"])`);
+  replace(p,'    manifest = json.loads((args.root / args.manifest).read_text())',
+`    from physical_migration import migration_document
+    manifest = migration_document((args.root / args.manifest).read_bytes())`);
+  p="controls/public_manifest_rebind_core.py";
+  replace(p,"    return raw == L.render_row(row) or raw == render_compact_row(row, L)\n",
+`    if raw.startswith(b'    {\\n      "$p196_gzip_record_v1":'):
+        import manifest_record_codec as E
+        return E.exact_preimage(raw, row, L.render_row,
+                                lambda value: render_compact_row(value, L))
+    return raw == L.render_row(row) or raw == render_compact_row(row, L)
+`);
+  const sig="def splice_records(raw, replacements, appends, B, L, *, formatting=None, format_scope=None, historical_origins=None):";
+  replace(p,sig,
+`def splice_encoded_records(raw, replacements, appends, B, L, *, selection=None,
+                           format_scope=None, historical_origins=None):
+    import public_manifest_record_encoding as R
+    insertion = checked_historical_insertion(raw, historical_origins, B, L)
+    inspection = None
+    if selection is not None:
+        inspection = inspect_row_formatting(
+            raw, replacements, appends, B, L, format_scope,
+            historical_origins=historical_origins)
+    return R.splice_records(
+        raw, replacements, appends, B, L,
+        lambda row: render_compact_row(row, L),
+        lambda prior, row: exact_row_preimage(prior, row, L),
+        historical_splice=insertion, historical_origins=historical_origins,
+        selection=selection, inspection=inspection)
+
+
+`+sig);
+  replace(p,'    """Whole-map forward/inverse, with every decoded value independently compared."""\n',
+`    """Whole-map forward/inverse, with every decoded value independently compared."""
+    if b'\\n  "physical_manifest_encoding": ' in raw:
+        need(formatting is None and format_scope is None,
+             "Existing explicit encoding cannot reuse a whitespace selection")
+        return splice_encoded_records(raw, replacements, appends, B, L,
+                                      historical_origins=historical_origins)
+`);
+  replace(p,'    formatting = context.get("row_format_selection")\n    if inspect_formatting or formatting is not None:',
+`    formatting = context.get("row_format_selection")
+    record_encoding = context.get("record_encoding_selection")
+    if record_encoding is not None:
+        need(formatting is None and not inspect_formatting,
+             "Separate explicit encoding authority, not a legacy format grant")
+        scope = row_format_scope(context, current, L, historical_origins=historical_origins)
+        after, inverse = splice_encoded_records(
+            raw, replacements, appends, B, L, selection=record_encoding,
+            format_scope=scope, historical_origins=historical_origins)
+    elif inspect_formatting or formatting is not None:`);
+  const codec=pin(additions["tools/manifest_record_codec.py"]),adapter=pin(additions["controls/public_manifest_record_encoding.py"]);
+  const helper=pin(output["tools/historical_origins.py"]);
+  function literal(x){return JSON.stringify(x).replace(/:/g,": ");}
+  p="controls/public_manifest_binding_cli.py";
+  replace(p,'    if plan["context"].get("historical_origin_selection") is not None:\n',
+`    record_reader = None
+    if ("tools/manifest_record_codec.py" in plan["source_pins"]
+            or plan["context"].get("record_encoding_selection") is not None):
+        need(plan["source_pins"].get("tools/manifest_record_codec.py") == `+literal(codec)+`,
+             "Exact whole selected record reader")
+        need(plan["control_pins"].get("public_manifest_record_encoding.py") == `+literal(adapter)+`,
+             "Exact whole selected record splicer")
+        record_reader = module(repo / "tools/manifest_record_codec.py", "manifest_record_codec")
+        module(controls / "public_manifest_record_encoding.py", "public_manifest_record_encoding")
+        record_reader.selected_profile(record_reader.PROFILE)
+        need(plan["context"].get("row_format_selection") is None,
+             "No legacy whitespace grant for an encoded reader")
+    if plan["context"].get("historical_origin_selection") is not None:
+`);
+  const oldHelper="{'bytes': 24571, 'git_blob': 'e620f910e6b40b2dc10b5e4507c00b96f15b205b', 'sha256': '7500273c994d388b86a5f6662876b8f1449e97e7c5fe00036426ee1253683e09'}";
+  replace(p,'plan["source_pins"].get("tools/historical_origins.py") == '+oldHelper,
+'plan["source_pins"].get("tools/historical_origins.py") == ('+literal(helper)+' if record_reader is not None else '+oldHelper+')');
+  replace(p,'    migration = P.PhysicalMigration(repo, json.loads(raw))','    migration = P.PhysicalMigration(repo, P.migration_document(raw))');
+  function apply(raw,spans) {
+    const bytes=H.utf8(raw);let cursor=0,out=[];
+    function decode(bs){let out="";for(let i=0;i<bs.length;){const a=bs[i++];if(a<128)out+=String.fromCodePoint(a);else if(a<224)out+=String.fromCodePoint((a&31)<<6|bs[i++]&63);else if(a<240){const b=bs[i++];out+=String.fromCodePoint((a&15)<<12|(b&63)<<6|bs[i++]&63);}else{const b=bs[i++],c=bs[i++];out+=String.fromCodePoint((a&7)<<18|(b&63)<<12|(c&63)<<6|bs[i++]&63);}}return out;}
+    for(const s of spans){const old=H.utf8(s.before);need(s.offset>=cursor&&same(Array.from(bytes.slice(s.offset,s.offset+old.length)),Array.from(old)),"Whole byte span preimage");out.push(decode(bytes.slice(cursor,s.offset)),s.after);cursor=s.offset+old.length;}
+    out.push(decode(bytes.slice(cursor)));return out.join("");
+  }
+  for(const path of Object.keys(expected)){
+    const spans=changes[path].sort((a,b)=>a.offset-b.offset),inverse=[];let delta=0;
+    for(const s of spans){inverse.push({offset:s.offset+delta,before:s.after,after:s.before});delta+=H.utf8(s.after).length-H.utf8(s.before).length;}
+    need(apply(before[path],spans)===output[path]&&apply(output[path],inverse)===before[path],"Complete forward/inverse: "+path);
+    pairs.push({path,before:pin(before[path]),after:pin(output[path]),before_utf8:before[path],after_utf8:output[path],coordinate_unit:"UTF8 bytes",forward:spans,inverse,whole_inverse_exact:true});
+  }
+  const current={...sourceMap.source_pins};
+  for(const pair of pairs)if(pair.path.startsWith("tools/"))current[pair.path]=pair.after;
+  for(const [path,raw]of Object.entries(additions))if(path.startsWith("tools/"))current[path]=pin(raw);
+  need(Object.keys(current).length===53,"Exact expanded source53 domain");
+  return {
+    schema:"p196.manifest-record-encoding.recovered-source-pairs.v4",
+    status:"UNADOPTED_SOURCE_CANDIDATE_ACTUAL_PYTHON_AND_CURRENT_FULL_INPUT_EXECUTION_PENDING",
+    predecessors:Object.fromEntries(Object.keys(expected).map(p=>[p,pin(before[p])])),
+    pairs,additions:Object.fromEntries(Object.entries(additions).map(([p,r])=>[p,{identity:pin(r),utf8:r}])),
+    source_map:{schema:"p196.public-manifest-current-source-map.v2",predecessor:pin(sourceMapRaw),source:sourceMap.source,source_pins:current,source_pin_count:53},
+    invariants:{source_rows:53,modified_tool_sources:7,modified_controls:2,added_codec:1,added_splicer:1,physical_byte_limit:100663296,decoded_record_byte_limit:100663296,decoded_document_byte_limit:2147483648,old_case_bodies_literal:true,old_39_argv_literal:true,old_7_argv_literal:true,old_MAX_CORRECTIONS_3_literal:true,old_generated_family_binding_literal:true,original_producer_helper_pin_retained_in_origin_selection:true},
+    local_previous_pair:{git_blob:"8193860017bcf1c77f021a86c312e88077d5539d",bytes:1033592,sha256:"98ca0d66f696a376720710c5b684ed9983d50403b70173249bfc56aa73e50051",delivery:"LOCAL_ONLY_EXPECTED_PIN_NOT_RECONSTRUCTED"},
+    new_Root_encoding_selection:null,physical_source_installation:null,actual_Python_result:null,full_maintenance_result:null,native_acceptance:false,ref_writes:0
+  };
+};

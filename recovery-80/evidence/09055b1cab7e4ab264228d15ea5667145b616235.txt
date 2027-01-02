@@ -1,0 +1,68 @@
+return function run(H,verifierRaw) {
+ const V=new Function(verifierRaw)()(H),rows=[];
+ const json=v=>JSON.stringify(v)+"\n";
+ function run(name,fn){try{fn();rows.push({name,status:"PASS"});}catch(e){rows.push({name,status:"FAIL",error:String(e.message)});throw e;}}
+ function need(ok,why){if(!ok)throw Error(why);}
+ function refusal(name,fn){run(name,()=>{let error=null;try{fn();}catch(e){error=String(e.message);}need(error!==null,"Required refusal");rows.at(-1);});}
+ function frame(records,mutate=x=>x){
+   const list=Object.entries(records).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([path,raw])=>({path,raw:typeof raw==="string"?H.utf8(raw):raw}));
+   let manifest={schema:"p196.manifest-record-encoding.complete-log-delivery.v1",files:list.map(x=>({path:x.path,identity:H.identity(x.raw)})),file_count:list.length,bytes:list.reduce((n,x)=>n+x.raw.length,0),selection:"Complete receipts, phase records and full stdout/stderr; no temporary fixtures.",truncated:false,archive_requests:0};
+   manifest=mutate(manifest);const mraw=json(manifest),out=["P196_RECORD_ENCODING_MANIFEST "+V.base64(H.utf8(mraw))];
+   for(const row of list){
+     const desc={path:row.path,identity:H.identity(row.raw)},b64=V.base64(row.raw);
+     out.push("P196_RECORD_ENCODING_FILE_BEGIN "+JSON.stringify(desc));
+     for(let i=0;i<b64.length;i+=60000)out.push("P196_RECORD_ENCODING_DATA "+b64.slice(i,i+60000));
+     out.push("P196_RECORD_ENCODING_FILE_END "+JSON.stringify(desc));
+   }
+   out.push("P196_RECORD_ENCODING_DELIVERY_COMPLETE "+JSON.stringify({manifest:H.pin(mraw),file_count:manifest.file_count,bytes:manifest.bytes,truncated:false}));return out.join("\n")+"\n";
+ }
+ const original=frame({"RESULT.json":json({schema:"fixture-only",status:"FIXTURE_NOT_ACTUAL_ACCEPTANCE"}),"phases/a.stderr":"","phases/a.stdout":"Unicode scalar: \u{1f642}\n"});
+ const get=raw=>V.extract(raw,H.pin(raw));
+ run("01_complete_timestamped_UTF8",()=>{const raw="ordinary checkout\n"+original.split("\n").filter(Boolean).map(x=>"2027-01-02T09:55:00.1234567Z "+x+"\r").join("\n")+"\n";const e=get(raw);need(e.file_count===3&&e.files["phases/a.stderr"].utf8===""&&e.files["phases/a.stdout"].utf8==="Unicode scalar: \u{1f642}\n","Complete Unicode and empty bytes");});
+ run("02_complete_multichunk",()=>{const s="z".repeat(100000),e=get(frame({"RESULT.json":"{}\n","long.stdout":s}));need(e.files["long.stdout"].utf8===s,"Every chunk retained");});
+ run("03_failed_nonUTF8_preserved",()=>{const e=get(frame({"RESULT.json":"{}\n","binary.stderr":new Uint8Array([255,0,194])}));need(e.files["binary.stderr"].utf8===null&&e.files["binary.stderr"].base64==="/wDC","Opaque failure bytes preserved exactly");});
+ run("04_no_acceptance_from_extraction",()=>{const e=get(original);need(e.status==="EXTRACTED_PROTOCOL_ONLY_NO_ACCEPTANCE"&&e.current_source_acceptance===null&&e.native_acceptance===false,"Protocol extraction grants nothing");});
+ refusal("05_changed_whole_LOG",()=>V.extract(original+"x",H.pin(original)));
+ refusal("06_duplicate_manifest_key",()=>{const line=original.split("\n")[0],data=line.slice(line.indexOf(" ")+1),raw=V.utf8(V.decode64(data,data.length/4*3-(data.endsWith("==")?2:data.endsWith("=")?1:0)));get(original.replace(line,"P196_RECORD_ENCODING_MANIFEST "+V.base64(H.utf8(raw.replace('"file_count":3','"file_count":3,"file_count":3')))));});
+ refusal("07_manifest_unsafe_relative_path",()=>get(frame({"RESULT.json":"{}\n","../escape":"x"})));
+ refusal("08_manifest_absolute_path",()=>get(frame({"RESULT.json":"{}\n","/escape":"x"})));
+ refusal("09_manifest_duplicate_path",()=>get(frame({"RESULT.json":"{}\n","x":"x"},m=>({...m,files:[m.files[0],m.files[0]]}))));
+ refusal("10_manifest_order",()=>get(frame({"RESULT.json":"{}\n","x":"x"},m=>({...m,files:m.files.reverse()}))));
+ refusal("11_manifest_missing_RESULT",()=>get(frame({"x":"x"})));
+ refusal("12_manifest_extra_field",()=>get(frame({"RESULT.json":"{}\n"},m=>({...m,ignored:true}))));
+ refusal("13_manifest_false_total",()=>get(frame({"RESULT.json":"{}\n"},m=>({...m,bytes:m.bytes+1}))));
+ refusal("14_manifest_boolean_count",()=>get(frame({"RESULT.json":"{}\n"},m=>({...m,file_count:true}))));
+ refusal("15_manifest_limit",()=>get(frame({"RESULT.json":"{}\n"},m=>({...m,files:[{path:"RESULT.json",identity:{...m.files[0].identity,bytes:16777217}}],bytes:16777217}))));
+ refusal("16_manifest_count_limit",()=>get(frame({"RESULT.json":"{}\n"},m=>({...m,file_count:257}))));
+ refusal("17_extra_original_request",()=>get(frame({"RESULT.json":"{}\n"},m=>({...m,archive_requests:1}))));
+ refusal("18_truncated_manifest",()=>get(frame({"RESULT.json":"{}\n"},m=>({...m,truncated:true}))));
+ refusal("19_missing_manifest",()=>get(original.slice(original.indexOf("\n")+1)));
+ refusal("20_missing_complete",()=>get(original.split("\n").filter(x=>!x.startsWith("P196_RECORD_ENCODING_DELIVERY_COMPLETE ")).join("\n")));
+ refusal("21_orphan_data",()=>get("P196_RECORD_ENCODING_DATA eA==\n"+original));
+ refusal("22_unknown_protocol",()=>get("P196_RECORD_ENCODING_OTHER {}\n"+original));
+ refusal("23_explicit_refused_delivery",()=>get("P196_RECORD_ENCODING_DELIVERY_REFUSED {}\n"));
+ refusal("24_protocol_after_completion",()=>get(original+"P196_RECORD_ENCODING_DATA eA==\n"));
+ refusal("25_missing_file_end",()=>get(original.replace(/^P196_RECORD_ENCODING_FILE_END .*?\n/m,"")));
+ refusal("26_duplicate_file_begin",()=>{const line=original.split("\n").find(x=>x.startsWith("P196_RECORD_ENCODING_FILE_BEGIN "));get(original.replace(line,line+"\n"+line));});
+ refusal("27_changed_frame_identity",()=>get(original.replace(/("bytes":)\d+(?=.*?\nP196_RECORD_ENCODING_DATA)/,(_,a)=>a+"1")));
+ refusal("28_invalid_base64_alphabet",()=>get(original.replace(/P196_RECORD_ENCODING_DATA [^\n]+/,"P196_RECORD_ENCODING_DATA %%%%")));
+ refusal("29_data_length_before_accumulation",()=>get(original.replace(/P196_RECORD_ENCODING_DATA [^\n]+/,"P196_RECORD_ENCODING_DATA "+"A".repeat(60000))));
+ refusal("30_chunk_length_limit",()=>get(original.replace(/P196_RECORD_ENCODING_DATA [^\n]+/,"P196_RECORD_ENCODING_DATA "+"A".repeat(60001))));
+ refusal("31_closing_manifest_identity",()=>get(original.replace(/"manifest":\{"bytes":\d+/,'"manifest":{"bytes":1')));
+ refusal("32_complete_extra_field",()=>get(original.replace(/P196_RECORD_ENCODING_DELIVERY_COMPLETE \{/,"P196_RECORD_ENCODING_DELIVERY_COMPLETE {\"extra\":true,")));
+ refusal("33_duplicate_delivery",()=>get(original+original));
+ refusal("34_noncanonical_base64_pad_bits",()=>V.decode64("Zh==",1));
+ refusal("35_base64_internal_padding",()=>V.decode64("=g==",1));
+ refusal("36_base64_missing_padding",()=>V.decode64("Zg",1));
+ refusal("37_base64_declared_overrun",()=>V.decode64("Zm8=",1));
+ refusal("38_duplicate_nested_JSON_key",()=>V.strictJSON('{"x":{"a":1,"a":2}}'));
+ refusal("39_nonfinite_JSON",()=>V.strictJSON('{"x":1e999}'));
+ refusal("40_inexact_integer_JSON",()=>V.strictJSON('{"x":9007199254740993}'));
+ refusal("41_trailing_JSON",()=>V.strictJSON('{} {}'));
+ refusal("42_invalid_UTF8_overlong",()=>V.utf8(new Uint8Array([192,128])));
+ refusal("43_invalid_UTF8_surrogate",()=>V.utf8(new Uint8Array([237,160,128])));
+ refusal("44_invalid_UTF8_truncated",()=>V.utf8(new Uint8Array([240,159,153])));
+ run("45_prototype_key_is_ordinary_data",()=>{const parsed=V.strictJSON('{"__proto__":{"x":1}}');need(Object.hasOwn(parsed,"__proto__")&&Object.getPrototypeOf(parsed)===Object.prototype&&{}.x===undefined,"No prototype mutation");});
+ refusal("46_no_unselected_success_selection",()=>{const s=json({schema:"fixture",status:"NOT_A_ROOT_LOG_SELECTION"});V.verify(null,s,H.pin(s),{});});
+ return{schema:"p196.manifest-record-encoding.offline-log-verifier-tests.v1",status:"PASS",verifier:H.pin(verifierRaw),cases:rows,passed:rows.length,qualification:"Actual pure-JavaScript protocol/refusal fixtures only. No genuine terminal job LOG, Python case success or acceptance is fabricated.",actual_terminal_log:null,native_acceptance:false};
+};

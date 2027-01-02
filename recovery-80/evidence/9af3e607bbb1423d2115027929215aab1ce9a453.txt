@@ -1,0 +1,22 @@
+return function(H,I,B,current,subjectGuides,replayGuide){
+ const checks=[];function ck(v,m){if(!v)throw Error("coalescence-support: "+m);checks.push(m)}
+ function canonical(x){return Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x}
+ const enc=x=>JSON.stringify(canonical(x))+"\n",dir=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"",base=p=>p.slice(p.lastIndexOf("/")+1);
+ function norm(p){const a=[];for(const s of p.split("/"))if(s&&s!=="."){if(s===".."){if(!a.length)return null;a.pop()}else a.push(s)}return a.join("/")}
+ const support=subjectGuides(I,B),replay=replayGuide(I,B),operations=B.operations.slice(),names=new Set(operations.map(o=>o.path));
+ ck(support.length===14&&new Set(support.map(s=>s.path)).size===14,"13 exact topic guides and one finite overview");
+ for(const t of I.topics)ck(support.some(s=>s.path===t.prefix+"README.md"),"literal subject guide "+t.prefix);
+ support.push({path:replay.path,raw:replay.raw},{path:"docs/history/latest663-coalescence-provenance.json",raw:enc(B.provenance)},{path:"docs/history/latest663-coalescence-references.json",raw:enc(B.references)});
+ for(const s of support){ck(!Object.hasOwn(current,s.path)&&!names.has(s.path),"support absence "+s.path);const pin=H.pin(s.raw);ck(pin.bytes<=100663296,"support physical cap "+s.path);operations.push({kind:"A",path:s.path,before:null,after:{mode:"100644",type:"blob",git_blob:pin.git_blob,bytes:pin.bytes},payload_source:"NEW_MAINTAINED_SUPPORT",whole_identity:pin});names.add(s.path)}
+ const after=new Set([...Object.keys(current),...names]),links=[];
+ for(const s of support.filter(s=>s.path.endsWith(".md")))for(const m of s.raw.matchAll(/\]\(([^)]+)\)/g)){const p=norm(dir(s.path)+"/"+m[1]);ck(p&&after.has(p),"live maintained link "+p);links.push({source:s.path,literal:m[1],resolved:p})}
+ const lines=replay.raw.split("\n");
+ for(const e of B.references.reproduction_entry_points){if(e.current_argv){ck(lines.filter(l=>l===e.current_argv.join(" ")).length===1,"exact direct argv "+e.content_index);ck(after.has(e.current_source),"direct current script present "+e.content_index);if(e.syntax_argv)ck(lines.filter(l=>l===e.syntax_argv.join(" ")).length===1,"exact unexecuted syntax argv "+e.content_index)}else ck(lines.filter(l=>l===e.original_occurrence.argv.join(" ")).length===1,"exact original argv "+e.content_index)}
+ ck(replay.original_snapshot.commit==="c5618937904040b9c93fa60519789bd2e1f90ee3"&&replay.original_snapshot.files.length===3,"exact shared original snapshot");
+ for(const s of replay.original_snapshot.files){ck(replay.raw.includes("HEAD:"+s.original_path)&&replay.raw.includes(s.leaf.git_blob),"exact Git source assertion "+s.original_path);ck(replay.raw.includes(s.whole_identity.sha256+"  "+base(s.original_path)),"exact SHA source assertion "+s.original_path)}
+ ck(replay.raw.includes("set -eu\ncoalescence_repo=")&&replay.raw.includes("worktree add --detach")&&replay.raw.includes("sha256sum --check --strict"),"literal original replay controls");
+ ck(support.length===17&&operations.length===58,"41 originals plus17 maintained support");
+ ck(operations.every(o=>!o.path.startsWith("lean/")&&!o.path.startsWith(".github/")&&!o.path.startsWith("tools/")&&o.after.bytes<=100663296),"protected domains and physical caps");
+ ck(!operations.some(o=>o.path.endsWith(".json")&&/manifest/i.test(base(o.path))),"no automatic manifest basename");
+ return{schema:"p196.latest663.coalescence-supported-source.v1",status:"PREPARED_NOT_INSTALLED",operations,inverse:operations.slice().reverse().map(o=>({kind:"D",path:o.path,before:o.after,after:null})),support,live_links:links,checks:B.checks.concat(checks),conditions:B.checks.length+checks.length,counts:{...B.counts,new_support:support.length,new_files:operations.length,guide_links:links.length},original_snapshot:replay.original_snapshot,qualifications:{source_program_executions:0,Node_execution:false,Python_execution:false,original_Actions_requests:0,ref_writes:0,mathematical_acceptance:null,native_acceptance:null,owner_profile_change:null}};
+};

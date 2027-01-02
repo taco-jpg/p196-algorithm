@@ -1,0 +1,265 @@
+"""Explicit selected record-gzip derivation, retaining the legacy map proofs.
+
+This module cannot issue its own Root selection. It measures complete existing
+record bytes, recomputes the selected scope, and emits the same whole-file
+forward/inverse form already checked by the unchanged publisher. No file or
+process limit is increased, and no historical or current semantic row is lost.
+"""
+import copy
+import itertools
+
+import manifest_record_codec as E
+
+SCHEMA = "p196.public-map.record-gzip-proposal.v1"
+
+
+def valid_pin(value):
+    E.need(type(value) is dict and set(value) == {"bytes", "git_blob", "sha256"}
+           and type(value["bytes"]) is int and 0 < value["bytes"] <= E.PHYSICAL_LIMIT
+           and type(value["git_blob"]) is str and len(value["git_blob"]) == 40
+           and type(value["sha256"]) is str and len(value["sha256"]) == 64
+           and all(c in "0123456789abcdef" for c in value["git_blob"] + value["sha256"]),
+           "Exact positive external Root source-review pin")
+    return value
+
+
+def proposal(raw, inspection, B, L):
+    """Reuse a full semantic inspection; encode every exact unchanged eligible row."""
+    E.need(type(raw) is bytes and 0 < len(raw) <= E.PHYSICAL_LIMIT
+           and not E.has_marker(raw), "Exact initial unencoded map within the old cap")
+    E.need(type(inspection) is dict
+           and inspection.get("schema") == "p196.public-map.row-format-inspection.v1"
+           and inspection.get("status") == "MEASURED_UPSTREAM_DERIVATION_ONLY"
+           and inspection.get("selection_status") == "UNSELECTED"
+           and inspection.get("map_written") is False
+           and inspection.get("candidate_map_emitted") is False
+           and inspection.get("production_derivation_complete") is False
+           and inspection.get("source_map") == L.ident(raw)
+           and inspection.get("maximum_manifest_bytes") == E.PHYSICAL_LIMIT,
+           "Complete prior source-bound semantic inspection only")
+    eligible = inspection.get("eligible_rows")
+    E.need(type(eligible) is list and eligible
+           and type(inspection.get("eligible_count")) is int
+           and len(eligible) == inspection["eligible_count"],
+           "Complete existing eligible-row domain")
+    selected = {(row["collection"], row["index"]): row for row in eligible}
+    E.need(len(selected) == len(eligible), "No duplicate encoded-record selectors")
+    rows = []
+    counts = dict.fromkeys(E.COLLECTIONS, 0)
+    saving = 0
+    for event in B.events(raw):
+        E.need(event[:2] != ("value", E.FIELD), "No preexisting transport-field collision")
+        if event[0] != "row":
+            continue
+        _, collection, index, row, start, stop = event
+        E.need(collection in counts and index == counts[collection]
+               and type(row) is dict and E.KEY not in row,
+               "Complete ordered collision-free logical row domain")
+        counts[collection] += 1
+        key = collection, index
+        if key not in selected:
+            continue
+        before = raw[start:stop]
+        original = selected[key]
+        E.need(before == L.render_row(row) and original["offset"] == start
+               and original["before"] == L.ident(before),
+               "Exact complete original row bytes and whitespace")
+        after = E.pack_record(before)
+        E.need(E.decode_record(after)[0] == before, "Literal selected-row byte inverse")
+        row_saving = len(before) - len(after)
+        saving += row_saving
+        rows.append({"collection": collection, "index": index, "offset": start,
+                     "before": L.ident(before), "after": L.ident(after),
+                     "saving": row_saving})
+    E.need(len(rows) == len(eligible) and counts == inspection["original_row_counts"],
+           "All original rows and all selected records accounted for")
+    logical_bytes = inspection["unformatted_result_bytes"]
+    E.need(type(logical_bytes) is int and 0 < logical_bytes <= E.AGGREGATE_LIMIT,
+           "Explicit complete decoded-document aggregate bound")
+    projected = logical_bytes - saving + len(E.marker_bytes())
+    E.need(type(projected) is int and projected > 0, "Positive exact physical projection")
+    return {"schema": SCHEMA, "selection_status": "UNSELECTED", "Root_review": None,
+            "codec_profile": copy.deepcopy(E.PROFILE), "source_map": L.ident(raw),
+            "scope": copy.deepcopy(inspection["scope"]),
+            "semantic_projection": copy.deepcopy(inspection["semantic_projection"]),
+            "original_row_counts": counts, "semantic_replacements": inspection["semantic_replacements"],
+            "appended_rows": copy.deepcopy(inspection["appended_rows"]),
+            "rows": rows, "row_count": len(rows), "rows_identity": L.ident(L.canonical(rows)),
+            "saving": saving, "profile_insertion_bytes": len(E.marker_bytes()),
+            "logical_result_bytes": logical_bytes, "projected_result_bytes": projected,
+            "maximum_manifest_bytes": E.PHYSICAL_LIMIT,
+            "decoded_document_byte_limit": E.AGGREGATE_LIMIT,
+            "all_selected_original_bytes_retained": True,
+            "every_logical_field_value_preserved_by_encoding": True,
+            "candidate_map_emitted": False, "map_written": False,
+            "native_acceptance": False}
+
+
+def checked_selection(raw, inspection, selection, B, L):
+    E.need(type(selection) is dict
+           and selection.get("selection_status") == "ROOT_SELECTED_EXACT_RECORD_GZIP",
+           "A separately issued explicit Root record-encoding selection is required")
+    review = valid_pin(selection.get("Root_review"))
+    expected = proposal(raw, inspection, B, L)
+    expected["selection_status"] = "ROOT_SELECTED_EXACT_RECORD_GZIP"
+    expected["Root_review"] = copy.deepcopy(review)
+    E.need(L.canonical(selection) == L.canonical(expected),
+           "Every selected source, row, byte identity, scope and bound recomputed")
+    E.need(0 < expected["projected_result_bytes"] <= E.PHYSICAL_LIMIT,
+           "Selected physical representation stays within the unchanged 96 MiB cap")
+    return expected
+
+
+def splice_records(raw, replacements, appends, B, L, compact, preimage,
+                   historical_splice=None, historical_origins=None,
+                   selection=None, inspection=None):
+    """One exact physical splice/inverse plus independent full logical comparison."""
+    E.need(type(raw) is bytes and 0 < len(raw) <= E.PHYSICAL_LIMIT,
+           "Unchanged complete physical before-map cap")
+    existing = E.has_marker(raw)
+    E.need(existing != (selection is not None),
+           "Either an existing explicit encoding or a new external selection")
+    E.need(set(appends) <= set(E.COLLECTIONS)
+           and all(isinstance(k, tuple) and len(k) == 2 and k[0] in E.COLLECTIONS
+                   and type(k[1]) is int and k[1] >= 0 for k in replacements),
+           "Typed complete semantic selector domains")
+    chosen = None if existing else checked_selection(raw, inspection, selection, B, L)
+    E.need(not existing or (inspection is None and historical_splice is None
+                            and historical_origins is None),
+           "Existing encoding updates cannot implicitly add a new origin selection")
+    selected = {} if chosen is None else {(r["collection"], r["index"]): r for r in chosen["rows"]}
+    E.need(not (set(selected) & set(replacements)),
+           "Lossless representation selectors and semantic replacements are disjoint")
+    splices, ends, observed, encoded = [], {}, set(), set()
+    for event in B.events(raw):
+        if event[0] == "end":
+            ends[event[1]] = event[2], event[3]
+        elif event[0] == "row":
+            _, collection, index, before, start, stop = event
+            key = collection, index
+            prior = raw[start:stop]
+            if key in replacements:
+                E.need(preimage(prior, before), "Exact semantic row byte preimage")
+                after_row = replacements[key]
+                E.need(type(after_row) is dict and after_row != before,
+                       "Effective fully typed semantic row replacement")
+                after = E.render_like(prior, after_row, compact) if existing else compact(after_row)
+                splices.append({"offset": start, "before": prior, "after": after,
+                                "collection": collection, "index": index, "operation": "replace"})
+                observed.add(key)
+            elif key in selected:
+                expected = selected[key]
+                E.need(start == expected["offset"] and L.ident(prior) == expected["before"],
+                       "Exact selected original byte span")
+                after = E.pack_record(prior)
+                E.need(L.ident(after) == expected["after"]
+                       and len(prior) - len(after) == expected["saving"],
+                       "Exact selected encoding body and saving")
+                splices.append({"offset": start, "before": prior, "after": after,
+                                "collection": collection, "index": index,
+                                "operation": "encode-record"})
+                encoded.add(key)
+    E.need(observed == set(replacements) and encoded == set(selected),
+           "Complete semantic and representation selector domains")
+    for collection, rows in appends.items():
+        E.need(type(rows) is list and all(type(row) is dict and E.KEY not in row for row in rows),
+               "All complete current appended records retained")
+        if not rows:
+            continue
+        count, offset = ends[collection]
+        E.need(count > 0, "The selected original map retains nonempty record arrays")
+        splices.append({"offset": offset, "before": b"",
+                        "after": b",\n" + b",\n".join(compact(row) for row in rows),
+                        "collection": collection, "operation": "append",
+                        "first_index": count, "count": len(rows)})
+    retired = False
+    if not existing:
+        E.need(raw.endswith(b"\n}\n"), "Complete original canonical outer map")
+        offset = len(raw) - 3
+        added = E.marker_bytes()
+        if historical_splice is not None:
+            E.need(type(historical_origins) is dict
+                   and historical_splice["offset"] == offset
+                   and historical_splice["before"] == b""
+                   and historical_splice["after"] == historical_origins["inserted"],
+                   "Original validated historical insertion remains exact")
+            added = historical_splice["after"] + added
+        else:
+            E.need(historical_origins is None, "No unverified historical table")
+        splices.append({"offset": offset, "before": b"", "after": added,
+                        "collection": E.FIELD, "operation": "insert-encoding-profile"})
+    else:
+        retirement = E.retirement_splice(raw, set(replacements), B._legacy_events)
+        if retirement is not None:
+            splices.append(retirement)
+            retired = True
+    splices.sort(key=lambda row: (row["offset"], 0 if row["operation"] == "replace" else 1))
+    pieces, inverse, cursor, delta = [], [], 0, 0
+    for splice in splices:
+        at, before, after = splice["offset"], splice["before"], splice["after"]
+        E.need(at >= cursor and raw[at:at + len(before)] == before,
+               "No overlap and every physical forward preimage exact")
+        pieces.extend((raw[cursor:at], after))
+        inverse.append({"offset": at + delta, "before": after, "after": before})
+        cursor = at + len(before)
+        delta += len(after) - len(before)
+    result = b"".join(pieces + [raw[cursor:]])
+    del pieces
+    E.need(len(result) <= E.PHYSICAL_LIMIT, "Unchanged 96 MiB manifest limit")
+    if chosen is not None:
+        E.need(len(result) == chosen["projected_result_bytes"],
+               "Selected complete current physical projection is exact")
+
+    def expected_events():
+        for event in B.events(raw):
+            if event[0] == "row" and (event[1], event[2]) in replacements:
+                yield event[:3] + (replacements[event[1], event[2]],)
+            elif event[0] == "end":
+                for index, row in enumerate(appends.get(event[1], []), event[2]):
+                    yield ("row", event[1], index, row)
+                yield ("end", event[1], event[2] + len(appends.get(event[1], [])))
+            else:
+                yield B.decoded(event)
+        if historical_origins is not None:
+            yield ("value", "historical_origins", historical_origins["rows"])
+
+    sentinel, compared = object(), 0
+    for left, right in itertools.zip_longest(expected_events(),
+            (B.decoded(event) for event in B.events(result)), fillvalue=sentinel):
+        E.need(left == right, "Independent full decoded map equality, with every field retained")
+        compared += 1
+    cursor = old_cursor = 0
+    for splice in inverse:
+        at, before, after = splice["offset"], splice["before"], splice["after"]
+        E.need(result[at:at + len(before)] == before, "Complete physical inverse preimage")
+        untouched = result[cursor:at]
+        E.need(raw[old_cursor:old_cursor + len(untouched)] == untouched,
+               "Every unselected physical byte remains literal")
+        old_cursor += len(untouched)
+        E.need(raw[old_cursor:old_cursor + len(after)] == after,
+               "Every original selected byte restored exactly")
+        old_cursor += len(after)
+        cursor = at + len(before)
+    E.need(result[cursor:] == raw[old_cursor:], "Complete original physical map inverse")
+    proof = {"before": L.ident(raw), "after": L.ident(result),
+             "maximum_manifest_bytes": E.PHYSICAL_LIMIT,
+             "forward": [{**row, "before": row["before"].decode("utf-8"),
+                          "after": row["after"].decode("utf-8")} for row in splices],
+             "inverse": [{**row, "before": row["before"].decode("utf-8"),
+                          "after": row["after"].decode("utf-8")} for row in inverse],
+             "replacement_rows": len(replacements),
+             "appended_rows": {key: len(appends.get(key, [])) for key in E.COLLECTIONS},
+             "all_other_bytes_literal": True, "whole_inverse_exact": True,
+             "decoded_events_compared": compared,
+             "record_encoding": {"profile": copy.deepcopy(E.PROFILE),
+                 "selection": None if selection is None else L.ident(L.enc(selection)),
+                 "new_encoded_rows": len(encoded), "previous_encoding_preserved": existing and not retired,
+                 "previous_encoding_retired": retired,
+                 "complete_original_record_bytes_retained": True,
+                 "all_semantic_fields_compared": True}}
+    if historical_origins is not None:
+        proof["historical_origin_insertion"] = {
+            "scope": copy.deepcopy(historical_origins["scope"]),
+            "validation": copy.deepcopy(historical_origins["validation"]),
+            "inserted_bytes": len(historical_origins["inserted"])}
+    return result, proof

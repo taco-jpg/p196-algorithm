@@ -1,0 +1,19 @@
+return function(H){
+  function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+  function assert(ok,msg){if(!ok)throw Error("native-tree: "+msg)}
+  function concat(parts){const out=new Uint8Array(parts.reduce((s,p)=>s+p.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out}
+  function hex(s){assert(/^[0-9a-f]{40}$/.test(s),"sha");return Uint8Array.from(s.match(/../g),x=>parseInt(x,16))}
+  function compare(a,b){const x=H.utf8(a.path+(a.type==="tree"?"/":"\0")),y=H.utf8(b.path+(b.type==="tree"?"/":"\0"));for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length}
+  function treeId(entries){const sorted=entries.slice().sort(compare);const bytes=concat(sorted.flatMap(e=>[H.utf8((e.type==="tree"?"40000":e.mode)+" "+e.path+"\0"),hex(e.sha)]));return H.sha1(concat([H.utf8("tree "+bytes.length+"\0"),bytes]))}
+  function split(path){const i=path.lastIndexOf("/");return i<0?["",path]:[path.slice(0,i),path.slice(i+1)]}
+  function validatePath(p){assert(typeof p==="string"&&p.length>0&&!p.startsWith("/")&&!p.endsWith("/")&&!/[\0\r\n\\]/.test(p)&&p.split("/").every(s=>s!==""&&s!=="."&&s!==".."),"path "+p)}
+  function build(rows){
+    const dirs=new Map([["",new Map()]]),keys=Object.keys(rows);
+    for(const path of keys){validatePath(path);const leaf=rows[path];assert(leaf&&leaf.type==="blob"&&["100644","100755","120000"].includes(leaf.mode)&&/^[a-f0-9]{40}$/.test(leaf.git_blob)&&Number.isSafeInteger(leaf.bytes)&&leaf.bytes>=0,"typed leaf "+path);const[d,n]=split(path);let a=d;while(!dirs.has(a)){dirs.set(a,new Map());a=split(a)[0]}dirs.get(d).set(n,{path:n,mode:leaf.mode,type:"blob",sha:leaf.git_blob,size:leaf.bytes})}
+    const order=[...dirs.keys()].sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length||(a<b?-1:a>b?1:0)),ids={},providers={};
+    for(const path of order){const entries=[...dirs.get(path).values()].sort(compare),sha=treeId(entries);ids[path]=sha;providers[path]={sha,tree:entries,truncated:false};if(path){const[d,n]=split(path);assert(!dirs.get(d).has(n),"file/tree collision "+path);dirs.get(d).set(n,{path:n,mode:"040000",type:"tree",sha})}}
+    return{ids,providers,files:keys.length,directories:dirs.size};
+  }
+  function apply(rows,operations,invert=false){const out={...rows},ops=invert?operations.slice().reverse():operations;for(const op of ops){validatePath(op.path);assert(op.kind==="A"&&op.before===null&&op.after?.type==="blob","only exact A");if(invert){assert(eq(out[op.path],op.after),"inverse preimage "+op.path);delete out[op.path]}else{assert(!Object.hasOwn(out,op.path),"destination absence "+op.path);out[op.path]=op.after}}return out}
+  return{build,apply,treeId,split,compare,validatePath,eq};
+};

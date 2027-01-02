@@ -1,0 +1,4 @@
+(()=>{const P=n=>10n**BigInt(n),R=n=>BigInt([...String(n)].reverse().join('')),F=n=>n+R(n),out=[];
+for(let [s,g]of[[4,0],[4,1],[5,1],[6,3],[10,2],[10,7],[25,13],[100,97]]){let a=s+g+1,r=2*s,C=11n*(P(s)-1n),H=55n*(P(r)-1n),N=P(a)*H,Y=F(N),A=F(Y),Q=C*(P(a+1)+9n),M=P(s)*Q,Z=F(A),q=String(Q),rev=s=>[...s].reverse().join('');if(A!==2n*N||N===R(N)||Y===R(Y)||A===R(A)||Q!==R(Q)||M===R(M)||Z===R(Z)||F(M)!==Z||q!==String(C)+'0'.repeat(g)+String(R(C)))throw Error('bridge');if(String(N).length!==3*s+g+3||String(M).length!==3*s+g+4||String(Z).length!==String(M).length)throw Error('width');let S=null;if(g>=1){let Q5=5n*C*(P(a)+1n);S=P(s)*Q5;if(String(Q5)!==String(5n*C)+'0'.repeat(g-1)+String(5n*C)||Q5!==R(Q5)||S===R(S)||F(S)!==Y||F(F(F(S)))!==F(M))throw Error('pal5')}
+out.push({s,g,a,r,widthPal5:S?String(S).length:null,widthPal1:String(M).length,safeF3vsF:!!S,homothetyNumericJoin:true,actualFirstOfPal1:'F'});}
+return out;})()
