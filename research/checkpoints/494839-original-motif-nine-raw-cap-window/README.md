@@ -1,29 +1,15 @@
-# OriginalMotifNineRawCapWindow
+# OriginalMotifNineRawCapWindow — current parent binding
 
-Status: SOURCE_ONLY_UNCOMPILED. This packet remains outside the fixed Native35/36 selection.
+The source and complete two-type driver are unchanged:
+- Source: 9ad2e32e7acfd4de899b7b86146e6dca6916fc8c
+- Driver: fbec6f1ea13789bd2154101d91fa7bf4a519ac83
+- Complete API: 509494cad4084688e1d49f0fa9d010c5eeab4fcc
+- Closure: 8b6ae53585919c73a2d149d6471f7de3bd6d04ac
 
-## New exact result
+The current pending CapWindow parent is db02d08451deb1f17a8f8e03e57fe1c2ff304274, API de5b917c69fc77c1b17a11ec89ef38cfe0e3353c, independently reviewed at e4263c6a8be187870c4e1add6b4f699cbab772ac. Held Reset remains f4d077dc7ea489a214806c4676fa45fba50aa056, with API d189eadeac82df32f647e87e1fc203e4e4bb88d8 and peer e9b72918c169f3b9ae20cbf04ef62aac97a4e1f2.
 
-A complete original nine-to-nine MotifEdge supplies three actual suffix transitions. The raw observation uses the first strict coefficient modulo ten, the next two complete coefficients, the actual binary reverse carries, the original overflow, the full residual PairPath, the original finish, the terminal, the true center.
+Native37 rejected the previous CapWindow source; Reset was unentered. This RawCap source has not been entered. The complete current dependency graph retains the exact 45 qualified actual195 suppliers and two reviewed source-only parents. No later authority is inferred.
 
-The public rawThreeOutput definition gives the literal flat/growth formulas. The public nine_raw_cap_window_sound theorem separates a visible strict output (zero, one or two removed nines with exact cap-width debt) from an all-nine triple (flat productive alias, at least three removed copies, cap-width debt at most -6, exact unobserved-tail equation).
+The original three-transition window, binary reverse carries, arbitrary residual PairPath, Terminal and true center remain explicit. This packet does not validate the historical fixed-P53 graph or prove a returned-cap exclusion.
 
-## Scope boundaries
-
-The input right cap has exactly three displayed ordinary coefficients followed by arbitrary R. Shorter caps still require a separate projection. No cap bound, returned digit-split history, finite table validation, SCC calculation, or full returned-cycle exclusion is asserted. The cut state is never identified with the next motif-loop port.
-
-The historical graph source is immutable input data only. No old grid, Valid suite, graph, native controller, compiler or original endpoint was executed.
-
-## Current dependencies
-
-45 exact actual195 imports retain their complete provider source/object rows. Corrected CapWindow 79471d27c1ffc183b5772b119012d9e4a9804da4 and Reset f4d077dc7ea489a214806c4676fa45fba50aa056 remain reviewed source-only parents. The qualified NineReturnSigns path_overflow donor is copied literally with credit, outside the actual import cone.
-
-## Reviewable payload
-
-Two complete imported types; two matching source/driver audits; ten complete own declarations; 27 project contracts with eleven whole owners; 39 official Lean4.19 SDK contracts with eleven whole sources; four literal private donors. The pure static checker records 2096 comparisons with zero findings. API joins add 48 comparisons. These checks do not establish kernel acceptance.
-
-The extractor/checker histories preserve author-only representation corrections. Source, driver, public statements and proof bodies remain unchanged throughout those corrections.
-
-## Remaining bridge
-
-The next obligations are target-window coverage (including short caps), the exact finite successor relation, and a justified quotient potential eliminating an auxiliary digit-split history. The existing generic AbstractDebtReturn telescope is not reproved here.
+The current metadata checks record 2,258 exact joins and 23 final API joins, with zero findings. Complete before/after metadata inverses preserve the previous API and parent snapshots. These static checks are not Lean compilation.
