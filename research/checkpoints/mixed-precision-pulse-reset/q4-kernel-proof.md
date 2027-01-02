@@ -1,0 +1,7 @@
+# Kernel-checked lambda-4 first precision reset
+
+The analytic mixed-precision reset now has an original Lean adapter for the distinct lambda-4 case. Let s=r+6, h=s+5+g, X=10^s, U=X/10, T=10^h, M=T^2-1 and write N(A,B,k)=M[A(T^2+1)-BT/10^k]. The actual word source is N(X-1,40(X-1),1). The six-clock source is N(176U-66,34760X+3168,2); its common next with the repick N(173U+734,3460X+38,2) is N(836U+363,273460X-64262,2). The repick equals M[(173U+734)(T-1)^2+146762T/100]. It has gained two true decimal columns from the initial source. The shorter residual repick N(22U,66X+814,1) shares the third actual state.
+
+The files use the original step, reverse10, and Palindrome. MixedPulseCapLaws proves positive and negative cap reversal and a separated-pulse nonpal criterion. MixedPulseQ4Reset proves actual_path, first_precision_common, residual_common, all_safe and true_width_gain; the physical block words are Full, and the intermediate transition equations are all proved. See the exact analytic checker and note for polynomial identities.
+
+Independent parent replay: strict Lean 4.19.0 with warningAsError and official lean4checker PASS for both exact sources, 3+24 printed endpoints, only propext/Quot.sound. This is a finite family of safe common-future relations with unbounded parameter sizes, NOT a recurrent fixed-root component. The separation guard h>=s+5 is essential to this proof. No claim of Lychrel existence or a rank-return is made.
