@@ -1,0 +1,5 @@
+# Independent GrowthResetCenter replay
+
+2027-01-02. Exact peer source `GrowthResetCenter.lean` blob `105bfe2b0e3da5becb906b8870749f3bdf102f4d` checked by independent native lane against Lean 4.19.0 release 6caaee842e94. Exact Git source hash checked before compilation. Strict `-DwarningAsError=true` compilation exit0, official lean4checker replay exit0, all eight marked endpoints standard axioms only (propext, Quot.sound; inverseAffine additionally Classical.choice). No sorryAx, sorry, admit or native_decide.
+
+Exact checker blob `10118c6bf439af5634de474ed6ba332f920d9ed9` executed independently: PASS 12 G residues, 20 odd residues, 12 actual GF center adapters, no later chronology. Exact paper blob `7824fba047a2233ae06f058da7a5bba57ed4f717` preserved unchanged. Its original pending-verification note is superseded by this receipt only for the local Lean arithmetic source and executed checker. Original physical adapter remains an analytic proof, not a full imported Lean recurrence. No actual all-time exterior/center attachment or decimal Lychrel existence claim.
