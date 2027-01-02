@@ -455,6 +455,9 @@ FifteenEThreeTwelveSevenElevenActualHistory
       have idx : L-1-22=23 := by omega
       rw [idx,hi22] at hm
       omega
+  have hHb23 := (eThreeSevenFolded% port_bit) (columnSum h L) L 23 base.admissible_H
+  have hGb23 := (eThreeSevenFolded% port_bit) (columnSum g L) L 23 base.admissible_G
+  have hFb23 := (eThreeSevenFolded% port_bit) (columnSum f L) L 23 base.admissible_F
   have hIl22 := DecimalDigits.carry_bounded (columnSum i L) L base.admissible_I.2.2.1 22 (by omega)
   have hHl22 := DecimalDigits.carry_bounded (columnSum h L) L base.admissible_H.2.2.1 22 (by omega)
   have hGl22 := DecimalDigits.carry_bounded (columnSum g L) L base.admissible_G.2.2.1 22 (by omega)
