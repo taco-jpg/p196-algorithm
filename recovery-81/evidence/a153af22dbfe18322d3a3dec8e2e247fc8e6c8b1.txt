@@ -1,0 +1,61 @@
+return function build(H,bodies) {
+const K={"source":{"commit":"0f196a7e58fb76ea5709569da404a3070a18998c","tree":"334216e887fb355048c99e53d84c7146f25d4101","files":150627},"roles":{"root112":{"bytes":2980,"sha256":"d7b633bf9519bd113555c0add3eae78a9dbc322c9507a737ed971009a9eb50f1","git_blob":"90cfa1c2b641cc45469eb6f7246c73758fa19cc3"},"tools112":{"bytes":46292,"sha256":"ce7fbba9bc6f9f4958b86d6330cf4c51712bed2ae4b946e0314230516a21c074","git_blob":"7c1de19f94c4cc8645b8e8e725c84e5b169e5637"},"docs112":{"bytes":6394,"sha256":"7f283a8361510eb418fcc54436d670e0cf5854a51c0495d22a69c3e57ec668f2","git_blob":"98267fb4c658bff4667e82a5eb307fa0ec13b4c6"},"tools-tests112":{"bytes":3402,"sha256":"5d4ad862e952797a60d251a8f216b68a0165b8f11fb1a3216eda33c218a390bd","git_blob":"268bb37c3c5bf05da15b9a71cea6ba398cdc9993"},"commit112":{"bytes":1627,"sha256":"bb9f5a877467136ca7743a06a8dc9c32c0219ddb0197229200a640f4cddd11c2","git_blob":"79e42a0adfce2acb9ad240e7b77ecce179040f37"},"current_state_before":{"bytes":68959,"sha256":"7b22b88c62349bbeaee2a9e3dfac090a91140455db21fcbfb63ff362f6ca9791","git_blob":"16b03ff06584574ec38427e42b2437a619eba5ff"},"current_state112":{"bytes":68934,"sha256":"5df2288844a437936aa31f0da2f4c5d3f077480894c0422a9ed2badf5fb04e21","git_blob":"9724d1f8e3cde6ab07264c94b856c068a844795a"},"tree_helper":{"bytes":881,"sha256":"21c009caa30c9d779f01565d2736588fc1ba65836e72932017ed7cb6d2cb77e1","git_blob":"7c61b0606afb01b39dfe75af47094ae04ac83449"},"packet":{"bytes":1062161,"sha256":"e481aca7f34bd0df151a285a6c8c731fba16a0525ff3773befd129403e3270af","git_blob":"dc512660aa950703b84bd299436e32dad164d557"},"source51":{"bytes":13196,"sha256":"3c15f1bfd17b1173f3d55501a1e2737064220662031427fe233d06c618476f04","git_blob":"ed73d65557e6b3677e4a12326d165e2d54144df6"},"source_gate":{"bytes":4902,"sha256":"bc8ec17eea4f83aa1386dad0dc15df2753ba8fc74d80d8f970e81cdf9b3efc3e","git_blob":"c6dd1fb8ddb0fce261451e135086f472f722c82b"}}};
+let checks=0;const need=(v,s)=>{checks++;if(!v)throw Error(s);},clone=x=>JSON.parse(JSON.stringify(x));
+function canonical(x){if(Array.isArray(x))return x.map(canonical);if(x&&typeof x==="object")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]));return x;}
+const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+need(same(Object.keys(bodies).sort(),Object.keys(K.roles).sort()),"Complete native proposal role domain");
+for(const [role,p]of Object.entries(K.roles))need(same(H.pin(bodies[role]),p),"Whole selected native source body "+role);
+const T=new Function(bodies.tree_helper)(),P=JSON.parse(bodies.packet),source51=JSON.parse(bodies.source51),gate=JSON.parse(bodies.source_gate);
+need(gate.status==="PASS_ACTUAL_SOURCE_CASES_ONLY"&&gate.case_executions===454&&gate.full39_acceptance===false&&gate.native_acceptance===false,"Actual bounded source-case evidence only");
+const providers={};
+for(const [path,role]of Object.entries({"":"root112","tools":"tools112","docs":"docs112","tools/tests":"tools-tests112"})){
+ const p=JSON.parse(bodies[role]);need(p.truncated===false&&Array.isArray(p.tree),"Complete native directory "+path);
+ need(T(H,p.tree).sha===p.sha,"Whole original native directory hash "+path);
+ for(const r of p.tree)need(r.type==="tree"?r.mode==="040000":r.type==="blob"&&["100644","100755","120000"].includes(r.mode)&&Number.isSafeInteger(r.size)&&r.size>=0,"Sized ordinary native row");
+ providers[path]=p;
+}
+need(providers[""].sha===K.source.tree,"Actual selected root");
+need(providers[""].tree.find(r=>r.path==="tools").sha===providers.tools.sha&&providers[""].tree.find(r=>r.path==="docs").sha===providers.docs.sha&&providers.tools.tree.find(r=>r.path==="tests").sha===providers["tools/tests"].sha,"Complete current native parent joins");
+const c=JSON.parse(bodies.commit112);
+need(c.sha===K.source.commit&&c.tree.sha===K.source.tree&&c.parents.length===1&&c.parents[0].sha==="8cd3fb5978de28d995b93a622c6ef41cfb8a7954","Complete current commit/tree/parent");
+const commitRaw = bodies.commit112;
+const normalized=rows=>rows.map(r=>({path:r.path,mode:r.mode,type:r.type,sha:r.sha,...(r.type==="blob"?{size:r.size}:{})}));
+const before={"":normalized(providers[""].tree),tools:normalized(providers.tools.tree)},after=clone(before),ops=[];
+const tuple=r=>({mode:r.mode,type:r.type,git_blob:r.sha,bytes:r.size});
+const canonicalPairs=P.pairs.map((p,index)=>({p,index})).filter(x=>x.p.path.startsWith("tools/"));
+need(canonicalPairs.length===7,"Exactly seven existing canonical code changes");
+for(const {p,index}of canonicalPairs){
+ need(same(H.pin(p.before_utf8),p.before)&&same(H.pin(p.after_utf8),p.after),"Whole accepted canonical pair "+p.path);
+ const name=p.path.slice(6);need(!name.includes("/"),"Only immediate maintained tools in this proposal");
+ const a=before.tools.find(r=>r.path===name);need(a&&a.type==="blob"&&a.mode==="100644"&&a.sha===p.before.git_blob&&a.size===p.before.bytes,"Exact actual native before-image "+p.path);
+ const z=after.tools.find(r=>r.path===name);z.sha=p.after.git_blob;z.size=p.after.bytes;
+ ops.push({operation:"M",path:p.path,before:tuple(a),after:tuple(z),whole_pair:index});
+}
+const add=P.additions["tools/manifest_record_codec.py"];
+need(same(H.pin(add.utf8),add.identity)&&!before.tools.some(r=>r.path==="manifest_record_codec.py"),"New exact codec and actual absence");
+const added={path:"manifest_record_codec.py",mode:"100644",type:"blob",sha:add.identity.git_blob,size:add.identity.bytes};after.tools.push(added);
+ops.push({operation:"A",path:"tools/manifest_record_codec.py",before:null,after:tuple(added)});
+const toolsAfter=T(H,after.tools);after[""].find(r=>r.path==="tools").sha=toolsAfter.sha;const rootAfter=T(H,after[""]);
+const inverted=clone(after);
+for(const op of ops.slice().reverse()){const name=op.path.slice(6);if(op.operation==="A")inverted.tools=inverted.tools.filter(r=>r.path!==name);else{const r=inverted.tools.find(r=>r.path===name);r.sha=op.before.git_blob;r.size=op.before.bytes;}}
+inverted[""].find(r=>r.path==="tools").sha=providers.tools.sha;
+need(same(inverted,before)&&T(H,inverted.tools).sha===providers.tools.sha&&T(H,inverted[""]).sha===K.source.tree,"Exact full two-directory native inverse");
+const sourcePins=clone(P.source_map.source_pins);
+sourcePins["docs/CURRENT_STATE.md"]=H.pin(bodies.current_state112);
+need(same(H.pin(bodies.current_state_before),source51.source_pins["docs/CURRENT_STATE.md"]),"Exact prior selected navigation body");
+const currentRows={"":after[""],tools:after.tools,docs:normalized(providers.docs.tree),"tools/tests":normalized(providers["tools/tests"].tree)};
+const membership=[];
+for(const [path,pin]of Object.entries(sourcePins)){
+ const q=path.lastIndexOf("/"),parent=path.slice(0,q),name=path.slice(q+1),row=currentRows[parent]?.find(r=>r.path===name);
+ need(row&&row.type==="blob"&&["100644","100755"].includes(row.mode)&&row.sha===pin.git_blob&&row.size===pin.bytes,"Exact full source53 post-proposal membership "+path);
+ membership.push({path,identity:pin,mode:row.mode,provider:parent});
+}
+need(membership.length===53&&Object.keys(source51.source_pins).length===51,"Exact current source51-to53 cardinality");
+const literal=Object.keys(source51.source_pins).filter(p=>same(source51.source_pins[p],sourcePins[p])),changed=Object.keys(source51.source_pins).filter(p=>!same(source51.source_pins[p],sourcePins[p])),newly=Object.keys(sourcePins).filter(p=>!source51.source_pins[p]);
+need(literal.length===44&&changed.length===7&&newly.length===2,"44 literal bindings, six code changes plus existing navigation successor, two admissions");
+need(changed.includes("docs/CURRENT_STATE.md")&&newly.includes("tools/migration_reference_rewrite.py")&&newly.includes("tools/manifest_record_codec.py"),"Explicit current navigation and two source admissions");
+let l=0;const a=bodies.current_state_before,b=bodies.current_state112;while(l<Math.min(a.length,b.length)&&a[l]===b[l])l++;let z=0;while(z<Math.min(a.length,b.length)-l&&a[a.length-z-1]===b[b.length-z-1])z++;
+const navigation={path:"docs/CURRENT_STATE.md",before:H.pin(a),after:H.pin(b),before_utf8:a,after_utf8:b,coordinate_unit:"UTF8 bytes",forward:[{offset:H.utf8(a.slice(0,l)).length,before:a.slice(l,a.length-z),after:b.slice(l,b.length-z)}],inverse:[{offset:H.utf8(a.slice(0,l)).length,before:b.slice(l,b.length-z),after:a.slice(l,a.length-z)}],status:"ALREADY_CURRENT_NO_NEW_NAVIGATION_EDIT"};
+need(navigation.forward[0].before==="README.md#reproduce-only-the-saved-audit"&&navigation.forward[0].after==="replay_saved.py","Exact already-installed navigation-link correspondence");
+return{schema:"p196.record-origin53.physical-source-proposal.v1",status:"INERT_EXACT_SOURCE112_PROPOSAL_NOT_INSTALLED",checks,source:K.source,target:{commit:null,tree:rootAfter.sha,files:K.source.files+1},operations:ops,counts:{A:1,M:7,D:0,R:0},selected_packet:K.roles.packet,source_gate:K.roles.source_gate,commit_provider:K.roles.commit112,commit_provider_utf8:commitRaw,commit_native_bytes_supplied:false,before_directories:before,after_directories:after,complete_provider_pins:Object.fromEntries(Object.entries(K.roles).filter(([r])=>["root112","tools112","docs112","tools-tests112"].includes(r))),native_hashes:{before_root:K.source.tree,after_root:rootAfter.sha,before_tools:providers.tools.sha,after_tools:toolsAfter.sha},inverse:inverted,whole_native_inverse:true,source53_map:{schema:"p196.public-manifest-current-source-map.v2",source:{commit:null,tree:rootAfter.sha},source_pins:sourcePins,source_pin_count:53},source53_membership:membership,prior_source51_correspondence:{literal,changed,newly_admitted:newly,already_current_navigation:navigation},actual_after_commit:null,actual_source_installation:null,full_current_count_evidence:null,final_completed_intake_source:null,production_encoding_selection:null,format_grant:null,full39_acceptance:false,native_acceptance:false,remote_tree_writes:0,ref_updates:0,qualification:"Bounded affected-tree and53-body membership proof, not a new full repository census. Complete Git commit JSON is authenticated and its exact source/tree/parent fields checked; it is not relabeled as raw commit bytes. The stated150627 predecessor count is the independently supplied current112 count; Root must bind its complete count/install proof. Every other prior typed leaf remains literal. The existing navigation successor is not reapplied. Any later canonical parent requires complete fresh preimages and an explicit successor."};
+};

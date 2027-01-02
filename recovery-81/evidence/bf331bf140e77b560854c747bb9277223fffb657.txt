@@ -1,0 +1,28 @@
+return function(H,logRaw){
+"use strict";
+function need(x,m){if(!x)throw Error(m);}
+function same(a,b){return a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;}
+function canon(x){return Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;}
+function encoded(x){return JSON.stringify(canon(x),null,2)+"\n";}
+function b64(s){need(typeof s==="string"&&s.length%4===0&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s),"Strict base64");const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",map=Object.fromEntries([...alphabet].map((v,i)=>[v,i])),pad=s.endsWith("==")?2:s.endsWith("=")?1:0,out=new Uint8Array(s.length/4*3-pad);let p=0;for(let i=0;i<s.length;i+=4){const a=map[s[i]],b=map[s[i+1]],c=s[i+2]==="="?0:map[s[i+2]],d=s[i+3]==="="?0:map[s[i+3]];if(i+4===s.length&&pad)need(pad===2?(b&15)===0:(c&3)===0,"Canonical base64 tail");const n=(a<<18)|(b<<12)|(c<<6)|d;for(const x of [(n>>>16)&255,(n>>>8)&255,n&255])if(p<out.length)out[p++]=x;}return out;}
+function utf8(a){const chunks=[];let current="";for(let i=0;i<a.length;){let c=a[i++],n,min;if(c<128){n=0;min=0;}else if(c>=194&&c<=223){n=1;min=128;c&=31;}else if(c>=224&&c<=239){n=2;min=2048;c&=15;}else if(c>=240&&c<=244){n=3;min=65536;c&=7;}else throw Error("UTF8 lead");need(i+n<=a.length,"UTF8 complete");for(let j=0;j<n;j++){const d=a[i++];need(d>=128&&d<192,"UTF8 continuation");c=(c<<6)|(d&63);}need(c>=min&&c<=1114111&&!(c>=55296&&c<=57343),"UTF8 scalar");current+=String.fromCodePoint(c);if(current.length>=8192){chunks.push(current);current="";}}return chunks.join("")+current;}
+const lines=logRaw.split("\n"),frameLines=[],network=[];let begin=null,end=null,terminal=null,state=0;
+const held={},index={};let parts=0,total=0;
+for(const raw of lines){
+ const m=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z (P196_COMMON04_[A-Z_]+) (.*)$/.exec(raw);if(!m)continue;
+ const tag=m[1],content=m[2],line=tag+" "+content;
+ if(tag==="P196_COMMON04_NETWORK_EVENT"){need(state===0,"Network before complete delivery");network.push(JSON.parse(content));continue;}
+ if(tag==="P196_COMMON04_RECOVERY_BEGIN"){need(state===0&&begin===null,"Unique begin");begin=JSON.parse(content);need(begin.schema==="p196.common04.complete-framing.v1"&&Array.isArray(begin.files),"Begin schema");need(same(H.pin(encoded(begin.files)),begin.manifest),"Whole manifest");for(const f of begin.files){need(typeof f.path==="string"&&f.path&&!f.path.startsWith("/")&&!f.path.includes("\\")&&f.path.split("/").every(x=>x&&x!=="."&&x!=="..")&&!held[f.path],"Unique relative role");need(f.encoding==="base64"&&Number.isSafeInteger(f.identity.bytes)&&f.identity.bytes>=0&&f.identity.bytes<=16777216,"Bounded complete file");need(f.parts===Math.max(1,Math.ceil(f.identity.bytes/12288)),"Exact file parts");held[f.path]={identity:f.identity,parts:f.parts,chunks:[]};index[f.path]=0;}state=1;frameLines.push(line);continue;}
+ if(tag==="P196_COMMON04_RECOVERY_PART"){need(state===1,"Part in complete frame");const p=JSON.parse(content),f=held[p.path];need(f&&p.index===index[p.path]&&p.index<f.parts,"Exact part sequence");const a=b64(p.data),remaining=f.identity.bytes-p.index*12288;need(a.length===p.bytes&&p.bytes===Math.min(12288,remaining),"Exact chunk bytes");need(H.sha256(a)===p.sha256,"Exact chunk digest");f.chunks.push(p.data);index[p.path]++;parts++;frameLines.push(line);continue;}
+ if(tag==="P196_COMMON04_RECOVERY_END"){need(state===1&&end===null,"Unique end");end=JSON.parse(content);need(end.schema==="p196.common04.complete-framing-end.v1"&&same(end.manifest,begin.manifest),"End manifest");need(same(H.pin(frameLines.join("\n")+"\n"),end.preceding_frames),"All preceding frame bytes");frameLines.push(line);state=2;continue;}
+ if(tag==="P196_COMMON04_RECOVERY_TERMINAL"){need(state===2&&terminal===null,"Unique terminal");terminal=JSON.parse(content);state=3;continue;}
+ throw Error("Unexpected recovery framing tag "+tag);
+}
+need(state===3&&terminal&&end,"Complete terminal framing");
+for(const [path,f]of Object.entries(held)){need(index[path]===f.parts,"Complete part domain");const data=new Uint8Array(f.identity.bytes);let offset=0;for(const s of f.chunks){const a=b64(s);data.set(a,offset);offset+=a.length;}need(offset===f.identity.bytes&&same(H.identity(data),f.identity),"Whole recovered file "+path);total+=offset;if(path!=="artifact.zip"){f.body=utf8(data);need(same(H.pin(f.body),f.identity),"Complete UTF8 "+path);delete f.chunks;f.encoding="utf-8";}else f.encoding="base64-chunks";}
+need(end.files===Object.keys(held).length&&end.parts===parts&&end.body_bytes===total,"Exact end counts");
+need(terminal.framing.files===end.files&&terminal.framing.parts===parts&&terminal.framing.body_bytes===total&&same(terminal.framing.manifest,begin.manifest),"Terminal full counts");
+need(terminal.framing.frame_bytes===H.utf8(frameLines.join("\n")+"\n").length&&terminal.framing.frame_bytes<=16777216,"Whole frame size");
+need(held["RESULT.json"]&&same(terminal.result,held["RESULT.json"].identity),"Whole terminal result");
+return {schema:"p196-common04-Root-complete-log-decode-v1",log:H.pin(logRaw),begin,end,terminal,network,files:held,counts:{files:end.files,parts,total_body_bytes:total,complete_frame_bytes:terminal.framing.frame_bytes},original_endpoint_requests_by_decoder:0};
+};

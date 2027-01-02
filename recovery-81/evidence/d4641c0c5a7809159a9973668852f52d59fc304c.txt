@@ -1,0 +1,605 @@
+"""Real local file/Git fixtures; modeled receipt claims are never native evidence."""
+import ast
+import copy
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent
+sys.dont_write_bytecode = True
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+I = load(HERE / "public_historical_origin_insertion.py", "insertion_validator")
+C = load(HERE / "public_manifest_rebind_core.py", "new_core")
+OLD = load(HERE / "core.before.py", "old_core")
+CLI = load(HERE / "public_manifest_binding_cli.py", "new_cli")
+B = load(PROJECT / "source100-tools/tools/maintenance_preservation_map.py", "actual_map_stream")
+L = load(PROJECT / "source100-tools/tools/maintenance_preservation_edits.py", "actual_map_edits")
+H = load(PROJECT / "source100-tools/tools/historical_origins.py", "actual_origins")
+D = load(PROJECT / "origin-derivation/derive_native.py", "native_producer")
+
+
+def typed(raw, mode="100644"):
+    p = I.identity(raw)
+    return {"type": "blob", "mode": mode, "git_blob": p["git_blob"], "bytes": p["bytes"]}
+
+
+class Fixture:
+    """Canonical tuples are actually measured; acquisition/CI receipts are models."""
+    def __init__(self, folder, padding=0):
+        self.repo = Path(folder) / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q")
+        self.git("config", "core.autocrlf", "false")
+        self.git("config", "core.filemode", "true")
+        self.put("old/page.md", b"# Exact quoted \\\"value\\\" and UTF8 \xc3\xa9\n")
+        self.put("old/run.sh", b"#!/bin/sh\nexit 0\n", 0o755)
+        first = self.commit("fixture original one")
+        self.put("second/page.md", (self.repo / "old/page.md").read_bytes())
+        second = self.commit("fixture original two")
+        self.page = "research/dynamics/package/page.md"
+        self.script = "research/dynamics/package/run.sh"
+        self.put(self.page, (self.repo / "old/page.md").read_bytes())
+        self.put(self.script, (self.repo / "old/run.sh").read_bytes(), 0o755)
+        for path in I.MAINTAINED_PATHS:
+            self.put(path, (PROJECT / "source100-tools" / path).read_bytes())
+        one = self.row(self.page, [(first, "old/page.md")], digest=True)
+        legacy = {"path": self.page, "blob": one["blob"], "mode": one["mode"], "bytes": one["bytes"],
+                  "sha256": one["sha256"], "reason": "Frozen fixture evidence.", "reference_policy": "historical",
+                  "immutable_evidence": True, "post_baseline_origin": {k: one["origins"][0][k] for k in
+                      ("source_commit", "source_path", "source_blob", "source_mode", "reference_policy")}}
+        self.document = {"schema_version": 1, "base_commit": C.BASE_COMMIT,
+                         "moves": [], "edits": [], "new_files": [legacy],
+                         "note": {"unchanged": "spaces and escaped \\\" delimiters" + ("." * padding)}}
+        self.request = {"schema": "p196.historical-origin-requests.v1", "operative_historical_origins": None,
+                        "historical_origin_requests": [self.row(self.page, [(second, "second/page.md")]),
+                                                       self.row(self.script, [(first, "old/run.sh")])],
+                        "counts": {"source_occurrences": 2, "duplicate_qualified_occurrences": 0}}
+        self.raw = I.encoded(self.document)
+        self.request_raw = I.encoded(self.request)
+        self.put(C.MAP_PATH, self.raw)
+        self.put("docs/history/historical_origin_requests.json", self.request_raw)
+        selected = self.commit("fixture selected canonical source")
+        self.current = {}
+        for record in self.git("ls-tree", "-r", "-z", "HEAD").split(b"\0")[:-1]:
+            header, path = record.split(b"\t", 1)
+            mode, kind, blob = header.split()
+            text = path.decode()
+            self.current[text] = typed((self.repo / text).read_bytes(), mode.decode())
+        self.source = {"commit": selected, "tree": self.git("rev-parse", "HEAD^{tree}").decode().strip(), "files": len(self.current)}
+        self.state = D.git_state(self.repo, self.source)
+        self.context = {"map_before": I.identity(self.raw), "inspected_commit": "869a38e8edb46b7d79802296fa0acb639d7a11a6",
+                        "target_commit": selected, "original_row_counts": {"moves": 0, "edits": 0, "new_files": 1},
+                        "observed_undeclared_count": 0, "observed_undeclared_identity": L.ident(L.enc([]))}
+        self.rows = H.derive_historical_origins(self.repo, self.request, migration=self.document)
+        self.build_bundle()
+
+    def git(self, *args):
+        return D.local_git(self.repo, list(args))
+
+    def put(self, path, raw, mode=0o644):
+        target = self.repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        target.chmod(mode)
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("-c", "user.name=Qualified insertion fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", message)
+        return self.git("rev-parse", "HEAD").decode().strip()
+
+    def row(self, path, origins, digest=False):
+        data = H.measure_current(self.repo, path)
+        row = {"path": path, "blob": data["git_blob_sha1"], "mode": data["mode"], "bytes": data["bytes"],
+               "reference_policy": "historical", "immutable_evidence": True,
+               "origins": [{"source_commit": commit, "source_path": old, "source_blob": data["git_blob_sha1"],
+                            "source_mode": data["mode"], "bytes": data["bytes"], "reference_policy": "historical"}
+                           for commit, old in origins]}
+        if digest:
+            row["sha256"] = data["sha256"]
+            for origin in row["origins"]:
+                origin["sha256"] = data["sha256"]
+        return row
+
+    def build_bundle(self):
+        contract = json.loads((PROJECT / "origin-derivation/contract.json").read_text())
+        contract["canonical_source"] = self.source
+        contract["manifest_before"] = {"path": C.MAP_PATH, "mode": "100644", **I.identity(self.raw)}
+        contract["request"] = {"path": "docs/history/historical_origin_requests.json", "mode": "100644", **I.identity(self.request_raw)}
+        contract["request_domain"] = {"canonical_payloads": 2, "qualified_origins": 2, "source_occurrences": 2,
+                                      "duplicate_qualified_occurrences": 0, "source_commits": 2,
+                                      "canonical_bytes": sum(row["bytes"] for row in self.request["historical_origin_requests"])}
+        self.bodies = {"contract": I.encoded(contract), "request": self.request_raw}
+        root = {"schema": "p196.native-historical-origin-derivation-root.v1", "contract": I.identity(self.bodies["contract"]),
+                "driver": I.DRIVER_PIN, "tests": I.TESTS_PIN, "canonical_source": self.source,
+                "expected_ci_parents": [self.source["commit"]], "expected_branch": "organization/synthetic-migration-fixtures-01",
+                "expected_run_number": 1, "expected_attempt": 1, "root_review": I.identity(b"QUALIFIED FIXTURE ONLY; no native Root grant"),
+                "allow_finite_commit_acquisition": True, "allow_offline_derivation": True,
+                "source_mutations": False, "manifest_adoption": False}
+        self.bodies["root_binding"] = I.encoded(root)
+        domain = D.build_domain(H, self.document, self.request, contract["limits"], contract["request_domain"])
+        inputs = D.input_snapshot(self.repo, contract)
+        ci = {k: self.state[k] for k in ("commit", "tree", "status", "refs")}
+        plan = {"schema": "p196.native-historical-origin-derivation-plan.v1", "contract": I.identity(self.bodies["contract"]),
+                "root_binding": I.identity(self.bodies["root_binding"]), "source": self.state, "ci": ci, "inputs": inputs,
+                "domain": domain, "original_Actions_requests": 0, "source_mutations": False, "payload_digests_measured": False,
+                "acquisition_environment": {"network_namespace": "fixture:acquisition", "uid": 1000, "gid": 1000, "source_owner": 1000}}
+        self.bodies["plan"] = I.encoded(plan)
+        records, events = [], []
+        for index, start in enumerate(range(0, len(domain["commits"]), 16)):
+            batch = domain["commits"][start:start + 16]
+            out, err = ("fetch-%03d.%s.log" % (index, label) for label in ("stdout", "stderr"))
+            self.bodies[out], self.bodies[err] = b"", b"Synthetic acquisition observation; no fetch executed.\n"
+            row = {"ordinal": index, "commits": batch, "command": D.fetch_command(batch), "returncode": 0,
+                   "stdout": I.identity(self.bodies[out]), "stderr": I.identity(self.bodies[err])}
+            records.append(row)
+            events.extend([{"ordinal": index, "state": "INTENT", "commits": batch}, {"ordinal": index, "state": "RETURNED", "record": row}])
+        self.bodies["events"] = b"".join((json.dumps(event, separators=(",", ":")) + "\n").encode() for event in events)
+        observations = D.inspect_local_commits(self.repo, domain["commits"])
+        journal = {"schema": "p196.native-historical-origin-fetch-journal.v1", "plan": I.identity(self.bodies["plan"]),
+                   "complete": True, "records": records, "commits": domain["commits"], "local_commit_observations": observations,
+                   "configuration_names_before": ["core.filemode"], "configuration_names_after": ["core.filemode"],
+                   "fetch_head_before": None, "fetch_head_after": None, "source_before": self.state, "source_after": self.state,
+                   "ci_before": ci, "ci_after": ci, "inputs_before": inputs, "inputs_after": inputs,
+                   "diagnostic_bytes": sum(len(self.bodies[k]) for k in self.bodies if k.startswith("fetch-")),
+                   "events": I.identity(self.bodies["events"]), "original_Actions_requests": 0, "credential_persistence": False, "refs_changed": False}
+        self.bodies["journal"] = I.encoded(journal)
+        table, inserted, candidate, inverse = D.candidate_insertion(self.raw, self.rows)
+        self.bodies.update(table=table, insertion=inserted, inverse=I.encoded(inverse))
+        projection = D.measured_projection(H, self.document, self.rows, domain)
+        receipt = {"schema": "p196.native-historical-origin-derivation-receipt.v1", "status": "MEASURED_TABLE_AND_SEPARATE_CANDIDATE",
+                   "contract": I.identity(self.bodies["contract"]), "root_binding": I.identity(self.bodies["root_binding"]),
+                   "plan": I.identity(self.bodies["plan"]), "fetch_journal": I.identity(self.bodies["journal"]),
+                   "source_before": self.state, "source_after": self.state, "ci_before": ci, "ci_after": ci,
+                   "inputs_before": inputs, "inputs_after": inputs,
+                   "offline": {"network_namespace": "fixture:offline", "interfaces": ["lo"], "uid": 1000, "gid": 1000},
+                   "projection": projection, "outputs": {"historical_origins.json": I.identity(table),
+                       "historical_origins.insertion.bin": I.identity(inserted), "physical_migration.candidate.json": I.identity(candidate),
+                       "manifest_inverse.json": I.identity(self.bodies["inverse"])},
+                   "original_commits": len(domain["commits"]), "local_commit_observations": observations,
+                   "invocation": ["qualified_fixture.py", "derive"], "python": {"executable": sys.executable,
+                       "resolved_executable": str(Path(sys.executable).resolve()), "version": sys.version,
+                       "whole_binary": I.identity(Path(sys.executable).resolve().read_bytes())},
+                   "resources": {"elapsed_seconds": 0.01, "peak_rss_kib": 1024, "affinity": [0],
+                       "address_space_limit": [I.LIMITS["address_space_bytes"]] * 2, "stack_limit": [I.LIMITS["stack_bytes"]] * 2},
+                   "source_mutations": False, "manifest_adoption": False, "final39_acceptance": False,
+                   "native_Lean_acceptance": False, "semantic_origin_acceptance": False, "original_Actions_requests": 0}
+        self.bodies["receipt"] = I.encoded(receipt)
+        self.selection = {"schema": I.SCHEMA, "selection_status": I.STATUS,
+                          "Root_review": I.identity(b"QUALIFIED OPTIONAL-INSERTION FIXTURE ONLY"),
+                          "producer_driver": I.DRIVER_PIN, "producer_tests": I.TESTS_PIN, "helper": I.HELPER_PIN,
+                          "source": self.source, "map_before": I.identity(self.raw), "inputs": {}}
+        self.refresh()
+
+    def refresh(self):
+        self.selection["inputs"] = {role: {"file": "historical-origin-inputs/" + role, "identity": I.identity(raw)} for role, raw in self.bodies.items()}
+
+    def prepare(self):
+        return I.prepare(self.raw, self.current, self.context, self.selection, self.bodies, B, L, H)
+
+
+class InsertionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.base = Fixture(cls.temporary.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temporary.cleanup()
+
+    def setUp(self):
+        self.f = copy.copy(self.base)
+        for field in ("bodies", "selection", "current", "context"):
+            setattr(self.f, field, copy.deepcopy(getattr(self.base, field)))
+
+    def update(self, role, value):
+        self.f.bodies[role] = I.encoded(value)
+        self.f.refresh()
+
+    def modify(self, role, change):
+        obj = I.parsed(self.f.bodies[role]);change(obj);self.update(role, obj)
+
+    def refused(self, message=None):
+        with self.assertRaisesRegex((ValueError, RuntimeError), message or ".+"):
+            self.f.prepare()
+
+    def scope(self, prepared=None):
+        return C.row_format_scope(self.f.context, self.f.current, L, historical_origins=prepared)
+
+    def inverse(self, after, evidence):
+        pieces, cursor = [], 0
+        for row in evidence["inverse"]:
+            offset, before, restored = row["offset"], row["before"].encode(), row["after"].encode()
+            self.assertEqual(after[offset:offset + len(before)], before)
+            pieces.extend((after[cursor:offset], restored));cursor = offset + len(before)
+        self.assertEqual(b"".join(pieces + [after[cursor:]]), self.f.raw)
+
+    def derive(self, core=C, *, selected=False, inspect=False):
+        baseline = {k:v for k,v in self.f.current.items() if k not in (self.f.page,self.f.script,C.MAP_PATH)}
+        inspected = {k:v for k,v in self.f.current.items() if k != self.f.script}
+        stages = [{"source_commit":self.f.context["inspected_commit"],"target_commit":self.f.source["commit"],
+                   "operations":[{"operation":"A","path":self.f.script,"before":None,"after":self.f.current[self.f.script]}]}]
+        context = copy.deepcopy(self.f.context);options = {"inspect_formatting":inspect}
+        if selected:
+            context["historical_origin_selection"] = self.f.selection
+            options["historical_origin_inputs"] = {"validator":I,"reader":H,"bodies":self.f.bodies}
+        def unexpected(*args):
+            raise AssertionError("This fixture has no changed original payload")
+        return core.derive(self.f.raw,baseline,inspected,self.f.current,context,[],[],[],stages,
+                           unexpected,lambda p:(self.f.repo/p).read_bytes(),unexpected,
+                           B,L,None,None,unexpected,**options)
+
+    def test_01_actual_measured_table_and_legacy_union(self):
+        prepared=self.f.prepare()
+        self.assertEqual(len(prepared["rows"]),2)
+        self.assertEqual(prepared["validation"]["native_projection"]["qualified_origins"],3)
+        self.assertEqual(prepared["validation"]["legacy_paths"],1)
+        for row in prepared["rows"]:
+            self.assertEqual(row["sha256"],hashlib.sha256((self.f.repo/row["path"]).read_bytes()).hexdigest())
+        self.assertEqual(len(next(r for r in prepared["rows"] if r["path"]==self.f.page)["origins"]),2)
+        self.assertEqual(next(r for r in prepared["rows"] if r["path"]==self.f.script)["mode"],"100755")
+
+    def test_02_whole_insertion_inverse_and_all_legacy_values(self):
+        after,evidence=C.splice_records(self.f.raw,{}, {},B,L,historical_origins=self.f.prepare())
+        document=I.parsed(after)
+        self.assertEqual(document.pop("historical_origins"),self.f.rows)
+        self.assertEqual(document,self.f.document)
+        self.assertEqual(len(evidence["forward"]),1)
+        self.assertEqual(evidence["forward"][0]["operation"],"insert-top-level")
+        self.inverse(after,evidence)
+
+    def test_03_row_replacement_append_and_insertion_compose(self):
+        row=copy.deepcopy(self.f.document["new_files"][0]);row["reason"]="Reviewed reason fixture only."
+        appended={"path":"research/another.md","blob":I.identity(b"x")["git_blob"],"mode":"100644","reason":"Fixture."}
+        after,evidence=C.splice_records(self.f.raw,{("new_files",0):row},{"new_files":[appended]},B,L,historical_origins=self.f.prepare())
+        document=I.parsed(after)
+        self.assertEqual(document["new_files"],[row,appended]);self.assertEqual(document["historical_origins"],self.f.rows)
+        self.assertEqual(document["note"],self.f.document["note"])
+        self.assertEqual([r["operation"] for r in evidence["forward"]],["replace","append","insert-top-level"])
+        self.inverse(after,evidence)
+
+    def test_04_complete_core_derivation_includes_selected_table(self):
+        result=self.derive(selected=True)
+        self.assertEqual(I.parsed(result["map"])["historical_origins"],self.f.rows)
+        self.assertEqual(result["current_file_count"],len(self.f.current));self.assertEqual(result["new_declarations"],1)
+        self.assertFalse(result["native_acceptance"]);self.assertFalse(result["map_written"])
+        self.inverse(result["map"],result["map_evidence"])
+
+    def test_05_absent_selection_whole_derivation_byte_identical(self):
+        old,new=self.derive(OLD),self.derive(C)
+        self.assertEqual(old.pop("map"),new.pop("map"));self.assertEqual(L.enc(old),L.enc(new))
+
+    def test_06_absent_format_inspection_byte_identical(self):
+        self.assertEqual(L.enc(self.derive(OLD,inspect=True)),L.enc(self.derive(C,inspect=True)))
+
+    def old_origins(self,count):
+        requests,current=[],{};raw=b"Literal old-profile fixture.\n";measured=L.ident(raw)
+        for i in range(count):
+            path="research/old-profile/item-%03d.json"%i;current[path]=typed(raw)
+            requests.append({"path":path,"identity":measured,"mode":"100644","post_baseline_origin":{
+                "source_commit":hashlib.sha1(("source-%d"%i).encode()).hexdigest(),"source_path":"old/item-%03d.json"%i,
+                "source_blob":measured["git_blob"],"source_mode":"100644","reference_policy":"historical"}})
+        context={"post_baseline_origins":requests,"post_baseline_origin_profile":{
+            "schema":"p196.public-manifest.exact%d-origins.v1"%count,"request_count":count,"request_identity":L.ident(L.canonical(requests))}}
+        args=(self.f.raw,context,set(current),current,lambda p:raw,B,L)
+        self.assertEqual(L.enc(OLD.selected_origin_metadata(*args)),L.enc(C.selected_origin_metadata(*args)))
+        self.assertEqual(len(C.selected_origin_metadata(*args)),count)
+
+    def test_07_old75_complete_profile_is_literal(self):
+        self.old_origins(75)
+
+    def test_08_old200_complete_profile_is_literal(self):
+        self.old_origins(200)
+
+    def test_09_inspection_projects_exact_additional_bytes(self):
+        prepared=self.f.prepare();old=C.inspect_row_formatting(self.f.raw,{}, {},B,L,self.scope())
+        new=C.inspect_row_formatting(self.f.raw,{}, {},B,L,self.scope(prepared),historical_origins=prepared)
+        self.assertEqual(new["unformatted_result_bytes"],old["unformatted_result_bytes"]+len(prepared["inserted"]))
+        self.assertNotEqual(new["semantic_projection"],old["semantic_projection"])
+        self.assertEqual(new["eligible_rows"],old["eligible_rows"])
+        self.assertFalse(new["candidate_map_emitted"]);self.assertFalse(new["map_written"])
+
+    def test_10_old_format_selection_cannot_omit_insertion(self):
+        old=C.inspect_row_formatting(self.f.raw,{}, {},B,L,self.scope())
+        chosen=[{"collection":r["collection"],"index":r["index"]} for r in old["eligible_rows"]]
+        selection=C.propose_row_format_selection(old,chosen,L)
+        selection.update(selection_status="ROOT_SELECTED_EXACT_ROW_FORMATTING",Root_review=I.identity(b"FORMAT FIXTURE ONLY"))
+        prepared=self.f.prepare()
+        with self.assertRaisesRegex(ValueError,"Exact measured unchanged-row selection"):
+            C.splice_records(self.f.raw,{}, {},B,L,formatting=selection,format_scope=self.scope(prepared),historical_origins=prepared)
+
+    def test_11_insertion_aware_selected_format_and_inverse(self):
+        prepared=self.f.prepare();scope=self.scope(prepared)
+        inspection=C.inspect_row_formatting(self.f.raw,{}, {},B,L,scope,historical_origins=prepared)
+        selected=C.propose_row_format_selection(inspection,[{"collection":r["collection"],"index":r["index"]} for r in inspection["eligible_rows"]],L)
+        selected.update(selection_status="ROOT_SELECTED_EXACT_ROW_FORMATTING",Root_review=I.identity(b"FORMAT FIXTURE ONLY"))
+        after,evidence=C.splice_records(self.f.raw,{}, {},B,L,formatting=selected,format_scope=scope,historical_origins=prepared)
+        self.assertEqual(len(after),selected["projected_result_bytes"])
+        self.assertEqual(I.parsed(after)["historical_origins"],self.f.rows)
+        self.assertEqual(I.parsed(after)["new_files"],self.f.document["new_files"])
+        self.inverse(after,evidence)
+
+    def test_12_tampered_inserted_bytes_refused(self):
+        prepared=self.f.prepare();prepared["inserted"]+=b" "
+        with self.assertRaisesRegex(ValueError,"Exact final top-level insertion"):
+            C.splice_records(self.f.raw,{}, {},B,L,historical_origins=prepared)
+
+    def test_13_duplicate_top_level_insertion_refused(self):
+        prepared=self.f.prepare();after,_=C.splice_records(self.f.raw,{}, {},B,L,historical_origins=prepared)
+        prepared["map_before"]=I.identity(after)
+        with self.assertRaisesRegex(ValueError,"No duplicate historical origin insertion"):
+            C.splice_records(after,{}, {},B,L,historical_origins=prepared)
+
+    def test_14_missing_external_root_review_refused(self):
+        self.f.selection["Root_review"]=None;self.refused("Exact whole identity fields")
+
+    def test_15_array_source_descriptor_refused(self):
+        self.f.selection["source"]=[self.f.selection["source"]];self.refused("Exact selected source descriptor")
+
+    def test_16_boolean_source_count_refused(self):
+        self.f.selection["source"]["files"]=True;self.refused("Exact selected source count")
+
+    def test_17_missing_whole_role_refused(self):
+        del self.f.bodies["receipt"];self.f.refresh();self.refused("Exact selected whole input role map")
+
+    def test_18_extra_unselected_role_refused(self):
+        self.f.bodies["extra"]=b"unexpected";self.f.refresh();self.refused("Selected input role")
+
+    def test_19_duplicate_selected_paths_refused(self):
+        self.f.selection["inputs"]["receipt"]["file"]=self.f.selection["inputs"]["table"]["file"]
+        self.refused("Each whole selected role")
+
+    def test_20_whole_body_mutation_refused(self):
+        self.f.bodies["receipt"]+=b" ";self.refused("Whole selected input identity")
+
+    def test_21_duplicate_json_object_key_refused(self):
+        self.f.bodies["receipt"]=self.f.bodies["receipt"].replace(b'{\n',b'{\n  "schema": "duplicate",\n',1)
+        self.f.refresh();self.refused("Duplicate JSON key")
+
+    def test_22_different_source_tree_refused(self):
+        self.f.selection["source"]["tree"]="0"*40;self.refused("Unchanged native acquisition")
+
+    def test_23_changed_native_source_after_refused(self):
+        self.modify("receipt",lambda r:r["source_after"].update(commit="0"*40))
+        self.refused("Native before/after source invariance")
+
+    def test_24_changed_request_body_refused(self):
+        self.modify("request",lambda r:r["historical_origin_requests"].pop());self.refused("Whole exact request body")
+
+    def test_25_incomplete_native_journal_refused(self):
+        self.modify("journal",lambda r:r.update(complete=False));self.refused("Complete selected native journal")
+
+    def test_26_changed_acquisition_order_refused(self):
+        self.modify("journal",lambda r:r["records"][0]["commits"].reverse());self.refused("Exact successful acquisition record")
+
+    def test_27_missing_complete_diagnostic_refused(self):
+        del self.f.bodies["fetch-000.stderr.log"];self.f.refresh();self.refused("Whole original acquisition diagnostic")
+
+    def test_28_changed_complete_diagnostic_refused(self):
+        self.f.bodies["fetch-000.stderr.log"]=b"replacement";self.f.refresh();self.refused("Whole original acquisition diagnostic")
+
+    def test_29_missing_return_event_refused(self):
+        self.f.bodies["events"]=self.f.bodies["events"].splitlines(keepends=True)[0]
+        self.f.refresh();self.refused("Complete native intent/result journal")
+
+    def test_30_missing_local_commit_observation_refused(self):
+        self.modify("journal",lambda r:r["local_commit_observations"].clear());self.refused("All exact local commit observations")
+
+    def test_31_changed_native_inverse_offset_refused(self):
+        original=self.f.bodies["inverse"]
+        for field,value in (("offset",-1),("removed_before_bytes",False),("other_before_bytes_changed",False)):
+            with self.subTest(field=field):
+                self.f.bodies["inverse"]=original
+                self.modify("inverse",lambda r:r.update({field:value}));self.refused("Complete native candidate insertion/inverse")
+
+    def test_32_changed_native_candidate_whole_hash_refused(self):
+        self.modify("inverse",lambda r:r["after"].update(sha256="0"*64));self.refused("Complete native candidate insertion/inverse")
+
+    def test_33_table_with_unmeasured_digest_refused(self):
+        self.modify("table",lambda r:r[0].update(sha256=None));self.refused("Exact historical SHA256")
+
+    def test_34_unfinished_measurement_receipt_refused(self):
+        self.modify("receipt",lambda r:r.update(status="PREPARED_ONLY"));self.refused("Completed native measurement receipt")
+
+    def test_35_nonisolated_network_observation_refused(self):
+        self.modify("receipt",lambda r:r["offline"].update(network_namespace="fixture:acquisition"))
+        self.refused("Observed unprivileged loopback-only")
+
+    def test_36_changed_resource_policy_refused(self):
+        self.modify("receipt",lambda r:r["resources"].update(affinity=[0,1]));self.refused("Observed unchanged native resource limits")
+
+    def test_37_changed_current_payload_tuple_refused(self):
+        self.f.current[self.f.page]["git_blob"]="0"*40;self.refused("Every measured payload remains")
+
+    def test_38_omitted_frozen_singular_origin_refused(self):
+        def remove(rows):
+            page=next(r for r in rows if r["path"]==self.f.page);page["origins"].pop(0)
+        self.modify("table",remove);self.refused("Exact complete native origin domain")
+
+    def test_39_misrouted_qualified_origin_refused(self):
+        def change(rows):
+            rows[0]["origins"][0]["source_path"]="old/other.md"
+        self.modify("table",change);self.refused("Complete normalized native table bytes|Exact complete native origin domain")
+
+    def test_40_unselected_native_inputs_refused_by_core(self):
+        baseline={k:v for k,v in self.f.current.items() if k not in (self.f.page,self.f.script,C.MAP_PATH)}
+        context=dict(self.f.context)
+        with self.assertRaisesRegex(ValueError,"No unselected historical insertion inputs"):
+            C.derive(self.f.raw,baseline,self.f.current,self.f.current,context,[],[],[],[],None,None,None,B,L,None,None,None,
+                     historical_origin_inputs={"validator":I,"reader":H,"bodies":self.f.bodies})
+
+    def proposal(self, cli=CLI, selected=True):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);controls=root/"controls";controls.mkdir()
+            (controls/"public_historical_origin_insertion.py").write_bytes((HERE/"public_historical_origin_insertion.py").read_bytes())
+            for role,descriptor in self.f.selection["inputs"].items():
+                path=controls/descriptor["file"];path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(self.f.bodies[role])
+            prepared=self.f.prepare() if selected else None
+            inspection=C.inspect_row_formatting(self.f.raw,{}, {},B,L,self.scope(prepared),historical_origins=prepared)
+            chosen=[{"collection":r["collection"],"index":r["index"]} for r in inspection["eligible_rows"]]
+            inspection_path=root/"inspection.json";inspection_path.write_bytes(L.enc(inspection))
+            selectors_path=root/"selectors.json";selectors_path.write_bytes(L.enc(chosen))
+            context=copy.deepcopy(self.f.context)
+            if selected:context["historical_origin_selection"]=self.f.selection
+            plan={"target":{k:self.f.source[k] for k in ("commit","tree")},"context":context}
+            before=self.f.git("status","--porcelain=v1","-z","--untracked-files=all")
+            evidence=cli.Evidence(root/"evidence",self.f.repo)
+            result=cli.do_propose_format(self.f.repo,controls,plan,evidence,(C,None,B,L,None,None,{}),inspection_path,selectors_path)
+            after=self.f.git("status","--porcelain=v1","-z","--untracked-files=all")
+            self.assertEqual(before,after);self.assertEqual(after,b"")
+            self.assertEqual((self.f.repo/C.MAP_PATH).read_bytes(),self.f.raw)
+            proposal=I.parsed((evidence.root/"row-format-proposal.json").read_bytes())
+            return result,proposal
+
+    def test_41_real_git_cli_proposal_uses_same_native_scope(self):
+        result,proposal=self.proposal()
+        self.assertEqual(proposal["scope"]["historical_origins"],self.f.prepare()["scope"])
+        self.assertEqual(result["proposal_status"],"UNSELECTED_EXACT_FORMAT_PROPOSAL")
+        self.assertIsNone(result["Root_review"]);self.assertFalse(result["map_written"])
+        self.assertFalse(result["candidate_map_emitted"])
+
+    def test_42_absent_cli_proposal_byte_identical(self):
+        old_cli=load(HERE/"cli.before.py","old_cli_fixture")
+        before=self.proposal(old_cli,selected=False);after=self.proposal(CLI,selected=False)
+        self.assertEqual(L.enc(before),L.enc(after))
+
+    def test_43_cap_projection_includes_insertion_before_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.f=Fixture(tmp,padding=16000)
+            prepared=self.f.prepare();scope=self.scope(prepared)
+            size=len(self.f.raw)+len(prepared["inserted"])
+            with mock.patch.object(C,"MAX_MANIFEST_BYTES",size-1):
+                inspected=C.inspect_row_formatting(self.f.raw,{}, {},B,L,scope,historical_origins=prepared)
+                self.assertEqual(inspected["unformatted_result_bytes"],size)
+                self.assertFalse(inspected["unformatted_result_within_cap"])
+                with self.assertRaisesRegex(ValueError,"Unchanged 96 MiB manifest limit"):
+                    C.splice_records(self.f.raw,{}, {},B,L,historical_origins=prepared)
+                proposal=C.propose_row_format_selection(inspected,[{"collection":r["collection"],"index":r["index"]} for r in inspected["eligible_rows"]],L)
+                proposal.update(selection_status="ROOT_SELECTED_EXACT_ROW_FORMATTING",Root_review=I.identity(b"CAP FIXTURE ONLY"))
+                after,evidence=C.splice_records(self.f.raw,{}, {},B,L,formatting=proposal,format_scope=scope,historical_origins=prepared)
+                self.assertLessEqual(len(after),size-1);self.assertEqual(len(after),proposal["projected_result_bytes"])
+                self.inverse(after,evidence)
+        self.assertEqual(C.MAX_MANIFEST_BYTES,100663296)
+
+    def test_44_changed_native_receipt_invalidates_format_selection(self):
+        prepared=self.f.prepare();scope=self.scope(prepared)
+        inspection=C.inspect_row_formatting(self.f.raw,{}, {},B,L,scope,historical_origins=prepared)
+        proposal=C.propose_row_format_selection(inspection,[{"collection":r["collection"],"index":r["index"]} for r in inspection["eligible_rows"]],L)
+        proposal.update(selection_status="ROOT_SELECTED_EXACT_ROW_FORMATTING",Root_review=I.identity(b"FORMAT FIXTURE ONLY"))
+        self.modify("receipt",lambda row:row.update(fixture_note="changed exact receipt"))
+        other=self.f.prepare()
+        with self.assertRaisesRegex(ValueError,"Exact measured unchanged-row selection"):
+            C.splice_records(self.f.raw,{}, {},B,L,formatting=proposal,format_scope=self.scope(other),historical_origins=other)
+
+    def test_45_whole_antecedent_fixtures_remain_literal(self):
+        for sha,size in (("bef6b6293ce222e399d88d7d8e143adaa8be6134",133951),("852ca2d8f3f070dc4db4aba1e504aa09afa8c405",23415)):
+            raw=(PROJECT/"verified-blobs"/(sha+".txt")).read_bytes()
+            self.assertEqual(I.identity(raw)["git_blob"],sha);self.assertEqual(len(raw),size)
+        self.assertEqual(I.identity((HERE/"core.before.py").read_bytes())["git_blob"],"35568108bab385575d4e2598cd9e85f3c1048270")
+        self.assertEqual(I.identity((PROJECT/"source100-tools/tools/historical_origins.py").read_bytes()),I.HELPER_PIN)
+
+    def test_46_complete_reviewed_reader_and_origin_successors(self):
+        # The original48 suite stays separate on its exact original sources.
+        # This current profile authenticates later whole-source amendments.
+        def packet(name, expected):
+            raw = (PROJECT / "selected-inputs" / name).read_bytes()
+            self.assertEqual(I.identity(raw), expected)
+            return I.parsed(raw)
+        readers = packet("reader-pairs.json", {"bytes":1062161,"sha256":"e481aca7f34bd0df151a285a6c8c731fba16a0525ff3773befd129403e3270af","git_blob":"dc512660aa950703b84bd299436e32dad164d557"})
+        origins = packet("origin53-pairs.json", {"bytes":263518,"sha256":"ecee030f37005883c71c78745d5fe584d74ef58a9bac62b2d6952eade2da69bf","git_blob":"49ae418793051d3d6ff6bf6996a85dc15f99e791"})
+        self.assertEqual(len(readers["pairs"]), 9)
+        self.assertEqual(sum(len(p["forward"]) for p in readers["pairs"]), 31)
+        self.assertEqual(len(origins["pairs"]), 3)
+        self.assertEqual(sum(len(p["forward"]) for p in origins["pairs"]), 9)
+        def apply(raw, spans):
+            pieces, cursor = [], 0
+            for row in spans:
+                offset = row["offset"]
+                before, after = row["before"].encode(), row["after"].encode()
+                self.assertGreaterEqual(offset, cursor)
+                self.assertEqual(raw[offset:offset+len(before)], before)
+                pieces.extend((raw[cursor:offset], after))
+                cursor = offset + len(before)
+            return b"".join(pieces + [raw[cursor:]])
+        images = {}
+        for p in readers["pairs"] + origins["pairs"]:
+            before, after = p["before_utf8"].encode(), p["after_utf8"].encode()
+            self.assertEqual(I.identity(before), p["before"])
+            self.assertEqual(I.identity(after), p["after"])
+            self.assertEqual(apply(before, p["forward"]), after)
+            self.assertEqual(apply(after, p["inverse"]), before)
+            images[p["path"]] = after
+        self.assertEqual((HERE/"public_manifest_binding_cli.py").read_bytes(),
+                         images["controls/public_manifest_binding_cli.py"])
+        self.assertEqual((HERE/"public_manifest_rebind_core.py").read_bytes(),
+                         images["public_manifest_rebind_core.py"])
+        self.assertEqual((HERE/"public_historical_origin_insertion.py").read_bytes(),
+                         images["public_historical_origin_insertion.py"])
+        self.assertEqual((PROJECT/"origin-derivation/test_derive_native.py").read_bytes(),
+                         images["test_derive_native.py"])
+        self.assertEqual(C.MAX_MANIFEST_BYTES, 100663296)
+        self.assertEqual(CLI.MAX_EVIDENCE, 2147483648)
+
+    def test_47_cli_native_binding_rejects_linked_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);controls=root/"controls";controls.mkdir()
+            (controls/"public_historical_origin_insertion.py").write_bytes((HERE/"public_historical_origin_insertion.py").read_bytes())
+            for role,descriptor in self.f.selection["inputs"].items():
+                p=controls/descriptor["file"];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(self.f.bodies[role])
+            p=controls/self.f.selection["inputs"]["receipt"]["file"];p.unlink();p.symlink_to(root/"unselected.json")
+            evidence=CLI.Evidence(root/"evidence",self.f.repo)
+            context={**self.f.context,"historical_origin_selection":self.f.selection}
+            with self.assertRaisesRegex(ValueError,"No linked input or output path"):
+                CLI.optional_historical_origin_inputs(self.f.repo,controls,context,evidence)
+
+    def test_48_preserved_map_field_and_mode_protection(self):
+        self.f.current[C.MAP_PATH]["mode"]="100755"
+        self.refused("Producer input remains the same current tracked tuple")
+
+
+    def contract_boundary(self, change):
+        # Only a qualified fixture transcript is adjusted, never native evidence.
+        contract = I.parsed(self.f.bodies["contract"])
+        change(contract)
+        self.f.bodies["contract"] = I.encoded(contract)
+        root = I.parsed(self.f.bodies["root_binding"])
+        root["contract"] = I.identity(self.f.bodies["contract"])
+        self.f.bodies["root_binding"] = I.encoded(root)
+        self.f.refresh()
+
+    def test_49_current_profile_requires_the_seventh_codec_input(self):
+        self.contract_boundary(lambda c: c["maintained_sources"].pop(
+            "tools/manifest_record_codec.py"))
+        self.refused("Exact seven maintained native sources")
+
+    def test_50_current_codec_pin_is_checked_before_any_table_use(self):
+        self.contract_boundary(lambda c: c["maintained_sources"][
+            "tools/manifest_record_codec.py"].update(sha256="0"*64))
+        self.refused("Whole selected codec remains the same current tracked input")
+
+    def test_51_codec_current_tuple_and_mode_are_not_inherited(self):
+        self.f.current["tools/manifest_record_codec.py"]["mode"] = "100755"
+        self.refused("Producer input remains the same current tracked tuple")
+
+    def test_52_old_source101_helper_selection_is_refused(self):
+        self.f.selection["helper"] = {"bytes":24571,"git_blob":"e620f910e6b40b2dc10b5e4507c00b96f15b205b","sha256":"7500273c994d388b86a5f6662876b8f1449e97e7c5fe00036426ee1253683e09"}
+        self.refused("Exact reviewed producer and adopted reader")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

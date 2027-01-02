@@ -1,0 +1,75 @@
+return function(H,I,C,V,K,current,P,raws){
+  const checks=[];let conditions=0;
+  function ck(v,m,keep=true){conditions++;if(!v)throw Error("three-prefix: "+m);if(keep)checks.push(m)}
+  function canonical(x){return Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x}
+  const enc=x=>JSON.stringify(canonical(x))+"\n",eq=(a,b)=>enc(a)===enc(b),key=l=>[l.mode,l.type,l.git_blob,l.bytes].join(":"),base=p=>p.slice(p.lastIndexOf("/")+1),dir=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"";
+  function slug(s){return s.replace(/([A-Z]+)([A-Z][a-z])/g,"$1-$2").replace(/([a-z0-9])([A-Z])/g,"$1-$2").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"record"}
+  function kind(p){if(/\.lean(?:\.txt)?$/.test(p))return{rank:0,role:"historical-lean-source",ext:".lean.txt",stem:base(p).replace(/\.lean(?:\.txt)?$/,"")};if(/\.py$/.test(p))return{rank:1,role:"historical-python-control",ext:".py",stem:base(p).slice(0,-3)};if(/\.js$/.test(p))return{rank:2,role:"historical-javascript-fragment",ext:".js",stem:base(p).slice(0,-3)};if(/\.ya?ml$/.test(p))return{rank:3,role:"historical-workflow",ext:p.endsWith(".yml")?".yml":".yaml",stem:base(p).replace(/\.ya?ml$/,"")};if(/\.md$/.test(p))return{rank:4,role:"historical-report",ext:".md",stem:base(p).slice(0,-3)};if(/\.json$/.test(p))return{rank:5,role:"literal-json-record",ext:".json",stem:base(p).slice(0,-5)};if(/\.txtpart$/.test(p))return{rank:6,role:"literal-transport-part",ext:".txtpart",stem:base(p).slice(0,-8)};if(/\.log$/.test(p))return{rank:7,role:"literal-log-record",ext:".log",stem:base(p).slice(0,-4)};if(/\.txt$/.test(p))return{rank:8,role:"literal-text-record",ext:".txt",stem:base(p).slice(0,-4)};throw Error("unselected file kind "+p)}
+  ck(I.schema==="p196.latest663.three-prefix-physical-input.v1","input schema");
+  ck(Object.keys(current).length===I.base.files&&I.base.active_Lean_modules===7780,"complete current file/domain count");
+  ck(H.pin(enc(C)).git_blob===I.comparison.git_blob&&C.rows.length===8218,"exact complete comparison");
+  ck(H.pin(enc(V)).git_blob===I.versions.git_blob&&V.versions.length===9703,"exact complete original version ledger");
+  ck(H.pin(enc(K)).git_blob===I.commits.git_blob&&K.records.length===664,"exact complete original commit ledger");
+  for(const [role,pin]of Object.entries(I.peer_inputs))ck(typeof P[role]==="string"&&eq(H.pin(P[role]),pin),"whole peer input "+role);
+  const TB=JSON.parse(P.table),RP=JSON.parse(P.routes),SS=JSON.parse(P.selector),SE=JSON.parse(P.semantic_evidence),FT=JSON.parse(P.ffba_targets);
+  ck(TB.rules.length===336&&RP.rows.length===3751&&Object.keys(SS.contents).length===3228,"exact reviewed rule and selected-content domain");
+  ck(TB.rules.filter(x=>x.match_kind==="exact").length===212&&TB.rules.filter(x=>x.match_kind==="prefix").length===124,"exact212 and prefix124 rules");
+  ck(SS.exclusive_prefixes.every(p=>typeof p==="string"&&!p.endsWith("/"))&&eq(TB.exclusive_prefixes.slice().sort(),SS.exclusive_prefixes.map(p=>p+"/").sort())&&TB.cross_subject_content_conflicts.length===0,"exact prefix domains after explicit trailing-slash normalization and peer no-conflict finding");
+  ck(SE.witnesses.length===153&&SE.witnesses.reduce((n,w)=>n+w.identity.bytes,0)===4189919&&FT.targets.length===48,"finite reviewed semantic witnesses");
+  const rules=new Map(TB.rules.map(r=>[r.id,r])),groups=new Map(),rm=new Map(),rowsByIndex=new Map(C.rows.map(r=>[r.index,r]));
+  for(const r of RP.rows){
+    const c=rowsByIndex.get(r.content);ck(c&&eq(c.leaf,r.source)&&c.original_paths.includes(r.original_path),"route typed original "+r.content+"/"+r.original_path,false);
+    const exact=TB.rules.filter(q=>q.match_kind==="exact"&&q.original===r.original_path),prefix=TB.rules.filter(q=>q.match_kind==="prefix"&&r.original_path.startsWith(q.original)).sort((a,b)=>b.original.length-a.original.length||a.id.localeCompare(b.id));
+    ck(exact.length<=1&&(exact.length||prefix.length),"finite rule match "+r.original_path,false);const q=exact[0]||prefix[0];
+    ck((exact.length||prefix.length===1||prefix[0].original.length>prefix[1].original.length)&&q.id===r.rule_id,"unique exact-first longest-prefix "+r.original_path,false);
+    ck((q.match_kind==="exact"?q.proposed:q.proposed+r.original_path.slice(q.original.length))===r.proposed_logical_path,"literal reversible logical route "+r.original_path,false);
+    ck(q.mathematical_family&&r.proposed_logical_path.startsWith(q.mathematical_family),"subject containment "+r.original_path,false);
+    const z=r.content+"\0"+r.original_path;ck(!rm.has(z),"unique selected path-content "+z,false);rm.set(z,r);
+    if(!groups.has(r.content))groups.set(r.content,[]);groups.get(r.content).push(r);
+  }
+  const selectorRows=SS.groups.flatMap(g=>g.rows.map(r=>({content:r.content,path:r.path})));
+  ck(selectorRows.length===3751&&selectorRows.every(r=>rm.has(r.content+"\0"+r.path)),"complete selector multiset correspondence");
+  const cur=new Map();for(const[p,l]of Object.entries(current)){const k=key(l);if(!cur.has(k))cur.set(k,[]);cur.get(k).push(p)}for(const a of cur.values())a.sort();
+  const vb=new Map(V.versions.map(v=>[v.index,v])),ci=new Map(K.records.map(c=>[c.index,c])),cs=new Map(K.records.map(c=>[c.sha,c])),vw=new Map(),usedCommits=new Set(),seenNames=new Set();
+  ck(ci.get(0).sha==="d044830bb7f2f13ccb4d6e7464d893defe43b9ec"&&ci.get(663).sha==="c5618937904040b9c93fa60519789bd2e1f90ee3","frozen interval exact endpoints");
+  const evidenceByBlob=new Map();for(const w of SE.witnesses){if(!evidenceByBlob.has(w.identity.git_blob))evidenceByBlob.set(w.identity.git_blob,[]);evidenceByBlob.get(w.identity.git_blob).push(w)}
+  const routes=[],ops=[],programs=[],controls=[],families={};
+  for(const id of [...groups.keys()].sort((a,b)=>a-b)){
+    const c=rowsByIndex.get(id),a=groups.get(id),ss=SS.contents[String(id)];ck(ss&&eq(ss.leaf,c.leaf)&&eq(ss.versions,c.versions),"exact selected content/version pointer "+id,false);
+    ck(c.leaf.type==="blob"&&c.leaf.mode==="100644"&&Number.isSafeInteger(c.leaf.bytes)&&c.leaf.bytes>=0&&c.leaf.bytes<=96*1024*1024&&/^[0-9a-f]{40}$/.test(c.leaf.git_blob),"bounded ordinary typed leaf "+id,false);
+    const fs=[...new Set(a.map(r=>rules.get(r.rule_id).mathematical_family))];ck(fs.length===1,"one reviewed mathematical family for typed content "+id,false);const family=fs[0];
+    a.sort((x,y)=>kind(x.original_path).rank-kind(y.original_path).rank||(base(x.original_path)==="source.lean.txt"?1:0)-(base(y.original_path)==="source.lean.txt"?1:0)||x.proposed_logical_path.localeCompare(y.proposed_logical_path)||x.original_path.localeCompare(y.original_path));
+    const chosen=a[0],k=kind(chosen.original_path),paths=cur.get(key(c.leaf))||[];
+    const versions=c.versions.map(vn=>{const v=vb.get(vn);ck(v&&key(v.leaf)===key(c.leaf)&&c.original_paths.includes(v.path),"complete typed version "+id+"/"+vn,false);
+      for(const e of v.events){ck(Number.isInteger(e.edge)&&e.edge>=1&&e.edge<=663&&["before","after"].includes(e.side)&&ci.get(e.side==="before"?e.edge-1:e.edge)?.sha===e.commit&&cs.has(e.commit),"exact event/commit "+vn+"/"+e.edge,false);if(e.side==="before")ck(ci.get(e.edge).parents.length===1&&ci.get(e.edge).parents[0]===e.commit,"beforeimage sole parent "+vn+"/"+e.edge,false);usedCommits.add(e.commit)}
+      for(const [lo,hi]of v.lifetimes){ck(Number.isInteger(lo)&&Number.isInteger(hi)&&lo>=0&&hi<=663&&lo<=hi,"exact version lifetime "+vn,false);usedCommits.add(ci.get(lo).sha);usedCommits.add(ci.get(hi).sha)}vw.set(vn,v);return v;});
+    ck(eq([...new Set(versions.map(v=>v.path))].sort(),c.original_paths.slice().sort()),"complete original path spellings "+id,false);
+    const pathSuffix=dir(chosen.proposed_logical_path.slice(family.length)).split("/").filter(Boolean).map(slug).join("/");
+    const stem=slug(k.stem).replace(/^readme$/,"readme-original").replace(/^work$/,"work-notes");
+    const prospective=family+(pathSuffix?pathSuffix+"/":"")+stem+"--"+c.leaf.git_blob.slice(0,12)+k.ext;
+    let destination,disposition;
+    if(paths.length){const preferred=paths.filter(p=>p.startsWith(family));destination=(preferred.length?preferred:paths)[0];disposition="EXISTING_EXACT_TYPED_ALIAS";ck(paths.every(p=>eq(current[p],c.leaf)),"complete current alias witnesses "+id,false)}
+    else{destination=prospective;disposition="NEW_LITERAL_HISTORICAL_BODY";ck(!Object.hasOwn(current,destination)&&!seenNames.has(destination)&&destination.startsWith(family)&&!destination.startsWith("lean/")&&!destination.startsWith(".github/"),"exact destination absence "+id,false);seenNames.add(destination);ops.push({kind:"A",path:destination,before:null,after:c.leaf,content_index:id,payload_source:"EXISTING_ORIGINAL_GIT_BLOB"})}
+    const preferredVersions=versions.filter(v=>v.path===chosen.original_path);ck(preferredVersions.length>0,"preferred original occurrence "+id,false);
+    const point=Math.max(...preferredVersions.flatMap(v=>v.lifetimes.map(x=>x[1]))),version=preferredVersions.find(v=>v.lifetimes.some(([lo,hi])=>lo<=point&&point<=hi));ck(!!version,"exact preferred version at selected point "+id,false);usedCommits.add(ci.get(point).sha);
+    const route={content_index:id,leaf:c.leaf,family,role:k.role,destination,disposition,current_paths:paths,preferred_original_path:chosen.original_path,preferred_logical_path:chosen.proposed_logical_path,selected_original_occurrence:{index:point,commit:ci.get(point).sha,path:chosen.original_path,version_index:version.index},all_original_paths:c.original_paths,selected_path_contexts:a.map(r=>({original_path:r.original_path,logical_path:r.proposed_logical_path,rule_id:r.rule_id})),versions,read_scope:evidenceByBlob.has(c.leaf.git_blob)?"PEER_WHOLE_WITNESS_WITH_SELECTED_SEMANTIC_PROJECTION":"TYPED_CUSTODY_AND_SUBJECT_CONTEXT_ONLY",mathematical_acceptance:null,current_native_acceptance:null,current_owner_admission:null};
+    if(evidenceByBlob.has(c.leaf.git_blob))route.semantic_witnesses=evidenceByBlob.get(c.leaf.git_blob);
+    if(c.original_paths.some(p=>/\.(py|js)$/.test(p))){
+      const raw=raws[c.leaf.git_blob];ck(typeof raw==="string"&&H.pin(raw).git_blob===c.leaf.git_blob&&H.pin(raw).bytes===c.leaf.bytes,"whole historical program identity "+id);route.whole_identity=H.pin(raw);
+      const originalProgramPaths=c.original_paths.filter(p=>/\.(py|js)$/.test(p));
+      const declarations=[...raw.matchAll(/^(?:async\s+)?(?:def|function|class)\s+([A-Za-z_][A-Za-z0-9_]*)/gm)].map(m=>m[1]);
+      programs.push({content_index:id,destination,identity:H.pin(raw),role:k.role,original_program_paths:originalProgramPaths,selected_original_occurrence:route.selected_original_occurrence,original_working_directory:dir(chosen.original_path),lexical_declarations:declarations,imports_or_requires:raw.split(/\r?\n/).filter(l=>/^(import |from |const .*(?:require\(|import\())/.test(l)),original_snapshot_retrieval:["git","show",ci.get(point).sha+":"+chosen.original_path],program_execution_argv:null,execution_status:"NOT_EXECUTED_NOT_ADMITTED_AS_STANDALONE",qualification:"Whole source identity and lexical entry/import surface only. These are historical controls, function fragments or source renderers. Their data/environment/authority contracts are not supplied by relocation."});
+    }
+    for(const p of c.original_paths)if(/\.(json|ya?ml)$/i.test(p)&&/(manifest|selection|cache)/i.test(base(p)))controls.push({content_index:id,original_path:p,leaf:c.leaf,destination,current_basename:base(destination),selected_prefix:TB.exclusive_prefixes.some(q=>p.startsWith(q)),strict_admission:"UNSELECTED_REQUIRES_EXACT_EXISTING_DISPATCHER_AND_OWNER_BINDING",versions:versions.filter(v=>v.path===p).map(v=>v.index)});
+    if(!families[family])families[family]={typed_contents:0,new_contents:0,current_aliases:0,original_selected_path_rows:0,bytes:0,roles:{}};
+    const fc=families[family];fc.typed_contents++;fc[paths.length?"current_aliases":"new_contents"]++;fc.original_selected_path_rows+=a.length;fc.bytes+=paths.length?0:c.leaf.bytes;fc.roles[k.role]=(fc.roles[k.role]||0)+1;routes.push(route);
+  }
+  ck(routes.length===3228&&ops.length===3167&&routes.filter(r=>r.disposition==="EXISTING_EXACT_TYPED_ALIAS").length===61,"exact3167 additions and61 aliases");
+  ck(ops.reduce((n,o)=>n+o.after.bytes,0)===1120864244,"exact original byte sum1120864244");
+  ck(programs.length===63&&programs.reduce((n,p)=>n+p.identity.bytes,0)===695574,"whole63 historical helper/program surfaces");
+  for(const r of routes)if(r.role==="historical-lean-source"&&r.disposition==="NEW_LITERAL_HISTORICAL_BODY")ck(r.destination.endsWith(".lean.txt"),"inactive original Lean "+r.content_index,false);
+  const statusRows=FT.targets.map(row=>{const evidence=routes.find(r=>r.leaf.git_blob===row.evidence),subject=routes.filter(r=>r.leaf.git_blob===row.source.git_blob&&r.leaf.bytes===row.source.bytes);ck(evidence&&evidence.all_original_paths.includes(row.path),"exact FFBA disposition carrier "+row.evidence+"/"+row.module);return{original_record:row,evidence_destination:evidence.destination,source_destinations:subject.map(r=>r.destination),source_qualification:subject.length?"EXACT_TYPED_SELECTED_CARRIER":"SOURCE_PIN_RETAINED_NO_CURRENT_CARRIER_INFERRED"}});
+  ck(statusRows.filter(r=>!Object.hasOwn(r.original_record,"status")).length===2,"two status-absent selection rows remain absent");
+  const counts={selected_contents:routes.length,new_literal_contents:ops.length,current_exact_aliases:61,original_literal_bytes:1120864244,selected_path_content_rows:3751,all_original_paths:routes.reduce((n,r)=>n+r.all_original_paths.length,0),version_records:vw.size,commit_records:usedCommits.size,program_surface_records:programs.length,lexical_control_role_candidates:controls.length,families};
+  return{conditions,checks,routes,operations:ops,inverse:ops.slice().reverse().map(o=>({kind:"D",path:o.path,before:o.after,after:null})),versions:[...vw.values()].sort((a,b)=>a.index-b.index),commits:K.records.filter(c=>usedCommits.has(c.sha)),programs,control_roles:controls,status_rows:statusRows,counts,rule_table_pin:H.pin(P.table),peer_review_pin:I.peer_handoff,qualification:"Physical placement and exact original provenance only. No current native, original-owner, program-runtime or mathematical acceptance."};
+};

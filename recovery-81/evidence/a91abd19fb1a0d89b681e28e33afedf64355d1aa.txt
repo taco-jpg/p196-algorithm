@@ -1,0 +1,117 @@
+return function(H,INPUTraw,R){
+"use strict";let n=0;const observations=[];
+const need=(v,m)=>{n++;if(!v)throw Error(m);};
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const samePin=(a,b)=>["bytes","sha256","git_blob"].every(k=>a?.[k]===b?.[k]);
+const I=JSON.parse(INPUTraw);need(samePin(H.pin(INPUTraw),{"bytes":4559,"sha256":"d9a0217eae8cbac906129f8fef96c419619ac44af3782b8d8c3b128317b06b45","git_blob":"7ee2219297fd3e5e1dd4f67ecb019ff04496be37"}),"Exact independent input");
+need(eq(Object.keys(R).sort(),Object.keys(I.roles).sort()),"Complete exact independent role domain");
+let wholeBytes=0;for(const[r,p]of Object.entries(I.roles)){need(typeof R[r]==="string"&&samePin(H.pin(R[r]),p),"Whole source role "+r);wholeBytes+=p.bytes;}
+const S=JSON.parse(R.SOURCE),P=JSON.parse(R.whole_pairs),Q=JSON.parse(R.case_pair);
+need(P.pairs.length===3&&P.pairs.reduce((n,p)=>n+p.forward.length,0)===9,"Exactly3 selector pairs/9 spans");
+need(Q.forward.length===2&&Q.inverse.length===2,"Exactly2 current52 source spans");
+function patch(raw,spans){
+ const bytes=H.utf8(raw),parts=[];let cursor=0;
+ for(const s of spans){const before=H.utf8(s.before),after=H.utf8(s.after);need(Number.isSafeInteger(s.offset)&&s.offset>=cursor,"Ordered native byte offsets");need(before.every((v,i)=>bytes[s.offset+i]===v),"Exact complete span preimage");parts.push(bytes.slice(cursor,s.offset),after);cursor=s.offset+before.length;}
+ parts.push(bytes.slice(cursor));const out=new Uint8Array(parts.reduce((n,x)=>n+x.length,0));let at=0;for(const x of parts){out.set(x,at);at+=x.length;}return H.identity(out);
+}
+for(const p of [...P.pairs,Q]){
+ need(samePin(H.pin(p.before_utf8),p.before)&&samePin(H.pin(p.after_utf8),p.after),"Whole literal pair images "+p.path);
+ need(p.coordinate_unit==="UTF8 bytes","Explicit byte-coordinate source spans");
+ need(samePin(patch(p.before_utf8,p.forward),p.after),"Complete forward image "+p.path);
+ need(samePin(patch(p.after_utf8,p.inverse),p.before),"Complete inverse image "+p.path);
+}
+const [nativeCases,validator,core]=P.pairs;
+need(nativeCases.before_utf8===R["selected/tests"]&&validator.before_utf8===R["selected/validator"]&&core.before_utf8===R["selected/core"],"Literal selected predecessor family");
+need(Q.before_utf8===R["selected/insertion_tests"]&&Q.after_utf8===R["selected/current_tests"],"Original48 and separate52 whole source");
+for(const [p,key]of [[nativeCases,"producer_tests"],[validator,"validator"],[core,"core"]])need(samePin(p.after,S.outputs[key]),"Exact operative after pin "+key);
+need(samePin(H.pin(R["selected/driver"]),S.outputs.producer_driver),"Entire native producer unchanged");
+need(samePin(H.pin(R["selected/cli"]),S.outputs.cli),"Entire already-reviewed codec-aware CLI unchanged");
+need(samePin(H.pin(R["selected/helper"]),S.outputs.helper)&&samePin(H.pin(R["selected/codec"]),S.outputs.codec),"Literal helper and complete codec boundary");
+function methods(raw){
+ const names=[...raw.matchAll(/^    def (test_?[0-9]+_[A-Za-z0-9_]+)\(/gm)];
+ return names.map(m=>{const start=m.index,rest=raw.slice(start+1),end=rest.search(/^    def |^class |^def |^if __name__/m);return{name:m[1],body:raw.slice(start,end<0?raw.length:start+1+end).trimEnd()};});
+}
+const old32=methods(nativeCases.before_utf8),new32=methods(nativeCases.after_utf8),old48=methods(Q.before_utf8),new52=methods(Q.after_utf8);
+need(old32.length===32&&new32.length===32&&old48.length===48&&new52.length===52,"Exact distinct32/48/52 domains");
+for(let i=0;i<32;i++)need(eq(old32[i],new32[i]),"Whole literal native case "+old32[i].name);
+for(let i=0;i<48;i++)if(i!==45)need(eq(old48[i],new52[i]),"Whole literal current inherited case "+old48[i].name);
+need(old48[45].name==="test_46_existing_cli_commands_and_gate_functions_literal"&&new52[45].name==="test_46_complete_reviewed_reader_and_origin_successors","Explicit separately preserved obsolete-version case46");
+need(!nativeCases.forward.some(s=>s.before.includes("def ")||s.after.includes("def ")),"Native32 selector-only outside method bodies");
+need(nativeCases.forward.every(s=>/measure_file|bytes/.test(s.before)),"Only exact helper pin/measurement bounds change in native test source");
+const V=validator.after_utf8,C=core.after_utf8,CLI=R["selected/cli"];
+const pyAssignment=(raw,name)=>{const m=new RegExp("^"+name+" = (.*)$","m").exec(raw);need(!!m,"Whole assignment "+name);return m[1];};
+for(const name of ["DRIVER_PIN","LIMITS","ACQUISITION","OFFLINE","BASE_ROLES","SCHEMA","STATUS","MAX_BYTES"])need(pyAssignment(validator.before_utf8,name)===pyAssignment(V,name),"Entire legacy validator policy "+name);
+need(eq(JSON.parse(pyAssignment(V,"HELPER_PIN")),S.outputs.helper),"Current helper entire pin");
+need(eq(JSON.parse(pyAssignment(V,"CODEC_PIN")),S.outputs.codec),"Current codec entire pin");
+need(eq(JSON.parse(pyAssignment(V,"TESTS_PIN")),S.outputs.producer_tests),"Complete current32 test pin");
+need(eq(JSON.parse(pyAssignment(C,"HISTORICAL_ORIGIN_VALIDATOR_PIN")),S.outputs.validator),"Whole Core→validator dependency closure");
+need(core.forward.length===1&&core.forward[0].before.startsWith("HISTORICAL_ORIGIN_VALIDATOR_PIN = "),"No Core predicate or algorithm edit");
+const paths=["tools/historical_origins.py","tools/manifest_record_codec.py","tools/test_historical_origins.py","tools/physical_migration.py","tools/checkpoint_history.py","tools/checkpoint_migration.py","tools/reference_audit_support.py"];
+need(eq(P.required_current_sources,paths),"Exact seven maintained paths");
+need(V.includes("set(maintained) == MAINTAINED_PATHS")&&V.includes('"Exact seven maintained native sources"'),"Exact7 domain gate");
+const codecGate='need({k: maintained["tools/manifest_record_codec.py"][k] for k in CODEC_PIN} == CODEC_PIN,';
+need(V.includes(codecGate)&&V.indexOf(codecGate)<V.indexOf("for row in input_rows:"),"Codec whole pin precedes current tuple checks");
+for(const token of [
+ 'selected_source["commit"] == context.get("target_commit") and selected_source["files"] == len(current)',
+ 'contract["canonical_source"] == selected_source',
+ 'root["canonical_source"] == selected_source',
+ 'current.get(path) == {"type": "blob", "mode": row["mode"], "bytes": row["bytes"], "git_blob": row["git_blob"]}',
+ 'plan["domain"] == domain and plan["inputs"] == expected_inputs',
+ 'observations = validate_journal(journal, plan, identity(bodies["plan"]), bodies)',
+ '"Exact original native checkout observation"',
+ '"Producer input remains the same current tracked tuple"'
+])need(validator.before_utf8.includes(token)&&V.includes(token),"Literal complete current/native predicate "+token);
+need(CLI.includes('plan["control_pins"].get("public_historical_origin_insertion.py") == C.HISTORICAL_ORIGIN_VALIDATOR_PIN'),"CLI uses source-bound validator");
+need(CLI.includes('module(repo / "tools/manifest_record_codec.py", "manifest_record_codec")')&&CLI.includes(S.outputs.codec.git_blob)&&CLI.includes(S.outputs.helper.git_blob),"Fixed codec and helper current paths/pins in already-reviewed caller");
+const case46=new52[45].body;
+for(const token of [
+ '"dc512660aa950703b84bd299436e32dad164d557"','"49ae418793051d3d6ff6bf6996a85dc15f99e791"',
+ 'len(readers["pairs"]), 9','len(origins["pairs"]), 3',
+ 'apply(before, p["forward"]), after','apply(after, p["inverse"]), before',
+ 'images["controls/public_manifest_binding_cli.py"]','images["public_manifest_rebind_core.py"]',
+ 'images["public_historical_origin_insertion.py"]','images["test_derive_native.py"]',
+ 'C.MAX_MANIFEST_BYTES, 100663296','CLI.MAX_EVIDENCE, 2147483648'
+])need(case46.includes(token),"Exact current52 case46 complete-chain gate "+token);
+need(new52.slice(48).length===4&&new52.slice(48).every(x=>x.body.includes("self.refused(")),"Four additive current codec/tuple refusals");
+need(Q.after_utf8.includes('if __name__ == "__main__":\n    unittest.main(verbosity=2)')&&!/@unittest\.skip|@unittest\.expectedFailure/.test(Q.after_utf8),"Whole unfiltered current52 main without skip/expected-failure");
+const sourceGate=JSON.parse(R["selected/source_gate"]);
+need(sourceGate.status==="PASS_ACTUAL_SOURCE_CASES_ONLY"&&sourceGate.case_executions===454,"Closed actual predecessor source-case evidence only");
+need(sourceGate.current_source_acceptance===null&&sourceGate.full39_acceptance===false&&sourceGate.native_acceptance===false,"No promotion of predecessor execution scope");
+for(const field of ["current_source","Root_selection","actual_Python","actual_native_origin_result","production_encoding_selection","format_grant"])need(P[field]===null,"Unselected successor "+field);
+const gateRoles=Object.fromEntries(Object.keys(JSON.parse(R.author_input).roles).map(r=>[r,R["selected/"+r]]));
+const replay=JSON.stringify(new Function(R.author_checker)()(H,gateRoles),null,2)+"\n";
+need(replay===R.author_result,"Byte-identical author178/18 replay");
+const args=Object.fromEntries(Object.keys(JSON.parse(R.selector_input).roles).map(r=>[r,R["selected/"+r]]));
+const generated=JSON.stringify(new Function(R.selector_builder)()(H,args),null,2)+"\n";
+need(generated===R.whole_pairs,"Byte-identical author53/9-span complete pair replay");
+function project(contract,current,selection){
+ if(!eq(Object.keys(contract).sort(),paths.slice().sort()))throw Error("Exact seven maintained source domain");
+ if(!samePin(contract["tools/historical_origins.py"],S.outputs.helper))throw Error("Exact current helper");
+ if(!samePin(contract["tools/manifest_record_codec.py"],S.outputs.codec))throw Error("Exact current codec");
+ if(!samePin(selection.helper,S.outputs.helper))throw Error("No source101 helper authority");
+ for(const row of Object.values(contract)){
+  if(!eq(current[row.path],{type:"blob",mode:row.mode,bytes:row.bytes,git_blob:row.git_blob}))throw Error("Exact current typed tuple");
+ }
+}
+const contract=Object.fromEntries(paths.map((p,i)=>[p,{path:p,mode:"100644",...(i===0?S.outputs.helper:i===1?S.outputs.codec:H.pin("QUALIFIED_SOURCE_TUPLE_MODEL_"+i))}]));
+const current=Object.fromEntries(Object.values(contract).map(r=>[r.path,{type:"blob",mode:r.mode,bytes:r.bytes,git_blob:r.git_blob}]));
+const selection={helper:S.outputs.helper};
+project(contract,current,selection);need(true,"Qualified schema projection accepts only its complete synthetic fixture");
+const cases=[
+ ["missing-codec",c=>delete c["tools/manifest_record_codec.py"]],
+ ["extra-maintained-path",c=>c["tools/extra.py"]={...c[paths[0]],path:"tools/extra.py"}],
+ ["wrong-codec-sha256",c=>c[paths[1]].sha256="0".repeat(64)],
+ ["wrong-codec-byte-count",c=>c[paths[1]].bytes++],
+ ["old-helper",c=>c[paths[0]].git_blob="e620f910e6b40b2dc10b5e4507c00b96f15b205b"],
+ ["current-mode-drift",(c,t)=>t[paths[1]].mode="100755"],
+ ["current-blob-drift",(c,t)=>t[paths[1]].git_blob="0".repeat(40)],
+ ["old-selection-helper",(c,t,s)=>s.helper.git_blob="e620f910e6b40b2dc10b5e4507c00b96f15b205b"]
+];
+for(const[name,mutate]of cases){
+ const c=JSON.parse(JSON.stringify(contract)),t=JSON.parse(JSON.stringify(current)),s=JSON.parse(JSON.stringify(selection));mutate(c,t,s);
+ let message;try{project(c,t,s);}catch(e){message=String(e.message);}
+ need(!!message,"Qualified JS tuple refusal "+name);observations.push({name,status:"REFUSED",message});
+}
+return JSON.stringify({schema:"p196.record-origin53.independent-result.v1",status:"PASS_BOUNDED_SOURCE_ONLY",conditions:n,whole_roles:Object.keys(I.roles).length,whole_input_bytes:wholeBytes,three_selector_pairs:3,selector_spans:9,separate_fixture_spans:2,producer32_methods_literal:32,old48_source_literal:true,current52_inherited_literal:47,explicit_current_case46:1,additive_current_refusals:4,qualified_JS_tuple_models:observations,author_replays:{selector:53,gate:178,inert_refusals:18,whole_pairs:S.selector_builder.result_and_three_whole_pairs,result:S.review_gate.result},submitted_source_findings:[],qualification:["This review preserves the exact old48 source while checking a separate current52 suite; it grants no test waiver.","The complete actual current-source contract, exact maintained descriptor paths, real32/current52 case receipts, new native journal/table and genuine later Root selection remain required.","The unchanged codec-aware CLI already binds the fixed current codec/helper paths and whole pins; a selected-path-only current inventory is not substituted.","No Python/Git/native process or original endpoint was used in this review."],current_source_adoption:false,genuine_Root_selection:false,actual_Python:false,format_grant:false,full39_acceptance:false,native_acceptance:false,ref_writes:0},null,2)+"\n";
+};

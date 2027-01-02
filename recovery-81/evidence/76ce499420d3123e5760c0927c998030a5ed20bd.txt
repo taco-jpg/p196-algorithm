@@ -1,0 +1,65 @@
+return function(H,D,selection,rootPin,caller,run,job){
+"use strict";
+let checks=0;function need(x,m){checks++;if(!x)throw Error(m);}
+function canon(x){return Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;}
+function equal(a,b,m){need(JSON.stringify(canon(a))===JSON.stringify(canon(b)),m);}
+function pin(a,b,m){need(a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob,m);}
+function file(path){need(D.files[path]?.encoding==="utf-8","Whole UTF8 "+path);return D.files[path];}
+function json(path){return JSON.parse(file(path).body);}
+const r=json("RESULT.json"),c=json("CUSTODY.json"),a=json("acquisition.json"),cases=json("case-report.json");
+equal(r.status,"RECOVERED_COMPLETE_DIAGNOSTICS_ONLY","Terminal diagnostic status");
+equal(D.terminal.status,r.status,"Framed terminal status");pin(D.terminal.result,file("RESULT.json").identity,"Whole terminal result");
+equal([r.native_acceptance,r.source_changes,r.main_changes,r.original_log_requests],[false,0,0,0],"No native/source/main acceptance");
+pin(r.Root_input,rootPin,"Exact Root selector");pin(file("ROOT.json").identity,rootPin,"Whole Root body");
+equal(json("selection.json"),selection,"Exact original selection value");
+equal(c.original,selection.original,"Original selected producer tuple");
+equal(c.original_source,selection.source,"Original source tuple");
+pin(c.Root_input,rootPin,"Custody Root binding");
+equal(r.selection,file("selection.json").identity,"Whole source selection pin");
+equal(r.ci_before,r.ci_after,"Before/after CI observation equality");
+for(const ci of [r.ci_before,r.ci_after]){equal([ci.commit,ci.tree,ci.files],[caller.commit,caller.tree,caller.files],"Exact actual caller commit/tree/count");equal(ci.parents,[selection.base.commit],"Sole checkpoint80 parent");equal([ci.working_tree_clean,ci.six_additions_only,ci.complete_old_subtrees_literal],[true,true,true],"Actual clean six-addition tree");}
+for(const when of ["before","after"]){
+ const f=file("git-"+when+"/commit/stdout.log"),native=H.sha1(H.utf8("commit "+f.identity.bytes+"\0"+f.body));
+ equal(native,caller.commit,"Native actual commit identity "+when);pin(f.identity,r["ci_"+when].whole_commit,"Complete commit output "+when);
+ equal(file("git-"+when+"/status/stdout.log").body,"","Complete clean status "+when);
+}
+for(const [key,v]of Object.entries({id:53286912909,run_attempt:1,run_number:1,head_sha:caller.commit,status:"completed",conclusion:"success",event:"push"}))equal(run[key],v,"Fresh actual recovery run "+key);
+equal(run.path,".github/workflows/p196-common04-diagnostic.yml","Exact controlled workflow");
+equal([job.id,job.run_id,job.run_attempt,job.head_sha,job.name,job.status,job.conclusion],[165022352002,run.id,1,caller.commit,"recover","completed","success"],"Complete actual recovery job");
+equal(r.recovery_environment.GITHUB_SHA,caller.commit,"Runtime CI head");equal(r.recovery_environment.GITHUB_RUN_ID,String(run.id),"Runtime actual run");equal(r.recovery_environment.GITHUB_RUN_ATTEMPT,"1","Runtime first attempt");
+equal(cases.methods,selection.standalone_case_methods,"All fourteen method names");
+equal([cases.status,cases.expected,cases.ran],["PASSED",14,14],"Actual complete fourteen cases");
+for(const k of ["failures","errors","skipped","expectedFailures","unexpectedSuccesses"])equal(cases[k],[],"No omitted or failed case "+k);
+equal(cases.source_before,cases.source_after,"All fixture source bytes unchanged");equal(cases.original_endpoint_requests,0,"Fixture original requests zero");
+equal(json("controls-before.json"),json("controls-after.json"),"Whole controls unchanged");
+equal(json("controls-before.json").controls,cases.source_before,"Fixture/production source join");
+pin(r.cases.report,file("case-report.json").identity,"Whole actual case report");
+const phases=["cases","git-before/commit","git-before/status","git-after/commit","git-after/status"];
+for(const path of phases){const p=json(path+"/receipt.json");equal([p.status,p.returncode,p.complete_streams,p.overflow,p.interrupted_signal],["PASSED",0,true,false,null],"Complete successful process "+path);equal(p.cleanup,{killed:[],remaining:{}},"Clean process descendants "+path);for(const stream of ["stdout","stderr"])pin(p.streams[stream],file(path+"/"+stream+".log").identity,"Whole process stream "+path+"/"+stream);}
+equal(r.cases.phase,json("cases/receipt.json"),"Actual case command receipt join");
+equal(r.request_counts,{original_archive:1,original_logs:0,retries:0,signed:1},"Exact observed request counts");
+equal([a.status,a.original_archive_requests,a.signed_requests,a.original_log_requests,a.retries],["ORIGINAL_ARCHIVE_CLOSED",1,1,0,0],"Closed original archive journal");
+equal(Object.keys(a.metadata).sort(),["artifact","job","run"],"Exact metadata request domain");
+for(const role of ["run","job","artifact"]){equal(a.metadata[role].status,"COMPLETE_VALIDATED","Complete metadata "+role);pin(a.metadata[role].identity,file(role+"-metadata.json").identity,"Whole metadata journal "+role);pin(r.original_metadata[role],file(role+"-metadata.json").identity,"Whole result metadata "+role);}
+equal(c.acquisition,a,"Whole custody/acquisition equality");
+const events=["METADATA_INTENT","METADATA_COMPLETE","METADATA_INTENT","METADATA_COMPLETE","METADATA_INTENT","METADATA_COMPLETE","ORIGINAL_ARCHIVE_INTENT","SIGNED_DOWNLOAD_INTENT","ORIGINAL_ARCHIVE_COMPLETE"];
+equal(a.events.map(e=>e.event),events,"Exact durable event order");equal(D.network.map(e=>e.event),events,"Log/journal event domain");
+for(let i=0;i<events.length;i++){equal(a.events[i].index,i,"Journal event index");equal(a.events[i].detail,D.network[i].detail,"Log/journal event detail");}
+const om=json("artifact-metadata.json"),or=json("run-metadata.json"),oj=json("job-metadata.json"),want=selection.original.artifact;
+equal([om.id,om.name,om.size_in_bytes,om.digest,om.expired],[want.id,want.name,want.bytes,"sha256:"+want.sha256,false],"Original artifact metadata");
+equal([om.workflow_run.id,om.workflow_run.head_sha],[selection.original.run,selection.original.head],"Original artifact producer");
+equal([or.id,or.run_attempt,or.head_sha,or.status,or.conclusion],[selection.original.run,1,selection.original.head,"completed","failure"],"Original failure run preserved");
+equal([oj.id,oj.run_id,oj.run_attempt,oj.head_sha,oj.name,oj.status,oj.conclusion],[selection.original.job,selection.original.run,1,selection.original.head,"common04","completed","failure"],"Original failure job preserved");
+equal(oj.steps.map(x=>Object.fromEntries(["name","number","status","conclusion"].map(k=>[k,x[k]]))),selection.original.expected_steps,"Complete original step domain");
+const zip=D.files["artifact.zip"];need(zip?.encoding==="base64-chunks","Whole binary ZIP retained in framing");equal([zip.identity.bytes,zip.identity.sha256],[want.bytes,want.sha256],"Original whole ZIP identity");
+for(const p of [r.archive,c.archive,a.archive,c.complete_census.archive])pin(p,zip.identity,"Complete archive identity join");
+const census=c.complete_census;equal([census.files,census.entries,census.members.length,r.complete_original_files],[737,737,737,737],"All original members present in census");
+equal([census.all_member_CRCs_read,census.all_members_read_to_EOF],[true,true],"Controlled reader complete CRC/EOF evidence");
+const names=new Set();let total=0;for(const m of census.members){need(typeof m.path==="string"&&!names.has(m.path),"Unique original member");names.add(m.path);need(m.directory===false&&m.path.split("/").every(x=>x&&x!=="."&&x!=="..")&&!m.path.startsWith("/")&&!m.path.includes("\\"),"Ordinary original member");need(Number.isSafeInteger(m.identity.bytes)&&m.identity.bytes>=0&&m.identity.bytes<=selection.bounds.member_bytes,"Complete bounded member identity");need(Number.isSafeInteger(m.crc32)&&m.crc32>=0&&m.crc32<=4294967295,"Recorded original CRC");total+=m.identity.bytes;}
+equal(census.expanded_bytes,total,"Complete expanded-byte accounting");need(total<=selection.bounds.expanded_bytes,"Expanded bound");
+equal(c.selected_members.map(x=>x.original_path).sort(),Object.keys(selection.selected_original_members).sort(),"All five selected original bodies");
+for(const m of c.selected_members){pin(m.identity,selection.selected_original_members[m.original_path],"Exact original selected identity");pin(m.identity,file(m.delivery_path).identity,"Complete recovered selected body");pin(m.identity,census.members.find(x=>x.path===m.original_path)?.identity,"Selected body/census identity");}
+pin(r.custody,file("CUSTODY.json").identity,"Whole complete custody");
+equal(r.cleanup,{killed:[],remaining:{}},"Recovery cleanup");equal(c.complete_failure_proof,r.compiler_failure,"Complete failure proof join");equal([r.compiler_failure.native_acceptance,r.compiler_failure.source_repair_selected],[false,false],"No inferred repair or native acceptance");
+return {schema:"p196-common04-Root-diagnostic-custody-acceptance-v1",status:"COMPLETE_DIAGNOSTIC_CUSTODY_ACCEPTED",checks,log:D.log,caller,Root_input:rootPin,run:run.id,job:job.id,attempt:1,files:D.counts.files,frames:D.counts.parts,archive:zip.identity,original_files:737,original_expanded_bytes:total,real_offline_cases:14,complete_successful_processes:phases.length,original_request_counts:r.request_counts,recovery_LOG_requests:1,original_LOG_reacquisitions:0,selected_original_members:c.selected_members,custody:file("CUSTODY.json").identity,result:file("RESULT.json").identity,case_report:file("case-report.json").identity,native_acceptance:false,source_repair_selected:false,whole_repository_acceptance:false,qualification:"Root authenticates complete framing and source/CI/receipt joins. The exact controlled Python reader performed the complete original ZIP CRC/EOF scan; this is diagnostic custody, not compilation or kernel replay."};
+};

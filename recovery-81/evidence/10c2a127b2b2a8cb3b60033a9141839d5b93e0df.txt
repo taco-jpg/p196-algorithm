@@ -1,0 +1,1455 @@
+{
+  "schema": "p196.common04.externally-bound-render.v1",
+  "status": "RENDERED_FROM_SEPARATE_ROOT_SELECTION",
+  "Root_input": {
+    "bytes": 24382,
+    "sha256": "226aa3a1243062fa78278d4f551e5a3583491cb52e5069826eb593fac5d2cec9",
+    "git_blob": "395e7d4aa29a915b67a1c97076c42376f1c02748"
+  },
+  "source_input": {
+    "bytes": 7075,
+    "sha256": "79e966e988fa62c0ace40339cc01e82f75f8bbb5de0e7ebd886e4d69b6748128",
+    "git_blob": "40dbbc122983240be0895a49d37249fa67ec4376"
+  },
+  "source_inspection": {
+    "schema": "p196.common04.source-inspection.v1",
+    "status": "SOURCE_ONLY",
+    "base": {
+      "commit": "6d2cf0cf504920aee81b0b3e040b3999a8782fa0",
+      "tree": "2cda5a98a4f3895caaf42a9fdc812dae68a502d4",
+      "files": 26885
+    },
+    "input": {
+      "bytes": 7075,
+      "sha256": "79e966e988fa62c0ace40339cc01e82f75f8bbb5de0e7ebd886e4d69b6748128",
+      "git_blob": "40dbbc122983240be0895a49d37249fa67ec4376"
+    },
+    "selection": {
+      "bytes": 7465,
+      "sha256": "6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668",
+      "git_blob": "57b0402fc575fda3bdff00578f208fa95883ffa7"
+    },
+    "static_controls": {
+      "public_common.py": {
+        "bytes": 19386,
+        "sha256": "bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67",
+        "git_blob": "4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"
+      },
+      "recover_common04.py": {
+        "bytes": 43564,
+        "sha256": "7977e6a47f4b8c0d55ea924840dda63b14f5afb6328103ed27910b186ef9574e",
+        "git_blob": "958524473d3e71fc201797ec59848b6bc91696e6"
+      },
+      "test_recover_common04.py": {
+        "bytes": 25750,
+        "sha256": "76ed0d889a7d60834849b41264bad159eeae56fa2c28df3d658355f74037616b",
+        "git_blob": "47a31d35cd66a99404d254a14e2a00376bd062ef"
+      },
+      "selection.json": {
+        "bytes": 7465,
+        "sha256": "6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668",
+        "git_blob": "57b0402fc575fda3bdff00578f208fa95883ffa7"
+      }
+    },
+    "template": {
+      "bytes": 2025,
+      "sha256": "6326a52fd66f001d35586c5080fe6fa94b99531853a27610f5dc729df6e24fa1",
+      "git_blob": "e21550ea14614b6eaa579f46c1cf7694f564c497"
+    },
+    "basis": {
+      "bytes": 25421,
+      "sha256": "a7ec83e765843b3b2e3914055579821718ce41880b366528e2c29aec28a74dcb",
+      "git_blob": "80c224aa22d1149777112445a47693f020def449"
+    },
+    "additions": 6,
+    "prior_files": 26885,
+    "prospective_files": 26891,
+    "Python_executed": false,
+    "original_requests": 0,
+    "Root_input": null,
+    "native_acceptance": false
+  },
+  "base": {
+    "commit": "6d2cf0cf504920aee81b0b3e040b3999a8782fa0",
+    "tree": "2cda5a98a4f3895caaf42a9fdc812dae68a502d4",
+    "files": 26885
+  },
+  "target": {
+    "tree": "7b7881ad694648b6023e94fb8f517be0a5c29a1b",
+    "files": 26891
+  },
+  "ordered_parents": [
+    "6d2cf0cf504920aee81b0b3e040b3999a8782fa0"
+  ],
+  "files": [
+    {
+      "path": ".github/public-p196-common04-diagnostic/public_common.py",
+      "mode": "100644",
+      "content": "#!/usr/bin/env python3\n\"\"\"Public-source verification utilities; no private controller or cache authority.\"\"\"\nfrom pathlib import Path\nimport ctypes\nimport datetime\nimport hashlib\nimport json\nimport os\nimport re\nimport resource\nimport selectors\nimport shlex\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\n\nPARENT_PID = os.getpid()\nWRAPPER_MARKER = \"P196 job-local wall-bound wrapper v1\"\nCOMPILER_WRAPPER_MARKER = \"P196 job-local compiler j1-stack65536-asyncfalse-warningerror wrapper v3\"\nFIXED_FLAGS = [\"-j1\", \"-s65536\", \"-DElab.async=false\", \"-DwarningAsError=true\"]\nALLOWED_AXIOMS = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nMODULE = re.compile(r\"P196(?:\\.[A-Za-z_][A-Za-z0-9_]*)+\\Z\")\nAXIOMS = re.compile(r\"^'(.+)' (?:depends on axioms: \\[([^\\]]*)\\]|does not depend on any axioms)\", re.M)\nLIMITS = {\"address_space\":8589934592,\"cpu\":1200,\"wall\":1200,\"stack\":67108864,\n          \"native_log\":16777216,\"phase_log\":67108864,\"evidence_total\":1073741824,\n          \"native_calls\":32768,\"evidence_files\":100000,\"job_wall\":20880,\n          \"setup_wall\":900,\"verifier_wall\":18480,\"cleanup_wall\":5}\n\nclass PreparationFailure(ValueError):\n    pass\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\ndef strict(raw):\n    def pairs(items):\n        value = {}\n        for key, item in items:\n            need(key not in value, \"Duplicate JSON key\")\n            value[key] = item\n        return value\n    return json.loads(raw, object_pairs_hook=pairs,\n                      parse_constant=lambda item: (_ for _ in ()).throw(ValueError(item)))\n\ndef encoded(value):\n    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False) + \"\\n\").encode(\"ascii\")\n\ndef pin(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\n            \"git_blob\":hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n\ndef regular(path):\n    path = Path(path)\n    st = path.lstat()\n    need(stat.S_ISREG(st.st_mode) and not path.is_symlink(), \"Expected ordinary file: \" + str(path))\n    return st\n\ndef file_pin(path, cap=2147483648):\n    st = regular(path)\n    need(st.st_size <= cap, \"File exceeds bound\")\n    a, b = hashlib.sha256(), hashlib.sha1(b\"blob \" + str(st.st_size).encode() + b\"\\0\")\n    count = 0\n    with Path(path).open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(1048576), b\"\"):\n            count += len(block)\n            need(count <= cap, \"File grew beyond bound\")\n            a.update(block); b.update(block)\n    after = regular(path)\n    need(count == st.st_size == after.st_size and\n         (st.st_dev,st.st_ino,st.st_mtime_ns) == (after.st_dev,after.st_ino,after.st_mtime_ns),\n         \"File changed while hashing\")\n    return {\"bytes\":count,\"sha256\":a.hexdigest(),\"git_blob\":b.hexdigest()}\n\ndef match(path, expected, cap=2147483648):\n    need(file_pin(path, cap) == expected, \"Whole file identity differs: \" + str(path))\n\ndef atomic(path, value, initial=False):\n    path = Path(path)\n    raw = encoded(value)\n    fd, tmp = tempfile.mkstemp(prefix=\".public-receipt-\", dir=path.parent)\n    try:\n        with os.fdopen(fd, \"wb\") as stream:\n            stream.write(raw); stream.flush(); os.fsync(stream.fileno())\n        if initial:\n            os.link(tmp, path)\n        else:\n            regular(path)\n            os.replace(tmp, path)\n    finally:\n        if os.path.exists(tmp):\n            os.unlink(tmp)\n    return pin(raw)\n\ndef now():\n    return datetime.datetime.now(datetime.timezone.utc).isoformat()\n\ndef enable_reaping():\n    if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) != 0:\n        raise OSError(ctypes.get_errno(), \"Cannot enable owned descendant reaping\")\n\ndef wrapper_bytes(native):\n    if any(c in str(native) for c in \"\\r\\n\\0\"):\n        raise PreparationFailure(\"A tool path cannot contain control delimiters\")\n    return (\"#!/usr/bin/env bash\\n# \" + WRAPPER_MARKER + \"\\n\"\n            \"set -euo pipefail\\n\"\n            \"ulimit -v 8388608\\n\"\n            \"ulimit -s 65536\\n\"\n            \"ulimit -t 1200\\n\"\n            \"exec /usr/bin/timeout --signal=KILL 1200s \" + shlex.quote(str(native)) + ' \"$@\"\\n').encode()\n\n\n\ndef compiler_argument_guard_bytes():\n    \"\"\"Admit exact long names and argument-aware short clusters from pinned Lean 4.19.\"\"\"\n    return r\"\"\"p196_take_value=0\np196_options_done=0\nfor p196_argument in \"$@\"; do\n  if [[ \"$p196_take_value\" == 1 ]]; then\n    p196_take_value=0\n    continue\n  fi\n  if [[ \"$p196_options_done\" == 1 ]]; then\n    continue\n  fi\n  case \"$p196_argument\" in\n    --) p196_options_done=1 ;;\n    --threads|--threads=*)\n      printf \"%s\\n\" \"A competing compiler thread option is not admitted\" >&2\n      exit 64 ;;\n    --version|--help|--githash|--short-version|--run|--stdin|--profile|--stats|--quiet|--deps|--src-deps|--deps-json|--exitOnPanic|--server|--worker|--json|--print-prefix|--print-libdir)\n      ;;\n    --o|--o=*|--i|--i=*|--timeout|--timeout=*|--c|--c=*|--bc|--bc=*|--features|--features=*)\n      ;;\n    --root|--memory|--trust|--tstack|--plugin|--load-dynlib|--error)\n      p196_take_value=1 ;;\n    --root=*|--memory=*|--trust=*|--tstack=*|--plugin=*|--load-dynlib=*|--error=*)\n      ;;\n    --*)\n      printf \"%s\\n\" \"An abbreviated or unknown long compiler option is not admitted\" >&2\n      exit 64 ;;\n    -?*)\n      p196_short=\"${p196_argument:1}\"\n      while [[ -n \"$p196_short\" ]]; do\n        p196_option=\"${p196_short:0:1}\"\n        p196_short=\"${p196_short:1}\"\n        case \"$p196_option\" in\n          j)\n            printf \"%s\\n\" \"A competing compiler thread option is not admitted\" >&2\n            exit 64 ;;\n          P|d|q|g|v|V|h|r|a|e)\n            ;;\n          D|o|i|b|c|C|t|R|M|T|p|E|s)\n            if [[ -z \"$p196_short\" ]]; then p196_take_value=1; fi\n            p196_short=\"\" ;;\n          *)\n            printf \"%s\\n\" \"An unknown short compiler option is not admitted\" >&2\n            exit 64 ;;\n        esac\n      done ;;\n    *) ;;\n  esac\ndone\nif [[ \"$p196_take_value\" == 1 ]]; then\n  printf \"%s\\n\" \"A compiler option is missing its argument\" >&2\n  exit 64\nfi\n\"\"\".encode(\"ascii\")\n\n\n\n\ndef compiler_fixed_policy_guard_bytes():\n    \"\"\"Reject conflicting stack/async/warning options before the native compiler.\"\"\"\n    return r\"\"\"p196_fixed_check() {\n  case \"$1\" in\n    stack)\n      if [[ \"$2\" != \"65536\" ]]; then\n        printf \"%s\\n\" \"A competing compiler stack option is not admitted\" >&2\n        exit 64\n      fi ;;\n    define)\n      case \"$2\" in\n        Elab.async|Elab.async=*)\n          if [[ \"$2\" != \"Elab.async=false\" ]]; then\n            printf \"%s\\n\" \"A competing asynchronous elaboration option is not admitted\" >&2\n            exit 64\n          fi ;;\n        warningAsError|warningAsError=*)\n          if [[ \"$2\" != \"warningAsError=true\" ]]; then\n            printf \"%s\\n\" \"A competing warning policy option is not admitted\" >&2\n            exit 64\n          fi ;;\n      esac ;;\n  esac\n}\np196_fixed_take=\"\"\np196_fixed_done=0\nfor p196_fixed_argument in \"$@\"; do\n  if [[ -n \"$p196_fixed_take\" ]]; then\n    p196_fixed_check \"$p196_fixed_take\" \"$p196_fixed_argument\"\n    p196_fixed_take=\"\"\n    continue\n  fi\n  if [[ \"$p196_fixed_done\" == 1 ]]; then continue; fi\n  case \"$p196_fixed_argument\" in\n    --) p196_fixed_done=1 ;;\n    --tstack) p196_fixed_take=\"stack\" ;;\n    --tstack=*) p196_fixed_check stack \"${p196_fixed_argument#--tstack=}\" ;;\n    --root|--memory|--trust|--plugin|--load-dynlib|--error)\n      p196_fixed_take=\"skip\" ;;\n    --*) ;;\n    -?*)\n      p196_fixed_short=\"${p196_fixed_argument:1}\"\n      while [[ -n \"$p196_fixed_short\" ]]; do\n        p196_fixed_option=\"${p196_fixed_short:0:1}\"\n        p196_fixed_short=\"${p196_fixed_short:1}\"\n        case \"$p196_fixed_option\" in\n          D|s)\n            if [[ \"$p196_fixed_option\" == \"D\" ]]; then\n              p196_fixed_kind=\"define\"\n            else\n              p196_fixed_kind=\"stack\"\n            fi\n            if [[ -z \"$p196_fixed_short\" ]]; then\n              p196_fixed_take=\"$p196_fixed_kind\"\n            else\n              p196_fixed_check \"$p196_fixed_kind\" \"$p196_fixed_short\"\n            fi\n            p196_fixed_short=\"\" ;;\n          o|i|b|c|C|t|R|M|T|p|E)\n            if [[ -z \"$p196_fixed_short\" ]]; then p196_fixed_take=\"skip\"; fi\n            p196_fixed_short=\"\" ;;\n          *) ;;\n        esac\n      done ;;\n    *) ;;\n  esac\ndone\nif [[ -n \"$p196_fixed_take\" ]]; then\n  printf \"%s\\n\" \"A compiler policy option is missing its argument\" >&2\n  exit 64\nfi\n\"\"\".encode(\"ascii\")\n\n\ndef compiler_wrapper_bytes(native):\n    \"\"\"Fixed compiler-only option; preserve every admitted caller argument.\"\"\"\n    original = wrapper_bytes(native)\n    guard = compiler_argument_guard_bytes() + compiler_fixed_policy_guard_bytes()\n    prefix = (\"#!/usr/bin/env bash\\n# \" + WRAPPER_MARKER + \"\\n\").encode()\n    replacement = (\"#!/usr/bin/env bash\\n# \" + COMPILER_WRAPPER_MARKER + \"\\n\").encode()\n    if not original.startswith(prefix) or original.count(b' \"$@\"\\n') != 1:\n        raise PreparationFailure(\"The original compiler wrapper recipe changed\")\n    return original.replace(prefix, replacement, 1).replace(\n        b\"exec /usr/bin/timeout \", guard + b\"exec /usr/bin/timeout \", 1).replace(\n        b' \"$@\"\\n', b' -j1 -s65536 -DElab.async=false -DwarningAsError=true \"$@\"\\n', 1)\n\n\n\ndef owned_children():\n    rows = {}\n    for item in Path(\"/proc\").iterdir():\n        if not item.name.isdecimal():\n            continue\n        try:\n            text = (item / \"stat\").read_text(\"ascii\")\n            fields = text[text.rfind(\")\") + 2:].split()\n            rows[int(item.name)] = {\"ppid\": int(fields[1]), \"state\": fields[0], \"start\": fields[19]}\n        except (FileNotFoundError, ProcessLookupError, PermissionError):\n            continue\n    owned, parents = set(), {PARENT_PID}\n    while True:\n        added = {pid for pid, row in rows.items() if row[\"ppid\"] in parents and pid not in owned}\n        if not added:\n            break\n        owned.update(added)\n        parents.update(added)\n    return {pid: rows[pid] for pid in owned}\n\n\ndef cleanup_owned():\n    killed = []\n    deadline = time.monotonic() + 5\n    while True:\n        for pid, row in owned_children().items():\n            if row[\"state\"] == \"Z\":\n                continue\n            try:\n                fd = os.pidfd_open(pid)\n                try:\n                    observed = owned_children().get(pid)\n                    if observed is not None and observed[\"start\"] == row[\"start\"]:\n                        signal.pidfd_send_signal(fd, signal.SIGKILL)\n                        killed.append({\"pid\": pid, \"start\": row[\"start\"]})\n                finally:\n                    os.close(fd)\n            except ProcessLookupError:\n                pass\n        while True:\n            try:\n                pid, _status = os.waitpid(-1, os.WNOHANG)\n                if pid == 0:\n                    break\n            except ChildProcessError:\n                break\n        remaining = owned_children()\n        if not remaining or time.monotonic() >= deadline:\n            return {\"killed\": killed, \"remaining\": remaining}\n        time.sleep(0.05)\n\n\ndef clean_environment(home, temporary, path):\n    return {\"PATH\":str(path),\"HOME\":str(home),\"LANG\":\"C.UTF-8\",\"LC_ALL\":\"C.UTF-8\",\n            \"TMPDIR\":str(temporary),\"PYTHONHASHSEED\":\"0\",\"PYTHONDONTWRITEBYTECODE\":\"1\",\n            \"GIT_CONFIG_NOSYSTEM\":\"1\",\"GIT_CONFIG_GLOBAL\":\"/dev/null\",\n            \"GIT_OPTIONAL_LOCKS\":\"0\",\"GIT_NO_LAZY_FETCH\":\"1\",\"GIT_TERMINAL_PROMPT\":\"0\",\n            \"GIT_NO_REPLACE_OBJECTS\":\"1\",\"LEAN_NUM_THREADS\":\"1\"}\n\ndef limits(cpu=1200, address=8589934592):\n    def apply():\n        resource.setrlimit(resource.RLIMIT_AS, (address,address))\n        resource.setrlimit(resource.RLIMIT_CPU, (cpu,cpu))\n        resource.setrlimit(resource.RLIMIT_STACK, (67108864,67108864))\n        resource.setrlimit(resource.RLIMIT_NOFILE, (256,256))\n        resource.setrlimit(resource.RLIMIT_FSIZE, (2147483648,2147483648))\n        resource.setrlimit(resource.RLIMIT_CORE, (0,0))\n    return apply\n\ndef run(argv, cwd, env, directory, seconds, *, log_cap=16777216,\n        cpu=1200, address=8589934592, forward=False, metadata=None):\n    \"\"\"Complete separate streams and exact argv; no retry or accepted prefix.\"\"\"\n    directory = Path(directory)\n    directory.mkdir(mode=0o700, parents=False, exist_ok=False)\n    need(not owned_children(), \"A new phase cannot inherit owned descendants\")\n    need(type(seconds) in (int,float) and 0 < seconds <= LIMITS[\"job_wall\"], \"Finite phase wall\")\n    start = time.monotonic()\n    record = {\"schema\":\"p196.public-full.command.v1\",\"status\":\"RUNNING\",\"argv\":list(argv),\n              \"cwd\":str(Path(cwd).resolve()),\"started_at\":now(),\"returncode\":None,\n              \"wall_seconds\":seconds,\"cpu_seconds\":cpu,\"address_space_bytes\":address,\n              \"complete_streams\":False,\"overflow\":False,\"interrupted_signal\":None,\"metadata\":metadata}\n    atomic(directory / \"receipt.json\", record, initial=True)\n    streams, counts, process, selector = {}, {\"stdout\":0,\"stderr\":0}, None, selectors.DefaultSelector()\n    handlers, interrupted = {}, {\"signal\":None}\n    def handle(signum, frame):\n        interrupted[\"signal\"] = signum\n    try:\n        for name in counts:\n            streams[name] = (directory / (name + \".log\")).open(\"xb\")\n        for sig in (signal.SIGTERM,signal.SIGINT,signal.SIGHUP):\n            handlers[sig] = signal.signal(sig, handle)\n        process = subprocess.Popen(list(argv), cwd=cwd, env=env, stdin=subprocess.DEVNULL,\n            stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,\n            preexec_fn=limits(cpu, address))\n        for name, stream in ((\"stdout\",process.stdout),(\"stderr\",process.stderr)):\n            os.set_blocking(stream.fileno(),False)\n            selector.register(stream,selectors.EVENT_READ,name)\n        exited = None\n        while selector.get_map() or process.poll() is None:\n            if interrupted[\"signal\"] is not None:\n                raise InterruptedError(\"Phase interrupted by signal\")\n            if time.monotonic() - start > seconds:\n                raise TimeoutError(\"Exact phase wall budget exhausted\")\n            if process.poll() is not None:\n                exited = exited or time.monotonic()\n                if selector.get_map() and time.monotonic() - exited > 2:\n                    raise ValueError(\"A descendant retained native output pipes\")\n            for key, mask in selector.select(0.05):\n                block = os.read(key.fd,65536)\n                if not block:\n                    selector.unregister(key.fileobj)\n                    key.fileobj.close()\n                    continue\n                counts[key.data] += len(block)\n                streams[key.data].write(block)\n                if sum(counts.values()) > log_cap:\n                    record[\"overflow\"] = True\n                    raise ValueError(\"Complete command output exceeds exact bound\")\n                if forward:\n                    target = 1 if key.data == \"stdout\" else 2\n                    view = memoryview(block)\n                    while view:\n                        written = os.write(target,view)\n                        view = view[written:]\n        record[\"returncode\"] = process.wait(timeout=5)\n        record[\"complete_streams\"] = True\n        record[\"status\"] = \"PASSED\" if record[\"returncode\"] == 0 else \"FAILED\"\n    except BaseException as error:\n        record[\"error\"] = {\"type\":type(error).__name__,\"message\":str(error)}\n        record[\"status\"] = \"FAILED_OR_INCOMPLETE\"\n    finally:\n        if process is not None:\n            if process.poll() is None:\n                try:\n                    os.killpg(process.pid,signal.SIGKILL)\n                except ProcessLookupError:\n                    pass\n            try:\n                process.wait(timeout=5)\n            except subprocess.TimeoutExpired:\n                record[\"status\"] = \"FAILED_OR_INCOMPLETE\"\n            record[\"returncode\"] = process.returncode\n        cleanup = cleanup_owned()\n        record[\"cleanup\"] = cleanup\n        if cleanup[\"remaining\"] or cleanup[\"killed\"]:\n            record[\"status\"] = \"FAILED_OR_INCOMPLETE\"\n        for key in list(selector.get_map().values()):\n            selector.unregister(key.fileobj); key.fileobj.close()\n        selector.close()\n        for sig, handler in handlers.items():\n            signal.signal(sig,handler)\n        for stream in streams.values():\n            stream.flush(); os.fsync(stream.fileno()); stream.close()\n        record[\"interrupted_signal\"] = interrupted[\"signal\"]\n        if interrupted[\"signal\"] is not None:\n            record[\"status\"] = \"FAILED_OR_INCOMPLETE\"\n        record[\"streams\"] = {name:{\"path\":name+\".log\",**file_pin(directory/(name+\".log\"),log_cap+65536)}\n                             for name in streams}\n        record[\"finished_at\"] = now()\n        record[\"duration_seconds\"] = round(time.monotonic()-start,6)\n        atomic(directory/\"receipt.json\",record)\n    return record\n\ndef successful(record):\n    need(record.get(\"status\") == \"PASSED\" and type(record.get(\"returncode\")) is int\n         and record[\"returncode\"] == 0 and record.get(\"complete_streams\") is True\n         and record.get(\"overflow\") is False and record.get(\"interrupted_signal\") is None\n         and record.get(\"cleanup\") == {\"killed\":[],\"remaining\":{}}, \"Complete zero command required\")\n\ndef replay_object(repo, module, toolchain):\n    need(isinstance(module,str) and MODULE.fullmatch(module), \"Exact P196 module name\")\n    path = Path(repo)/\"lean/.lake/build/lib/lean\"/Path(*module.split(\".\"))\n    obj = file_pin(path.with_suffix(\".olean\"))\n    trace_path = path.with_suffix(\".trace\")\n    trace = file_pin(trace_path) if trace_path.exists() else None\n    key = hashlib.sha256(toolchain.encode())\n    with path.with_suffix(\".olean\").open(\"rb\") as stream:\n        for block in iter(lambda:stream.read(1048576),b\"\"):\n            key.update(block)\n    if trace is not None:\n        with trace_path.open(\"rb\") as stream:\n            for block in iter(lambda:stream.read(1048576),b\"\"):\n                key.update(block)\n    need(file_pin(path.with_suffix(\".olean\")) == obj\n         and (file_pin(trace_path) if trace_path.exists() else None) == trace, \"Replay object changed\")\n    return {\"module\":module,\"olean\":obj,\"trace\":trace,\"replay_key\":key.hexdigest()}\n\ndef audit_arguments(row, root, supplied):\n    expected = [token.replace(\"$ROOT/\",str(root)+\"/\") for token in row[\"command\"][3:]]\n    need(list(supplied) == expected, \"Exact sealed literal-audit caller arguments\")\n    # Drop only exact duplicates of the four fixed flags before restoring the\n    # unchanged complete policy prefix. All other arguments remain in order.\n    retained = [arg for arg in expected if arg not in FIXED_FLAGS]\n    return FIXED_FLAGS + retained\n\ndef observe_axioms(raw, endpoints):\n    text = raw.decode(\"utf-8\",errors=\"strict\").replace(\"\\n \",\" \")\n    need(not re.search(r\"\\b(?:warning|error):\",text,re.I), \"Audit warning or error\")\n    rows = list(AXIOMS.finditer(text))\n    need(len(rows) == len(endpoints) and {m[1] for m in rows} == set(endpoints),\n         \"Complete exact literal-audit endpoints\")\n    result = {}\n    for row in rows:\n        values = [a.strip() for a in (row[2] or \"\").split(\",\") if a.strip()]\n        need(set(values) <= ALLOWED_AXIOMS, \"Nonstandard axiom\")\n        result[row[1]] = values\n    return result\n",
+      "identity": {
+        "bytes": 19386,
+        "sha256": "bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67",
+        "git_blob": "4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"
+      }
+    },
+    {
+      "path": ".github/public-p196-common04-diagnostic/recover_common04.py",
+      "mode": "100644",
+      "content": "#!/usr/bin/env python3\n\"\"\"Recover one complete failed diagnostic; this grants no native verification.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport argparse\nimport base64\nimport copy\nimport hashlib\nimport importlib.util\nimport io\nimport json\nimport os\nimport re\nimport signal\nimport stat\nimport sys\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\n\nPACKAGE = Path(__file__).resolve().parent\nCOMMON_PIN = {\"bytes\":19386,\"sha256\":\"bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67\",\"git_blob\":\"4706b97c3dd3f1820903c7a45e57986ae0b3f7f9\"}\nSELECTION_PIN = {\"bytes\":7465,\"sha256\":\"6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668\",\"git_blob\":\"57b0402fc575fda3bdff00578f208fa95883ffa7\"}\nWORKFLOW_TEMPLATE = \"name: Recover common04 complete diagnostics\\non:\\n  push:\\n    branches: [organization/physical-reorganization-checkpoint-35]\\n    paths:\\n      - '.github/public-p196-common04-diagnostic/**'\\n      - '.github/workflows/p196-common04-diagnostic.yml'\\npermissions:\\n  contents: read\\n  actions: read\\nconcurrency:\\n  group: p196-common04-diagnostic-${{ github.ref }}\\n  cancel-in-progress: false\\njobs:\\n  recover:\\n    runs-on: ubuntu-24.04\\n    timeout-minutes: 20\\n    steps:\\n      - name: Check out exact recovery controls\\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\\n        with:\\n          ref: ${{ github.sha }}\\n          fetch-depth: 1\\n          persist-credentials: false\\n          sparse-checkout-cone-mode: false\\n          sparse-checkout: |\\n            /.github/public-p196-common04-diagnostic/\\n            /.github/workflows/p196-common04-diagnostic.yml\\n      - name: Test and recover the single selected diagnostic\\n        env:\\n          P196_RECOVERY_TOKEN: ${{ github.token }}\\n          P196_RECOVERY_ROOT_SHA256: '__ROOT_SHA256__'\\n        run: |\\n          set -eu\\n          printf '%s  %s\\\\n' '__DRIVER_SHA256__' '.github/public-p196-common04-diagnostic/recover_common04.py' | sha256sum --check --strict\\n          printf '%s  %s\\\\n' \\\"$P196_RECOVERY_ROOT_SHA256\\\" '.github/public-p196-common04-diagnostic/ROOT.json' | sha256sum --check --strict\\n          python3 -I -B .github/public-p196-common04-diagnostic/recover_common04.py --root-sha256 \\\"$P196_RECOVERY_ROOT_SHA256\\\" --out \\\"$RUNNER_TEMP/p196-common04-diagnostic\\\"\\n      - name: Preserve complete recovery evidence on every outcome\\n        if: always()\\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\\n        with:\\n          name: p196-common04-recovery-${{ github.run_id }}-${{ github.run_attempt }}\\n          path: ${{ runner.temp }}/p196-common04-diagnostic\\n          if-no-files-found: warn\\n          include-hidden-files: true\\n          compression-level: 6\\n          overwrite: false\\n          retention-days: 30\\n\"\n\ndef load_common():\n    path = PACKAGE / \"public_common.py\"\n    info = path.lstat()\n    if not stat.S_ISREG(info.st_mode) or path.is_symlink() or info.st_size != COMMON_PIN[\"bytes\"]:\n        raise ValueError(\"Exact ordinary shared utilities\")\n    raw = path.read_bytes()\n    actual = {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\n              \"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\n    if actual != COMMON_PIN:\n        raise ValueError(\"Exact literal shared utility bytes\")\n    spec = importlib.util.spec_from_file_location(\"common04_shared\", path)\n    value = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(value)\n    return value\n\nC = load_common()\nAPI = \"https://api.github.com\"\nSTATIC_NAMES = {\"public_common.py\",\"recover_common04.py\",\"test_recover_common04.py\",\"selection.json\"}\nROOT_KEYS = {\"schema\",\"author\",\"action\",\"repository\",\"branch\",\"base\",\"base_providers\",\"controls\",\n             \"selection\",\"source_review\",\"independent_review\",\"expected_run_number\",\"expected_attempt\",\n             \"archive_grant\",\"native_acceptance\",\"source_changes\",\"main_changes\"}\n\ndef equal(a, b, message):\n    def same(x, y):\n        if type(x) is not type(y):\n            return False\n        if isinstance(x,dict):\n            return set(x) == set(y) and all(same(x[k],y[k]) for k in x)\n        if isinstance(x,(list,tuple)):\n            return len(x) == len(y) and all(same(a,b) for a,b in zip(x,y))\n        return x == y\n    C.need(same(a,b),message)\n\ndef is_pin(value):\n    return (type(value) is dict and set(value) == {\"bytes\",\"sha256\",\"git_blob\"}\n            and type(value[\"bytes\"]) is int and value[\"bytes\"] >= 0\n            and isinstance(value[\"sha256\"],str) and re.fullmatch(r\"[0-9a-f]{64}\",value[\"sha256\"])\n            and isinstance(value[\"git_blob\"],str) and re.fullmatch(r\"[0-9a-f]{40}\",value[\"git_blob\"]))\n\ndef read_json(path, cap=16777216):\n    C.regular(path)\n    C.need(path.stat().st_size <= cap, \"Bounded ordinary JSON\")\n    raw = path.read_bytes()\n    C.need(len(raw) <= cap, \"Complete bounded JSON\")\n    return raw, C.strict(raw)\n\ndef render_workflow(root_sha256, driver_sha256):\n    C.need(re.fullmatch(r\"[0-9a-f]{64}\",root_sha256) and re.fullmatch(r\"[0-9a-f]{64}\",driver_sha256),\n           \"Whole selected workflow pins\")\n    C.need(WORKFLOW_TEMPLATE.count(\"__ROOT_SHA256__\") == 1\n           and WORKFLOW_TEMPLATE.count(\"__DRIVER_SHA256__\") == 1, \"Exact workflow substitution domain\")\n    return WORKFLOW_TEMPLATE.replace(\"__ROOT_SHA256__\",root_sha256).replace(\"__DRIVER_SHA256__\",driver_sha256).encode()\n\ndef native_tree(entries):\n    names = set()\n    parts = []\n    for row in entries:\n        name = row[\"path\"]\n        C.need(type(name) is str and name and \"/\" not in name and \"\\\\\" not in name and \"\\0\" not in name\n               and name not in (\".\",\"..\") and name not in names, \"Unique immediate native name\")\n        names.add(name)\n        C.need((row[\"type\"],row[\"mode\"]) in ((\"tree\",\"040000\"),(\"blob\",\"100644\"),(\"blob\",\"100755\")),\n               \"Ordinary native entry\")\n        C.need(re.fullmatch(r\"[0-9a-f]{40}\",row[\"sha\"]), \"Exact native object id\")\n        if row[\"type\"] == \"blob\":\n            C.need(type(row[\"size\"]) is int and row[\"size\"] >= 0, \"Sized ordinary native leaf\")\n        key = name.encode() + (b\"/\" if row[\"type\"] == \"tree\" else b\"\")\n        body = row[\"mode\"].lstrip(\"0\").encode()+b\" \"+name.encode()+b\"\\0\"+bytes.fromhex(row[\"sha\"])\n        parts.append((key,body))\n    raw = b\"\".join(body for key,body in sorted(parts))\n    return hashlib.sha1(b\"tree \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()\n\ndef checked_provider(value, expected):\n    C.need(type(value) is dict and value.get(\"truncated\") is False\n           and type(value.get(\"tree\")) is list and value.get(\"sha\") == expected, \"Complete selected provider\")\n    equal(native_tree(value[\"tree\"]), expected, \"Complete native provider identity\")\n    return value[\"tree\"]\n\ndef validate_root(root, selection, environment):\n    equal(set(root), ROOT_KEYS, \"Exact external Root input fields\")\n    C.need(root[\"schema\"] == \"p196.common04.diagnostic-root.v1\" and root[\"author\"] == \"Root\"\n           and root[\"action\"] == \"RECOVER_SELECTED_DIAGNOSTIC_EXACTLY_ONCE\", \"Genuine selected Root action\")\n    equal(root[\"repository\"], selection[\"repository\"], \"Exact selected repository\")\n    equal(root[\"branch\"], selection[\"branch\"], \"Exact selected recovery branch\")\n    equal(root[\"base\"], selection[\"base\"], \"Exact checkpoint80 basis\")\n    equal(root[\"selection\"], SELECTION_PIN, \"Exact selected diagnostic contract\")\n    C.need(set(root[\"controls\"]) == STATIC_NAMES and all(is_pin(p) for p in root[\"controls\"].values()),\n           \"Complete four static control pins\")\n    equal(root[\"controls\"][\"public_common.py\"], COMMON_PIN, \"Literal common source\")\n    equal(root[\"controls\"][\"selection.json\"], SELECTION_PIN, \"Literal selection source\")\n    C.need(is_pin(root[\"source_review\"]) and is_pin(root[\"independent_review\"]), \"Separately pinned source reviews\")\n    C.need(type(root[\"expected_run_number\"]) is int and root[\"expected_run_number\"] == 1\n           and type(root[\"expected_attempt\"]) is int and root[\"expected_attempt\"] == 1,\n           \"Only the first recovery run and first attempt\")\n    equal(root[\"archive_grant\"], {\"artifact_id\":selection[\"original\"][\"artifact\"][\"id\"],\n          \"prior_original_requests\":0,\"maximum_original_requests\":1,\"maximum_signed_requests\":1,\n          \"original_log_requests\":0,\"retries\":0}, \"Exclusive fresh diagnostic request budget\")\n    C.need(root[\"native_acceptance\"] is False and root[\"source_changes\"] == 0\n           and type(root[\"source_changes\"]) is int and root[\"main_changes\"] == 0\n           and type(root[\"main_changes\"]) is int, \"Diagnostic-only authority\")\n    required = {\"GITHUB_REPOSITORY\":selection[\"repository\"],\n                \"GITHUB_REF\":\"refs/heads/\"+selection[\"branch\"],\"GITHUB_EVENT_NAME\":\"push\",\n                \"GITHUB_RUN_NUMBER\":\"1\",\"GITHUB_RUN_ATTEMPT\":\"1\",\"GITHUB_JOB\":\"recover\",\n                \"GITHUB_WORKFLOW\":\"Recover common04 complete diagnostics\"}\n    for key,value in required.items():\n        equal(environment.get(key), value, \"Exact recovery environment \"+key)\n    C.need(re.fullmatch(r\"[0-9a-f]{40}\",environment.get(\"GITHUB_SHA\",\"\"))\n           and re.fullmatch(r\"[1-9][0-9]*\",environment.get(\"GITHUB_RUN_ID\",\"\")), \"Actual recovery head/run\")\n    equal(set(root[\"base_providers\"]), {\"\",\".github\",\".github/workflows\"}, \"Exact sparse native basis\")\n    before_root = checked_provider(root[\"base_providers\"][\"\"], root[\"base\"][\"tree\"])\n    before_github = checked_provider(root[\"base_providers\"][\".github\"],selection[\"protected_github_tree\"])\n    before_workflows = checked_provider(root[\"base_providers\"][\".github/workflows\"],selection[\"protected_workflows_tree\"])\n    equal(next(x[\"sha\"] for x in before_root if x[\"path\"] == \".github\"),selection[\"protected_github_tree\"],\"Root GitHub child\")\n    equal(next(x[\"sha\"] for x in before_github if x[\"path\"] == \"workflows\"),selection[\"protected_workflows_tree\"],\"Workflow child\")\n    C.need(not any(x[\"path\"] == selection[\"control_directory\"].split(\"/\")[-1] for x in before_github)\n           and not any(x[\"path\"] == selection[\"workflow\"].split(\"/\")[-1] for x in before_workflows),\n           \"Both new destinations absent in complete providers\")\n    return True\n\ndef proposed_tree(root, root_pin, selection):\n    files = dict(root[\"controls\"])\n    files[\"ROOT.json\"] = root_pin\n    package_rows = [{\"path\":name,\"mode\":\"100644\",\"type\":\"blob\",\"sha\":p[\"git_blob\"],\"size\":p[\"bytes\"]}\n                    for name,p in files.items()]\n    package_sha = native_tree(package_rows)\n    workflow = render_workflow(root_pin[\"sha256\"],root[\"controls\"][\"recover_common04.py\"][\"sha256\"])\n    workflow_pin = C.pin(workflow)\n    wf = copy.deepcopy(root[\"base_providers\"][\".github/workflows\"][\"tree\"])\n    wf.append({\"path\":selection[\"workflow\"].split(\"/\")[-1],\"mode\":\"100644\",\"type\":\"blob\",\n               \"sha\":workflow_pin[\"git_blob\"],\"size\":workflow_pin[\"bytes\"]})\n    wf_sha = native_tree(wf)\n    gh = copy.deepcopy(root[\"base_providers\"][\".github\"][\"tree\"])\n    for row in gh:\n        if row[\"path\"] == \"workflows\":\n            row[\"sha\"] = wf_sha\n    gh.append({\"path\":selection[\"control_directory\"].split(\"/\")[-1],\"mode\":\"040000\",\"type\":\"tree\",\"sha\":package_sha})\n    gh_sha = native_tree(gh)\n    top = copy.deepcopy(root[\"base_providers\"][\"\"][\"tree\"])\n    for row in top:\n        if row[\"path\"] == \".github\":\n            row[\"sha\"] = gh_sha\n    return {\"tree\":native_tree(top),\"files\":root[\"base\"][\"files\"]+6,\"new_files\":6,\n            \"workflow\":workflow_pin,\"package_tree\":package_sha,\"github_tree\":gh_sha,\"workflows_tree\":wf_sha}\n\ndef validate_run(value, selection):\n    want = selection[\"original\"]\n    for key,expected in {\"id\":want[\"run\"],\"run_number\":want[\"run_number\"],\"run_attempt\":want[\"attempt\"],\n                        \"head_sha\":want[\"head\"],\"head_branch\":want[\"branch\"],\"path\":want[\"workflow\"],\n                        \"workflow_id\":want[\"workflow_id\"],\"status\":\"completed\",\"conclusion\":\"failure\"}.items():\n        C.need(type(value.get(key)) is type(expected) and value[key] == expected, \"Exact failed run field \"+key)\n    equal(value.get(\"repository\",{}).get(\"full_name\"), selection[\"repository\"], \"Run repository\")\n    equal(value.get(\"head_commit\",{}).get(\"id\"), want[\"head\"], \"Run head commit\")\n    equal(value.get(\"head_commit\",{}).get(\"tree_id\"), want[\"tree\"], \"Run native head tree\")\n    return True\n\ndef validate_job(value, selection):\n    want = selection[\"original\"]\n    for key,expected in {\"id\":want[\"job\"],\"run_id\":want[\"run\"],\"run_attempt\":want[\"attempt\"],\n                        \"head_sha\":want[\"head\"],\"head_branch\":want[\"branch\"],\"name\":want[\"job_name\"],\n                        \"status\":\"completed\",\"conclusion\":\"failure\"}.items():\n        C.need(type(value.get(key)) is type(expected) and value[key] == expected, \"Exact failed job field \"+key)\n    equal(value.get(\"run_url\"),API+\"/repos/\"+selection[\"repository\"]+\"/actions/runs/\"+str(want[\"run\"]),\"Exact job run URL\")\n    C.need(type(value.get(\"steps\")) is list, \"Complete job steps\")\n    projected = [{key:row[key] for key in (\"name\",\"number\",\"status\",\"conclusion\")} for row in value[\"steps\"]]\n    equal(projected, want[\"expected_steps\"], \"Complete original job step domain\")\n    return True\n\ndef validate_artifact(value, selection):\n    want,run = selection[\"original\"][\"artifact\"],selection[\"original\"]\n    for key,expected in {\"id\":want[\"id\"],\"name\":want[\"name\"],\"size_in_bytes\":want[\"bytes\"],\n                        \"digest\":\"sha256:\"+want[\"sha256\"],\"expired\":False}.items():\n        C.need(type(value.get(key)) is type(expected) and value[key] == expected, \"Exact diagnostic artifact field \"+key)\n    workflow = value.get(\"workflow_run\")\n    C.need(type(workflow) is dict and type(workflow.get(\"id\")) is int, \"Complete artifact original-run binding\")\n    equal(workflow[\"id\"],run[\"run\"],\"Artifact original run\")\n    equal(workflow.get(\"head_sha\"),run[\"head\"],\"Artifact original head\")\n    equal(workflow.get(\"head_branch\"),run[\"branch\"],\"Artifact original branch\")\n    equal(value.get(\"archive_download_url\"),API+\"/repos/\"+selection[\"repository\"]+\"/actions/artifacts/\"+str(want[\"id\"])+\"/zip\",\n          \"Only exact diagnostic archive route\")\n    return True\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n\ndef signed_destination(url):\n    C.need(type(url) is str and len(url) <= 8192, \"Bounded signed destination\")\n    value = urllib.parse.urlsplit(url)\n    host = (value.hostname or \"\").lower()\n    C.need(value.scheme == \"https\" and value.username is None and value.password is None\n           and value.port in (None,443) and not value.fragment and value.path.startswith(\"/\"),\n           \"Ordinary HTTPS signed destination\")\n    C.need(host.endswith(\".blob.core.windows.net\") or host.endswith(\".actions.githubusercontent.com\"),\n           \"Exact bounded artifact storage host families\")\n    return host\n\ndef stream_response(response, path, limit, expected_size=None):\n    C.need(response.headers.get(\"Content-Encoding\") in (None,\"identity\"), \"No transformed transport bytes\")\n    length = response.headers.get(\"Content-Length\")\n    if length is not None:\n        C.need(re.fullmatch(r\"[0-9]+\",length) and int(length) <= limit, \"Bounded transport declaration\")\n        if expected_size is not None:\n            C.need(int(length) == expected_size, \"Exact archive transport declaration\")\n    count = 0\n    with path.open(\"xb\") as target:\n        while True:\n            block = response.read(min(65536,limit-count+1))\n            if not block:\n                break\n            count += len(block)\n            C.need(count <= limit, \"Running transport byte bound\")\n            target.write(block)\n        target.flush()\n        os.fsync(target.fileno())\n    if length is not None:\n        C.need(count == int(length), \"Complete declared transport\")\n    if expected_size is not None:\n        C.need(count == expected_size, \"Complete exact archive bytes\")\n    return C.file_pin(path,limit)\n\nclass Acquisition:\n    def __init__(self, directory, selection, token, opener=None):\n        self.directory = Path(directory)\n        self.selection = copy.deepcopy(selection)\n        self.token = token\n        self.opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open\n        self.state = {\"schema\":\"p196.common04.acquisition.v1\",\"original_run\":selection[\"original\"][\"run\"],\n                      \"original_job\":selection[\"original\"][\"job\"],\"artifact\":selection[\"original\"][\"artifact\"][\"id\"],\n                      \"metadata\":{},\"original_archive_requests\":0,\"signed_requests\":0,\"original_log_requests\":0,\n                      \"retries\":0,\"events\":[],\"status\":\"READY\",\"archive\":None}\n        self.journal = self.directory/\"acquisition.json\"\n        C.atomic(self.journal,self.state,initial=True)\n\n    def save(self):\n        C.atomic(self.journal,self.state)\n\n    def event(self, name, detail):\n        self.state[\"events\"].append({\"index\":len(self.state[\"events\"]),\"event\":name,\"detail\":detail,\"time\":C.now()})\n        self.save()\n        emit_line(\"P196_COMMON04_NETWORK_EVENT \"+json.dumps({\"event\":name,\"detail\":detail,\n              \"journal\":C.file_pin(self.journal)},sort_keys=True,separators=(\",\",\":\")))\n\n    def open_once(self, request):\n        try:\n            response = self.opener(request,timeout=self.selection[\"bounds\"][\"socket_seconds\"])\n        except urllib.error.HTTPError as error:\n            response = error\n        except (urllib.error.URLError, OSError, TimeoutError):\n            raise ValueError(\"One selected transport operation failed; no automatic retry\") from None\n        return response\n\n    def api_request(self, route):\n        C.need(route.startswith(\"/repos/\"+self.selection[\"repository\"]+\"/actions/\"), \"Exact API repository prefix\")\n        return urllib.request.Request(API+route,headers={\"Authorization\":\"Bearer \"+self.token,\n            \"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\",\n            \"Accept-Encoding\":\"identity\",\"User-Agent\":\"p196-common04-diagnostic-recovery\"})\n\n    def metadata(self, role):\n        original = self.selection[\"original\"]\n        routes = {\"run\":\"/repos/\"+self.selection[\"repository\"]+\"/actions/runs/\"+str(original[\"run\"]),\n                  \"job\":\"/repos/\"+self.selection[\"repository\"]+\"/actions/jobs/\"+str(original[\"job\"]),\n                  \"artifact\":\"/repos/\"+self.selection[\"repository\"]+\"/actions/artifacts/\"+str(original[\"artifact\"][\"id\"])}\n        C.need(role in routes and role not in self.state[\"metadata\"] and len(self.state[\"metadata\"]) < 3,\n               \"Only three exact once-only metadata routes\")\n        self.state[\"metadata\"][role] = {\"route\":routes[role],\"status\":\"INTENT\"}\n        self.event(\"METADATA_INTENT\",{\"role\":role,\"route\":routes[role]})\n        try:\n            with self.open_once(self.api_request(routes[role])) as response:\n                C.need(response.code == 200, \"Exact metadata HTTP200\")\n                identity = stream_response(response,self.directory/(role+\"-metadata.json\"),\n                                           self.selection[\"bounds\"][\"metadata_bytes\"])\n            value = C.strict((self.directory/(role+\"-metadata.json\")).read_bytes())\n            {\"run\":validate_run,\"job\":validate_job,\"artifact\":validate_artifact}[role](value,self.selection)\n            self.state[\"metadata\"][role].update(status=\"COMPLETE_VALIDATED\",identity=identity)\n            self.event(\"METADATA_COMPLETE\",{\"role\":role,\"identity\":identity})\n            return value\n        except BaseException as error:\n            self.state[\"metadata\"][role][\"status\"] = \"FAILED_OR_UNCERTAIN\"\n            self.state[\"status\"] = \"FAILED_OR_UNCERTAIN\"\n            self.event(\"METADATA_FAILED\",{\"role\":role,\"type\":type(error).__name__})\n            raise\n\n    def archive(self):\n        original = self.selection[\"original\"]\n        want = original[\"artifact\"]\n        C.need(set(self.state[\"metadata\"]) == {\"run\",\"job\",\"artifact\"}\n               and all(x[\"status\"] == \"COMPLETE_VALIDATED\" for x in self.state[\"metadata\"].values()),\n               \"All exact original metadata precede the one archive request\")\n        C.need(self.state[\"original_archive_requests\"] == 0 and self.state[\"signed_requests\"] == 0,\n               \"No retry or reopening of an original archive\")\n        route = \"/repos/\"+self.selection[\"repository\"]+\"/actions/artifacts/\"+str(want[\"id\"])+\"/zip\"\n        self.state[\"original_archive_requests\"] = 1\n        self.state[\"status\"] = \"ORIGINAL_REQUEST_IN_FLIGHT\"\n        self.event(\"ORIGINAL_ARCHIVE_INTENT\",{\"artifact\":want[\"id\"],\"route\":route})\n        target = self.directory/\"artifact.zip\"\n        try:\n            with self.open_once(self.api_request(route)) as response:\n                if response.code == 200:\n                    identity = stream_response(response,target,want[\"bytes\"],want[\"bytes\"])\n                else:\n                    C.need(response.code == 302, \"Exactly one API redirect or direct response\")\n                    location = response.headers.get(\"Location\")\n                    host = signed_destination(location)\n                    self.state[\"signed_requests\"] = 1\n                    self.event(\"SIGNED_DOWNLOAD_INTENT\",{\"artifact\":want[\"id\"],\"host\":host})\n                    request = urllib.request.Request(location,headers={\"Accept-Encoding\":\"identity\",\n                                                \"User-Agent\":\"p196-common04-diagnostic-recovery\"})\n                    with self.open_once(request) as signed:\n                        C.need(signed.code == 200, \"Single signed download returns HTTP200\")\n                        identity = stream_response(signed,target,want[\"bytes\"],want[\"bytes\"])\n            C.need(identity[\"bytes\"] == want[\"bytes\"] and identity[\"sha256\"] == want[\"sha256\"],\n                   \"Exact complete selected original ZIP digest\")\n            self.state[\"archive\"] = identity\n            self.state[\"status\"] = \"ORIGINAL_ARCHIVE_CLOSED\"\n            self.event(\"ORIGINAL_ARCHIVE_COMPLETE\",{\"artifact\":want[\"id\"],\"identity\":identity})\n            return target\n        except BaseException as error:\n            self.state[\"status\"] = \"FAILED_OR_UNCERTAIN\"\n            self.event(\"ORIGINAL_ARCHIVE_FAILED\",{\"artifact\":want[\"id\"],\"type\":type(error).__name__,\n                                                \"retry_authorized\":False})\n            raise\n        finally:\n            self.token = \"\"\n\ndef safe_member(info, limit):\n    name = info.filename\n    C.need(type(name) is str and name and len(name.encode()) <= 4096\n           and not name.startswith(\"/\") and \"\\\\\" not in name and \"\\0\" not in name and \":\" not in name,\n           \"Normalized archive member\")\n    parts = name.rstrip(\"/\").split(\"/\")\n    C.need(all(x and x not in (\".\",\"..\") for x in parts), \"No parent or empty archive component\")\n    C.need(name == \"/\".join(parts)+(\"/\" if info.is_dir() else \"\"), \"Exact normalized member spelling\")\n    C.need(info.flag_bits & 1 == 0 and info.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED),\n           \"Unencrypted supported archive member\")\n    mode = (info.external_attr >> 16) & 0xffff\n    kind = stat.S_IFMT(mode)\n    C.need(kind in ((0,stat.S_IFDIR) if info.is_dir() else (0,stat.S_IFREG)), \"No links or special archive members\")\n    C.need(type(info.file_size) is int and 0 <= info.file_size <= limit, \"Exact bounded expanded member\")\n    if info.is_dir():\n        C.need(info.file_size == 0, \"Empty ordinary directory member\")\n    return name\n\ndef inspect_archive(path, directory, selection):\n    want = selection[\"original\"][\"artifact\"]\n    bounds = selection[\"bounds\"]\n    before = C.file_pin(path,want[\"bytes\"])\n    C.need(before[\"bytes\"] == want[\"bytes\"] and before[\"sha256\"] == want[\"sha256\"], \"Selected whole archive before reading\")\n    required = set(selection[\"selected_original_members\"]) | set(selection[\"additional_complete_records\"])\n    C.need(len(required) == len(selection[\"selected_original_members\"]) + len(selection[\"additional_complete_records\"]),\n           \"Unique selected diagnostic records\")\n    rows, seen, regular, selected = [], set(), set(), {}\n    total = 0\n    with zipfile.ZipFile(path) as archive:\n        members = archive.infolist()\n        C.need(0 < len(members) <= bounds[\"archive_members\"], \"Complete bounded ZIP central directory\")\n        for info in members:\n            name = safe_member(info,bounds[\"member_bytes\"])\n            logical = name.rstrip(\"/\")\n            C.need(logical not in seen, \"No duplicate or directory/file collision\")\n            seen.add(logical)\n            C.need(name.startswith(\"p196-public-evidence/\") or name in\n                   (\"p196-public-evidence/\",\"p196-public-runtime/\",\"p196-public-runtime/diagnostic-census.json\",\"clean-delivery.json\"),\n                   \"Exact diagnostic upload roots\")\n            total += info.file_size\n            C.need(total <= bounds[\"expanded_bytes\"], \"Running complete expanded archive bound\")\n            if not info.is_dir():\n                regular.add(logical)\n                C.need(len(regular) <= bounds[\"regular_files\"], \"Complete original file count\")\n            if name in required:\n                C.need(not info.is_dir() and info.file_size <= bounds[\"selected_member_bytes\"], \"Bounded selected complete record\")\n            sha = hashlib.sha256()\n            git = hashlib.sha1(b\"blob \"+str(info.file_size).encode()+b\"\\0\")\n            chunks, amount = [], 0\n            with archive.open(info) as stream:\n                while True:\n                    block = stream.read(1048576)\n                    if not block:\n                        break\n                    amount += len(block)\n                    C.need(amount <= info.file_size and amount <= bounds[\"member_bytes\"], \"Running declared member bound\")\n                    sha.update(block); git.update(block)\n                    if name in required:\n                        C.need(amount <= bounds[\"selected_member_bytes\"], \"Running selected-member bound\")\n                        chunks.append(block)\n            C.need(amount == info.file_size, \"Complete member size and CRC read\")\n            identity = {\"bytes\":amount,\"sha256\":sha.hexdigest(),\"git_blob\":git.hexdigest()}\n            row = {\"path\":name,\"directory\":info.is_dir(),\"identity\":identity,\n                   \"crc32\":info.CRC,\"compressed_bytes\":info.compress_size,\"external_attr\":info.external_attr,\n                   \"compression_method\":info.compress_type}\n            rows.append(row)\n            if name in required:\n                body = b\"\".join(chunks)\n                equal(C.pin(body),identity,\"Whole selected body equals streamed identity\")\n                selected[name] = body\n        C.need(len(regular) == want[\"files\"] == bounds[\"regular_files\"], \"Exactly all original diagnostic files\")\n        for name in seen:\n            for parent in PurePosixPath(name).parents:\n                C.need(str(parent) not in regular, \"No file used as an archive directory\")\n    equal(set(selected),required,\"Every selected original diagnostic record present\")\n    equal(C.file_pin(path,want[\"bytes\"]),before,\"Archive unchanged across complete CRC scan\")\n    for name,pin in selection[\"selected_original_members\"].items():\n        equal(C.pin(selected[name]),pin,\"Exact selected original member \"+name)\n    census = {\"schema\":\"p196.common04.complete-original-diagnostic-census.v1\",\n              \"archive\":before,\"members\":rows,\"files\":len(regular),\"entries\":len(rows),\"expanded_bytes\":total,\n              \"all_member_CRCs_read\":True,\"all_members_read_to_EOF\":True}\n    return census,selected\n\ndef validate_selected(selected, selection):\n    phase = selection[\"expected_phase\"]\n    prefix = \"p196-public-evidence/\"+phase[\"path\"]+\"/\"\n    receipt = C.strict(selected[prefix+\"receipt.json\"])\n    for key in (\"returncode\",\"complete_streams\",\"overflow\",\"duration_seconds\",\"wall_seconds\",\"cpu_seconds\",\"address_space_bytes\"):\n        C.need(type(receipt.get(key)) is type(phase[key]) and receipt[key] == phase[key], \"Literal failed phase \"+key)\n    C.need(receipt.get(\"status\") == \"FAILED\" and receipt.get(\"interrupted_signal\") is None\n           and receipt.get(\"cleanup\") == {\"killed\":[],\"remaining\":{}}, \"Complete bounded failed command\")\n    C.need(type(receipt.get(\"argv\")) is list and len(receipt[\"argv\"]) == phase[\"argv_count\"]\n           and receipt[\"argv\"][:2] == [\"lake\",\"build\"], \"Exact whole failed lake invocation\")\n    for name in (\"stdout\",\"stderr\"):\n        row = receipt[\"streams\"][name]\n        C.need(row[\"path\"] == name+\".log\", \"Literal original stream path\")\n        equal({key:row[key] for key in (\"bytes\",\"sha256\",\"git_blob\")},C.pin(selected[prefix+name+\".log\"]),\n              \"Complete original stream/receipt equality\")\n    execution = C.strict(selected[\"p196-public-evidence/execution.json\"])\n    C.need(execution.get(\"schema\") == \"p196.clean7768.execution.v1\"\n           and execution.get(\"status\") == \"FAILED_OR_INCOMPLETE\"\n           and execution.get(\"clean_mode\") == \"CLEAN_ALL_CURRENT_MODULES\", \"Original failure remains failed\")\n    equal(execution.get(\"snapshot\"),{key:selection[\"source\"][key] for key in (\"commit\",\"tree\",\"lean_tree\")},\n          \"Exact original canonical source\")\n    for name in selection[\"additional_complete_records\"]:\n        C.need(type(C.strict(selected[name])) is dict, \"Retained complete original JSON \"+name)\n    return {\"receipt\":C.pin(selected[prefix+\"receipt.json\"]),\"stdout\":C.pin(selected[prefix+\"stdout.log\"]),\n            \"stderr\":C.pin(selected[prefix+\"stderr.log\"]),\"execution\":C.pin(selected[\"p196-public-evidence/execution.json\"]),\n            \"status\":\"FAILED_OR_INCOMPLETE\",\"complete_stdout_retained_for_cause_review\":True,\n            \"native_acceptance\":False,\"source_repair_selected\":False}\n\nLOG_EMITTED = 0\nLOG_LIMIT = 16777216\n\ndef emit_line(line):\n    global LOG_EMITTED\n    raw = (line+\"\\n\").encode(\"utf-8\")\n    C.need(LOG_EMITTED+len(raw) <= LOG_LIMIT, \"Strict complete 16MiB recovery log envelope\")\n    sys.stdout.buffer.write(raw)\n    sys.stdout.buffer.flush()\n    LOG_EMITTED += len(raw)\n\ndef framed_delivery(files, limit=16777216, chunk=12288):\n    C.need(type(limit) is int and 0 < limit <= 16777216 and chunk == 12288, \"Exact complete framing bounds\")\n    names = set()\n    manifest = []\n    for name,body in files:\n        C.need(type(name) is str and name and name not in names and not name.startswith(\"/\")\n               and all(x not in (\"\",\".\",\"..\") for x in name.split(\"/\")) and \"\\\\\" not in name,\n               \"Unique relative delivery role\")\n        C.need(type(body) is bytes, \"Exact binary delivery body\")\n        names.add(name)\n        manifest.append({\"path\":name,\"identity\":C.pin(body),\"parts\":max(1,(len(body)+chunk-1)//chunk),\"encoding\":\"base64\"})\n    manifest_raw = C.encoded(manifest)\n    lines = [\"P196_COMMON04_RECOVERY_BEGIN \"+json.dumps({\"schema\":\"p196.common04.complete-framing.v1\",\n             \"files\":manifest,\"manifest\":C.pin(manifest_raw)},sort_keys=True,separators=(\",\",\":\"))]\n    count = 0\n    for (name,body),row in zip(files,manifest):\n        for index in range(row[\"parts\"]):\n            piece = body[index*chunk:(index+1)*chunk]\n            value = {\"path\":name,\"index\":index,\"bytes\":len(piece),\"sha256\":hashlib.sha256(piece).hexdigest(),\n                     \"data\":base64.b64encode(piece).decode(\"ascii\")}\n            lines.append(\"P196_COMMON04_RECOVERY_PART \"+json.dumps(value,sort_keys=True,separators=(\",\",\":\")))\n            count += 1\n    prefix = \"\".join(line+\"\\n\" for line in lines).encode()\n    lines.append(\"P196_COMMON04_RECOVERY_END \"+json.dumps({\"schema\":\"p196.common04.complete-framing-end.v1\",\n        \"files\":len(manifest),\"parts\":count,\"body_bytes\":sum(len(raw) for name,raw in files),\n        \"manifest\":C.pin(manifest_raw),\"preceding_frames\":C.pin(prefix)},sort_keys=True,separators=(\",\",\":\")))\n    raw = \"\".join(line+\"\\n\" for line in lines).encode()\n    C.need(len(raw) <= limit, \"Whole complete framing fits before any body frame is emitted\")\n    return lines,{\"files\":len(manifest),\"parts\":count,\"frame_bytes\":len(raw),\"body_bytes\":sum(len(x[1]) for x in files),\n                  \"manifest\":C.pin(manifest_raw)}\n\ndef control_observation(root, root_pin, selection):\n    equal({p.name for p in PACKAGE.iterdir()},STATIC_NAMES|{\"ROOT.json\"}, \"Exact five-file recovery package\")\n    for name,expected in root[\"controls\"].items():\n        C.match(PACKAGE/name,expected,16777216)\n    C.match(PACKAGE/\"ROOT.json\",root_pin,1048576)\n    workflow = PACKAGE.parent / \"workflows\" / selection[\"workflow\"].split(\"/\")[-1]\n    expected = render_workflow(root_pin[\"sha256\"],root[\"controls\"][\"recover_common04.py\"][\"sha256\"])\n    C.match(workflow,C.pin(expected),65536)\n    return {\"controls\":copy.deepcopy(root[\"controls\"]),\"ROOT.json\":root_pin,\"workflow\":C.pin(expected)}\n\ndef repository_root():\n    return PACKAGE.parent.parent\n\ndef git_observation(directory, name, root, root_pin, selection, environment, clean_env):\n    repo = repository_root()\n    git_dir = directory / (\"git-\"+name)\n    git_dir.mkdir(mode=0o700)\n    command = [\"git\",\"--no-replace-objects\",\"-C\",str(repo)]\n    observations = {}\n    for label,args in ((\"commit\",[\"cat-file\",\"-p\",\"HEAD\"]),(\"status\",[\"status\",\"--porcelain=v1\",\"--untracked-files=all\"])):\n        phase = C.run(command+args,repo,clean_env,git_dir/label,20,log_cap=65536,cpu=20)\n        C.successful(phase)\n        observations[label] = (git_dir/label/\"stdout.log\").read_bytes()\n        C.need((git_dir/label/\"stderr.log\").read_bytes() == b\"\", \"No Git observation stderr\")\n    commit = observations[\"commit\"]\n    git_sha = hashlib.sha1(b\"commit \"+str(len(commit)).encode()+b\"\\0\"+commit).hexdigest()\n    equal(git_sha,environment[\"GITHUB_SHA\"],\"Actual immutable CI commit\")\n    headers = commit.split(b\"\\n\\n\",1)[0].decode(\"utf-8\").splitlines()\n    trees = [x[5:] for x in headers if x.startswith(\"tree \")]\n    parents = [x[7:] for x in headers if x.startswith(\"parent \")]\n    target = proposed_tree(root,root_pin,selection)\n    equal(trees,[target[\"tree\"]],\"Exact six-addition complete CI tree\")\n    equal(parents,[root[\"base\"][\"commit\"]],\"Exact sole checkpoint80 parent\")\n    equal(observations[\"status\"],b\"\",\"CI working tree unchanged\")\n    return {\"commit\":git_sha,\"tree\":target[\"tree\"],\"parents\":parents,\"working_tree_clean\":True,\n            \"files\":target[\"files\"],\"complete_old_subtrees_literal\":True,\"six_additions_only\":True,\n            \"whole_commit\":C.pin(commit)}\n\ndef run_cases(directory, root, selection, clean_env):\n    report_path = directory/\"case-report.json\"\n    phase = C.run([sys.executable,\"-I\",\"-B\",str(PACKAGE/\"test_recover_common04.py\"),\n                   \"--out\",str(report_path)],PACKAGE,clean_env,directory/\"cases\",\n                  selection[\"bounds\"][\"case_wall_seconds\"],log_cap=2097152,cpu=120)\n    C.successful(phase)\n    report = C.strict(report_path.read_bytes())\n    equal(report.get(\"methods\"),selection[\"standalone_case_methods\"],\"Exact complete fourteen-case domain\")\n    C.need(report.get(\"status\") == \"PASSED\" and type(report.get(\"ran\")) is int\n           and report[\"ran\"] == 14 and report.get(\"expected\") == 14\n           and report.get(\"failures\") == [] and report.get(\"errors\") == []\n           and report.get(\"skipped\") == [] and report.get(\"expectedFailures\") == []\n           and report.get(\"unexpectedSuccesses\") == [],\"All real offline refusal cases pass before acquisition\")\n    return {\"report\":C.file_pin(report_path),\"phase\":phase}\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--root-sha256\",required=True)\n    parser.add_argument(\"--out\",required=True)\n    args = parser.parse_args()\n    directory = None\n    acquisition = None\n    token = os.environ.pop(\"P196_RECOVERY_TOKEN\",\"\")\n    result = {\"schema\":\"p196.common04.diagnostic-recovery-result.v1\",\"status\":\"FAILED_OR_INCOMPLETE\",\n              \"native_acceptance\":False,\"source_changes\":0,\"main_changes\":0,\"original_log_requests\":0}\n    def deadline(signum, frame):\n        raise TimeoutError(\"Bounded diagnostic recovery interrupted\")\n    for sig in (signal.SIGALRM,signal.SIGTERM,signal.SIGINT,signal.SIGHUP):\n        signal.signal(sig,deadline)\n    signal.alarm(780)\n    C.limits(cpu=780,address=8589934592)()\n    C.enable_reaping()\n    allowed = os.sched_getaffinity(0)\n    C.need(bool(allowed), \"Available CPU affinity\")\n    os.sched_setaffinity(0,{min(allowed)})\n    environment = {key:os.environ.get(key,\"\") for key in\n        (\"GITHUB_REPOSITORY\",\"GITHUB_REF\",\"GITHUB_EVENT_NAME\",\"GITHUB_RUN_NUMBER\",\"GITHUB_RUN_ATTEMPT\",\n         \"GITHUB_JOB\",\"GITHUB_WORKFLOW\",\"GITHUB_SHA\",\"GITHUB_RUN_ID\")}\n    try:\n        C.need(re.fullmatch(r\"[0-9a-f]{64}\",args.root_sha256), \"Independent genuine Root pin\")\n        temp = Path(os.environ[\"RUNNER_TEMP\"]).resolve()\n        candidate = Path(args.out)\n        C.need(candidate == temp/\"p196-common04-diagnostic\" and not candidate.exists()\n               and not candidate.is_symlink(), \"Fresh owned diagnostic directory\")\n        candidate.mkdir(mode=0o700)\n        directory = candidate\n        raw,selection = read_json(PACKAGE/\"selection.json\",65536)\n        equal(C.pin(raw),SELECTION_PIN,\"Exact immutable diagnostic selection\")\n        root_raw,root = read_json(PACKAGE/\"ROOT.json\",1048576)\n        root_pin = C.pin(root_raw)\n        equal(root_pin[\"sha256\"],args.root_sha256,\"Genuine Root bytes selected by workflow\")\n        validate_root(root,selection,environment)\n        before = control_observation(root,root_pin,selection)\n        C.atomic(directory/\"controls-before.json\",before,initial=True)\n        (directory/\"ROOT.json\").write_bytes(root_raw)\n        (directory/\"selection.json\").write_bytes(raw)\n        clean_env = C.clean_environment(temp,temp,os.environ[\"PATH\"])\n        git_before = git_observation(directory,\"before\",root,root_pin,selection,environment,clean_env)\n        cases = run_cases(directory,root,selection,clean_env)\n        equal(control_observation(root,root_pin,selection),before,\"Controls unchanged after offline cases\")\n        C.need(bool(token) and len(token) <= 8192 and not any(c in token for c in \"\\r\\n\\0\"), \"Ephemeral read token\")\n        acquisition = Acquisition(directory,selection,token)\n        token = \"\"\n        for role in (\"run\",\"job\",\"artifact\"):\n            acquisition.metadata(role)\n        archive_path = acquisition.archive()\n        census,selected = inspect_archive(archive_path,directory,selection)\n        proof = validate_selected(selected,selection)\n        selected_dir = directory/\"selected\"\n        selected_dir.mkdir(mode=0o700)\n        selected_rows = []\n        for index,name in enumerate(sorted(selection[\"selected_original_members\"])):\n            target = selected_dir/(\"%02d.bin\"%index)\n            with target.open(\"xb\") as stream:\n                stream.write(selected[name]);stream.flush();os.fsync(stream.fileno())\n            selected_rows.append({\"original_path\":name,\"delivery_path\":str(target.relative_to(directory)),\n                                  \"identity\":C.file_pin(target,selection[\"bounds\"][\"selected_member_bytes\"])})\n        custody = {\"schema\":\"p196.common04.complete-diagnostic-custody.v1\",\"original\":selection[\"original\"],\n                   \"original_source\":selection[\"source\"],\"recovery_environment\":environment,\"Root_input\":root_pin,\n                   \"archive\":census[\"archive\"],\"complete_census\":census,\"selected_members\":selected_rows,\n                   \"additional_original_records_retained_in_complete_zip\":[{\"path\":name,\"identity\":C.pin(selected[name])}\n                       for name in selection[\"additional_complete_records\"]],\n                   \"complete_failure_proof\":proof,\"acquisition\":copy.deepcopy(acquisition.state),\n                   \"native_acceptance\":False,\"source_repair_selected\":False,\"all_original_failures_preserved\":True}\n        C.atomic(directory/\"CUSTODY.json\",custody,initial=True)\n        after = control_observation(root,root_pin,selection)\n        equal(after,before,\"Whole recovery controls unchanged\")\n        C.atomic(directory/\"controls-after.json\",after,initial=True)\n        git_after = git_observation(directory,\"after\",root,root_pin,selection,environment,clean_env)\n        equal(git_after,git_before,\"CI/source unchanged before and after recovery\")\n        C.need(acquisition.state[\"original_archive_requests\"] == 1\n               and acquisition.state[\"signed_requests\"] in (0,1)\n               and acquisition.state[\"status\"] == \"ORIGINAL_ARCHIVE_CLOSED\"\n               and acquisition.state[\"original_log_requests\"] == 0, \"Exact once-only final custody\")\n        result.update(status=\"RECOVERED_COMPLETE_DIAGNOSTICS_ONLY\",Root_input=root_pin,\n                      recovery_environment=environment,selected_source=selection[\"source\"],\n                      selection=SELECTION_PIN,custody=C.file_pin(directory/\"CUSTODY.json\"),\n                      archive=census[\"archive\"],selected_original_members=selected_rows,\n                      original_metadata={name:row[\"identity\"] for name,row in acquisition.state[\"metadata\"].items()},\n                      request_counts={\"original_archive\":1,\"signed\":acquisition.state[\"signed_requests\"],\"original_logs\":0,\"retries\":0},\n                      cases=cases,ci_before=git_before,ci_after=git_after,\n                      compiler_failure=proof,complete_original_files=census[\"files\"])\n    except BaseException as error:\n        result[\"error\"] = {\"type\":type(error).__name__,\"message\":str(error) if not isinstance(error,(urllib.error.URLError,urllib.error.HTTPError)) else \"Bounded selected transport failure\"}\n        if acquisition is not None:\n            result[\"acquisition\"] = copy.deepcopy(acquisition.state)\n    finally:\n        token = \"\"\n        if acquisition is not None:\n            acquisition.token = \"\"\n        cleanup = C.cleanup_owned()\n        result[\"cleanup\"] = cleanup\n        if cleanup[\"killed\"] or cleanup[\"remaining\"]:\n            result[\"status\"] = \"FAILED_OR_INCOMPLETE\"\n        signal.alarm(0)\n    if directory is None:\n        emit_line(\"P196_COMMON04_RECOVERY_REFUSED \"+json.dumps(result,sort_keys=True,separators=(\",\",\":\")))\n        return 1\n    C.atomic(directory/\"RESULT.json\",result,initial=True)\n    files = []\n    for path in sorted(directory.rglob(\"*\")):\n        if path.is_dir():\n            C.need(not path.is_symlink(),\"No delivery directory symlink\")\n            continue\n        C.regular(path)\n        C.need(path.stat().st_size <= 16777216, \"Bounded complete delivered file\")\n        before_pin = C.file_pin(path,16777216)\n        raw = path.read_bytes()\n        equal(C.pin(raw),before_pin,\"Whole delivery body unchanged while reading\")\n        equal(C.file_pin(path,16777216),before_pin,\"Whole delivery file unchanged after reading\")\n        files.append((str(path.relative_to(directory)),raw))\n    lines,summary = framed_delivery(files,LOG_LIMIT-LOG_EMITTED)\n    terminal = \"P196_COMMON04_RECOVERY_TERMINAL \"+json.dumps({\"result\":C.file_pin(directory/\"RESULT.json\"),\n               \"status\":result[\"status\"],\"framing\":summary,\"native_acceptance\":False},sort_keys=True,separators=(\",\",\":\"))\n    C.need(LOG_EMITTED+sum(len((line+\"\\n\").encode()) for line in lines)+len((terminal+\"\\n\").encode()) <= LOG_LIMIT,\n           \"The complete body framing and terminal both fit before emission\")\n    for line in lines:\n        emit_line(line)\n    emit_line(terminal)\n    return 0 if result[\"status\"] == \"RECOVERED_COMPLETE_DIAGNOSTICS_ONLY\" else 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "identity": {
+        "bytes": 43564,
+        "sha256": "7977e6a47f4b8c0d55ea924840dda63b14f5afb6328103ed27910b186ef9574e",
+        "git_blob": "958524473d3e71fc201797ec59848b6bc91696e6"
+      }
+    },
+    {
+      "path": ".github/public-p196-common04-diagnostic/selection.json",
+      "mode": "100644",
+      "content": "{\n  \"schema\": \"p196.common04.diagnostic-selection.v1\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"organization/physical-reorganization-checkpoint-35\",\n  \"workflow\": \".github/workflows/p196-common04-diagnostic.yml\",\n  \"control_directory\": \".github/public-p196-common04-diagnostic\",\n  \"original\": {\n    \"run\": 53263202349,\n    \"run_number\": 1,\n    \"attempt\": 1,\n    \"head\": \"930cefc6c9fc7616e59e8f1b6f955276813327ae\",\n    \"tree\": \"fd21d3176cba06c89170aacdf47428b2cce4c35b\",\n    \"branch\": \"organization/synthetic-migration-fixtures-01\",\n    \"workflow\": \".github/workflows/p196-clean-current7768.yml\",\n    \"workflow_id\": 477532121,\n    \"job\": 164996230116,\n    \"job_name\": \"common04\",\n    \"status\": \"completed\",\n    \"conclusion\": \"failure\",\n    \"artifact\": {\n      \"id\": 18458954101,\n      \"name\": \"p196-clean-evidence-53263202349-1-common04\",\n      \"bytes\": 3778299,\n      \"sha256\": \"a941cfa1045f39d101a728dd80a98d60db808977c88a73e200e6ce8d853f7284\",\n      \"files\": 737\n    },\n    \"expected_steps\": [\n      {\n        \"name\": \"Set up job\",\n        \"number\": 1,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Check out immutable clean controls\",\n        \"number\": 2,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Check out exact current canonical sources\",\n        \"number\": 3,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Authenticate all clean control bytes\",\n        \"number\": 4,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Select only exact successful same-run prerequisite artifacts\",\n        \"number\": 5,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Download this run's selected producer products and complete evidence\",\n        \"number\": 6,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Compile every assigned current module freshly and run its public queries\",\n        \"number\": 7,\n        \"status\": \"completed\",\n        \"conclusion\": \"failure\"\n      },\n      {\n        \"name\": \"Preserve only complete successful fresh products\",\n        \"number\": 8,\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"name\": \"Preserve interrupted output as unaccepted data\",\n        \"number\": 9,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Retain complete current diagnostic streams on every outcome\",\n        \"number\": 10,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Post Check out exact current canonical sources\",\n        \"number\": 19,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Post Check out immutable clean controls\",\n        \"number\": 20,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"name\": \"Complete job\",\n        \"number\": 21,\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      }\n    ]\n  },\n  \"source\": {\n    \"P196_tree\": \"555342ee4b847de507e08838d4cfafbb3e481202\",\n    \"commit\": \"d6cea64d6f3f466234c2236de95b4c7b6167c208\",\n    \"files\": 146904,\n    \"lean_tree\": \"2247c1bac936b3eceddfad0e57bf1cc12710bdce\",\n    \"tree\": \"a5e1d50b59e1aece0b5e94ce84d51c82a350f16f\"\n  },\n  \"selected_original_members\": {\n    \"p196-public-evidence/driver-error.txt\": {\n      \"bytes\": 1232,\n      \"sha256\": \"e6f82e6eb9fc185739360b40862eb17839599db3032b1c72f928d1ebf9221092\",\n      \"git_blob\": \"a77a2c1fdbc10a3e2e18ef194f400b4b4953b61d\"\n    },\n    \"p196-public-evidence/phases/019-public-shared-compile/receipt.json\": {\n      \"bytes\": 15002,\n      \"sha256\": \"d24da71e25ca06d3bc29c1294ffc0358066c46d73ef9a3725db6566c883d423b\",\n      \"git_blob\": \"9bde15b00c50f3aacf728283c0678cce5d6af8e6\"\n    },\n    \"p196-public-evidence/phases/019-public-shared-compile/stdout.log\": {\n      \"bytes\": 342890,\n      \"git_blob\": \"a25c639470d5516f8289abe0ca0786fb38619f1b\",\n      \"sha256\": \"56c11c5b9f91d7e60b25677521fdb679e5b2ba4324590c0f8917e886c37ea552\"\n    },\n    \"p196-public-evidence/phases/019-public-shared-compile/stderr.log\": {\n      \"bytes\": 20,\n      \"sha256\": \"c4a27db198c4d8632369ee6102944ef46e83c20d685f7c17a6aaff9cfcfc710f\",\n      \"git_blob\": \"570ca9d76960c15d346dab65dc8b25ca2a0230e4\"\n    },\n    \"p196-public-evidence/execution.json\": {\n      \"bytes\": 9122,\n      \"git_blob\": \"516dac279856c73c1bc677a27c9f81e2d5fab962\",\n      \"sha256\": \"a552daa63263983c23ce7eb7e7adf4c9c8cb6ff2b1d86e0b020c8d92de5f937d\"\n    }\n  },\n  \"additional_complete_records\": [\n    \"p196-public-runtime/diagnostic-census.json\",\n    \"clean-delivery.json\"\n  ],\n  \"expected_phase\": {\n    \"path\": \"phases/019-public-shared-compile\",\n    \"returncode\": 1,\n    \"complete_streams\": true,\n    \"overflow\": false,\n    \"duration_seconds\": 1592.947662,\n    \"argv_count\": 220,\n    \"wall_seconds\": 18480,\n    \"cpu_seconds\": 18480,\n    \"address_space_bytes\": 8589934592\n  },\n  \"closed_log\": {\n    \"bytes\": 137722,\n    \"sha256\": \"112ee958434cdce1095cd9f95271656e71b76671c593c90ad3e7c15b0c8a2d6a\",\n    \"git_blob\": \"40c077d0b066e10c39802e169f583781a8ce2f62\"\n  },\n  \"closed_log_endpoint\": {\n    \"job\": 164996230116,\n    \"requests\": 1,\n    \"status\": \"CLOSED\"\n  },\n  \"closed_log_only\": true,\n  \"other_artifacts_allowed\": [],\n  \"request_budget\": {\n    \"metadata\": 3,\n    \"original_archive\": 1,\n    \"signed_redirect\": 1,\n    \"original_logs\": 0,\n    \"retries\": 0\n  },\n  \"bounds\": {\n    \"metadata_bytes\": 1048576,\n    \"archive_bytes\": 3778299,\n    \"archive_members\": 2948,\n    \"regular_files\": 737,\n    \"member_bytes\": 1073741824,\n    \"expanded_bytes\": 1090584576,\n    \"selected_member_bytes\": 16777216,\n    \"delivery_bytes\": 16777216,\n    \"chunk_bytes\": 12288,\n    \"wall_seconds\": 780,\n    \"socket_seconds\": 30,\n    \"case_wall_seconds\": 120,\n    \"address_space_bytes\": 8589934592,\n    \"stack_bytes\": 67108864,\n    \"threads\": 1\n  },\n  \"standalone_case_methods\": [\n    \"test_01_duplicate_json_and_whole_pins\",\n    \"test_02_exact_run_metadata\",\n    \"test_03_exact_job_metadata\",\n    \"test_04_exact_artifact_metadata\",\n    \"test_05_request_domain_and_once_only_journal\",\n    \"test_06_direct_and_signed_archive_counters\",\n    \"test_07_wrong_redirect_auth_and_no_retry\",\n    \"test_08_valid_zip_complete_census\",\n    \"test_09_zip_duplicate_and_path_refusals\",\n    \"test_10_zip_modes_encryption_and_limits\",\n    \"test_11_zip_crc_and_complete_size_refusals\",\n    \"test_12_selected_stream_and_receipt_bindings\",\n    \"test_13_framing_roundtrip_and_bound\",\n    \"test_14_root_binding_environment_and_tree_refusals\"\n  ],\n  \"acceptance\": \"DIAGNOSTIC_CUSTODY_ONLY_NO_COMPILATION_REPLAY_OR_SOURCE_ACCEPTANCE\",\n  \"base\": {\n    \"commit\": \"6d2cf0cf504920aee81b0b3e040b3999a8782fa0\",\n    \"tree\": \"2cda5a98a4f3895caaf42a9fdc812dae68a502d4\",\n    \"files\": 26885\n  },\n  \"protected_github_tree\": \"b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d\",\n  \"protected_workflows_tree\": \"73dbd332b4635d494cdcd4ba06798b26be17d7ce\",\n  \"basis_receipt\": {\n    \"bytes\": 284551,\n    \"sha256\": \"9426acd69a6b46f9aeb2ab35f1b1dcbba6d9db68023aa9755a53c1892d4b725d\",\n    \"git_blob\": \"cdd04a1ad7a0f2f6822580c01314b1c7a3f34437\"\n  },\n  \"root_failure_custody\": {\n    \"bytes\": 3253,\n    \"sha256\": \"679933fb63175398c18e78a4d29a03bbda776688da5e33b5ae87d5753c69084d\",\n    \"git_blob\": \"3eaae2897b94f3560c9fefd515f99e8e8214d61c\"\n  }\n}\n",
+      "identity": {
+        "bytes": 7465,
+        "sha256": "6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668",
+        "git_blob": "57b0402fc575fda3bdff00578f208fa95883ffa7"
+      }
+    },
+    {
+      "path": ".github/public-p196-common04-diagnostic/test_recover_common04.py",
+      "mode": "100644",
+      "content": "#!/usr/bin/env python3\n\"\"\"Fourteen offline custody/refusal cases; no original endpoint is contacted.\"\"\"\nfrom pathlib import Path\nimport argparse\nimport base64\nimport copy\nimport hashlib\nimport importlib.util\nimport io\nimport json\nimport os\nimport stat\nimport sys\nimport tempfile\nimport unittest\nimport urllib.error\nimport warnings\nimport zipfile\n\nPACKAGE = Path(__file__).resolve().parent\nDRIVER_PIN = {\"bytes\":43564,\"sha256\":\"7977e6a47f4b8c0d55ea924840dda63b14f5afb6328103ed27910b186ef9574e\",\"git_blob\":\"958524473d3e71fc201797ec59848b6bc91696e6\"}\ndriver_path = PACKAGE/\"recover_common04.py\"\nraw = driver_path.read_bytes()\nidentity = {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\n            \"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\nif identity != DRIVER_PIN or driver_path.is_symlink():\n    raise ValueError(\"Exact selected recovery driver\")\nspec = importlib.util.spec_from_file_location(\"common04_tested_driver\",driver_path)\nD = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(D)\nC = D.C\nSELECTION = C.strict((PACKAGE/\"selection.json\").read_bytes())\n\nclass Response(io.BytesIO):\n    def __init__(self, body=b\"\", code=200, headers=None):\n        super().__init__(body)\n        self.code = code\n        self.headers = {\"Content-Length\":str(len(body)),**(headers or {})}\n    def __enter__(self):\n        return self\n    def __exit__(self, *args):\n        self.close()\n\nclass Opener:\n    def __init__(self, responses):\n        self.responses = list(responses)\n        self.calls = []\n    def __call__(self, request, timeout):\n        self.calls.append({\"url\":request.full_url,\"authorization\":request.get_header(\"Authorization\"),\"timeout\":timeout})\n        if not self.responses:\n            raise AssertionError(\"No unplanned request\")\n        value = self.responses.pop(0)\n        if isinstance(value,BaseException):\n            raise value\n        return value\n\ndef run_value(selection):\n    v = selection[\"original\"]\n    return {\"id\":v[\"run\"],\"run_number\":v[\"run_number\"],\"run_attempt\":v[\"attempt\"],\n            \"head_sha\":v[\"head\"],\"head_branch\":v[\"branch\"],\"path\":v[\"workflow\"],\n            \"workflow_id\":v[\"workflow_id\"],\"status\":\"completed\",\"conclusion\":\"failure\",\n            \"repository\":{\"full_name\":selection[\"repository\"]},\n            \"head_commit\":{\"id\":v[\"head\"],\"tree_id\":v[\"tree\"]},\"fixture\":True}\n\ndef job_value(selection):\n    v = selection[\"original\"]\n    return {\"id\":v[\"job\"],\"run_id\":v[\"run\"],\"run_attempt\":v[\"attempt\"],\"head_sha\":v[\"head\"],\n            \"head_branch\":v[\"branch\"],\"name\":v[\"job_name\"],\"status\":\"completed\",\"conclusion\":\"failure\",\n            \"run_url\":D.API+\"/repos/\"+selection[\"repository\"]+\"/actions/runs/\"+str(v[\"run\"]),\n            \"steps\":copy.deepcopy(v[\"expected_steps\"]),\"fixture\":True}\n\ndef artifact_value(selection):\n    a,v = selection[\"original\"][\"artifact\"],selection[\"original\"]\n    return {\"id\":a[\"id\"],\"name\":a[\"name\"],\"size_in_bytes\":a[\"bytes\"],\"digest\":\"sha256:\"+a[\"sha256\"],\n            \"expired\":False,\"workflow_run\":{\"id\":v[\"run\"],\"head_sha\":v[\"head\"],\"head_branch\":v[\"branch\"]},\n            \"archive_download_url\":D.API+\"/repos/\"+selection[\"repository\"]+\"/actions/artifacts/\"+str(a[\"id\"])+\"/zip\",\n            \"fixture\":True}\n\ndef prime(acquisition):\n    acquisition.state[\"metadata\"] = {name:{\"status\":\"COMPLETE_VALIDATED\",\"fixture\":True}\n                                      for name in (\"run\",\"job\",\"artifact\")}\n    acquisition.save()\n\ndef zip_bytes(entries, method=zipfile.ZIP_DEFLATED):\n    target = io.BytesIO()\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\",UserWarning)\n        with zipfile.ZipFile(target,\"w\",compression=method) as archive:\n            for name,body in entries:\n                archive.writestr(name,body)\n    return target.getvalue()\n\ndef fixture_members():\n    selection = copy.deepcopy(SELECTION)\n    prefix = \"p196-public-evidence/\"+selection[\"expected_phase\"][\"path\"]+\"/\"\n    stdout = b\"error: synthetic diagnostic fixture\\n\"\n    stderr = b\"error: build failed\\n\"\n    receipt = {\"schema\":\"p196.public-full.command.v1\",\"status\":\"FAILED\",\"returncode\":1,\n               \"complete_streams\":True,\"overflow\":False,\"duration_seconds\":1.5,\n               \"wall_seconds\":18480,\"cpu_seconds\":18480,\"address_space_bytes\":8589934592,\n               \"cleanup\":{\"killed\":[],\"remaining\":{}},\"interrupted_signal\":None,\n               \"argv\":[\"lake\",\"build\",\"P196.SyntheticFixture\"],\n               \"streams\":{name:{\"path\":name+\".log\",**C.pin(body)} for name,body in ((\"stdout\",stdout),(\"stderr\",stderr))}}\n    execution = {\"schema\":\"p196.clean7768.execution.v1\",\"status\":\"FAILED_OR_INCOMPLETE\",\n                 \"clean_mode\":\"CLEAN_ALL_CURRENT_MODULES\",\n                 \"snapshot\":{k:selection[\"source\"][k] for k in (\"commit\",\"tree\",\"lean_tree\")},\"fixture\":True}\n    members = {prefix+\"stdout.log\":stdout,prefix+\"stderr.log\":stderr,prefix+\"receipt.json\":C.encoded(receipt),\n               \"p196-public-evidence/execution.json\":C.encoded(execution),\n               \"p196-public-evidence/driver-error.txt\":b\"Synthetic fixture failure only\\n\",\n               \"p196-public-runtime/diagnostic-census.json\":C.encoded({\"fixture\":True}),\n               \"clean-delivery.json\":C.encoded({\"fixture\":True})}\n    selection[\"expected_phase\"][\"duration_seconds\"] = 1.5\n    selection[\"expected_phase\"][\"argv_count\"] = 3\n    selection[\"selected_original_members\"] = {name:C.pin(members[name]) for name in selection[\"selected_original_members\"]}\n    selection[\"original\"][\"artifact\"][\"files\"] = len(members)\n    selection[\"bounds\"][\"regular_files\"] = len(members)\n    return selection,members\n\ndef fixture_root():\n    selection = copy.deepcopy(SELECTION)\n    wf = {\"sha\":D.native_tree([]),\"tree\":[],\"truncated\":False}\n    ghrows = [{\"path\":\"workflows\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":wf[\"sha\"]}]\n    gh = {\"sha\":D.native_tree(ghrows),\"tree\":ghrows,\"truncated\":False}\n    top = [{\"path\":\".github\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":gh[\"sha\"]}]\n    root_provider = {\"sha\":D.native_tree(top),\"tree\":top,\"truncated\":False}\n    selection[\"base\"] = {\"commit\":\"1\"*40,\"tree\":root_provider[\"sha\"],\"files\":0}\n    selection[\"protected_github_tree\"],selection[\"protected_workflows_tree\"] = gh[\"sha\"],wf[\"sha\"]\n    controls = {name:C.pin((\"synthetic \"+name).encode()) for name in D.STATIC_NAMES}\n    controls[\"public_common.py\"] = D.COMMON_PIN\n    controls[\"selection.json\"] = D.SELECTION_PIN\n    root = {\"schema\":\"p196.common04.diagnostic-root.v1\",\"author\":\"Root\",\n            \"action\":\"RECOVER_SELECTED_DIAGNOSTIC_EXACTLY_ONCE\",\"repository\":selection[\"repository\"],\n            \"branch\":selection[\"branch\"],\"base\":selection[\"base\"],\n            \"base_providers\":{\"\":root_provider,\".github\":gh,\".github/workflows\":wf},\n            \"controls\":controls,\"selection\":D.SELECTION_PIN,\n            \"source_review\":C.pin(b\"synthetic source review\"),\"independent_review\":C.pin(b\"synthetic peer review\"),\n            \"expected_run_number\":1,\"expected_attempt\":1,\n            \"archive_grant\":{\"artifact_id\":selection[\"original\"][\"artifact\"][\"id\"],\"prior_original_requests\":0,\n                             \"maximum_original_requests\":1,\"maximum_signed_requests\":1,\"original_log_requests\":0,\"retries\":0},\n            \"native_acceptance\":False,\"source_changes\":0,\"main_changes\":0}\n    environment = {\"GITHUB_REPOSITORY\":selection[\"repository\"],\"GITHUB_REF\":\"refs/heads/\"+selection[\"branch\"],\n                   \"GITHUB_EVENT_NAME\":\"push\",\"GITHUB_RUN_NUMBER\":\"1\",\"GITHUB_RUN_ATTEMPT\":\"1\",\"GITHUB_JOB\":\"recover\",\n                   \"GITHUB_WORKFLOW\":\"Recover common04 complete diagnostics\",\"GITHUB_SHA\":\"2\"*40,\"GITHUB_RUN_ID\":\"3\"}\n    return selection,root,environment\n\nclass Cases(unittest.TestCase):\n    def setUp(self):\n        self.temporary = tempfile.TemporaryDirectory()\n        self.directory = Path(self.temporary.name)\n    def tearDown(self):\n        self.temporary.cleanup()\n    def newdir(self,name):\n        path = self.directory/name\n        path.mkdir()\n        return path\n    def archive(self,raw,selection,name=\"fixture.zip\"):\n        selection = copy.deepcopy(selection)\n        selection[\"original\"][\"artifact\"][\"bytes\"] = len(raw)\n        selection[\"original\"][\"artifact\"][\"sha256\"] = hashlib.sha256(raw).hexdigest()\n        selection[\"bounds\"][\"archive_bytes\"] = len(raw)\n        path = self.directory/name\n        path.write_bytes(raw)\n        return path,selection\n\n    def test_01_duplicate_json_and_whole_pins(self):\n        self.assertEqual(C.pin(b\"\"),{\"bytes\":0,\"sha256\":hashlib.sha256(b\"\").hexdigest(),\n                                  \"git_blob\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\"})\n        self.assertTrue(D.is_pin(C.pin(b\"fixture\")))\n        for raw in (b'{\"a\":1,\"a\":2}',b'{\"x\":NaN}',b'{\"x\":Infinity}'):\n            with self.assertRaises(ValueError):\n                C.strict(raw)\n        pin = C.pin(b\"fixture\");pin[\"bytes\"] = True\n        self.assertFalse(D.is_pin(pin))\n\n    def test_02_exact_run_metadata(self):\n        value = run_value(SELECTION)\n        self.assertTrue(D.validate_run(value,SELECTION))\n        for key,bad in ((\"id\",1),(\"run_attempt\",2),(\"head_sha\",\"0\"*40),(\"status\",\"in_progress\"),\n                        (\"conclusion\",\"success\"),(\"run_number\",True),(\"path\",\".github/workflows/other.yml\")):\n            other = copy.deepcopy(value);other[key] = bad\n            with self.assertRaises(ValueError):\n                D.validate_run(other,SELECTION)\n\n    def test_03_exact_job_metadata(self):\n        value = job_value(SELECTION)\n        self.assertTrue(D.validate_job(value,SELECTION))\n        for key,bad in ((\"id\",1),(\"run_id\",2),(\"run_attempt\",2),(\"head_sha\",\"0\"*40),(\"name\",\"common03\"),\n                        (\"conclusion\",\"success\")):\n            other = copy.deepcopy(value);other[key] = bad\n            with self.assertRaises(ValueError):\n                D.validate_job(other,SELECTION)\n        for other in (dict(value,steps=value[\"steps\"][:-1]),dict(value,steps=list(reversed(value[\"steps\"])))):\n            with self.assertRaises(ValueError):\n                D.validate_job(other,SELECTION)\n\n    def test_04_exact_artifact_metadata(self):\n        value = artifact_value(SELECTION)\n        self.assertTrue(D.validate_artifact(value,SELECTION))\n        for key,bad in ((\"id\",18459885054),(\"size_in_bytes\",1),(\"digest\",\"sha256:\"+\"0\"*64),\n                        (\"expired\",True),(\"name\",\"unaccepted\"),(\"archive_download_url\",\"https://example.invalid\")):\n            other = copy.deepcopy(value);other[key] = bad\n            with self.assertRaises(ValueError):\n                D.validate_artifact(other,SELECTION)\n        other = copy.deepcopy(value);other[\"workflow_run\"][\"head_sha\"] = \"0\"*40\n        with self.assertRaises(ValueError):\n            D.validate_artifact(other,SELECTION)\n\n    def test_05_request_domain_and_once_only_journal(self):\n        responses = [Response(C.encoded(fn(SELECTION))) for fn in (run_value,job_value,artifact_value)]\n        opener = Opener(responses)\n        acquisition = D.Acquisition(self.newdir(\"metadata\"),SELECTION,\"SYNTHETIC_TOKEN\",opener)\n        with self.assertRaises(ValueError):\n            acquisition.metadata(\"logs\")\n        for name in (\"run\",\"job\",\"artifact\"):\n            acquisition.metadata(name)\n        with self.assertRaises(ValueError):\n            acquisition.metadata(\"artifact\")\n        with self.assertRaises(FileExistsError):\n            D.Acquisition(acquisition.directory,SELECTION,\"SYNTHETIC_TOKEN\",opener)\n        self.assertEqual(len(opener.calls),3)\n        self.assertTrue(all(x[\"authorization\"] == \"Bearer SYNTHETIC_TOKEN\" for x in opener.calls))\n        self.assertTrue(all(x[\"status\"] == \"COMPLETE_VALIDATED\" for x in acquisition.state[\"metadata\"].values()))\n        self.assertEqual(acquisition.state[\"original_archive_requests\"],0)\n\n    def test_06_direct_and_signed_archive_counters(self):\n        data = b\"synthetic archive transport bytes\"\n        for signed in (False,True):\n            selection = copy.deepcopy(SELECTION)\n            selection[\"original\"][\"artifact\"].update(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())\n            replies = [Response(data)]\n            if signed:\n                replies.insert(0,Response(code=302,headers={\"Location\":\"https://fixture.blob.core.windows.net/container/file?sig=synthetic\"}))\n            opener = Opener(replies)\n            acquisition = D.Acquisition(self.newdir(\"signed\"+str(signed)),selection,\"SYNTHETIC_TOKEN\",opener)\n            prime(acquisition)\n            path = acquisition.archive()\n            self.assertEqual(path.read_bytes(),data)\n            self.assertEqual(acquisition.state[\"original_archive_requests\"],1)\n            self.assertEqual(acquisition.state[\"signed_requests\"],int(signed))\n            self.assertEqual(acquisition.state[\"status\"],\"ORIGINAL_ARCHIVE_CLOSED\")\n            self.assertEqual(acquisition.token,\"\")\n            if signed:\n                self.assertIsNone(opener.calls[1][\"authorization\"])\n            with self.assertRaises(ValueError):\n                acquisition.archive()\n            self.assertEqual(len(opener.calls),1+int(signed))\n\n    def test_07_wrong_redirect_auth_and_no_retry(self):\n        for index,url in enumerate((\"http://fixture.blob.core.windows.net/x\",\"https://example.invalid/x\",\n                                   \"https://user:password@fixture.blob.core.windows.net/x\",\"https://fixture.blob.core.windows.net:444/x\")):\n            opener = Opener([Response(code=302,headers={\"Location\":url})])\n            acquisition = D.Acquisition(self.newdir(\"bad\"+str(index)),SELECTION,\"SYNTHETIC_TOKEN\",opener)\n            prime(acquisition)\n            with self.assertRaises(ValueError):\n                acquisition.archive()\n            self.assertEqual(acquisition.state[\"original_archive_requests\"],1)\n            self.assertEqual(acquisition.state[\"signed_requests\"],0)\n            self.assertEqual(len(opener.calls),1)\n        opener = Opener([urllib.error.URLError(\"synthetic transport failure\")])\n        acquisition = D.Acquisition(self.newdir(\"failure\"),SELECTION,\"SYNTHETIC_TOKEN\",opener)\n        prime(acquisition)\n        with self.assertRaises(ValueError):\n            acquisition.archive()\n        with self.assertRaises(ValueError):\n            acquisition.archive()\n        self.assertEqual(len(opener.calls),1)\n        self.assertEqual(acquisition.state[\"status\"],\"FAILED_OR_UNCERTAIN\")\n\n    def test_08_valid_zip_complete_census(self):\n        selection,members = fixture_members()\n        path,selection = self.archive(zip_bytes(list(members.items())),selection)\n        census,selected = D.inspect_archive(path,self.directory,selection)\n        self.assertEqual(census[\"files\"],7)\n        self.assertEqual(census[\"entries\"],7)\n        self.assertTrue(census[\"all_member_CRCs_read\"])\n        self.assertEqual(census[\"expanded_bytes\"],sum(map(len,members.values())))\n        self.assertEqual(selected,members)\n        proof = D.validate_selected(selected,selection)\n        self.assertFalse(proof[\"native_acceptance\"])\n        self.assertEqual(proof[\"status\"],\"FAILED_OR_INCOMPLETE\")\n\n    def test_09_zip_duplicate_and_path_refusals(self):\n        selection,members = fixture_members()\n        entries = list(members.items())\n        vectors = [\n            entries+[entries[0]],\n            entries+[(\"../outside\",b\"x\")],\n            entries+[(\"/absolute\",b\"x\")],\n            entries+[(\"p196-public-evidence/../escape\",b\"x\")],\n            entries+[(\"p196-public-evidence//gap\",b\"x\")],\n            entries+[(\"p196-public-evidence/back\\\\slash\",b\"x\")],\n            entries+[(\"unselected/native.olean\",b\"x\")],\n            entries+[(\"p196-public-evidence/collision\",b\"x\"),(\"p196-public-evidence/collision/child\",b\"x\")]\n        ]\n        for index,rows in enumerate(vectors):\n            path,selected = self.archive(zip_bytes(rows),selection,\"bad%02d.zip\"%index)\n            selected[\"original\"][\"artifact\"][\"files\"] = len(rows)\n            selected[\"bounds\"][\"regular_files\"] = len(rows)\n            with self.assertRaises((ValueError,zipfile.BadZipFile)):\n                D.inspect_archive(path,self.directory,selected)\n        self.assertFalse((self.directory.parent/\"outside\").exists())\n\n    def test_10_zip_modes_encryption_and_limits(self):\n        for mode in (stat.S_IFLNK|0o777,stat.S_IFIFO|0o600,stat.S_IFCHR|0o600):\n            info = zipfile.ZipInfo(\"p196-public-evidence/file\")\n            info.external_attr = mode << 16\n            with self.assertRaises(ValueError):\n                D.safe_member(info,100)\n        info = zipfile.ZipInfo(\"p196-public-evidence/file\");info.flag_bits = 1\n        with self.assertRaises(ValueError):\n            D.safe_member(info,100)\n        info.flag_bits = 0;info.file_size = 101\n        with self.assertRaises(ValueError):\n            D.safe_member(info,100)\n        selection,members = fixture_members()\n        path,selection = self.archive(zip_bytes(list(members.items())),selection)\n        for key,value in ((\"member_bytes\",1),(\"expanded_bytes\",1),(\"regular_files\",1),(\"archive_members\",1)):\n            other = copy.deepcopy(selection);other[\"bounds\"][key] = value\n            with self.assertRaises(ValueError):\n                D.inspect_archive(path,self.directory,other)\n\n    def test_11_zip_crc_and_complete_size_refusals(self):\n        selection,members = fixture_members()\n        raw = bytearray(zip_bytes(list(members.items()),zipfile.ZIP_STORED))\n        with zipfile.ZipFile(io.BytesIO(raw)) as archive:\n            info = archive.infolist()[0]\n            offset = info.header_offset+30+len(info.filename.encode())+len(info.extra)\n        raw[offset] ^= 1\n        path,selection = self.archive(bytes(raw),selection)\n        with self.assertRaises(zipfile.BadZipFile):\n            D.inspect_archive(path,self.directory,selection)\n        good = zip_bytes(list(members.items()))\n        path,selection = self.archive(good,selection,\"good.zip\")\n        other = copy.deepcopy(selection);other[\"original\"][\"artifact\"][\"sha256\"] = \"0\"*64\n        with self.assertRaises(ValueError):\n            D.inspect_archive(path,self.directory,other)\n        response = Response(b\"abc\")\n        with self.assertRaises(ValueError):\n            D.stream_response(response,self.directory/\"short\",4,4)\n        response = Response(b\"abcde\",headers={})\n        with self.assertRaises(ValueError):\n            D.stream_response(response,self.directory/\"long\",4,4)\n\n    def test_12_selected_stream_and_receipt_bindings(self):\n        selection,members = fixture_members()\n        prefix = \"p196-public-evidence/\"+selection[\"expected_phase\"][\"path\"]+\"/\"\n        self.assertEqual(D.validate_selected(members,selection)[\"status\"],\"FAILED_OR_INCOMPLETE\")\n        for name,body in (\n            (prefix+\"stdout.log\",members[prefix+\"stdout.log\"][:-1]),\n            (prefix+\"receipt.json\",C.encoded(dict(C.strict(members[prefix+\"receipt.json\"]),returncode=0))),\n            (prefix+\"receipt.json\",C.encoded(dict(C.strict(members[prefix+\"receipt.json\"]),returncode=True))),\n            (\"p196-public-evidence/execution.json\",C.encoded(dict(C.strict(members[\"p196-public-evidence/execution.json\"]),status=\"PASSED\")))\n        ):\n            other = dict(members);other[name] = body\n            with self.assertRaises(ValueError):\n                D.validate_selected(other,selection)\n        path,selected = self.archive(zip_bytes(list(members.items())),selection)\n        selected[\"selected_original_members\"][prefix+\"stdout.log\"] = C.pin(b\"wrong\")\n        with self.assertRaises(ValueError):\n            D.inspect_archive(path,self.directory,selected)\n\n    def test_13_framing_roundtrip_and_bound(self):\n        files = [(\"empty.bin\",b\"\"),(\"binary.bin\",bytes(range(256))*101)]\n        lines,summary = D.framed_delivery(files)\n        begin = json.loads(lines[0].split(\" \",1)[1])\n        end = json.loads(lines[-1].split(\" \",1)[1])\n        recovered = {name:bytearray() for name,body in files}\n        indices = {name:0 for name,body in files}\n        for line in lines[1:-1]:\n            row = json.loads(line.split(\" \",1)[1])\n            self.assertEqual(row[\"index\"],indices[row[\"path\"]]);indices[row[\"path\"]] += 1\n            chunk = base64.b64decode(row[\"data\"],validate=True)\n            self.assertEqual(len(chunk),row[\"bytes\"])\n            self.assertEqual(hashlib.sha256(chunk).hexdigest(),row[\"sha256\"])\n            recovered[row[\"path\"]].extend(chunk)\n        self.assertEqual([(name,bytes(recovered[name])) for name,body in files],files)\n        self.assertEqual(end[\"body_bytes\"],sum(len(body) for name,body in files))\n        self.assertEqual(end[\"manifest\"],C.pin(C.encoded(begin[\"files\"])))\n        self.assertEqual(end[\"preceding_frames\"],C.pin((\"\".join(x+\"\\n\" for x in lines[:-1])).encode()))\n        self.assertEqual(summary[\"frame_bytes\"],len((\"\".join(x+\"\\n\" for x in lines)).encode()))\n        for bad in ([(\"same\",b\"a\"),(\"same\",b\"b\")],[(\"../outside\",b\"x\")]):\n            with self.assertRaises(ValueError):\n                D.framed_delivery(bad)\n        with self.assertRaises(ValueError):\n            D.framed_delivery(files,100)\n        with self.assertRaises(ValueError):\n            D.framed_delivery(files,chunk=8192)\n\n    def test_14_root_binding_environment_and_tree_refusals(self):\n        selection,root,environment = fixture_root()\n        self.assertEqual(D.native_tree([]),\"4b825dc642cb6eb9a060e54bf8d69288fbee4904\")\n        self.assertTrue(D.validate_root(root,selection,environment))\n        after = D.proposed_tree(root,C.pin(C.encoded(root)),selection)\n        self.assertEqual(after[\"new_files\"],6)\n        self.assertEqual(after[\"files\"],6)\n        self.assertNotEqual(after[\"tree\"],root[\"base\"][\"tree\"])\n        mutations = [\n            lambda x:x.update(expected_attempt=2),\n            lambda x:x.update(expected_run_number=True),\n            lambda x:x.update(native_acceptance=True),\n            lambda x:x[\"archive_grant\"].update(prior_original_requests=1),\n            lambda x:x[\"archive_grant\"].update(maximum_original_requests=True),\n            lambda x:x[\"base_providers\"][\"\"].update(truncated=True),\n            lambda x:x[\"controls\"].pop(\"selection.json\")]\n        for mutate in mutations:\n            other = copy.deepcopy(root);mutate(other)\n            with self.assertRaises((ValueError,StopIteration)):\n                D.validate_root(other,selection,environment)\n        bad_environment = dict(environment,GITHUB_RUN_ATTEMPT=\"2\")\n        with self.assertRaises(ValueError):\n            D.validate_root(root,selection,bad_environment)\n        saved = D.PACKAGE\n        try:\n            package = self.directory/\"checkout\"/\".github\"/\"public-p196-common04-diagnostic\"\n            package.mkdir(parents=True)\n            workflow_directory = package.parent/\"workflows\";workflow_directory.mkdir()\n            controls = {}\n            for name in D.STATIC_NAMES:\n                body = (\"synthetic \"+name).encode()\n                (package/name).write_bytes(body)\n                controls[name] = C.pin(body)\n            fixture = copy.deepcopy(root);fixture[\"controls\"] = controls\n            body = C.encoded(fixture);(package/\"ROOT.json\").write_bytes(body)\n            root_pin = C.pin(body)\n            (workflow_directory/\"p196-common04-diagnostic.yml\").write_bytes(\n                D.render_workflow(root_pin[\"sha256\"],controls[\"recover_common04.py\"][\"sha256\"]))\n            D.PACKAGE = package\n            self.assertEqual(D.repository_root(),package.parent.parent)\n            first = D.control_observation(fixture,root_pin,selection)\n            self.assertEqual(first[\"ROOT.json\"],root_pin)\n            (package/\"selection.json\").write_bytes(b\"changed\")\n            with self.assertRaises(ValueError):\n                D.control_observation(fixture,root_pin,selection)\n        finally:\n            D.PACKAGE = saved\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--out\",required=True)\n    args = parser.parse_args()\n    if \"P196_RECOVERY_TOKEN\" in os.environ:\n        raise ValueError(\"The fixture process must not inherit a live token\")\n    names = unittest.defaultTestLoader.getTestCaseNames(Cases)\n    if names != SELECTION[\"standalone_case_methods\"] or len(names) != 14:\n        raise ValueError(\"Exact complete unfiltered fourteen-method domain\")\n    before = {name:C.file_pin(PACKAGE/name,16777216) for name in D.STATIC_NAMES}\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Cases)\n    result = unittest.TextTestRunner(verbosity=2,stream=sys.stderr).run(suite)\n    after = {name:C.file_pin(PACKAGE/name,16777216) for name in D.STATIC_NAMES}\n    if before != after:\n        raise ValueError(\"Whole fixture and production source bytes unchanged\")\n    report = {\"schema\":\"p196.common04.offline-cases.v1\",\"status\":\"PASSED\" if result.wasSuccessful() else \"FAILED\",\n              \"methods\":names,\"expected\":14,\"ran\":result.testsRun,\n              \"failures\":[{\"method\":str(test),\"text\":text} for test,text in result.failures],\n              \"errors\":[{\"method\":str(test),\"text\":text} for test,text in result.errors],\n              \"skipped\":[{\"method\":str(test),\"reason\":reason} for test,reason in result.skipped],\n              \"expectedFailures\":[str(test) for test,text in result.expectedFailures],\n              \"unexpectedSuccesses\":[str(test) for test in result.unexpectedSuccesses],\n              \"source_before\":before,\"source_after\":after,\"original_endpoint_requests\":0,\n              \"HTTP_observations\":\"Synthetic injected opener only; no network-backed fixture.\",\n              \"native_acceptance\":False}\n    C.atomic(Path(args.out),report,initial=True)\n    return 0 if result.wasSuccessful() and result.testsRun == 14 else 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "identity": {
+        "bytes": 25750,
+        "sha256": "76ed0d889a7d60834849b41264bad159eeae56fa2c28df3d658355f74037616b",
+        "git_blob": "47a31d35cd66a99404d254a14e2a00376bd062ef"
+      }
+    },
+    {
+      "path": ".github/public-p196-common04-diagnostic/ROOT.json",
+      "mode": "100644",
+      "content": "{\n  \"schema\": \"p196.common04.diagnostic-root.v1\",\n  \"author\": \"Root\",\n  \"action\": \"RECOVER_SELECTED_DIAGNOSTIC_EXACTLY_ONCE\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"organization/physical-reorganization-checkpoint-35\",\n  \"base\": {\n    \"commit\": \"6d2cf0cf504920aee81b0b3e040b3999a8782fa0\",\n    \"tree\": \"2cda5a98a4f3895caaf42a9fdc812dae68a502d4\",\n    \"files\": 26885\n  },\n  \"controls\": {\n    \"public_common.py\": {\n      \"bytes\": 19386,\n      \"sha256\": \"bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67\",\n      \"git_blob\": \"4706b97c3dd3f1820903c7a45e57986ae0b3f7f9\"\n    },\n    \"recover_common04.py\": {\n      \"bytes\": 43564,\n      \"sha256\": \"7977e6a47f4b8c0d55ea924840dda63b14f5afb6328103ed27910b186ef9574e\",\n      \"git_blob\": \"958524473d3e71fc201797ec59848b6bc91696e6\"\n    },\n    \"test_recover_common04.py\": {\n      \"bytes\": 25750,\n      \"sha256\": \"76ed0d889a7d60834849b41264bad159eeae56fa2c28df3d658355f74037616b\",\n      \"git_blob\": \"47a31d35cd66a99404d254a14e2a00376bd062ef\"\n    },\n    \"selection.json\": {\n      \"bytes\": 7465,\n      \"sha256\": \"6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668\",\n      \"git_blob\": \"57b0402fc575fda3bdff00578f208fa95883ffa7\"\n    }\n  },\n  \"selection\": {\n    \"bytes\": 7465,\n    \"sha256\": \"6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668\",\n    \"git_blob\": \"57b0402fc575fda3bdff00578f208fa95883ffa7\"\n  },\n  \"expected_run_number\": 1,\n  \"expected_attempt\": 1,\n  \"archive_grant\": {\n    \"artifact_id\": 18458954101,\n    \"prior_original_requests\": 0,\n    \"maximum_original_requests\": 1,\n    \"maximum_signed_requests\": 1,\n    \"original_log_requests\": 0,\n    \"retries\": 0\n  },\n  \"native_acceptance\": false,\n  \"source_changes\": 0,\n  \"main_changes\": 0,\n  \"base_providers\": {\n    \"\": {\n      \"sha\": \"2cda5a98a4f3895caaf42a9fdc812dae68a502d4\",\n      \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2cda5a98a4f3895caaf42a9fdc812dae68a502d4\",\n      \"tree\": [\n        {\n          \"path\": \".github\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d\"\n        },\n        {\n          \"path\": \"CUSTODY.json\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"1570082afeb3d6b393bb98ef54a55a32451b74d8\",\n          \"size\": 11746,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1570082afeb3d6b393bb98ef54a55a32451b74d8\"\n        },\n        {\n          \"path\": \"MATERIALIZATION.json\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"37bf5db664636000a4dea791bd775e70e3cedfe6\",\n          \"size\": 94161,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/37bf5db664636000a4dea791bd775e70e3cedfe6\"\n        },\n        {\n          \"path\": \"PROGRESS.json\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"42f952446707a04666590d465dd2a3ba823559e2\",\n          \"size\": 5673,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/42f952446707a04666590d465dd2a3ba823559e2\"\n        },\n        {\n          \"path\": \"README.md\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"7d4dd4abe7c9c6a935d3e3554756bdd3b10a5768\",\n          \"size\": 1814,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/7d4dd4abe7c9c6a935d3e3554756bdd3b10a5768\"\n        },\n        {\n          \"path\": \"STATE.json\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"679c3b7b1a551b268e6a83fb3631758102a04b13\",\n          \"size\": 8899,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/679c3b7b1a551b268e6a83fb3631758102a04b13\"\n        },\n        {\n          \"path\": \"continuity\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"663a04655593bcd01e2d5e36583a70da50eeaef3\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/663a04655593bcd01e2d5e36583a70da50eeaef3\"\n        },\n        {\n          \"path\": \"coordination\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"63f3d050aeb483dfad1efa955dd995d7f1557365\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/63f3d050aeb483dfad1efa955dd995d7f1557365\"\n        },\n        {\n          \"path\": \"helpers\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"5400f25f7c73c73bb718c803c55bcb0179f938db\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5400f25f7c73c73bb718c803c55bcb0179f938db\"\n        },\n        {\n          \"path\": \"history\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"7db0f0f2112d76a963522020af30f2fbf72c1808\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7db0f0f2112d76a963522020af30f2fbf72c1808\"\n        },\n        {\n          \"path\": \"intake\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"e99b3a588e548df479d63196a63ab14c580c613c\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e99b3a588e548df479d63196a63ab14c580c613c\"\n        },\n        {\n          \"path\": \"lineage\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"12c146a399a48fee8ca02998335f381a5e7d0f54\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/12c146a399a48fee8ca02998335f381a5e7d0f54\"\n        },\n        {\n          \"path\": \"migration\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"c784b2a028f1cbe667a5b39dd65379f6b2c751f2\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c784b2a028f1cbe667a5b39dd65379f6b2c751f2\"\n        },\n        {\n          \"path\": \"previous\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"788495147c8135c443f2f600b159f9def08af475\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/788495147c8135c443f2f600b159f9def08af475\"\n        },\n        {\n          \"path\": \"recovery-36\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"027312ef63bd1557a3a33b32dee16f9e65aec607\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/027312ef63bd1557a3a33b32dee16f9e65aec607\"\n        },\n        {\n          \"path\": \"recovery-40\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"fe0a93ac161d96f4ffa9dedb9df108a5fbaa34f7\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fe0a93ac161d96f4ffa9dedb9df108a5fbaa34f7\"\n        },\n        {\n          \"path\": \"recovery-41\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"a3c82d5026109d2a76a355deb969dc5f574347e9\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a3c82d5026109d2a76a355deb969dc5f574347e9\"\n        },\n        {\n          \"path\": \"recovery-42\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"dddadc7e648fc3413f658fcc07faadd8ff6e215a\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dddadc7e648fc3413f658fcc07faadd8ff6e215a\"\n        },\n        {\n          \"path\": \"recovery-43\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"2c3399ae8ac5cfdc554451e05facf45f092b14e3\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2c3399ae8ac5cfdc554451e05facf45f092b14e3\"\n        },\n        {\n          \"path\": \"recovery-44\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"3f99a395bc3b1f9b8d1c5052bae82d8783fcbd59\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3f99a395bc3b1f9b8d1c5052bae82d8783fcbd59\"\n        },\n        {\n          \"path\": \"recovery-45\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"1e0cf62ca49c9a4f6bd36cc15e22ec64a0f315b9\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1e0cf62ca49c9a4f6bd36cc15e22ec64a0f315b9\"\n        },\n        {\n          \"path\": \"recovery-46\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"c5fde1a759089fd3a5b83224c63c297d7eff5b01\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c5fde1a759089fd3a5b83224c63c297d7eff5b01\"\n        },\n        {\n          \"path\": \"recovery-47\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"e6c6ce5083bb4e1293d0799437250eea511e9adc\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e6c6ce5083bb4e1293d0799437250eea511e9adc\"\n        },\n        {\n          \"path\": \"recovery-48\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"0623bf97be496c049c70deff4e2411c6b70b2ffa\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0623bf97be496c049c70deff4e2411c6b70b2ffa\"\n        },\n        {\n          \"path\": \"recovery-49\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"c22aa19f041517de231aba6d46fcc0660f762076\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c22aa19f041517de231aba6d46fcc0660f762076\"\n        },\n        {\n          \"path\": \"recovery-50\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"88e881450cca093c02988c9a2765a9957a010f4c\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/88e881450cca093c02988c9a2765a9957a010f4c\"\n        },\n        {\n          \"path\": \"recovery-51\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"68143d6646855ad001d15a448c5bea15c6adc529\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/68143d6646855ad001d15a448c5bea15c6adc529\"\n        },\n        {\n          \"path\": \"recovery-52\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"c9efb99f9ebb0e89a27f9636ea9202e2d83da95b\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c9efb99f9ebb0e89a27f9636ea9202e2d83da95b\"\n        },\n        {\n          \"path\": \"recovery-53\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"dfa4f54585f574cb47bddfa17509abceb27aa5ab\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dfa4f54585f574cb47bddfa17509abceb27aa5ab\"\n        },\n        {\n          \"path\": \"recovery-54\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"856b97949ff33b5db0c2b0c59c4bd3468a909f7f\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/856b97949ff33b5db0c2b0c59c4bd3468a909f7f\"\n        },\n        {\n          \"path\": \"recovery-55\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"6f7014a4555e7884b06b50ce9fff1c788020c94f\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6f7014a4555e7884b06b50ce9fff1c788020c94f\"\n        },\n        {\n          \"path\": \"recovery-56\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"8c03bbf181db73efa8a5174e27abe965a6154d43\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8c03bbf181db73efa8a5174e27abe965a6154d43\"\n        },\n        {\n          \"path\": \"recovery-57\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"95f32885a7d26010f1598cf02b44ccbc5fedd30b\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/95f32885a7d26010f1598cf02b44ccbc5fedd30b\"\n        },\n        {\n          \"path\": \"recovery-58\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"061ed56290c4ac6c456bd23779107cc133764b61\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/061ed56290c4ac6c456bd23779107cc133764b61\"\n        },\n        {\n          \"path\": \"recovery-59\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"8f5337c2cbf426d28c4833973110ae8bd9e942e0\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8f5337c2cbf426d28c4833973110ae8bd9e942e0\"\n        },\n        {\n          \"path\": \"recovery-60\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"62e85a08ae123793d754a86f64b4a7d30e18ec80\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/62e85a08ae123793d754a86f64b4a7d30e18ec80\"\n        },\n        {\n          \"path\": \"recovery-61\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"81a3f4ea4b86410645f67f328056e8b26110f9de\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/81a3f4ea4b86410645f67f328056e8b26110f9de\"\n        },\n        {\n          \"path\": \"recovery-62\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"1bb38fdbd43de74aab9d90fbf0ff773e95832eb6\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1bb38fdbd43de74aab9d90fbf0ff773e95832eb6\"\n        },\n        {\n          \"path\": \"recovery-63\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"4c8a9089272931cdd6eb23c0829ca1f7d13341e2\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4c8a9089272931cdd6eb23c0829ca1f7d13341e2\"\n        },\n        {\n          \"path\": \"recovery-64\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"9d5b3833e1a03416831141406d160f7b3e1bc2c5\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d5b3833e1a03416831141406d160f7b3e1bc2c5\"\n        },\n        {\n          \"path\": \"recovery-65\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"b9855e8fa83f304b07e6ffcde8b52b39abd69041\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b9855e8fa83f304b07e6ffcde8b52b39abd69041\"\n        },\n        {\n          \"path\": \"recovery-66\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"d7b86cd048a29ef6048a8ce707d9c82d7723a526\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d7b86cd048a29ef6048a8ce707d9c82d7723a526\"\n        },\n        {\n          \"path\": \"recovery-67\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"3d92ecb41ae3edf60d262ce9f3256c37245bdfd5\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3d92ecb41ae3edf60d262ce9f3256c37245bdfd5\"\n        },\n        {\n          \"path\": \"recovery-68\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"a5ed7ffccc3833ef26b8c25b92030434301e0fbd\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a5ed7ffccc3833ef26b8c25b92030434301e0fbd\"\n        },\n        {\n          \"path\": \"recovery-69\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"e5e72fecdf429d027cc09846955c54635dbb2af5\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e5e72fecdf429d027cc09846955c54635dbb2af5\"\n        },\n        {\n          \"path\": \"recovery-70\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"0acb6e9d4b68363cae03e26778ec75b7aec1049e\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0acb6e9d4b68363cae03e26778ec75b7aec1049e\"\n        },\n        {\n          \"path\": \"recovery-71\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"22ac55b0fd7d8ebfae5f4e9c828f03abcd8998ce\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/22ac55b0fd7d8ebfae5f4e9c828f03abcd8998ce\"\n        },\n        {\n          \"path\": \"recovery-72\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"9aa61dc937302f2bad21f0fcfe8033eba14af7d7\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9aa61dc937302f2bad21f0fcfe8033eba14af7d7\"\n        },\n        {\n          \"path\": \"recovery-73\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"cd517afc851654d1ac86c3c27c08b8b1ad7132d7\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cd517afc851654d1ac86c3c27c08b8b1ad7132d7\"\n        },\n        {\n          \"path\": \"recovery-74\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"e8f5b9740b955a7e2cb107b1074875c58d2ee956\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e8f5b9740b955a7e2cb107b1074875c58d2ee956\"\n        },\n        {\n          \"path\": \"recovery-75\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"2dcfac4bc752c66aac7d7026400805832e501f9a\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2dcfac4bc752c66aac7d7026400805832e501f9a\"\n        },\n        {\n          \"path\": \"recovery-76\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"86e793fdb26bec0b684267de198396d5585d2d66\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/86e793fdb26bec0b684267de198396d5585d2d66\"\n        },\n        {\n          \"path\": \"recovery-77\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"e0f881de86b086170c874d827b4367d888ea8097\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e0f881de86b086170c874d827b4367d888ea8097\"\n        },\n        {\n          \"path\": \"recovery-78\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"a5d1631ba0c0e357c38aa59fbab86e77b4440ad7\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a5d1631ba0c0e357c38aa59fbab86e77b4440ad7\"\n        },\n        {\n          \"path\": \"recovery-79\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"3c9090b57aaa4c9c9e7fe3c9381cb623ecd51eb2\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3c9090b57aaa4c9c9e7fe3c9381cb623ecd51eb2\"\n        },\n        {\n          \"path\": \"recovery-80\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"fb08826950fd248ab09f9df20ad60a3832582813\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fb08826950fd248ab09f9df20ad60a3832582813\"\n        },\n        {\n          \"path\": \"transport\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"dedd689caa19e855a4b4c420001c13b5af93139f\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dedd689caa19e855a4b4c420001c13b5af93139f\"\n        },\n        {\n          \"path\": \"validation\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"f2bcf7137f3e82455902c2614da451abb3c32949\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f2bcf7137f3e82455902c2614da451abb3c32949\"\n        },\n        {\n          \"path\": \"verification\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"96b1dce5feb69313cfb117f43bfb1da546739bc8\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/96b1dce5feb69313cfb117f43bfb1da546739bc8\"\n        }\n      ],\n      \"truncated\": false\n    },\n    \".github\": {\n      \"sha\": \"b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d\",\n      \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d\",\n      \"tree\": [\n        {\n          \"path\": \"public-p196-current-unit-gate\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"74c73b93c8c07e0129b11d99e78d9a8ca4c86746\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/74c73b93c8c07e0129b11d99e78d9a8ca4c86746\"\n        },\n        {\n          \"path\": \"public-p196-fixed185-unit-gate\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"ed698b7608669172f6f9e6874a8c1c23185bb6b5\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ed698b7608669172f6f9e6874a8c1c23185bb6b5\"\n        },\n        {\n          \"path\": \"public-p196-format-inspection\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"4e857b64de9a88805a022f47258f4bfb68047f0b\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4e857b64de9a88805a022f47258f4bfb68047f0b\"\n        },\n        {\n          \"path\": \"public-p196-origin200\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"617118dce77954d5285f22bc8a8047030168d89d\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/617118dce77954d5285f22bc8a8047030168d89d\"\n        },\n        {\n          \"path\": \"public-p196-origin75\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"42dfbb327a11f34a6818372dc1abe4affabce11b\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/42dfbb327a11f34a6818372dc1abe4affabce11b\"\n        },\n        {\n          \"path\": \"public-p196-preservation-preflight\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"f77ef13037bd8cee1a41acf103f6f5141d7111ee\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f77ef13037bd8cee1a41acf103f6f5141d7111ee\"\n        },\n        {\n          \"path\": \"public-p196-record-encoding-source\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"b46571f9864b85353c72d357185d33dd4e14e0ae\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b46571f9864b85353c72d357185d33dd4e14e0ae\"\n        },\n        {\n          \"path\": \"workflows\",\n          \"mode\": \"040000\",\n          \"type\": \"tree\",\n          \"sha\": \"73dbd332b4635d494cdcd4ba06798b26be17d7ce\",\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/73dbd332b4635d494cdcd4ba06798b26be17d7ce\"\n        }\n      ],\n      \"truncated\": false\n    },\n    \".github/workflows\": {\n      \"sha\": \"73dbd332b4635d494cdcd4ba06798b26be17d7ce\",\n      \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/73dbd332b4635d494cdcd4ba06798b26be17d7ce\",\n      \"tree\": [\n        {\n          \"path\": \"inspect-public-p196-row-format.yml\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"f2f49308f0edeabe4c2becc2db9284835cc43266\",\n          \"size\": 35670,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f2f49308f0edeabe4c2becc2db9284835cc43266\"\n        },\n        {\n          \"path\": \"public-p196-current-unit-gate.yml\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"29341b1eabd504a6d509cf3c632f2b3a397cd287\",\n          \"size\": 11758,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/29341b1eabd504a6d509cf3c632f2b3a397cd287\"\n        },\n        {\n          \"path\": \"public-p196-fixed185-unit-gate.yml\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"42f9626b0c0569a61a4aaccf515fd88c50e43ad9\",\n          \"size\": 12409,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/42f9626b0c0569a61a4aaccf515fd88c50e43ad9\"\n        },\n        {\n          \"path\": \"public-p196-preservation-preflight.yml\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"32c29b1490a9070102a835cffc241121d9bff8fe\",\n          \"size\": 11176,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/32c29b1490a9070102a835cffc241121d9bff8fe\"\n        },\n        {\n          \"path\": \"public-p196-record-encoding-source.yml\",\n          \"mode\": \"100644\",\n          \"type\": \"blob\",\n          \"sha\": \"72b9cb55e61dfa1617aed13567520c84a83d0496\",\n          \"size\": 1942,\n          \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/72b9cb55e61dfa1617aed13567520c84a83d0496\"\n        }\n      ],\n      \"truncated\": false\n    }\n  },\n  \"source_review\": {\n    \"bytes\": 30682,\n    \"sha256\": \"5865eca8557e0a3d0cfb9c89e3c97a0e112c9edaa1ca797adf0c3eea1d3fcdcb\",\n    \"git_blob\": \"277044c37aed54ba31276e2df404629c38b82293\"\n  },\n  \"independent_review\": {\n    \"bytes\": 4863,\n    \"sha256\": \"aafedd248ecad85e8aad9a639a53bf54b29cdf903f5554081cb02fe83b58d07d\",\n    \"git_blob\": \"e39dcefe587f30b079e0b55b9655f0230c24f50a\"\n  }\n}\n",
+      "identity": {
+        "bytes": 24382,
+        "sha256": "226aa3a1243062fa78278d4f551e5a3583491cb52e5069826eb593fac5d2cec9",
+        "git_blob": "395e7d4aa29a915b67a1c97076c42376f1c02748"
+      }
+    },
+    {
+      "path": ".github/workflows/p196-common04-diagnostic.yml",
+      "mode": "100644",
+      "content": "name: Recover common04 complete diagnostics\non:\n  push:\n    branches: [organization/physical-reorganization-checkpoint-35]\n    paths:\n      - '.github/public-p196-common04-diagnostic/**'\n      - '.github/workflows/p196-common04-diagnostic.yml'\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-common04-diagnostic-${{ github.ref }}\n  cancel-in-progress: false\njobs:\n  recover:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n    steps:\n      - name: Check out exact recovery controls\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /.github/public-p196-common04-diagnostic/\n            /.github/workflows/p196-common04-diagnostic.yml\n      - name: Test and recover the single selected diagnostic\n        env:\n          P196_RECOVERY_TOKEN: ${{ github.token }}\n          P196_RECOVERY_ROOT_SHA256: '226aa3a1243062fa78278d4f551e5a3583491cb52e5069826eb593fac5d2cec9'\n        run: |\n          set -eu\n          printf '%s  %s\\n' '7977e6a47f4b8c0d55ea924840dda63b14f5afb6328103ed27910b186ef9574e' '.github/public-p196-common04-diagnostic/recover_common04.py' | sha256sum --check --strict\n          printf '%s  %s\\n' \"$P196_RECOVERY_ROOT_SHA256\" '.github/public-p196-common04-diagnostic/ROOT.json' | sha256sum --check --strict\n          python3 -I -B .github/public-p196-common04-diagnostic/recover_common04.py --root-sha256 \"$P196_RECOVERY_ROOT_SHA256\" --out \"$RUNNER_TEMP/p196-common04-diagnostic\"\n      - name: Preserve complete recovery evidence on every outcome\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: p196-common04-recovery-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196-common04-diagnostic\n          if-no-files-found: warn\n          include-hidden-files: true\n          compression-level: 6\n          overwrite: false\n          retention-days: 30\n",
+      "identity": {
+        "bytes": 2121,
+        "sha256": "31b18cb5a85e635683187c08a2d5a681ada718328fba547758df86a68ddde229",
+        "git_blob": "fc57295f747561347d5d9f1d637ab6355fbb5ef4"
+      }
+    }
+  ],
+  "operations": [
+    {
+      "kind": "A",
+      "path": ".github/public-p196-common04-diagnostic/public_common.py",
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "4706b97c3dd3f1820903c7a45e57986ae0b3f7f9",
+        "bytes": 19386
+      },
+      "whole_identity": {
+        "bytes": 19386,
+        "sha256": "bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67",
+        "git_blob": "4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"
+      }
+    },
+    {
+      "kind": "A",
+      "path": ".github/public-p196-common04-diagnostic/recover_common04.py",
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "958524473d3e71fc201797ec59848b6bc91696e6",
+        "bytes": 43564
+      },
+      "whole_identity": {
+        "bytes": 43564,
+        "sha256": "7977e6a47f4b8c0d55ea924840dda63b14f5afb6328103ed27910b186ef9574e",
+        "git_blob": "958524473d3e71fc201797ec59848b6bc91696e6"
+      }
+    },
+    {
+      "kind": "A",
+      "path": ".github/public-p196-common04-diagnostic/selection.json",
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "57b0402fc575fda3bdff00578f208fa95883ffa7",
+        "bytes": 7465
+      },
+      "whole_identity": {
+        "bytes": 7465,
+        "sha256": "6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668",
+        "git_blob": "57b0402fc575fda3bdff00578f208fa95883ffa7"
+      }
+    },
+    {
+      "kind": "A",
+      "path": ".github/public-p196-common04-diagnostic/test_recover_common04.py",
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "47a31d35cd66a99404d254a14e2a00376bd062ef",
+        "bytes": 25750
+      },
+      "whole_identity": {
+        "bytes": 25750,
+        "sha256": "76ed0d889a7d60834849b41264bad159eeae56fa2c28df3d658355f74037616b",
+        "git_blob": "47a31d35cd66a99404d254a14e2a00376bd062ef"
+      }
+    },
+    {
+      "kind": "A",
+      "path": ".github/public-p196-common04-diagnostic/ROOT.json",
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "395e7d4aa29a915b67a1c97076c42376f1c02748",
+        "bytes": 24382
+      },
+      "whole_identity": {
+        "bytes": 24382,
+        "sha256": "226aa3a1243062fa78278d4f551e5a3583491cb52e5069826eb593fac5d2cec9",
+        "git_blob": "395e7d4aa29a915b67a1c97076c42376f1c02748"
+      }
+    },
+    {
+      "kind": "A",
+      "path": ".github/workflows/p196-common04-diagnostic.yml",
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "fc57295f747561347d5d9f1d637ab6355fbb5ef4",
+        "bytes": 2121
+      },
+      "whole_identity": {
+        "bytes": 2121,
+        "sha256": "31b18cb5a85e635683187c08a2d5a681ada718328fba547758df86a68ddde229",
+        "git_blob": "fc57295f747561347d5d9f1d637ab6355fbb5ef4"
+      }
+    }
+  ],
+  "inverse": [
+    {
+      "kind": "D",
+      "path": ".github/workflows/p196-common04-diagnostic.yml",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "fc57295f747561347d5d9f1d637ab6355fbb5ef4",
+        "bytes": 2121
+      },
+      "after": null
+    },
+    {
+      "kind": "D",
+      "path": ".github/public-p196-common04-diagnostic/ROOT.json",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "395e7d4aa29a915b67a1c97076c42376f1c02748",
+        "bytes": 24382
+      },
+      "after": null
+    },
+    {
+      "kind": "D",
+      "path": ".github/public-p196-common04-diagnostic/test_recover_common04.py",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "47a31d35cd66a99404d254a14e2a00376bd062ef",
+        "bytes": 25750
+      },
+      "after": null
+    },
+    {
+      "kind": "D",
+      "path": ".github/public-p196-common04-diagnostic/selection.json",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "57b0402fc575fda3bdff00578f208fa95883ffa7",
+        "bytes": 7465
+      },
+      "after": null
+    },
+    {
+      "kind": "D",
+      "path": ".github/public-p196-common04-diagnostic/recover_common04.py",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "958524473d3e71fc201797ec59848b6bc91696e6",
+        "bytes": 43564
+      },
+      "after": null
+    },
+    {
+      "kind": "D",
+      "path": ".github/public-p196-common04-diagnostic/public_common.py",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "git_blob": "4706b97c3dd3f1820903c7a45e57986ae0b3f7f9",
+        "bytes": 19386
+      },
+      "after": null
+    }
+  ],
+  "directories": [
+    {
+      "path": ".github/public-p196-common04-diagnostic",
+      "before": null,
+      "after": {
+        "sha": "616ed62c63687a1be39843337453d2fbfdf18fe7",
+        "tree": [
+          {
+            "path": "public_common.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "4706b97c3dd3f1820903c7a45e57986ae0b3f7f9",
+            "size": 19386
+          },
+          {
+            "path": "recover_common04.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "958524473d3e71fc201797ec59848b6bc91696e6",
+            "size": 43564
+          },
+          {
+            "path": "selection.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "57b0402fc575fda3bdff00578f208fa95883ffa7",
+            "size": 7465
+          },
+          {
+            "path": "test_recover_common04.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "47a31d35cd66a99404d254a14e2a00376bd062ef",
+            "size": 25750
+          },
+          {
+            "path": "ROOT.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "395e7d4aa29a915b67a1c97076c42376f1c02748",
+            "size": 24382
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "path": ".github/workflows",
+      "before": {
+        "sha": "73dbd332b4635d494cdcd4ba06798b26be17d7ce",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/73dbd332b4635d494cdcd4ba06798b26be17d7ce",
+        "tree": [
+          {
+            "path": "inspect-public-p196-row-format.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "f2f49308f0edeabe4c2becc2db9284835cc43266",
+            "size": 35670,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f2f49308f0edeabe4c2becc2db9284835cc43266"
+          },
+          {
+            "path": "public-p196-current-unit-gate.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "29341b1eabd504a6d509cf3c632f2b3a397cd287",
+            "size": 11758,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/29341b1eabd504a6d509cf3c632f2b3a397cd287"
+          },
+          {
+            "path": "public-p196-fixed185-unit-gate.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "42f9626b0c0569a61a4aaccf515fd88c50e43ad9",
+            "size": 12409,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/42f9626b0c0569a61a4aaccf515fd88c50e43ad9"
+          },
+          {
+            "path": "public-p196-preservation-preflight.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "32c29b1490a9070102a835cffc241121d9bff8fe",
+            "size": 11176,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/32c29b1490a9070102a835cffc241121d9bff8fe"
+          },
+          {
+            "path": "public-p196-record-encoding-source.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "72b9cb55e61dfa1617aed13567520c84a83d0496",
+            "size": 1942,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/72b9cb55e61dfa1617aed13567520c84a83d0496"
+          }
+        ],
+        "truncated": false
+      },
+      "after": {
+        "sha": "49df9f6828970c77b3eac06e5d3af85eaf9fd5c7",
+        "tree": [
+          {
+            "path": "inspect-public-p196-row-format.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "f2f49308f0edeabe4c2becc2db9284835cc43266",
+            "size": 35670,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f2f49308f0edeabe4c2becc2db9284835cc43266"
+          },
+          {
+            "path": "public-p196-current-unit-gate.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "29341b1eabd504a6d509cf3c632f2b3a397cd287",
+            "size": 11758,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/29341b1eabd504a6d509cf3c632f2b3a397cd287"
+          },
+          {
+            "path": "public-p196-fixed185-unit-gate.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "42f9626b0c0569a61a4aaccf515fd88c50e43ad9",
+            "size": 12409,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/42f9626b0c0569a61a4aaccf515fd88c50e43ad9"
+          },
+          {
+            "path": "public-p196-preservation-preflight.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "32c29b1490a9070102a835cffc241121d9bff8fe",
+            "size": 11176,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/32c29b1490a9070102a835cffc241121d9bff8fe"
+          },
+          {
+            "path": "public-p196-record-encoding-source.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "72b9cb55e61dfa1617aed13567520c84a83d0496",
+            "size": 1942,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/72b9cb55e61dfa1617aed13567520c84a83d0496"
+          },
+          {
+            "path": "p196-common04-diagnostic.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "fc57295f747561347d5d9f1d637ab6355fbb5ef4",
+            "size": 2121
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "path": ".github",
+      "before": {
+        "sha": "b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d",
+        "tree": [
+          {
+            "path": "public-p196-current-unit-gate",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "74c73b93c8c07e0129b11d99e78d9a8ca4c86746",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/74c73b93c8c07e0129b11d99e78d9a8ca4c86746"
+          },
+          {
+            "path": "public-p196-fixed185-unit-gate",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "ed698b7608669172f6f9e6874a8c1c23185bb6b5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ed698b7608669172f6f9e6874a8c1c23185bb6b5"
+          },
+          {
+            "path": "public-p196-format-inspection",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "4e857b64de9a88805a022f47258f4bfb68047f0b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4e857b64de9a88805a022f47258f4bfb68047f0b"
+          },
+          {
+            "path": "public-p196-origin200",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "617118dce77954d5285f22bc8a8047030168d89d",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/617118dce77954d5285f22bc8a8047030168d89d"
+          },
+          {
+            "path": "public-p196-origin75",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "42dfbb327a11f34a6818372dc1abe4affabce11b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/42dfbb327a11f34a6818372dc1abe4affabce11b"
+          },
+          {
+            "path": "public-p196-preservation-preflight",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f77ef13037bd8cee1a41acf103f6f5141d7111ee",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f77ef13037bd8cee1a41acf103f6f5141d7111ee"
+          },
+          {
+            "path": "public-p196-record-encoding-source",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b46571f9864b85353c72d357185d33dd4e14e0ae",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b46571f9864b85353c72d357185d33dd4e14e0ae"
+          },
+          {
+            "path": "workflows",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "73dbd332b4635d494cdcd4ba06798b26be17d7ce",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/73dbd332b4635d494cdcd4ba06798b26be17d7ce"
+          }
+        ],
+        "truncated": false
+      },
+      "after": {
+        "sha": "5f0408f0f74f6635408b559b6854768e4b2e5d66",
+        "tree": [
+          {
+            "path": "public-p196-current-unit-gate",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "74c73b93c8c07e0129b11d99e78d9a8ca4c86746",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/74c73b93c8c07e0129b11d99e78d9a8ca4c86746"
+          },
+          {
+            "path": "public-p196-fixed185-unit-gate",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "ed698b7608669172f6f9e6874a8c1c23185bb6b5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ed698b7608669172f6f9e6874a8c1c23185bb6b5"
+          },
+          {
+            "path": "public-p196-format-inspection",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "4e857b64de9a88805a022f47258f4bfb68047f0b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4e857b64de9a88805a022f47258f4bfb68047f0b"
+          },
+          {
+            "path": "public-p196-origin200",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "617118dce77954d5285f22bc8a8047030168d89d",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/617118dce77954d5285f22bc8a8047030168d89d"
+          },
+          {
+            "path": "public-p196-origin75",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "42dfbb327a11f34a6818372dc1abe4affabce11b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/42dfbb327a11f34a6818372dc1abe4affabce11b"
+          },
+          {
+            "path": "public-p196-preservation-preflight",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f77ef13037bd8cee1a41acf103f6f5141d7111ee",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f77ef13037bd8cee1a41acf103f6f5141d7111ee"
+          },
+          {
+            "path": "public-p196-record-encoding-source",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b46571f9864b85353c72d357185d33dd4e14e0ae",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b46571f9864b85353c72d357185d33dd4e14e0ae"
+          },
+          {
+            "path": "workflows",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "49df9f6828970c77b3eac06e5d3af85eaf9fd5c7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/73dbd332b4635d494cdcd4ba06798b26be17d7ce"
+          },
+          {
+            "path": "public-p196-common04-diagnostic",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "616ed62c63687a1be39843337453d2fbfdf18fe7"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "path": "",
+      "before": {
+        "sha": "2cda5a98a4f3895caaf42a9fdc812dae68a502d4",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2cda5a98a4f3895caaf42a9fdc812dae68a502d4",
+        "tree": [
+          {
+            "path": ".github",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d"
+          },
+          {
+            "path": "CUSTODY.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1570082afeb3d6b393bb98ef54a55a32451b74d8",
+            "size": 11746,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1570082afeb3d6b393bb98ef54a55a32451b74d8"
+          },
+          {
+            "path": "MATERIALIZATION.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "37bf5db664636000a4dea791bd775e70e3cedfe6",
+            "size": 94161,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/37bf5db664636000a4dea791bd775e70e3cedfe6"
+          },
+          {
+            "path": "PROGRESS.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "42f952446707a04666590d465dd2a3ba823559e2",
+            "size": 5673,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/42f952446707a04666590d465dd2a3ba823559e2"
+          },
+          {
+            "path": "README.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "7d4dd4abe7c9c6a935d3e3554756bdd3b10a5768",
+            "size": 1814,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/7d4dd4abe7c9c6a935d3e3554756bdd3b10a5768"
+          },
+          {
+            "path": "STATE.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "679c3b7b1a551b268e6a83fb3631758102a04b13",
+            "size": 8899,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/679c3b7b1a551b268e6a83fb3631758102a04b13"
+          },
+          {
+            "path": "continuity",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "663a04655593bcd01e2d5e36583a70da50eeaef3",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/663a04655593bcd01e2d5e36583a70da50eeaef3"
+          },
+          {
+            "path": "coordination",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "63f3d050aeb483dfad1efa955dd995d7f1557365",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/63f3d050aeb483dfad1efa955dd995d7f1557365"
+          },
+          {
+            "path": "helpers",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "5400f25f7c73c73bb718c803c55bcb0179f938db",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5400f25f7c73c73bb718c803c55bcb0179f938db"
+          },
+          {
+            "path": "history",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7db0f0f2112d76a963522020af30f2fbf72c1808",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7db0f0f2112d76a963522020af30f2fbf72c1808"
+          },
+          {
+            "path": "intake",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e99b3a588e548df479d63196a63ab14c580c613c",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e99b3a588e548df479d63196a63ab14c580c613c"
+          },
+          {
+            "path": "lineage",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "12c146a399a48fee8ca02998335f381a5e7d0f54",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/12c146a399a48fee8ca02998335f381a5e7d0f54"
+          },
+          {
+            "path": "migration",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c784b2a028f1cbe667a5b39dd65379f6b2c751f2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c784b2a028f1cbe667a5b39dd65379f6b2c751f2"
+          },
+          {
+            "path": "previous",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "788495147c8135c443f2f600b159f9def08af475",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/788495147c8135c443f2f600b159f9def08af475"
+          },
+          {
+            "path": "recovery-36",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "027312ef63bd1557a3a33b32dee16f9e65aec607",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/027312ef63bd1557a3a33b32dee16f9e65aec607"
+          },
+          {
+            "path": "recovery-40",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "fe0a93ac161d96f4ffa9dedb9df108a5fbaa34f7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fe0a93ac161d96f4ffa9dedb9df108a5fbaa34f7"
+          },
+          {
+            "path": "recovery-41",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "a3c82d5026109d2a76a355deb969dc5f574347e9",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a3c82d5026109d2a76a355deb969dc5f574347e9"
+          },
+          {
+            "path": "recovery-42",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "dddadc7e648fc3413f658fcc07faadd8ff6e215a",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dddadc7e648fc3413f658fcc07faadd8ff6e215a"
+          },
+          {
+            "path": "recovery-43",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "2c3399ae8ac5cfdc554451e05facf45f092b14e3",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2c3399ae8ac5cfdc554451e05facf45f092b14e3"
+          },
+          {
+            "path": "recovery-44",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3f99a395bc3b1f9b8d1c5052bae82d8783fcbd59",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3f99a395bc3b1f9b8d1c5052bae82d8783fcbd59"
+          },
+          {
+            "path": "recovery-45",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "1e0cf62ca49c9a4f6bd36cc15e22ec64a0f315b9",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1e0cf62ca49c9a4f6bd36cc15e22ec64a0f315b9"
+          },
+          {
+            "path": "recovery-46",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c5fde1a759089fd3a5b83224c63c297d7eff5b01",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c5fde1a759089fd3a5b83224c63c297d7eff5b01"
+          },
+          {
+            "path": "recovery-47",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e6c6ce5083bb4e1293d0799437250eea511e9adc",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e6c6ce5083bb4e1293d0799437250eea511e9adc"
+          },
+          {
+            "path": "recovery-48",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "0623bf97be496c049c70deff4e2411c6b70b2ffa",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0623bf97be496c049c70deff4e2411c6b70b2ffa"
+          },
+          {
+            "path": "recovery-49",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c22aa19f041517de231aba6d46fcc0660f762076",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c22aa19f041517de231aba6d46fcc0660f762076"
+          },
+          {
+            "path": "recovery-50",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "88e881450cca093c02988c9a2765a9957a010f4c",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/88e881450cca093c02988c9a2765a9957a010f4c"
+          },
+          {
+            "path": "recovery-51",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "68143d6646855ad001d15a448c5bea15c6adc529",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/68143d6646855ad001d15a448c5bea15c6adc529"
+          },
+          {
+            "path": "recovery-52",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c9efb99f9ebb0e89a27f9636ea9202e2d83da95b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c9efb99f9ebb0e89a27f9636ea9202e2d83da95b"
+          },
+          {
+            "path": "recovery-53",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "dfa4f54585f574cb47bddfa17509abceb27aa5ab",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dfa4f54585f574cb47bddfa17509abceb27aa5ab"
+          },
+          {
+            "path": "recovery-54",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "856b97949ff33b5db0c2b0c59c4bd3468a909f7f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/856b97949ff33b5db0c2b0c59c4bd3468a909f7f"
+          },
+          {
+            "path": "recovery-55",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "6f7014a4555e7884b06b50ce9fff1c788020c94f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6f7014a4555e7884b06b50ce9fff1c788020c94f"
+          },
+          {
+            "path": "recovery-56",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "8c03bbf181db73efa8a5174e27abe965a6154d43",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8c03bbf181db73efa8a5174e27abe965a6154d43"
+          },
+          {
+            "path": "recovery-57",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "95f32885a7d26010f1598cf02b44ccbc5fedd30b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/95f32885a7d26010f1598cf02b44ccbc5fedd30b"
+          },
+          {
+            "path": "recovery-58",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "061ed56290c4ac6c456bd23779107cc133764b61",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/061ed56290c4ac6c456bd23779107cc133764b61"
+          },
+          {
+            "path": "recovery-59",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "8f5337c2cbf426d28c4833973110ae8bd9e942e0",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8f5337c2cbf426d28c4833973110ae8bd9e942e0"
+          },
+          {
+            "path": "recovery-60",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "62e85a08ae123793d754a86f64b4a7d30e18ec80",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/62e85a08ae123793d754a86f64b4a7d30e18ec80"
+          },
+          {
+            "path": "recovery-61",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "81a3f4ea4b86410645f67f328056e8b26110f9de",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/81a3f4ea4b86410645f67f328056e8b26110f9de"
+          },
+          {
+            "path": "recovery-62",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "1bb38fdbd43de74aab9d90fbf0ff773e95832eb6",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1bb38fdbd43de74aab9d90fbf0ff773e95832eb6"
+          },
+          {
+            "path": "recovery-63",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "4c8a9089272931cdd6eb23c0829ca1f7d13341e2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4c8a9089272931cdd6eb23c0829ca1f7d13341e2"
+          },
+          {
+            "path": "recovery-64",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "9d5b3833e1a03416831141406d160f7b3e1bc2c5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d5b3833e1a03416831141406d160f7b3e1bc2c5"
+          },
+          {
+            "path": "recovery-65",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b9855e8fa83f304b07e6ffcde8b52b39abd69041",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b9855e8fa83f304b07e6ffcde8b52b39abd69041"
+          },
+          {
+            "path": "recovery-66",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "d7b86cd048a29ef6048a8ce707d9c82d7723a526",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d7b86cd048a29ef6048a8ce707d9c82d7723a526"
+          },
+          {
+            "path": "recovery-67",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3d92ecb41ae3edf60d262ce9f3256c37245bdfd5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3d92ecb41ae3edf60d262ce9f3256c37245bdfd5"
+          },
+          {
+            "path": "recovery-68",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "a5ed7ffccc3833ef26b8c25b92030434301e0fbd",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a5ed7ffccc3833ef26b8c25b92030434301e0fbd"
+          },
+          {
+            "path": "recovery-69",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e5e72fecdf429d027cc09846955c54635dbb2af5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e5e72fecdf429d027cc09846955c54635dbb2af5"
+          },
+          {
+            "path": "recovery-70",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "0acb6e9d4b68363cae03e26778ec75b7aec1049e",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0acb6e9d4b68363cae03e26778ec75b7aec1049e"
+          },
+          {
+            "path": "recovery-71",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "22ac55b0fd7d8ebfae5f4e9c828f03abcd8998ce",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/22ac55b0fd7d8ebfae5f4e9c828f03abcd8998ce"
+          },
+          {
+            "path": "recovery-72",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "9aa61dc937302f2bad21f0fcfe8033eba14af7d7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9aa61dc937302f2bad21f0fcfe8033eba14af7d7"
+          },
+          {
+            "path": "recovery-73",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "cd517afc851654d1ac86c3c27c08b8b1ad7132d7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cd517afc851654d1ac86c3c27c08b8b1ad7132d7"
+          },
+          {
+            "path": "recovery-74",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e8f5b9740b955a7e2cb107b1074875c58d2ee956",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e8f5b9740b955a7e2cb107b1074875c58d2ee956"
+          },
+          {
+            "path": "recovery-75",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "2dcfac4bc752c66aac7d7026400805832e501f9a",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2dcfac4bc752c66aac7d7026400805832e501f9a"
+          },
+          {
+            "path": "recovery-76",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "86e793fdb26bec0b684267de198396d5585d2d66",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/86e793fdb26bec0b684267de198396d5585d2d66"
+          },
+          {
+            "path": "recovery-77",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e0f881de86b086170c874d827b4367d888ea8097",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e0f881de86b086170c874d827b4367d888ea8097"
+          },
+          {
+            "path": "recovery-78",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "a5d1631ba0c0e357c38aa59fbab86e77b4440ad7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a5d1631ba0c0e357c38aa59fbab86e77b4440ad7"
+          },
+          {
+            "path": "recovery-79",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3c9090b57aaa4c9c9e7fe3c9381cb623ecd51eb2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3c9090b57aaa4c9c9e7fe3c9381cb623ecd51eb2"
+          },
+          {
+            "path": "recovery-80",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "fb08826950fd248ab09f9df20ad60a3832582813",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fb08826950fd248ab09f9df20ad60a3832582813"
+          },
+          {
+            "path": "transport",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "dedd689caa19e855a4b4c420001c13b5af93139f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dedd689caa19e855a4b4c420001c13b5af93139f"
+          },
+          {
+            "path": "validation",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f2bcf7137f3e82455902c2614da451abb3c32949",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f2bcf7137f3e82455902c2614da451abb3c32949"
+          },
+          {
+            "path": "verification",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "96b1dce5feb69313cfb117f43bfb1da546739bc8",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/96b1dce5feb69313cfb117f43bfb1da546739bc8"
+          }
+        ],
+        "truncated": false
+      },
+      "after": {
+        "sha": "7b7881ad694648b6023e94fb8f517be0a5c29a1b",
+        "tree": [
+          {
+            "path": ".github",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "5f0408f0f74f6635408b559b6854768e4b2e5d66",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b2b1e427e56404a3813f7e172e8a7f8a4ef94b9d"
+          },
+          {
+            "path": "CUSTODY.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1570082afeb3d6b393bb98ef54a55a32451b74d8",
+            "size": 11746,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1570082afeb3d6b393bb98ef54a55a32451b74d8"
+          },
+          {
+            "path": "MATERIALIZATION.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "37bf5db664636000a4dea791bd775e70e3cedfe6",
+            "size": 94161,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/37bf5db664636000a4dea791bd775e70e3cedfe6"
+          },
+          {
+            "path": "PROGRESS.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "42f952446707a04666590d465dd2a3ba823559e2",
+            "size": 5673,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/42f952446707a04666590d465dd2a3ba823559e2"
+          },
+          {
+            "path": "README.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "7d4dd4abe7c9c6a935d3e3554756bdd3b10a5768",
+            "size": 1814,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/7d4dd4abe7c9c6a935d3e3554756bdd3b10a5768"
+          },
+          {
+            "path": "STATE.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "679c3b7b1a551b268e6a83fb3631758102a04b13",
+            "size": 8899,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/679c3b7b1a551b268e6a83fb3631758102a04b13"
+          },
+          {
+            "path": "continuity",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "663a04655593bcd01e2d5e36583a70da50eeaef3",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/663a04655593bcd01e2d5e36583a70da50eeaef3"
+          },
+          {
+            "path": "coordination",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "63f3d050aeb483dfad1efa955dd995d7f1557365",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/63f3d050aeb483dfad1efa955dd995d7f1557365"
+          },
+          {
+            "path": "helpers",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "5400f25f7c73c73bb718c803c55bcb0179f938db",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5400f25f7c73c73bb718c803c55bcb0179f938db"
+          },
+          {
+            "path": "history",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7db0f0f2112d76a963522020af30f2fbf72c1808",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7db0f0f2112d76a963522020af30f2fbf72c1808"
+          },
+          {
+            "path": "intake",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e99b3a588e548df479d63196a63ab14c580c613c",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e99b3a588e548df479d63196a63ab14c580c613c"
+          },
+          {
+            "path": "lineage",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "12c146a399a48fee8ca02998335f381a5e7d0f54",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/12c146a399a48fee8ca02998335f381a5e7d0f54"
+          },
+          {
+            "path": "migration",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c784b2a028f1cbe667a5b39dd65379f6b2c751f2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c784b2a028f1cbe667a5b39dd65379f6b2c751f2"
+          },
+          {
+            "path": "previous",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "788495147c8135c443f2f600b159f9def08af475",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/788495147c8135c443f2f600b159f9def08af475"
+          },
+          {
+            "path": "recovery-36",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "027312ef63bd1557a3a33b32dee16f9e65aec607",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/027312ef63bd1557a3a33b32dee16f9e65aec607"
+          },
+          {
+            "path": "recovery-40",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "fe0a93ac161d96f4ffa9dedb9df108a5fbaa34f7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fe0a93ac161d96f4ffa9dedb9df108a5fbaa34f7"
+          },
+          {
+            "path": "recovery-41",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "a3c82d5026109d2a76a355deb969dc5f574347e9",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a3c82d5026109d2a76a355deb969dc5f574347e9"
+          },
+          {
+            "path": "recovery-42",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "dddadc7e648fc3413f658fcc07faadd8ff6e215a",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dddadc7e648fc3413f658fcc07faadd8ff6e215a"
+          },
+          {
+            "path": "recovery-43",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "2c3399ae8ac5cfdc554451e05facf45f092b14e3",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2c3399ae8ac5cfdc554451e05facf45f092b14e3"
+          },
+          {
+            "path": "recovery-44",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3f99a395bc3b1f9b8d1c5052bae82d8783fcbd59",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3f99a395bc3b1f9b8d1c5052bae82d8783fcbd59"
+          },
+          {
+            "path": "recovery-45",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "1e0cf62ca49c9a4f6bd36cc15e22ec64a0f315b9",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1e0cf62ca49c9a4f6bd36cc15e22ec64a0f315b9"
+          },
+          {
+            "path": "recovery-46",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c5fde1a759089fd3a5b83224c63c297d7eff5b01",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c5fde1a759089fd3a5b83224c63c297d7eff5b01"
+          },
+          {
+            "path": "recovery-47",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e6c6ce5083bb4e1293d0799437250eea511e9adc",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e6c6ce5083bb4e1293d0799437250eea511e9adc"
+          },
+          {
+            "path": "recovery-48",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "0623bf97be496c049c70deff4e2411c6b70b2ffa",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0623bf97be496c049c70deff4e2411c6b70b2ffa"
+          },
+          {
+            "path": "recovery-49",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c22aa19f041517de231aba6d46fcc0660f762076",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c22aa19f041517de231aba6d46fcc0660f762076"
+          },
+          {
+            "path": "recovery-50",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "88e881450cca093c02988c9a2765a9957a010f4c",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/88e881450cca093c02988c9a2765a9957a010f4c"
+          },
+          {
+            "path": "recovery-51",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "68143d6646855ad001d15a448c5bea15c6adc529",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/68143d6646855ad001d15a448c5bea15c6adc529"
+          },
+          {
+            "path": "recovery-52",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c9efb99f9ebb0e89a27f9636ea9202e2d83da95b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c9efb99f9ebb0e89a27f9636ea9202e2d83da95b"
+          },
+          {
+            "path": "recovery-53",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "dfa4f54585f574cb47bddfa17509abceb27aa5ab",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dfa4f54585f574cb47bddfa17509abceb27aa5ab"
+          },
+          {
+            "path": "recovery-54",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "856b97949ff33b5db0c2b0c59c4bd3468a909f7f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/856b97949ff33b5db0c2b0c59c4bd3468a909f7f"
+          },
+          {
+            "path": "recovery-55",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "6f7014a4555e7884b06b50ce9fff1c788020c94f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6f7014a4555e7884b06b50ce9fff1c788020c94f"
+          },
+          {
+            "path": "recovery-56",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "8c03bbf181db73efa8a5174e27abe965a6154d43",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8c03bbf181db73efa8a5174e27abe965a6154d43"
+          },
+          {
+            "path": "recovery-57",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "95f32885a7d26010f1598cf02b44ccbc5fedd30b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/95f32885a7d26010f1598cf02b44ccbc5fedd30b"
+          },
+          {
+            "path": "recovery-58",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "061ed56290c4ac6c456bd23779107cc133764b61",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/061ed56290c4ac6c456bd23779107cc133764b61"
+          },
+          {
+            "path": "recovery-59",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "8f5337c2cbf426d28c4833973110ae8bd9e942e0",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8f5337c2cbf426d28c4833973110ae8bd9e942e0"
+          },
+          {
+            "path": "recovery-60",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "62e85a08ae123793d754a86f64b4a7d30e18ec80",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/62e85a08ae123793d754a86f64b4a7d30e18ec80"
+          },
+          {
+            "path": "recovery-61",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "81a3f4ea4b86410645f67f328056e8b26110f9de",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/81a3f4ea4b86410645f67f328056e8b26110f9de"
+          },
+          {
+            "path": "recovery-62",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "1bb38fdbd43de74aab9d90fbf0ff773e95832eb6",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1bb38fdbd43de74aab9d90fbf0ff773e95832eb6"
+          },
+          {
+            "path": "recovery-63",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "4c8a9089272931cdd6eb23c0829ca1f7d13341e2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4c8a9089272931cdd6eb23c0829ca1f7d13341e2"
+          },
+          {
+            "path": "recovery-64",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "9d5b3833e1a03416831141406d160f7b3e1bc2c5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d5b3833e1a03416831141406d160f7b3e1bc2c5"
+          },
+          {
+            "path": "recovery-65",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b9855e8fa83f304b07e6ffcde8b52b39abd69041",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b9855e8fa83f304b07e6ffcde8b52b39abd69041"
+          },
+          {
+            "path": "recovery-66",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "d7b86cd048a29ef6048a8ce707d9c82d7723a526",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d7b86cd048a29ef6048a8ce707d9c82d7723a526"
+          },
+          {
+            "path": "recovery-67",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3d92ecb41ae3edf60d262ce9f3256c37245bdfd5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3d92ecb41ae3edf60d262ce9f3256c37245bdfd5"
+          },
+          {
+            "path": "recovery-68",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "a5ed7ffccc3833ef26b8c25b92030434301e0fbd",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a5ed7ffccc3833ef26b8c25b92030434301e0fbd"
+          },
+          {
+            "path": "recovery-69",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e5e72fecdf429d027cc09846955c54635dbb2af5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e5e72fecdf429d027cc09846955c54635dbb2af5"
+          },
+          {
+            "path": "recovery-70",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "0acb6e9d4b68363cae03e26778ec75b7aec1049e",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0acb6e9d4b68363cae03e26778ec75b7aec1049e"
+          },
+          {
+            "path": "recovery-71",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "22ac55b0fd7d8ebfae5f4e9c828f03abcd8998ce",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/22ac55b0fd7d8ebfae5f4e9c828f03abcd8998ce"
+          },
+          {
+            "path": "recovery-72",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "9aa61dc937302f2bad21f0fcfe8033eba14af7d7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9aa61dc937302f2bad21f0fcfe8033eba14af7d7"
+          },
+          {
+            "path": "recovery-73",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "cd517afc851654d1ac86c3c27c08b8b1ad7132d7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cd517afc851654d1ac86c3c27c08b8b1ad7132d7"
+          },
+          {
+            "path": "recovery-74",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e8f5b9740b955a7e2cb107b1074875c58d2ee956",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e8f5b9740b955a7e2cb107b1074875c58d2ee956"
+          },
+          {
+            "path": "recovery-75",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "2dcfac4bc752c66aac7d7026400805832e501f9a",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2dcfac4bc752c66aac7d7026400805832e501f9a"
+          },
+          {
+            "path": "recovery-76",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "86e793fdb26bec0b684267de198396d5585d2d66",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/86e793fdb26bec0b684267de198396d5585d2d66"
+          },
+          {
+            "path": "recovery-77",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e0f881de86b086170c874d827b4367d888ea8097",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e0f881de86b086170c874d827b4367d888ea8097"
+          },
+          {
+            "path": "recovery-78",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "a5d1631ba0c0e357c38aa59fbab86e77b4440ad7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a5d1631ba0c0e357c38aa59fbab86e77b4440ad7"
+          },
+          {
+            "path": "recovery-79",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3c9090b57aaa4c9c9e7fe3c9381cb623ecd51eb2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3c9090b57aaa4c9c9e7fe3c9381cb623ecd51eb2"
+          },
+          {
+            "path": "recovery-80",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "fb08826950fd248ab09f9df20ad60a3832582813",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fb08826950fd248ab09f9df20ad60a3832582813"
+          },
+          {
+            "path": "transport",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "dedd689caa19e855a4b4c420001c13b5af93139f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/dedd689caa19e855a4b4c420001c13b5af93139f"
+          },
+          {
+            "path": "validation",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f2bcf7137f3e82455902c2614da451abb3c32949",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f2bcf7137f3e82455902c2614da451abb3c32949"
+          },
+          {
+            "path": "verification",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "96b1dce5feb69313cfb117f43bfb1da546739bc8",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/96b1dce5feb69313cfb117f43bfb1da546739bc8"
+          }
+        ],
+        "truncated": false
+      }
+    }
+  ],
+  "all26885_prior_leaves_literal": true,
+  "original_requests_executed": 0,
+  "Python_executed": false,
+  "source_changes": 0,
+  "ref_writes": 0,
+  "main_writes": 0,
+  "native_acceptance": false
+}

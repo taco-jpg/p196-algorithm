@@ -1,0 +1,138 @@
+return function(H,T,INPUTraw,R,rendererRaw){
+"use strict";
+let checks=0;const facts=[],models=[];
+const need=(v,m)=>{checks++;if(!v)throw Error(m);};
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const pin=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const only=(s,t,m)=>{need(s.split(t).length===2,m);return s.indexOf(t);};
+const includes=(s,items,m)=>items.forEach(t=>need(s.includes(t),m+": "+t));
+const order=(s,items,m)=>{let i=-1;for(const t of items){const n=s.indexOf(t,i+1);need(n>i,m+": "+t);i=n;}};
+const expectedInput={"bytes":7075,"sha256":"79e966e988fa62c0ace40339cc01e82f75f8bbb5de0e7ebd886e4d69b6748128","git_blob":"40dbbc122983240be0895a49d37249fa67ec4376"},expectedRenderer={"bytes":11123,"sha256":"66ad8b3ea40b9a94879caa16f1983663f118e8d8b87d9575c4199b78b9a2946b","git_blob":"3c706ba9d0632813bac4d0ada341399d07a12ae5"};
+need(pin(H.pin(INPUTraw),expectedInput),"Whole current source input");
+need(pin(H.pin(rendererRaw),expectedRenderer),"Whole inert renderer");
+const I=JSON.parse(INPUTraw),S=JSON.parse(R["selection.json"]),B=JSON.parse(R["BASIS.json"]);
+need(same(Object.keys(R).sort(),I.raw_roles.map(x=>x.role).sort()),"All exact whole roles");
+let total=0;
+for(const x of I.raw_roles){need(typeof R[x.role]==="string"&&pin(H.pin(R[x.role]),x),"Whole role "+x.role);total+=x.bytes;}
+const api=new Function(rendererRaw)(),inspected=api.inspect(H,T,INPUTraw,R);
+need(inspected.status==="SOURCE_ONLY"&&inspected.original_requests===0&&inspected.Python_executed===false&&inspected.Root_input===null,"Inert source inspection");
+const D=R["recover_common04.py"],U=R["test_recover_common04.py"],C=R["public_common.py"],W=R["workflow.template.yml"];
+function fn(source,name){
+ const match=new RegExp("^def "+name+"\\([^\\n]*\\):\\n","m").exec(source);need(!!match,"Whole named Python function "+name);
+ const start=match.index,next=source.slice(start+match[0].length).search(/^(?:def |class |if __name__)/m);
+ return source.slice(start,next<0?undefined:start+match[0].length+next);
+}
+function literal(source,name){
+ const m=new RegExp("^"+name+" = (.+)$","m").exec(source);need(!!m,"Selected literal "+name);return JSON.parse(m[1]);
+}
+need(pin(literal(D,"COMMON_PIN"),I.controls["public_common.py"]),"Whole literal shared import pin");
+need(pin(literal(D,"SELECTION_PIN"),I.selection),"Whole selection import pin");
+need(pin(literal(U,"DRIVER_PIN"),I.controls["recover_common04.py"]),"Whole fixture driver pin");
+need(literal(D,"WORKFLOW_TEMPLATE")===W,"Embedded exact workflow template");
+const methods=[...U.matchAll(/^    def (test_[A-Za-z0-9_]+)\(self\):$/gm)].map(m=>m[1]);
+need(same(methods,S.standalone_case_methods)&&methods.length===14,"All fourteen original case methods without filter");
+const testmain=fn(U,"main");
+includes(testmain,["if \"P196_RECOVERY_TOKEN\" in os.environ","unittest.defaultTestLoader.getTestCaseNames(Cases)","unittest.defaultTestLoader.loadTestsFromTestCase(Cases)","result.testsRun","result.failures","result.errors","result.skipped","result.expectedFailures","result.unexpectedSuccesses","if before != after","C.atomic(Path(args.out),report,initial=True)"],"Complete actual case report and source closure");
+need(!/@unittest\.skip|@unittest\.expectedFailure|loadTestsFromName\(/.test(U),"No excluded case or expected failure");
+includes(U,["class Opener:","raise AssertionError(\"No unplanned request\")","zipfile.ZipFile","zipfile.BadZipFile","raw[offset] ^= 1","self.assertIsNone(opener.calls[1][\"authorization\"])","with self.assertRaises(FileExistsError)","D.framed_delivery(files,100)","D.repository_root()","root_pin = C.pin(body)"],"Actual offline transport/filesystem/refusal mechanisms");
+need(!/urlopen\(|requests\.(get|post)|subprocess\.|urllib\.request/.test(U),"No live test network or subprocess graph");
+need(D.split("self.opener(request,timeout=").length===2,"Single selected transport dispatch implementation");
+includes(D,["urllib.request.ProxyHandler({}),NoRedirect()","self.token = \"\"","self.event(\"METADATA_INTENT\"","self.event(\"ORIGINAL_ARCHIVE_INTENT\"","self.event(\"SIGNED_DOWNLOAD_INTENT\"","\"FAILED_OR_UNCERTAIN\"","\"retry_authorized\":False"],"Durable request intent and uncertainty");
+const archiveStart=D.indexOf("    def archive(self):"),archiveEnd=D.indexOf("\ndef safe_member",archiveStart),archive=D.slice(archiveStart,archiveEnd);
+order(archive,["All exact original metadata precede the one archive request","self.state[\"original_archive_requests\"] = 1","self.event(\"ORIGINAL_ARCHIVE_INTENT\"","self.open_once(self.api_request(route))"],"Original counter and persisted intent precede request");
+order(archive,["host = signed_destination(location)","self.state[\"signed_requests\"] = 1","self.event(\"SIGNED_DOWNLOAD_INTENT\"","request = urllib.request.Request(location,headers={\"Accept-Encoding\":\"identity\"","self.open_once(request)"],"Only one unauthenticated signed dispatch");
+includes(archive,["response.code == 200","response.code == 302","signed.code == 200","identity[\"bytes\"] == want[\"bytes\"] and identity[\"sha256\"] == want[\"sha256\"]","finally:\n            self.token = \"\""],"Complete archive response and token closure");
+need(!/retries\s*\+=|while\s+True|\/logs|18459885054/.test(archive),"No retry/LOG/other-product archive route");
+const stream=fn(D,"stream_response");
+order(stream,["count += len(block)","C.need(count <= limit","target.write(block)"],"Running byte bound before write");
+includes(stream,["path.open(\"xb\")","os.fsync(target.fileno())","count == int(length)","count == expected_size","Content-Encoding"],"Complete original transport");
+const safe=fn(D,"safe_member");
+includes(safe,["not name.startswith(\"/\")","\"\\\\\" not in name","\"\\0\" not in name","\"..\"","info.flag_bits & 1 == 0","zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED","stat.S_IFDIR","stat.S_IFREG","info.file_size == 0"],"Strict ordinary ZIP member");
+const scan=fn(D,"inspect_archive");
+includes(scan,["archive.infolist()","logical not in seen","len(regular) <= bounds[\"regular_files\"]","total <= bounds[\"expanded_bytes\"]","name in required","archive.open(info)","amount <= info.file_size","all_member_CRCs_read","all_members_read_to_EOF","len(regular) == want[\"files\"] == bounds[\"regular_files\"]","str(parent) not in regular","equal(set(selected),required","Archive unchanged across complete CRC scan","Exact selected original member"],"Complete bounded ZIP census and selected originals");
+need(!/extractall|\.extract\(|subprocess|os\.system|exec\(/.test(scan),"No object restore or archive code execution");
+const selected=fn(D,"validate_selected");
+includes(selected,["receipt.get(\"status\") == \"FAILED\"","receipt.get(\"interrupted_signal\") is None","\"killed\":[],\"remaining\":{}","Complete original stream/receipt equality","\"FAILED_OR_INCOMPLETE\"","Exact original canonical source","\"complete_stdout_retained_for_cause_review\":True","\"native_acceptance\":False","\"source_repair_selected\":False"],"Failure preservation without inferred cause/acceptance");
+need(!selected.includes("compiler_cause_in_complete_stdout"),"No unexamined compiler-cause assertion");
+const main=fn(D,"main");
+order(main,["validate_root(root,selection,environment)","before = control_observation","git_before = git_observation","cases = run_cases","Controls unchanged after offline cases","acquisition = Acquisition","acquisition.metadata(role)","archive_path = acquisition.archive()","census,selected = inspect_archive","proof = validate_selected","C.atomic(directory/\"CUSTODY.json\"","git_after = git_observation","CI/source unchanged before and after recovery"],"Exact source/case/metadata/archive/complete diagnostic sequence");
+includes(main,["signal.alarm(780)","C.limits(cpu=780,address=8589934592)()","os.sched_setaffinity(0,{min(allowed)})","signal.SIGALRM,signal.SIGTERM,signal.SIGINT,signal.SIGHUP","token = os.environ.pop(\"P196_RECOVERY_TOKEN\",\"\")","cleanup = C.cleanup_owned()","signal.alarm(0)","C.atomic(directory/\"RESULT.json\",result,initial=True)"],"Bounded one-core cleanup and complete result");
+order(main,["candidate = Path(args.out)","Fresh owned diagnostic directory","candidate.mkdir(mode=0o700)","directory = candidate"],"No failure output to an unowned path");
+includes(fn(D,"run_cases"),["\"-I\",\"-B\"","case_wall_seconds","log_cap=2097152,cpu=120","C.successful(phase)","\"ran\"] == 14","report.get(\"skipped\") == []","report.get(\"expectedFailures\") == []","report.get(\"unexpectedSuccesses\") == []"],"Unfiltered real case acceptance gate");
+includes(fn(D,"git_observation"),["\"--no-replace-objects\"","\"cat-file\",\"-p\",\"HEAD\"","\"status\",\"--porcelain=v1\",\"--untracked-files=all\"","git_sha,environment[\"GITHUB_SHA\"]","trees,[target[\"tree\"]]","parents,[root[\"base\"][\"commit\"]]","observations[\"status\"],b\"\""],"Actual full CI identity and clean state");
+need(fn(D,"repository_root").includes("return PACKAGE.parent.parent"),"Exact repository root");
+need(fn(D,"control_observation").includes("workflow = PACKAGE.parent / \"workflows\""),"Exact sibling workflow path");
+includes(C,["def atomic(path, value, initial=False):","os.link(tmp, path)","regular(path)","os.replace(tmp, path)","def cleanup_owned","def clean_environment","GIT_NO_LAZY_FETCH","GIT_NO_REPLACE_OBJECTS"],"Literal shared ordinary process/Git primitives");
+const frame=fn(D,"framed_delivery");
+includes(frame,["chunk == 12288","type(body) is bytes","len(raw) <= limit","P196_COMMON04_RECOVERY_BEGIN","P196_COMMON04_RECOVERY_PART","P196_COMMON04_RECOVERY_END","preceding_frames","base64.b64encode(piece)"],"Whole binary lossless framing");
+order(main,["lines,summary = framed_delivery","terminal = \"P196_COMMON04_RECOVERY_TERMINAL","The complete body framing and terminal both fit before emission","for line in lines:","emit_line(terminal)"],"Whole complete 16MiB envelope before body emission");
+need(W.split("__ROOT_SHA256__").length===2&&W.split("__DRIVER_SHA256__").length===2,"Exactly two checksum substitutions");
+includes(W,["timeout-minutes: 20","persist-credentials: false","fetch-depth: 1","cancel-in-progress: false","contents: read","actions: read","if: always()","overwrite: false","sha256sum --check --strict","python3 -I -B"],"Strict inert workflow controls");
+need(!W.includes("continue-on-error")&&!W.includes("workflow_dispatch")&&!W.includes("pull_request"),"No alternate automatic/retry/ignored-failure path");
+need(S.request_budget.metadata===3&&S.request_budget.original_archive===1&&S.request_budget.signed_redirect===1&&S.request_budget.original_logs===0&&S.request_budget.retries===0,"Exact once-only request domain");
+need(S.original.artifact.files===737&&S.bounds.regular_files===737&&S.bounds.archive_members===2948,"Complete737 diagnostic file domain");
+need(S.bounds.delivery_bytes===16777216&&S.bounds.chunk_bytes===12288&&S.bounds.member_bytes===1073741824&&S.bounds.expanded_bytes===1090584576,"Literal bounded archive/log policies");
+const run=JSON.parse(R["original-run-metadata"]),jobs=JSON.parse(R["original-complete-jobs"]);
+need(jobs.total_count===37&&jobs.jobs.length===37,"Complete original37 jobs");
+const job=jobs.jobs.find(x=>x.id===S.original.job);
+need(!!job&&same(job.steps.map(x=>Object.fromEntries(["name","number","status","conclusion"].map(k=>[k,x[k]]))),S.original.expected_steps),"Complete original13 steps");
+for(const [key,v]of Object.entries({id:S.original.run,run_number:1,run_attempt:1,head_sha:S.original.head,status:"completed",conclusion:"failure"}))need(run[key]===v,"Original run "+key);
+for(const [key,v]of Object.entries({id:S.original.job,run_id:S.original.run,run_attempt:1,head_sha:S.original.head,name:"common04",status:"completed",conclusion:"failure"}))need(job[key]===v,"Original job "+key);
+const receipt=JSON.parse(R["complete-receipt-from-closed-log"]);
+for(const key of ["returncode","complete_streams","overflow","duration_seconds","wall_seconds","cpu_seconds","address_space_bytes"])need(same(receipt[key],S.expected_phase[key]),"Literal complete phase "+key);
+need(receipt.argv.length===220&&same(receipt.argv.slice(0,2),["lake","build"]),"Whole218-target failed lake invocation");
+const phase="p196-public-evidence/phases/019-public-shared-compile/";
+for(const name of ["stdout","stderr"])need(pin(receipt.streams[name],S.selected_original_members[phase+name+".log"]),"Original whole "+name+" identity");
+need(pin(H.pin(R["complete-receipt-from-closed-log"]),S.selected_original_members[phase+"receipt.json"]),"Whole receipt selected directly");
+need(pin(H.pin(R["complete-stderr-from-closed-log"]),S.selected_original_members[phase+"stderr.log"]),"Whole stderr selected directly");
+need(pin(H.pin(R["complete-driver-error-from-closed-log"]),S.selected_original_members["p196-public-evidence/driver-error.txt"]),"Whole original traceback selected");
+need(pin(H.pin(R["original-closed-log"]),S.closed_log),"Exact already-closed LOG");
+need(S.closed_log_endpoint.requests===1&&S.closed_log_endpoint.status==="CLOSED"&&S.other_artifacts_allowed.length===0,"No reopened endpoint or alternate archive");
+const providers=[["original-CI-root-provider",S.original.tree],["original-CI-GitHub-provider",null],["original-shared-provider",null],["original-clean-provider",null]].map(([role,sha])=>[role,JSON.parse(R[role]),sha]);
+for(const [role,v,sha]of providers){need(v.truncated===false&&T(H,v.tree).sha===v.sha,"Complete original native provider "+role);if(sha)need(v.sha===sha,"Exact original root");}
+const by=Object.fromEntries(providers.map(([role,v])=>[role,v]));
+need(by["original-CI-root-provider"].tree.find(x=>x.path===".github").sha===by["original-CI-GitHub-provider"].sha,"Original root→GitHub join");
+need(by["original-CI-GitHub-provider"].tree.some(x=>x.sha===by["original-shared-provider"].sha)&&by["original-CI-GitHub-provider"].tree.some(x=>x.sha===by["original-clean-provider"].sha),"Exact original control-child joins");
+need(by["original-shared-provider"].tree.some(x=>x.path==="public_common.py"&&x.sha===I.controls["public_common.py"].git_blob&&x.size===I.controls["public_common.py"].bytes),"Literal original shared utility native tuple");
+need(by["original-clean-provider"].tree.some(x=>x.path==="clean_native.py"&&x.sha===H.pin(R["original-clean-driver"]).git_blob),"Original clean driver native tuple");
+const originalConfig=JSON.parse(R["original-clean-configuration"]);
+need(originalConfig.canonical_source?.commit===S.source.commit||originalConfig.source?.commit===S.source.commit||JSON.stringify(originalConfig).includes(S.source.commit),"Original exact source selector");
+for(const [path,v]of Object.entries(B.providers)){need(T(H,v.tree).sha===v.sha&&v.truncated===false,"Complete current native provider "+path);for(const row of v.tree){need(typeof row.path==="string"&&row.path&&!row.path.includes("/"),"Immediate native name");if(row.type==="blob")need(Number.isSafeInteger(row.size)&&row.size>=0,"Sized prior leaf");}}
+need(B.commit.sha===I.base.commit&&B.commit.tree.sha===I.base.tree,"Current checkpoint80 actual commit/tree");
+need(!B.providers[".github"].tree.some(x=>x.path===S.control_directory.split("/").at(-1))&&!B.providers[".github/workflows"].tree.some(x=>x.path===S.workflow.split("/").at(-1)),"Exact complete two-path absence");
+function refused(name,action){
+ let err;try{action();}catch(e){err=String(e.message||e);}
+ need(typeof err==="string"&&err.length>0,"Qualified actual inert refusal "+name);models.push({name,status:"REFUSED",message:err});return err;
+}
+refused("missing external Root selection",()=>api.render(H,T,INPUTraw,R,null,null,{}));
+refused("wrong whole external Root pin",()=>api.render(H,T,INPUTraw,R,"{}\n",{bytes:3,git_blob:"0".repeat(40),sha256:"0".repeat(64)},{}));
+const reviews={source_review:'{"qualification":"INERT_REFUSAL_MODEL_ONLY"}\n',independent_review:'{"qualification":"INERT_REFUSAL_MODEL_ONLY_NOT_A_GRANT"}\n'};
+const G={schema:"p196.common04.diagnostic-root.v1",author:"Root",action:"RECOVER_SELECTED_DIAGNOSTIC_EXACTLY_ONCE",repository:S.repository,branch:S.branch,base:clone(I.base),base_providers:clone(B.providers),controls:clone(I.controls),selection:clone(I.selection),source_review:H.pin(reviews.source_review),independent_review:H.pin(reviews.independent_review),expected_run_number:1,expected_attempt:1,archive_grant:{artifact_id:18458954101,prior_original_requests:0,maximum_original_requests:1,maximum_signed_requests:1,original_log_requests:0,retries:0},native_acceptance:false,source_changes:0,main_changes:0};
+const mutations=[
+ ["extra Root field",x=>x.extra=true],["non-Root author",x=>x.author="SYNTHETIC_MODEL"],
+ ["wrong action",x=>x.action="INSPECT_ONLY"],["wrong repository",x=>x.repository="invalid/fixture"],
+ ["wrong branch",x=>x.branch="main"],["wrong current commit",x=>x.base.commit="0".repeat(40)],
+ ["wrong current count",x=>x.base.files++],["truncated provider",x=>x.base_providers[""].truncated=true],
+ ["missing static control",x=>delete x.controls["selection.json"]],
+ ["changed driver pin",x=>x.controls["recover_common04.py"].sha256="0".repeat(64)],
+ ["changed selection pin",x=>x.selection.bytes++],["retry attempt",x=>x.expected_attempt=2],
+ ["repeat run",x=>x.expected_run_number=2],["boolean run",x=>x.expected_run_number=true],
+ ["wrong artifact",x=>x.archive_grant.artifact_id=18459885054],
+ ["already-requested original",x=>x.archive_grant.prior_original_requests=1],
+ ["extra original budget",x=>x.archive_grant.maximum_original_requests=2],
+ ["boolean original budget",x=>x.archive_grant.maximum_original_requests=true],
+ ["LOG request grant",x=>x.archive_grant.original_log_requests=1],["automatic retry",x=>x.archive_grant.retries=1],
+ ["native acceptance",x=>x.native_acceptance=true],["source edit",x=>x.source_changes=1],
+ ["main write",x=>x.main_changes=1],["unbound review",x=>x.source_review.sha256="0".repeat(64)]
+];
+for(const [name,mutate]of mutations){const bad=clone(G);mutate(bad);const body=JSON.stringify(bad,null,2)+"\n";refused(name,()=>api.render(H,T,INPUTraw,R,body,H.pin(body),reviews));}
+const duplicate='{"schema":"duplicate","schema":"duplicate"}\n';refused("duplicate Root keys",()=>api.render(H,T,INPUTraw,R,duplicate,H.pin(duplicate),reviews));
+const badRoles={...R};delete badRoles["selection.json"];refused("missing whole input role",()=>api.inspect(H,T,INPUTraw,badRoles));
+const changed={...R,"recover_common04.py":D+"\n"};refused("changed source bytes",()=>api.inspect(H,T,INPUTraw,changed));
+need(models.length===29,"Exact29 qualified inert renderer refusal domain");
+facts.push("All source checks and refusal projections are JavaScript source evidence. The fourteen actual Python/Git/ZIP cases remain unrun until the separately selected controlled job.");
+facts.push("No positive render or genuine Root input is created by this checker; every renderer invocation above is deliberately invalid and refuses.");
+return JSON.stringify({schema:"p196.common04.recovery-source-check.v1",status:"SOURCE_ONLY_PASS",input:H.pin(INPUTraw),renderer:H.pin(rendererRaw),roles:I.raw_roles.length,input_bytes:total,checks,qualified_JS_refusals:models,source_inspection:inspected,case_methods:methods,source_scope:S.source,selected_diagnostic:S.original.artifact,closed_original_LOG:S.closed_log,original_requests:0,Python_executed:false,positive_render:false,Root_input:null,native_acceptance:false,facts},null,2)+"\n";
+};

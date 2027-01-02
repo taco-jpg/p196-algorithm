@@ -1,0 +1,237 @@
+"""Separate current-measurement fixtures; no producer, selection or source grant."""
+import copy
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import measure_current_record_encoding as M
+import test_manifest_record_encoding as F
+import public_manifest_record_encoding as R
+import manifest_record_codec as E
+import maintenance_preservation_map as B
+import maintenance_preservation_edits as L
+
+ACTUAL_SOURCE_GATE_RECEIPT = "{\n  \"schema\": \"p196.manifest-record-encoding.offline-log-verifier.v1\",\n  \"status\": \"PASS_ACTUAL_SOURCE_CASES_ONLY\",\n  \"selection\": {\n    \"bytes\": 2050,\n    \"sha256\": \"33ff47e7e98ebc8299994ca11ecb44f88b78bddd061053934657b0e7eadaacc8\",\n    \"git_blob\": \"0d2a94664f4bbbeb86d5c3e8e63a10a4834f578a\"\n  },\n  \"Root\": {\n    \"bytes\": 2898,\n    \"sha256\": \"6e3cf46a1f4dcedd0a4444883c27e00667af77253031ae803535a678a1fd0283\",\n    \"git_blob\": \"ec0691d26278f98d5ed286cea5e93f7f9dc15553\"\n  },\n  \"source_input\": {\n    \"bytes\": 47046,\n    \"sha256\": \"7746994a47a829ca3944a0f0a4105db46e26443c1ffe89c797b86ae569505b99\",\n    \"git_blob\": \"7996c27f539c42db407a2149b7421e2a748c4ded\"\n  },\n  \"actual_ci\": {\n    \"bytes\": 53114,\n    \"sha256\": \"ae06413e226673bd51022c241a3ab193cea33d76095a9189bddc934d19f36e93\",\n    \"git_blob\": \"8cc2f1250b85df58a603b5c64f97e3377a8c4120\"\n  },\n  \"log\": {\n    \"bytes\": 1138866,\n    \"sha256\": \"b2c0e8aba46722a4a54c6ae9fb125e48174da5594d24ccdc89e7313520704944\",\n    \"git_blob\": \"9fe10cd44854f5442ed1ae9b1d954bdcd8e3fed3\"\n  },\n  \"run_metadata\": {\n    \"bytes\": 12802,\n    \"sha256\": \"bf8719d454712e57f682219a4d78e743ee5aab2dfe3b72552d1ade3ec55bee76\",\n    \"git_blob\": \"d54a13cdd73438c499817f384c0fe81dda4a47fa\"\n  },\n  \"job_metadata\": {\n    \"bytes\": 2085,\n    \"sha256\": \"ffca99bfc6c73bad811c92af357f15bb87f1632091c3e8b02ab1cba0e52682f9\",\n    \"git_blob\": \"c7208216b4533b072b4748df94559096204875d5\"\n  },\n  \"run_id\": 53280360262,\n  \"job_id\": 165001431779,\n  \"head\": \"c5a66d11aba7545e3bca9f074601cf4a3fe5514e\",\n  \"run_number\": 1,\n  \"attempt\": 1,\n  \"result\": {\n    \"bytes\": 256367,\n    \"git_blob\": \"08c8e1595c6532c3bd88503dcd2ee294ea066a2e\",\n    \"sha256\": \"42f93c971b95a9ded3d6948eb9c0ab83a2aa9b9cb6fe539987b2a4827b69828e\"\n  },\n  \"manifest\": {\n    \"bytes\": 13839,\n    \"sha256\": \"1f4e895eec7bf0597d187c79fed6f4e9ac5ba9fa281c215d931621b68bba0cce\",\n    \"git_blob\": \"a21af366c3bf9e35db6379c11dc2fbbbe0ae2f58\"\n  },\n  \"file_count\": 51,\n  \"delivered_bytes\": 800357,\n  \"complete_delivery\": true,\n  \"source_cases_pass\": true,\n  \"production_encoding_selection\": null,\n  \"format_grant\": null,\n  \"current_source_acceptance\": null,\n  \"full39_acceptance\": false,\n  \"native_acceptance\": false,\n  \"qualification\": \"Complete new source-gate evidence only; no original archive, production-map, final-current, format, full39 or native authority.\",\n  \"case_domains\": [\n    {\n      \"label\": \"001-capacity8\",\n      \"cases\": 8,\n      \"report\": {\n        \"bytes\": 3007,\n        \"git_blob\": \"b8c75fb153eb0ac916608396021191e7a1b5a4fa\",\n        \"sha256\": \"545a12313434f655f968e23bd868f53a077ebc1a32cefec7fcf13b1142e7dd6c\"\n      }\n    },\n    {\n      \"label\": \"002-literal158\",\n      \"cases\": 158,\n      \"report\": {\n        \"bytes\": 58120,\n        \"git_blob\": \"7f4c66ce662f8fd63246fb25b6216660660c2882\",\n        \"sha256\": \"07718097c7948e7f26423f91b825f70021fef42676ba92939b892c9fdbf7ddf8\"\n      }\n    },\n    {\n      \"label\": \"003-selector12\",\n      \"cases\": 12,\n      \"report\": {\n        \"bytes\": 4851,\n        \"git_blob\": \"2803125d88a13e758d3a8b9f647685d39f2152be\",\n        \"sha256\": \"a26ee19872c20ca540e636ce6e6bad9cb4181f8c048db82db94881b73936db2c\"\n      }\n    },\n    {\n      \"label\": \"004-origin75\",\n      \"cases\": 12,\n      \"report\": {\n        \"bytes\": 17752,\n        \"git_blob\": \"2f30f9d2e7b8e66be0448ddead1948c57f96b72f\",\n        \"sha256\": \"eed3efe6643579c07ec9c7929f27151a19257b6e1fb50573f57080641ae13aef\"\n      }\n    },\n    {\n      \"label\": \"005-origin200\",\n      \"cases\": 12,\n      \"report\": {\n        \"bytes\": 17826,\n        \"git_blob\": \"38acfd40c84670ee82310f59c61aa5d84302011c\",\n        \"sha256\": \"136d6bbea2ddcbf2ab79787f3dd770c9437511da6b70fa5d08a4ab4ecd02c619\"\n      }\n    },\n    {\n      \"label\": \"006-publisher44\",\n      \"cases\": 44,\n      \"report\": {\n        \"bytes\": 6178,\n        \"git_blob\": \"4c762ee6523982c511858e603384640f7d3be658\",\n        \"sha256\": \"db8c727e3562ed3a50b24ff037a70cef15c19c3209ad45c47c1b3118e25d3066\"\n      }\n    },\n    {\n      \"label\": \"007-candidate158\",\n      \"cases\": 158,\n      \"report\": {\n        \"bytes\": 145403,\n        \"git_blob\": \"b673268e246ac1e24e3ef59bae5c82ebdabec513\",\n        \"sha256\": \"dc21efec70b5879e672fdf646ebac1704729b496652f4cfef1ec91ed8f03c05c\"\n      }\n    },\n    {\n      \"label\": \"008-encoding50\",\n      \"cases\": 50,\n      \"report\": {\n        \"bytes\": 103785,\n        \"git_blob\": \"f65fcbcd65777bf2d7358d60caaac3203aa18a65\",\n        \"sha256\": \"84836863f0cc3ce64fca902789b43a61b0145986b24e550dd73aaf63192e4d33\"\n      }\n    }\n  ],\n  \"case_executions\": 454,\n  \"distinct_domain_qualification\": \"The repeated literal 158-method candidate run is separate execution, not 158 additional unique methods.\",\n  \"complete_source_files\": 234,\n  \"complete_candidate_files\": 192,\n  \"unchanged_39_commands_executed\": false,\n  \"actual_elapsed_seconds\": 155.83994649299999,\n  \"actual_max_rss_kib\": 48604,\n  \"process_phases\": 10,\n  \"complete_input_bytes\": 92960849,\n  \"outer_captured_bytes\": 51763\n}\n"
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=False) + "\n").encode()
+
+
+def scope_fixture():
+    marker = M.pin(b"Qualified isolated fixture only; not Root authority.\n")
+    source = {"commit": "1" * 40, "tree": "2" * 40, "files": 53}
+    origin = {"source": source, "helper": M.PROFILE["source53_pins"]["tools/historical_origins.py"]}
+    binding = {"schema": M.SCHEMA + ".Root",
+               "status": "ROOT_SELECTED_READ_ONLY_CURRENT_MEASUREMENT",
+               "current_source": source, "historical_origin_selection": origin,
+               "production_encoding_selection": None, "format_grant": None,
+               "map_written": False, "full39_acceptance": False,
+               "native_acceptance": False, "original_endpoint_requests": 0, "ref_updates": 0,
+               "control_pins": {}}
+    for field in ("source_review", "current_inventory_proof", "source_installation",
+                  "source_gate_receipt", "origin_source_review", "origin_actual_review",
+                  "origin_case_receipt", "plan", "source_map", "cli_predecessor"):
+        binding[field] = copy.deepcopy(marker)
+    pins = copy.deepcopy(M.PROFILE["source53_pins"])
+    plan = {"target": {k: source[k] for k in ("commit", "tree")},
+            "context": {"target_commit": source["commit"], "historical_origin_selection": origin},
+            "source_pins": pins,
+            "limits": {"manifest_bytes": M.PHYSICAL, "tracked_paths": source["files"],
+                       "evidence_bytes": M.AGGREGATE}}
+    source_map = {"schema": "p196.public-manifest-current-source-map.v2",
+                  "source": plan["target"], "source_pin_count": 53, "source_pins": pins}
+    return binding, plan, source_map
+
+
+def guard_fixture(folder):
+    root = Path(folder)
+    repo = root / "source"
+    tools = repo / "tools"
+    tools.mkdir(parents=True)
+    selected = Path(os.environ.get(
+        "P196_MEASUREMENT_HELPER",
+        str(Path(__file__).resolve().parents[1] / "source100-tools/tools/historical_origins.py")))
+    raw = selected.read_bytes()
+    if M.pin(raw) != M.PROFILE["source53_pins"]["tools/historical_origins.py"]:
+        raise AssertionError("Exact held helper is required for the real context fixture")
+    (tools / "historical_origins.py").write_bytes(raw)
+    root_raw = encoded({"status": "ROOT_SELECTED_READ_ONLY_CURRENT_MEASUREMENT",
+                        "qualification": "Context-wrapper fixture only; no complete Root binding"})
+    arguments = {key: None for key in (
+        "controls", "plan_raw", "source_map_raw", "source_gate_receipt_raw",
+        "cli_predecessor_raw", "evidence", "CLI")}
+    arguments.update(repo=repo, Root_raw=root_raw,
+                     Root_sha256=M.hashlib.sha256(root_raw).hexdigest())
+    return arguments, tools / "historical_origins.py"
+
+
+class CurrentMeasurementCases(unittest.TestCase):
+    def test01_exact_real_source_case_receipt_remains_source_only(self):
+        raw = ACTUAL_SOURCE_GATE_RECEIPT.encode()
+        result = M.validate_case_receipt(raw, M.PROFILE["source_gate_receipt"])
+        self.assertEqual(result["case_executions"], 454)
+        self.assertIsNone(result["production_encoding_selection"])
+        self.assertFalse(result["full39_acceptance"])
+
+    def test02_changed_complete_receipt_refuses(self):
+        raw = ACTUAL_SOURCE_GATE_RECEIPT.encode() + b" "
+        with self.assertRaisesRegex(ValueError, "Exact already acquired"):
+            M.validate_case_receipt(raw, M.PROFILE["source_gate_receipt"])
+
+    def test03_green_protocol_label_is_not_actual_case_evidence(self):
+        value = json.loads(ACTUAL_SOURCE_GATE_RECEIPT)
+        value["status"] = "EXTRACTED_PROTOCOL_ONLY_NO_ACCEPTANCE"
+        raw = encoded(value)
+        with self.assertRaisesRegex(ValueError, "Complete actual source-gate"):
+            M.validate_case_receipt(raw, M.pin(raw))
+
+    def test04_qualified_scope_keeps_all_caps_and_no_write(self):
+        binding, plan, source_map = scope_fixture()
+        source = M.validate_scope(binding, plan, source_map, M.PROFILE["source53_pins"])
+        self.assertEqual(source, binding["current_source"])
+        self.assertEqual(plan["limits"]["manifest_bytes"], 100663296)
+        self.assertFalse(binding["map_written"])
+
+    def test05_stale_source_commit_refuses(self):
+        binding, plan, source_map = scope_fixture()
+        plan["context"]["target_commit"] = "3" * 40
+        with self.assertRaisesRegex(ValueError, "Current source equality"):
+            M.validate_scope(binding, plan, source_map, M.PROFILE["source53_pins"])
+
+    def test06_changed_source53_body_refuses(self):
+        binding, plan, source_map = scope_fixture()
+        plan["source_pins"]["tools/historical_origins.py"]["bytes"] += 1
+        with self.assertRaisesRegex(ValueError, "Every exact source53"):
+            M.validate_scope(binding, plan, source_map, M.PROFILE["source53_pins"])
+
+    def test07_raised_manifest_cap_refuses(self):
+        binding, plan, source_map = scope_fixture()
+        plan["limits"]["manifest_bytes"] += 1
+        with self.assertRaisesRegex(ValueError, "Unchanged byte limits"):
+            M.validate_scope(binding, plan, source_map, M.PROFILE["source53_pins"])
+
+    def test08_boolean_endpoint_counter_refuses(self):
+        binding, plan, source_map = scope_fixture()
+        binding["original_endpoint_requests"] = False
+        with self.assertRaisesRegex(ValueError, "No implicit encoding"):
+            M.validate_scope(binding, plan, source_map, M.PROFILE["source53_pins"])
+
+    def test09_old_origin_current_tuple_refuses(self):
+        binding, plan, source_map = scope_fixture()
+        origin = copy.deepcopy(plan["context"]["historical_origin_selection"])
+        origin["source"]["commit"] = "4" * 40
+        plan["context"]["historical_origin_selection"] = origin
+        binding["historical_origin_selection"] = origin
+        with self.assertRaisesRegex(ValueError, "Fresh measured-origin selection"):
+            M.validate_scope(binding, plan, source_map, M.PROFILE["source53_pins"])
+
+    def test10_format_selection_cannot_enter_read_only_measurement(self):
+        binding, plan, source_map = scope_fixture()
+        binding["format_grant"] = {"fixture": True}
+        with self.assertRaisesRegex(ValueError, "No implicit encoding"):
+            M.validate_scope(binding, plan, source_map, M.PROFILE["source53_pins"])
+
+    def test11_duplicate_json_key_refuses(self):
+        with self.assertRaisesRegex(ValueError, "Duplicate measurement JSON key"):
+            M.parsed(b'{"current":1,"current":2}')
+
+    def test12_all_original_record_bytes_have_real_codec_inverses(self):
+        raw = L.enc(F.fixture())
+        inspection = F.inspected(raw)
+        proposal = R.proposal(raw, inspection, B, L)
+        result = M.record_pairs(raw, inspection, proposal, B, L, E)
+        self.assertEqual(len(result["pairs"]), 3)
+        for pair in result["pairs"]:
+            self.assertEqual(E.decode_record(pair["after_utf8"].encode())[0],
+                             pair["before_utf8"].encode())
+        self.assertTrue(result["complete_decoded_byte_inverse"])
+        self.assertFalse(result["candidate_map_emitted"])
+
+    def test13_wrong_original_offset_refuses(self):
+        raw = L.enc(F.fixture())
+        inspection = F.inspected(raw)
+        proposal = R.proposal(raw, inspection, B, L)
+        proposal["rows"][0]["offset"] += 1
+        with self.assertRaisesRegex(ValueError, "Exact original record"):
+            M.record_pairs(raw, inspection, proposal, B, L, E)
+
+    def test14_wrong_encoded_record_bytes_refuse(self):
+        raw = L.enc(F.fixture())
+        inspection = F.inspected(raw)
+        proposal = R.proposal(raw, inspection, B, L)
+        with patch.object(E, "pack_record", return_value=b"{}"):
+            with self.assertRaises(ValueError):
+                M.record_pairs(raw, inspection, proposal, B, L, E)
+
+    def test15_missing_selected_record_refuses(self):
+        raw = L.enc(F.fixture())
+        inspection = F.inspected(raw)
+        proposal = R.proposal(raw, inspection, B, L)
+        proposal["rows"].pop()
+        with self.assertRaisesRegex(ValueError, "Unique complete proposal"):
+            M.record_pairs(raw, inspection, proposal, B, L, E)
+
+    def test16_over_cap_projection_is_reported_without_selection(self):
+        raw = L.enc(F.fixture())
+        inspection = F.inspected(raw)
+        inspection["unformatted_result_bytes"] = 200000000
+        proposal = R.proposal(raw, inspection, B, L)
+        self.assertGreater(proposal["projected_result_bytes"], M.PHYSICAL)
+        self.assertEqual(proposal["selection_status"], "UNSELECTED")
+        self.assertIsNone(proposal["Root_review"])
+        self.assertFalse(proposal["candidate_map_emitted"])
+
+    def test17_real_selected_git_guard_sanitizes_and_restores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arguments, unused = guard_fixture(tmp)
+            injected = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "url.bad.insteadOf",
+                        "GIT_CONFIG_VALUE_0": "https://", "GIT_TRACE": "unselected-output"}
+            with patch.dict(os.environ, injected):
+                before = {k: v for k, v in os.environ.items() if k.startswith("GIT_")}
+                def observed(**unused_arguments):
+                    self.assertEqual(os.environ["GIT_NO_LAZY_FETCH"], "1")
+                    self.assertEqual(os.environ["GIT_NO_REPLACE_OBJECTS"], "1")
+                    self.assertEqual(os.environ["GIT_ALLOW_PROTOCOL"], "")
+                    self.assertNotIn("GIT_CONFIG_COUNT", os.environ)
+                    self.assertNotIn("GIT_TRACE", os.environ)
+                    return {"qualified_context_fixture_only": True}
+                with patch.object(M, "_measure", side_effect=observed):
+                    self.assertEqual(M.measure(**arguments),
+                                     {"qualified_context_fixture_only": True})
+                self.assertEqual({k: v for k, v in os.environ.items() if k.startswith("GIT_")}, before)
+
+    def test18_real_selected_git_guard_restores_after_refusal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arguments, unused = guard_fixture(tmp)
+            with patch.dict(os.environ, {"GIT_DIR": "unselected", "GIT_CONFIG_COUNT": "7"}):
+                before = {k: v for k, v in os.environ.items() if k.startswith("GIT_")}
+                with patch.object(M, "_measure", side_effect=ValueError("qualified downstream refusal")):
+                    with self.assertRaisesRegex(ValueError, "qualified downstream refusal"):
+                        M.measure(**arguments)
+                self.assertEqual({k: v for k, v in os.environ.items() if k.startswith("GIT_")}, before)
+
+    def test19_changed_helper_refuses_before_context_or_measurement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arguments, helper = guard_fixture(tmp)
+            raw = helper.read_bytes()
+            helper.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+            before = dict(os.environ)
+            with patch.object(M, "_measure") as called:
+                with self.assertRaisesRegex(ValueError, "Whole selected no-lazy-fetch"):
+                    M.measure(**arguments)
+                called.assert_not_called()
+            self.assertEqual(dict(os.environ), before)
+
+    def test20_wrong_Root_digest_refuses_before_any_helper_access(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arguments, helper = guard_fixture(tmp)
+            arguments["Root_sha256"] = "0" * 64
+            helper.unlink()
+            with patch.object(M, "_measure") as called:
+                with self.assertRaisesRegex(ValueError, "Genuine external measurement digest"):
+                    M.measure(**arguments)
+                called.assert_not_called()

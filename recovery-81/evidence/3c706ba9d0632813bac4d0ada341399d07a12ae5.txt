@@ -1,0 +1,93 @@
+return (() => {
+"use strict";
+const REQUIRED_ROOT_KEYS=["schema","author","action","repository","branch","base","base_providers","controls","selection","source_review","independent_review","expected_run_number","expected_attempt","archive_grant","native_acceptance","source_changes","main_changes"].sort();
+const STATIC_NAMES=["public_common.py","recover_common04.py","test_recover_common04.py","selection.json"].sort();
+const C={input:{"bytes":7075,"sha256":"79e966e988fa62c0ace40339cc01e82f75f8bbb5de0e7ebd886e4d69b6748128","git_blob":"40dbbc122983240be0895a49d37249fa67ec4376"},base:{"commit":"6d2cf0cf504920aee81b0b3e040b3999a8782fa0","tree":"2cda5a98a4f3895caaf42a9fdc812dae68a502d4","files":26885},controls:{"public_common.py":{"bytes":19386,"sha256":"bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67","git_blob":"4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"},"recover_common04.py":{"bytes":43564,"sha256":"7977e6a47f4b8c0d55ea924840dda63b14f5afb6328103ed27910b186ef9574e","git_blob":"958524473d3e71fc201797ec59848b6bc91696e6"},"test_recover_common04.py":{"bytes":25750,"sha256":"76ed0d889a7d60834849b41264bad159eeae56fa2c28df3d658355f74037616b","git_blob":"47a31d35cd66a99404d254a14e2a00376bd062ef"},"selection.json":{"bytes":7465,"sha256":"6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668","git_blob":"57b0402fc575fda3bdff00578f208fa95883ffa7"}},selection:{"bytes":7465,"sha256":"6cb4b16c8d4c4f3d1dff52ff6b52f5521743132ad84be7d397bc0a3823956668","git_blob":"57b0402fc575fda3bdff00578f208fa95883ffa7"},template:{"bytes":2025,"sha256":"6326a52fd66f001d35586c5080fe6fa94b99531853a27610f5dc729df6e24fa1","git_blob":"e21550ea14614b6eaa579f46c1cf7694f564c497"},basis:{"bytes":25421,"sha256":"a7ec83e765843b3b2e3914055579821718ce41880b366528e2c29aec28a74dcb","git_blob":"80c224aa22d1149777112445a47693f020def449"}};
+function need(v,m){if(!v)throw Error(m);}
+function canon(x){return Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;}
+const same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const pin=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+function validPin(p){return p&&typeof p==="object"&&!Array.isArray(p)&&same(Object.keys(p).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&typeof p.git_blob==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256);}
+function inspect(H,T,INPUTraw,R){
+ need(typeof INPUTraw==="string"&&pin(H.pin(INPUTraw),C.input),"Exact source-input body");
+ const I=JSON.parse(INPUTraw);
+ need(I.schema==="p196.common04.recovery-source-input.v1"&&same(I.base,C.base)&&same(I.controls,C.controls)&&pin(I.selection,C.selection)&&pin(I.template,C.template)&&pin(I.basis,C.basis),"Fixed diagnostic source contract");
+ need(R&&typeof R==="object"&&!Array.isArray(R)&&same(Object.keys(R).sort(),I.raw_roles.map(x=>x.role).sort()),"Complete exact whole-input role domain");
+ for(const row of I.raw_roles)need(typeof R[row.role]==="string"&&pin(H.pin(R[row.role]),row),"Whole role "+row.role);
+ const S=JSON.parse(R["selection.json"]),B=JSON.parse(R["BASIS.json"]);
+ need(same(B.base,C.base)&&same(S.base,C.base)&&same(Object.keys(B.providers).sort(),["",".github",".github/workflows"].sort()),"Exact checkpoint80 sparse basis");
+ need(B.commit.sha===C.base.commit&&B.commit.tree.sha===C.base.tree&&same(B.commit.parents.map(x=>x.sha),["c5a66d11aba7545e3bca9f074601cf4a3fe5514e","8cd3fb5978de28d995b93a622c6ef41cfb8a7954"]),"Actual checkpoint80 commit and parents");
+ for(const[path,v]of Object.entries(B.providers)){
+  need(v.truncated===false&&Array.isArray(v.tree)&&T(H,v.tree).sha===v.sha,"Complete native basis "+path);
+ }
+ need(B.providers[""].sha===C.base.tree&&B.providers[""].tree.find(x=>x.path===".github").sha===B.providers[".github"].sha&&B.providers[".github"].tree.find(x=>x.path==="workflows").sha===B.providers[".github/workflows"].sha,"Native provider links");
+ need(B.providers[".github"].sha===S.protected_github_tree&&B.providers[".github/workflows"].sha===S.protected_workflows_tree,"All previous controls and workflows literal");
+ const packageName=S.control_directory.split("/").at(-1),workflowName=S.workflow.split("/").at(-1);
+ need(!B.providers[".github"].tree.some(x=>x.path===packageName)&&!B.providers[".github/workflows"].tree.some(x=>x.path===workflowName),"Complete exact new-destination absence");
+ need(R["workflow.template.yml"].split("__ROOT_SHA256__").length===2&&R["workflow.template.yml"].split("__DRIVER_SHA256__").length===2,"Exact two workflow literal substitutions");
+ need(same(Object.keys(C.controls).sort(),STATIC_NAMES)&&S.original.artifact.id===18458954101&&S.original.artifact.bytes===3778299&&S.original.artifact.files===737,"Single bounded diagnostic only");
+ need(S.original.run===53263202349&&S.original.attempt===1&&S.original.job===164996230116&&S.original.head==="930cefc6c9fc7616e59e8f1b6f955276813327ae","Exact original failed producer");
+ need(same(S.request_budget,{metadata:3,original_archive:1,signed_redirect:1,original_logs:0,retries:0})&&S.bounds.delivery_bytes===16777216&&S.bounds.chunk_bytes===12288,"Exact request/log domains");
+ return {schema:"p196.common04.source-inspection.v1",status:"SOURCE_ONLY",base:C.base,input:C.input,selection:C.selection,
+         static_controls:C.controls,template:C.template,basis:C.basis,additions:6,prior_files:26885,
+         prospective_files:26891,Python_executed:false,original_requests:0,Root_input:null,native_acceptance:false};
+}
+function render(H,T,INPUTraw,R,RootRaw,RootPin,reviewRawByRole){
+ const inspection=inspect(H,T,INPUTraw,R),I=JSON.parse(INPUTraw),S=JSON.parse(R["selection.json"]),B=JSON.parse(R["BASIS.json"]);
+ need(typeof RootRaw==="string"&&validPin(RootPin)&&pin(H.pin(RootRaw),RootPin),"External whole genuine Root input");
+ const G=JSON.parse(RootRaw);
+ need(RootRaw===JSON.stringify(G,null,2)+"\n","Canonical duplicate-free Root JSON");
+ need(same(Object.keys(G).sort(),REQUIRED_ROOT_KEYS),"Exact Root field domain");
+ need(G.schema==="p196.common04.diagnostic-root.v1"&&G.author==="Root"&&G.action==="RECOVER_SELECTED_DIAGNOSTIC_EXACTLY_ONCE","Explicit Root action");
+ need(G.repository===S.repository&&G.branch===S.branch&&same(G.base,C.base)&&same(G.base_providers,B.providers),"Exact externally selected repository/base");
+ need(same(G.controls,C.controls)&&pin(G.selection,C.selection),"Every static control pin");
+ need(Number.isSafeInteger(G.expected_run_number)&&G.expected_run_number===1&&Number.isSafeInteger(G.expected_attempt)&&G.expected_attempt===1,"Only first recovery run/attempt");
+ need(same(G.archive_grant,{artifact_id:18458954101,prior_original_requests:0,maximum_original_requests:1,maximum_signed_requests:1,original_log_requests:0,retries:0}),"Exclusive new diagnostic budget");
+ need(G.native_acceptance===false&&G.source_changes===0&&G.main_changes===0,"No production/source/native grant");
+ need(validPin(G.source_review)&&validPin(G.independent_review)&&reviewRawByRole&&same(Object.keys(reviewRawByRole).sort(),["independent_review","source_review"]),"Two separate whole source-review bodies");
+ for(const role of ["source_review","independent_review"])need(typeof reviewRawByRole[role]==="string"&&pin(H.pin(reviewRawByRole[role]),G[role]),"Exact selected review "+role);
+ const workflow=R["workflow.template.yml"].replace("__ROOT_SHA256__",RootPin.sha256).replace("__DRIVER_SHA256__",C.controls["recover_common04.py"].sha256);
+ const files=STATIC_NAMES.map(name=>({path:S.control_directory+"/"+name,mode:"100644",content:R[name],identity:C.controls[name]}));
+ files.push({path:S.control_directory+"/ROOT.json",mode:"100644",content:RootRaw,identity:RootPin});
+ files.push({path:S.workflow,mode:"100644",content:workflow,identity:H.pin(workflow)});
+ need(files.length===6&&new Set(files.map(x=>x.path)).size===6&&files.every(x=>pin(H.pin(x.content),x.identity)),"Complete six unique new whole files");
+ const dirs=new Map();
+ const packageRows=files.filter(x=>x.path.startsWith(S.control_directory+"/")).map(x=>({path:x.path.split("/").at(-1),mode:x.mode,type:"blob",sha:x.identity.git_blob,size:x.identity.bytes}));
+ const pkg=T(H,packageRows);
+ dirs.set(S.control_directory,{path:S.control_directory,before:null,after:{sha:pkg.sha,tree:packageRows,truncated:false}});
+ const wfRows=B.providers[".github/workflows"].tree.map(x=>({...x}));
+ const wf=files.find(x=>x.path===S.workflow);
+ wfRows.push({path:S.workflow.split("/").at(-1),mode:wf.mode,type:"blob",sha:wf.identity.git_blob,size:wf.identity.bytes});
+ const wfTree=T(H,wfRows);
+ dirs.set(".github/workflows",{path:".github/workflows",before:B.providers[".github/workflows"],after:{sha:wfTree.sha,tree:wfRows,truncated:false}});
+ const ghRows=B.providers[".github"].tree.map(x=>x.path==="workflows"?{...x,sha:wfTree.sha}:{...x});
+ ghRows.push({path:S.control_directory.split("/").at(-1),mode:"040000",type:"tree",sha:pkg.sha});
+ const ghTree=T(H,ghRows);
+ dirs.set(".github",{path:".github",before:B.providers[".github"],after:{sha:ghTree.sha,tree:ghRows,truncated:false}});
+ const rootRows=B.providers[""].tree.map(x=>x.path===".github"?{...x,sha:ghTree.sha}:{...x});
+ const rootTree=T(H,rootRows);
+ dirs.set("",{path:"",before:B.providers[""],after:{sha:rootTree.sha,tree:rootRows,truncated:false}});
+ const operations=files.map(x=>({kind:"A",path:x.path,before:null,after:{mode:x.mode,type:"blob",git_blob:x.identity.git_blob,bytes:x.identity.bytes},whole_identity:x.identity}));
+ const inverse=operations.slice().reverse().map(x=>({kind:"D",path:x.path,before:x.after,after:null}));
+ const clean=x=>x.type==="tree"?{path:x.path,mode:x.mode,type:x.type,sha:x.sha}:{path:x.path,mode:x.mode,type:x.type,sha:x.sha,size:x.size};
+ for(const[path,d]of dirs){
+  const restored=new Map(d.after.tree.map(x=>[x.path,clean(x)]));
+  for(const op of operations.filter(x=>x.path.slice(0,x.path.lastIndexOf("/"))===path)){
+   const name=op.path.split("/").at(-1);need(restored.get(name)?.sha===op.after.git_blob,"Exact inverse new leaf");restored.delete(name);
+  }
+  for(const[child,ch]of dirs){
+   if(!child||child.slice(0,child.lastIndexOf("/"))!==path&&!(path===""&&child===".github"))continue;
+   const name=child.split("/").at(-1);
+   if(child===path)continue;
+   if(ch.before)restored.set(name,{path:name,mode:"040000",type:"tree",sha:ch.before.sha});else restored.delete(name);
+  }
+  need(d.before?T(H,[...restored.values()]).sha===d.before.sha:restored.size===0,"Complete exact native inverse "+path);
+ }
+ return JSON.stringify({schema:"p196.common04.externally-bound-render.v1",status:"RENDERED_FROM_SEPARATE_ROOT_SELECTION",
+   Root_input:RootPin,source_input:C.input,source_inspection:inspection,base:C.base,
+   target:{tree:rootTree.sha,files:26891},ordered_parents:[C.base.commit],
+   files,operations,inverse,directories:[...dirs.values()],all26885_prior_leaves_literal:true,
+   original_requests_executed:0,Python_executed:false,source_changes:0,ref_writes:0,main_writes:0,native_acceptance:false},null,2)+"\n";
+}
+return {inspect,render};
+})();

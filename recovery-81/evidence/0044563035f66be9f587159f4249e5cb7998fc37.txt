@@ -1,0 +1,50 @@
+return function build(H,bodies) {
+ const PINS={"driver":{"bytes":39609,"sha256":"a54fdac5dabf5b44ee92890aa8239aef6e59c8289efe4898abda1d67f4162a87","git_blob":"37d8c6152a17829d2e8bea39fbb3f46e60fb862c"},"tests":{"bytes":22473,"sha256":"2072ca7ee405a5265c26876a6e1cbef4634fca160e81b8b05230c74e38b46c29","git_blob":"3b67d081ecaafa4496ddb0e07bb51f244654b921"},"validator":{"bytes":29560,"sha256":"3f84416254359e9b9fdba7ec3ae8977805790b69e09ea46b3a6d71651f7a46fd","git_blob":"87ca81a681d557f0ab377e69f3ebf7faa621f8d8"},"core":{"bytes":67469,"sha256":"0bef395d77f24a1fc8cca0a8dd0817a72cff353955e186363d81560c282d68f5","git_blob":"2dea802596b9c5cfab97036b318c8dfbb1535d28"},"cli":{"bytes":48595,"sha256":"29c5ecfecedafaffa3803fdcb27bb35f4ab110aa88509ea06d543b98bf9a67ad","git_blob":"367a583dddca25bf377c25055a2a33a111ace0e7"},"insertion_tests":{"bytes":35905,"sha256":"9dd67e974ed10892c42623312321cb311e57ba6b5eff698a95bbee47da0edc59","git_blob":"e400cd200be8e47f1ddd6ad18059795907e94489"},"helper":{"bytes":24753,"sha256":"bb241bd0d8644c9cf3d1b9ce6d3da2bf257a1049674c4d60beeca4e4bc7772f4","git_blob":"31fb31b815b6173b7b17b0516a70f3378149953d"},"codec":{"bytes":13466,"sha256":"766aa237dc7c6a18ad23c2bbd04fea01c8d910b5ab4cec3b8d510d9aae663c04","git_blob":"c157f7178fb0793e200c1c21194cad3b784cf9af"}};
+ let checks=0;function need(ok,why){checks++;if(!ok)throw Error(why);}
+ function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+ need(same(Object.keys(bodies).sort(),Object.keys(PINS).sort()),"Complete exact source role domain");
+ for(const [role,pin]of Object.entries(PINS))need(same(H.pin(bodies[role]),pin),"Whole predecessor source "+role);
+ function pair(path,before,edits){
+   const ranges=edits.map(([old,fresh])=>{need(before.split(old).length===2,"One complete literal source span "+path);return{char:before.indexOf(old),before:old,after:fresh};}).sort((a,b)=>a.char-b.char);
+   let cursor=0,delta=0,after="",forward=[],inverse=[];
+   for(const r of ranges){
+     need(r.char>=cursor,"Disjoint complete selected source spans");
+     const offset=H.utf8(before.slice(0,r.char)).length;
+     forward.push({offset,before:r.before,after:r.after});inverse.push({offset:offset+delta,before:r.after,after:r.before});
+     after+=before.slice(cursor,r.char)+r.after;cursor=r.char+r.before.length;delta+=H.utf8(r.after).length-H.utf8(r.before).length;
+   }after+=before.slice(cursor);
+   function apply(raw,spans){const bytes=H.utf8(raw),parts=[];let pos=0;for(const s of spans){const a=H.utf8(s.before),z=H.utf8(s.after);need(s.offset>=pos&&a.every((v,i)=>bytes[s.offset+i]===v),"Exact byte-coordinate preimage");parts.push(bytes.slice(pos,s.offset),z);pos=s.offset+a.length;}parts.push(bytes.slice(pos));const size=parts.reduce((n,x)=>n+x.length,0),out=new Uint8Array(size);let p=0;for(const x of parts){out.set(x,p);p+=x.length;}return out;}
+   need(same(H.identity(apply(before,forward)),H.pin(after))&&same(H.identity(apply(after,inverse)),H.pin(before)),"Every complete forward and inverse identity");
+   return{path,coordinate_unit:"UTF8 bytes",before:H.pin(before),after:H.pin(after),before_utf8:before,after_utf8:after,forward,inverse};
+ }
+ const helper=PINS.helper,codec=PINS.codec;
+ const oldHelper='{"bytes":24571,"git_blob":"e620f910e6b40b2dc10b5e4507c00b96f15b205b","sha256":"7500273c994d388b86a5f6662876b8f1449e97e7c5fe00036426ee1253683e09"}';
+ const tests=pair("test_derive_native.py",bodies.tests,[
+ [oldHelper,JSON.stringify(helper)],
+ ['if D.measure_file(HELPER,24571)!=','if D.measure_file(HELPER,24753)!='],
+ ['"helper":D.measure_file(HELPER,24571),','"helper":D.measure_file(HELPER,24753),']
+ ]);
+ const oldTests="TESTS_PIN = {'bytes': 22473, 'git_blob': '3b67d081ecaafa4496ddb0e07bb51f244654b921', 'sha256': '2072ca7ee405a5265c26876a6e1cbef4634fca160e81b8b05230c74e38b46c29'}";
+ const oldPin='HELPER_PIN = {"bytes": 24571, "git_blob": "e620f910e6b40b2dc10b5e4507c00b96f15b205b", "sha256": "7500273c994d388b86a5f6662876b8f1449e97e7c5fe00036426ee1253683e09"}';
+ const oldPaths="MAINTAINED_PATHS = frozenset(('tools/historical_origins.py', 'tools/test_historical_origins.py', 'tools/physical_migration.py', 'tools/checkpoint_history.py', 'tools/checkpoint_migration.py', 'tools/reference_audit_support.py'))";
+ const paths="MAINTAINED_PATHS = frozenset(('tools/historical_origins.py', 'tools/manifest_record_codec.py', 'tools/test_historical_origins.py', 'tools/physical_migration.py', 'tools/checkpoint_history.py', 'tools/checkpoint_migration.py', 'tools/reference_audit_support.py'))";
+ const validator=pair("public_historical_origin_insertion.py",bodies.validator,[
+ [oldTests,"TESTS_PIN = "+JSON.stringify(tests.after)],
+ [oldPin,"HELPER_PIN = "+JSON.stringify(helper)+"\nCODEC_PIN = "+JSON.stringify(codec)],
+ [oldPaths,paths],
+ ['"Exact six maintained native sources"','"Exact seven maintained native sources"'],
+ ['    input_rows = [contract["manifest_before"], contract["request"], *maintained.values()]','    need({k: maintained["tools/manifest_record_codec.py"][k] for k in CODEC_PIN} == CODEC_PIN,\n         "Whole selected codec remains the same current tracked input")\n    input_rows = [contract["manifest_before"], contract["request"], *maintained.values()]']
+ ]);
+ const core=pair("public_manifest_rebind_core.py",bodies.core,[
+ ["HISTORICAL_ORIGIN_VALIDATOR_PIN = {'bytes': 29560, 'git_blob': '87ca81a681d557f0ab377e69f3ebf7faa621f8d8', 'sha256': '3f84416254359e9b9fdba7ec3ae8977805790b69e09ea46b3a6d71651f7a46fd'}","HISTORICAL_ORIGIN_VALIDATOR_PIN = "+JSON.stringify(validator.after)]
+ ]);
+
+ const names=raw=>[...raw.matchAll(/^    def (test_?[0-9]+_[A-Za-z0-9_]+)\(/gm)].map(m=>m[1]);
+ need(names(tests.after_utf8).length===32&&same(names(tests.after_utf8),names(bodies.tests)),"All32 producer case methods remain selected");
+ need(names(bodies.insertion_tests).length===48,"All48 insertion case bodies remain literal");
+ need(tests.forward.every(s=>!s.before.includes("def test")),"Producer correction only exact helper selectors outside methods");
+ need(bodies.cli.includes('plan["control_pins"].get("public_historical_origin_insertion.py") == C.HISTORICAL_ORIGIN_VALIDATOR_PIN'),"CLI follows explicit selected Core validator pin");
+ need(bodies.cli.includes('"31fb31b815b6173b7b17b0516a70f3378149953d"'),"Literal codec-aware CLI already requires current helper");
+ const unchanged={driver:PINS.driver,cli:PINS.cli,insertion_tests:PINS.insertion_tests,helper:PINS.helper,codec:PINS.codec};
+ return{schema:"p196.record-origin53.source-successor.v1",status:"UNADOPTED_SOURCE_ONLY_CURRENT_NATIVE_INPUTS_REQUIRED",checks,pairs:[tests,validator,core],unchanged,required_current_sources:["tools/historical_origins.py","tools/manifest_record_codec.py","tools/test_historical_origins.py","tools/physical_migration.py","tools/checkpoint_history.py","tools/checkpoint_migration.py","tools/reference_audit_support.py"],required_contract:{canonical_source:null,manifest_before:null,request:null,maintained_sources:null,root_selection:null},preservation:{producer_algorithm_literal:true,old32case_method_bodies_literal:true,insertion48source_literal:true,all_original_acquisition_limits_literal:true,all_original_journal_and_current_tuple_predicates_literal:true,source101_original_producer_and_table_unselected:true},source_gate_case_receipt:null,current_source:null,Root_selection:null,actual_Python:null,actual_native_origin_result:null,production_encoding_selection:null,format_grant:null,full39_acceptance:false,native_acceptance:false,ref_updates:0,qualification:"New measurement must run on the independently selected actual source53 successor. The old source101/f07 table, journal and helper cannot be substituted or relabeled. This data-pin successor is a draft requiring source and actual-case review."};
+};

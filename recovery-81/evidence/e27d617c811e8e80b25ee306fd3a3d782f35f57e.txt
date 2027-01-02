@@ -1,0 +1,105 @@
+return function render(H, T, inputRaw, staticBodies, rootRaw, basisRaw) {
+  const INPUT = {"bytes":20767,"sha256":"a6b0337c12e9afceeee166c8e1da4dec8e25f8dc047d8c8102c40d1edf34dd00","git_blob":"8d83eb8b8670dffd03da2085950cdaa84004ecf0"};
+  const need=(ok,why)=>{if(!ok)throw Error(why);};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+  const eq=(a,b)=>canonical(a)===canonical(b);
+  const pin=raw=>{need(typeof raw==="string","Complete UTF8 input body");const p=H.pin(raw);return{bytes:p.bytes,git_blob:p.git_blob,sha256:p.sha256};};
+  const sha=x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x);
+  const complete=(raw,p,why)=>need(eq(pin(raw),p),why);
+  const validPin=p=>p&&eq(Object.keys(p).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(p.bytes)&&p.bytes>0&&p.bytes<=100663296&&sha(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256);
+  complete(inputRaw,INPUT,"Exact sealed source-case INPUT");
+ function strictJSON(raw){
+   let i=0;const n=raw.length,white=()=>{while(i<n&&/[\t\n\r ]/.test(raw[i]))i++;};
+   function string(){need(raw[i]==='"',"JSON string");const start=i++;for(;i<n;i++){
+     const c=raw[i];need(c.charCodeAt(0)>=32,"JSON string control character");
+     if(c==="\\"){i++;need(i<n&&/["\\/bfnrtu]/.test(raw[i]),"JSON string escape");if(raw[i]==="u"){need(/^[0-9a-fA-F]{4}$/.test(raw.slice(i+1,i+5)),"JSON Unicode escape");i+=4;}}
+     else if(c==='"'){i++;return JSON.parse(raw.slice(start,i));}
+   }throw Error("Incomplete JSON string");}
+   function value(depth){
+     need(depth<256,"Bounded JSON nesting");white();const c=raw[i];
+     if(c==='"')return string();
+     if(c==="{"){i++;const out={},seen=new Set();white();if(raw[i]==="}"){i++;return out;}for(;;){
+       white();const key=string();need(!seen.has(key),"Duplicate JSON key");seen.add(key);white();need(raw[i++]===":","JSON object colon");
+       Object.defineProperty(out,key,{value:value(depth+1),enumerable:true,configurable:true,writable:true});
+       white();const end=raw[i++];if(end==="}")return out;need(end===",","JSON object delimiter");
+     }}
+     if(c==="["){i++;const out=[];white();if(raw[i]==="]"){i++;return out;}for(;;){out.push(value(depth+1));white();const end=raw[i++];if(end==="]")return out;need(end===",","JSON array delimiter");}}
+     for(const [text,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+text.length)===text){i+=text.length;return v;}
+     const match=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;match.lastIndex=i;const m=match.exec(raw);need(m,"JSON finite value");i=match.lastIndex;const v=Number(m[0]);need(Number.isFinite(v)&&(!Number.isInteger(v)||Number.isSafeInteger(v)),"JSON exact finite numeric range");return v;
+   }
+   const out=value(0);white();need(i===n,"No trailing JSON data");return out;
+ }
+
+  const I=strictJSON(inputRaw);
+  need(typeof rootRaw==="string"&&typeof basisRaw==="string","External genuine Root and complete actual CI basis required");
+  const R=strictJSON(rootRaw),B=strictJSON(basisRaw);
+  const rootKeys=["schema","status","repository","branch","ci_parent","source_input","source_files","source_review","ci_basis","workflow_counter_observation","run_number","attempt","issued_at","expires","case_domains","source_gate_receipt","limits","decoded_document_byte_limit","complete_log_delivery_byte_limit","current_source","native_origin_result","production_encoding_selection","format_grant","full39_acceptance","native_acceptance","original_endpoint_requests","ref_updates"];
+  need(R&&B&&typeof R==="object"&&!Array.isArray(R)&&eq(Object.keys(R).sort(),rootKeys.sort()),"Exact external Root source53 case fields");
+  need(R.schema==="p196.current-origin53.Root-source-gate.v1"&&R.status==="ROOT_SELECTED_SOURCE_CASES_ONLY","Explicit source-only Root selection");
+  need(R.repository===I.repository&&R.branch===I.branch,"Exact existing checkpoint branch");
+  need(R.ci_parent&&eq(Object.keys(R.ci_parent).sort(),["commit","files","tree"])&&sha(R.ci_parent.commit)&&sha(R.ci_parent.tree)&&Number.isSafeInteger(R.ci_parent.files)&&R.ci_parent.files>0,"Exact current CI commit/tree/file count");
+  need(eq(R.source_input,INPUT)&&eq(R.source_files,I.static_files)&&eq(R.case_domains,I.case_domains)&&eq(R.source_gate_receipt,I.accepted_454_source_gate_receipt),"All source, fixture and actual454 antecedent pins");
+  need(validPin(R.source_review)&&validPin(R.ci_basis)&&validPin(R.workflow_counter_observation),"Whole external source review, actual provider and workflow observation pins");
+  complete(basisRaw,R.ci_basis,"Exact genuine current provider bundle");
+  need(Number.isSafeInteger(R.run_number)&&R.run_number>0&&R.attempt===1,"Observed prospective run number and attempt");
+  const isTime=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(x)&&Number.isFinite(Date.parse(x));
+  need(isTime(R.issued_at)&&isTime(R.expires)&&Date.parse(R.expires)>Date.parse(R.issued_at)&&Date.parse(R.expires)-Date.parse(R.issued_at)<=604800000,"Bounded external authorization times");
+  need(eq(R.limits,I.limits)&&R.decoded_document_byte_limit===2147483648&&R.complete_log_delivery_byte_limit===16777216,"Every original process/object bound literal");
+  need(R.current_source===null&&R.native_origin_result===null&&R.production_encoding_selection===null&&R.format_grant===null&&R.full39_acceptance===false&&R.native_acceptance===false&&R.original_endpoint_requests===0&&R.ref_updates===0,"No production, format, original archive or ref authority");
+  need(eq(Object.keys(staticBodies).sort(),Object.keys(I.static_files).sort()),"All and only five complete static source roles");
+  for(const [name,p]of Object.entries(I.static_files))complete(staticBodies[name],p,"Whole selected static body: "+name);
+  need(B.schema==="p196.current-origin53.ci-basis.v1"&&eq(B.source,R.ci_parent)&&eq(Object.keys(B.directories).sort(),["",".github",".github/workflows"]),"Complete actual native root/github/workflows basis");
+  function tree(path,expected){
+    const x=B.directories[path];
+    need(x&&x.truncated===false&&Array.isArray(x.tree)&&x.sha===expected,"Complete native provider: "+path);
+    for(const e of x.tree){
+      need(typeof e.path==="string"&&e.path&&!e.path.includes("/")&&!e.path.includes("\0")&&sha(e.sha),"Literal native entry identity");
+      need((e.type==="tree"&&/^0?40000$/.test(e.mode))||(e.type==="blob"&&["100644","100755","120000"].includes(e.mode))||(e.type==="commit"&&e.mode==="160000"),"Exact native tree mode/type");
+      if(e.type==="blob")need(Number.isSafeInteger(e.size)&&e.size>=0,"Complete sized native blob entry");
+    }
+    need(T(H,x.tree).sha===expected,"Whole native tree hash: "+path);
+    return x.tree.map(e=>({...e}));
+  }
+  function child(rows,name,type){const found=rows.filter(e=>e.path===name&&e.type===type);need(found.length===1,"Exact one native child: "+name);return found[0];}
+  const root=tree("",R.ci_parent.tree), github=tree(".github",child(root,".github","tree").sha);
+  const workflows=tree(".github/workflows",child(github,"workflows","tree").sha);
+  const directory="public-p196-current-origin53-cases",workflow="public-p196-current-origin53-cases.yml";
+  need(!github.some(e=>e.path===directory)&&!workflows.some(e=>e.path===workflow),"All eight proposed paths absent in genuine parent");
+  const content={...staticBodies,"SOURCE_INPUT.json":inputRaw,"Root-binding.json":rootRaw};
+  let yaml=content["workflow.template.yml"];
+  const substitutions={"@@ROOT_SHA256@@":pin(rootRaw).sha256,"@@DRIVER_SHA256@@":I.static_files["run_source53_gate.py"].sha256,"@@INPUT_SHA256@@":INPUT.sha256};
+  for(const [key,value]of Object.entries(substitutions)){
+    need(yaml.split(key).length===(key==="@@ROOT_SHA256@@"?3:2),"Exact workflow placeholder count");
+    yaml=yaml.split(key).join(value);
+  }
+  need(!yaml.includes("@@")&&yaml.includes("cancel-in-progress: false")&&yaml.includes("timeout-minutes: 120")&&!yaml.includes("workflow_dispatch"),"Literal isolated workflow predicates");
+  const files={};
+  for(const [name,body]of Object.entries(content))files[".github/"+directory+"/"+name]={mode:"100644",identity:pin(body),utf8:body};
+  files[".github/workflows/"+workflow]={mode:"100644",identity:pin(yaml),utf8:yaml};
+  need(Object.keys(files).length===8&&Object.values(files).reduce((s,r)=>s+r.identity.bytes,0)<2147483648,"Exact bounded eight additive source-gate files");
+  const entries=Object.entries(content).map(([path,body])=>({path,mode:"100644",type:"blob",sha:pin(body).git_blob,size:pin(body).bytes}));
+  const afterTrees={};
+  afterTrees[".github/"+directory]={sha:T(H,entries).sha,tree:entries,truncated:false};
+  const wpin=pin(yaml),newW=[...workflows,{path:workflow,mode:"100644",type:"blob",sha:wpin.git_blob,size:wpin.bytes}];
+  afterTrees[".github/workflows"]={sha:T(H,newW).sha,tree:newW,truncated:false};
+  const newG=github.map(e=>e.path==="workflows"?{...e,sha:afterTrees[".github/workflows"].sha}:e);
+  newG.push({path:directory,mode:"040000",type:"tree",sha:afterTrees[".github/"+directory].sha});
+  afterTrees[".github"]={sha:T(H,newG).sha,tree:newG,truncated:false};
+  const newR=root.map(e=>e.path===".github"?{...e,sha:afterTrees[".github"].sha}:e);
+  afterTrees[""]={sha:T(H,newR).sha,tree:newR,truncated:false};
+  const inverseW=newW.filter(e=>e.path!==workflow);
+  const inverseG=newG.filter(e=>e.path!==directory).map(e=>e.path==="workflows"?{...e,sha:T(H,inverseW).sha}:e);
+  const inverseR=newR.map(e=>e.path===".github"?{...e,sha:T(H,inverseG).sha}:e);
+  need(T(H,inverseW).sha===B.directories[".github/workflows"].sha&&T(H,inverseG).sha===B.directories[".github"].sha&&T(H,inverseR).sha===R.ci_parent.tree,"Executable complete native inverse and every prior child retained");
+  return {schema:"p196.current-origin53.rendered-source-gate.v1",status:"REVIEWED_SOURCE_CASE_JOB_READY_FOR_PARENT_INSTALLATION",
+    Root_source_selection:pin(rootRaw),source_input:INPUT,actual_CI_basis:pin(basisRaw),
+    source:R.ci_parent,target:{commit:null,tree:afterTrees[""].sha,files:R.ci_parent.files+8,ordered_parents:[R.ci_parent.commit]},
+    operations:Object.entries(files).map(([path,r])=>({operation:"A",path,before:null,after:{mode:r.mode,type:"blob",...r.identity}})),
+    files,before_directories:B.directories,after_directories:afterTrees,
+    whole_native_inverse:{remove:Object.keys(files),restore_directories:B.directories,all_prior_native_entries_literal:true},
+    case_domains:I.case_domains,source_gate_454_antecedent:I.accepted_454_source_gate_receipt,candidate_source_rows:53,
+    original_39_and_7_argv_literal:true,original_fixture_files_literal:true,limits:I.limits,
+    complete_log_delivery:{schema:"p196.manifest-record-encoding.complete-log-delivery.v1",decoded_limit:16777216,truncation_permitted:false,original_LOG_acquisition:"ROOT_OWNED_AFTER_ACTUAL_JOB_ONLY",archive_requests:0},
+    actual_case_result:null,current_source:null,current_measurement:null,native_origin_result:null,production_encoding_selection:null,format_grant:null,full39_acceptance:false,native_acceptance:false,ref_updates:0};
+};

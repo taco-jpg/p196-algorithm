@@ -1,0 +1,156 @@
+return function review(H,T,inputRaw,R){
+let conditions=0;
+const need=(x,m)=>{if(!x)throw Error(m);conditions++;};
+const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+const same=(a,b)=>canon(a)===canon(b);
+const input=JSON.parse(inputRaw);
+need(input.schema==="p196.source53.independent-review-input.v1","Exact independent input schema");
+need(same(Object.keys(R).sort(),Object.keys(input.roles).sort()),"Complete independent whole-role domain");
+for(const[k,p]of Object.entries(input.roles))need(typeof R[k]==="string"&&same(H.pin(R[k]),p),"Whole selected role "+k);
+const authorInput=JSON.parse(R.author_input),authorRoles={};
+for(const[k,p]of Object.entries(authorInput.roles)){need(same(p,input.roles[k]),"Author input whole join "+k);authorRoles[k]=R[k];}
+const authored=new Function(R.author_checker)()(H,authorRoles);
+need(JSON.stringify(authored,null,2)+"\n"===R.author_result,"Byte-identical author367/16 replay");
+need(authored.conditions===367&&authored.actual_inert_renderer_refusals===16&&authored.roles===19,"Exact qualified author domain");
+const S=JSON.parse(R.stagesRaw),I=JSON.parse(R.inputRaw),P=JSON.parse(R.profile),J=JSON.parse(R.source_interface);
+const body=(stage,path)=>{const p=S.stages[stage][path];need(!!p,"Selected stage path "+stage+"/"+path);const b=S.bodies[p.git_blob];need(b&&same(b.identity,p)&&same(H.pin(b.utf8),p),"Whole embedded body "+stage+"/"+path);return b.utf8;};
+need(same(I.case_domains,{native32:32,original48:48,current52:52,measurement20:20}),"Four exact finite case domains");
+need(same(I.domains,S.domains)&&S.case_executions===152,"Complete domain descriptors");
+const used=new Set();let stagedBytes=0,stagePaths=0;
+for(const[stage,paths]of Object.entries(S.stages)){
+ need(["original","current"].includes(stage),"Only disjoint original/current stages");
+ for(const[path,p]of Object.entries(paths)){
+  need(!path.startsWith("/")&&!path.includes("\0")&&!path.split("/").some(x=>!x||x==="."||x===".."),"Safe complete stage path");
+  body(stage,path);used.add(p.git_blob);stagedBytes+=p.bytes;stagePaths++;
+ }
+}
+need(stagePaths===55&&used.size===41&&stagedBytes===3384888&&same([...used].sort(),Object.keys(S.bodies).sort()),"All55 paths/41 bodies/3384888 bytes; no orphan body");
+function methods(raw){
+ const matches=[...raw.matchAll(/^    def (test\w+)\(self\):/gm)],out={};
+ for(const m of matches){
+  const re=/^\S|^    def /gm;re.lastIndex=m.index+1;const end=re.exec(raw);
+  out[m[1]]=raw.slice(m.index,end?end.index:raw.length).trimEnd();
+ }
+ return out;
+}
+function top(raw,name){
+ const at=raw.indexOf("def "+name+"(");need(at>=0,"Complete top-level function "+name);
+ const re=/^def |^class /gm;re.lastIndex=at+1;const next=re.exec(raw);
+ return raw.slice(at,next?next.index:raw.length).trimEnd();
+}
+let caseCount=0;
+for(const[name,d]of Object.entries(S.domains)){
+ const path=(name==="native32"?"origin-derivation/":"controls/")+d.module+".py";
+ const ms=methods(body(d.stage,path)),ids=Object.keys(ms).map(n=>d.module+"."+d.class+"."+n).sort();
+ need(d.count===I.case_domains[name]&&ids.length===d.count&&same(ids,d.ids)&&new Set(ids).size===ids.length,"Actual unfiltered method domain "+name);
+ caseCount+=ids.length;
+}
+need(caseCount===152,"All152 executions remain distinct domains");
+const old48=body("original","controls/test_historical_origin_insertion.py");
+need(H.pin(old48).git_blob==="e400cd200be8e47f1ddd6ad18059795907e94489","Original48 complete source literal");
+const oldMethods=methods(old48),currentMethods=methods(body("current","controls/test_source53_historical_origin_insertion.py"));
+for(const[n,b]of Object.entries(oldMethods))if(!n.startsWith("test_46"))need(currentMethods[n]===b,"Retained original current-case body "+n);
+need(Object.keys(oldMethods).length===48&&Object.keys(currentMethods).length===52,"Separate original48/current52");
+const nativeBefore=body("original","origin-derivation/test_derive_native.py"),nativeAfter=body("current","origin-derivation/test_derive_native.py");
+need(same(methods(nativeBefore),methods(nativeAfter))&&Object.keys(methods(nativeAfter)).length===32,"All32 concrete native methods literal");
+need(body("current","controls/measure_current_record_encoding.py")===R.measure_source&&body("current","controls/test_measure_current_record_encoding.py")===R.measure_tests,"Exact new adapter/test source");
+const fixtureMethods=methods(R.measure_tests);
+need(Object.keys(fixtureMethods).length===20,"Twenty new concrete methods");
+for(const n of ["test12_all_original_record_bytes_have_real_codec_inverses","test13_wrong_original_offset_refuses","test14_wrong_encoded_record_bytes_refuse","test15_missing_selected_record_refuses","test16_over_cap_projection_is_reported_without_selection","test17_real_selected_git_guard_sanitizes_and_restores","test18_real_selected_git_guard_restores_after_refusal","test19_changed_helper_refuses_before_context_or_measurement","test20_wrong_Root_digest_refuses_before_any_helper_access"])need(typeof fixtureMethods[n]==="string","Concrete mechanism/refusal method "+n);
+for(const tok of ['M.record_pairs(raw, inspection, proposal, B, L, E)','E.decode_record(pair["after_utf8"].encode())[0]','before = {k: v for k, v in os.environ.items() if k.startswith("GIT_")}','called.assert_not_called()','self.assertEqual(os.environ["GIT_ALLOW_PROTOCOL"], "")'])need(R.measure_tests.includes(tok),"Real fixture mechanism "+tok);
+need(same(P,JSON.parse(R.measure_source.split("PROFILE = ")[1].split("\n")[0]))&&Object.keys(P.source53_pins).length===53,"Whole source53 measurement profile");
+need(same(P.source_gate_receipt,input.roles.source_gate_receipt),"Actual454 source receipt is exact");
+const expectedLimits={cpu_seconds:1200,wall_seconds:300,address_space_bytes:8589934592,stack_bytes:67108864,affinity_count:1,stream_bytes_combined:67108864,object_bytes:100663296,cleanup_seconds:5,max_descendants:128,max_tracked_processes:1024,max_proc_entries:65536};
+need(same(I.limits,expectedLimits)&&I.decoded_document_byte_limit===2147483648&&I.complete_log_delivery_byte_limit===16777216,"All original process/object/aggregate/log limits");
+const receipt=JSON.parse(R.source_gate_receipt);
+need(receipt.status==="PASS_ACTUAL_SOURCE_CASES_ONLY"&&receipt.case_executions===454&&receipt.process_phases===10&&receipt.native_acceptance===false&&receipt.full39_acceptance===false,"Closed454 antecedent not retargeted");
+need(same(P.core,H.pin(body("current","controls/public_manifest_rebind_core.py")))&&same(P.validator,H.pin(body("current","controls/public_historical_origin_insertion.py")))&&same(P.cli_predecessor,H.pin(body("current","controls/public_manifest_binding_cli.py")))&&same(P.splicer,H.pin(body("current","controls/public_manifest_record_encoding.py")))&&same(P.codec,H.pin(body("current","source100-tools/tools/manifest_record_codec.py"))),"Complete core/CLI/validator/splicer/codec closure");
+const helper=body("current","source100-tools/tools/historical_origins.py");
+need(same(H.pin(helper),P.source53_pins["tools/historical_origins.py"]),"Whole current helper guard");
+for(const tok of ['GIT_NO_LAZY_FETCH','GIT_NO_REPLACE_OBJECTS','GIT_ALLOW_PROTOCOL','def original_git_context('])need(helper.includes(tok),"Selected current local-Git policy "+tok);
+const m=R.measure_source;
+for(const tok of ['set(binding) == set(["schema"','type(source["files"])','plan["context"]["target_commit"] == source["commit"]','source_map["source_pins"] == plan["source_pins"] == source53_pins','plan["limits"] == {"manifest_bytes": PHYSICAL','binding.get("historical_origin_selection") == selection','selection.get("source") == source','selection.get("helper") == source53_pins["tools/historical_origins.py"]']){
+ if(tok==='type(source["files"])')need(m.includes('type(binding["current_source"]["files"]) is int'),"Exact current integer count");else need(m.includes(tok),"Current measurement selection boundary "+tok);
+}
+for(const tok of ['pin(plan_raw) == exact_pin(binding["plan"])','pin(source_map_raw) == exact_pin(binding["source_map"])','pin(cli_predecessor_raw) == PROFILE["cli_predecessor"]','old_capacity = b"MAX_PATHS = 146904\\n"','cli_predecessor_raw.count(old_capacity) == 1','CLI.MAX_BLOB == PHYSICAL and CLI.MAX_EVIDENCE == AGGREGATE','binding["control_pins"] == plan["control_pins"]','CLI.controls_and_modules(repo, controls, plan)','CLI.do_derive(repo, controls, plan, evidence, libraries, inspect_formatting=True)','proposal = R.proposal(initial, inspection, B, L)','decoded == before and before == L.render_row(row)','total_before + total_after <= AGGREGATE','evidence.large_json("record-encoding-complete-pairs.json", pairs)','source_after == source_before and controls_after == controls_before','0 < physical_bytes <= PHYSICAL','with helper.original_git_context():'])need(m.includes(tok),"Complete read-only measurement guard "+tok);
+const wrapper=top(m,"measure");
+need(wrapper.indexOf('hashlib.sha256(root_raw).hexdigest() == root_digest')<wrapper.indexOf('helper_path =')&&wrapper.indexOf('pin(raw) == PROFILE')<wrapper.indexOf('exec(compile(')&&wrapper.indexOf('with helper.original_git_context():')<wrapper.indexOf('return _measure(**arguments)'),"Root/helper whole authentication and restoring guard precede measurement");
+const measure=top(m,"_measure");
+need(measure.indexOf('libraries = CLI.controls_and_modules')<measure.indexOf('inspected = CLI.do_derive')&&measure.indexOf('source_before == plan["source_pins"]')<measure.indexOf('inspected = CLI.do_derive')&&measure.indexOf('final == initial and final_mode == mode')<measure.indexOf('saved_result = evidence.json'),"Actual inputs before derivation and whole unchanged outputs before result");
+const cli=body("current","controls/public_manifest_binding_cli.py");
+for(const tok of ['commit(repo, plan["target"])','git(repo, ["rev-parse", "HEAD"]).decode().strip() == plan["target"]["commit"]','current = tree(repo, plan["target"], evidence, "target")','if inspect_formatting:','"map_written": False'])need(cli.includes(tok),"Actual complete checkout/derive gate "+tok);
+const native=new Function(R.native_constructor)()(H),K=native.contract_profile;
+const nativeContract=body("original","origin-derivation/contract.json");
+need(same(H.pin(nativeContract),K.contract)&&same(H.pin(R.native_workflow_before),K.workflow)&&same(H.pin(body("current","origin-derivation/derive_native.py")),K.driver),"Whole retained native contract/workflow/producer");
+need(same(H.pin(nativeBefore),K.tests_before)&&same(H.pin(nativeAfter),K.tests_after)&&same(K.source53_pins,P.source53_pins),"Native constructors bind literal32 cases and same53 sources");
+const names=["tools/historical_origins.py","tools/manifest_record_codec.py","tools/test_historical_origins.py","tools/physical_migration.py","tools/checkpoint_history.py","tools/checkpoint_migration.py","tools/reference_audit_support.py"].sort();
+need(same(K.maintained_paths.slice().sort(),names),"Exact seven current native maintained inputs");
+for(const tok of ['same(s.manifest_before,before.manifest_before)','s.original_manifest_unencoded===true','d.source_occurrences===d.qualified_origins+d.duplicate_qualified_occurrences','d.source_commits<=before.limits.maximum_original_commits','d.canonical_bytes<=before.limits.maximum_selected_payload_bytes','same(before[key],after[key])','same(before.fixture_tests,{...after.fixture_tests,adopted_helper:before.fixture_tests.adopted_helper})','same(root.expected_ci_parents,input.expected_ci_parents)','root.allow_finite_commit_acquisition===true&&root.allow_offline_derivation===true','same(root.driver,K.driver)','root.source_mutations===false&&root.manifest_adoption===false','actual_CI:null,actual_native_origin:null'])need(R.native_constructor.includes(tok),"Native source/execution constructor boundary "+tok);
+const beforeRoot=JSON.parse(R.native_root_before);
+need(same(beforeRoot.contract,K.contract)&&same(beforeRoot.driver,K.driver)&&same(beforeRoot.tests,K.tests_before),"Historical Root whole predecessor closure");
+const substitutions=[[beforeRoot.canonical_source.commit,1],[K.tests_before.sha256,1],[K.contract.sha256,1],[H.pin(R.native_root_before).sha256,4]];
+let count=0;
+for(const[s,n]of substitutions){need(R.native_workflow_before.split(s).length-1===n,"Exact original native substitution multiplicity");count+=n;}
+need(count===7&&R.native_workflow_before.includes(K.driver.sha256),"Only seven source/checksum literals; producer checksum literal");
+for(const tok of ["unshare --net --","GITHUB_RUN_ATTEMPT","persist-credentials: false","compression-level: 0","if: always()","timeout-minutes: 120"])need(R.native_workflow_before.includes(tok),"Whole retained native offline/delivery workflow "+tok);
+const nativeInputTemplate=JSON.parse(R.native_template),measurementTemplate=JSON.parse(R.measurement_template);
+need(nativeInputTemplate.status===null&&measurementTemplate.status===null&&nativeInputTemplate.current_source===null&&measurementTemplate.current_source===null,"No genuine source selection fabricated");
+const cp=JSON.parse(R.rendererPairRaw);
+need(cp.before_utf8===R.old_renderer&&cp.after_utf8===R.renderer&&cp.forward_sequential.length===14,"Complete caller predecessor pair");
+let v=cp.before_utf8;
+for(const row of cp.forward_sequential){
+ need(same(H.pin(v),row.version_before),"Caller immediate predecessor");
+ const at=v.indexOf(row.before);need(at>=0&&H.utf8(v.slice(0,at)).length===row.offset,"Caller exact UTF8 span");
+ v=v.slice(0,at)+row.after+v.slice(at+row.before.length);need(same(H.pin(v),row.version_after),"Caller immediate successor");
+}
+need(v===cp.after_utf8,"Complete caller forward");
+for(const row of cp.forward_sequential.slice().reverse()){
+ const at=v.indexOf(row.after);need(at>=0&&H.utf8(v.slice(0,at)).length===row.offset,"Caller inverse UTF8 span");
+ v=v.slice(0,at)+row.before+v.slice(at+row.after.length);
+}
+need(v===cp.before_utf8,"Complete caller whole inverse");
+for(const n of ["need","pin","unique","parsed","encoded","safe","read","fresh","timestamp","module","delivery"])need(top(R.driver,n)===top(R.old_driver,n),"Literal shared controlled helper "+n);
+for(const n of ["need","pin","checked","flatten"])need(top(R.child,n)===top(R.old_child,n),"Literal child primitive "+n);
+for(const tok of ['parents == [root["ci_parent"]["commit"]]','event.get("before") == root["ci_parent"]["commit"]','env.get("GITHUB_JOB") == "source53-gate"','issued <= now < expires','pin(raw) == descriptor["identity"]','expected_body_keys == set(bundle["bodies"])','R.enable_subreaper()','begun+2600','phase["stream_complete"] is True','phase["cleanup"]["complete"] is True','not phase["cleanup"]["survivors"]','not phase["cleanup"]["errors"]','report["expected"] == report["started"] == report["passed"] == domain["ids"]','len(state["phases"]) == len(state["reports"]) == 4','state["stage_after"] == stage_before','state["source_after"] == before','sum(p["captured_bytes"] for p in state["phases"]) <= AGGREGATE','P196_RECORD_ENCODING_DELIVERY_REFUSED'])need(R.driver.includes(tok),"Actual controlled execution/receipt boundary "+tok);
+for(const tok of ['loadTestsFromModule(module)','discovered == expected','loadTestsFromNames(expected)','result.started == expected == result.passed','not result.skipped','not result.expectedFailures','not result.unexpectedSuccesses','before == after','"literal_native_test_main_executed":False','"current_physical_source_executed":False'])need(R.child.includes(tok),"Unfiltered isolated child boundary "+tok);
+const delivery=top(R.driver,"delivery");
+need(delivery.includes("total += len(raw)")&&delivery.includes("total <= LOG_DELIVERY")&&delivery.indexOf("total <= LOG_DELIVERY")<delivery.indexOf('print("P196_RECORD_ENCODING_MANIFEST')&&delivery.includes("60000")&&delivery.includes('"truncated":False'),"Complete decoded16MiB selected-log envelope checked before any framing");
+for(const tok of ['eq(Object.keys(staticBodies).sort(),Object.keys(I.static_files).sort())','B.schema==="p196.current-origin53.ci-basis.v1"','["",".github",".github/workflows"]','T(H,x.tree).sha===expected','Object.keys(files).length===8','R.ci_parent.files+8','ordered_parents:[R.ci_parent.commit]','T(H,inverseR).sha===R.ci_parent.tree','current_source:null,current_measurement:null,native_origin_result:null'])need(R.renderer.includes(tok),"Additive caller provider/authority boundary "+tok);
+for(const tok of ["persist-credentials: false","cancel-in-progress: false","timeout-minutes: 120","sha256sum -c","python3 -I -B"])need(R.template.includes(tok),"Exact bounded controlled workflow "+tok);
+need(!R.template.includes("workflow_dispatch")&&!R.template.includes("upload-artifact")&&!R.driver.includes("urlopen")&&!R.driver.includes("git fetch"),"No original endpoint or uncontrolled acquisition implementation");
+need(J.controlled_fixture_gate.current_ci_binding===null&&J.measurement.current_source===null&&J.native_origin_constructor.current_source_selection===null&&J.native_origin_constructor.native_execution_Root===null,"Explicit later genuine source/CI/native input dependencies");
+const refusals=[];
+function refuse(label,run){let error=null;try{run();}catch(e){error=String(e.message);}need(typeof error==="string"&&error.length>0,"Actual inert refusal "+label);refusals.push({label,error,positive_render:false});}
+const sourceMapRaw=JSON.stringify(JSON.parse(R.source53_proposal).source53_map);
+const nativeCases=[
+ ["null","null"],["array","[]"],["empty","{}"],["unselected-template",R.native_template],
+ ["old-native-root",R.native_root_before],["duplicate",'{"schema":1,"schema":2}'],
+ ["escaped-duplicate",'{"schema":1,"sch\\u0065ma":2}'],["trailing","{}{}"],
+ ["nonfinite",'{"n":NaN}'],["unsafe-integer",'{"n":9007199254740992}']
+];
+for(const[n,raw]of nativeCases)refuse("native-contract-"+n,()=>native.contract(nativeContract,raw,H.pin(raw),sourceMapRaw));
+refuse("native-contract-wrong-whole-pin",()=>native.contract(nativeContract,R.native_template,H.pin("{}"),sourceMapRaw));
+refuse("native-contract-null-pin",()=>native.contract(nativeContract,R.native_template,null,sourceMapRaw));
+refuse("native-contract-array-pin",()=>native.contract(nativeContract,R.native_template,[],sourceMapRaw));
+refuse("native-workflow-missing-inputs",()=>native.workflow({}));
+const selectedOnlyForRefusal={...nativeInputTemplate,status:"ROOT_SELECTED_CURRENT_SOURCE53_ORIGIN_INPUTS"};
+refuse("native-contract-no-external-review",()=>{const raw=JSON.stringify(selectedOnlyForRefusal);return native.contract(nativeContract,raw,H.pin(raw),sourceMapRaw);});
+const renderer=new Function(R.renderer)(),statics={};
+for(const[name,p]of Object.entries(I.static_files)){const role=Object.keys(input.roles).find(k=>same(input.roles[k],p));need(!!role,"Exact static closure");statics[name]=R[role];}
+for(const[n,raw]of [["unselected",R.RootTemplateRaw],["escaped-duplicate",'{"schema":1,"sch\\u0065ma":2}'],["trailing","{}{}"],["null","null"],["array","[]"]])refuse("controlled-caller-"+n,()=>renderer(H,T,R.inputRaw,statics,raw,"{}"));
+refuse("controlled-caller-no-external-root",()=>renderer(H,T,R.inputRaw,statics,null,"{}"));
+const noCurrent={...JSON.parse(R.RootTemplateRaw),status:"ROOT_SELECTED_SOURCE_CASES_ONLY"};
+refuse("controlled-caller-no-actual-CI",()=>renderer(H,T,R.inputRaw,statics,JSON.stringify(noCurrent),"{}"));
+return{
+ schema:"p196.source53.independent-review-result.v1",status:"PASS_BOUNDED_SOURCE_ONLY",conditions,
+ whole_roles:Object.keys(R).length,whole_input_bytes:Object.values(input.roles).reduce((s,p)=>s+p.bytes,0),
+ author_replay:{conditions:367,actual_inert_refusals:16,roles:19,byte_identical:true,result:input.roles.author_result},
+ own_actual_inert_refusals:refusals.length,refusals,
+ fixture_domain:{native32:32,original48:48,current52:52,measurement20:20,total:152,stage_paths:55,unique_bodies:41,staged_bytes:3384888},
+ caller:{additions:8,prior_changes:0,affected_native_directories:4,whole_renderer_spans:14,whole_inverse:true,genuine_Root:null,actual_CI:null,decoded_selected_log_byte_limit:16777216,encoded_log_not_claimed_same_size:true},
+ native_constructor:{maintained_sources:names,producer:K.driver,all32_methods_literal:true,old_contract:K.contract,old_workflow:K.workflow,workflow_source_checksum_literals:7,output_whole_pairs:4,actual_preimages_and_genuine_execution_Root_required:true,positive_render:null},
+ measurement:{source_pins:53,original_map_unchanged:true,original_local_git_context:true,actual_upstream_inspection_required:true,unselected_pairs_keep_complete_original_bytes:true,over_cap_result_remains_unselected:true,actual_current_source:null,current_origin_execution:null,current_origin_selection:null,current_measurement:null,separate_bounded_controller_required:true},
+ previous_selector_scope:input.prior_selector_review,
+ findings:[],actual_Python:null,actual_current_origin:null,source_adoption:null,production_encoding_selection:null,format_grant:null,full39_acceptance:false,native_acceptance:false,original_endpoint_requests:0,ref_updates:0
+};
+};

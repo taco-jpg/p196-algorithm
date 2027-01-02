@@ -1,0 +1,75 @@
+{
+  "schema": "p196.width-one.solve-combinator.source-pair.v1",
+  "operation": "M",
+  "path": "lean/P196/Boundaries/SevenStep/ScalarHierarchy/WidthOne.lean",
+  "source104": {
+    "commit": "d6cea64d6f3f466234c2236de95b4c7b6167c208",
+    "tree": "a5e1d50b59e1aece0b5e94ce84d51c82a350f16f"
+  },
+  "current112": {
+    "commit": "0f196a7e58fb76ea5709569da404a3070a18998c",
+    "tree": "334216e887fb355048c99e53d84c7146f25d4101",
+    "files": 150627
+  },
+  "before": {
+    "identity": {
+      "bytes": 3753,
+      "sha256": "370e439add87433b20888c0012c925773550e0dd79ac4af6b6b8ee2e8e5b29ca",
+      "git_blob": "2711335c651ac8b38fb3844c2b6da9fe558be747"
+    },
+    "utf8": "import P196.Boundaries.SevenStep.ScalarHierarchy.ScalarOrbit\n\n/-! Width-one admissible words cannot complete any rotation of the scalar\nseven-clock. These are actual carry and width calculations, not independent\nchoices of boundary controls. -/\n\nnamespace WidthOne\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory ScalarOrbit\n\ntheorem control_at_width_one (q : Nat → Nat) (L t : Nat)\n    (hw : widthAt q L t = 1) : controlAt q L t = false := by\n  change (iterPairs q L t).1 = 1 at hw\n  simp [ScalarOrbit.controlAt, ActualScalar.actualControl, hw, carry]\n\ntheorem control_at_width_two_seven (q : Nat → Nat) (L t : Nat)\n    (hw : widthAt q L t = 2) (ho : outerAt q L t = 7) :\n    controlAt q L t = false := by\n  change (iterPairs q L t).1 = 2 at hw\n  change (iterPairs q L t).2 0 = 7 at ho\n  simp [ScalarOrbit.controlAt, ActualScalar.actualControl, hw, carry, ho]\n\ntheorem outer_after_width_one (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hw : widthAt q L t = 1) :\n    outerAt q L (t+1) = (ScalarClock.step (outerAt q L t) false).1 := by\n  have h := congrArg Prod.fst (actual_step_at q L t ha)\n  simp only [Prod.fst] at h\n  rw [control_at_width_one q L t hw] at h\n  exact h\n\ntheorem outer_after_width_two_seven (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hw : widthAt q L t = 2)\n    (ho : outerAt q L t = 7) : outerAt q L (t+1) = 14 := by\n  have h := congrArg Prod.fst (actual_step_at q L t ha)\n  simp only [Prod.fst] at h\n  rw [control_at_width_two_seven q L t hw ho, ho] at h\n  simpa [ScalarClock.step] using h\n\n/-- No even width-one starting coefficient completes any clock rotation. -/\ntheorem no_complete_period (q : Nat → Nat) (s : Nat)\n    (ha : Admissible 1 q) : ¬ ClockSegment q 1 0 s 7 := by\n  intro hc\n  have hp : ∀ t, t ≤ 7 → outerAt q 1 t = ScalarClock.phase (s+t) := by\n    intro t ht\n    simpa only [Nat.zero_add] using hc t ht\n  have h0 := hp 0 (by decide)\n  have h1 := hp 1 (by decide)\n  have h2 := hp 2 (by decide)\n  have h3 := hp 3 (by decide)\n  have h4 := hp 4 (by decide)\n  have e0 := overflow_at_of_phase q 1 0 (s+0) ha h0\n  have e1 := overflow_at_of_phase q 1 1 (s+1) ha h1\n  have e2 := overflow_at_of_phase q 1 2 (s+2) ha h2\n  have w0 : widthAt q 1 0 = 1 := rfl\n  have w1 := widthAt_succ q 1 0 ha\n  have w2 := widthAt_succ q 1 1 ha\n  have w3 := widthAt_succ q 1 2 ha\n  simp only [Nat.reduceAdd] at w1 w2 w3\n  have heven : outerAt q 1 0 % 2 = 0 := ha.2.2.2.2 0 (by decide) (by decide)\n  have hb : s % 7 < 7 := Nat.mod_lt _ (by decide)\n  have hcases : s % 7 = 0 ∨ s % 7 = 1 ∨ s % 7 = 2 ∨ s % 7 = 3 ∨\n      s % 7 = 4 ∨ s % 7 = 5 ∨ s % 7 = 6 := by omega\n  rcases hcases with h | h | h | h | h | h | h\n  all_goals simp [ScalarClock.phase, ScalarClock.phaseValue, Nat.add_mod, h] at h0 h1 h2 h3 h4\n  all_goals simp [ScalarClock.overflow, ScalarClock.overflowValue, Nat.add_mod, h] at e0 e1 e2\n  all_goals first\n    | omega\n    | have hv := outer_after_width_one q 1 0 ha w0\n      simp [ScalarClock.step, h0, h1] at hv\n    | have hw : widthAt q 1 1 = 2 := by omega\n      have hv := outer_after_width_two_seven q 1 1 ha hw h1\n      simp only [Nat.reduceAdd] at hv\n      omega\n    | have hw : widthAt q 1 2 = 2 := by omega\n      have hv := outer_after_width_two_seven q 1 2 ha hw h2\n      simp only [Nat.reduceAdd] at hv\n      omega\n    | have hw : widthAt q 1 3 = 2 := by omega\n      have hv := outer_after_width_two_seven q 1 3 ha hw h3\n      simp only [Nat.reduceAdd] at hv\n      omega\n\ntheorem zero_complete_periods (q : Nat → Nat) (s R : Nat)\n    (ha : Admissible 1 q) (hc : ClockSegment q 1 0 s (7*R)) : R = 0 := by\n  by_cases hn : R = 0\n  · exact hn\n  · exfalso\n    apply no_complete_period q s ha\n    intro i hi\n    exact hc i (by omega)\n\nend WidthOne\n"
+  },
+  "after": {
+    "identity": {
+      "bytes": 3753,
+      "sha256": "729227b718d050320b77bf50ed92532dd62016f9c9671e934630d2010e3e46da",
+      "git_blob": "ca69ca8e2425c06312257b057a84fadf1d9f67dc"
+    },
+    "utf8": "import P196.Boundaries.SevenStep.ScalarHierarchy.ScalarOrbit\n\n/-! Width-one admissible words cannot complete any rotation of the scalar\nseven-clock. These are actual carry and width calculations, not independent\nchoices of boundary controls. -/\n\nnamespace WidthOne\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory ScalarOrbit\n\ntheorem control_at_width_one (q : Nat → Nat) (L t : Nat)\n    (hw : widthAt q L t = 1) : controlAt q L t = false := by\n  change (iterPairs q L t).1 = 1 at hw\n  simp [ScalarOrbit.controlAt, ActualScalar.actualControl, hw, carry]\n\ntheorem control_at_width_two_seven (q : Nat → Nat) (L t : Nat)\n    (hw : widthAt q L t = 2) (ho : outerAt q L t = 7) :\n    controlAt q L t = false := by\n  change (iterPairs q L t).1 = 2 at hw\n  change (iterPairs q L t).2 0 = 7 at ho\n  simp [ScalarOrbit.controlAt, ActualScalar.actualControl, hw, carry, ho]\n\ntheorem outer_after_width_one (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hw : widthAt q L t = 1) :\n    outerAt q L (t+1) = (ScalarClock.step (outerAt q L t) false).1 := by\n  have h := congrArg Prod.fst (actual_step_at q L t ha)\n  simp only [Prod.fst] at h\n  rw [control_at_width_one q L t hw] at h\n  exact h\n\ntheorem outer_after_width_two_seven (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hw : widthAt q L t = 2)\n    (ho : outerAt q L t = 7) : outerAt q L (t+1) = 14 := by\n  have h := congrArg Prod.fst (actual_step_at q L t ha)\n  simp only [Prod.fst] at h\n  rw [control_at_width_two_seven q L t hw ho, ho] at h\n  simpa [ScalarClock.step] using h\n\n/-- No even width-one starting coefficient completes any clock rotation. -/\ntheorem no_complete_period (q : Nat → Nat) (s : Nat)\n    (ha : Admissible 1 q) : ¬ ClockSegment q 1 0 s 7 := by\n  intro hc\n  have hp : ∀ t, t ≤ 7 → outerAt q 1 t = ScalarClock.phase (s+t) := by\n    intro t ht\n    simpa only [Nat.zero_add] using hc t ht\n  have h0 := hp 0 (by decide)\n  have h1 := hp 1 (by decide)\n  have h2 := hp 2 (by decide)\n  have h3 := hp 3 (by decide)\n  have h4 := hp 4 (by decide)\n  have e0 := overflow_at_of_phase q 1 0 (s+0) ha h0\n  have e1 := overflow_at_of_phase q 1 1 (s+1) ha h1\n  have e2 := overflow_at_of_phase q 1 2 (s+2) ha h2\n  have w0 : widthAt q 1 0 = 1 := rfl\n  have w1 := widthAt_succ q 1 0 ha\n  have w2 := widthAt_succ q 1 1 ha\n  have w3 := widthAt_succ q 1 2 ha\n  simp only [Nat.reduceAdd] at w1 w2 w3\n  have heven : outerAt q 1 0 % 2 = 0 := ha.2.2.2.2 0 (by decide) (by decide)\n  have hb : s % 7 < 7 := Nat.mod_lt _ (by decide)\n  have hcases : s % 7 = 0 ∨ s % 7 = 1 ∨ s % 7 = 2 ∨ s % 7 = 3 ∨\n      s % 7 = 4 ∨ s % 7 = 5 ∨ s % 7 = 6 := by omega\n  rcases hcases with h | h | h | h | h | h | h\n  all_goals simp [ScalarClock.phase, ScalarClock.phaseValue, Nat.add_mod, h] at h0 h1 h2 h3 h4\n  all_goals simp [ScalarClock.overflow, ScalarClock.overflowValue, Nat.add_mod, h] at e0 e1 e2\n  all_goals solve\n    | omega\n    | have hv := outer_after_width_one q 1 0 ha w0\n      simp [ScalarClock.step, h0, h1] at hv\n    | have hw : widthAt q 1 1 = 2 := by omega\n      have hv := outer_after_width_two_seven q 1 1 ha hw h1\n      simp only [Nat.reduceAdd] at hv\n      omega\n    | have hw : widthAt q 1 2 = 2 := by omega\n      have hv := outer_after_width_two_seven q 1 2 ha hw h2\n      simp only [Nat.reduceAdd] at hv\n      omega\n    | have hw : widthAt q 1 3 = 2 := by omega\n      have hv := outer_after_width_two_seven q 1 3 ha hw h3\n      simp only [Nat.reduceAdd] at hv\n      omega\n\ntheorem zero_complete_periods (q : Nat → Nat) (s R : Nat)\n    (ha : Admissible 1 q) (hc : ClockSegment q 1 0 s (7*R)) : R = 0 := by\n  by_cases hn : R = 0\n  · exact hn\n  · exfalso\n    apply no_complete_period q s ha\n    intro i hi\n    exact hc i (by omega)\n\nend WidthOne\n"
+  },
+  "spans": [
+    {
+      "utf16_offset": 2868,
+      "byte_offset": 2897,
+      "before": "first",
+      "after": "solve"
+    }
+  ],
+  "inverse_verified": true,
+  "all_other_bytes_literal": true,
+  "headers": [
+    {
+      "name": "control_at_width_one",
+      "header": "theorem control_at_width_one (q : Nat → Nat) (L t : Nat)\n    (hw : widthAt q L t = 1) : controlAt q L t = false := by"
+    },
+    {
+      "name": "control_at_width_two_seven",
+      "header": "theorem control_at_width_two_seven (q : Nat → Nat) (L t : Nat)\n    (hw : widthAt q L t = 2) (ho : outerAt q L t = 7) :\n    controlAt q L t = false := by"
+    },
+    {
+      "name": "outer_after_width_one",
+      "header": "theorem outer_after_width_one (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hw : widthAt q L t = 1) :\n    outerAt q L (t+1) = (ScalarClock.step (outerAt q L t) false).1 := by"
+    },
+    {
+      "name": "outer_after_width_two_seven",
+      "header": "theorem outer_after_width_two_seven (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hw : widthAt q L t = 2)\n    (ho : outerAt q L t = 7) : outerAt q L (t+1) = 14 := by"
+    },
+    {
+      "name": "no_complete_period",
+      "header": "theorem no_complete_period (q : Nat → Nat) (s : Nat)\n    (ha : Admissible 1 q) : ¬ ClockSegment q 1 0 s 7 := by"
+    },
+    {
+      "name": "zero_complete_periods",
+      "header": "theorem zero_complete_periods (q : Nat → Nat) (s R : Nat)\n    (ha : Admissible 1 q) (hc : ClockSegment q 1 0 s (7*R)) : R = 0 := by"
+    }
+  ],
+  "imports": [
+    "import P196.Boundaries.SevenStep.ScalarHierarchy.ScalarOrbit"
+  ],
+  "proof_scope": "Only tactic branch selection; every declaration, hypothesis, definition, import and existing proof alternative remains literal.",
+  "original_migration_tuple": null,
+  "original_migration_qualification": "No separate original migration tuple was recovered; Root retains the existing migration manifest. This pair asserts complete source104/current112 equality only.",
+  "native_execution": null,
+  "official_replay": null,
+  "native_acceptance": false
+}

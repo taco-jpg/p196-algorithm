@@ -1,0 +1,32 @@
+return function(H,I,G,P,current){
+ let n=0;const checks=[];const enc=x=>JSON.stringify(canonical(x))+"\n";function canonical(x){return Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x}
+ const eq=(a,b)=>enc(a)===enc(b),ck=(v,m)=>{n++;if(!v)throw Error("three-prefix-delivery-audit: "+m);checks.push(m)};
+ const supports=new Map(G.supports.map(s=>[s.path,s])),covered=[],programs=[],controls=[],statuses=[];
+ for(const[f,entry]of Object.entries(G.family_indexes)){
+  const s=supports.get(entry.path);ck(s&&eq(H.pin(s.raw),entry.identity),"whole family index "+f);
+  const j=JSON.parse(s.raw),rs=G.routes.filter(r=>r.family===f);ck(j.complete_rows===rs.length&&eq(j.counts,G.counts.families[f]),"family count accounting "+f);
+  const got=[];for(let k=0;k<j.parts.length;k++){const p=j.parts[k],b=supports.get(p.path);ck(b&&eq(H.pin(b.raw),p.identity)&&b.identity.bytes<=524288,"whole bounded provenance part "+p.path);const o=JSON.parse(b.raw);ck(o.family===f&&o.part===k&&o.records.length===p.records,"ordered family shard "+p.path);got.push(...o.records)}
+  ck(eq(got,rs),"complete original record partition "+f);covered.push(...got);
+  for(const [field,out]of [["program_contexts",programs],["control_role_candidates",controls],["original_targets",statuses]]){const q=j[field],b=supports.get(q.path);ck(b&&eq(H.pin(b.raw),q.identity),"whole exact secondary carrier "+q.path);const o=JSON.parse(b.raw);ck(o.family===f&&o.current_basis.commit===I.base.commit,"secondary current context "+q.path);out.push(...o.records)}
+ }
+ const sortRows=(a,k)=>a.slice().sort((x,y)=>String(k(x)).localeCompare(String(k(y))));
+ ck(eq(sortRows(covered,x=>x.content_index),sortRows(G.routes,x=>x.content_index)),"all3228 provenance records exactly once");
+ ck(new Set(covered.map(r=>r.content_index)).size===3228,"no duplicated typed-content metadata");
+ ck(eq(sortRows(programs,x=>x.content_index),sortRows(G.programs,x=>x.content_index))&&programs.length===63,"all63 program contexts exactly once");
+ ck(eq(sortRows(controls,x=>x.content_index+":"+x.original_path),sortRows(G.control_roles,x=>x.content_index+":"+x.original_path))&&controls.length===40,"all40 candidate roles exactly once");
+ ck(eq(sortRows(statuses,x=>x.original_record.evidence+":"+x.original_record.module),sortRows(G.status_rows,x=>x.original_record.evidence+":"+x.original_record.module))&&statuses.length===48,"all48 original status records exactly once");
+ const versions=new Map();for(const r of covered){for(const v of r.versions){ck(!versions.has(v.index),"unique original version "+v.index);versions.set(v.index,v)}if(r.disposition==="EXISTING_EXACT_TYPED_ALIAS")ck(r.current_paths.every(p=>eq(current[p],r.leaf))&&!G.operations.some(o=>o.path===r.destination),"existing exact alias produces no new content "+r.content_index)}
+ ck(versions.size===4081&&eq([...versions.values()].sort((a,b)=>a.index-b.index),G.versions),"complete4081 original version union");
+ const c=supports.get(G.commits_carrier.path);ck(c&&eq(JSON.parse(c.raw).records,G.commits)&&G.commits.length===199,"all199 original commit records literal");
+ const vcs=new Map(G.versions.map(v=>[v.index,v])),commits=new Map(G.commits.map(x=>[x.sha,x]));
+ for(const p of programs){const o=p.selected_original_occurrence,v=vcs.get(o.version_index);ck(v&&v.path===o.path&&v.lifetimes.some(([a,b])=>a<=o.index&&o.index<=b)&&commits.get(o.commit)?.index===o.index,"exact program snapshot lifetime "+p.content_index);ck(eq(p.original_snapshot_retrieval,["git","show",o.commit+":"+o.path])&&p.program_execution_argv===null&&p.execution_status==="NOT_EXECUTED_NOT_ADMITTED_AS_STANDALONE","read-only retrieval distinct from execution "+p.content_index)}
+ ck(P.operations.length===3214&&P.operations.filter(o=>o.kind==="A").length===3212&&P.operations.filter(o=>o.kind==="M").length===2,"native plan exact operation domain");
+ ck(eq(P.operations,G.operations)&&eq(P.inverse,G.inverse),"source/native whole operation correspondence");
+ ck(P.base.tree===I.base.tree&&P.target.files===I.base.files+3212&&P.target.active_Lean_modules===7780,"exact proposed count and inactive historical Lean");
+ const mods=G.pairs.filter(p=>p.role!=="english-reading-only");ck(mods.length===2&&mods.every(p=>p.spans.length===1&&p.spans[0].before===""&&p.after.length>p.before.length),"only two insertion spans in maintained originals");
+ for(const p of G.pairs){let f=p.before,shift=0;for(const s of p.spans){ck(p.before.slice(s.offset,s.offset+s.before.length)===s.before,"independent whole-pair source span "+p.path+"/"+s.offset);f=f.slice(0,s.offset+shift)+s.after+f.slice(s.offset+shift+s.before.length);shift+=s.after.length-s.before.length}ck(f===p.after&&eq(H.pin(p.before),p.before_identity)&&eq(H.pin(p.after),p.after_identity),"independent full pair identity "+p.path)}
+ const ep=G.pairs.find(p=>p.role==="english-reading-only");ck(ep&&ep.original_modified===false&&ep.spans.filter(s=>s.before==="和").length===14&&ep.spans.filter(s=>s.before==="两").length===1&&!/[\u3400-\u9fff]/.test(ep.after),"complete exact15-span English reading without source mutation");
+ ck(G.links.length===253&&G.supports.filter(s=>s.role==="maintained-subject-guide").length===5,"five maintained subject guides and253 exact links");
+ ck(P.source_programs_executed===0&&P.original_Actions_requests===0&&P.ref_writes===0&&P.mathematical_acceptance===null&&P.owner_profile_change===null,"scope limits remain explicit");
+ return{schema:"p196.latest663.three-prefix-delivery-audit.v1",status:"PASS_SOURCE_AND_PROVENANCE_PARTITIONS",conditions:n,checks,source_authorship:"Same author as the packet; independent peer review remains separate.",originals_downloaded_again:0,mathematical_execution:0,physical_installation:null};
+};
