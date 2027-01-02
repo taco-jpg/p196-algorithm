@@ -29,7 +29,13 @@ First row follows by ordinary decimal normalization of b in the two directions. 
 ## Exact rank exchange and maximal target
 Since p=2 mod f, substitute 100 A_t+B_t for the numeric residue mod R_f or R_e. Polynomial expansion with the same X yields
  100 A4+B4=902*(10^f-1).
-Modulo R_e the remainders at t1..4 are 0,9,0,0 respectively (polynomial remainder at X=1/10^5). At t5 the rational remainder is 109989/100; multiplying by 100 gives an integer congruence (denominators from block formula 9999 are handled by exact division; the polynomial identity can also be verified by the exact factorizations below). In particular gcd(t5,R_e)=9 since 109989=9*121*101 and e odd. [For rigorous remainder congruence, use rational quotient denominators dividing powers of 10 times 9999 only after clearing denominators; direct exact quotient factorizations in the companion handle the cancellation.] Hence R_e is lost at t2, recovered at t3, and retained into genuine birth of R_2e at t4. R_2e cannot persist at t5 because its divisor R_e is lost.
+For exact integer modular arithmetic put H=10^e=100000X and J=(X-1)/9999, an integer. Write P_t=100A_t+B_t. Direct polynomial factorization gives:
+ P_1=(H-1)(48490200000 J+4849526),
+ P_2=(H-1)(95990400000 J+9600051)+9,
+ P_3=(H-1)(18200000 X+83),
+ P_4=902(H^2-1),
+ 100 P_5=180389(H^2-1)+109989.
+These equalities avoid any division by a possibly nonunit modulo R_e or R_f. In particular gcd(t5,R_e)=9 since 109989=9*121*101, e odd and 101 has order4. The new-rank gcd at clock5 is 99 unless 11 divides e, when it is 1089 (10^2-1 has 11-adic valuation1 and LTE applies, while f=2 mod4 excludes 101). Hence R_e is lost at t2, recovered at t3, and retained into genuine birth of R_2e at t4. R_2e cannot persist at t5 because its divisor R_e is lost.
 
 The target mass is 9(f+4). Any rank g>f+1 (both cap lengths f+1) forces uniform folded columns9: each column has at most two digits, positive cyclic carries bounded by2, and a carry2 would force every carry2 (no column can sum19); all2 would require every folded column18, impossible because at least one singleton column exists. Consequently g=f+4. Since each cap has length h=f+1, the complementary cap's missing interval of length3 must be entirely occupied by singleton 9s of A4. But A4 has no run of three consecutive 9s (even allowing cyclic wrap of its support, since g>h). Contradiction. At g=f+1 each column has at most two digits and any positive cyclic carry2 again forces all2; mass would have to be 9g or18g, neither equals 9(f+4) for f>=10. Thus the maximum repunit rank at t4 is exactly f=2e. Source maximum rank is exactly e by its mass. This is a genuine odd-rank amplifier, rather than insisting on rank retention at every clock.
 
