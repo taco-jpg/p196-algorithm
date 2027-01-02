@@ -26,7 +26,7 @@ private theorem head_word (W : List Nat) (n : Nat)
   | nil => simp only [List.headD_nil] at hh; omega
   | cons a A =>
     simp only [List.headD_cons] at hh
-    simpa only [List.tail_cons,hh]
+    simp only [List.tail_cons,hh]
 
 private theorem seventeen_zero_forces_ten
     (Q : Nat → List Nat) (C : List Nat)
@@ -124,7 +124,7 @@ private theorem seventeen_zero_forces_ten
   have h56Reverse : exitCarry (Q 56).reverse 0=0 := by
     rw [h56Word,List.reverse_cons,exit_append]
     change (3+exitCarry ((15+delta)::J56).reverse 0)/10=0
-    simpa only [hTail56Reverse,Nat.reduceAdd,Nat.reduceDiv]
+    simp only [hTail56Reverse,Nat.reduceAdd,Nat.reduceDiv]
   have h57Word0 : Q 57=8::(Q 57).tail :=
     head_word (Q 57) 8 (by decide) hHeadRows.1
   have hFull56 : paddedScan (Q 56) 1 0 4 8=Q 57++[16] := by
@@ -172,7 +172,7 @@ private theorem seventeen_zero_forces_ten
   have h58Word : Q 58=17::k::J58 := by
     have hh : aligned (8::(9+delta)::E) 0 1=17::k::J58 := by
       rw [aligned_cons]
-      simpa only [hTail57Reverse,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,hInner58]
+      simp only [hTail57Reverse,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,hInner58]
     exact h58Aligned.trans ((congrArg (fun W : List Nat => aligned W 0 1) h57Word).trans hh)
   have hk : k≤9 := by
     dsimp only [k]
@@ -238,7 +238,7 @@ private theorem seventeen_zero_forces_ten
     dsimp only [k]
     rw [hDeltaOne]
     have hm : (10+eps)%10=eps := by omega
-    simpa only [Nat.reduceAdd,Nat.reduceMod,hm,Nat.zero_add]
+    simp only [Nat.reduceAdd,Nat.reduceMod,hm,Nat.zero_add]
   have hqZero : q=0 := by
     dsimp only [q]
     rw [hkEq]
@@ -264,7 +264,7 @@ private theorem seventeen_zero_forces_ten
   have h60Word : Q 60=9::0::J60 := by
     have hh : aligned (14::9::F) 0 1=9::0::J60 := by
       rw [aligned_cons]
-      simpa only [hTail59Reverse,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,hInner60]
+      simp only [hTail59Reverse,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,hInner60]
     exact h60Aligned.trans ((congrArg (fun W : List Nat => aligned W 0 1) h59Word).trans hh)
   have hJ60 : bounded J60 := fun x hx => h60Bound x
     (by rw [h60Word]; exact List.mem_cons_of_mem 9 (List.mem_cons_of_mem 0 hx))
@@ -277,7 +277,7 @@ private theorem seventeen_zero_forces_ten
   have h60Reverse : exitCarry (Q 60).reverse 0=0 := by
     rw [h60Word,List.reverse_cons,exit_append]
     change (9+exitCarry (0::J60).reverse 0)/10=0
-    simpa only [hTail60Reverse,Nat.reduceAdd,Nat.reduceDiv]
+    simp only [hTail60Reverse,Nat.reduceAdd,Nat.reduceDiv]
   have hFull60 : paddedScan (Q 60) 1 0 5 2=5::Q 61 := by
     change paddedScan (Q 60) 1 0 (5+exitCarry (Q 60).reverse 0) 2=5::Q 61 at hMap60
     simpa only [h60Reverse,Nat.add_zero] using hMap60

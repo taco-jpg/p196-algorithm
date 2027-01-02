@@ -78,7 +78,7 @@ private theorem opening_last_head_range (y f v h : Nat)
       exact Or.inr ⟨hy9,by omega⟩
 
 private theorem opening_w_choices (w q r y : Nat)
-    (hwlo : 5≤w) (hwhi : w+q≤9) (hq : q≤1) (hr : r≤1)
+    (hwlo : 5≤w) (_ : w+q≤9) (hq : q≤1) (hr : r≤1)
     (hy : y+19=4*w+2*q+r)
     (hrange : y≤4 ∨ (9≤y ∧ y≤13)) :
     w=5 ∨ w=7 ∨ w=8 := by

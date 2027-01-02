@@ -30,7 +30,7 @@ private theorem head_word (W : List Nat) (n : Nat)
   | nil => simp only [List.headD_nil] at hh; omega
   | cons a A =>
     simp only [List.headD_cons] at hh
-    simpa only [List.tail_cons,hh]
+    simp only [List.tail_cons,hh]
 
 private theorem selected52
     (j c y s e : Nat) (hs : s=5)
