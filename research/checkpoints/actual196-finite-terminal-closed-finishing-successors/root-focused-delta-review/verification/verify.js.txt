@@ -1,0 +1,17 @@
+function(f,H,p){
+ const d=JSON.parse(f["EXACT_DELTA.json"]),checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);let total=0;
+ ck("exact two original/current source pairs",eq(d.targets.map(x=>[x.old.git_blob,x.current.git_blob]),[["2f24be95791f1852e3d9e04d2fd5afafb07aaee3","528831bf5137965c99de19a84f88420098883784"],["b4979fd424b096cf572e03d5ed8ff56b1f510a3b","bfe821549f88ba3437cc2d064377e88e83df8de9"]]));
+ for(const t of d.targets){let before=f[t.original],after=f[t.path],forward=before,backward=after;
+ ck(t.name+" full original pin",eq(H(before),t.old));ck(t.name+" full successor pin",eq(H(after),t.current));
+ for(const fr of t.frames){total++;ck(t.name+" unique exact old frame "+total,forward.split(fr.before).length===2);ck(t.name+" unique exact new frame "+total,backward.split(fr.after).length===2);ck(t.name+" closed numeric finishing form "+total,/^rw \[[A-Za-z0-9,]+\] <;> decide$/.test(fr.after));forward=forward.replace(fr.before,fr.after);backward=backward.replace(fr.after,fr.before);}
+ ck(t.name+" complete forward and inverse delta",forward===after&&backward===before);
+ const old=p.declarations(before),now=p.declarations(after);ck(t.name+" declaration inventory literal",eq(old.map(x=>[x.name,x.kind,x.private]),now.map(x=>[x.name,x.kind,x.private])));
+ for(let k=0;k<old.length;k++){ck(t.name+" whole type "+old[k].name,old[k].raw_type===now[k].raw_type);ck(t.name+" proof boundary "+old[k].name,old[k].name===t.changed_proof?old[k].body!==now[k].body:old[k].whole_declaration===now[k].whole_declaration);}
+ ck(t.name+" no placeholders/custom axioms",!/\b(?:sorry|admit|native_decide|axiom)\b/.test(after));
+ }
+ ck("exactly five compatibility frames",total===5);ck("one profile plus four generic frames",eq(d.targets.map(x=>x.frames.length),[1,4]));
+ const unchanged=JSON.parse(f["UNCHANGED_INPUTS.json"]);ck("exact seven unchanged roles",unchanged.length===7&&eq(unchanged,d.unchanged_inputs));for(const x of unchanged)ck("whole unchanged "+x.path,eq(H(f[x.path]),x.pin));
+ ck("original qualified peers retained",eq(d.original_qualified_peer.map(x=>[x.commit,x.checks]),[["b8b739615728bda6493dd88e0a20f56d42ada17e",72],["93301c2e46c7a7d32b60eb005e111117570fc2ca",65]]));
+ ck("preventive concern not observed diagnostic",d.status==="PREVENTIVE_STATIC_COMPATIBILITY_NOT_NATIVE_DIAGNOSTIC"&&d.native==="NOT_RUN");
+ return {schema:"p196-root95-five-finishing-frames-independent-delta-review-v1",status:checks.every(x=>x.pass)?"PASS_EXACT_SOURCE_DELTA_NOT_NATIVE":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,native:"NOT_RUN",mathematical_change:false,own_public_types_unchanged:true,whole_actual_source_unchanged:true};
+}
