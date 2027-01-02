@@ -102,3 +102,11 @@ Read [run6.md](run6.md). New exact sharp positive-factor carry threshold: for R=
 - Paper derivation: c738c6a4c0317f697d51f909599e7b3c08eba762.
 - [run6_check.py](run6_check.py): 697b33f29bcfed4d0891de4fca308af144cf7284, SHA256 6eaa44f84d8456b68547454b3141dfbb05f52f4642d64c60c8d9efeadff10aae. 100 selected exact original integer cases pass; remote blob matches executed local file. Initial width assertion was too narrow, corrected and rerun. Lean executable unavailable; no formal acceptance.
 Next: units9 branch, with actual trailing zero and quotient width often 2r+2, exact 3-block carry congruence including possible third bit. Safe second retention exists in exploratory cases, but no inductive return; derive symbolic delayed exit or same-next repair, no new finite grid. P196 remains unresolved.
+
+
+## Run 7 continuation (2027-01-01)
+
+Read [run7.md](run7.md). Exact second-retention classification for all units9 B=10W+9, r>=4. W=0 yields palindrome. W>0: v=padded reverse_(r-1)(W), A=v-1, C=8R/10+W+1, J=R^2+AR+C; T(n)=10(R+1)J. With t=v10(v), second retention iff t=0 and C0+v0<=10, Ci+vi<=9 for i>=1, or t>0 and C0>0, Ci+vi<=9 for i>=t. Actual reversed carry E=(R+1)(R-10^(r-t))/9. Exact quotient H2=10R^2+[10(A+rev_r(C))+7]R+110W+11. Entire 2^(r-1) full-width {1,2} payload sector reduces to H2=11P for genuine palindrome P; top1 loses rank at third row (residue99), top2 has exact z=11(R+1)(2P-99R/10), then nonzero central-only physical carry forces fourth rank loss. Neither 10R+/-1 divides z (including gcd121); same-width carry-free plus stride+1 alias of y excluded by reflected-sum polynomial folding. No global return.
+- Paper derivation: 5594f2f4f32d5690712e53325ed96a9ec7049b5c.
+- [run7_check.py](run7_check.py): b6dbb22d5286596e420fefe5ab7393205911b591, SHA256 of executed local script 6b6ee8ae6adce7b7a23259bafbf5c1941c8ec5aa03f9275d38b928ed15abae10; 52 selected cases passed plus four B=9 boundary checks, no expanded grid. No Lean executable or formal acceptance.
+Next: solve literal higher-rank congruence of general H2 subject to exact digit-pair inequalities, explore mixed high-central W and same-next aliases with genuinely nonzero physical carry/true width change. Do not repeat binary-positive branch or expand grids. P196 unresolved.
