@@ -6,6 +6,7 @@ use the physical current tree. Explicit frozen new files require their own exact
 original source commit and unchanged current identity.
 """
 from collections import Counter
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ import sys
 import tempfile
 
 from checkpoint_history import frozen_post_baseline_origins, post_baseline_origins
+from historical_origins import HistoricalOrigins, historical_origin_sets, verify_source_tuples, original_git_context
 from physical_migration import DEFAULT_MANIFEST, PhysicalMigration, git_blob, load_migration, repository_path
 
 _GOOD = {"verified", "verified-historical-map", "verified-historical-git", "present"}
@@ -176,9 +178,10 @@ def _historical_empty_marker_paths(migration, baseline, contexts, current):
         for context in contexts.values():
             if original not in context["paths"]:
                 continue
-            if not required.issubset(context["entries"]):
+            if not required.issubset(_post_context_entries(context)):
                 raise ValueError("A post-baseline empty marker lacks its own source-context files")
             bind({old: _post_baseline_path(old, context, migration) for old in required})
+            _release_post_context_entries(context)
     return result
 
 
@@ -242,8 +245,58 @@ def _explicit_historical(name, migration, baseline, current):
             and current[migration.resolve(name)]["git_blob_sha1"] == expected)
 
 
+def _post_context_entries(context):
+    if context.get("entries") is None:
+        with (original_git_context() if context.get("bounded_origin_context") else nullcontext()):
+            context["entries"] = context["source"].baseline_entries()
+    return context["entries"]
+
+
+def _release_post_context_entries(context):
+    # Multi-origin commits are reconstructed one at a time. The original
+    # singular-context cache and every original byte check stay unchanged.
+    if context.get("bounded_origin_context"):
+        context["entries"] = None
+        context["source"]._baseline = None
+
+
+def _qualified_origin_contexts(root, migration, current, generated_manifest):
+    """Keep every original manifest role, with a bounded per-commit tree."""
+    index = HistoricalOrigins(migration.document)
+    origins = index.bind_current(root, current)
+    verify_source_tuples(root, index.rows())
+    selected = set()
+    for name, entries in origins.items():
+        for origin in entries:
+            if name == generated_manifest or origin["source_path"] == generated_manifest:
+                raise ValueError("Generated inputs cannot gain post-baseline historical scope: " + name)
+            if _manifest(origin["source_path"]):
+                selected.add(origin["source_commit"])
+    contexts = {}
+    for commit in sorted(selected):
+        source = PhysicalMigration(root, {"schema_version": 1, "base_commit": commit,
+                                         "moves": [], "edits": []})
+        contexts[commit] = {"source": source, "entries": None,
+                            "paths": {}, "manifests": set(),
+                            "bounded_origin_context": True}
+    for name, entries in origins.items():
+        for origin in entries:
+            commit, old = origin["source_commit"], origin["source_path"]
+            if commit not in contexts:
+                continue
+            context = contexts[commit]
+            if old in context["paths"] and context["paths"][old] != name:
+                raise ValueError("Conflicting qualified original manifest destination")
+            context["paths"][old] = name
+            if _manifest(old):
+                context["manifests"].add(old)
+    return contexts
+
+
 def _post_baseline_contexts(root, migration, current, generated_manifest):
     """Bind each explicit frozen new file to its own actual original Git tree."""
+    if "historical_origins" in migration.document:
+        return _qualified_origin_contexts(root, migration, current, generated_manifest)
     contexts = {}
     for name, origin in frozen_post_baseline_origins(root, migration.document, current).items():
         commit = origin["source_commit"]
@@ -559,6 +612,7 @@ def audit_migrated_checkpoints(api, verify_generated=False):
                            {migration.resolve(name) for name in baseline})
         identities = _identities(root, inventory)
         origins = post_baseline_origins(migration.document, frozen_only=True)
+        origin_sets = historical_origin_sets(migration.document)
         post_contexts = _post_baseline_contexts(root, migration, identities, api.GENERATED_MANIFEST)
         empty_marker_paths = _historical_empty_marker_paths(migration, baseline, post_contexts, identities)
         structured = _structured_data(root, inventory, empty_marker_paths)
@@ -571,6 +625,8 @@ def audit_migrated_checkpoints(api, verify_generated=False):
         candidates = {name for name in inventory if _manifest(name)}
         candidates.update(migration.resolve(old) for old in baseline_manifests)
         candidates.update(name for name, origin in origins.items() if _manifest(origin["source_path"]))
+        candidates.update(name for name, entries in origin_sets.items()
+                          if any(_manifest(origin["source_path"]) for origin in entries))
         historical = {old for old in baseline_manifests
                       if _explicit_historical(old, migration, baseline, identities)}
         post_selected = {context["paths"][old] for context in post_contexts.values()
@@ -627,25 +683,28 @@ def audit_migrated_checkpoints(api, verify_generated=False):
 
         post_results, post_context_report = [], []
         for commit, context in sorted(post_contexts.items()):
+            _post_context_entries(context)
             excluded_post = {old for old in context["entries"]
                              if _post_baseline_path(old, context, migration) in current}
-            excluded_post.update(origin["source_path"] for name, origin in origins.items()
+            excluded_post.update(origin["source_path"] for name, entries in origin_sets.items()
+                                 for origin in entries
                                  if name in current and origin["source_commit"] == commit)
             with tempfile.TemporaryDirectory(prefix="p196-checkpoint-source-", dir=root.parent) as directory:
                 view = Path(directory)
                 if view.resolve().is_relative_to(root):
                     raise ValueError("The post-baseline checkpoint view must be outside the repository.")
-                reconstructed = _build_post_baseline_view(
-                    root, view, context, migration, identities, excluded_post)
-                original_root, original_data = api.ROOT, api.DATA
-                try:
-                    api.ROOT, api.DATA = view, view / "docs/audit"
-                    result = api._run_snapshot(
-                        False, inventory=tuple(reconstructed), selected_manifests=context["manifests"],
-                        include_summary=False,
-                        validator_roles={old: old for old in context["manifests"]})
-                finally:
-                    api.ROOT, api.DATA = original_root, original_data
+                with (original_git_context() if context.get("bounded_origin_context") else nullcontext()):
+                    reconstructed = _build_post_baseline_view(
+                        root, view, context, migration, identities, excluded_post)
+                    original_root, original_data = api.ROOT, api.DATA
+                    try:
+                        api.ROOT, api.DATA = view, view / "docs/audit"
+                        result = api._run_snapshot(
+                            False, inventory=tuple(reconstructed), selected_manifests=context["manifests"],
+                            include_summary=False,
+                            validator_roles={old: old for old in context["manifests"]})
+                    finally:
+                        api.ROOT, api.DATA = original_root, original_data
                 _translate_post_baseline(result, commit, context, migration, identities, reconstructed)
             post_results.append(result)
             post_context_report.append({"source_commit": commit,
@@ -654,6 +713,7 @@ def audit_migrated_checkpoints(api, verify_generated=False):
                 "excluded_current_manifests": sorted(excluded_post),
                 "verification_scope": "historical-post-baseline-only",
                 "current_source_acceptance_claimed": False})
+            _release_post_context_entries(context)
 
         errors = _unchanged_inputs(root, migration, inventory, identities, manifest_bytes)
         if errors:

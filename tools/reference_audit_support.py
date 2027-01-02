@@ -23,10 +23,12 @@ from pathlib import Path
 import posixpath
 import re
 import subprocess
+import stat
 from urllib.parse import unquote, urlsplit
 import zipfile
 
-from physical_migration import load_migration
+from physical_migration import load_migration, git_blob
+from historical_origins import HistoricalOrigins, HistoricalGit, measure_current
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path("docs/audit")
@@ -444,6 +446,11 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
         if row.get("reference_policy") == "historical"
         and row["old_blob"] == row["new_blob"]
     }
+    origin_index = (HistoricalOrigins(migration.document)
+                    if migration.present and "historical_origins" in migration.document else None)
+    qualified_sources = origin_index.sets() if origin_index is not None else {}
+    historical_git = HistoricalGit(ROOT, origin_index) if origin_index is not None else None
+    qualified_text_cache, qualified_current_cache = {}, {}
     baseline_files = migration.baseline_entries() if migration.present else {}
     baseline_paths = set(baseline_files)
     for name in baseline_files:
@@ -464,6 +471,14 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     # for remote filesystems and also avoids rereading documents for anchors.
     def read_document(name):
         raw = (ROOT / name).read_bytes()
+        if name in qualified_sources:
+            # Every origin of one canonical row has the same full byte tuple.
+            origin = qualified_sources[name][0]
+            mode = "100755" if (ROOT / name).stat().st_mode & stat.S_IXUSR else "100644"
+            if (git_blob(raw), mode, len(raw), hashlib.sha256(raw).hexdigest()) != (
+                    origin["source_blob"], origin["source_mode"],
+                    origin["bytes"], origin["sha256"]):
+                raise ValueError("Historical document changed before reference inspection: " + name)
         if Path(name).suffix.lower() == ".txt":
             if b"\0" in raw:
                 return None, "binary-content-nul-byte"
@@ -508,6 +523,99 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     known_files = {ROOT / name for name in files}
     checkpoints = []
 
+    def attach_origin(row, origin):
+        row["historical_origin"] = dict(origin)
+        row["original_source"] = origin["source_path"]
+        row["snapshot_commit"] = origin["source_commit"]
+        row["reference_context_scope"] = (
+            "exact immutable source commit/path; historical provenance only")
+
+    class OriginalPaths:
+        def __init__(self, commit):
+            self.commit = commit
+
+        def __contains__(self, path):
+            if not path.is_relative_to(ROOT):
+                return False
+            name = path.relative_to(ROOT).as_posix()
+            return historical_git.entry(self.commit, name) is not None
+
+    def historical_text(commit, name, entry):
+        key = (commit, name)
+        if key in qualified_text_cache:
+            return qualified_text_cache[key]
+        body = historical_git.read_blob(entry).decode("utf-8", errors="replace")
+        if len(qualified_text_cache) >= 64:
+            qualified_text_cache.clear()
+        if len(body) <= 1024 * 1024:
+            qualified_text_cache[key] = body
+        return body
+
+    def resolve_qualified_historical(row, candidates, suffix, origin):
+        """Resolve each original context separately, with exact current retention."""
+        commit = origin["source_commit"]
+        for candidate in candidates:
+            if not candidate.is_relative_to(ROOT):
+                continue
+            original = candidate.relative_to(ROOT).as_posix()
+            entry = historical_git.entry(commit, original)
+            if entry is None:
+                continue
+            row.update(status="historical-migration-reference", snapshot_path=original,
+                       detail="The exact original commit/path resolves this frozen reference; current source or native acceptance is not inferred.")
+            fragment = unquote(suffix)
+            if entry["kind"] == "tree":
+                if fragment:
+                    row.update(status="missing-anchor",
+                               detail="A historical directory has no file anchor.")
+                records.append(row)
+                return
+            current = origin_index.resolve(original, source_commit=commit)
+            if current is None:
+                current = migration.resolve(original)
+            if ROOT / current not in known_files:
+                row.update(status="missing-path",
+                           detail="The exact historical target has no retained physical destination.")
+                records.append(row)
+                return
+            if current not in qualified_current_cache:
+                if len(qualified_current_cache) >= 2048:
+                    qualified_current_cache.clear()
+                qualified_current_cache[current] = measure_current(ROOT, current)
+            now = qualified_current_cache[current]
+            if (now["git_blob_sha1"], now["mode"], now["bytes"]) != (
+                    entry["blob"], entry["mode"], entry["bytes"]):
+                row.update(status="missing-path",
+                           detail="The available current target is a different original version.")
+                records.append(row)
+                return
+            row["resolved"] = current
+            row["historical_target_identity"] = {
+                "source_commit": commit, "source_path": original,
+                "source_blob": entry["blob"], "source_mode": entry["mode"],
+                "bytes": entry["bytes"]}
+            row["retained_current_identity"] = dict(now)
+            if fragment:
+                body = historical_text(commit, original, entry)
+                if re.fullmatch(r"L\d+(?:-L?\d+)?", fragment):
+                    numbers = [int(n) for n in re.findall(r"\d+", fragment)]
+                    if (min(numbers) < 1 or max(numbers) > len(body.splitlines())
+                            or (len(numbers) == 2 and numbers[0] > numbers[1])):
+                        row.update(status="missing-line-anchor",
+                                   detail="The line anchor is outside the exact original target.")
+                elif Path(original).suffix.lower() in {".md", ".markdown", ".html", ".htm", ".txt"}:
+                    if fragment not in text_anchors(body, Path(original).suffix.lower()):
+                        row.update(status="missing-anchor",
+                                   detail="The anchor is absent from the exact original target.")
+                else:
+                    row.update(status="missing-anchor",
+                               detail="The exact historical target has no supported heading anchor.")
+            records.append(row)
+            return
+        row.update(status="unresolved-literal-path" if row["kind"] == "source-path" else "missing-path",
+                   detail="No target exists in this exact original commit/path context.")
+        records.append(row)
+
     def resolve_historical(row, candidates, suffix):
         """Resolve an explicitly frozen document in its exact original context.
 
@@ -549,8 +657,12 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             return True
         return False
 
-    def resolve(source: str, line: int, kind: str, target: str, reference_context=None):
+    def resolve(source: str, line: int, kind: str, target: str, reference_context=None, *, historical_context=None):
         row = {"source": source, "line": line, "kind": "archived-" + kind if reference_context else kind, "target": target}
+        if historical_context is not None:
+            if reference_context is not None or historical_context not in qualified_sources.get(source, ()):
+                raise ValueError("Reference context is not an exact selected historical origin")
+            attach_origin(row, historical_context)
         if reference_context:
             row["reference_context"] = dict(reference_context)
             row["reference_context_scope"] = "current repository navigation only; no source or native acceptance"
@@ -588,7 +700,9 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             return
         pathpart = re.sub(r"\\([ !\"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])", r"\1", unquote(parts.path))
         suffix = parts.fragment
-        context_source = reference_context["context_document"] if reference_context else historical_sources.get(source, source)
+        context_source = (historical_context["source_path"] if historical_context is not None
+                          else reference_context["context_document"] if reference_context
+                          else historical_sources.get(source, source))
         if live_repo_path is not None:
             candidates = [ROOT / unquote(live_repo_path)]
         elif not pathpart:
@@ -618,7 +732,10 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             row.update(status="outside-repository", detail="The path leaves the repository checkout.")
             records.append(row)
             return
-        if reference_context is None and resolve_historical(row, normalized, suffix):
+        if historical_context is not None and live_repo_path is None:
+            resolve_qualified_historical(row, normalized, suffix, historical_context)
+            return
+        if reference_context is None and historical_context is None and resolve_historical(row, normalized, suffix):
             return
         existing = next((p for p in normalized if p in known_paths and (reference_context is None or p.exists())), None)
         if (existing is None and reference_context is None
@@ -697,42 +814,63 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     for index, source in enumerate(docs):
         if progress and index % 250 == 0:
             print(f"[references] checking {index}/{len(docs)} documents", flush=True)
-        text = document_texts[source]
-        extension = Path(source).suffix.lower()
-        if extension in {".md", ".markdown"}:
-            refs = list(markdown_links(text)) + list(inline_paths(text))
-        elif extension == ".txt":
-            context = historical_sources.get(source, source)
-            visible = known_paths | {ROOT / p for p in baseline_paths} if source in historical_sources else known_paths
-            refs = list(plain_text_references(text, context, visible))
-        elif extension in {".html", ".htm"}:
-            refs = [(line, syntax, target) for line, target, syntax in _html_parser(text).links]
-        elif extension == ".tex":
-            refs = list(tex_links(text))
-            citations = set(re.findall(r"\\bibitem(?:\[[^]]*\])?\{([^}]+)\}", text))
-            for _, kind, target in refs:
-                if kind == "tex-bibliography":
-                    context = historical_sources.get(source, source)
-                    relative = posixpath.normpath(str(Path(context).parent / (target if target.endswith(".bib") else target + ".bib")))
-                    bib = ROOT / relative
-                    if source in historical_sources and relative in baseline_files:
-                        body = migration.read_before(relative).decode("utf-8", errors="replace")
-                        citations.update(re.findall(r"@\w+\s*\{\s*([^,]+),", body))
-                    elif bib.exists():
-                        citations.update(re.findall(r"@\w+\s*\{\s*([^,]+),", bib.read_text(errors="replace")))
-            labels = set(re.findall(r"\\label\{([^}]+)\}", text))
-            for match in re.finditer(r"\\(cite\w*|(?:c|C|eq|auto)?ref)(?:\[[^]]*\])*\{([^}]+)\}", text):
-                names = citations if match.group(1).startswith("cite") else labels
-                for target in match.group(2).split(","):
-                    records.append({"source": source, "line": text.count("\n", 0, match.start()) + 1, "kind": "tex-citation" if match.group(1).startswith("cite") else "tex-label", "target": target, "status": "resolved" if target in names else "undefined-tex-key"})
-        else:
-            refs = []
-        if extension in {".tex", ".bib"}:
-            existing_refs = {(line, target) for line, _, target in refs}
-            refs.extend((line, syntax, target) for line, target, syntax in _bare_url_parser(prose(text, inline=False))
-                        if (line, target) not in existing_refs)
-        for line, kind, target in refs:
-            resolve(source, line, kind, target)
+        contexts = list(qualified_sources.get(source, ()))
+        if not contexts:
+            contexts = [None]
+        elif source in historical_sources and not any(
+                origin["source_commit"] == migration.document["base_commit"]
+                and origin["source_path"] == historical_sources[source] for origin in contexts):
+            contexts.insert(0, None)
+        for origin_context in contexts:
+            text = document_texts[source]
+            extension = Path(source).suffix.lower()
+            if extension in {".md", ".markdown"}:
+                refs = list(markdown_links(text)) + list(inline_paths(text))
+            elif extension == ".txt":
+                context = (origin_context["source_path"] if origin_context is not None
+                           else historical_sources.get(source, source))
+                visible = (OriginalPaths(origin_context["source_commit"]) if origin_context is not None
+                           else known_paths | {ROOT / p for p in baseline_paths}
+                           if source in historical_sources else known_paths)
+                refs = list(plain_text_references(text, context, visible))
+            elif extension in {".html", ".htm"}:
+                refs = [(line, syntax, target) for line, target, syntax in _html_parser(text).links]
+            elif extension == ".tex":
+                refs = list(tex_links(text))
+                citations = set(re.findall(r"\\bibitem(?:\[[^]]*\])?\{([^}]+)\}", text))
+                for _, kind, target in refs:
+                    if kind == "tex-bibliography":
+                        context = (origin_context["source_path"] if origin_context is not None
+                           else historical_sources.get(source, source))
+                        relative = posixpath.normpath(str(Path(context).parent / (target if target.endswith(".bib") else target + ".bib")))
+                        bib = ROOT / relative
+                        if origin_context is not None:
+                            entry = (None if relative == ".." or relative.startswith("../")
+                                     else historical_git.entry(origin_context["source_commit"], relative))
+                            if entry is not None and entry["kind"] == "blob":
+                                body = historical_text(origin_context["source_commit"], relative, entry)
+                                citations.update(re.findall(r"@\w+\s*\{\s*([^,]+),", body))
+                        elif source in historical_sources and relative in baseline_files:
+                            body = migration.read_before(relative).decode("utf-8", errors="replace")
+                            citations.update(re.findall(r"@\w+\s*\{\s*([^,]+),", body))
+                        elif bib.exists():
+                            citations.update(re.findall(r"@\w+\s*\{\s*([^,]+),", bib.read_text(errors="replace")))
+                labels = set(re.findall(r"\\label\{([^}]+)\}", text))
+                for match in re.finditer(r"\\(cite\w*|(?:c|C|eq|auto)?ref)(?:\[[^]]*\])*\{([^}]+)\}", text):
+                    names = citations if match.group(1).startswith("cite") else labels
+                    for target in match.group(2).split(","):
+                        row = {"source": source, "line": text.count("\n", 0, match.start()) + 1, "kind": "tex-citation" if match.group(1).startswith("cite") else "tex-label", "target": target, "status": "resolved" if target in names else "undefined-tex-key"}
+                        if origin_context is not None:
+                            attach_origin(row, origin_context)
+                        records.append(row)
+            else:
+                refs = []
+            if extension in {".tex", ".bib"}:
+                existing_refs = {(line, target) for line, _, target in refs}
+                refs.extend((line, syntax, target) for line, target, syntax in _bare_url_parser(prose(text, inline=False))
+                            if (line, target) not in existing_refs)
+            for line, kind, target in refs:
+                resolve(source, line, kind, target, historical_context=origin_context)
         for _, target, _ in _bare_url_parser(prose(text, inline=False)):
             external[target].add(source)
         stem = Path(source).stem.lower()

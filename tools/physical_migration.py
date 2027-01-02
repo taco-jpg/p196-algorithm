@@ -17,6 +17,8 @@ import re
 import stat
 import subprocess
 
+from historical_origins import HistoricalOrigins, verify_source_tuples
+
 
 DEFAULT_MANIFEST = "docs/history/physical_migration.json"
 _BLOB = re.compile(r"[0-9a-f]{40}\Z")
@@ -105,6 +107,7 @@ class PhysicalMigration:
         self._path_aliases = {}
         self._alias_owners = {}
         self._baseline = None
+        self._historical_origins = None
         if document is None:
             return
         if not isinstance(document, dict) or document.get("schema_version") != 1:
@@ -159,6 +162,8 @@ class PhysicalMigration:
                 raise ValueError("Missing new-file reason: " + name)
             self.new_files[name] = row
         self._load_relocation_aliases()
+        if "historical_origins" in document:
+            self._historical_origins = HistoricalOrigins(document)
 
     def _load_relocation_aliases(self):
         """Bind exact prior locations without creating new baseline owners."""
@@ -203,6 +208,25 @@ class PhysicalMigration:
                 previous = new
             if previous != destination:
                 raise ValueError("Relocation history does not reach its current file: " + destination)
+
+    def _historical_origin_index(self):
+        if self._historical_origins is None:
+            self._historical_origins = HistoricalOrigins(self.document)
+        return self._historical_origins
+
+    def historical_origin_sets(self):
+        """All exact immutable contexts; old baseline ownership stays separate."""
+        return self._historical_origin_index().sets()
+
+    def resolve_historical(self, source_path, *, source_commit):
+        """Resolve only a declared commit/path pair, never an inferred chain."""
+        return self._historical_origin_index().resolve(
+            source_path, source_commit=source_commit)
+
+    def historical_origin(self, current_path, *, source_commit=None, source_path=None):
+        """Refuse ambiguity instead of choosing one historical owner."""
+        return self._historical_origin_index().origin(
+            current_path, source_commit=source_commit, source_path=source_path)
 
     def path_aliases(self):
         """Return a copy of exact historical locations and their current paths."""
@@ -396,6 +420,13 @@ class PhysicalMigration:
                 if mode != row["mode"]:
                     raise ValueError("Declared new-file mode differs: " + current)
             except (ValueError, OSError) as error:
+                errors.append(str(error))
+        if "historical_origins" in self.document:
+            try:
+                index = self._historical_origin_index()
+                index.bind_current(self.root)
+                verify_source_tuples(self.root, index.rows())
+            except (ValueError, OSError, UnicodeError, subprocess.SubprocessError) as error:
                 errors.append(str(error))
         return errors
 

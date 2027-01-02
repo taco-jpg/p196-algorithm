@@ -10,6 +10,7 @@ import subprocess
 import stat
 
 from physical_migration import git_blob
+from historical_origins import historical_origin_sets, frozen_historical_origin_sets
 
 def identity(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40}", value):
@@ -140,6 +141,19 @@ def selected_manifests(migration, tracked):
             selected[name] = origin["source_path"]
     return selected
 
+def selected_manifest_origins(migration, tracked):
+    """Enumerate every qualified role without changing selected_manifests."""
+    selected = []
+    for name, origins in historical_origin_sets(migration).items():
+        for origin in origins:
+            if not manifest_role(origin["source_path"]):
+                continue
+            if name not in tracked:
+                raise ValueError("Qualified historical manifest is not tracked: " + name)
+            selected.append((name, dict(origin)))
+    return selected
+
+
 def generic_source_context(value, strict_packet_schemas):
     """Read only the two generic source roles consumed by _run_snapshot.
 
@@ -214,9 +228,19 @@ def required_commits(root):
     for origin in frozen_post_baseline_origins(root, migration).values():
         if origin["source_path"] != generated_manifest:
             commits.add(identity(origin["source_commit"]))
+    if "historical_origins" in migration:
+        for name, origins in frozen_historical_origin_sets(root, migration).items():
+            for origin in origins:
+                if name == generated_manifest or origin["source_path"] == generated_manifest:
+                    raise ValueError("Generated inputs cannot gain historical source scope")
+                commits.add(identity(origin["source_commit"]))
     tracked = {repository_path(raw.decode("utf-8")) for raw in
                subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0") if raw}
-    for name, role in sorted(selected_manifests(migration, tracked).items()):
+    roles = set(selected_manifests(migration, tracked).items())
+    if "historical_origins" in migration:
+        roles.update((name, origin["source_path"])
+                     for name, origin in selected_manifest_origins(migration, tracked))
+    for name, role in sorted(roles):
         path = root
         for component in PurePosixPath(name).parts:
             path /= component
