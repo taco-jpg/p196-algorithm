@@ -96,3 +96,25 @@ The exact original reverse gives (H−1)(3T+8). The successive literal values ar
 The necessary width inequalities for the two intermediate factor reversals are proved for all b≥2 and a≥b+2, including the minimum-gap boundary. No fixed horizon sampling is used in these algebraic identities.
 
 Exact source blob `e556e902dc63b6d54b54f3f220d740ec01613177` independently passed strict Lean 4.19 and official kernel replay; the printed endpoints `reverse_factor`, `step_Kgap`, and `independent_gap_relay` use only `propext, Quot.sound`. This is a finite safe path for every parameter choice, not a proof of recurrence or an unbounded safe component.
+
+## Cyclotomic minus-to-plus rank exchange
+
+For every p=j+3≥3, set P=10^p and
+
+    N = 11(P²−1)(P−1)²
+    M = 110(P−1)(P³+1).
+
+The exact original step is `step N = M`; both N and M are nonpalindromic. The proof uses the actual decimal/base-P blocks of N,
+
+    10 | P−22 | 0 | 21 | P−11
+
+with top width 2 and all lower widths p. Reversal, with actual canonical leading width, gives
+
+    N = 11P⁴−22P³+22P−11
+    reverse10 N = 99P⁴−88P³+88P−99,
+
+so their sum factors exactly using
+`(P²−1)(P²−P+1)=(P−1)(P³+1)`.
+Nonpalindromicity follows from the exact reversal inequality for N and the positive trailing-zero test for M. This is a genuine rank 2p minus factor to rank 3p plus factor bridge, not a claim that the plus class returns to a larger minus source.
+
+`CyclotomicRankBridge.lean`, exact SHA `ba3d6bbc91339deee6860b3a5ffa14c36589ad82`, was independently hash-matched, compiled under strict Lean 4.19, and replayed with the official kernel checker (both exit 0). All four printed endpoints `cyclotomic_bridge`, `step_old`, `safe_old`, `safe_new` have only `propext, Quot.sound`. The general palindromic coefficient extension and any reciprocal rank-growth construction are not included in this module.
