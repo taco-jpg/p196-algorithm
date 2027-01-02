@@ -57,3 +57,7 @@ The contexts provide an exact read-only `git show <commit>:<path>` retrieval vec
 ## Reading and verification limits
 
 The reused subject review read 153 whole witnesses across these five families and copied finite semantic/status fields. Other proof/API/provider payloads are preserved by exact typed identity and subject context; their theorem proofs have not been revalidated here. The physical preservation, generated catalog checks, current original-owner admission, and native verification remain separate gates.
+
+## Native27–37 continuation and P53 counterdata
+
+The [later original verification history](verification-history/README.md) keeps source/type candidates, historical admissions, source rejections, pre-entry failures and explicit uninvoked sources separate. Its [P53 counterdata guide](../../../../motif-certificates/nine-motif/p53-prefix-counterdata/README.md) links the saved cut59 record to the distinct later width53 source without promoting it to current canonical proof or a complete cap return. [Complete typed catalogs and original metadata](../../../../../docs/audit/subject-preservation/original-d044-c561/motif-verification-history/INDEX.json) preserve all body identities and historical roles. The prior 81-program repunit replay obligation remains open.

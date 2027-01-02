@@ -1,0 +1,761 @@
+import P196.OriginalMotifSixTwelveAliasSeam
+
+/-!
+Two actual flat predecessors of the exceptional singleton6/12 growth seam.
+The original complete returned Frame path, its true overflow calendar,
+right caps and centers remain in every returned-path hypothesis.
+
+The scalar-frontier paper at commit 6649c913 gives the paper-level
+two-flat matching gate. This module proves it through the literal
+original PairPath carry/delay state, with explicit cyclic wrap.
+The listed generic and scalar adapters are literal source ec32c007 reuse;
+no finite grid or alternate scalar transition is introduced.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifSixTwelveAliasPredecessors
+
+open Agent107.FoldedTransducer
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifCarryBudget
+open P196.OriginalMotifSixTwelveAliasSeam
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private def scalarPort (h q : Nat) : State :=
+  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩
+  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩
+
+private theorem path_overflow {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    t.overflow = s.overflow := by
+  induction hp with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+    have hnext := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hnext
+    exact ih.trans hnext
+
+private theorem path_length {s t : State} {xs ys : List Nat}
+    (h : PairPath s xs ys t) : ys.length = xs.length := by
+  induction h with
+  | nil s => rfl
+  | cons he ht ih =>
+    simpa only [List.length_cons] using congrArg Nat.succ ih
+
+private theorem path_started {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    s.started = true → t.started = true := by
+  induction hp with
+  | nil s =>
+    intro hs
+    exact hs
+  | cons he ht ih =>
+    intro _
+    apply ih
+    have hs := congrArg State.started he.2.2.2.2
+    change _ = true at hs
+    exact hs
+
+private theorem path_delay_bounds {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    s.delay.toNat ≤ 9 → (s.overflow = 0 → s.delay = -1) →
+    t.delay.toNat ≤ 9 ∧ (t.overflow = 0 → t.delay = -1) := by
+  induction hp with
+  | nil s =>
+    intro hd hz
+    exact ⟨hd, hz⟩
+  | @cons s t u q xs ys he ht ih =>
+    intro _ _
+    have hd := congrArg State.delay he.2.2.2.2
+    change t.delay =
+      (if s.overflow = 0 then -1 else Int.ofNat ((q + t.high) % 10)) at hd
+    have hto := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hto
+    apply ih
+    · rw [hd]
+      split
+      · decide
+      · change (q + t.high) % 10 ≤ 9
+        omega
+    · intro hz
+      have hs : s.overflow = 0 := hto.symm.trans hz
+      rw [hd, if_pos hs]
+
+private theorem initial_path_bounds {h : Nat} {s : State}
+    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :
+    s.low ≤ 1 ∧ s.delay.toNat ≤ 9 ∧
+      (h = 0 → s.delay = -1) ∧ s.overflow = h := by
+  obtain ⟨_, _, _, _, hl⟩ :=
+    path_charge_budget hp (by exact Nat.zero_le 1)
+  have hd : (initial h).delay.toNat ≤ 9 := by
+    by_cases hz : h = 0
+    · simp only [initial, if_pos hz] <;> decide
+    · simp only [initial, if_neg hz] <;> decide
+  have hz : (initial h).overflow = 0 → (initial h).delay = -1 := by
+    intro hh
+    change h = 0 at hh
+    change (if h = 0 then (-1 : Int) else 1) = -1
+    rw [if_pos hh]
+  obtain ⟨hd', hz'⟩ := path_delay_bounds hp hd hz
+  have ho := path_overflow hp
+  change s.overflow = h at ho
+  exact ⟨hl, hd', fun hh => hz' (ho.trans hh), ho⟩
+
+private theorem path_snoc {s u : State} {xs ys : List Nat} {a b : Nat}
+    (hp : PairPath s (xs ++ [a]) (ys ++ [b]) u)
+    (hlen : xs.length = ys.length) :
+    ∃ t : State, PairPath s xs ys t ∧ Transition t a u ∧
+      emit t a u.high = b := by
+  induction xs generalizing s ys with
+  | nil =>
+    have hn : ys = [] := List.length_eq_zero.mp (by
+      simp only [List.length_nil] at hlen
+      omega)
+    subst ys
+    cases hp with
+    | cons he ht =>
+      cases ht
+      exact ⟨s, PairPath.nil s, he, rfl⟩
+  | cons x xs ih =>
+    cases ys with
+    | nil =>
+      simp only [List.length_cons, List.length_nil] at hlen
+      omega
+    | cons y ys =>
+      have hlen' : xs.length = ys.length := by
+        simp only [List.length_cons] at hlen
+        omega
+      cases hp with
+      | cons he ht =>
+        obtain ⟨v, hp', hf, hem⟩ := ih ht hlen'
+        exact ⟨v, PairPath.cons he hp', hf, hem⟩
+
+private theorem path_nil_end {s t : State} {ys : List Nat}
+    (hp : PairPath s [] ys t) : t = s := by
+  cases hp
+  rfl
+
+private theorem last_decompose (xs : List Nat) (hne : xs ≠ []) :
+    xs = xs.dropLast ++ [xs.getLastD 0] := by
+  have he : xs.getLastD 0 = xs.getLast hne := by
+    rw [List.getLastD_eq_getLast?, List.getLast?_eq_getLast hne]
+    rfl
+  rw [he]
+  exact (List.dropLast_concat_getLast hne).symm
+
+private theorem path_started_nonempty {h : Nat} {s : State}
+    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s)
+    (hne : xs ≠ []) : s.started = true := by
+  cases hp with
+  | nil => exact False.elim (hne rfl)
+  | cons he ht =>
+    apply path_started ht
+    have hs := congrArg State.started he.2.2.2.2
+    change _ = true at hs
+    exact hs
+
+private theorem scalar_loop_state {h q : Nat} {s : State}
+    {ys : List Nat} (hp : PairPath s [q] ys s)
+    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)
+    (hoverflow : s.overflow = h) :
+    s = scalarPort h q ∧ ys = [18 - q] := by
+  cases hp with
+  | cons he ht =>
+    cases ht
+    have hlo := congrArg State.low he.2.2.2.2
+    change s.low = (q + s.low) / 10 at hlo
+    have hhi := he.2.2.1
+    have hh := he.2.2.2.1
+    rcases hq with rfl | rfl
+    · have hslo : s.low = 0 := by omega
+      have hshi : s.high = 0 := by omega
+      have hs : s = scalarPort h 6 := by
+        calc
+          s = nextState s 6 s.high := he.2.2.2.2
+          _ = scalarPort h 6 := by
+            simp only [nextState, scalarPort, if_pos rfl,
+              hoverflow, hslo, hshi] <;> rfl
+      refine ⟨hs, ?_⟩
+      rw [hs]
+      by_cases hz : h = 0
+      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl
+      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl
+    · have hslo : s.low = 1 := by omega
+      have hshi : s.high = 1 := by omega
+      have hne : ¬ (12 : Nat) = 6 := by decide
+      have hs : s = scalarPort h 12 := by
+        calc
+          s = nextState s 12 s.high := he.2.2.2.2
+          _ = scalarPort h 12 := by
+            simp only [nextState, scalarPort, if_neg hne,
+              hoverflow, hslo, hshi] <;> rfl
+      refine ⟨hs, ?_⟩
+      rw [hs]
+      by_cases hz : h = 0
+      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl
+      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl
+
+private theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :
+    e.port = scalarPort e.overflow q := by
+  have hb := initial_path_bounds e.prefixPath
+  have hp : PairPath e.port [q] e.outMotif e.port := by
+    simpa only [hm] using e.loop
+  exact (scalar_loop_state hp hq hb.1 hb.2.2.2).1
+
+private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :
+    b.motif = [18 - q] := by
+  have hl := edge_motif_length e
+  rw [hm] at hl
+  change b.motif.length = 1 at hl
+  have hnot : (9 : Nat) ∉ a.motif := by
+    rw [hm]
+    rcases hq with rfl | rfl <;> simp
+  have hmass := motif_edge_charge_no_nine e hnot
+  cases hb : b.motif with
+  | nil =>
+    simp only [hb, List.length_nil] at hl
+    omega
+  | cons r rs =>
+    have hrs : rs = [] := List.length_eq_zero.mp (by
+      simp only [hb, List.length_cons] at hl
+      omega)
+    rw [hm, hb, hrs] at hmass
+    rcases hq with rfl | rfl
+    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass
+      have hr : r = 12 := by omega
+      simp only [hb, hrs, hr]
+    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass
+      have hr : r = 6 := by omega
+      simp only [hb, hrs, hr]
+
+private theorem predecessor_input_scalar {h q r : Nat} {s : State}
+    (he : Transition s r (scalarPort h q))
+    (hq : q = 6 ∨ q = 12) (hl : s.low ≤ 1)
+    (ho : s.overflow = h)
+    (hcase : h = 1 ∨ emit s r (scalarPort h q).high = 18 - q) :
+    r = q := by
+  have hr := he.1
+  have hlo := congrArg State.low he.2.2.2.2
+  have hd := congrArg State.delay he.2.2.2.2
+  rcases hq with rfl | rfl
+  · change 0 = (r + s.low) / 10 at hlo
+    by_cases hz : h = 0
+    · have hem : emit s r (scalarPort h 6).high = 12 := by
+        rcases hcase with hh | hh
+        · omega
+        · exact hh
+      change (if s.overflow = 0 then (r + s.low) % 10 + r % 10
+        else (r + s.low) % 10 + s.delay.toNat) = 12 at hem
+      rw [ho, if_pos hz] at hem
+      omega
+    · change (if h = 0 then (-1 : Int) else 6) =
+        (if s.overflow = 0 then -1 else Int.ofNat (r % 10)) at hd
+      simp only [ho, if_neg hz] at hd
+      have hn := congrArg Int.toNat hd
+      change 6 = r % 10 at hn
+      omega
+  · change 1 = (r + s.low) / 10 at hlo
+    by_cases hz : h = 0
+    · have hem : emit s r (scalarPort h 12).high = 6 := by
+        rcases hcase with hh | hh
+        · omega
+        · exact hh
+      change (if s.overflow = 0 then
+        (r + s.low) % 10 + (r + 1) % 10
+        else (r + s.low) % 10 + s.delay.toNat) = 6 at hem
+      rw [ho, if_pos hz] at hem
+      omega
+    · change (if h = 0 then (-1 : Int) else 3) =
+        (if s.overflow = 0 then -1 else Int.ofNat ((r + 1) % 10)) at hd
+      simp only [ho, if_neg hz] at hd
+      have hn := congrArg Int.toNat hd
+      change 3 = (r + 1) % 10 at hn
+      omega
+
+private theorem power_snoc (B : List Nat) (n : Nat) :
+    motifPower B (n+1) = motifPower B n ++ B := by
+  induction n with
+  | zero => simp [motifPower]
+  | succ n ih =>
+    change B ++ motifPower B (n+1) = (B ++ motifPower B n) ++ B
+    rw [ih, List.append_assoc]
+
+private theorem path_output_snoc {s t : State} {xs ys : List Nat} {z : Nat}
+    (hp : PairPath s xs (ys ++ [z]) t) :
+    ∃ A : List Nat, ∃ r : Nat, ∃ u : State,
+      xs = A ++ [r] ∧ PairPath s A ys u ∧
+      Transition u r t ∧ emit u r t.high = z := by
+  have hlen := path_length hp
+  have hne : xs ≠ [] := by
+    intro hn
+    rw [hn] at hlen
+    simp only [List.length_append, List.length_cons, List.length_nil] at hlen
+    omega
+  have hx := last_decompose xs hne
+  have hp' := hp
+  rw [hx] at hp'
+  have hl : xs.dropLast.length = ys.length := by
+    simp only [List.length_dropLast]
+    simp only [List.length_append, List.length_cons, List.length_nil] at hlen
+    omega
+  obtain ⟨u, hu, he, hem⟩ := path_snoc hp' hl
+  exact ⟨xs.dropLast, xs.getLastD 0, u, hx, hu, he, hem⟩
+
+/-- The charge includes both original carries and the actual delayed digit. -/
+private theorem growth_charge_predecessor {s t : State} {r d : Nat}
+    (he : Transition s r t) (hl : s.low ≤ 1)
+    (hd : s.delay.toNat ≤ 9) (ho : s.overflow = 1)
+    (hscalar : d = 3 ∨ d = 6)
+    (ht : t.delay.toNat + t.low = d + t.high) :
+    d ≤ emit s r t.high + 1 ∧ emit s r t.high ≤ d + 10 ∧
+      (emit s r t.high = 2*d →
+        s.delay.toNat + s.low = d + s.high) := by
+  have hr := he.1
+  have hh := he.2.2.1
+  have hhigh := he.2.2.2.1
+  have hlow := congrArg State.low he.2.2.2.2
+  change t.low = (r + s.low) / 10 at hlow
+  have hdelay := congrArg State.delay he.2.2.2.2
+  change t.delay =
+    (if s.overflow = 0 then -1 else Int.ofNat ((r + t.high) % 10)) at hdelay
+  rw [ho, if_neg (by decide : ¬ (1 : Nat) = 0)] at hdelay
+  have hdn := congrArg Int.toNat hdelay
+  change t.delay.toNat = (r + t.high) % 10 at hdn
+  have htl : t.low ≤ 1 := by omega
+  have hsh : s.high ≤ 1 := by omega
+  have hsame : t.low = s.high := by
+    rcases hscalar with rfl | rfl <;> omega
+  have hmlo := Nat.mod_add_div (r + s.low) 10
+  have hmhi := Nat.mod_add_div (r + t.high) 10
+  rw [← hlow] at hmlo
+  rw [hhigh, ← hdn] at hmhi
+  have hemit : emit s r t.high = (r + s.low) % 10 + s.delay.toNat := by
+    simp only [emit, ho, if_neg (by decide : ¬ (1 : Nat) = 0)]
+  rw [hemit]
+  omega
+
+private theorem growing_suffix_range
+    (d : Nat) (hd : d = 3 ∨ d = 6)
+    (A : List Nat) (z k : Nat) {xs : List Nat} {s : State}
+    (hp : PairPath (initial 1) xs
+      ((A ++ [z]) ++ motifPower [2*d] k) s)
+    (hs : s.delay.toNat + s.low = d + s.high) :
+    d ≤ z + 1 ∧ z ≤ d + 10 := by
+  induction k generalizing xs s with
+  | zero =>
+    simp only [motifPower, List.append_nil] at hp
+    obtain ⟨X, r, u, _, hu, he, hem⟩ := path_output_snoc hp
+    have hb := initial_path_bounds hu
+    have hstep := growth_charge_predecessor he hb.1 hb.2.1 hb.2.2.2 hd hs
+    rw [hem] at hstep
+    exact ⟨hstep.1, hstep.2.1⟩
+  | succ k ih =>
+    have hp' : PairPath (initial 1) xs
+        (((A ++ [z]) ++ motifPower [2*d] k) ++ [2*d]) s := by
+      simpa only [power_snoc, List.append_assoc] using hp
+    obtain ⟨X, r, u, _, hu, he, hem⟩ := path_output_snoc hp'
+    have hb := initial_path_bounds hu
+    have hstep := growth_charge_predecessor he hb.1 hb.2.1 hb.2.2.2 hd hs
+    exact ih hu (hstep.2.2 hem)
+
+private theorem scalar_growing_suffix_range
+    (q : Nat) (hq : q = 6 ∨ q = 12)
+    (A : List Nat) (z k : Nat) {xs : List Nat}
+    (hp : PairPath (initial 1) xs
+      ((A ++ [z]) ++ motifPower [18-q] k) (scalarPort 1 q)) :
+    (if q = 6 then 5 else 2) ≤ z ∧
+      z ≤ (if q = 6 then 16 else 13) := by
+  rcases hq with rfl | rfl
+  · have hr := growing_suffix_range 6 (Or.inr rfl) A z k hp
+      (by decide : (scalarPort 1 6).delay.toNat + (scalarPort 1 6).low =
+        6 + (scalarPort 1 6).high)
+    simp only [if_pos rfl, ite_true]
+    omega
+  · have hr := growing_suffix_range 3 (Or.inl rfl) A z k hp
+      (by decide : (scalarPort 1 12).delay.toNat + (scalarPort 1 12).low =
+        3 + (scalarPort 1 12).high)
+    simp only [if_neg (by decide : ¬ (12 : Nat) = 6)]
+    omega
+
+/-- A complete original growing edge cannot create an extreme last
+coefficient before its exact scalar output suffix. -/
+theorem growing_scalar_prefix_suffix_range {a b : Frame}
+    (e : MotifEdge a b) (q : Nat) (hq : q = 6 ∨ q = 12)
+    (hm : a.motif = [q]) (hg : e.overflow = 1)
+    (A : List Nat) (z k : Nat)
+    (hout : e.outLeft = (A ++ [z]) ++ motifPower [18-q] k) :
+    (if q = 6 then 5 else 2) ≤ z ∧
+      z ≤ (if q = 6 then 16 else 13) := by
+  have hs := e.prefixPath
+  rw [hout, edge_scalar_port e q hq hm, hg] at hs
+  exact scalar_growing_suffix_range q hq A z k hs
+
+private theorem flat_scalar_predecessor {q : Nat} {s : State}
+    {xs ys : List Nat} (hp : PairPath (initial 0) xs ys s)
+    (hne : xs ≠ []) (hq : q = 6 ∨ q = 12)
+    (he : Transition s q (scalarPort 0 q))
+    (hem : emit s q (scalarPort 0 q).high = 18-q) :
+    s = scalarPort 0 q := by
+  have hb := initial_path_bounds hp
+  have hstarted := path_started_nonempty hp hne
+  have hdelay : s.delay = -1 := hb.2.2.1 rfl
+  have ho : s.overflow = 0 := hb.2.2.2
+  have hlow := hb.1
+  have hhigh := he.2.2.2.1
+  rcases hq with rfl | rfl
+  · change (6 + 0) / 10 = s.high at hhigh
+    change (if s.overflow = 0 then (6+s.low)%10+6%10
+      else (6+s.low)%10+s.delay.toNat) = 12 at hem
+    rw [ho, if_pos rfl] at hem
+    have hl : s.low = 0 := by omega
+    have hh : s.high = 0 := by omega
+    have hs : s = ⟨s.overflow,s.low,s.high,s.delay,s.started⟩ := rfl
+    rw [ho, hl, hh, hdelay, hstarted] at hs
+    exact hs
+  · change (12 + 1) / 10 = s.high at hhigh
+    change (if s.overflow = 0 then (12+s.low)%10+(12+1)%10
+      else (12+s.low)%10+s.delay.toNat) = 6 at hem
+    rw [ho, if_pos rfl] at hem
+    have hl : s.low = 1 := by omega
+    have hh : s.high = 1 := by omega
+    have hs : s = ⟨s.overflow,s.low,s.high,s.delay,s.started⟩ := rfl
+    rw [ho, hl, hh, hdelay, hstarted] at hs
+    exact hs
+
+private theorem flat_suffix_preimage
+    (q : Nat) (hq : q = 6 ∨ q = 12) (A : List Nat) (z k : Nat)
+    {xs : List Nat}
+    (hp : PairPath (initial 0) xs
+      ((A ++ [z]) ++ motifPower [18-q] k) (scalarPort 0 q)) :
+    ∃ X : List Nat, ∃ r : Nat, ∃ s : State,
+      xs = (X ++ [r]) ++ motifPower [q] k ∧
+      PairPath (initial 0) X A s ∧ Transition s r (scalarPort 0 q) ∧
+      emit s r (scalarPort 0 q).high = z := by
+  induction k generalizing xs with
+  | zero =>
+    simp only [motifPower, List.append_nil] at hp ⊢
+    exact path_output_snoc hp
+  | succ k ih =>
+    have hp' : PairPath (initial 0) xs
+        (((A ++ [z]) ++ motifPower [18-q] k) ++ [18-q])
+        (scalarPort 0 q) := by
+      simpa only [power_snoc, List.append_assoc] using hp
+    obtain ⟨Y, r, u, hxs, hu, he, hem⟩ := path_output_snoc hp'
+    have hb := initial_path_bounds hu
+    have hr : r = q := predecessor_input_scalar he hq hb.1 hb.2.2.2 (Or.inr hem)
+    rw [hr] at hxs he hem
+    have hne : Y ≠ [] := by
+      intro hn
+      have hh := path_length hu
+      rw [hn] at hh
+      simp only [List.length_append, List.length_cons, List.length_nil] at hh
+      omega
+    have hs := flat_scalar_predecessor hu hne hq he hem
+    rw [hs] at hu
+    obtain ⟨X, z', v, hY, hv, hf, hem'⟩ := ih hu
+    refine ⟨X, z', v, ?_, hv, hf, hem'⟩
+    rw [hxs, hY, power_snoc, List.append_assoc]
+
+private theorem flat_six_emission {s : State} {r z : Nat}
+    (he : Transition s r (scalarPort 0 6))
+    (hl : s.low ≤ 1) (ho : s.overflow = 0)
+    (hem : emit s r (scalarPort 0 6).high = z) :
+    2*r+s.low = z := by
+  have hr := he.1
+  have hlo := congrArg State.low he.2.2.2.2
+  change 0 = (r+s.low)/10 at hlo
+  change (if s.overflow = 0 then (r+s.low)%10+r%10
+    else (r+s.low)%10+s.delay.toNat) = z at hem
+  rw [ho, if_pos rfl] at hem
+  omega
+
+private theorem flat_twelve_emission {s : State} {r z : Nat}
+    (he : Transition s r (scalarPort 0 12))
+    (hl : s.low ≤ 1) (ho : s.overflow = 0)
+    (hem : emit s r (scalarPort 0 12).high = z) (hz : 0 < z) :
+    2*r+s.low = z+19 := by
+  have hr := he.1
+  have hlo := congrArg State.low he.2.2.2.2
+  change 1 = (r+s.low)/10 at hlo
+  change (if s.overflow = 0 then (r+s.low)%10+(r+1)%10
+    else (r+s.low)%10+s.delay.toNat) = z at hem
+  rw [ho, if_pos rfl] at hem
+  omega
+
+private theorem flat_reached_state {X Y : List Nat} {s : State}
+    (hp : PairPath (initial 0) X Y s) (l h : Nat)
+    (hl : s.low = l) (hh : s.high = h) (hne : l = 1 ∨ h = 1) :
+    s = (⟨0,l,h,-1,true⟩ : State) := by
+  have hb := initial_path_bounds hp
+  have hX : X ≠ [] := by
+    intro hn
+    have hp' := hp
+    rw [hn] at hp'
+    have hs := path_nil_end hp'
+    have hlow := congrArg State.low hs
+    have hhigh := congrArg State.high hs
+    change s.low = 0 at hlow
+    change s.high = 0 at hhigh
+    omega
+  have ht := path_started_nonempty hp hX
+  have hd := hb.2.2.1 rfl
+  have ho := hb.2.2.2
+  have hs : s = ⟨s.overflow,s.low,s.high,s.delay,s.started⟩ := rfl
+  rw [ho, hl, hh, hd, ht] at hs
+  exact hs
+
+private theorem cycle_scalar_prefix
+    (p : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))
+    (hreturn : f p = f 0) (j : Nat) (hj : j < p)
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : (f j).motif = [q]) :
+    PairPath (initial (e j hj).overflow) (f j).left (f (j+1)).left
+      (scalarPort (e j hj).overflow q) := by
+  have hr := returning_cycle_rigid_left p f e hreturn j hj
+  have htarget := edge_scalar_target (e j hj) q hq hm
+  have hnonempty : (f (j+1)).motif ≠ [] := by
+    rw [htarget]
+    intro hn
+    cases hn
+  have hout := (e j hj).left_layout
+  rw [hr.2.2.1 hnonempty, hr.2.1] at hout
+  simp only [motifPower, List.append_nil] at hout
+  have hs := (e j hj).prefixPath
+  rw [hout, edge_scalar_port (e j hj) q hq hm] at hs
+  exact hs
+
+private theorem cyclic_predecessor
+    (p : Nat) (hp : 0 < p) (f : Nat → Frame) (hreturn : f p = f 0)
+    (j : Nat) (hj : j < p) :
+    ∃ i, ∃ hi : i < p,
+      (i+1 = j ∨ (i+1 = p ∧ j = 0)) ∧ f (i+1) = f j := by
+  by_cases hz : j = 0
+  · refine ⟨p-1, by omega, Or.inr ⟨by omega, hz⟩, ?_⟩
+    have he : p-1+1 = p := by omega
+    rw [he, hz]
+    exact hreturn
+  · refine ⟨j-1, by omega, Or.inl (by omega), ?_⟩
+    have he : j-1+1 = j := by omega
+    rw [he]
+
+private theorem scalar_input_from_target {a b : Frame} (e : MotifEdge a b)
+    (ha : a.motif = [6] ∨ a.motif = [12])
+    (q : Nat) (hq : q = 6 ∨ q = 12) (hb : b.motif = [q]) :
+    a.motif = [18-q] := by
+  rcases ha with ha | ha
+  · have hc := edge_scalar_target e 6 (Or.inl rfl) ha
+    have he := congrArg (fun xs : List Nat => xs.getD 0 0) (hb.symm.trans hc)
+    change q = 12 at he
+    subst q
+    exact ha
+  · have hc := edge_scalar_target e 12 (Or.inr rfl) ha
+    have he := congrArg (fun xs : List Nat => xs.getD 0 0) (hb.symm.trans hc)
+    change q = 6 at he
+    subst q
+    exact ha
+
+private theorem forbidden_suffix_forces_flat
+    (h : Nat) (hh : h ≤ 1) (q : Nat) (hq : q = 6 ∨ q = 12)
+    (A : List Nat) (z k : Nat) {xs : List Nat}
+    (hp : PairPath (initial h) xs
+      ((A ++ [z]) ++ motifPower [18-q] k) (scalarPort h q))
+    (hbad : z < (if q = 6 then 5 else 2) ∨
+      (if q = 6 then 16 else 13) < z) :
+    h = 0 := by
+  by_cases hz : h = 0
+  · exact hz
+  · have hone : h = 1 := by omega
+    rw [hone] at hp
+    have hr := scalar_growing_suffix_range q hq A z k hp
+    omega
+
+private theorem two_flats_before_six_alias
+    (h1 h0 : Nat) (hh1 : h1 ≤ 1) (hh0 : h0 ≤ 1)
+    (A2 : List Nat) (k : Nat) {xs1 xs0 : List Nat}
+    (hp1 : PairPath (initial h1) xs1
+      ((A2 ++ [15]) ++ motifPower [6] k) (scalarPort h1 12))
+    (hp0 : PairPath (initial h0) xs0 xs1 (scalarPort h0 6)) :
+    h1 = 0 ∧ h0 = 0 ∧
+    ∃ A0 A1 : List Nat,
+      xs0 = (A0 ++ [8]) ++ motifPower [6] k ∧
+      xs1 = (A1 ++ [17]) ++ motifPower [12] k ∧
+      PairPath (initial 0) A0 A1 (⟨0,1,0,-1,true⟩ : State) ∧
+      PairPath (initial 0) A1 A2 (⟨0,0,1,-1,true⟩ : State) := by
+  have hflat1 := forbidden_suffix_forces_flat h1 hh1 12 (Or.inr rfl)
+    A2 15 k hp1 (by decide)
+  rw [hflat1] at hp1
+  obtain ⟨A1, r1, s1, hx1, hs1, he1, hem1⟩ :=
+    flat_suffix_preimage 12 (Or.inr rfl) A2 15 k hp1
+  have hb1 := initial_path_bounds hs1
+  have hmass1 := flat_twelve_emission he1 hb1.1 hb1.2.2.2 hem1 (by decide)
+  have hr1 : r1 = 17 := by omega
+  have hl1 : s1.low = 0 := by omega
+  rw [hr1] at hx1 he1
+  have hh1' := he1.2.2.2.1
+  change (17 + 1) / 10 = s1.high at hh1'
+  have hhigh1 : s1.high = 1 := by omega
+  have hstate1 := flat_reached_state hs1 0 1 hl1 hhigh1 (Or.inr rfl)
+  rw [hstate1] at hs1
+  rw [hx1] at hp0
+  have hflat0 := forbidden_suffix_forces_flat h0 hh0 6 (Or.inl rfl)
+    A1 17 k hp0 (by decide)
+  rw [hflat0] at hp0
+  obtain ⟨A0, r0, s0, hx0, hs0, he0, hem0⟩ :=
+    flat_suffix_preimage 6 (Or.inl rfl) A1 17 k hp0
+  have hb0 := initial_path_bounds hs0
+  have hmass0 := flat_six_emission he0 hb0.1 hb0.2.2.2 hem0
+  have hr0 : r0 = 8 := by omega
+  have hl0 : s0.low = 1 := by omega
+  rw [hr0] at hx0 he0
+  have hh0' := he0.2.2.2.1
+  change (8 + 0) / 10 = s0.high at hh0'
+  have hhigh0 : s0.high = 0 := by omega
+  have hstate0 := flat_reached_state hs0 1 0 hl0 hhigh0 (Or.inl rfl)
+  rw [hstate0] at hs0
+  exact ⟨hflat1, hflat0, A0, A1, hx0, hx1, hs0, hs1⟩
+
+private theorem two_flats_before_twelve_alias
+    (h1 h0 : Nat) (hh1 : h1 ≤ 1) (hh0 : h0 ≤ 1)
+    (A2 : List Nat) (k : Nat) {xs1 xs0 : List Nat}
+    (hp1 : PairPath (initial h1) xs1
+      ((A2 ++ [3]) ++ motifPower [12] k) (scalarPort h1 6))
+    (hp0 : PairPath (initial h0) xs0 xs1 (scalarPort h0 12)) :
+    h1 = 0 ∧ h0 = 0 ∧
+    ∃ A0 A1 : List Nat,
+      xs0 = (A0 ++ [10]) ++ motifPower [12] k ∧
+      xs1 = (A1 ++ [1]) ++ motifPower [6] k ∧
+      PairPath (initial 0) A0 A1 (⟨0,0,1,-1,true⟩ : State) ∧
+      PairPath (initial 0) A1 A2 (⟨0,1,0,-1,true⟩ : State) := by
+  have hflat1 := forbidden_suffix_forces_flat h1 hh1 6 (Or.inl rfl)
+    A2 3 k hp1 (by decide)
+  rw [hflat1] at hp1
+  obtain ⟨A1, r1, s1, hx1, hs1, he1, hem1⟩ :=
+    flat_suffix_preimage 6 (Or.inl rfl) A2 3 k hp1
+  have hb1 := initial_path_bounds hs1
+  have hmass1 := flat_six_emission he1 hb1.1 hb1.2.2.2 hem1
+  have hr1 : r1 = 1 := by omega
+  have hl1 : s1.low = 1 := by omega
+  rw [hr1] at hx1 he1
+  have hh1' := he1.2.2.2.1
+  change (1 + 0) / 10 = s1.high at hh1'
+  have hhigh1 : s1.high = 0 := by omega
+  have hstate1 := flat_reached_state hs1 1 0 hl1 hhigh1 (Or.inl rfl)
+  rw [hstate1] at hs1
+  rw [hx1] at hp0
+  have hflat0 := forbidden_suffix_forces_flat h0 hh0 12 (Or.inr rfl)
+    A1 1 k hp0 (by decide)
+  rw [hflat0] at hp0
+  obtain ⟨A0, r0, s0, hx0, hs0, he0, hem0⟩ :=
+    flat_suffix_preimage 12 (Or.inr rfl) A1 1 k hp0
+  have hb0 := initial_path_bounds hs0
+  have hmass0 := flat_twelve_emission he0 hb0.1 hb0.2.2.2 hem0 (by decide)
+  have hr0 : r0 = 10 := by omega
+  have hl0 : s0.low = 0 := by omega
+  rw [hr0] at hx0 he0
+  have hh0' := he0.2.2.2.1
+  change (10 + 1) / 10 = s0.high at hh0'
+  have hhigh0 : s0.high = 1 := by omega
+  have hstate0 := flat_reached_state hs0 0 1 hl0 hhigh0 (Or.inr rfl)
+  rw [hstate0] at hs0
+  exact ⟨hflat1, hflat0, A0, A1, hx0, hx1, hs0, hs1⟩
+
+/-- The exceptional coordinate has two actual flat predecessors in the SAME
+full returned path. The index alternatives state cyclic wrap explicitly.
+Both original prefix carries, high carries and delay sentinels are retained. -/
+theorem returned_six_twelve_alias_two_flat_predecessors
+    (p : Nat) (hp : 0 < p) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))
+    (hreturn : f p = f 0)
+    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :
+    (∀ j, j ≤ p → (f j).motif = [6] ∨ (f j).motif = [12]) ∧
+    ∃ g, ∃ hg : g < p, ∃ a, ∃ ha : a < p, ∃ b, ∃ hb : b < p,
+    ∃ k : Nat, ∃ A0 A1 A2 Y : List Nat,
+      (a+1 = g ∨ (a+1 = p ∧ g = 0)) ∧
+      (b+1 = a ∨ (b+1 = p ∧ a = 0)) ∧
+      0 < k ∧ (e g hg).overflow = 1 ∧
+      (e a ha).overflow = 0 ∧ (e b hb).overflow = 0 ∧
+      (((f b).motif = [6] ∧ (f a).motif = [12] ∧
+          (f g).motif = [6] ∧ (f (g+1)).motif = [12] ∧
+          (f b).left = (A0 ++ [8]) ++ motifPower [6] k ∧
+          (f a).left = (A1 ++ [17]) ++ motifPower [12] k ∧
+          (f g).left = (A2 ++ [15]) ++ motifPower [6] k ∧
+          (f (g+1)).left = Y ++ motifPower [12] k ∧
+          PairPath (initial 0) A0 A1 (⟨0,1,0,-1,true⟩ : State) ∧
+          PairPath (initial 0) A1 A2 (⟨0,0,1,-1,true⟩ : State) ∧
+          PairPath (initial 1) (A2 ++ [15]) Y
+            (⟨1,1,0,5,true⟩ : State)) ∨
+       ((f b).motif = [12] ∧ (f a).motif = [6] ∧
+          (f g).motif = [12] ∧ (f (g+1)).motif = [6] ∧
+          (f b).left = (A0 ++ [10]) ++ motifPower [12] k ∧
+          (f a).left = (A1 ++ [1]) ++ motifPower [6] k ∧
+          (f g).left = (A2 ++ [3]) ++ motifPower [12] k ∧
+          (f (g+1)).left = Y ++ motifPower [6] k ∧
+          PairPath (initial 0) A0 A1 (⟨0,0,1,-1,true⟩ : State) ∧
+          PairPath (initial 0) A1 A2 (⟨0,1,0,-1,true⟩ : State) ∧
+          PairPath (initial 1) (A2 ++ [3]) Y
+            (⟨1,0,1,4,true⟩ : State))) := by
+  obtain ⟨hall, g, hg, A2, Y, k, hk, hgrow, hcase⟩ :=
+    returned_six_twelve_growth_alias p hp f e hreturn hinitial
+  obtain ⟨a, ha, hag, hfa⟩ := cyclic_predecessor p hp f hreturn g hg
+  obtain ⟨b, hb, hba, hfb⟩ := cyclic_predecessor p hp f hreturn a ha
+  refine ⟨hall, ?_⟩
+  rcases hcase with ⟨hmg, hmg', hleft, hright, hpath⟩ |
+    ⟨hmg, hmg', hleft, hright, hpath⟩
+  · have htarg : (f (a+1)).motif = [6] := by
+      rw [hfa]
+      exact hmg
+    have hma := scalar_input_from_target (e a ha)
+      (hall a (by omega)) 6 (Or.inl rfl) htarg
+    have htarg' : (f (b+1)).motif = [12] := by
+      rw [hfb]
+      exact hma
+    have hmb := scalar_input_from_target (e b hb)
+      (hall b (by omega)) 12 (Or.inr rfl) htarg'
+    have hpa := cycle_scalar_prefix p f e hreturn a ha 12 (Or.inr rfl) hma
+    have hpb := cycle_scalar_prefix p f e hreturn b hb 6 (Or.inl rfl) hmb
+    have hcapA := congrArg Frame.left hfa
+    have hcapB := congrArg Frame.left hfb
+    rw [hcapA, hleft] at hpa
+    rw [hcapB] at hpb
+    obtain ⟨hflatA, hflatB, A0, A1, hleftB, hleftA, hpathB, hpathA⟩ :=
+      two_flats_before_six_alias (e a ha).overflow (e b hb).overflow
+        (e a ha).start_valid (e b hb).start_valid A2 k hpa hpb
+    exact ⟨g, hg, a, ha, b, hb, k, A0, A1, A2, Y,
+      hag, hba, hk, hgrow, hflatA, hflatB, Or.inl
+        ⟨hmb, hma, hmg, hmg', hleftB, hleftA, hleft, hright,
+          hpathB, hpathA, hpath⟩⟩
+  · have htarg : (f (a+1)).motif = [12] := by
+      rw [hfa]
+      exact hmg
+    have hma := scalar_input_from_target (e a ha)
+      (hall a (by omega)) 12 (Or.inr rfl) htarg
+    have htarg' : (f (b+1)).motif = [6] := by
+      rw [hfb]
+      exact hma
+    have hmb := scalar_input_from_target (e b hb)
+      (hall b (by omega)) 6 (Or.inl rfl) htarg'
+    have hpa := cycle_scalar_prefix p f e hreturn a ha 6 (Or.inl rfl) hma
+    have hpb := cycle_scalar_prefix p f e hreturn b hb 12 (Or.inr rfl) hmb
+    have hcapA := congrArg Frame.left hfa
+    have hcapB := congrArg Frame.left hfb
+    rw [hcapA, hleft] at hpa
+    rw [hcapB] at hpb
+    obtain ⟨hflatA, hflatB, A0, A1, hleftB, hleftA, hpathB, hpathA⟩ :=
+      two_flats_before_twelve_alias (e a ha).overflow (e b hb).overflow
+        (e a ha).start_valid (e b hb).start_valid A2 k hpa hpb
+    exact ⟨g, hg, a, ha, b, hb, k, A0, A1, A2, Y,
+      hag, hba, hk, hgrow, hflatA, hflatB, Or.inr
+        ⟨hmb, hma, hmg, hmg', hleftB, hleftA, hleft, hright,
+          hpathB, hpathA, hpath⟩⟩
+
+#print axioms P196.OriginalMotifSixTwelveAliasPredecessors.growing_scalar_prefix_suffix_range
+#print axioms P196.OriginalMotifSixTwelveAliasPredecessors.returned_six_twelve_alias_two_flat_predecessors
+
+end P196.OriginalMotifSixTwelveAliasPredecessors

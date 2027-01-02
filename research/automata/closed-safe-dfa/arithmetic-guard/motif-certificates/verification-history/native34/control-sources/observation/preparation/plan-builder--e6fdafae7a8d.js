@@ -1,0 +1,73 @@
+/* Pure plan construction only; no observer, compiler, provider, endpoint, publication or ref execution. */
+function makeNative34ObserverPlan(d,H){
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const require=(ok,message)=>{if(!ok)throw Error(message);};
+ for(const key of ["prior_observer","prior_plan","manifest","controller","workflow","actual192","current1125","adoption32","ratification32","observer_receipt32","adopter_receipt32","observation32","authority_readback","invalid_history32","invalid_receipt32","invalid_observation32","invalid_entry32","observer_repair_inverse32"]){
+  const w=d[key];require(w&&typeof w.raw==="string"&&H.equal(H.textPin(w.raw),w.pin),"Whole immutable input "+key);
+  if(w.data!==undefined)require(H.equal(JSON.parse(w.raw),w.data),"Exact JSON input "+key);
+ }
+ const old=d.prior_plan.data,m=d.manifest.data,a=d.adoption32.data,r=d.ratification32.data,o=d.observation32.data;
+ require(m.schema==="P196_FINITE196_NATIVE34_MANIFEST_V1","Current manifest identity");
+ require(H.equal(m.counts,{copied_providers:192,copied_object_bytes:103566304,new_sources:5,source_bytes:74469,drivers:5,driver_bytes:9305,public_types:14,ordered_audits:14}),"Frozen counts");
+ require(H.equal(m.baseline.actual192,d.actual192.pin)&&H.equal(m.baseline.current1125,d.current1125.pin)&&H.equal(m.baseline.native32_adoption,d.adoption32.pin)&&H.equal(m.baseline.native32_ratification,d.ratification32.pin),"Exact actual authority");
+ require(o.status==="VERIFIED_COMPLETE_PARTITION_WITH_ADMISSION_CANDIDATES"&&o.comparisons===909&&o.findings.length===0,"Prior completed actual observation");
+ require(a.source_and_type_admissions.length===3&&a.consumed.length===6&&a.rejected_sources.length===3&&a.uninvoked.length===0&&a.unresolved_sources.length===0&&a.no_source_entry.length===0,"Exact actual prior partition");
+ require(H.equal(r.adoption,d.adoption32.pin)&&H.equal(r.providers,d.actual192.pin)&&H.equal(r.current,d.current1125.pin),"Root-ratified authority");
+ require(H.equal(a.observer,d.prior_observer.pin)&&H.equal(a.observer_plan,d.prior_plan.pin)&&H.equal(a.observer_result,d.observation32.pin),"Exact adopted observer source and plan");
+ require(H.equal(r.current_publication_history,a.current_native32_publication_history),"Exact complete prior publication history");
+ require(r.execution.actual_observer_invocations===2&&r.execution.complete_observer_results===2&&r.execution.valid_observer_results===1,"Exact prior two completed observer outcomes and one valid result");
+ require(H.equal(d.observer_receipt32.data.result,d.observation32.pin)&&H.equal(d.observer_receipt32.data.first_invalid_history,d.invalid_history32.pin)&&H.equal(d.observer_receipt32.data.first_invalid_receipt,d.invalid_receipt32.pin),"Exact valid observer receipt and separately retained invalid predecessor");
+ require(d.invalid_observation32.data.status==="INVALID_EVIDENCE"&&d.invalid_observation32.data.comparisons===874&&d.invalid_observation32.data.findings.length===12&&d.invalid_observation32.data.admitted_source_count===0,"Complete first invalid observation has no admissions");
+ require(H.equal(d.invalid_receipt32.data.result,d.invalid_observation32.pin)&&H.equal(d.invalid_history32.data.entry,d.invalid_entry32.pin),"Exact first invalid result and entry");
+ require(d.prior_observer.raw.includes('const suffix="/native311-runtime-"')&&H.equal(d.observer_repair_inverse32.data.after,d.prior_observer.pin),"Corrected numeric runtime source is the only source predecessor");
+ const z=d.zero33.data;
+ require(H.equal(H.textPin(d.zero33.raw),d.zero33.pin)&&H.equal(JSON.parse(d.zero33.raw),z),"Whole exact Root-closed Native33 history");
+ require(z.schema==="P196_NATIVE33_ROOT_ZERO_SOURCE_ENTRY_HISTORY_V1"&&z.status==="CLOSED_PRE_NATIVE_CONTROLLER_FAILURE_NO_AUTHORITY_CHANGE"&&z.mismatches===0&&z.new_adoption_created===false,"Closed preceding controller zero entry");
+ require(H.equal(m.baseline.native33_zero_entry_closure,d.zero33.pin)&&H.equal(z.unchanged_authority,{providers:d.actual192.pin,current:d.current1125.pin,adoption:d.adoption32.pin,ratification:d.ratification32.pin,object_bytes:103566304,provider_count:192,source_identity_count:1125}),"No authority transition from Native33");
+ require(z.execution.runtime_install_invocations===0&&z.execution.source_compiler_invocations===0&&z.execution.imported_type_invocations===0&&z.execution.actual_observer_invocations===0&&z.execution.actual_adopter_invocations===0&&z.execution.original_log_requests===1,"Actual Native33 entered no runtime/source/type/observer/adopter");
+ require(H.equal(z.source_dispositions.map(x=>({index:x.index,module:x.module,source:x.source})),m.build_order.map(x=>({index:x.index,module:x.module,source:x.source})))&&z.source_dispositions.every(x=>x.status==="NO_SOURCE_ENTRY_PRE_NATIVE_CONTROLLER_FAILURE"&&x.consumed===false&&x.source_compiler_invocations===0&&x.imported_type_invocations===0),"Same untouched five source/type identities");
+ const providers=d.actual192.data.providers.map(p=>({module:p.module,source:p.source,object:p.object,imports:p.imports,qualification:Object.fromEntries(["status","kind","qualification"].filter(k=>k in p).map(k=>[k,p[k]])),provider_compiler_invocations:0,prior_type_reexecutions:0}));
+ require(providers.length===192&&providers.reduce((n,p)=>n+p.object.bytes,0)===103566304,"Exact provider scope");
+ require(H.equal(providers.slice(0,189),old.expected_restore.providers),"First189 restore projections literal");
+ const p=clone(old);
+ p.schema="P196_FINITE196_NATIVE34_OBSERVER_PLAN_V1";
+ p.status="PREPARATORY_EXACT_CONTROLS_ACTUAL_ORIGIN_UNASSIGNED";
+ p.workflow_path=m.workflow_path;p.checkpoint_root=m.checkpoint_root;
+ p.frozen={controller:d.controller.pin,manifest:d.manifest.pin,workflow:d.workflow.pin,control_peer:null,release:null,activation:null};
+ p.original_activation={schema:"P196_FINITE196_NATIVE34_ACTIVATION_V1",status:"ROOT_ACTIVATED_FIXED_FRESH_SOURCES",controller:d.controller.pin,manifest:d.manifest.pin,workflow:d.workflow.pin,stage_commit:null,peer:null,release:null,automatic_retry_allowed:false,source_count:5,full_public_type_count:14,ordered_audit_count:14,prior_provider_compiler_invocations_authorized:0};
+ p.expected_run={id:null,head:null,stage:null,attempt:1,run_number:1,job_name:"preserve-original-bytes",source_step:"Copy192 exact existing objects and verify frozen fresh Lean sources",job_id:null};
+ p.counts=clone(m.counts);p.excluded_source_count=1125;p.limits=clone(m.limits);p.baseline=clone(m.baseline);p.targets=clone(m.build_order);
+ p.expected_inputs_verified={manifest:d.manifest.pin,baseline:clone(m.baseline),verified:m.build_order.map(t=>({module:t.module,source:t.source,driver:t.public_type_audit.source,API:t.api,peer:t.peer})),counts:clone(m.counts),excluded_source_count:1125,prior_qualification_scope_unchanged:true,old_source_type_provider_invocations:0,old_original_endpoint_requests:0};
+ p.expected_restore={authority:clone(m.baseline),providers,provider_count:192,object_bytes:103566304,provider_compiler_invocations:0,prior_type_reexecutions:0,old_original_endpoint_requests:0,old_archive_downloads:0};
+ p.input_contract.schema="P196_FINITE196_NATIVE34_OBSERVER_INPUT_V1";
+ p.input_contract.custody_schema="P196_FINITE196_NATIVE34_ROOT_CUSTODY_V1";
+ p.official_sdk_modules=clone(m.official_sdk_modules);
+ const h=p.prior_actual_authority;
+ h.prior_native31_observer_execution={actual_observer_invocations:old.prior_actual_authority.actual_observer_invocations,complete_results:old.prior_actual_authority.complete_results,original_job_log_requests:old.prior_actual_authority.original_job_log_requests};
+ h.prior_native31_ratification=old.prior_actual_authority.ratification;
+ h.adoption=d.adoption32.pin;h.observer=d.prior_observer.pin;h.observer_plan=d.prior_plan.pin;h.observation=d.observation32.pin;h.comparisons=o.comparisons;h.findings=o.findings.length;h.ratification=d.ratification32.pin;
+ h.actual_observer_invocations=r.execution.actual_observer_invocations;h.complete_results=r.execution.complete_observer_results;h.original_job_log_requests=r.execution.original_log_requests;
+ h.source_and_type_admissions=a.source_and_type_admissions.length;h.consumed=a.consumed.length;h.rejected_sources=clone(a.rejected_sources);h.uninvoked=clone(a.uninvoked);h.unresolved_sources=clone(a.unresolved_sources);h.no_source_entry=clone(a.no_source_entry);
+ h.native32_publication_history=clone(r.current_publication_history);
+ h.native32_ratification=d.ratification32.pin;
+ h.native32_closed_routes=clone(a.closed_original_routes);
+ h.native32_data_adopter_history={actual_adopter_invocations:r.execution.actual_adopter_invocations,complete_adopter_results:r.execution.complete_adopter_results,distinct_adopter_results:r.execution.distinct_adopter_results,receipt:d.adopter_receipt32.pin};
+ h.native32_actual_observer_receipt=d.observer_receipt32.pin;
+ h.valid_results=r.execution.valid_observer_results;
+ h.native32_observer_execution=clone(a.observer_execution);
+ h.native32_first_invalid_observer_history=clone(a.current_native32_observer_first_invalid);
+ h.native32_first_invalid_observation={history:d.invalid_history32.pin,entry:d.invalid_entry32.pin,receipt:d.invalid_receipt32.pin,result:d.invalid_observation32.pin,status:d.invalid_observation32.data.status,comparisons:d.invalid_observation32.data.comparisons,findings:clone(d.invalid_observation32.data.findings),admissions:0};
+ h.native32_observer_repair_inverse=d.observer_repair_inverse32.pin;
+ h.native33_zero_entry_history={closure:d.zero33.pin,history:clone(z)};
+ p.qualification="Prepare-only Native34 observer for five fixed source/type tuples, fourteen complete types and fourteen ordered audits, exact actual192 restoration and current1125. Root-adopted Native32 has three admissions, six consumed identities, three source rejections and zero uninvoked sources. First189 restoration projections and every earlier complete execution history remain literal. Native32 retains two completed observers and one valid result: the first invalid result and all twelve findings remain separate, followed by the fresh one-literal numeric runtime repair on the same actual input and plan. Both exact source-specific outcomes are preserved; only the valid result supplies prior admission. One data-adopter, one publisher, one native activation and one original log request remain exact. Native24 data evaluations2/completions2/distinct-result1, separate Native25 zero-entry/no-adoption history and held BaseSafety distinct source/type origins remain unchanged. Null current origin/publication fields assert no new activation or outcome. Root must bind actual control peer, release, activation, run, job, head, stage, stage readback and publication history before use. The executable native311-runtime path stays literal. Complete source/type/object/axiom and complete/partial/blocked/unknown/zero-entry gates remain literal under bounded namespace and plan-identity substitutions. Root alone invokes the awaited observer.";
+
+ p.qualification+=" Native33 is separately Root-closed after a three-member controller-validation failure: runtime/source/type/observer/adopter entries were zero, the one original log is preserved, and no adoption or authority change occurred. The same five source identities remain untouched. Its entire exact closed record is retained independently of the last actual adopted Native32 authority.";
+ p.execution={actual_observer_invocations:0,native_invocations:0,provider_invocations:0,old_original_endpoint_requests:0};
+ p.unbound_fields=["frozen.control_peer","frozen.release","frozen.activation","original_activation.stage_commit","original_activation.peer","original_activation.release","expected_run.id","expected_run.head","expected_run.stage","expected_run.job_id","root_stage_readback"];
+ p.root_stage_readback=null;
+ p.current_publication_history=null;
+ p.unbound_fields.push("current_publication_history");
+ require(H.equal(p.expected_runtime,old.expected_runtime)&&H.equal(p.allowed_axioms,old.allowed_axioms)&&H.equal(p.original_hash_utf8_helpers,old.original_hash_utf8_helpers),"Literal runtime and axiom helpers");
+ require(H.equal(p.historical_native11_pre_entry,old.historical_native11_pre_entry)&&H.equal(p.held_base_safety_actual_authority,old.held_base_safety_actual_authority),"Literal distinct historical origins");
+ return p;
+}
