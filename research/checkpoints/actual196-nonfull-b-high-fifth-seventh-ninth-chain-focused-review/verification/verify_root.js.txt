@@ -1,0 +1,52 @@
+function verify(F,R,author){
+const load=p=>Function("module",F[p]+"\nreturn module.exports;")({exports:{}}),P=load("verification/SourceParser.js.txt"),H=load("verification/HashHelpers.js.txt").H,A=JSON.parse(F["FULL_API.json"]),B=JSON.parse(F["DEPENDENCY_BINDINGS.json"]),G=JSON.parse(F["DEPENDENCY_GRAPH.json"]),checks=[];
+const ck=(name,ok)=>checks.push({name,ok:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(s,p)=>{const h=H(s);return h.bytes===p.bytes&&h.sha256===p.sha256&&h.git_blob===p.git_blob;},norm=s=>s.replace(/\s/g,"");
+ck("35whole-immutable-files",R.files.length===35&&R.files.every(x=>pin(F[x.path],x)));
+ck("365author-reproduced-separate-credit",author.passed===365&&author.failed===0&&eq(author,JSON.parse(F["verification/AUTHOR_RESULT.json"])));
+ck("exact-three-sources",eq(A.targets.map(x=>x.source.git_blob),["c77fed3259664fa8c00a2d0c976aa359f05d8fdd","19a0ca828d25c3a2ea8d5db73db19a16f4754055","f80259683c8d2901a7a01019ff75577742e62ddd"]));
+let publicN=0,privateN=0,publicArgs=0,privateArgs=0;const decls=[],sources=[];
+for(const t of A.targets){
+ const leaf=t.module.split(".").pop(),s=F["P196/Actual196NongrowthAdjacency/"+leaf+".lean"],au=F["Audits/"+leaf+".lean"],d=P.declarations(s),ad=P.declarations(au);
+ sources.push(s);decls.push(d);
+ ck("literal-source-audit:"+leaf,pin(s,t.source)&&pin(au,t.audit)&&s===F["references/Working"+leaf+".lean.txt"]);
+ ck("all-full-source-interfaces:"+leaf,eq(d.map(x=>({...x,arguments:P.binders(x.raw_type)})),[...t.public,...t.private].sort((a,b)=>a.start-b.start)));
+ for(const x of d){const b=P.binders(x.raw_type);if(x.private){privateN++;privateArgs+=b.args.length;}else{publicN++;publicArgs+=b.args.length;}
+ ck("whole-audit-type-and-complete-callers:"+leaf+"."+x.name,norm(au).includes(norm((x.private?"private theorem literal_"+x.name:"example")+x.raw_type+" := by"))&&au.includes((x.private?"["+x.name+"]":x.owner)+" "+b.args.join(" ")));
+ if(x.private)ck("private-proof-not-copied:"+leaf+"."+x.name,!au.includes(x.body));
+ else ck("public-check-and-axiom-query:"+leaf+"."+x.name,au.includes("#check "+x.owner)&&au.includes("#print axioms "+x.owner)&&s.includes("#print axioms "+x.owner));
+ }
+ ck("ordinary-Lean-no-untrusted-proof-path:"+leaf,!/\b(sorry|admit|native_decide|unsafe|axiom)\b/.test(P.mask(s)));
+ ck("all-imported-private-original-owners:"+leaf,[...s.matchAll(/let supplier := \x60([^\n]+)\n  let owner := \x60([^\n]+)/g)].every(m=>B.suppliers.concat(B.targets).some(x=>x.module===m[1]))&&!/@\w+\[/.test(s));
+ ck("explicit-compiler-options:"+leaf,s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false"));
+}
+ck("public4types79positions-private4types87positions",publicN===4&&privateN===4&&publicArgs===79&&privateArgs===87);
+const [tail,common,last]=decls,baseRow=B.suppliers.find(x=>x.module.endsWith(".NonfullBHighFifthNonNeutralSixth")),base=P.binders(P.declarations(baseRow.complete_source).find(x=>!x.private).raw_type),tb=P.binders(tail.find(x=>!x.private).raw_type),cb=P.binders(common.find(x=>!x.private).raw_type),fb=P.binders(last.find(x=>x.name.endsWith("_impossible")).raw_type),rb=P.binders(last.find(x=>x.name.endsWith("_twelve")).raw_type);
+ck("common-original22parameters",cb.args.length===22&&cb.parameter_text===base.parameter_text);
+ck("common-retains-complete-prior-and-tail",cb.result.startsWith("("+base.result+") ∧")&&cb.result.includes("("+tb.result+") ∧"));
+ck("false-only-two-actual-branch-guards",fb.args.length===24&&fb.parameter_text.startsWith(cb.parameter_text.trimEnd())&&fb.result==="False"&&fb.args.slice(-2).join(",")==="fourteen,three");
+ck("refinement-retains-complete-common-first",rb.parameter_text===cb.parameter_text&&rb.result.startsWith("("+cb.result+") ∧"));
+ck("true-s10-tail-without-new-gap-premise",tb.args.length===11&&!tb.args.includes("room")&&tb.result.includes("5≤m ∧ 19≤L")&&sources[0].includes("original.width_bound")&&sources[0].includes("grammar_nine_tail n z memberZ headNine"));
+ck("terminal-n0-nine-rejected",tail[0].body.includes("change z ∈ [[7,2]] at member")&&tail[0].body.includes("have seven : z.getD 0 0=7"));
+ck("true-grammar-four-seven-nine-alternatives",tb.result.includes("(columnSum f L 7=4 ∧ (columnSum f L 8=4 ∨ columnSum f L 8=7))")&&tb.result.includes("(columnSum f L 7=7 ∧ columnSum f L 8=2)")&&cb.result.includes("(columnSum f L 8=7 ∧ columnSum f L 9=2)"));
+ck("forward-gap-six-width21-derived",cb.result.includes("6≤m ∧ 21≤L")&&sources[1].includes("have wider : 21≤L := by\n    have := original.width_bound")&&!cb.args.includes("wide"));
+ck("forward-global-original-witnesses",sources[1].includes("let qv := columnSum v (L-2)")&&sources[1].includes("let qu := columnSum u (L-1)")&&sources[1].includes("let qg := columnSum g L")&&sources[1].includes("original.fifth_columns 7")&&sources[1].includes("original.fourth_columns 7")&&sources[1].includes("original.third_columns 7"));
+ck("forward-uses-grammar-not-interval-only",sources[1].includes("rcases following with four | seven | nine")&&sources[1].includes("forwardTail[grammar_nine_tail] n z memberZ zNine")&&sources[1].includes("forwardGrammar[grammar_ten_state_following] k tail memberTail"));
+ck("common-true-U-G-F-and-V7-choice",cb.result.includes("columnSum u (L-1) 7=9 ∧ columnSum g L 7=4 ∧ columnSum f L 7=9")&&cb.result.includes("columnSum v (L-2) 7=3")&&cb.result.includes("columnSum v (L-2) 7=12"));
+const body=last.find(x=>x.name.endsWith("_impossible")).body;
+ck("q14-first-same-common-history-call",body.startsWith("by\n  have common := supplied_nonfull_B_high_fifth_seventh_forward_history\n    t L m J b j d e f g u v e6 e7 e8 e9"));
+ck("q14-original-earlier-same-functions",["qq := columnSum e9 J","qe := columnSum e6 (L-2)","qf := columnSum e7 (L-2)","qa := columnSum e8 (L-2)"].every(x=>body.includes(x)));
+ck("q14-Jroom-derived-from-actual-width",body.includes("have jWide : 18≤J := by\n    have := rows.fourth.width_step\n    omega"));
+ck("q14-source-growing-indices7-8-9",["rows.fourth.columns 7","rows.fourth.columns 8","rows.fourth.columns 9"].every(x=>body.includes(x)));
+ck("q14-flat-same-cells7-8-9",["rows.first_columns 7","rows.second_columns 7","rows.third_columns 7","rows.first_columns 8","rows.second_columns 8","rows.third_columns 8","rows.second_columns 9","rows.third_columns 9"].every(x=>body.includes(x)));
+ck("q14-eight-finite-helper-complete-arguments",last[1].raw_type.includes("(letters : Z=4 ∨ Z=7 ∨ Z=9)")&&last[1].raw_type.includes("(aLower : 6≤A)")&&last[1].raw_type.includes("E=7 ∧ F=13 ∧ A=6 ∧ V=15 ∧ U=9 ∧ G=9 ∧ Z=9"));
+ck("q14-q7sixteen-q8nine-reflected9zero",["have qSixteen : qq 7=16","have qNine : qq 8=9","have qHigh9 : DecimalDigits.carry qq (J-9)=0"].every(x=>body.includes(x)));
+ck("q14-ninth-contradiction-same-A-F-E",["change qa 9=(qq 9+1)%10+9 at aGrow9","have aUpper9 : qa 9≤9","have aNine9 : qa 9=9","have eUpper9 : qe 9≤9","fourteenOriginal[ng_cell] qa (L-2) 9 0 0 (qf 9)","fourteenOriginal[ng_cell] qf (L-2) 9 1 1 (qe 9)"].every(x=>body.includes(x))&&body.endsWith("  omega"));
+ck("refinement-calls-actual-exclusion",last.find(x=>x.name.endsWith("_twelve")).body.includes("supplied_nonfull_B_high_fifth_fourteen_three_impossible"));
+const all=[...B.suppliers,...B.targets],map=new Map(all.map(x=>[x.module,x]));ck("69whole-qualified-suppliers-3targets",B.suppliers.length===69&&B.targets.length===3&&map.size===72&&all.every(x=>pin(x.complete_source,x.source)));
+ck("17-complete-used-interface-suppliers",A.used_complete_declarations.length===17&&A.used_complete_declarations.every(x=>{const d=P.declarations(map.get(x.module).complete_source).find(d=>d.owner===x.owner||d.name===x.name);return d&&d.whole_declaration===x.whole_declaration&&d.raw_type===x.raw_type&&d.body===x.body&&eq(P.binders(d.raw_type),x.arguments);}));
+ck("original-carry-result-argument-supplement",eq(A.carry_bounded_declared_callers,["q","L","hq"])&&eq(A.carry_bounded_effective_callers,["q","L","hq","i","room"]));
+ck("qualified-graph-no-native-intake",G.counts.nodes===72&&G.internal_project_edges.length===93&&G.external_import_edges.length===29&&G.runtime_edges.length===34&&G.status==="QUALIFIED_WHOLE_SOURCE_INVENTORY_NOT_NATIVE_INTAKE");
+ck("inherited-native-peer-gaps-not-upgraded",R.native==="NOT_RUN"&&R.independent_source_review==="PENDING"&&B.targets.every(x=>x.native==="NOT_RUN"&&x.status==="SOURCE_ONLY_UNCOMPILED"));
+return{schema:"Root95Receiver679FocusedSourceOwnAPIReview_v1",passed:checks.filter(x=>x.ok).length,failed:checks.filter(x=>!x.ok).length,checks,targets:A.targets.map(x=>({module:x.module,source:x.source,audit:x.audit})),scope:"Distinct review of the three new complete sources and their own full statement/application audit interfaces. Whole69 supplier texts and inherited qualifications are bound; no new independent full inherited-audit or executable-context claim. Mathematical cell/grammar reasoning was inspected without a new enumeration. Native compilation/default replay/full imported audit remain NOT_RUN.",native:"NOT_RUN",new_inverse_evaluations:0,new_scalar_enumerations:0,accepted_ledger:241};
+}
+module.exports={verify};
