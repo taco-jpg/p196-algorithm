@@ -197,4 +197,173 @@ theorem head_raw_values (i j : Nat) (m : Port) (e : Fin 2)
 #print axioms center_nine
 #print axioms grow_head_bound
 #print axioms head_two
+
+/-! Second ancestry: all physical flat predecessors of the long center-4
+    packet have a carry-free full raw word. A genuine G predecessor fails
+    already at the first two emitted folded symbols. -/
+def OldPair (high : Bool) (s t : Port) : Prop :=
+  ∃ z : Port, Edge (if high then 10 else 0) s z ∧ Edge 4 z t
+
+instance (high : Bool) (s t : Port) : Decidable (OldPair high s t) := by
+  unfold OldPair
+  infer_instance
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem old_pair_table : ∀ (high : Bool) (s t : Port), OldPair high s t ↔
+    s=t ∧ (high=true ∨ s≠2) := by decide
+
+def OldBody : Nat → Port → Port → List Nat → Prop
+  | 0,s,t,xs => s=t ∧ xs=[]
+  | u+1,s,t,xs => ∃ (m z : Port) (x y : Fin 19) (rest : List Nat),
+      RawEdge (if (decide ((u+1)%2=0) : Bool) then 10 else 0) s m x ∧
+      RawEdge 4 m z y ∧ OldBody u z t rest ∧ xs=x.val::y.val::rest
+
+theorem oldBody_id (u : Nat) (s t : Port) (xs : List Nat)
+    (h : OldBody u s t xs) : s=t := by
+  induction u generalizing s t xs with
+  | zero => exact h.1
+  | succ u ih =>
+    rcases h with ⟨m,z,x,y,rest,hx,hy,hr,_⟩
+    have hp : OldPair (decide ((u+1)%2=0)) s z := ⟨m,⟨x,hx⟩,⟨y,hy⟩⟩
+    exact ((old_pair_table _ s z).mp hp).1.trans (ih z t rest hr)
+
+theorem oldBody_no_two (u : Nat) (s t : Port) (xs : List Nat)
+    (hu : 0<u) (h : OldBody u s t xs) : s≠2 := by
+  induction u generalizing s t xs with
+  | zero => omega
+  | succ u ih =>
+    rcases h with ⟨m,z,x,y,rest,hx,hy,hr,_⟩
+    have hp : OldPair (decide ((u+1)%2=0)) s z := ⟨m,⟨x,hx⟩,⟨y,hy⟩⟩
+    have hpair := (old_pair_table _ s z).mp hp
+    by_cases h0 : u=0
+    · subst u
+      simpa using hpair.2
+    · have hz := ih z t rest (by omega) hr
+      intro hs
+      exact hz (hpair.1.symm.trans hs)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem old_raw_pair_at_zero : ∀ (high : Bool) (m z : Port) (x y : Fin 19),
+    RawEdge (if high then 10 else 0) 0 m x → RawEdge 4 m z y →
+    m=0 ∧ z=0 ∧ x.val≤5 ∧ y.val≤5 := by decide
+
+theorem oldBody_low (u : Nat) (t : Port) (xs : List Nat)
+    (h : OldBody u 0 t xs) : ∀ a∈xs, a≤5 := by
+  induction u generalizing t xs with
+  | zero =>
+    have h0 := h.2
+    subst xs
+    simp
+  | succ u ih =>
+    rcases h with ⟨m,z,x,y,rest,hx,hy,hr,hxs⟩
+    obtain ⟨hm,hz,hx5,hy5⟩ := old_raw_pair_at_zero (decide ((u+1)%2=0)) m z x y hx hy
+    subst z
+    subst xs
+    intro a ha
+    simp only [List.mem_cons] at ha
+    rcases ha with ha | ha | ha
+    · rwa [ha]
+    · rwa [ha]
+    · exact ih t rest hr a ha
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem ten_end_small : ∀ (s t : Port) (x : Fin 19), RawEdge 10 s t x →
+    (t=0 ∨ t=1) →
+    (s=0 ∧ t=0 ∧ x=5) ∨ (s=2 ∧ t=1 ∧ x=4) := by decide
+
+theorem center_four (e : Nat) (t : Port) (_he : e≤9)
+    (hc : (2*e+lo t)/10=hi t) (hd : (2*e+lo t)%10=4) :
+    (e=2 ∧ t=0) ∨ (e=7 ∧ t=1) := by
+  have ht : t=0 ∨ t=1 ∨ t=2 ∨ t=3 := (show ∀ s : Port, s=0 ∨ s=1 ∨ s=2 ∨ s=3 by decide) t
+  rcases ht with rfl | rfl | rfl | rfl <;>
+    simp [lo,hi] at hc hd ⊢ <;> omega
+
+theorem head_low (A B : Nat) (m : Port) (x y : Fin 19)
+    (hA : A≤8) (hB : B≤4)
+    (hx : RawEdge A 0 m x) (hy : RawEdge B m 0 y) :
+    m=0 ∧ x.val≤4 ∧ y.val≤2 ∧ A%2=0 ∧ B%2=0 := by
+  have hm := m.isLt
+  have hxb := x.isLt
+  have hyb := y.isLt
+  unfold RawEdge lo hi at hx hy
+  simp at hx hy
+  have hm0 : m.val=0 := by omega
+  have hmz : m=0 := Fin.ext hm0
+  subst m
+  simp at hx hy
+  have hxlt : x.val<10 := by omega
+  have hylt : y.val<10 := by omega
+  rw [Nat.mod_eq_of_lt hxlt] at hx
+  rw [Nat.mod_eq_of_lt hylt] at hy
+  have ha' : A=2*x.val := by omega
+  have hb' : B=2*y.val := by omega
+  refine ⟨rfl,by omega,by omega,?_,?_⟩
+  · rw [ha']; omega
+  · rw [hb']; omega
+
+def OldRow (A B u : Nat) (t : Port) (xs : List Nat) : Prop :=
+  ∃ (m s z : Port) (x y w : Fin 19) (rest : List Nat),
+    RawEdge A 0 m x ∧ RawEdge B m s y ∧ OldBody u s z rest ∧
+    RawEdge 10 z t w ∧ xs=x.val::y.val::(rest++[w.val])
+
+theorem f_ancestor_low (A B u e : Nat) (t : Port) (xs : List Nat)
+    (hA : A≤8) (hB : B≤4) (hu : 0<u) (he : e≤9)
+    (hc : (2*e+lo t)/10=hi t) (hd : (2*e+lo t)%10=4)
+    (hr : OldRow A B u t xs) :
+    e=2 ∧ t=0 ∧ A%2=0 ∧ B%2=0 ∧ ∀ a∈xs, a≤5 := by
+  rcases hr with ⟨m,s,z,x,y,w,rest,hx,hy,hbody,hw,hxs⟩
+  have hz := oldBody_id u s z rest hbody
+  have hnot := oldBody_no_two u s z rest hu hbody
+  have hnotz : z≠2 := by rwa [← hz]
+  have hc4 := center_four e t he hc hd
+  have ht : t=0 ∨ t=1 := by
+    rcases hc4 with ⟨_,h⟩ | ⟨_,h⟩
+    · exact Or.inl h
+    · exact Or.inr h
+  have hlast := ten_end_small z t w hw ht
+  have hlast0 : z=0 ∧ t=0 ∧ w=5 := by
+    rcases hlast with h | h
+    · exact h
+    · exact False.elim (hnotz h.1)
+  obtain ⟨hz0,ht0,hw5⟩ := hlast0
+  have hs0 := hz.trans hz0
+  have he2 : e=2 := by
+    rcases hc4 with h | h
+    · exact h.1
+    · rw [ht0] at h
+      have hn : (0 : Port) ≠ 1 := by decide
+      exact False.elim (hn h.2)
+  rw [hs0] at hy hbody
+  have hhead := head_low A B m x y hA hB hx hy
+  have hlow := oldBody_low u z rest hbody
+  refine ⟨he2,ht0,hhead.2.2.2.1,hhead.2.2.2.2,?_⟩
+  intro a ha
+  rw [hxs] at ha
+  simp only [List.mem_cons,List.mem_append,List.mem_singleton,List.not_mem_nil,or_false] at ha
+  rcases ha with ha | ha | ha | ha
+  · rw [ha]; omega
+  · rw [ha]; omega
+  · exact hlow a ha
+  · rw [ha,hw5]; decide
+
+theorem grow_second_bound (p h d A B : Nat)
+    (_hp : p≤18) (hh : h≤1)
+    (hg : (p+h)/10=1) (hA : A=1+p%10)
+    (hB : B=d+(p+h)%10) (hlo : 6≤A) (hhi : A≤8) :
+    5≤B := by omega
+
+#print axioms old_pair_table
+#print axioms oldBody_id
+#print axioms oldBody_no_two
+#print axioms old_raw_pair_at_zero
+#print axioms oldBody_low
+#print axioms ten_end_small
+#print axioms center_four
+#print axioms head_low
+#print axioms f_ancestor_low
+#print axioms grow_second_bound
+
 end AlternativeBirthPredecessor

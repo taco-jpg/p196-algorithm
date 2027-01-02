@@ -67,4 +67,42 @@ Thus N cannot occur at or in the first two clocks after the old first contact. T
 
 `AlternativeBirthPredecessor.lean` is local arithmetic / finite carry relation with an arbitrary-u `Pump` induction and full head/terminal classification. Exact source blob `1f056b74f28c26a3045e2ae53bb931d4db15c6df`; independent strict Lean 4.19.0 (-t 0, warnings as errors) PASS14 and official `lean4checker` replay exit0 on the exact source (Git blob hash equality verified before file compilation), standard axioms only. No `sorry`, `admit` or `native_decide`. Original-digit adapter, contact-delay proof and finite literal check are separate paper/executable arguments, not additional formal original orbit theorems.
 
-`phase-predecessor-audit.js`: four selected exact literal representatives for u=1,2,11,12, both parity classes and actual F,G,F chronology. All 12 literal steps and 16 rows safe; full fold/center and Y exact. No seed or horizon enlargement inferred as proof. The actual multi-clock return from an old cap contact remains unknown.
+`phase-predecessor-audit.js`: four selected exact literal representatives for u=1,2,11,12, both parity classes and actual F,G,F chronology. All 12 literal steps and 16 rows safe; full fold/center and Y exact. No seed or horizon enlargement inferred as proof. At this stage the actual multi-clock return from an old cap contact remained unknown; the following further backward argument excludes an all-safe return via the long alternative packet.
+
+
+## Second ancestry rules out every all-safe long-packet return
+
+2027-01-02. This strengthens the earlier five-clock delay to an all-time obstruction for this **specified** replacement packet. Let u>=1, r=2u+1, and restrict to the surviving even-i / j-parity cases above. Denote its unique folded F antecedent by P. Write
+
+    A=(10+i)/2 in {6,7,8}, B=(j-eps)/2 <=4.
+
+Its raw row begins [A,B], followed by u alternating pairs (0,4) and (10,4), ending in (0,4), then a final 10, and true center digit4. The first pair is (10,4) for even u and (0,4) for odd u. In particular the body contains (0,4) for **every** u>=1, including u=1.
+
+### G predecessor is impossible
+
+Any actual G predecessor of P would have outer source raw sum p and incoming high bit h with floor((p+h)/10)=1. The new leading1 pairs with the old low digit p mod10 to give A=1+p mod10. Since 6<=A<=8, p is 15,16 or17. The next target folded symbol combines a nonnegative low digit with the previous top digit (p+h) mod10 >= A-1 >=5. This contradicts B<=4. This is an exact true-growth shift bound, independent of body depth.
+
+### Every F predecessor is carry-free, and P is literally palindromic
+
+An F predecessor has odd width and old center e. Output center digit4 requires terminal cut00 and e=2, or terminal01 and e=7; solve (2e+a)%10=4 and floor((2e+a)/10)=b for binary a,b.
+
+The inverse F tables under emitted labels 4 and10 respectively are
+
+    v=4:  00 --2--> 00, 01 --12--> 10, 10 --1--> 01, 11 --11--> 11
+    v=10: 00 --5--> 00, 01 --15--> 10, 10 --4--> 01, 11 --14--> 11.
+
+Together with the prior v=0 table, the pair (0,4) is the identity on cuts00,01,11 and has no edge from10. The pair (10,4) is identity on all four cuts. Consequently the entire body has the same input and output cut, and cut10 is excluded because at least one (0,4) occurs. Its final 10 can meet the center-4 terminal only through 00->00 or 10->01. The latter is impossible. Therefore the whole body begins and ends at cut00, and the old true center is2. Along cut00 all source raw body values are precisely half their emitted values (0,2,5), with final raw5.
+
+At the exterior, the first two emissions A,B must go from cut00 to cut00. The first step cannot overflow and has next low carry0. A high carry at that cut would force the second raw to overflow on its high side but not its low side, with high inlet0, impossible. Hence the intermediate cut is also00: A and B are even and the old raw head/second cell are A/2<=4 and B/2<=2. This means i=2 or6 and B even; otherwise P has no F predecessor either.
+
+In all surviving cases the entire source raw tape (including reflected half and raw center4) lies in 0..5. Beginning with actual low carry0, every addition carry is zero by induction. Its original next **literal decimal digits** are the symmetric source raw sums, with no leading growth and positive first digit. Hence the original next integer P is a palindrome, not merely a representative with an even folded alphabet. This also follows directly from the existing original theorem `DecimalDigits.step_palindrome_iff` in `lean/P196/Foundations/LychrelDigitSums.lean` (exact blob 8a865176625283648a8a20dd2411ed77670eb0a2), first disjunct “every column sum <=9”. The predecessor itself can be nonpalindromic, and P's next step N is safe, but the actual P visit cannot be erased by taking a different same-fold representative: every actual positive predecessor gives a literal palindrome.
+
+### All-safe and finite-budget consequence
+
+Let an actual orbit visit a packet N of the displayed long family at age t>=2. Its previous integer is P (up to the uniquely determined fold/true center), and P has a positive ancestor. A G predecessor for P is impossible; any F predecessor proves that P itself is literally palindromic. Thus there is an actual palindrome at age t-1. In particular no orbit all-safe from its finite initial root can enter such a long replacement packet at age>=2. Repeated positive-age visits to long N at distinct unbounded ages force infinitely many palindrome visits at the correspondingly distinct preceding ages. This rules out even a **finite palindrome budget** for a renewal that repeatedly passes these packets. It does not rule out an isolated one-off packet followed by a distinct safe future, the r=1 case, other raw-nine birth species, or decimal Lychrel existence.
+
+### Formal and literal evidence
+
+Extended the same `AlternativeBirthPredecessor.lean` (exact Git blob `9b909a2ca6cecc0ec67e697b34e87e28d98bba83`), preserving the first 14 endpoints, adding ten endpoints including `old_pair_table`, `oldBody_id`, `oldBody_no_two`, `oldBody_low`, `center_four`, `head_low`, `f_ancestor_low` (the full arbitrary-u low raw list and center result), and `grow_second_bound`. Independent strict Lean4.19 (`-t 0`, warnings as errors) and official `lean4checker` exit0, all 24 endpoints print only standard axioms; exact source Git hash verified before file replay. The original integer-step conclusion above uses the existing kernel-proved palindrome criterion, with the physical folded-path/list identification and orbit-age implication explained in paper. The local core imports Std, not the original transducer; no new fully formal original-orbit theorem is claimed.
+
+The appended literal audit selects four F-feasible examples u=1,2,11,12. Starting with the canonical old low-half realization, exact F,F,G,F gives the predicted palindrome P at the first step and safe N,W,Y thereafter, with correct widths. This is 16 verified original clocks and 20 literal rows (exactly four deliberate palindrome visits), corroborating both parity phases and u=1; no bounded scan or trajectory extrapolation is used for the theorem. The broader P196 goal remains unresolved.
