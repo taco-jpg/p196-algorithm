@@ -1,0 +1,55 @@
+function reviewOriginalCells() {
+  const bits=[0,1];
+  function cells(lo,hi) {
+    const out=[];
+    for(let x=0;x<=18;x++) for(const b of bits) {
+      const a=Math.floor((x+lo)/10), y=2*x+lo+b-10*(a+hi);
+      if(a<=1 && hi===Math.floor((x+b)/10) && y>=0)
+        out.push({x,lo,hi,y,a,b});
+    }
+    return out;
+  }
+  const ng=(x,lo,hi,y,a,b)=>x<=18&&a<=1&&b<=1&&a===Math.floor((x+lo)/10)&&hi===Math.floor((x+b)/10)&&y+10*(a+hi)===2*x+lo+b;
+  const cache=new Map();
+  function list(lo,hi){const k=lo+","+hi;if(!cache.has(k))cache.set(k,cells(lo,hi));return cache.get(k);}
+  const k0=[];
+  for(const G of list(1,0).filter(c=>c.y<=9)) for(let U=0;U<=18;U++) if(U%10===G.x)
+    for(let V=0;V<=18;V++) for(const s of bits) if(U===V%10+(8+s)%10)
+      for(const E of list(1,0).filter(c=>c.y===V))
+        for(const F of list(0,0).filter(c=>c.y===E.x))
+          for(const A of list(1,0).filter(c=>c.y===F.x))
+            k0.push({T:G.y,G:G.x,U,V,s,E:E.x,F:F.x,A:A.x});
+  const window=list(1,1).filter(c=>c.y<=9);
+  const lower=[];
+  for(const F of list(1,0).filter(c=>c.y>=9))
+    for(const A of list(1,1).filter(c=>c.y===F.x))lower.push({E:F.y,F:F.x,A:A.x});
+  const coupled=[];
+  for(const Q of [7,8,16,17])
+    for(const E5 of list(1,1).filter(c=>c.y===Q))
+      for(const F5 of list(0,0).filter(c=>c.y===E5.x))
+        for(const G5 of list(1,0).filter(c=>c.y===F5.x))
+          for(const G6 of list(G5.a,G5.b))
+            if((([2,3].includes(G5.x))&&G6.x===9)||(G5.x===4&&[1,2].includes(G6.x)))
+              for(const F6 of list(F5.a,F5.b).filter(c=>c.x===G6.y))
+                for(const E6 of list(E5.a,E5.b).filter(c=>c.x===F6.y))
+                  for(const wn of bits){
+                    const q=E6.y,w=Math.floor((q+wn)/10);
+                    if(w>1)continue;
+                    const A=(q+Math.floor((Q+1)/10))%10+(Q+w)%10;
+                    if(A<9||A>14)continue;
+                    coupled.push({Q,q,E5:E5.x,F5:F5.x,G5:G5.x,G6:G6.x,
+                      E6:E6.x,F6:F6.x,w,wn,A,b:G6.b,c:F6.b,d:E6.b});
+                  }
+  const checks=[
+    {name:"original_ng_cell_equations",pass:[...cache.values()].flat().every(c=>ng(c.x,c.lo,c.hi,c.y,c.a,c.b))},
+    {name:"corrected_k0_small_true_1_0_port",pass:k0.length===24&&k0.every(x=>x.E<=7&&x.F<=3&&x.A<=1)},
+    {name:"k1_actual_1_1_window",pass:window.length===10&&window.every(x=>9<=x.x&&x.x<=14)},
+    {name:"k1_high_branch_lower_window",pass:lower.length>0&&lower.every(x=>11<=x.A)},
+    {name:"same_terminal_survivors_join",pass:coupled.length>0&&coupled.every(x=>x.Q===17&&x.G5===4&&x.G6===1&&10<=x.q&&x.q<=15)},
+    {name:"original_sixth_port_identity",pass:coupled.every(x=>x.q===9+4*x.b+2*x.c+x.d)}
+  ];
+  return {schema:"root95-original-cell-source-peer-checks-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_CHECKS_NOT_LEAN_ADMISSION":"FAIL",checks,
+    k0_tuples:k0,k1_window:window,k1_strong_lower:lower,k1_coupled:coupled,
+    mathematical_sources:{k0:"cadeb92bf76ad8725f1b866d6a733dc329b7345d",k1_window:"a2d2d14b0f8fcc52cc5400ccb8a9986cda44916b",k1_join:"75fed398066025a47bab60781cce3d9a89c83b63"},
+    qualification:"Finite validation of the existing original NgCell equations and already supplied Lean source statements. This does not establish whole-source elaboration, dependency validity, actual ancestry, or new accepted mathematics."};
+}
