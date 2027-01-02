@@ -1,0 +1,3 @@
+# Cancelled hex DATA attempt
+
+The exact activated job is cancelled. The completed-job metadata still lists reader step2 in_progress and no artifact was reported. Two log transport calls returned MCP Transport closed with no body received. No failure cause or completed acquisition is inferred. The original native117 archive endpoint and original/first-DATA log endpoints were not requested again by Root. Current DATA acquisition is unknown with bound1; previous known acquisition1 remains consumed. Native accounting is unchanged. This package grants no retry, execution or admission. A separate bounded diagnostic of this cancelled job may be reviewed; it must not acquire the original native artifact.
